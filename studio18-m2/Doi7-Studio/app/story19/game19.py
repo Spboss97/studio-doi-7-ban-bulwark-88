@@ -4,7 +4,7 @@ build(out) writes out/Avalon-Cot-truyen.html from every pack in story19/packs (p
 through the Studio 19 acceptance gate). `python game19.py PACKS_DIR OUT.html` does the same by hand.
 """
 from pathlib import Path
-import json,os,sys,tempfile
+import base64,json,os,re,sys,tempfile
 HERE=Path(__file__).resolve().parent
 PACKS=HERE/'packs'
 FIELDS=('map','name','boss','lead','next','stats','monsters','props','ambience','bossDesign','lead_lines','folk','legend','quests','signs')
@@ -13,8 +13,36 @@ def packs(folder=PACKS):
  out=[]
  for f in sorted(Path(folder).glob('map*.json')):
   p=json.loads(f.read_text(encoding='utf8'))
-  if p.get('format')=='avalon-story-pack-19':out.append(vietnamese({k:p.get(k) for k in FIELDS},p.get('vi')))
+  if p.get('format')=='avalon-story-pack-19':out.append(vietnamese(sprites({k:p.get(k) for k in FIELDS}),p.get('vi')))
  return out
+# Avalon-17's own painted art (app/art) and its sprite tables (app/src): frame numbers of units.png.
+SPRITE_RULES=[(r'dragon',21),(r'bell|shard',23),(r'lantern|lighthouse|ferry',14),(r'rider|horse|cart',10),(r'crossbow|archer|hunter|angler|cung|cướp',3),
+ (r'crow|raven|owl|quạ|ong',6),(r'wolf|hound|fox|dog|chó|chuột|rat|boar|bear',1),(r'spider|ant\b|mosquito|nhện',12),(r'bat\b|dơi',9),
+ (r'frog|toad|leech|crocodile|turtle|crab|ếch',8),(r'golem|boulder|stone|worm|snowman',15),(r'snake|serpent|squid|shark|vine',16),
+ (r'skeleton|bone|corpse|legion|headless|xương',7),(r'fire|ember|cinder|lava|ash|phoenix|torch|đuốc|bù nhìn',11),
+ (r'druid|mage|witch|priest|monk|cultist|nun',5),(r'ghost|spirit|wraith|shade|siren|soul|mist|banner|sin',4),
+ (r'sprite|tree|swan|apple|angel|mirror|crystal',18),(r'knight|soldier|armor|guard|lancer|foreman|miner|giant|traitor|keeper|standard|khiên|lính|dwarf',2)]
+BOSS_SPRITE={1:20,2:13,3:16,4:15,5:17,6:14,7:10,8:18,9:21,10:22}
+def sprites(row):
+ for i,m in enumerate(row.get('monsters') or []):
+  name=(m.get('name') or '').lower()
+  m['sprite']=next((k for pat,k in SPRITE_RULES if re.search(pat,name)),1+i%12)
+ row['bossSprite']=BOSS_SPRITE.get(row.get('map'),20)
+ return row
+def art():
+ """The painted sheets and frame tables of Avalon-17, when this package has them."""
+ app=HERE.parent;pics={}
+ for k in ('units','boss','fields','cover'):
+  f=app/'art'/(k+'.png')
+  if f.is_file():pics[k]='data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
+ try:
+  draw=(app/'src'/'draw.js').read_text(encoding='utf8');rig=(app/'src'/'rig.js').read_text(encoding='utf8')
+  frames=re.search(r'^const frames=(\[\[.*?\]\]);',draw,re.M).group(1)
+  royal=re.search(r'royalFrames=(\[\[.*?\]\]);',rig).group(1)
+  edges=re.search(r'^const unitEdges=(\{.*?\n\});',rig,re.M|re.S).group(1)
+ except (OSError,AttributeError):return None
+ if 'units' not in pics:return None
+ return '{frames:'+frames+',royal:'+royal+',edges:'+edges+',png:'+json.dumps(pics)+'}'
 def vietnamese(row,vi):
  """Player-facing text in Vietnamese where the translator (D13) delivered it; English stays otherwise."""
  if not isinstance(vi,dict):return row
@@ -45,7 +73,7 @@ def page(rows):
  return ('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
-  '<script>window.AVALON19_PACKS='+script(data)+';</script>'
+  '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';</script>'
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

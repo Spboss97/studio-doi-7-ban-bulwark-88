@@ -4,7 +4,8 @@
 const A = window.Avalon19, P = window.PFX, PACKS = window.AVALON19_PACKS || [];
 const VW = 320, VH = 180, T = A.TILE;
 const cv = document.getElementById("view"), ctx = cv.getContext("2d");
-cv.width = VW; cv.height = VH; ctx.imageSmoothingEnabled = false;
+const S = 4;   // logical 320x180, drawn at 4x so the painted Avalon art stays sharp
+cv.width = VW * S; cv.height = VH * S; ctx.imageSmoothingEnabled = false;
 const $ = (id) => document.getElementById(id);
 const SAVE = "avalon19-save";
 const STATUS_VI = { burn: "Bỏng", poison: "Độc", bleed: "Chảy máu", slow: "Chậm", root: "Trói chân", stun: "Choáng", sleep: "Ngủ", blind: "Mù", confuse: "Rối trí", silence: "Câm lặng", freeze: "Đóng băng" };
@@ -14,6 +15,44 @@ let save = null; try { save = JSON.parse(localStorage.getItem(SAVE) || "null"); 
 const game = A.newGame(PACKS, save && { gold: save.gold, chest: save.chest, potions: save.potions, weapon: save.weapon, level: save.level, xp: save.xp, cleared: save.cleared || [], unlocked: save.unlocked || 1 });
 let world = null, dialog = null, legendAt = 0;
 function store() { try { const { packs, ...rest } = game; localStorage.setItem(SAVE, JSON.stringify(rest)); } catch (e) {} }
+
+// ---------- Avalon-17 painted art (units.png, boss.png, fields.png, cover.png)
+const ART = window.AVALON_ART, IMG = {}, TILES = {};
+if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
+function coverMenu() { $("menu").style.background = `linear-gradient(rgba(10,16,18,.72),rgba(10,16,18,.92)),center/cover url(${ART.png.cover})`; }
+function unitTile(k) {
+  if (TILES[k]) return TILES[k];
+  const [x, y, w, h] = ART.frames[k], c = document.createElement("canvas"); c.width = w; c.height = h;
+  const p = c.getContext("2d"), line = ART.edges[k];
+  p.translate(-x, -y);
+  if (line) { p.beginPath(); for (let i = 0; i < line.length; i += 2) p.lineTo(line[i], line[i + 1]); p.closePath(); p.clip(); }
+  p.drawImage(IMG.units, 0, 0);
+  return (TILES[k] = c);
+}
+// Draws frame k with its feet at (x, y), h logical pixels tall. False when the art is not loaded.
+function sprite(k, x, y, h, dir = 1, filter = "") {
+  if (!IMG.units) return false;
+  const royal = k >= 13 && k <= 22 && IMG.boss;
+  let src, sx = 0, sy = 0, sw, sh;
+  if (royal) { [sx, sy, sw, sh] = ART.royal[k - 13]; src = IMG.boss; } else { src = unitTile(k); sw = src.width; sh = src.height; }
+  const wd = (sw * h) / sh;
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y, wd * 0.3, Math.max(1.5, h * 0.07), 0, 0, 7); ctx.fill();
+  ctx.imageSmoothingEnabled = true; if (filter) ctx.filter = filter;
+  ctx.translate(x, y); ctx.scale(royal ? -dir : dir, 1);
+  ctx.drawImage(src, sx, sy, sw, sh, -wd / 2, -h, wd, h);
+  ctx.restore();
+  return true;
+}
+const FIELD = [2, 0, 1, 2, 3, 1, 2, 1, 2, 3], FIELD_HUE = [-12, 0, 0, -18, 0, 12, 0, 150, -25, 40];
+function field(map, cx, cy) {
+  if (!IMG.fields) return false;
+  const i = (map.pack.map - 1) % 10, cell = FIELD[i], pic = IMG.fields, w = pic.width / 2, h = pic.height / 2;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.filter = `hue-rotate(${FIELD_HUE[i]}deg) brightness(.92)`;
+  ctx.drawImage(pic, (cell % 2) * w + 4, Math.floor(cell / 2) * h + 4, w - 8, h - 8, -cx, -cy, A.W * T, A.H * T);
+  ctx.restore();
+  return true;
+}
 
 // ---------- pixelfx: each effect draws into its own small frame, then onto the view
 const live = new Map();
@@ -130,18 +169,25 @@ function step(dt) {
 function draw(dt) {
   const w = world, map = w.map, p = w.player, pal = palette(map.pack), t = w.time;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
-  ctx.fillStyle = pal.ground; ctx.fillRect(0, 0, VW, VH);
+  ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
+  const painted = field(map, cx, cy);
+  if (!painted) { ctx.fillStyle = pal.ground; ctx.fillRect(0, 0, VW, VH); }
+  ctx.globalAlpha = painted ? 0.4 : 1;
   for (let ty = Math.floor(cy / T); ty <= (cy + VH) / T; ty++) for (let tx = Math.floor(cx / T); tx <= (cx + VW) / T; tx++) {
     const x = tx * T - cx, y = ty * T - cy, h = A.hash(tx + "," + ty);
     if (tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
     else if (Math.abs(ty - 13.5) < 1.5 && tx > A.CAMP_W) { ctx.fillStyle = pal.road; ctx.fillRect(x, y, T, T); }
-    else if (h % 5 === 0) { ctx.fillStyle = pal.ground2; ctx.fillRect(x + (h % 11), y + (h % 7), 3, 2); }
+    else if (!painted && h % 5 === 0) { ctx.fillStyle = pal.ground2; ctx.fillRect(x + (h % 11), y + (h % 7), 3, 2); }
+    ctx.globalAlpha = 1;
     if (tx === 0 || ty === 0 || tx === A.W - 1 || ty === A.H - 1 || (tx === A.ARENA_X && (ty < map.gate.y0 || ty > map.gate.y1))) { ctx.fillStyle = pal.wall; ctx.fillRect(x, y, T, T); }
     if (tx === A.ARENA_X && ty >= map.gate.y0 && ty <= map.gate.y1 && !map.gate.open) { ctx.fillStyle = "#7a5a2e"; ctx.fillRect(x + 5, y, 6, T); }
+    ctx.globalAlpha = painted ? 0.4 : 1;
   }
+  ctx.globalAlpha = 1;
   for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
   for (const n of map.npcs) {
-    drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
+    const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [0, 19, `hue-rotate(${(n.id.length * 97) % 360}deg) saturate(.6)`];
+    if (!sprite(art[0], n.x - cx, n.y - cy + 6, art[1], n.x > p.x ? -1 : 1, art[2])) drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
     if (n.sign) { ctx.fillStyle = "#f4dca0"; ctx.font = "8px monospace"; ctx.fillText(ICON[n.sign] || "?", n.x - cx - 3, n.y - cy - 10); }
   }
   for (const z of map.hazards) { ctx.fillStyle = z.t < z.arm ? "rgba(255,80,40,.18)" : "rgba(255,120,40,.35)"; ctx.beginPath(); ctx.arc(z.x - cx, z.y - cy, z.r, 0, 7); ctx.fill(); }
@@ -149,18 +195,20 @@ function draw(dt) {
     if (!m.alive || m.flags.under) continue;
     const hue = A.hash(m.name) % 360, r = m.minion ? 4 : 5 + (m.kind % 4);
     if (m.flags.hidden && Math.hypot(m.x - p.x, m.y - p.y) > 40) { ctx.globalAlpha = 0.25; }
-    drawBody(m, cx, cy, m.flags.shell ? "#9aa" : `hsl(${hue} 45% ${m.cast > 0 ? 70 : 48}%)`, r, t);
+    const look = (map.pack.monsters[m.kind] || {}).sprite, bob = Math.sin(t * 6 + m.x) * 0.6;
+    if (look == null || !sprite(look, m.x - cx, m.y - cy + r + bob, m.minion ? 12 : 15 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : m.cast > 0 ? "brightness(1.6)" : ""))
+      drawBody(m, cx, cy, m.flags.shell ? "#9aa" : `hsl(${hue} 45% ${m.cast > 0 ? 70 : 48}%)`, r, t);
     ctx.globalAlpha = 1;
     if (m.flags.shield) { ctx.strokeStyle = "#cde"; ctx.strokeRect(m.x - cx - r - 2, m.y - cy - r - 2, 2 * r + 4, 2 * r + 4); }
     if (m.hp < m.hpMax) { ctx.fillStyle = "#300"; ctx.fillRect(m.x - cx - 6, m.y - cy - r - 5, 12, 2); ctx.fillStyle = "#e33"; ctx.fillRect(m.x - cx - 6, m.y - cy - r - 5, 12 * Math.max(0, m.hp / m.hpMax), 2); }
     m.cast = (m.cast || 0) - dt;
   }
   const b = map.boss;
-  if (b.alive) { drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 14, 12, 3); }
+  if (b.alive) { if (!sprite(map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 40, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3}) brightness(${1 + (b.phase - 1) * 0.12})` : "")) drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 32, 12, 3); }
   for (const s of map.shots) { ctx.fillStyle = "#ffd27a"; ctx.fillRect(s.x - cx - 1, s.y - cy - 1, 3, 3); }
   // Cai
   const blink = p.inv > 0 && Math.floor(t * 20) % 2;
-  if (!blink) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
+  if (!blink && !sprite(0, p.x - cx, p.y - cy + 7, 21, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "")) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
   if (p.swing > 0) { ctx.strokeStyle = "#f6f0d8"; ctx.beginPath(); ctx.arc(p.x - cx + p.face.x * 8, p.y - cy + p.face.y * 8, 10, Math.atan2(p.face.y, p.face.x) - 1, Math.atan2(p.face.y, p.face.x) + 1); ctx.stroke(); }
   if (p.marked) { ctx.fillStyle = "#f33"; ctx.fillText("!", p.x - cx - 1, p.y - cy - 12); }
   // effects from the packs
@@ -236,5 +284,8 @@ function menu() {
 }
 window.Avalon19View = { start, menu, get world() { return world; }, game };
 menu();
+// Preview link for screenshots: Avalon-Cot-truyen.html#play=2&at=24 opens map 2 with Cai at tile column 24.
+const q = /play=(\d+)(?:&at=(\d+))?/.exec(location.hash);
+if (q && PACKS.some((pk) => pk.map === +q[1])) { start(+q[1]); if (q[2]) { world.player.x = +q[2] * T; world.player.y = 13 * T; } }
 requestAnimationFrame(frame);
 })();
