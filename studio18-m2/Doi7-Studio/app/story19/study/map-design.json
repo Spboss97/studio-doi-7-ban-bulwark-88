@@ -1,0 +1,24 @@
+{
+ "topic": "How good pixel-game maps are made (study for the scenery staff)",
+ "asked_by": "SP Boss, 2026-12-21: search Google for \"map game pixel\" and have the staff learn from it",
+ "jobs": ["scenery", "ambience", "boss"],
+ "sources": [
+  "https://slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles",
+  "https://www.slynyrd.com/blog/2019/9/18/pixelblog-21-top-down-objects",
+  "https://www.slynyrd.com/blog/2023/3/26/pixelblog-43-top-down-tiles-part-2",
+  "https://zahni.itch.io/overworld/devlog/809069/tricks-for-tile-based-terrain",
+  "https://lpc.opengameart.org/static/LPC-Style-Guide/build/styleguide.html",
+  "https://developer.mozilla.org/en/docs/Games/Techniques/Tilemaps",
+  "Avalon-17 src/draw.js backdrop(): the team's own earlier arenas"
+ ],
+ "principles": [
+  "Every screen should show one whole painted scene; mirror it at the seams so the paving runs on (as Avalon-17 did).",
+  "Group obstacles in clusters with even visual balance: boulder heaps, tree groves, broken wall lines. Avoid scattered single objects.",
+  "Give each screen one landmark the player can steer by: a shrine, a great tree, a rune circle, a ruined gate.",
+  "Keep one consistent style across a chapter: the same palette, light direction and outline weight for every prop.",
+  "Collision is part of the layout: solid props must look solid and tall; anything walkable must look flat on the ground.",
+  "Keep the road readable: a worn path from entrance to exit, never blocked, with props framing it rather than crossing it.",
+  "Pick props that tell the place's story (a mine has carts and furnaces, a marsh has reeds and rotten bridges), not generic filler.",
+  "Judge the scene at normal viewing distance, zoomed out, not prop by prop."
+ ]
+}

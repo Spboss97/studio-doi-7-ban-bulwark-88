@@ -71,10 +71,21 @@ def learn(pid,job,text,kind='lesson'):
   if not any(r['job']==job and r['text']==text for r in rows):
    rows.append(dict(job=job,kind=kind,text=text,time=time.strftime('%Y-%m-%d %H:%M')))
    put(LESSONS/(pid+'.json'),rows[-16:])
+STUDY=ROOT/'story19'/'study'
+def study_for(job):
+ """Study notes the manager collected for this kind of job (story19/study/*.json); they carry over to later games."""
+ out=[]
+ for f in sorted(STUDY.glob('*.json')) if STUDY.is_dir() else []:
+  try:d=json.loads(f.read_text(encoding='utf8'))
+  except (OSError,ValueError):continue
+  if job in d.get('jobs',[]):out+=d.get('principles',[])
+ return out
 def system_for(pid,base,job):
- """The profile's own lessons (English hints) for this job."""
+ """The profile's own lessons (English hints) for this job, after the studio's study notes for it."""
  notes=[r['text'] for r in lessons(pid) if r['job']==job and r.get('kind','lesson')=='lesson' and not VI.search(r['text'])][-4:]
  base=base or ''
+ study=study_for(job)
+ if study:base+=' Studio study notes on good game maps: '+' '.join(study)
  if notes:base+=' Lessons from your earlier work: '+' | '.join(notes)
  return base or None
 def split_problem(p):
