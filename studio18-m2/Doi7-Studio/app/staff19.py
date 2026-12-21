@@ -120,12 +120,13 @@ def text_ok(s,need=(),lo=20,hi=220,field='text'):
  return bad
 def texts_grade(rules):
  def g(ans):
-  bad=[];seen=set()
+  bad=[];seen=set();prev=[]
   for f,(need,lo,hi) in rules.items():
    for vi,en in text_ok(ans.get(f),need,lo,hi,f):bad.append((f+': '+vi,en))
-   v=(ans.get(f) or '').strip().lower()
-   if v in seen:bad.append((f+': trùng câu khác',f'{f} repeats another line; every line must say something different.'))
-   seen.add(v)
+   v=(ans.get(f) or '').strip().lower() if isinstance(ans.get(f),str) else ''
+   words=set(re.findall(r'\w+',v))
+   if v in seen or any(len(words&o)/max(1,len(words|o))>.55 for o in prev):bad.append((f+': trùng hoặc gần trùng câu khác',f'{f} repeats another line; every line must say something different.'))
+   seen.add(v);prev.append(words)
   return bad
  return g
 
