@@ -50,6 +50,29 @@ def kenney():
  meta=json.loads((d/'sprites.json').read_text(encoding='utf8'))
  meta['src']='data:image/png;base64,'+base64.b64encode((d/'atlas.png').read_bytes()).decode('ascii')
  return '<script>window.AVALON19_KENNEY='+script(json.dumps(meta,separators=(',',':')))+';</script>'
+def backgrounds():
+ """Painted map backgrounds (story19/bg/m001.png ... m100.png, drawn by ChatGPT from chatgpt/PROMPTS-100-MAP.md),
+ shrunk to 1280 wide JPEG and embedded (the page only loads data: images)."""
+ d=HERE/'bg';have={}
+ if not d.is_dir():return ''
+ try:
+  from PIL import Image
+ except ImportError:
+  print('bg: Pillow missing, backgrounds skipped');return ''
+ import io
+ for f in sorted(d.iterdir()):
+  m=re.fullmatch(r'm(\d{3})\.(png|jpg|jpeg|webp)',f.name.lower())
+  if not m or not 1<=int(m.group(1))<=100:continue
+  try:
+   im=Image.open(f).convert('RGB')
+  except OSError:
+   print('bg: cannot read',f.name);continue
+  if im.width>1280:im=im.resize((1280,round(im.height*1280/im.width)),Image.LANCZOS)
+  buf=io.BytesIO();im.save(buf,'JPEG',quality=86,optimize=True)
+  have[int(m.group(1))]='data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode('ascii')
+ if not have:return ''
+ print('bg:',len(have),'painted backgrounds')
+ return '<script>window.AVALON19_BG='+script(json.dumps({'have':have},separators=(',',':')))+';</script>'
 def rot():
  """rot.js (BSD-3, vendor/rot) for the stage layouts; the game falls back to its mixed field without it."""
  f=HERE/'vendor'/'rot'/'rot.min.js'
@@ -119,7 +142,7 @@ def page(rows):
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
   '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
-  kenney()+rot()+
+  kenney()+backgrounds()+rot()+
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

@@ -31,6 +31,14 @@ function kDraw(g, name, x, y, px, filter, flip) {
 const TINT = { cracks: "sepia(.45) brightness(.78) saturate(.8)", stream: "", swamp: "saturate(.6) hue-rotate(25deg) brightness(.82)", rails: "sepia(.3) brightness(.86)",
   graves: "saturate(.45) brightness(.78)", river: "saturate(.65) brightness(.8)", ramparts: "saturate(.6) brightness(.86)", ice: "saturate(.5) brightness(1.15) hue-rotate(-12deg)",
   lava: "brightness(.62) sepia(.55) hue-rotate(-18deg) saturate(1.5)", lake: "saturate(.85) brightness(1.06)" };
+// ChatGPT-painted backgrounds, one per stage (story19/bg, embedded by game19.py)
+const BGART = window.AVALON19_BG || null, BGPIC = {};
+function bgPic(stage) {
+  const name = BGART && BGART.have[stage]; if (!name) return null;
+  let e = BGPIC[stage];
+  if (!e) { e = BGPIC[stage] = { ok: false, done: false, img: new Image() }; e.img.onload = () => { e.ok = e.done = true; BG = null; }; e.img.onerror = () => { e.done = true; BG = null; }; e.img.src = name; }
+  return e;
+}
 function tintOf(map) { return TINT[(map.terrain || {}).feature] || ""; }
 if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (window.Legacy17Art) window.Legacy17Art[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
 // Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
@@ -130,8 +138,10 @@ function backdrop(map) {
   }
   lg.putImageData(img, 0, 0);
   g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, MW, MH);
+  const art = bgPic(map.stage), painted = art && art.ok;
+  if (painted) { const im = art.img, sc = Math.max(MW / im.width, MH / im.height), w = im.width * sc, h = im.height * sc; g.imageSmoothingEnabled = false; g.drawImage(im, (MW - w) / 2, (MH - h) / 2, w, h); g.imageSmoothingEnabled = true; }
   // 2. Avalon-17's own painting laid softly over grounds it suits
-  if (IMG.fields && FIELD_FOR[ter.ground] != null) {
+  if (!painted && IMG.fields && FIELD_FOR[ter.ground] != null) {
     const pic = IMG.fields, w = pic.width / 2, h = pic.height / 2, cell = FIELD_FOR[ter.ground], crop = 4 + (beat % 4) * 3;
     g.save(); g.globalAlpha = 0.28; g.globalCompositeOperation = "overlay";
     for (let q = 0; q < 4; q++) { const fx = q % 2 ? -1 : 1, fy = q > 1 ? -1 : 1; g.save(); g.translate((q % 2) * MW / 2 + (fx < 0 ? MW / 2 : 0), (q > 1 ? MH / 2 : 0) + (fy < 0 ? MH / 2 : 0)); g.scale(fx, fy); g.drawImage(pic, (cell % 2) * w + crop, Math.floor(cell / 2) * h + crop, w - 2 * crop, h - 2 * crop, 0, 0, MW / 2, MH / 2); g.restore(); }
@@ -139,12 +149,12 @@ function backdrop(map) {
   }
   // 3. ground detail: leaves, embers, reeds, pebbles, flagstones, snow glints, flowers
   const U = T * BS, kind = gc[4];
-  if (kind === "tile") {
+  if (!painted && kind === "tile") {
     g.save(); g.globalAlpha = 0.22; g.strokeStyle = "#0b0c10"; g.lineWidth = 3;
     for (let y = 0; y < MH; y += U * 0.75) { const sh = (Math.floor(y / (U * 0.75)) % 2) * U * 0.5; for (let x = -U; x < MW; x += U) { if (noise(x / 300, y / 300 + 4) < -0.35) continue; g.strokeRect(x + sh + R() * 3, y, U * (0.9 + R() * 0.2), U * 0.75); } }
     g.restore();
   }
-  for (let i = 0, n = 2600; i < n; i++) {
+  for (let i = 0, n = painted ? 0 : 2600; i < n; i++) {
     const x = R() * MW, y = R() * MH, z = 0.6 + R();
     g.globalAlpha = 0.25 + R() * 0.45;
     if (kind === "leaf") { g.fillStyle = R() < 0.5 ? gc[3] : gc[2]; g.beginPath(); g.ellipse(x, y, 7 * z, 3 * z, R() * 3, 0, 6.29); g.fill(); }
@@ -178,11 +188,11 @@ function backdrop(map) {
   }
   for (let i = 0; i < 520; i++) { g.fillStyle = i % 2 ? "#d1e8c62f" : "#020b225b"; g.fillRect(R() * MW, R() * MH, 4 + 10 * R(), 3 + 4 * R()); }
   // the scenery frame: a horizon of houses, gates, trees or peaks above the field, its far side below
-  paintFrame(g, map, ter, R, MW, MH, U, "back");
+  if (!painted) paintFrame(g, map, ter, R, MW, MH, U, "back");
   // obstacles, back to front
   const order = map.props.concat((map.corners || []).map((c) => ({ ...c, landmark: true }))).sort((a, b) => a.y - b.y || a.x - b.x);
   for (const pr of order) if (pr.landmark) paintLandmark(g, pr, map, R); else paintProp(g, pr, map, R);
-  paintFrame(g, map, ter, R, MW, MH, U, "front");
+  if (!painted) paintFrame(g, map, ter, R, MW, MH, U, "front");
   paintLight(g, map, ter, R, MW, MH);
   return c;
 }
@@ -336,7 +346,7 @@ function kLandmark(g, lm, map, R, X, Y, U) {
     case "pine": return kDraw(g, map.terrain && map.terrain.feature === "ice" ? "tree_fir" : "tree_pine", X, Y, Math.round(px * 1.4), tint);
     case "great_tree": { shadow(tile * 1.2); const big = Math.round(px * 1.75); kDraw(g, "tree_bush", X - tile * 0.95, Y, px + 1, tint); kDraw(g, "tree_bush", X + tile * 0.95, Y, px + 1, tint, true); return kDraw(g, R() < 0.3 ? "tree_autumn" : "tree_round", X, Y + 4, big, tint); }
     case "grave_cross": many(["grave_cross", "gravestone", "grave_cross", "gravestone", "grave_cross"], 5, tile * 1.05, Math.round(px * 1.3)); return true;
-    case "war_banner": many(["banner_red", "banner_red"], 2, tile * 1.6, px * 2); return true;
+    case "war_banner": many(["banner_red", "banner_red"], 2, tile * 1.3, Math.round(px * 1.3)); return true;
     case "rock": many(["rocks_grey", "rock_grey2", "rocks_grey2"], 3, tile * 0.9, Math.round(px * 1.3)); return true;
     case "hut": shadow(tile); return kDraw(g, R() < 0.5 ? "cottage_small" : "hut_red", X, Y, px * 2, tint);
   }
@@ -623,7 +633,7 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!bgPic(map.stage) || bgPic(map.stage).done) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
