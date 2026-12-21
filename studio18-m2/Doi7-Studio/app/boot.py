@@ -200,7 +200,14 @@ def launch(out,action,node):
     print('WEIGHTS OK',len(db),'mô hình.',flush=True)
     import actors, agents
     actors.BASE=out
-    actors.paths=agents.paths=lambda role:db[role]
+    # The seven team models come from db. Extra hires of Studio 19 (translator,
+    # assistant) are found and hash-checked once by agents.paths.
+    extra_paths={};team_paths=agents.paths
+    def paths(role):
+        if role in db:return db[role]
+        if role not in extra_paths:extra_paths[role]=team_paths(role)
+        return extra_paths[role]
+    actors.paths=agents.paths=paths
     import staff17
     if action=='--preflight':
         print('PREFLIGHT OK')
