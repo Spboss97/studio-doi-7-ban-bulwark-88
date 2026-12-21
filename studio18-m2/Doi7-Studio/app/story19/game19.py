@@ -43,6 +43,13 @@ def art():
  except (OSError,AttributeError):return None
  if 'units' not in pics:return None
  return '{frames:'+frames+',royal:'+royal+',edges:'+edges+',png:'+json.dumps(pics)+'}'
+def kenney():
+ """Kenney's CC0 pixel tiles (vendor/kenney): houses, gates, walls, trees, rocks, graves for the map scenery."""
+ d=HERE/'vendor'/'kenney'
+ if not (d/'atlas.png').is_file():return ''
+ meta=json.loads((d/'sprites.json').read_text(encoding='utf8'))
+ meta['src']='data:image/png;base64,'+base64.b64encode((d/'atlas.png').read_bytes()).decode('ascii')
+ return '<script>window.AVALON19_KENNEY='+script(json.dumps(meta,separators=(',',':')))+';</script>'
 def rot():
  """rot.js (BSD-3, vendor/rot) for the stage layouts; the game falls back to its mixed field without it."""
  f=HERE/'vendor'/'rot'/'rot.min.js'
@@ -106,13 +113,13 @@ def page(rows):
   '<div id="menu" class="box"><h1>Mười hồi chuông Avalon · Cốt truyện</h1><div id="maps"></div>'
   '<p><small>WASD/mũi tên: đi · J/Space: chém · K/Shift: lướt · Q: uống bình máu · E: nói chuyện, dùng rương, chợ, thợ rèn.<br>'
   'Lời thoại, truyền thuyết, nhiệm vụ, kỹ năng quái, cảnh quan và thiết kế trùm do đội 19 hồ sơ của Đội 7 Studio làm và qua nghiệm thu. '
-  'Hiệu ứng: pixelfx (MIT, Patch; Hugo Duprez/Sprite Fusion; Hollow Crown).</small></p></div></div>')
+  'Hiệu ứng: pixelfx (MIT, Patch; Hugo Duprez/Sprite Fusion; Hollow Crown). Tranh ô: Kenney (kenney.nl, CC0). Bố cục: rot.js (BSD-3).</small></p></div></div>')
  csp="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data: blob:"
  return ('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
   '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
-  rot()+
+  kenney()+rot()+
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

@@ -1,0 +1,4 @@
+Tiles from Kenney's CC0 packs: Tiny Town, Tiny Dungeon, RTS Medieval (Pixel), Tiny Battle.
+Created/distributed by Kenney (www.kenney.nl), Creative Commons Zero (CC0 1.0), see LICENSE.txt.
+Fetched from the CC0 mirror github.com/shorepine/kenney (2d/<pack>/Tiles/tile_NNNN.png), packed with build_atlas.py.
+Credit in the game: "Tranh ô: Kenney (kenney.nl, CC0)".

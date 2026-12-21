@@ -17,7 +17,21 @@ let world = null, dialog = null, legendAt = 0;
 function store() { try { const { packs, ...rest } = game; localStorage.setItem(SAVE, JSON.stringify(rest)); } catch (e) {} }
 
 // ---------- Avalon-17 painted art (units.png, boss.png, fields.png, cover.png)
-const ART = window.AVALON_ART, IMG = {}, TILES = {};
+const ART = window.AVALON_ART, IMG = {}, TILES = {}, KEN = window.AVALON19_KENNEY || null;
+if (KEN) { const i = new Image(); i.onload = () => { IMG.kenney = i; BG = null; }; i.src = KEN.src; }
+// draw a Kenney sprite standing on (x, y) in backdrop pixels, each source pixel px wide, tinted for the chapter
+function kDraw(g, name, x, y, px, filter, flip) {
+  const sp = KEN && IMG.kenney && KEN.sprites[name]; if (!sp) return false;
+  const t = KEN.tile, w = sp[0].length * t * px, h = sp.length * t * px;
+  g.save(); g.imageSmoothingEnabled = false; if (filter) g.filter = filter;
+  g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+  sp.forEach((row, r) => row.forEach((i, c) => g.drawImage(IMG.kenney, (i % KEN.cols) * t, Math.floor(i / KEN.cols) * t, t, t, -w / 2 + c * t * px, -h + r * t * px, t * px, t * px)));
+  g.restore(); return true;
+}
+const TINT = { cracks: "sepia(.45) brightness(.78) saturate(.8)", stream: "", swamp: "saturate(.6) hue-rotate(25deg) brightness(.82)", rails: "sepia(.3) brightness(.86)",
+  graves: "saturate(.45) brightness(.78)", river: "saturate(.65) brightness(.8)", ramparts: "saturate(.6) brightness(.86)", ice: "saturate(.5) brightness(1.15) hue-rotate(-12deg)",
+  lava: "brightness(.62) sepia(.55) hue-rotate(-18deg) saturate(1.5)", lake: "saturate(.85) brightness(1.06)" };
+function tintOf(map) { return TINT[(map.terrain || {}).feature] || ""; }
 if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (window.Legacy17Art) window.Legacy17Art[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
 // Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
 const L17 = window.Legacy17, POSE = new WeakMap();
@@ -240,8 +254,29 @@ function slab(g, x, y, r, tone, R) {
   }
   g.fillStyle = "#324a4399"; for (let j = 0; j < 6; j++) g.fillRect(x - r + 2 * R() * r, y - 40 * R(), 6, 6);
 }
+function kProp(g, pr, map, R, grp, X, Y) {
+  if (!IMG.kenney) return false;
+  const k = pr.kind, tint = tintOf(map), px = 4 + (R() < 0.3 ? 1 : 0), flip = R() < 0.5;
+  const shade = () => { g.fillStyle = "rgba(4,8,20,.4)"; g.beginPath(); g.ellipse(X + 6, Y - 3, 26, 9, 0, 0, 6.29); g.fill(); };
+  let name = null, f = tint;
+  if (grp === "plant") {
+    if (/dead|ash|stump|log|burnt|reed/.test(k)) return false;
+    name = /pine|fir|spruce|cedar/.test(k) ? "tree_pine" : /autumn|gold|apple|maple/.test(k) ? "tree_autumn" : /bush|fern|shrub|hedge/.test(k) ? "tree_bush" : /mushroom|fung/.test(k) ? "mushroom" : /sapling|young/.test(k) ? "tree_young" : ["tree_round", "tree_round", "tree_bush", "tree_pine"][A.hash(k + pr.x) % 4];
+  } else if (grp === "rock") {
+    if (/bone|skull/.test(k)) return false;
+    name = ["rock_grey", "rocks_grey", "rock_grey2", "rocks_grey2"][A.hash(k + pr.x + "," + pr.y) % 4];
+    if (/crystal|ice|frost/.test(k)) f = "hue-rotate(170deg) saturate(2) brightness(1.25)"; else if (/obsidian|coal|basalt/.test(k)) f = "brightness(.45) saturate(.4)"; else if (/sand|clay|copper|ore|dirt/.test(k)) name = ["rock_brown", "rocks_brown", "rocks_brown2"][A.hash(k + pr.y) % 3];
+  } else if (grp === "wall") name = /wood|fence|palisade|plank/.test(k) ? "fence_post" : "brick";
+  else if (grp === "building") name = /burnt|ruin/.test(k) ? "hut_red" : /tent/.test(k) ? "tent_small" : /stall|market/.test(k) ? "stall" : "cottage_small";
+  else if (grp === "pool") return false;
+  else name = /cross/.test(k) ? "grave_cross" : /grave|tomb|headstone/.test(k) ? "gravestone" : /barrel|keg/.test(k) ? "barrel" : /sign|post/.test(k) ? "sign" : /banner|flag|standard/.test(k) ? "banner_red" : /rail|cart/.test(k) ? "rails" : /pillar|column|statue/.test(k) ? "pillar" : /hive/.test(k) ? "beehive" : /crate|box|chest/.test(k) ? "crate" : null;
+  if (!name) return false;
+  if (/burnt|ruin/.test(k)) f = "brightness(.45) sepia(.7)";
+  shade(); return kDraw(g, name, X, Y + 2, px, f, flip);
+}
 function paintProp(g, pr, map, R) {
   const k = pr.kind, grp = groupOf(k), X = (pr.x + 0.5) * T * BS, Y = (pr.y + 1) * T * BS, U = T * BS, hue = palette(map.pack).hue;
+  if (kProp(g, pr, map, R, grp, X, Y)) return;
   g.save();
   g.fillStyle = "rgba(4,8,20,.45)"; g.beginPath(); g.ellipse(X + 6, Y - 4, U * 0.62, U * 0.24, 0, 0, 6.29); g.fill();
   if (grp === "plant") {
@@ -286,10 +321,32 @@ function paintProp(g, pr, map, R) {
 }
 
 // ---------- boss-map landmarks: big set pieces in the four corners (painted once, fire and glow animate on top)
+// Kenney tiles for the landmarks they cover; the rest stay painted (fire, lava, crystal, wrecks)
+function kLandmark(g, lm, map, R, X, Y, U) {
+  if (!IMG.kenney) return false;
+  const px = Math.max(3, Math.round((U / (T * BS)) * 4 * 1.25)), tint = tintOf(map), k = lm.kind, tile = 16 * px, burnt = "brightness(.42) sepia(.7) saturate(.7)";
+  const shadow = (w) => { if (lm.flat) return; g.fillStyle = "rgba(4,8,20,.45)"; g.beginPath(); g.ellipse(X + 8, Y - 4, w, w * 0.3, 0, 0, 6.29); g.fill(); };
+  const many = (names, n, spread, p2) => { for (let i = 0; i < n; i++) kDraw(g, names[i % names.length], X + (i - (n - 1) / 2) * spread + (R() - 0.5) * tile * 0.3, Y - (i % 2) * tile * 0.35, p2 || px, tint, R() < 0.5); };
+  switch (k) {
+    case "house": shadow(tile * 1.6); return kDraw(g, R() < 0.5 ? "house_red" : (R() < 0.5 ? "house_tall" : "house_grey"), X, Y, px, tint);
+    case "ruined_house": shadow(tile * 1.6); kDraw(g, R() < 0.5 ? "house_grey" : "house_red", X, Y, px, burnt); g.fillStyle = "#0d0806"; g.fillRect(X - tile * 0.9, Y - tile * 2.05, tile * 0.7, tile * 0.5); return true;
+    case "city_gate": shadow(tile * 2.4); kDraw(g, "tower", X - tile * 2, Y, px, tint); kDraw(g, "tower", X + tile * 2, Y, px, tint); return kDraw(g, "castle_gate", X, Y, px, tint);
+    case "wall_seg": return kDraw(g, "castle_wall", X, Y, px, tint);
+    case "broken_tower": shadow(tile * 0.8); kDraw(g, "tower", X, Y, Math.round(px * 1.4), tint + " brightness(.8)"); many(["rocks_grey", "rock_grey"], 2, tile * 1.2); return true;
+    case "pine": return kDraw(g, map.terrain && map.terrain.feature === "ice" ? "tree_fir" : "tree_pine", X, Y, Math.round(px * 1.4), tint);
+    case "great_tree": { shadow(tile * 1.2); const big = Math.round(px * 1.75); kDraw(g, "tree_bush", X - tile * 0.95, Y, px + 1, tint); kDraw(g, "tree_bush", X + tile * 0.95, Y, px + 1, tint, true); return kDraw(g, R() < 0.3 ? "tree_autumn" : "tree_round", X, Y + 4, big, tint); }
+    case "grave_cross": many(["grave_cross", "gravestone", "grave_cross", "gravestone", "grave_cross"], 5, tile * 1.05, Math.round(px * 1.3)); return true;
+    case "war_banner": many(["banner_red", "banner_red"], 2, tile * 1.6, px * 2); return true;
+    case "rock": many(["rocks_grey", "rock_grey2", "rocks_grey2"], 3, tile * 0.9, Math.round(px * 1.3)); return true;
+    case "hut": shadow(tile); return kDraw(g, R() < 0.5 ? "cottage_small" : "hut_red", X, Y, px * 2, tint);
+  }
+  return false;
+}
 function paintLandmark(g, lm, map, R) {
   const U = T * BS * (lm.s || 1), X = lm.px != null ? lm.px : (lm.x + 0.5) * T * BS, Y = lm.py != null ? lm.py : (lm.y + 1.6) * T * BS, hue = palette(map.pack).hue, k = lm.kind;
   const blob = (x, y, rx, ry, c0, c1) => { const gr = g.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 2, x, y, Math.max(rx, ry)); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.29); g.fill(); };
   const stone = (x, y, w, h, l) => { g.fillStyle = `hsl(${hue} 8% ${l}%)`; g.fillRect(x, y, w, h); g.fillStyle = "#ffffff22"; g.fillRect(x, y, w, 5); g.fillStyle = "#00000040"; g.fillRect(x, y + h - 6, w, 6); };
+  if (kLandmark(g, lm, map, R, X, Y, U)) return;
   g.save();
   if (!lm.flat) { g.fillStyle = "rgba(4,8,20,.5)"; g.beginPath(); g.ellipse(X + 10, Y - 6, U * 1.5, U * 0.45, 0, 0, 6.29); g.fill(); }
   if (k === "house" || k === "hut") {
@@ -566,7 +623,7 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if ((IMG.fields || !ART) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
