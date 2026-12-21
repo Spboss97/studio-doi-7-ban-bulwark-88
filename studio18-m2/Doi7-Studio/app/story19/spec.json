@@ -82,7 +82,7 @@
     {
      "id": "m01-01",
      "name": "Quạ trộm",
-     "skill": "Mổ rồi bay lùi 2 ô",
+     "skill": "Lao tới mổ một nhát rồi tự bay lùi xa 2 ô",
      "mechanic": [
       "dash"
      ],
@@ -128,7 +128,7 @@
     {
      "id": "m01-04",
      "name": "Chuột tro",
-     "skill": "Cắn gây chảy máu nhẹ",
+     "skill": "Lao tới cắn liền ba phát, gây chảy máu nhẹ",
      "mechanic": [
       "dash",
       "combo"

@@ -9,10 +9,10 @@ MECH={'dash':'lao tới gây sát thương','shoot':'bắn một viên từ xa',
 STATUS={'none':'không','burn':'cháy','bleed':'chảy máu','poison':'trúng độc','slow':'chậm','root':'trói chân','stun':'choáng','sleep':'ngủ','blind':'mù','confuse':'đảo phím','silence':'câm (khóa kỹ năng)','freeze':'đóng băng','knockback':'đẩy lùi'}
 # name, skill text, mechanics accepted, statuses accepted, effects accepted
 M=[
-[('Quạ trộm','Mổ rồi bay lùi 2 ô',['dash'],['none'],['melee/claw-swipe','critters/bird']),
+[('Quạ trộm','Lao tới mổ một nhát rồi tự bay lùi xa 2 ô',['dash'],['none'],['melee/claw-swipe','critters/bird']),
 ('Chó hoang','Lao thẳng một đoạn ngắn',['dash'],['none'],['moves/dash-strike','melee/claw-swipe']),
 ('Lính quạ cầm đuốc','Ném đuốc, để lại vệt lửa 3 giây',['lob','trail'],['burn'],['fire/torch','fire/fireball']),
-('Chuột tro','Cắn gây chảy máu nhẹ',['dash','combo'],['bleed'],['melee/claw-swipe','impacts/hit-spark']),
+('Chuột tro','Lao tới cắn liền ba phát, gây chảy máu nhẹ',['dash','combo'],['bleed'],['melee/claw-swipe','impacts/hit-spark']),
 ('Bù nhìn cháy','Nổ tung khi chết',['explode'],['burn','none'],['explosions/small-explosion','explosions/barrel-explosion']),
 ('Lính quạ cung','Bắn một mũi tên từ xa',['shoot'],['none'],['projectiles/arrow']),
 ('Kẻ cướp làng','Giật 1 Thảo dược rồi bỏ chạy',['steal'],['none'],['spawn/poof','explosions/smoke-bomb']),
