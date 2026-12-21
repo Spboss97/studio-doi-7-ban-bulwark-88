@@ -12,13 +12,36 @@ const STATUS_VI = { burn: "Bỏng", poison: "Độc", bleed: "Chảy máu", slow
 const ICON = { chest: "▣", coin: "◉", anvil: "⚒", bell: "🔔", skull: "☠", leaf: "❦" };
 
 let save = null; try { save = JSON.parse(localStorage.getItem(SAVE) || "null"); } catch (e) {}
-const game = A.newGame(PACKS, save && { gold: save.gold, chest: save.chest, potions: save.potions, weapon: save.weapon, level: save.level, xp: save.xp, cleared: save.cleared || [], unlocked: save.unlocked || 1 });
+const game = A.newGame(PACKS, save && { gold: save.gold, chest: save.chest, potions: save.potions, weapon: save.weapon, level: save.level, xp: save.xp, cleared: save.cleared || [], unlocked: save.unlocked || 1, stages: save.stages }, window.AVALON19_WORLD);
 let world = null, dialog = null, legendAt = 0;
 function store() { try { const { packs, ...rest } = game; localStorage.setItem(SAVE, JSON.stringify(rest)); } catch (e) {} }
 
 // ---------- Avalon-17 painted art (units.png, boss.png, fields.png, cover.png)
 const ART = window.AVALON_ART, IMG = {}, TILES = {};
-if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
+if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (window.Legacy17Art) window.Legacy17Art[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
+// Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
+const L17 = window.Legacy17, POSE = new WeakMap();
+const L17E = { age: 0, hero: null, world: { design: window.AVALON19_DESIGN || {} }, s: { kit: { slots: [-1, -1] } } };
+function rigged(body, k, x, y, h, dir, filter, opts = {}) {
+  if (!L17 || !L17.ready() || k == null || k > 22) return false;
+  let st = POSE.get(body);
+  if (!st) { st = { i: Math.random() * 9, footPhase: 0, strideWeight: 0, lx: body.x, ly: body.y, hp: 1 }; POSE.set(body, st); }
+  const moved = Math.hypot(body.x - st.lx, body.y - st.ly); st.lx = body.x; st.ly = body.y;
+  st.footPhase += moved * 6; st.strideWeight += ((moved > 0.05 ? 1 : 0) - st.strideWeight) * 0.2;
+  st.kind = Math.max(0, Math.min(11, k - 1)); st.boss = !!opts.boss; st.skill = opts.skill || "attack";
+  st.x = body.x; st.y = body.y; st.hp = body.hp > 0 ? body.hp : 0;
+  if (body.hit > 0 && !st.hurt) st.hurtAt = L17E.age; st.hurt = body.hit > 0;
+  if (opts.cast) { st.wind = opts.cast; st.delay = 0.6; } else if (st.wind) { st.wind = 0; st.struck = L17E.age; }
+  if (opts.swing) st.swingAt = st.swingAt && L17E.age - st.swingAt < 300 ? st.swingAt : L17E.age;
+  if (opts.dash) st.evadeAt = st.evadeAt && L17E.age - st.evadeAt < 300 ? st.evadeAt : L17E.age;
+  const hero = k === 0; if (hero) L17E.hero = st;
+  try {
+    ctx.save(); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y, h * 0.32, Math.max(1.5, h * 0.07), 0, 0, 7); ctx.fill();
+    if (filter) ctx.filter = filter; L17.setCtx(ctx);
+    L17.articulated(ctx, L17E, st, k, x, y, h, dir);
+    ctx.restore(); return true;
+  } catch (e) { ctx.restore(); console.warn("rig", k, e); return false; }
+}
 function coverMenu() { $("menu").style.background = `linear-gradient(rgba(10,16,18,.72),rgba(10,16,18,.92)),center/cover url(${ART.png.cover})`; }
 function unitTile(k) {
   if (TILES[k]) return TILES[k];
@@ -161,13 +184,14 @@ function step(dt) {
     if (hit("escape")) closeDialog();
     if (dialog && dialog.service) { for (const [k, act] of [["1", dialog.a1], ["2", dialog.a2]]) if (act && hit(k)) { A.interact(w, dialog.npc, act); store(); showService(dialog.npc); } }
   } else if (w.scene === "dead" && hit("r")) { A.respawn(w); store(); }
-  else if (w.scene === "legend" && w.time - legendAt > 1 && (hit("enter") || hit("e"))) { goNext(); }
-  if (w.scene === "legend" && !legendAt) { legendAt = w.time; store(); showLegend(); }
+  else if ((w.scene === "legend" || w.scene === "cleared") && w.time - legendAt > 1 && (hit("enter") || hit("e"))) { goNext(); }
+  if ((w.scene === "legend" || w.scene === "cleared") && !legendAt) { legendAt = w.time; store(); showLegend(); }
   draw(dt); hud();
 }
 
 function draw(dt) {
   const w = world, map = w.map, p = w.player, pal = palette(map.pack), t = w.time;
+  L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
   const painted = field(map, cx, cy);
@@ -175,12 +199,11 @@ function draw(dt) {
   ctx.globalAlpha = painted ? 0.4 : 1;
   for (let ty = Math.floor(cy / T); ty <= (cy + VH) / T; ty++) for (let tx = Math.floor(cx / T); tx <= (cx + VW) / T; tx++) {
     const x = tx * T - cx, y = ty * T - cy, h = A.hash(tx + "," + ty);
-    if (tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
-    else if (Math.abs(ty - 13.5) < 1.5 && tx > A.CAMP_W) { ctx.fillStyle = pal.road; ctx.fillRect(x, y, T, T); }
+    if (map.kind === "story" && tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
     else if (!painted && h % 5 === 0) { ctx.fillStyle = pal.ground2; ctx.fillRect(x + (h % 11), y + (h % 7), 3, 2); }
     ctx.globalAlpha = 1;
-    if (tx === 0 || ty === 0 || tx === A.W - 1 || ty === A.H - 1 || (tx === A.ARENA_X && (ty < map.gate.y0 || ty > map.gate.y1))) { ctx.fillStyle = pal.wall; ctx.fillRect(x, y, T, T); }
-    if (tx === A.ARENA_X && ty >= map.gate.y0 && ty <= map.gate.y1 && !map.gate.open) { ctx.fillStyle = "#7a5a2e"; ctx.fillRect(x + 5, y, 6, T); }
+    if ((tx === 0 || ty === 0 || tx === A.W - 1 || ty === A.H - 1) && !(tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1)) { ctx.fillStyle = pal.wall; ctx.fillRect(x, y, T, T); }
+    if (tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1 && !map.gate.open) { ctx.fillStyle = "#7a5a2e"; ctx.fillRect(x + 5, y, 6, T); }
     ctx.globalAlpha = painted ? 0.4 : 1;
   }
   ctx.globalAlpha = 1;
@@ -196,7 +219,7 @@ function draw(dt) {
     const hue = A.hash(m.name) % 360, r = m.minion ? 4 : 5 + (m.kind % 4);
     if (m.flags.hidden && Math.hypot(m.x - p.x, m.y - p.y) > 40) { ctx.globalAlpha = 0.25; }
     const look = (map.pack.monsters[m.kind] || {}).sprite, bob = Math.sin(t * 6 + m.x) * 0.6;
-    if (look == null || !sprite(look, m.x - cx, m.y - cy + r + bob, m.minion ? 12 : 15 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : m.cast > 0 ? "brightness(1.6)" : ""))
+    if (look == null || !(rigged(m, look, m.x - cx, m.y - cy + r, m.minion ? 13 : 17 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : "", { cast: m.cast > 0 ? m.cast : 0, skill: m.mech[0] }) || sprite(look, m.x - cx, m.y - cy + r + bob, m.minion ? 12 : 15 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : m.cast > 0 ? "brightness(1.6)" : "")))
       drawBody(m, cx, cy, m.flags.shell ? "#9aa" : `hsl(${hue} 45% ${m.cast > 0 ? 70 : 48}%)`, r, t);
     ctx.globalAlpha = 1;
     if (m.flags.shield) { ctx.strokeStyle = "#cde"; ctx.strokeRect(m.x - cx - r - 2, m.y - cy - r - 2, 2 * r + 4, 2 * r + 4); }
@@ -204,11 +227,11 @@ function draw(dt) {
     m.cast = (m.cast || 0) - dt;
   }
   const b = map.boss;
-  if (b.alive) { if (!sprite(map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 40, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3}) brightness(${1 + (b.phase - 1) * 0.12})` : "")) drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 32, 12, 3); }
+  if (b.alive) { if (!rigged(b, map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 42, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3})` : "", { boss: true, cast: b.cast > 0 ? b.cast : 0 }) && !sprite(map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 40, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3}) brightness(${1 + (b.phase - 1) * 0.12})` : "")) drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 32, 12, 3); }
   for (const s of map.shots) { ctx.fillStyle = "#ffd27a"; ctx.fillRect(s.x - cx - 1, s.y - cy - 1, 3, 3); }
   // Cai
   const blink = p.inv > 0 && Math.floor(t * 20) % 2;
-  if (!blink && !sprite(0, p.x - cx, p.y - cy + 7, 21, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "")) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
+  if (!blink && !rigged(p, 0, p.x - cx, p.y - cy + 7, 22, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "", { swing: p.swing > 0, dash: p.dash > 0 }) && !sprite(0, p.x - cx, p.y - cy + 7, 21, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "")) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
   if (p.swing > 0) { ctx.strokeStyle = "#f6f0d8"; ctx.beginPath(); ctx.arc(p.x - cx + p.face.x * 8, p.y - cy + p.face.y * 8, 10, Math.atan2(p.face.y, p.face.x) - 1, Math.atan2(p.face.y, p.face.x) + 1); ctx.stroke(); }
   if (p.marked) { ctx.fillStyle = "#f33"; ctx.fillText("!", p.x - cx - 1, p.y - cy - 12); }
   // effects from the packs
@@ -235,9 +258,14 @@ function hud() {
   $("hp").style.width = Math.max(0, (100 * p.hp) / p.hpMax) + "%";
   $("stats").textContent = `Cấp ${g.level} · Vũ khí +${g.weapon} · ${g.gold} vàng · ${g.potions} bình máu`;
   const q = pk.quests || {}, step = A.questStep(w), lines = [q.q1, q.q2, q.q3, q.q4];
-  $("quest").textContent = step < 4 ? (lines[step] || "") + (step === 2 ? ` (${w.map.kills}/30)` : "") : "Đã hạ trùm.";
+  const mk = w.map.kind, count = ` (${w.map.kills}/${w.map.target})`;
+  $("quest").textContent = step === 4 ? (mk === "boss" ? "Đã hạ trùm." : "Ải đã hoàn thành.")
+    : mk === "boss" ? lines[3] || `Hạ ${pk.boss}.`
+    : step === 2 ? (mk === "story" ? lines[2] || "Hạ quái để mở đường." : `Hạ quái để mở lối ra`) + count
+    : step === 3 ? "Lối ra phía đông đã mở: đi tới cổng bên phải."
+    : lines[step] || "";
   $("status").textContent = Object.keys(p.statuses).map((k) => STATUS_VI[k] || k).join(" · ");
-  $("place").textContent = `Hồi ${pk.map} · ${pk.name}`;
+  $("place").textContent = `Hồi ${pk.map} · Ải ${w.map.beat}/10 · ${pk.name}` + (w.map.kind === "boss" ? " · Trận trùm" : w.map.kind === "story" ? " · Làng" : " · Bãi săn");
   const n = w.scene === "play" && !dialog ? A.nearNpc(w) : null;
   $("hint").textContent = n ? `E: ${n.name}` : w.scene === "dead" ? "Cai gục ngã. R: về trại (mất nửa số vàng mang theo)" : w.toast || "";
   if (w.toast && !w.toastAt) w.toastAt = w.time; if (w.toastAt && w.time - w.toastAt > 3) { w.toast = ""; w.toastAt = 0; }
@@ -261,31 +289,45 @@ function showService(npc) {
   if (r.kind === "smith") { $("dlgtext").textContent = g.weapon >= 10 ? "Vũ khí đã rèn tới bậc cao nhất." : `Rèn vũ khí lên +${r.weapon + 1}: ${r.cost} vàng. Sức đánh hiện tại ${r.attack}.`; $("dlgopts").textContent = "1: rèn · E: đóng"; dialog.a1 = "upgrade"; dialog.a2 = null; }
 }
 function showLegend() {
-  const pk = world.map.pack, next = PACKS.find((x) => x.map === pk.map + 1);
+  const pk = world.map.pack, map = world.map;
   $("legend").hidden = false;
+  if (map.kind !== "boss") {
+    const nb = map.beat + 1;
+    $("legtitle").textContent = `Ải ${map.beat} hoàn thành.`;
+    $("legtext").textContent = nb === 10 ? `Phía trước là nơi ${pk.boss} chờ.` : `Bãi săn tiếp theo của ${pk.name} đang chờ (ải ${nb}/10).`;
+    $("legnext").textContent = "Enter: đi tiếp";
+    return;
+  }
+  const next = PACKS.find((x) => x.map === pk.map + 1);
   $("legtitle").textContent = `Hạ ${pk.boss}. Bên đống lửa, đoàn lữ khách kể:`;
   $("legtext").textContent = pk.legend || "";
   $("legnext").textContent = next ? `Enter: lên đường tới ${next.name}` : `Đường tới ${pk.next || "Avalon"} đang được đội Studio 19 làm. Enter: về bản đồ.`;
 }
 function goNext() {
   $("legend").hidden = true; legendAt = 0;
-  const n = world.map.pack.map + 1;
-  if (PACKS.find((x) => x.map === n)) start(n); else menu();
+  const n = world.map.stage + 1;
+  if (PACKS.find((x) => x.map === A.chapterOf(n))) start(n); else menu();
 }
 function start(n) { closeDialog(); live.clear(); amb = null; world = A.startMap(game, n); $("menu").hidden = true; store(); }
 function menu() {
   world = null; $("menu").hidden = false; const list = $("maps"); list.textContent = "";
   for (const pk of PACKS.slice().sort((a, b) => a.map - b.map)) {
-    const btn = document.createElement("button"), open = pk.map <= game.unlocked;
-    btn.textContent = `Hồi ${pk.map}: ${pk.name}` + (game.cleared.includes(pk.map) ? " ✓" : open ? "" : " (khoá)");
-    btn.disabled = !open; btn.onclick = () => start(pk.map); list.appendChild(btn);
+    const row = document.createElement("div"), title = document.createElement("div");
+    row.className = "chapter"; title.textContent = `Hồi ${pk.map}: ${pk.name}`; row.appendChild(title);
+    const beats = document.createElement("div"); beats.className = "beats";
+    for (let b = 1; b <= A.STAGES; b++) {
+      const s = (pk.map - 1) * A.STAGES + b, open = s <= game.unlocked, btn = document.createElement("button");
+      btn.textContent = (b === 1 ? "Làng" : b === A.STAGES ? "Trùm" : "Ải " + b) + (game.cleared.includes(s) ? " ✓" : "");
+      btn.title = "Map " + s + "/100"; btn.disabled = !open; btn.onclick = () => start(s); beats.appendChild(btn);
+    }
+    row.appendChild(beats); list.appendChild(row);
   }
   if (!PACKS.length) list.textContent = "Chưa có hồi nào qua nghiệm thu. Chạy Studio 19 (--story) để đội làm map.";
 }
 window.Avalon19View = { start, menu, get world() { return world; }, game };
 menu();
-// Preview link for screenshots: Avalon-Cot-truyen.html#play=2&at=24 opens map 2 with Cai at tile column 24.
+// Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24 opens map 12 (chapter 2, stage 2) with Cai at tile column 24.
 const q = /play=(\d+)(?:&at=(\d+))?/.exec(location.hash);
-if (q && PACKS.some((pk) => pk.map === +q[1])) { start(+q[1]); if (q[2]) { world.player.x = +q[2] * T; world.player.y = 13 * T; } }
+if (q && PACKS.some((pk) => pk.map === A.chapterOf(+q[1]))) { start(+q[1]); if (q[2]) { world.player.x = +q[2] * T; world.player.y = 13 * T; } }
 requestAnimationFrame(frame);
 })();

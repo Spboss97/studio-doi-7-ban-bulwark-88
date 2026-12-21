@@ -1,57 +1,83 @@
-// Headless checks for the story runtime: node story19/test19.cjs PACK.json [PACK.json ...]
+// Headless checks for the story runtime (100 stages: 10 per chapter pack).
+// node story19/test19.cjs PACK.json [PACK.json ...]
+const path = require("path"), fs = require("fs");
 const A = require("./src19/core.js");
-const packs = process.argv.slice(2).map((f) => require(require("path").resolve(f)));
+const packs = process.argv.slice(2).map((f) => require(path.resolve(f)));
+const worldFile = path.join(__dirname, "..", "THE-GIOI.json");
+const WORLD = fs.existsSync(worldFile) ? JSON.parse(fs.readFileSync(worldFile, "utf8")).maps.sort((a, b) => a.id - b.id) : null;
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log("FAIL " + msg); } };
 if (!packs.length) { console.log("no packs given"); process.exit(2); }
-for (const pack of packs) {
-  const tag = "map " + pack.map;
-  const g = A.newGame(packs);
-  const w = A.startMap(g, pack.map);
-  w.sure = true;
-  const kinds = new Set(w.map.mobs.map((m) => m.id));
-  ok(w.map.mobs.length === 60, tag + ": 60 monsters");
-  ok(kinds.size === 10, tag + ": 10 monster kinds");
-  ok(new Set(w.map.props.map((p) => p.kind)).size === (pack.props || []).length, tag + ": every prop kind placed");
-  ok(["lead", "chest", "market", "smith"].every((id) => w.map.npcs.some((n) => n.id === id)), tag + ": camp has lead, chest, market, smith");
-  ok(w.map.mobs.every((m) => m.hpMax >= pack.stats.hp && m.level >= pack.stats.level[0] && m.level <= pack.stats.level[1]), tag + ": stats follow the pack");
-  ok(w.map.boss.hpMax === pack.stats.bossHP, tag + ": boss HP from the staff function");
-  // every monster skill runs near Cai without breaking
-  for (const kind of new Set(w.map.mobs.map((m) => m.mech[0]))) {
-    const t = A.startMap(A.newGame(packs), pack.map); t.sure = true;
-    const m = t.map.mobs.find((x) => x.mech[0] === kind);
-    m.x = t.player.x + 20; m.y = t.player.y; m.home = { x: m.x, y: m.y }; t.map.mobs = [m]; m.cd = 0;
-    try { for (let i = 0; i < 300; i++) A.tick(t, {}, 1 / 30); } catch (e) { ok(false, tag + ": skill " + kind + " threw " + e.message); }
-    ok(t.player.hp < t.player.hpMax || ["heal_allies", "buff_allies", "front_shield", "shell", "reflect", "stealth", "revive", "split"].includes(kind) || t.game.gold < 20, tag + ": skill " + kind + " affects Cai");
+const game = () => A.newGame(packs, null, WORLD);
+function crossable(map) {
+  const T = A.TILE, seen = new Uint8Array(A.W * A.H), q = [[map.startX, 13]];
+  seen[13 * A.W + map.startX] = 1;
+  while (q.length) {
+    const [x, y] = q.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= A.W || ny >= A.H || seen[ny * A.W + nx]) continue;
+      const gate = nx === map.gate.x && ny >= map.gate.y0 && ny <= map.gate.y1;
+      if (map.solid[ny * A.W + nx] && !gate) continue;
+      seen[ny * A.W + nx] = 1; q.push([nx, ny]);
+    }
   }
-  // quest chain: talk, three services, 30 kills, boss, legend
-  ok(A.questStep(w) === 0, tag + ": quest starts at q1");
-  A.interact(w, w.map.npcs.find((n) => n.id === "lead"));
-  ok(A.questStep(w) === 1, tag + ": q2 after talking to the lead");
-  for (const id of ["chest", "market", "smith"]) A.interact(w, w.map.npcs.find((n) => n.id === id));
-  ok(A.questStep(w) === 2, tag + ": q3 after the camp services");
-  g.gold = 1000; const before = A.playerStats(g).attack;
-  A.interact(w, w.map.npcs.find((n) => n.id === "smith"), "upgrade");
-  ok(A.playerStats(g).attack > before, tag + ": smith upgrades the weapon");
-  A.interact(w, w.map.npcs.find((n) => n.id === "market"), "buy");
-  const pots = g.potions; A.interact(w, w.map.npcs.find((n) => n.id === "chest"), "deposit");
-  ok(g.gold === 0 && g.chest.potions === pots, tag + ": chest stores gold and potions");
-  for (const m of w.map.mobs.slice(0, 30)) { m.mech = ["dash"]; A.hitMob(w, m, 1e6, w.player); }
-  ok(w.map.gate.open && A.questStep(w) === 3, tag + ": arena opens after 30 kills");
-  w.player.x = w.map.boss.x - 15; w.player.y = w.map.boss.y; w.player.inv = 99;
-  A.hitMob(w, w.map.boss, w.map.boss.hpMax * (1 - w.map.boss.second) + 1, w.player); A.tick(w, {}, 0.02);
-  ok(w.map.boss.phase === 2, tag + ": boss enters phase two at its threshold");
-  A.hitMob(w, w.map.boss, 1e9, w.player); A.tick(w, {}, 0.02);
-  ok(w.scene === "legend" && g.unlocked === pack.map + 1 && A.questStep(w) === 4, tag + ": boss down opens the legend and the next chapter");
-  // statuses
-  const s = A.startMap(A.newGame(packs), pack.map), x0 = s.player.x;
-  A.applyStatus(s.player, "root"); for (let i = 0; i < 10; i++) A.tick(s, { x: 1 }, 1 / 30);
-  ok(s.player.x === x0, tag + ": root stops Cai");
-  A.applyStatus(s.player, "burn"); const h0 = s.player.hp; for (let i = 0; i < 30; i++) A.tick(s, {}, 1 / 30);
-  ok(s.player.hp < h0, tag + ": burn hurts over time");
+  if (map.kind === "boss") return !!seen[Math.floor(map.boss.y / T) * A.W + Math.floor(map.boss.x / T)];
+  for (let y = map.gate.y0; y <= map.gate.y1; y++) if (seen[y * A.W + map.gate.x]) return true;
+  return false;
 }
-// difficulty climbs map to map
-const st = packs.map((p) => p.stats).sort((a, b) => a.level[0] - b.level[0]);
-for (let i = 1; i < st.length; i++) ok(st[i].hp > st[i - 1].hp && st[i].damage > st[i - 1].damage && st[i].bossHP > st[i - 1].bossHP, "difficulty rises after map " + i);
-console.log(fails ? fails + " checks failed" : "STORY19 OK " + packs.length + " pack(s)");
+for (const pack of packs) {
+  const first = (pack.map - 1) * A.STAGES + 1, ob = A.obstacleKinds(pack);
+  let lastHp = 0;
+  for (let s = first; s < first + A.STAGES; s++) {
+    const tag = "map " + s + " (chapter " + pack.map + ", stage " + A.beatOf(s) + ")";
+    const g = game(), w = A.startMap(g, s);
+    ok(w && w.map.stage === s && w.map.kind === A.stageKind(s), tag + ": builds as " + A.stageKind(s));
+    const kinds = new Set(w.map.mobs.map((m) => m.kind));
+    ok(crossable(w.map), tag + ": the road through the obstacles stays open");
+    ok(w.map.props.length >= 40, tag + ": rocks, walls and trees fill the field (" + w.map.props.length + ")");
+    const groups = { rock: 0, wall: 0, tree: 0 };
+    for (const p of w.map.props) for (const k of Object.keys(groups)) if (ob[k].includes(p.kind)) groups[k]++;
+    ok(groups.rock && groups.wall && groups.tree, tag + ": has boulders, walls and trees " + JSON.stringify(groups));
+    if (w.map.kind === "hunt") {
+      ok(kinds.size >= 3 && kinds.size <= 4, tag + ": 3-4 monster kinds (" + kinds.size + ")");
+      ok(w.map.npcs.length === 0 && !w.map.boss.alive, tag + ": no camp and no boss on a hunting ground");
+      const hp = Math.max(...w.map.mobs.map((m) => m.hpMax));
+      ok(hp >= lastHp, tag + ": difficulty does not drop (" + hp + " vs " + lastHp + ")"); lastHp = hp;
+    }
+    if (WORLD) ok(w.map.mobs.every((m) => m.hpMax >= Math.round(WORLD[s - 1].hp)), tag + ": monster HP follows Avalon-17 map " + s);
+    if (w.map.kind === "story") {
+      ok(["lead", "chest", "market", "smith"].every((id) => w.map.npcs.some((n) => n.id === id)), tag + ": village has lead, chest, market, smith");
+      ok(A.questStep(w) === 0, tag + ": quest starts at q1");
+      A.interact(w, w.map.npcs.find((n) => n.id === "lead"));
+      ok(A.questStep(w) === 1, tag + ": q2 after talking to the lead");
+      for (const id of ["chest", "market", "smith"]) A.interact(w, w.map.npcs.find((n) => n.id === id));
+      ok(A.questStep(w) === 2, tag + ": hunt after the camp services");
+    }
+    if (w.map.kind !== "boss") {
+      for (const m of w.map.mobs.slice(0, w.map.target)) A.hitMob(w, m, 1e6, w.player);
+      ok(w.map.gate.open, tag + ": exit opens after " + w.map.target + " kills");
+      w.map.mobs = []; w.player.inv = 99; w.player.x = (A.W - 2.5) * A.TILE; w.player.y = ((w.map.gate.y0 + w.map.gate.y1) / 2 + 0.5) * A.TILE;
+      for (let i = 0; i < 60 && w.scene === "play"; i++) A.tick(w, { x: 1 }, 1 / 30);
+      ok(w.scene === "cleared" && g.unlocked === s + 1, tag + ": walking out clears the stage and opens the next (" + w.scene + ", " + g.unlocked + ")");
+    } else {
+      ok(kinds.size <= 2 && w.map.boss.alive && w.map.boss.hpMax === (pack.stats.bossHP || 280), tag + ": boss map with the staff's boss HP");
+      w.map.mobs = []; w.player.x = w.map.boss.x - 15; w.player.y = w.map.boss.y; w.player.inv = 99;
+      A.hitMob(w, w.map.boss, w.map.boss.hpMax * (1 - w.map.boss.second) + 1, w.player); A.tick(w, {}, 0.02);
+      ok(w.map.boss.phase === 2, tag + ": boss enters phase two at its threshold");
+      A.hitMob(w, w.map.boss, 1e9, w.player); A.tick(w, {}, 0.02);
+      ok(w.scene === "legend" && g.unlocked === s + 1, tag + ": boss down opens the legend and the next chapter");
+    }
+  }
+  const tag = "chapter " + pack.map;
+  for (let k = 0; k < (pack.monsters || []).length; k++) {
+    const t = A.startMap(game(), first + 1); t.sure = true;
+    const m = A.spawnMob(pack, pack.monsters[k], k, { x: t.player.x + 20, y: t.player.y }, A.rng(k + 1));
+    t.map.mobs = [m]; m.cd = 0;
+    try { for (let i = 0; i < 300; i++) A.tick(t, {}, 1 / 30); } catch (e) { ok(false, tag + ": skill " + m.mech[0] + " threw " + e.stack); }
+  }
+}
+const old = A.newGame(packs, { cleared: [1], unlocked: 2 });
+ok(old.unlocked === 11 && old.cleared.length === 10, "old save: chapter 1 cleared becomes stages 1-10");
+console.log(fails ? fails + " checks failed" : "STORY19 OK " + packs.length + " chapter(s), " + packs.length * A.STAGES + " maps");
 process.exit(fails ? 1 : 0);

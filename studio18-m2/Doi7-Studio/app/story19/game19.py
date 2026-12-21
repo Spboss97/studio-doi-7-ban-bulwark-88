@@ -43,6 +43,38 @@ def art():
  except (OSError,AttributeError):return None
  if 'units' not in pics:return None
  return '{frames:'+frames+',royal:'+royal+',edges:'+edges+',png:'+json.dumps(pics)+'}'
+def design():
+ """Avalon-17's rig tuning (G06Rig/S06Rig) that the legacy skeleton reads as e.world.design."""
+ f=HERE.parent/'THE-GIOI.json'
+ if not f.is_file():return 'null'
+ return json.dumps(json.loads(f.read_text(encoding='utf8')).get('design') or {},separators=(',',':'))
+def team17(packs):
+ """Motion crews (G06 ink, S06 pace, H10 hero, N11 monsters, B12 bosses) that the staff picked, newest chapter wins."""
+ out={}
+ for p in sorted(packs,key=lambda p:p.get('map',0)):
+  for k,v in (p.get('crew') or {}).items():
+   if isinstance(v,dict):out[k]=v
+ return json.dumps(out or None,separators=(',',':'))
+def legacy():
+ """Avalon-17's own cutout skeleton (pose.js, draw.js, rig.js), loaded unchanged behind a small shim.
+ Its crews (H10 hero, N11 monsters, B12 bosses) and rig tuning (G06Rig/S06Rig) come from the staff's picks."""
+ src=HERE.parent/'src';parts=[]
+ for k in ('pose','draw','rig'):
+  f=src/(k+'.js')
+  if not f.is_file():return ''
+  t=f.read_text(encoding='utf8')
+  if k=='draw':t=re.sub(r'^const art=\{\},cvs=.*$','const art=window.Legacy17Art;',t,count=1,flags=re.M)
+  parts.append(t)
+ shim=('const W=1152,H=620,TAU=2*Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);'
+  'const TEAM17=window.AVALON19_TEAM17||undefined;let ctx=null,opt={effects:true};')
+ api='window.Legacy17={articulated,poseFrame,character,setCtx:c=>{ctx=c},ready:()=>!!(art.units&&art.boss)};'
+ return '<script>window.Legacy17Art={};try{(function(){"use strict";'+script(shim+'\n'+'\n'.join(parts)+'\n'+api)+'})()}catch(e){console.warn("legacy17",e)}</script>'
+def world():
+ """Per-stage difficulty of Avalon-17's 100 maps (THE-GIOI.json): hp, damage, speed, seed."""
+ f=HERE.parent/'THE-GIOI.json'
+ if not f.is_file():return 'null'
+ maps=sorted(json.loads(f.read_text(encoding='utf8'))['maps'],key=lambda m:m['id'])
+ return json.dumps([{k:m[k] for k in ('hp','damage','speed','seed')} for m in maps],separators=(',',':'))
 def vietnamese(row,vi):
  """Player-facing text in Vietnamese where the translator (D13) delivered it; English stays otherwise."""
  if not isinstance(vi,dict):return row
@@ -58,7 +90,7 @@ def script(text):return text.replace('</','<\\/')
 def page(rows):
  src=HERE/'src19'
  data=json.dumps(rows,ensure_ascii=False,separators=(',',':'))
- css='html,body{margin:0;height:100%;background:#0b1112;color:#ece6d6;font:15px/1.45 system-ui,sans-serif}#wrap{position:relative;max-width:1280px;margin:auto;aspect-ratio:16/9;max-height:100vh}canvas{width:100%;height:100%;image-rendering:pixelated;display:block;background:#000}.box{position:absolute;background:rgba(10,16,18,.86);border:1px solid #6d5a3a;border-radius:6px;padding:8px 12px}#top{left:8px;top:8px;right:8px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}#bar{width:160px;height:10px;background:#3a1010;border-radius:3px;overflow:hidden}#hp,#bosshp{height:100%;background:#d44;width:100%}#quest{color:#f3d58a}#status{color:#f08a6a}#hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:4px 10px;border-radius:4px;min-height:1em}#hint:empty{display:none}#boss{left:20%;right:20%;top:56px;text-align:center}#boss>div{height:8px;background:#3a1010;margin-top:4px}#dlg{left:8%;right:8%;bottom:44px}#dlgname{color:#f3d58a;font-weight:600}#dlgopts{color:#9fb7ad;font-size:13px;margin-top:4px}#legend,#menu{inset:6% 10%;overflow:auto}#legend h2,#menu h1{font-family:Georgia,serif;color:#f3d58a;margin:.2em 0 .6em}#legtext{font:18px/1.7 Georgia,serif}#maps{display:grid;gap:8px}#maps button{font:inherit;padding:10px;background:#20302c;color:inherit;border:1px solid #6d5a3a;border-radius:4px;cursor:pointer;text-align:left}#maps button:disabled{opacity:.45;cursor:default}small{color:#9fb7ad}'
+ css='html,body{margin:0;height:100%;background:#0b1112;color:#ece6d6;font:15px/1.45 system-ui,sans-serif}#wrap{position:relative;max-width:1280px;margin:auto;aspect-ratio:16/9;max-height:100vh}canvas{width:100%;height:100%;image-rendering:pixelated;display:block;background:#000}.box{position:absolute;background:rgba(10,16,18,.86);border:1px solid #6d5a3a;border-radius:6px;padding:8px 12px}#top{left:8px;top:8px;right:8px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}#bar{width:160px;height:10px;background:#3a1010;border-radius:3px;overflow:hidden}#hp,#bosshp{height:100%;background:#d44;width:100%}#quest{color:#f3d58a}#status{color:#f08a6a}#hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:4px 10px;border-radius:4px;min-height:1em}#hint:empty{display:none}#boss{left:20%;right:20%;top:56px;text-align:center}#boss>div{height:8px;background:#3a1010;margin-top:4px}#dlg{left:8%;right:8%;bottom:44px}#dlgname{color:#f3d58a;font-weight:600}#dlgopts{color:#9fb7ad;font-size:13px;margin-top:4px}#legend,#menu{inset:6% 10%;overflow:auto}#legend h2,#menu h1{font-family:Georgia,serif;color:#f3d58a;margin:.2em 0 .6em}#legtext{font:18px/1.7 Georgia,serif}.chapter{margin:4px 0 8px}.chapter>div:first-child{color:#f3d58a;margin-bottom:4px}.beats{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}#maps{display:grid;gap:8px}#maps button{font:inherit;font-size:13px;padding:6px 4px;background:#20302c;color:inherit;border:1px solid #6d5a3a;border-radius:4px;cursor:pointer;text-align:left}#maps button:disabled{opacity:.45;cursor:default}small{color:#9fb7ad}'
  body=('<div id="wrap"><canvas id="view"></canvas>'
   '<div id="top" class="box"><b id="place"></b><div id="bar"><div id="hp"></div></div><span id="stats"></span><span id="quest"></span><span id="status"></span></div>'
   '<div id="boss" class="box" hidden><span id="bossname"></span><div><div id="bosshp"></div></div></div>'
@@ -73,7 +105,7 @@ def page(rows):
  return ('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
-  '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';</script>'
+  '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

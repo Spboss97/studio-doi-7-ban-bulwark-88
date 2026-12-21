@@ -12,10 +12,28 @@ function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.c
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function newGame(packs, save) {
-  const g = { packs, mapIndex: 0, gold: 20, chest: { gold: 0, potions: 0 }, potions: 1, weapon: 1, level: 1, xp: 0,
-    cleared: [], unlocked: 1, log: [] };
-  if (save) Object.assign(g, save);
+// 100 stages: chapter c (one staff pack) has ten stages. Stage 1 of a chapter is its story map
+// (village, NPCs, quests), stages 2-9 are hunting grounds with 3-4 monster kinds each,
+// stage 10 is the boss map. Stage numbers and difficulty follow Avalon-17's THE-GIOI.json.
+const STAGES = 10;
+const chapterOf = (s) => Math.ceil(s / STAGES), beatOf = (s) => ((s - 1) % STAGES) + 1;
+const stageKind = (s) => (beatOf(s) === 1 ? "story" : beatOf(s) === STAGES ? "boss" : "hunt");
+function huntKinds(beat) {   // monster kinds (0-9, weakest first) on hunting ground 2-9: at most four
+  const from = beat - 2, size = beat % 2 ? 3 : 4;
+  const out = []; for (let k = from; k < Math.min(10, from + size); k++) out.push(k);
+  return out;
+}
+function newGame(packs, save, world) {
+  const g = { packs, world: world || null, mapIndex: 0, gold: 20, chest: { gold: 0, potions: 0 }, potions: 1, weapon: 1, level: 1, xp: 0,
+    cleared: [], unlocked: 1, log: [], stages: 2 };
+  if (save) {
+    Object.assign(g, save);
+    if (save.stages !== 2) {   // saves from the 10-map version counted chapters
+      const ch = save.cleared || [];
+      g.cleared = []; for (const c of ch) for (let b = 1; b <= STAGES; b++) g.cleared.push((c - 1) * STAGES + b);
+      g.unlocked = ((save.unlocked || 1) - 1) * STAGES + 1; g.stages = 2;
+    }
+  }
   return g;
 }
 function playerStats(g) {
@@ -25,49 +43,89 @@ function playerStats(g) {
 function smithCost(g) { return 30 * g.weapon * g.weapon; }
 const POTION_COST = 15;
 
-// One map from one staff pack.
-function buildMap(g, pack) {
-  const R = rng(hash(pack.name) ^ pack.map * 7919);
-  const solid = new Uint8Array(W * H);
+// One stage from one staff pack.
+function stageStats(g, pack, stage) {
+  const st = pack.stats || {}, lv = st.level || [1, 5], beat = beatOf(stage), wd = g.world && g.world[stage - 1];
+  const level = lv[0] + Math.round(((beat - 1) * (lv[1] - lv[0])) / (STAGES - 1));
+  return { ...st, level: [level, Math.min(lv[1] + 1, level + 1)], hp: wd ? wd.hp : (st.hp || 26) * (1 + 0.04 * (beat - 1)),
+    damage: wd ? wd.damage : (st.damage || 5) * (1 + 0.03 * (beat - 1)), speed: wd ? wd.speed : st.speed || 42, seed: wd ? wd.seed : hash(pack.name) ^ stage * 7919 };
+}
+const ROCKY = /rock|stone|cairn|obsidian|ore|rubble|crystal|snow|bone|skull|ice|statue|grave|barrel|crate/, WALLY = /wall|fence|rail|beam|bridge|dock|rope|banner|rack/, TREEY = /tree|oak|willow|yew|ash|apple|fern|reed|flower|mushroom|stump|log|haystack/;
+function obstacleKinds(pack) {
+  const pool = (pack.obstacles || []).concat(pack.props || []).filter(Boolean);
+  const pick = (re, d) => { const k = pool.filter((x) => re.test(x)); return k.length ? k : [d]; };
+  return { rock: pick(ROCKY, "rock"), wall: pick(WALLY, "wall"), tree: pick(TREEY, "tree") };
+}
+function buildMap(g, pack, stage) {
+  stage = stage || (pack.map - 1) * STAGES + 1;
+  const kind = stageKind(stage), beat = beatOf(stage), st = stageStats(g, pack, stage), R = rng(st.seed);
+  const solid = new Uint8Array(W * H), keep = new Uint8Array(W * H);
   for (let x = 0; x < W; x++) { solid[x] = 1; solid[(H - 1) * W + x] = 1; }
   for (let y = 0; y < H; y++) { solid[y * W] = 1; solid[y * W + W - 1] = 1; }
-  // the arena wall, with a gate that opens after the hunt
-  const gate = { x: ARENA_X, y0: 12, y1: 15, open: false };
-  for (let y = 1; y < H - 1; y++) if (y < gate.y0 || y > gate.y1) solid[y * W + ARENA_X] = 1;
-  const props = [];
-  const kinds = (pack.props || []).filter(Boolean);
-  let tries = 0;
-  while (kinds.length && props.length < 46 && tries++ < 2000) {
-    const x = 1 + Math.floor(R() * (ARENA_X - 2)), y = 1 + Math.floor(R() * (H - 2));
-    if (x < CAMP_W + 1 && y > 4 && y < H - 4) continue;        // keep the camp clear
-    if (Math.abs(y - 13.5) < 2.5 && x > CAMP_W) continue;        // keep the road to the arena clear
-    if (solid[y * W + x]) continue;
-    const kind = kinds[props.length % kinds.length];
-    props.push({ kind, x, y }); solid[y * W + x] = 1;
+  // exit on the right wall: opens after the hunt (story, hunt); the boss map has no exit
+  const gate = kind === "boss" ? { x: -1, y0: 0, y1: -1, open: true } : { x: W - 1, y0: 12, y1: 15, open: false };
+  for (let y = gate.y0; y <= gate.y1; y++) solid[y * W + gate.x] = 0;
+  const startX = kind === "story" ? 6 : 2;
+  // a winding road from the start to the exit stays clear, so every stage can be crossed
+  let ry = 13, rx = startX;
+  while (rx < W - 1) {
+    for (let dy = -1; dy <= 1; dy++) keep[(ry + dy) * W + rx] = 1;
+    if (R() < 0.35) { const ny = clamp(ry + (R() < 0.5 ? -1 : 1), 3, H - 4); for (let dy = -1; dy <= 1; dy++) keep[(ny + dy) * W + rx] = 1; ry = ny; } else rx++;
+  }
+  for (let y = 12; y <= 15; y++) for (let x = W - 4; x < W; x++) keep[y * W + x] = 1;
+  const campW = kind === "story" ? CAMP_W : 3;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x <= campW; x++) if (kind === "story" ? y > 4 && y < H - 4 : true) keep[y * W + x] = 1;
+  if (kind === "boss") for (let y = 8; y <= 19; y++) for (let x = 29; x <= 38; x++) keep[y * W + x] = 1;   // the boss's clearing
+  const props = [], kinds = obstacleKinds(pack), deco = (pack.props || []).filter(Boolean);
+  const put = (x, y, k) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
+  const any = (list) => list[Math.floor(R() * list.length)];
+  // boulders in the middle of the field
+  for (let i = 0, n = 5 + (beat % 4); i < n; i++) {
+    const cx = campW + 3 + Math.floor(R() * (W - campW - 7)), cy = 3 + Math.floor(R() * (H - 6)), k = any(kinds.rock);
+    for (let j = 0, m = 2 + Math.floor(R() * 4); j < m; j++) put(cx + Math.floor(R() * 3) - 1, cy + Math.floor(R() * 3) - 1, k);
+  }
+  // broken walls
+  for (let i = 0, n = 2 + (beat % 3); i < n; i++) {
+    const vert = R() < 0.6, len = 4 + Math.floor(R() * 6), x0 = campW + 4 + Math.floor(R() * (W - campW - 9)), y0 = 2 + Math.floor(R() * (H - 4 - (vert ? len : 0))), k = any(kinds.wall);
+    for (let j = 0; j < len; j++) if (R() > 0.12) put(x0 + (vert ? 0 : j), y0 + (vert ? j : 0), k);
+  }
+  // groves of trees
+  for (let i = 0, n = 4 + (beat % 3); i < n; i++) {
+    const cx = 2 + Math.floor(R() * (W - 4)), cy = 2 + Math.floor(R() * (H - 4)), k = any(kinds.tree);
+    for (let j = 0, m = 3 + Math.floor(R() * 5); j < m; j++) put(cx + Math.floor(R() * 5) - 2, cy + Math.floor(R() * 5) - 2, k);
+  }
+  // the chosen scenery props around the edges and in the camp's corners
+  for (let i = 0, tries = 0; deco.length && i < 18 && tries < 600; tries++) {
+    const x = 1 + Math.floor(R() * (W - 2)), y = 1 + Math.floor(R() * (H - 2));
+    if (y > 3 && y < H - 4 && x > 3 && x < W - 4 && R() < 0.7) continue;
+    if (put(x, y, deco[i % deco.length])) i++;
   }
   const c = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
-  const npcs = [
-    { id: "lead", name: pack.lead, ...c(5, 8), lines: lead(pack), hurt: pack.map === 1 },
-    { id: "chest", name: "Rương kho đồ", ...c(2, 12), sign: (pack.signs || {}).chest || "chest", service: "chest" },
-    { id: "market", name: "Chợ", ...c(2, 16), sign: (pack.signs || {}).market || "coin", service: "market" },
-    { id: "smith", name: "Thợ rèn", ...c(2, 20), sign: (pack.signs || {}).smith || "anvil", service: "smith" },
-  ];
-  const folk = pack.folk ? [pack.folk.v1, pack.folk.v2, pack.folk.v3] : [];
-  folk.forEach((line, i) => npcs.push({ id: "folk" + i, name: "Dân " + (i + 1), ...c(7 + (i % 2) * 2, 11 + i * 4), lines: [line] }));
-  const st = pack.stats || {};
-  const mobs = [];
-  (pack.monsters || []).forEach((m, k) => {
-    for (let j = 0; j < 6; j++) {
+  const npcs = [];
+  if (kind === "story") {
+    npcs.push({ id: "lead", name: pack.lead, ...c(5, 8), lines: lead(pack), hurt: pack.map === 1 },
+      { id: "chest", name: "Rương kho đồ", ...c(2, 12), sign: (pack.signs || {}).chest || "chest", service: "chest" },
+      { id: "market", name: "Chợ", ...c(2, 16), sign: (pack.signs || {}).market || "coin", service: "market" },
+      { id: "smith", name: "Thợ rèn", ...c(2, 20), sign: (pack.signs || {}).smith || "anvil", service: "smith" });
+    const folk = pack.folk ? [pack.folk.v1, pack.folk.v2, pack.folk.v3] : [];
+    folk.forEach((line, i) => npcs.push({ id: "folk" + i, name: "Dân " + (i + 1), ...c(7 + (i % 2) * 2, 11 + i * 4), lines: [line] }));
+  }
+  const sp = { ...pack, stats: st }, mobs = [], monsters = pack.monsters || [];
+  const types = kind === "story" ? [0, 1] : kind === "boss" ? [8, 9] : huntKinds(beat), each = kind === "story" ? 5 : kind === "boss" ? 3 : beat % 2 ? 8 : 6;
+  for (const k of types) {
+    const m = monsters[k]; if (!m) continue;
+    for (let j = 0; j < each; j++) {
       let x, y, n = 0;
-      do { x = CAMP_W + 2 + Math.floor(R() * (ARENA_X - CAMP_W - 3)); y = 2 + Math.floor(R() * (H - 4)); } while (solid[y * W + x] && n++ < 50);
-      mobs.push(spawnMob(pack, m, k, c(x, y), R));
+      do { x = campW + 3 + Math.floor(R() * (W - campW - 5)); y = 2 + Math.floor(R() * (H - 4)); } while ((solid[y * W + x] || (kind === "boss" && x > 28)) && n++ < 80);
+      mobs.push(spawnMob(sp, m, k, c(x, y), R));
     }
-  });
-  const bd = pack.bossDesign || {};
-  const boss = { boss: true, name: pack.boss, ...c(35, 13), hp: st.bossHP || 280, hpMax: st.bossHP || 280, phase: 1,
+  }
+  const target = kind === "story" ? Math.min(8, mobs.length) : kind === "hunt" ? Math.ceil(mobs.length * 0.75) : 0;
+  const bd = pack.bossDesign || {}, bstats = pack.stats || {};
+  const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bstats.bossHP || 280, hpMax: bstats.bossHP || 280, phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
-    damage: (st.damage || 5) * 2, statuses: {}, flags: {}, mechs: (pack.monsters || []).map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: true, t: 0 };
-  return { pack, solid, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
+    damage: (st.damage || 5) * 2, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
+  return { pack, stage, beat, kind, target, startX, solid, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
 function spawnMob(pack, m, k, at, R) {
@@ -82,7 +140,7 @@ function spawnMob(pack, m, k, at, R) {
 
 function newPlayer(g, map) {
   const s = playerStats(g);
-  return { x: 6.5 * TILE, y: 13.5 * TILE, hp: s.hpMax, hpMax: s.hpMax, face: { x: 1, y: 0 }, swing: 0, dash: 0, dashCd: 0,
+  return { x: ((map && map.startX) || 6) * TILE + TILE / 2, y: 13.5 * TILE, hp: s.hpMax, hpMax: s.hpMax, face: { x: 1, y: 0 }, swing: 0, dash: 0, dashCd: 0,
     statuses: {}, marked: false, inv: 0, dead: false };
 }
 
@@ -186,7 +244,7 @@ function killMob(w, m, exploded) {
   w.game.gold += 2 + m.level + (m.loot || 0);
   gainXp(w.game, 3 + m.level);
   if (!exploded) fx(w.map, "spawn/poof", m.x, m.y);
-  if (w.map.kills >= 30 && !w.map.gate.open) { w.map.gate.open = true; w.toast = "Cổng đấu trường đã mở"; }
+  if (w.map.kind !== "boss" && w.map.kills >= w.map.target && !w.map.gate.open) { w.map.gate.open = true; w.toast = "Lối ra phía đông đã mở"; }
 }
 function gainXp(g, n) { g.xp += n; while (g.xp >= g.level * 25) { g.xp -= g.level * 25; g.level++; } }
 
@@ -225,13 +283,14 @@ function tickBoss(w, b, dt) {
   if (b.hp <= 0) { b.alive = false; finishMap(w); }
 }
 function finishMap(w) {
-  const g = w.game, n = w.map.pack.map;
-  w.map.done = true;
+  const g = w.game, map = w.map, n = map.stage, ch = chapterOf(n);
+  if (map.done) return;
+  map.done = true;
   if (!g.cleared.includes(n)) g.cleared.push(n);
   g.unlocked = Math.max(g.unlocked, n + 1);
-  g.gold += 50 * n;
-  fx(w.map, "ui/confetti", w.map.boss.x, w.map.boss.y);
-  w.scene = "legend";
+  g.gold += map.kind === "boss" ? 50 * ch : 5 * ch;
+  fx(map, "ui/confetti", map.kind === "boss" ? map.boss.x : w.player.x, map.kind === "boss" ? map.boss.y : w.player.y);
+  w.scene = map.kind === "boss" ? "legend" : "cleared";
 }
 
 // Player input: { x, y } move, attack, dash, potion; one tick.
@@ -240,7 +299,7 @@ function tick(w, input, dt) {
   w.time = (w.time || 0) + dt;
   if (w.scene !== "play") return;
   for (const s in p.statuses) {
-    if (DOT[s]) p.hp -= DOT[s] * dt * (1 + 0.15 * (map.pack.map - 1));
+    if (DOT[s]) p.hp -= DOT[s] * dt * (1 + 0.15 * (map.pack.map - 1) + 0.01 * (map.beat - 1));
     if ((p.statuses[s] -= dt) <= 0) delete p.statuses[s];
   }
   if (p.hp <= 0 && !p.dead) { p.hp = 0; p.dead = true; }
@@ -276,6 +335,7 @@ function tick(w, input, dt) {
   map.hazards = map.hazards.filter((z) => z.t < z.life);
   tickBoss(w, map.boss, dt);
   if (p.dead) w.scene = "dead";
+  else if (map.kind !== "boss" && map.gate.open && p.x > (W - 1.6) * TILE) finishMap(w);
   for (const f of map.fx) f.t += dt;
   map.fx = map.fx.filter((f) => f.t < 2);
 }
@@ -302,13 +362,16 @@ function interact(w, npc, action) {
   }
   return null;
 }
+// 0 talk to the lead, 1 visit the camp services (story maps only), 2 hunt until the exit opens,
+// 3 reach the exit / beat the boss, 4 done.
 function questStep(w) {
   const m = w.map;
-  if (!m.talked.lead) return 0;
-  if (!(m.visited.chest && m.visited.market && m.visited.smith)) return 1;
-  if (!m.gate.open) return 2;
-  if (m.boss.alive) return 3;
-  return 4;
+  if (m.done) return 4;
+  if (m.kind === "story" && !m.talked.lead) return 0;
+  if (m.kind === "story" && !(m.visited.chest && m.visited.market && m.visited.smith)) return 1;
+  if (m.kind !== "boss" && !m.gate.open) return 2;
+  if (m.kind === "boss" && m.boss.alive) return 3;
+  return m.kind === "boss" ? 4 : 3;
 }
 // Dying sends Cai back to camp; carried gold is lost, the chest keeps its gold.
 function respawn(w) {
@@ -316,13 +379,13 @@ function respawn(w) {
   w.player = newPlayer(w.game, w.map); w.scene = "play";
 }
 function startMap(game, n) {
-  const pack = game.packs.find((p) => p.map === n);
+  const pack = game.packs.find((p) => p.map === chapterOf(n));
   if (!pack) return null;
   game.mapIndex = n;
-  const map = buildMap(game, pack);
+  const map = buildMap(game, pack, n);
   return { game, map, player: newPlayer(game, map), scene: "play", time: 0 };
 }
 
-const API = { TILE, W, H, CAMP_W, ARENA_X, MECH, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus };
+const API = { TILE, W, H, CAMP_W, ARENA_X, MECH, STAGES, chapterOf, beatOf, stageKind, huntKinds, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.Avalon19 = API;
 })(typeof window !== "undefined" ? window : globalThis);
