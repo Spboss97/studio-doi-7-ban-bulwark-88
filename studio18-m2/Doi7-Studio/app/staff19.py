@@ -1,10 +1,14 @@
-"""Studio 19: the 19 profiles build the story maps of Avalon.
+"""Studio 19: the team builds the story maps of Avalon, in English.
 
-The manager (this file) only sets tasks, grades answers against the design
-brief (story19/spec.json), writes lessons, orders retakes and, when a profile
-still fails, interviews replacement models. Every accepted value in a map
-pack comes from a staff answer with a valid trace. Lessons are kept per
-profile in story19/lessons and are read again on later runs.
+Roles follow the team's own assignment on Drive (Phân vai đội AI GameDev):
+QA checks and returns work, it never does another role's work. The story text
+comes from the approved script (story19/script_en.json). The team works and is
+graded in English only. When the English pack passes, the translator (D13,
+a Vietnamese-capable model) translates the player-facing text into Vietnamese.
+When a staff member still fails after its retakes, a strong assistant model
+(Qwen3-8B) helps that same profile on that same job: it starts from the staff
+member's last draft and the reviewer notes. It never takes another role's job.
+The manager (this file) sets tasks, grades, writes lessons and orders retakes.
 """
 from pathlib import Path
 import json,os,re,time,subprocess,shutil
@@ -12,14 +16,24 @@ import actors as a
 from backend import trace_ready,request_config
 ROOT=Path(__file__).resolve().parent
 SPEC=ROOT/'story19'/'spec.json'
+SCRIPT=ROOT/'story19'/'script_en.json'
+TRANSLATOR=ROOT/'story19'/'translator.json'
 LESSONS=ROOT/'story19'/'lessons'
 PACKS=ROOT/'story19'/'packs'
 RETAKES=2
-HIRE_ORDER=['qa','gamedev','reader_b','reader_a','av']
+ASSISTS=2   # tries by the role's assistant after the staff member's own retakes
 PROFILE_MODEL={}
 for i,role in enumerate(['reader_a','reader_b','gamedev','literature','screenwriter','av','qa'],1):
  PROFILE_MODEL['G%02d'%i]=PROFILE_MODEL['S%02d'%i]=role
-PROFILE_MODEL.update(H10='av',N11='av',B12='av',T08='qa',M09='qa')
+PROFILE_MODEL.update(H10='av',N11='av',B12='av',T08='qa',M09='qa',D13='translator')
+# The approved script replaces the writing stage, so these profiles get no story19 job.
+IDLE={'G04','S04','G05','S05'}
+MECH_EN={'dash':'rushes or charges at the player','shoot':'fires one projectile from range','volley':'fires several projectiles in a fan or in waves','lob':'hits a warned area after a short delay','trail':'leaves a harmful trail or ground behind it',
+ 'heal_allies':'heals nearby monsters','buff_allies':'gives nearby monsters speed, armor or damage','summon':'calls more monsters','explode':'explodes, usually when it dies','steal':'steals an item and runs away',
+ 'front_shield':'blocks attacks from the front','shell':'hides and takes no damage for a while','drain':'drains the player to heal itself','blink':'teleports, often behind the player, then strikes','pull':'pulls the player closer',
+ 'charm':'lures the player toward it','reflect':'reflects attacks or projectiles','revive':'brings a fallen monster back','split':'splits into smaller monsters','stealth':'turns invisible, then ambushes',
+ 'mark':'marks the player to take extra damage','combo':'strikes in a chain of several hits','swarm':'many small ones rush in together','burrow':'digs underground and bursts up under the player'}
+STATUS_EN={'none':'no status','burn':'burning damage over time','bleed':'bleeding damage over time','poison':'poison damage over time','slow':'moves slower','root':'cannot move','stun':'cannot act briefly','sleep':'falls asleep until hit','blind':'vision is darkened','confuse':'controls are reversed','silence':'skills are locked','freeze':'frozen in place','knockback':'pushed away'}
 VI=re.compile(r'[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]',re.I)
 EN=re.compile(r'\b(the|and|you|your|with|this|that|village|will|must|have|monsters?|boss|arena|smith|market|shop|quest|chest|level|skill|map|story)\b',re.I)
 
@@ -27,8 +41,24 @@ def get(p):return json.loads(Path(p).read_text(encoding='utf8'))
 def put(p,v):
  p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
  t=p.with_suffix(p.suffix+'.part');t.write_text(json.dumps(v,ensure_ascii=False,indent=1),encoding='utf8');t.replace(p)
-def spec():return get(SPEC)
-def short(boss):return boss.split(',')[0].split(' trên ')[0].strip()
+def spec():
+ """Answer keys from spec.json, with every text the team reads in English from the script."""
+ s=get(SPEC);en=get(SCRIPT)
+ for m,e in zip(s['maps'],en['maps']):
+  m['vi']={k:m[k] for k in ('name','scenery','boss','lead','next')}
+  m['vi']['monsters']=[x['name'] for x in m['monsters']]
+  for k in ('name','scenery','boss','boss_short','lead','next','script'):m[k]=e[k]
+  for x,(name,skill) in zip(m['monsters'],e['monsters']):x['name'],x['skill']=name,skill
+ s['mechanics'],s['statuses']=MECH_EN,STATUS_EN
+ return s
+def ensure_translator():
+ """Register the translator model next to the seven team models without changing upgrade/models.json."""
+ import backend
+ backend.CONFIG.setdefault('translator',get(TRANSLATOR))
+def ensure_assistant():
+ """The assistant uses the same strong model file as the translator."""
+ import backend
+ ensure_translator();backend.CONFIG.setdefault('assistant',backend.CONFIG['translator'])
 
 # ---------------------------------------------------------------- lessons
 def lessons(pid):
@@ -40,13 +70,10 @@ def learn(pid,job,text,kind='lesson'):
   rows.append(dict(job=job,kind=kind,text=text,time=time.strftime('%Y-%m-%d %H:%M')))
   put(LESSONS/(pid+'.json'),rows[-16:])
 def system_for(pid,base,job):
- """The profile's own lessons, plus the latest answer a colleague got accepted for this job."""
- rows=[r for r in lessons(pid) if r['job']==job]
- notes=[r['text'] for r in rows if r.get('kind','lesson')=='lesson'][-4:]
- ex=[r['text'] for r in rows if r.get('kind')=='example'][-1:]
+ """The profile's own lessons (English hints) for this job."""
+ notes=[r['text'] for r in lessons(pid) if r['job']==job and r.get('kind','lesson')=='lesson' and not VI.search(r['text'])][-4:]
  base=base or ''
- if notes:base+=' Lessons from earlier work: '+' | '.join(notes)
- if ex:base+=' An accepted answer by a colleague on an earlier task (same format, different content): '+ex[0]
+ if notes:base+=' Lessons from your earlier work: '+' | '.join(notes)
  return base or None
 def split_problem(p):
  """Graders give (Vietnamese for the report, English hint for the worker); plain strings serve both."""
@@ -71,11 +98,18 @@ def ask(out,pid,model,key,prompt,schema,system,limit):
  if z['request']!=cfg:raise ValueError('Đề đã đổi '+key)
  return json.loads(z['answer']),None
 
-def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160):
- """Brief, up to two retakes with lessons, then replacement interviews."""
+def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=True):
+ """Brief and up to two retakes with lessons; then the profile's assistant helps on the same job."""
  history=[];hints=[];model=PROFILE_MODEL[pid];text=prompt;tries=[(pid,model,k) for k in ['brief']+['retake%d'%i for i in range(1,RETAKES+1)]]
- for who,mdl,step in tries+[(pid,m,'hire-'+m) for m in HIRE_ORDER if m!=model]:
-  ans,err=ask(out,who,mdl,key+'-'+step,text,schema,system_for(pid,system,job),limit)
+ if assist and model!='assistant':
+  ensure_assistant();tries+=[(pid,'assistant','assist%d'%i) for i in range(1,ASSISTS+1)]
+ for who,mdl,step in tries:
+  sysmsg=system_for(pid,system,job)
+  if mdl=='assistant':
+   sysmsg=f'You are the assistant of staff member {pid} ({model}). Help with this one task only, in English, and keep to the job as briefed.\n'+sysmsg
+   if step=='assist1' and history and history[-1]['answer'] is not None:
+    text+='\nThe staff member\'s last draft was:\n'+json.dumps(history[-1]['answer'],ensure_ascii=False)[:900]+'\nFix that draft so it meets every requirement.'
+  ans,err=ask(out,who,mdl,key+'-'+step,text,schema,sysmsg,limit)
   raw=[(err,'Your reply was not valid JSON in the required shape. Reply with the JSON object only.')] if err else grade(ans)
   problems=[split_problem(p)[0] for p in raw]
   for p in raw:
@@ -83,13 +117,11 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160):
    if h not in hints:hints.append(h)
   history.append(dict(profile=pid,model=mdl,step=step,answer=ans,problems=problems))
   if not problems:
-   if step.startswith('hire'):
-    learn(pid,job,'Replaced by '+mdl+' after failing: '+'; '.join(history[-2]['problems'])[:300])
-    learn(pid,job,json.dumps(ans,ensure_ascii=False)[:420],kind='example')
+   if step.startswith('assist'):learn(pid,job,'An assistant fixed this after the retakes. Its passing answer was: '+json.dumps(ans,ensure_ascii=False)[:300],kind='note')
    row=dict(profile=pid,job=job,key=key,passed=True,by=mdl,steps=[h['step'] for h in history],history=history)
    log.append(row);put(out/'checks'/'story19-work.json',log)
    return ans
-  if step=='brief':learn(pid,job,'; '.join(problems)[:600])
+  if step=='brief':learn(pid,job,' '.join(split_problem(p)[1] for p in raw)[:600])
   # every hint from every earlier attempt, so fixing one problem does not bring back another
   text=prompt+'\nEarlier answers to this task were rejected. Requirements you missed:\n'+'\n'.join('- '+h for h in hints[-12:])+'\nWrite a new answer that meets all of them. Do not copy these requirement lines into the answer.'
  row=dict(profile=pid,job=job,key=key,passed=False,by=None,steps=[h['step'] for h in history],history=history)
@@ -133,7 +165,7 @@ def texts_grade(rules):
 # ---------------------------------------------------------------- the jobs
 def jobs_for(s,n):
  m=s['maps'][n-1];mons=m['monsters'];mech=list(s['mechanics']);st=list(s['statuses'])
- brief=f"Avalon story map {n}: {m['name']} ({m['scenery']}). Boss: {m['boss']}."
+ brief=f"Avalon story map {n} of 10: {m['name']} ({m['scenery']}). Boss: {m['boss']}."
  jobs=[]
  for pid,half,part in (('G02','a',mons[:5]),('S02','b',mons[5:])):
   fields={'m%d'%i:mech for i in range(1,len(part)+1)}
@@ -171,15 +203,47 @@ def jobs_for(s,n):
   if ans.get('second') not in ['60','50','40']:bad.append(('second phải là 60, 50 hoặc 40','second must leave the boss enough health for its later phases: choose 60, 50 or 40.'))
   return bad
  jobs.append(('B12','boss',f'm{n:02d}-boss',brief+f' Design the boss ultimate. This boss is on map {n}. Bosses on maps 4-10 have 3 phases, bosses on maps 1-3 have 2. Choose ultimate effect, phase count and the HP percent where phase two starts.',dict(ultimate=pool,phases=phases,second=['70','60','50','40','30']),boss_grade,None,80))
- boss=short(m['boss']);nxt=m['next'] or 'Avalon'
- jobs.append(('G04','dialogue',f'm{n:02d}-lead',brief+f" Write three short lines in Vietnamese spoken by {m['lead']} to the hero Cai. l1 greets Cai and names this place ({m['name']}). l2 warns about {boss}. l3 tells Cai to go on to {nxt}. Each line 20-160 characters.",dict(l1={'type':'string','maxLength':170},l2={'type':'string','maxLength':170},l3={'type':'string','maxLength':170}),texts_grade(dict(l1=([m['name']],20,160),l2=([boss],20,160),l3=([nxt],20,160))),'Bạn là nhà văn viết lời thoại game nhập vai trung cổ bằng tiếng Việt có dấu. Chỉ trả về JSON.',260))
- jobs.append(('S04','dialogue',f'm{n:02d}-folk',brief+f" Write three different short lines in Vietnamese said by ordinary people of {m['name']} to Cai about their fear, their loss and their hope. 20-140 characters each.",dict(v1={'type':'string','maxLength':150},v2={'type':'string','maxLength':150},v3={'type':'string','maxLength':150}),texts_grade(dict(v1=((),20,140),v2=((),20,140),v3=((),20,140))),'Bạn là nhà văn viết lời thoại dân thường bằng tiếng Việt có dấu. Chỉ trả về JSON.',240))
- jobs.append(('G05','legend',f'm{n:02d}-legend',brief+f" After Cai defeats {boss}, travellers sit by a fire and tell a legend. Write it in Vietnamese, 120-420 characters. Mention {boss} and the road to {nxt}.",dict(legend={'type':'string','maxLength':440}),texts_grade(dict(legend=([boss,nxt],120,420))),'Bạn là người kể truyền thuyết. Viết tiếng Việt có dấu, giọng cổ tích, không dùng tiếng Anh. Chỉ trả về JSON.',420))
- jobs.append(('S05','quests',f'm{n:02d}-quests',brief+f" Write four quest log steps in Vietnamese. q1: talk to {m['lead']}. q2: open the storage chest (rương), visit the market (chợ) and the smith (thợ rèn). q3: defeat 30 monsters to open the boss arena. q4: defeat {boss}. 15-110 characters each.",dict(q1={'type':'string','maxLength':120},q2={'type':'string','maxLength':140},q3={'type':'string','maxLength':120},q4={'type':'string','maxLength':120}),texts_grade(dict(q1=([m['lead'].split()[-1]],15,110),q2=(('rương','chợ','rèn'),15,130),q3=(('30',),15,110),q4=([boss],15,110))),'Bạn viết nhật ký nhiệm vụ game bằng tiếng Việt có dấu. Ngắn, rõ việc. Chỉ trả về JSON.',240))
  icons=['chest','coin','anvil','bell','skull','leaf']
  keyed=dict(chest=('Rương kho đồ',['chest'],'cất đồ'),market=('Chợ',['coin'],'mua bán'),smith=('Thợ rèn',['anvil'],'rèn vũ khí'))
  jobs.append(('H10','service',f'm{n:02d}-signs',brief+' Choose the sign icon above each service in the safe camp: chest storage, market, smith.',dict(chest=icons,market=icons,smith=icons),choose_grade(keyed,'Biển hiệu'),None,50))
  return jobs
+
+# ---------------------------------------------------------------- translation (after the English pack passes)
+def glossary(m):
+ """Fixed Vietnamese names from the design doc, so the translator keeps names consistent."""
+ v=m['vi'];g={m['name']:v['name'],m['boss']:v['boss'],m['boss_short']:v['boss'].split(',')[0].strip(),m['lead'].removeprefix('the ').strip():v['lead']}
+ if m['next']:g[m['next']]=next(x['vi']['name'] for x in spec_cache['maps'] if x['name']==m['next'])
+ g.update({'Mist Gate':'Cổng Sương','Crow Band':'Đoàn Quạ','Avalon':'Avalon','Cai':'Cai','Elen':'Elen','Varro':'Varro'})
+ for x,name in zip(m['monsters'],v['monsters']):g[x['name']]=name
+ return g
+spec_cache={}
+def needs(text,g):
+ """Glossary names a line must carry: longest English term first, each span used once."""
+ out=[];low=text.lower();used=[False]*len(text)
+ for en in sorted(g,key=len,reverse=True):
+  i=low.find(en.lower())
+  if i>=0 and not any(used[i:i+len(en)]):
+   for k in range(i,i+len(en)):used[k]=True
+   out.append(g[en])
+ return out
+def translate(out,log,m):
+ """D13 translates the player-facing English text into Vietnamese, in three parts."""
+ sc=m['script'];g=glossary(m)
+ parts={'talk':dict(l1=sc['lead'][0],l2=sc['lead'][1],l3=sc['lead'][2],v1=sc['folk'][0],v2=sc['folk'][1],v3=sc['folk'][2]),
+  'tale':dict(legend=sc['legend'],q1=sc['quests'][0],q2=sc['quests'][1],q3=sc['quests'][2],q4=sc['quests'][3]),
+  'skills':{'k%d'%i:x['skill'] for i,x in enumerate(m['monsters'],1)}}
+ terms='\n'.join(f'{e} = {v}' for e,v in g.items())
+ vi={}
+ for part,src in parts.items():
+  rules={f:(needs(t,g),max(8,int(len(t)*.6)),int(len(t)*1.9)+30) for f,t in src.items()}
+  q=('Translate each English line of a fantasy game into natural Vietnamese with full diacritics. Keep the meaning and tone; do not add or drop facts. '
+     'Use exactly these Vietnamese names for the English names:\n'+terms+'\nLines:\n'+json.dumps(src,ensure_ascii=False,indent=0))
+  schema={f:{'type':'string','maxLength':hi+20} for f,(_,_,hi) in rules.items()}
+  ans=work_item(out,log,'D13','translate',f"m{m['id']:02d}-vi-{part}",q,schema,texts_grade(rules),'You are a professional English to Vietnamese game translator. Return JSON only.',1100,assist=False)
+  if not ans:return None
+  vi.update(ans)
+ return dict(name=g[m['name']],boss=g[m['boss']],lead=m['vi']['lead'],next=g.get(m['next'],''),lead_lines=dict(l1=vi['l1'],l2=vi['l2'],l3=vi['l3']),folk=dict(v1=vi['v1'],v2=vi['v2'],v3=vi['v3']),
+  legend=vi['legend'],quests=dict(q1=vi['q1'],q2=vi['q2'],q3=vi['q3'],q4=vi['q4']),monsters=[dict(name=g[x['name']],skill=vi['k%d'%i]) for i,x in enumerate(m['monsters'],1)])
 
 GAMEDEV={'G03':('monsterHP','map','Write function monsterHP(map) in JavaScript. map is an integer 1 to 10. Return Math.round(26 * 1.35^(map-1)). Use Math.round and Math.pow only, no loops or variables.',lambda n:round(26*1.35**(n-1))),
  'S03':('bossHP','map','Write function bossHP(map) in JavaScript. map is an integer 1 to 10. Return Math.round(280 * 1.4^(map-1)). Use Math.round and Math.pow only, no loops or variables.',lambda n:round(280*1.4**(n-1)))}
@@ -206,14 +270,14 @@ def review(out,log,pid,checks):
 def triage(out,log,pid,failures):
  """Leads route each failure to the owner profile."""
  owners=sorted(PROFILE_MODEL)
- if not failures:failures=[dict(profile='S04',job='dialogue',problem='câu thoại có từ tiếng Anh')]
+ if not failures:failures=[dict(profile='N11',job='effects',key='fx',problem='effect does not match the skill')]
  items=failures[:4]
- q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, ambience=S06, boss=B12, dialogue=G04/S04, legend=G05, quests=S05, service=H10, code=G03/S03, review=G07/S07.'
+ q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, ambience=S06, boss=B12, service=H10, translate=D13, code=G03/S03, review=G07/S07.'
  if pid=='M09':
-  q='Choose the remedy for each problem: lesson (first mistake), retake (lesson given, still wrong), replace (still wrong after retakes).\n'+'\n'.join(f"t{i}: {x['problem'][:120]} after {x.get('tries',1)} attempts" for i,x in enumerate(items,1))
-  opts=['lesson','retake','replace'];want={f't{i}':['lesson','retake','replace'][min(2,x.get('tries',1)-1)] for i,x in enumerate(items,1)}
+  q='Choose the remedy for each problem: lesson (first mistake), retake (lesson given, still wrong), assistant (still wrong after retakes: a strong assistant helps the same profile).\n'+'\n'.join(f"t{i}: {x['problem'][:120]} after {x.get('tries',1)} attempts" for i,x in enumerate(items,1))
+  opts=['lesson','retake','assistant'];want={f't{i}':['lesson','retake','assistant'][min(2,x.get('tries',1)-1)] for i,x in enumerate(items,1)}
  else:
-  opts=owners;want={f't{i}':x['profile'] for i,x in enumerate(items,1)}
+  opts=sorted(set(owners)-IDLE);want={f't{i}':x['profile'] for i,x in enumerate(items,1)}
  ans=work_item(out,log,pid,'triage','triage',q,{k:opts for k in want},lambda x:[f'{k}: {x.get(k)} sai, đúng là {v}' for k,v in want.items() if x.get(k)!=v],'You are the team lead. Route problems correctly. JSON only.',80)
  return ans
 
@@ -221,10 +285,10 @@ def triage(out,log,pid,failures):
 def work(out,n):
  out=Path(out);a.BASE=out
  for d in ('run','checks','traces'):(out/d).mkdir(parents=True,exist_ok=True)
- s=spec();m=s['maps'][n-1];log=[]
+ s=spec();spec_cache.update(s);m=s['maps'][n-1];log=[]
  answers={}
  for pid,job,key,prompt,fields,grade,system,limit in jobs_for(s,n):
-  answers[key.split('-',1)[1]]=work_item(out,log,pid,job,key,prompt,fields,grade,system or 'Choose values only from the schema. JSON only.',limit)
+  answers[key.split('-',1)[1]]=work_item(out,log,pid,job,key,prompt,fields,grade,system or 'Choose values only from the schema. Answer in English. JSON only.',limit)
  code={pid:code_job(out,log,pid) for pid in GAMEDEV}
  pack=assemble(s,n,answers,code,log)
  checks=measure(pack)
@@ -232,8 +296,13 @@ def work(out,n):
  failures=[dict(profile=r['profile'],job=r['job'],key=r['key'],problem='; '.join(h['problems'][0] for h in r['history'] if h['problems'])[:200] or 'đạt',tries=len(r['steps'])) for r in log if len(r['steps'])>1]
  leads={pid:triage(out,log,pid,failures) for pid in ('T08','M09')}
  pack['votes']=votes;pack['checks']=checks
+ # the translator starts only when the English pack is complete and QA passed it
+ english_ok=all(r['passed'] for r in log) and all(checks.values()) and all(v=='pass' for v in votes.values())
+ if english_ok:
+  ensure_translator()
+  pack['vi']=translate(out,log,m)
  put(out/'run'/('map%02d.json'%n),pack)
- gate=evidence19(out,n,log)
+ gate=evidence19(out,n,log,english_ok)
  return pack,gate,log
 
 def assemble(s,n,ans,code,log):
@@ -254,8 +323,9 @@ def assemble(s,n,ans,code,log):
  return dict(format='avalon-story-pack-19',map=n,name=m['name'],scenery=m['scenery'],boss=m['boss'],lead=m['lead'],next=m['next'],
   stats=dict(level=d['level'],hp=hp,damage=d['damage'],speed=d['speed'],bossHP=boss_hp,cooldown=d['cooldown']),
   monsters=mons,props=[(g('props') or {}).get('p%d'%i) for i in range(1,7)] if g('props') else None,ambience=g('ambience'),
-  bossDesign=g('boss'),lead_lines=g('lead'),folk=g('folk'),legend=(g('legend') or {}).get('legend'),quests=g('quests'),signs=g('signs'),
-  authors={r['key']:dict(profile=r['profile'],model=r['by'],steps=r['steps']) for r in log})
+  bossDesign=g('boss'),signs=g('signs'),lang='en',
+  lead_lines=dict(zip(('l1','l2','l3'),m['script']['lead'])),folk=dict(zip(('v1','v2','v3'),m['script']['folk'])),legend=m['script']['legend'],quests=dict(zip(('q1','q2','q3','q4'),m['script']['quests'])),
+  authors={**{r['key']:dict(profile=r['profile'],model=r['by'],steps=r['steps']) for r in log},'script':dict(profile='Claude',model='kịch bản đã chốt',steps=[])})
 def fn_value(js,name,n):
  if not js:return None
  node=Path(os.environ.get('DOI7_NODE') or shutil.which('node')).absolute()
@@ -265,20 +335,22 @@ def fn_value(js,name,n):
 def measure(p):
  mons=p['monsters']
  return dict(monsters=len(mons)==10,mechanics=all(x.get('mechanic') for x in mons),effects=all(x.get('fx') for x in mons),stats=p['stats']['hp'] is not None and p['stats']['bossHP'] is not None,
-  scenery=bool(p['props']) and bool(p['ambience']),boss=bool(p['bossDesign']),texts=all([p['lead_lines'],p['folk'],p['legend'],p['quests']]),signs=bool(p['signs']))
+  scenery=bool(p['props']) and bool(p['ambience']),boss=bool(p['bossDesign']),signs=bool(p['signs']))
 
-def evidence19(out,n,log):
- problems=[];seen={}
+def evidence19(out,n,log,english_ok=False):
+ problems=[];seen={};vi_problems=[]
  for r in log:
-  if not r['passed']:problems.append('chưa đạt '+r['key']+' ('+r['profile']+')')
+  if not r['passed']:(vi_problems if r['profile']=='D13' else problems).append('chưa đạt '+r['key']+' ('+r['profile']+')')
  for f in (out/'traces').glob('*.json'):
   z=get(f);role=z.get('role','')
   if trace_ready(f,role,z.get('key','')):seen.setdefault(role.split('-')[0].upper(),0);seen[role.split('-')[0].upper()]+=1
   else:problems.append('vết hỏng '+f.name)
- missing=sorted(set(PROFILE_MODEL)-set(seen))
+ missing=sorted(set(PROFILE_MODEL)-IDLE-{'D13'}-set(seen))
  if missing:problems.append('chưa làm việc: '+', '.join(missing))
- replaced=sorted({r['profile']+'→'+r['by'] for r in log if r['passed'] and r['steps'][-1].startswith('hire')})
- receipt=dict(map=n,release='allow' if not problems else 'hold',profiles=len(seen),expected_profiles=19,traces=sum(seen.values()),replaced=replaced,problems=problems)
+ assisted=sorted({r['profile']+'+'+'trợ lý' for r in log if r['passed'] and r['steps'][-1].startswith('assist')})
+ translated='D13' in seen and not vi_problems and english_ok
+ receipt=dict(map=n,language='en',release='allow' if not problems else 'hold',profiles=len(seen),expected_profiles=len(set(PROFILE_MODEL)-IDLE),traces=sum(seen.values()),assisted=assisted,problems=problems,
+  vietnamese='done' if translated else ('failed' if english_ok else 'waiting for English'),vietnamese_problems=vi_problems)
  put(out/'checks'/'Nghiem-thu-cot-truyen.json',receipt)
  if receipt['release']=='allow':put(PACKS/('map%02d.json'%n),get(out/'run'/('map%02d.json'%n)))
  return receipt

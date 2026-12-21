@@ -13,8 +13,17 @@ def packs(folder=PACKS):
  out=[]
  for f in sorted(Path(folder).glob('map*.json')):
   p=json.loads(f.read_text(encoding='utf8'))
-  if p.get('format')=='avalon-story-pack-19':out.append({k:p.get(k) for k in FIELDS})
+  if p.get('format')=='avalon-story-pack-19':out.append(vietnamese({k:p.get(k) for k in FIELDS},p.get('vi')))
  return out
+def vietnamese(row,vi):
+ """Player-facing text in Vietnamese where the translator (D13) delivered it; English stays otherwise."""
+ if not isinstance(vi,dict):return row
+ for k in ('name','boss','lead','next','lead_lines','folk','legend','quests'):
+  if vi.get(k):row[k]=vi[k]
+ for m,v in zip(row.get('monsters') or [],vi.get('monsters') or []):
+  for k in ('name','skill'):
+   if isinstance(v,dict) and v.get(k):m[k]=v[k]
+ return row
 def script(text):return text.replace('</','<\\/')
 def page(rows):
  src=HERE/'src19'

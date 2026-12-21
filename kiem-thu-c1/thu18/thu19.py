@@ -20,15 +20,18 @@ for role in roster:
 (app/'pairs/roster/roster.json').write_text(json.dumps(roster))
 server=HERE/'stub_llama_server.py';server.chmod(server.stat().st_mode|stat.S_IEXEC)
 os.environ.update(TEAM_SERVER=str(server),DOI7_HOME=str(app),DOI7_CPU='1')
-(HERE/'STUB_MODE.json').write_text(json.dumps({'*':MODE}))
+(HERE/'STUB_MODE.json').write_text(json.dumps(json.loads(os.environ['MODES']) if os.environ.get('MODES') else {'*':MODE}))
 out=app/'work'/'19-story-test';sys.path[:0]=[str(app),str(app/'team10'),str(app/'team11')]
 import actors,agents
 actors.BASE=out;actors.paths=agents.paths=lambda role:[kho/n for n in FILES[role]]
-import staff19
+import staff19,backend
+tf=b'translator-stub'*300;(kho/'tr.gguf').write_bytes(tf)
+backend.CONFIG['translator']={'repo':'stub/translator','revision':'0'*40,'license':'apache-2.0','files':[{'name':'tr.gguf','size':len(tf),'sha256':hashlib.sha256(tf).hexdigest()}]}
+FILES['translator']=FILES['assistant']=['tr.gguf']
 try:
  pack,gate,log=staff19.work(out,N)
  import build19;build19.report(out);(HERE/"Doi-ngu-19.html").write_bytes((out/"Doi-ngu-19.html").read_bytes())
- res=dict(gate=gate,items=len(log),passed=sum(r['passed'] for r in log),steps={r['key']+':'+r['profile']:r['steps'][-1] for r in log},lessons=sorted(p.stem for p in (app/'story19/lessons').glob('*.json')),checks=pack['checks'])
+ res=dict(vi=bool(pack.get('vi')),gate=gate,items=len(log),passed=sum(r['passed'] for r in log),steps={r['key']+':'+r['profile']:r['steps'][-1] for r in log},lessons=sorted(p.stem for p in (app/'story19/lessons').glob('*.json')),checks=pack['checks'])
  if os.environ.get('KEEP'):shutil.copytree(out,os.environ['KEEP'],dirs_exist_ok=True)
  print(json.dumps(res,ensure_ascii=False,indent=1))
 finally:shutil.rmtree(tmp,ignore_errors=True)

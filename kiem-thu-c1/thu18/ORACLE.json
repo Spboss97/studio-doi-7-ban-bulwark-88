@@ -1,79 +1,60 @@
 {
  "g02-reader_b": {
   "m1": "dash",
-  "m2": "dash",
+  "m2": "shoot",
   "m3": "lob",
   "m4": "dash",
-  "m5": "explode"
+  "m5": "dash"
  },
  "s02-reader_b": {
-  "m1": "shoot",
-  "m2": "steal",
-  "m3": "swarm",
-  "m4": "front_shield",
-  "m5": "summon"
+  "m1": "trail",
+  "m2": "pull",
+  "m3": "stealth",
+  "m4": "shoot",
+  "m5": "lob"
  },
  "g01-reader_a": {
   "s1": "none",
-  "s2": "none",
-  "s3": "burn",
-  "s4": "bleed",
-  "s5": "burn"
+  "s2": "root",
+  "s3": "sleep",
+  "s4": "stun",
+  "s5": "none"
  },
  "s01-reader_a": {
-  "s1": "none",
-  "s2": "none",
-  "s3": "slow",
-  "s4": "none",
-  "s5": "none"
+  "s1": "root",
+  "s2": "root",
+  "s3": "none",
+  "s4": "silence",
+  "s5": "stun"
  },
  "n11-av": {
   "f1": "melee/claw-swipe",
-  "f2": "moves/dash-strike",
-  "f3": "fire/torch",
-  "f4": "melee/claw-swipe",
-  "f5": "explosions/small-explosion",
-  "f6": "projectiles/arrow",
-  "f7": "spawn/poof",
-  "f8": "critters/butterfly",
-  "f9": "impacts/shield-block",
-  "f10": "spawn/summon-rise"
+  "f2": "nature/root-snare",
+  "f3": "nature/spore-burst",
+  "f4": "impacts/blunt-hit",
+  "f5": "impacts/heavy-landing",
+  "f6": "nature/thorns",
+  "f7": "nature/vine-whip",
+  "f8": "arcane/blink-out",
+  "f9": "shadow/curse",
+  "f10": "moves/earth-stomp"
  },
  "g06-av": {
-  "p1": "burnt_house",
-  "p2": "well",
-  "p3": "apple_tree",
-  "p4": "broken_mill",
-  "p5": "fence",
-  "p6": "haystack"
+  "p1": "oak",
+  "p2": "hollow_oak",
+  "p3": "amber_stream",
+  "p4": "hunter_tent",
+  "p5": "mushroom",
+  "p6": "rock"
  },
  "s06-av": {
-  "weather": "weather/falling-leaves",
-  "critter": "critters/bird"
+  "weather": "weather/fireflies",
+  "critter": "critters/butterfly"
  },
  "b12-av": {
-  "ultimate": "fire/torch",
+  "ultimate": "nature/leaf-storm",
   "phases": "2",
   "second": "50"
- },
- "g04-literature": {
-  "l1": "Cai, con đã về Làng Tro rồi sao? Nơi này chỉ còn tro.",
-  "l2": "Hãy cẩn thận với Corvan, hắn giữ quả chuông.",
-  "l3": "Đi tiếp đến Rừng Hươu Trắng, đừng quay đầu lại con nhé."
- },
- "s04-literature": {
-  "v1": "Đêm qua lửa cháy suốt, tôi không ngủ được.",
-  "v2": "Chúng tôi mất hết nhà cửa và ruộng vườn.",
-  "v3": "Mong ngày mai tiếng chuông sẽ ngân đúng nhịp."
- },
- "g05-screenwriter": {
-  "legend": "Người ta kể rằng Corvan từng là kẻ canh giữ một quả chuông cổ. Khi chuông bị đánh ngược, hắn quên mất tên mình và chỉ còn biết giết chóc. Nay chuông đã ngân đúng, con đường tới Rừng Hươu Trắng lại mở ra dưới ánh trăng mờ."
- },
- "s05-screenwriter": {
-  "q1": "Nói chuyện với Trưởng làng Bram.",
-  "q2": "Mở rương, ghé chợ và gặp thợ rèn.",
-  "q3": "Hạ 30 quái để mở sân trùm.",
-  "q4": "Đánh bại Corvan."
  },
  "h10-av": {
   "chest": "chest",
@@ -93,9 +74,32 @@
   "verdict": "pass"
  },
  "t08-qa": {
-  "t1": "S04"
+  "t1": "N11"
  },
  "m09-qa": {
   "t1": "lesson"
+ },
+ "d13-translator": {
+  "l1": "Rừng Hươu Trắng thuyền làng lửa quạ chợ.",
+  "l2": "Hươu Gạc Vàng bị nguyền rồng quạ tuyết tên.",
+  "l3": "Đầm Sương rèn đồng lửa suối rắn khiên mưa.",
+  "v1": " quạ bến cổng đồng bến giáo.",
+  "v2": " sắt làng khiên gió suối rồng đồng.",
+  "v3": " đêm tuyết trăng táo khiên chuông.",
+  "legend": "Đầm Sương, Varro cổng biển khói tên sắt giáo rương mộ sông gió làng băng lửa đêm khiên giáo gió tháp lửa hồn sói mưa băng sông tro khói sắt quạ thuyền tháp khiên đêm cung biển suối.",
+  "q1": "Thợ săn Odo rương.",
+  "q2": " rừng trăng thuyền cổng biển trăng giáo sao thuyền.",
+  "q3": " quạ sắt suối quạ mộ bến núi băng sao.",
+  "q4": "Hươu Gạc Vàng bị nguyền sao.",
+  "k1": " núi biển táo cổng thuyền rèn hồn.",
+  "k2": " cổng rương rèn khiên cổng thuyền.",
+  "k3": " khiên mưa cung gió tên kiếm.",
+  "k4": " cổng biển đêm núi.",
+  "k5": " gió hoa núi khiên.",
+  "k6": " rừng chợ thuyền.",
+  "k7": " làng núi bóng rèn rèn sao.",
+  "k8": " rương núi sông tháp máu mưa.",
+  "k9": " thuyền rồng gió tro.",
+  "k10": " thuyền bóng mộ đá bến đêm sói."
  }
 }
