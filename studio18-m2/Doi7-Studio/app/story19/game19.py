@@ -19,7 +19,9 @@ def vietnamese(row,vi):
  """Player-facing text in Vietnamese where the translator (D13) delivered it; English stays otherwise."""
  if not isinstance(vi,dict):return row
  for k in ('name','boss','lead','next','lead_lines','folk','legend','quests'):
-  if vi.get(k):row[k]=vi[k]
+  v=vi.get(k)
+  if isinstance(v,dict) and isinstance(row.get(k),list):v=[v[x] for x in sorted(v)]
+  if v:row[k]=v
  for m,v in zip(row.get('monsters') or [],vi.get('monsters') or []):
   for k in ('name','skill'):
    if isinstance(v,dict) and v.get(k):m[k]=v[k]
