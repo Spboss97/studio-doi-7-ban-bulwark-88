@@ -52,24 +52,33 @@ def kenney():
  return '<script>window.AVALON19_KENNEY='+script(json.dumps(meta,separators=(',',':')))+';</script>'
 def backgrounds():
  """Painted map backgrounds (story19/bg/m001.png ... m100.png, drawn by ChatGPT from chatgpt/PROMPTS-100-MAP.md),
- shrunk to 1280 wide JPEG and embedded (the page only loads data: images)."""
- d=HERE/'bg';have={}
+ embedded as JPEG (the page only loads data: images). Without Pillow, bg/nen-anh.ps1 makes the JPEGs first."""
+ d=HERE/'bg';best={}
  if not d.is_dir():return ''
+ for f in sorted(d.iterdir()):
+  m=re.fullmatch(r'm(\d{3})\.(png|jpg|jpeg|webp)',f.name.lower())
+  if m and 1<=int(m.group(1))<=100:
+   n=int(m.group(1))
+   if n not in best or f.suffix.lower() in ('.jpg','.jpeg'):best[n]=f
+ if not best:return ''
  try:
   from PIL import Image
  except ImportError:
-  print('bg: Pillow missing, backgrounds skipped');return ''
+  Image=None
  import io
- for f in sorted(d.iterdir()):
-  m=re.fullmatch(r'm(\d{3})\.(png|jpg|jpeg|webp)',f.name.lower())
-  if not m or not 1<=int(m.group(1))<=100:continue
-  try:
-   im=Image.open(f).convert('RGB')
-  except OSError:
-   print('bg: cannot read',f.name);continue
-  if im.width>1280:im=im.resize((1280,round(im.height*1280/im.width)),Image.LANCZOS)
-  buf=io.BytesIO();im.save(buf,'JPEG',quality=86,optimize=True)
-  have[int(m.group(1))]='data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode('ascii')
+ have={}
+ for n,f in best.items():
+  if Image:
+   try:
+    im=Image.open(f).convert('RGB')
+   except OSError:
+    print('bg: cannot read',f.name);continue
+   if im.width>1280:im=im.resize((1280,round(im.height*1280/im.width)),Image.LANCZOS)
+   buf=io.BytesIO();im.save(buf,'JPEG',quality=86,optimize=True);data,mime=buf.getvalue(),'jpeg'
+  else:
+   data=f.read_bytes();mime='jpeg' if f.suffix.lower() in ('.jpg','.jpeg') else f.suffix.lower()[1:]
+   if len(data)>1500000:print('bg:',f.name,'is',len(data)//1024,'KB; run bg/nen-anh.ps1 to shrink it');continue
+  have[n]='data:image/'+mime+';base64,'+base64.b64encode(data).decode('ascii')
  if not have:return ''
  print('bg:',len(have),'painted backgrounds')
  return '<script>window.AVALON19_BG='+script(json.dumps({'have':have},separators=(',',':')))+';</script>'
