@@ -2,75 +2,705 @@
  "format": "avalon-script-en-19",
  "note": "English working brief for the team, from the story design doc. Vietnamese is produced only by the translator after acceptance; glossary keeps proper names consistent.",
  "maps": [
-  {"id": 1, "name": "Ashen Village", "scenery": "burnt houses, an old well, an apple orchard, a broken mill", "boss": "Corvan, Captain of the Crow Band", "boss_short": "Corvan", "lead": "Chief Bram", "next": "White Stag Forest",
-   "monsters": [["Thief Crow", "Dashes in, pecks once, then flies back two tiles"], ["Stray Dog", "Charges straight ahead for a short distance"], ["Crow Torchbearer", "Throws a torch that leaves a trail of fire for 3 seconds"], ["Ash Rat", "Rushes in and bites three times, causing light bleeding"], ["Burning Scarecrow", "Explodes when it dies"], ["Crow Archer", "Shoots a single arrow from range"], ["Village Raider", "Snatches one herb and runs away"], ["Ash Wasp", "A swarm of three whose sting slows you"], ["Crow Shieldbearer", "Blocks attacks from the front"], ["Crow Leader", "Calls two more Thief Crows"]],
+  {
+   "id": 1,
+   "name": "Ashen Village",
+   "scenery": "burnt houses, an old well, an apple orchard, a broken mill",
+   "boss": "Corvan, Captain of the Crow Band",
+   "boss_short": "Corvan",
+   "lead": "Chief Bram",
+   "next": "White Stag Forest",
+   "monsters": [
+    [
+     "Thief Crow",
+     "Dashes in, pecks once, then flies back two tiles"
+    ],
+    [
+     "Stray Dog",
+     "Charges straight ahead for a short distance"
+    ],
+    [
+     "Crow Torchbearer",
+     "Throws a torch that leaves a trail of fire for 3 seconds"
+    ],
+    [
+     "Ash Rat",
+     "Rushes in and bites three times, causing light bleeding"
+    ],
+    [
+     "Burning Scarecrow",
+     "Explodes when it dies"
+    ],
+    [
+     "Crow Archer",
+     "Shoots a single arrow from range"
+    ],
+    [
+     "Village Raider",
+     "Snatches one herb and runs away"
+    ],
+    [
+     "Ash Wasp",
+     "A swarm of three whose sting slows you"
+    ],
+    [
+     "Crow Shieldbearer",
+     "Blocks attacks from the front"
+    ],
+    [
+     "Crow Leader",
+     "Calls two more Thief Crows"
+    ]
+   ],
    "script": {
-    "lead": ["Cai... you came back. This was Ashen Village. The Crow Band burned it the night the first bell fell silent.", "Corvan leads them. He took your sister Elen toward the Mist Gate. Do not face him before you are ready.", "Beat Corvan and the first bell will ring again. Then follow the stag tracks into White Stag Forest."],
-    "folk": ["Every night I hear wings over the roof, and I cannot sleep.", "My husband held the mill against the crows. The mill still stands. He does not.", "When the first bell rings again, I will plant new apple trees."],
+    "lead": [
+     "Cai... you came back. This was Ashen Village. The Crow Band burned it the night the first bell fell silent.",
+     "Corvan leads them. He took your sister Elen toward the Mist Gate. Do not face him before you are ready.",
+     "Beat Corvan and the first bell will ring again. Then follow the stag tracks into White Stag Forest."
+    ],
+    "folk": [
+     "Every night I hear wings over the roof, and I cannot sleep.",
+     "My husband held the mill against the crows. The mill still stands. He does not.",
+     "When the first bell rings again, I will plant new apple trees."
+    ],
     "legend": "Long ago ten bells hung on the Isle of Avalon, and each kept one land in peace. When Regent Varro silenced them, the lands fell into night. They say Corvan was once the bell keeper of this village, until Varro promised him wings. Tonight the first bell rings again, and its echo points the way to White Stag Forest.",
-    "quests": ["Talk to Chief Bram in the camp.", "Open the storage chest, visit the market and see the smith.", "Defeat 30 monsters to open the gate of the crow arena.", "Defeat Corvan, Captain of the Crow Band."]}},
-  {"id": 2, "name": "White Stag Forest", "scenery": "hollow oaks, an amber stream, hunter tents", "boss": "the Cursed Golden-Antlered Stag", "boss_short": "Golden-Antlered Stag", "lead": "Odo the Hunter", "next": "Mist Marsh",
-   "monsters": [["Grey Wolf", "Lunges to bite while the pack circles behind you"], ["Oak Spider", "Spits webbing that roots you for 1.5 seconds"], ["Mushroom Sprite", "Releases spores that put you to sleep"], ["Wild Boar", "Charges and knocks you down"], ["Night Owl", "Dives at you from above"], ["Cursed Hunter", "Sets snapping traps"], ["Thorn Vine", "Wraps and holds anyone standing close"], ["Shade Fox", "Turns invisible, then stabs from behind"], ["Fallen Druid", "Curses you so healing is weaker"], ["Brown Bear", "Slams the ground and stuns everyone nearby"]],
+    "quests": [
+     "Talk to Chief Bram in the camp.",
+     "Open the storage chest, visit the market and see the smith.",
+     "Defeat 30 monsters to open the gate of the crow arena.",
+     "Defeat Corvan, Captain of the Crow Band."
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "name": "White Stag Forest",
+   "scenery": "hollow oaks, an amber stream, hunter tents",
+   "boss": "the Cursed Golden-Antlered Stag",
+   "boss_short": "Golden-Antlered Stag",
+   "lead": "Odo the Hunter",
+   "next": "Mist Marsh",
+   "monsters": [
+    [
+     "Grey Wolf",
+     "Lunges at you and bites with claws and fangs, leaving you bleeding"
+    ],
+    [
+     "Oak Spider",
+     "Spits a ball of webbing from range that roots you in place for 1.5 seconds"
+    ],
+    [
+     "Mushroom Sprite",
+     "Lobs a spore pod at a warned spot; the spore burst puts you to sleep"
+    ],
+    [
+     "Wild Boar",
+     "Charges at you and knocks you back with a blunt hit"
+    ],
+    [
+     "Night Owl",
+     "Rushes down at you from above and lands heavily, stunning you"
+    ],
+    [
+     "Cursed Hunter",
+     "Throws snare traps onto a warned spot; a trap roots you in place"
+    ],
+    [
+     "Thorn Vine",
+     "Whips a thorny vine to pull you close, then holds you rooted"
+    ],
+    [
+     "Shade Fox",
+     "Turns invisible, then ambushes you with a stab that makes you bleed"
+    ],
+    [
+     "Fallen Druid",
+     "Marks you with a curse so you take extra damage and your skills are locked"
+    ],
+    [
+     "Brown Bear",
+     "Rears up and slams the ground in a warned area, stunning you"
+    ]
+   ],
    "script": {
-    "lead": ["Quiet, stranger. White Stag Forest hears every step you take.", "The Golden-Antlered Stag guarded us once. Now a curse drives it mad.", "Free the stag and the forest will open the old road to Mist Marsh."],
-    "folk": ["The wolves no longer fear our fires.", "I lost my brother to the spider webs last winter.", "If the stag is freed, we can hunt in daylight again."],
+    "lead": [
+     "Quiet, stranger. White Stag Forest hears every step you take.",
+     "The Golden-Antlered Stag guarded us once. Now a curse drives it mad.",
+     "Free the stag and the forest will open the old road to Mist Marsh."
+    ],
+    "folk": [
+     "The wolves no longer fear our fires.",
+     "I lost my brother to the spider webs last winter.",
+     "If the stag is freed, we can hunt in daylight again."
+    ],
     "legend": "Hunters tell of a white stag born from the first snow. Its golden antlers carried the second bell through the forest every spring. Varro's curse bent the antlers into chains, and the stag forgot its own name. Now the second bell rings again, and the stream carries its sound south to Mist Marsh.",
-    "quests": ["Speak with Odo the Hunter.", "Store your loot in the chest, buy potions at the market and visit the smith.", "Defeat 30 forest monsters to reach the stag's clearing.", "Defeat the Cursed Golden-Antlered Stag."]}},
-  {"id": 3, "name": "Mist Marsh", "scenery": "a rotten wooden bridge, dead trees, ghost lanterns", "boss": "the Venom Serpent of Mist Marsh", "boss_short": "Venom Serpent", "lead": "Widow Maud", "next": "Red Copper Mine",
-   "monsters": [["Giant Leech", "Drains your blood to heal itself"], ["Poison Frog", "Spits venom that forms a puddle"], ["Ghost Lantern", "Lures you to walk toward it"], ["Mud Crocodile", "Hides under the mud, then snaps"], ["Drowned Corpse", "Grabs your legs and slows you"], ["Marsh Mosquito", "A small swarm whose fever slows your attacks"], ["Mud Witch", "Throws mud that blinds one corner of the screen"], ["Moss Turtle", "Hides in its shell and takes no damage"], ["Water Snake", "Slithers fast and bites with poison"], ["Drowned Spirit", "Passes through walls and attacks from behind"]],
+    "quests": [
+     "Speak with Odo the Hunter.",
+     "Store your loot in the chest, buy potions at the market and visit the smith.",
+     "Defeat 30 forest monsters to reach the stag's clearing.",
+     "Defeat the Cursed Golden-Antlered Stag."
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "name": "Mist Marsh",
+   "scenery": "a rotten wooden bridge, dead trees, ghost lanterns",
+   "boss": "the Venom Serpent of Mist Marsh",
+   "boss_short": "Venom Serpent",
+   "lead": "Widow Maud",
+   "next": "Red Copper Mine",
+   "monsters": [
+    [
+     "Giant Leech",
+     "Drains your blood to heal itself"
+    ],
+    [
+     "Poison Frog",
+     "Spits venom that forms a puddle"
+    ],
+    [
+     "Ghost Lantern",
+     "Lures you to walk toward it"
+    ],
+    [
+     "Mud Crocodile",
+     "Hides under the mud, then snaps"
+    ],
+    [
+     "Drowned Corpse",
+     "Grabs your legs and slows you"
+    ],
+    [
+     "Marsh Mosquito",
+     "A small swarm whose fever slows your attacks"
+    ],
+    [
+     "Mud Witch",
+     "Throws mud that blinds one corner of the screen"
+    ],
+    [
+     "Moss Turtle",
+     "Hides in its shell and takes no damage"
+    ],
+    [
+     "Water Snake",
+     "Slithers fast and bites with poison"
+    ],
+    [
+     "Drowned Spirit",
+     "Passes through walls and attacks from behind"
+    ]
+   ],
    "script": {
-    "lead": ["Mind the bridge, child. Mist Marsh has swallowed better boots than yours.", "The Venom Serpent nests under the drowned chapel. Its poison turned the water black.", "Kill the serpent and the miners' road to Red Copper Mine will dry again."],
-    "folk": ["The lanterns call my name at night, but I do not follow.", "My boat sank with all my nets.", "When the water clears, I will fish here again."],
+    "lead": [
+     "Mind the bridge, child. Mist Marsh has swallowed better boots than yours.",
+     "The Venom Serpent nests under the drowned chapel. Its poison turned the water black.",
+     "Kill the serpent and the miners' road to Red Copper Mine will dry again."
+    ],
+    "folk": [
+     "The lanterns call my name at night, but I do not follow.",
+     "My boat sank with all my nets.",
+     "When the water clears, I will fish here again."
+    ],
     "legend": "The third bell was cast from marsh iron and hung in a chapel on stilts. The Venom Serpent was its guardian, coiled around the bell rope. When Varro cut the rope, the serpent sank with the chapel and drank the bell's silence. The third bell rings again tonight, and miners in Red Copper Mine will hear it through the rock.",
-    "quests": ["Talk to Widow Maud by the camp fire.", "Use the chest, the market and the smith before you go.", "Defeat 30 marsh monsters to open the way to the drowned chapel.", "Defeat the Venom Serpent of Mist Marsh."]}},
-  {"id": 4, "name": "Red Copper Mine", "scenery": "collapsed tunnels, mine carts, smelting furnaces", "boss": "the Siege Stone Golem", "boss_short": "Stone Golem", "lead": "Gunnar the Miner", "next": "Silent Abbey",
-   "monsters": [["Bone Miner", "Smashes a pick that breaks armor and stuns"], ["Living Boulder", "Rolls at you and splits into three when it hits a wall"], ["Cave Bat", "Screeches to knock you back and confuse you"], ["Copper Sprite", "Shoots lightning that jumps to the next target"], ["Ghost Cart", "Rushes along the rails and drags you with it"], ["Earth Worm", "Burrows and bursts up under your feet"], ["Forge Dwarf", "Throws a fire hammer that leaves burning ground"], ["Coal Golem", "Grows hotter each time it is hit and spreads fire"], ["Crystal Spider", "Shoots spikes that cause bleeding and reflect damage"], ["Mine Foreman", "Whistles to give nearby monsters speed and armor"]],
+    "quests": [
+     "Talk to Widow Maud by the camp fire.",
+     "Use the chest, the market and the smith before you go.",
+     "Defeat 30 marsh monsters to open the way to the drowned chapel.",
+     "Defeat the Venom Serpent of Mist Marsh."
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "name": "Red Copper Mine",
+   "scenery": "collapsed tunnels, mine carts, smelting furnaces",
+   "boss": "the Siege Stone Golem",
+   "boss_short": "Stone Golem",
+   "lead": "Gunnar the Miner",
+   "next": "Silent Abbey",
+   "monsters": [
+    [
+     "Bone Miner",
+     "Smashes a pick that breaks armor and stuns"
+    ],
+    [
+     "Living Boulder",
+     "Rolls at you and splits into three when it hits a wall"
+    ],
+    [
+     "Cave Bat",
+     "Screeches to knock you back and confuse you"
+    ],
+    [
+     "Copper Sprite",
+     "Shoots lightning that jumps to the next target"
+    ],
+    [
+     "Ghost Cart",
+     "Rushes along the rails and drags you with it"
+    ],
+    [
+     "Earth Worm",
+     "Burrows and bursts up under your feet"
+    ],
+    [
+     "Forge Dwarf",
+     "Throws a fire hammer that leaves burning ground"
+    ],
+    [
+     "Coal Golem",
+     "Grows hotter each time it is hit and spreads fire"
+    ],
+    [
+     "Crystal Spider",
+     "Shoots spikes that cause bleeding and reflect damage"
+    ],
+    [
+     "Mine Foreman",
+     "Whistles to give nearby monsters speed and armor"
+    ]
+   ],
    "script": {
-    "lead": ["Welcome to Red Copper Mine. Keep your head low; the tunnels still fall.", "The Stone Golem was built to break castle walls. Now it guards Varro's bell in the deep shaft.", "Bring it down and the miners will guide you up the mountain to Silent Abbey."],
-    "folk": ["We dig all day and the furnaces never cool.", "The collapse took six of my crew.", "One day these carts will carry copper for new bells."],
+    "lead": [
+     "Welcome to Red Copper Mine. Keep your head low; the tunnels still fall.",
+     "The Stone Golem was built to break castle walls. Now it guards Varro's bell in the deep shaft.",
+     "Bring it down and the miners will guide you up the mountain to Silent Abbey."
+    ],
+    "folk": [
+     "We dig all day and the furnaces never cool.",
+     "The collapse took six of my crew.",
+     "One day these carts will carry copper for new bells."
+    ],
     "legend": "Miners say the fourth bell was not cast but grown, a copper vein that sang when struck. Varro's smiths carved a Stone Golem around it to keep it mute. With every blow the golem took, the vein cracked a little more. Tonight the fourth bell rings again, and its echo climbs the mountain toward Silent Abbey.",
-    "quests": ["Report to Gunnar the Miner.", "Visit the chest, the market and the smith in the mine camp.", "Defeat 30 mine monsters to open the deep shaft.", "Defeat the Siege Stone Golem."]}},
-  {"id": 5, "name": "Silent Abbey", "scenery": "a chapel, a small graveyard, a bell tower", "boss": "the Heretic Abbot", "boss_short": "Heretic Abbot", "lead": "Brother Anselm the Mute", "next": "Black Ferry",
-   "monsters": [["Bone Monk", "Chants to heal and armor nearby monsters"], ["Stone Angel", "Freezes while you look at it and charges when you turn away"], ["Ghost Bell", "Rings a sound wave that silences and knocks you back"], ["Church Crow", "Marks a target for its allies"], ["Grave Keeper", "Sweeps a spear in a circle to attack and defend"], ["Shadow of Sin", "Copies itself once at half health"], ["Heretic Priest", "Casts a reversed cross that roots you and drains blood"], ["Crypt Rat", "A large plague-carrying swarm"], ["Fallen Holy Knight", "Charges in and slashes in a cross"], ["Weeping Nun", "Cries to call other monsters"]],
+    "quests": [
+     "Report to Gunnar the Miner.",
+     "Visit the chest, the market and the smith in the mine camp.",
+     "Defeat 30 mine monsters to open the deep shaft.",
+     "Defeat the Siege Stone Golem."
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "name": "Silent Abbey",
+   "scenery": "a chapel, a small graveyard, a bell tower",
+   "boss": "the Heretic Abbot",
+   "boss_short": "Heretic Abbot",
+   "lead": "Brother Anselm the Mute",
+   "next": "Black Ferry",
+   "monsters": [
+    [
+     "Bone Monk",
+     "Chants to heal and armor nearby monsters"
+    ],
+    [
+     "Stone Angel",
+     "Freezes while you look at it and charges when you turn away"
+    ],
+    [
+     "Ghost Bell",
+     "Rings a sound wave that silences and knocks you back"
+    ],
+    [
+     "Church Crow",
+     "Marks a target for its allies"
+    ],
+    [
+     "Grave Keeper",
+     "Sweeps a spear in a circle to attack and defend"
+    ],
+    [
+     "Shadow of Sin",
+     "Copies itself once at half health"
+    ],
+    [
+     "Heretic Priest",
+     "Casts a reversed cross that roots you and drains blood"
+    ],
+    [
+     "Crypt Rat",
+     "A large plague-carrying swarm"
+    ],
+    [
+     "Fallen Holy Knight",
+     "Charges in and slashes in a cross"
+    ],
+    [
+     "Weeping Nun",
+     "Cries to call other monsters"
+    ]
+   ],
    "script": {
-    "lead": ["Brother Anselm cannot speak. He writes on a slate: Silent Abbey has not prayed aloud in nine years.", "He writes: the Heretic Abbot sold our bell tower to Varro. Every prayer feeds him.", "He writes: when the fifth bell rings, take the river road to Black Ferry."],
-    "folk": ["We whisper because the bells punish loud voices.", "The graveyard grows every week.", "I want to hear one hymn before I die."],
+    "lead": [
+     "Brother Anselm cannot speak. He writes on a slate: Silent Abbey has not prayed aloud in nine years.",
+     "He writes: the Heretic Abbot sold our bell tower to Varro. Every prayer feeds him.",
+     "He writes: when the fifth bell rings, take the river road to Black Ferry."
+    ],
+    "folk": [
+     "We whisper because the bells punish loud voices.",
+     "The graveyard grows every week.",
+     "I want to hear one hymn before I die."
+    ],
     "legend": "The fifth bell rang only for weddings and funerals, so the monks called it the honest bell. The Heretic Abbot hated its honesty and filled it with wax. For nine years no one in Silent Abbey could say goodbye aloud. Tonight the wax melts, the fifth bell rings again, and its voice drifts down the river to Black Ferry.",
-    "quests": ["Read Brother Anselm's slate.", "Prepare at the chest, the market and the smith.", "Defeat 30 monsters in the graveyard to open the bell tower.", "Defeat the Heretic Abbot."]}},
-  {"id": 6, "name": "Black Ferry", "scenery": "wooden docks, sunken boats, lamp posts", "boss": "the Shadowless Ferryman", "boss_short": "Shadowless Ferryman", "lead": "Pip the ferry boy", "next": "Fallen Castle",
-   "monsters": [["River Ghoul", "Drags you into the water and holds you under"], ["Iron Crab", "Grabs and holds you, and counters when struck first"], ["Sailor Ghost", "Throws a hook to pull you close, then stabs"], ["Mist Wraith", "Turns into fog that blurs your vision"], ["Dock Shark", "Sends a wave along a line that throws you up"], ["Corpse Angler", "Casts a net that roots you and steals"], ["Shadow Squid", "Sprays blinding ink and grabs with tentacles"], ["Mud Ant", "Digs holes that become sticky mud"], ["Cursed Lighthouse", "Sweeps a beam that marks anyone it touches"], ["Siren", "Sings to reverse your controls"]],
+    "quests": [
+     "Read Brother Anselm's slate.",
+     "Prepare at the chest, the market and the smith.",
+     "Defeat 30 monsters in the graveyard to open the bell tower.",
+     "Defeat the Heretic Abbot."
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "name": "Black Ferry",
+   "scenery": "wooden docks, sunken boats, lamp posts",
+   "boss": "the Shadowless Ferryman",
+   "boss_short": "Shadowless Ferryman",
+   "lead": "Pip the ferry boy",
+   "next": "Fallen Castle",
+   "monsters": [
+    [
+     "River Ghoul",
+     "Drags you into the water and holds you under"
+    ],
+    [
+     "Iron Crab",
+     "Grabs and holds you, and counters when struck first"
+    ],
+    [
+     "Sailor Ghost",
+     "Throws a hook to pull you close, then stabs"
+    ],
+    [
+     "Mist Wraith",
+     "Turns into fog that blurs your vision"
+    ],
+    [
+     "Dock Shark",
+     "Sends a wave along a line that throws you up"
+    ],
+    [
+     "Corpse Angler",
+     "Casts a net that roots you and steals"
+    ],
+    [
+     "Shadow Squid",
+     "Sprays blinding ink and grabs with tentacles"
+    ],
+    [
+     "Mud Ant",
+     "Digs holes that become sticky mud"
+    ],
+    [
+     "Cursed Lighthouse",
+     "Sweeps a beam that marks anyone it touches"
+    ],
+    [
+     "Siren",
+     "Sings to reverse your controls"
+    ]
+   ],
    "script": {
-    "lead": ["You need a boat? Nobody crosses Black Ferry anymore, mister. Not since the Ferryman lost his shadow.", "The Shadowless Ferryman takes passengers and never brings them back. He works for Varro now.", "If you beat him, I will row you across myself. The far bank leads to Fallen Castle."],
-    "folk": ["The lamps burn, but they light nothing.", "My father went across with the Ferryman and never returned.", "Pip says he will be a real ferryman one day."],
+    "lead": [
+     "You need a boat? Nobody crosses Black Ferry anymore, mister. Not since the Ferryman lost his shadow.",
+     "The Shadowless Ferryman takes passengers and never brings them back. He works for Varro now.",
+     "If you beat him, I will row you across myself. The far bank leads to Fallen Castle."
+    ],
+    "folk": [
+     "The lamps burn, but they light nothing.",
+     "My father went across with the Ferryman and never returned.",
+     "Pip says he will be a real ferryman one day."
+    ],
     "legend": "The sixth bell hung under the ferry pier, and every boat rang it when it reached the other side. The Ferryman sold his shadow to Varro to cross the river forever without the bell. A man without a shadow cannot be counted by the dead or the living. Tonight the sixth bell rings again, and across the water the towers of Fallen Castle answer.",
-    "quests": ["Ask Pip the ferry boy about the crossing.", "Stock up at the chest, the market and the smith on the docks.", "Defeat 30 river monsters to clear the pier.", "Defeat the Shadowless Ferryman."]}},
-  {"id": 7, "name": "Fallen Castle", "scenery": "broken walls, a training yard, an armory", "boss": "the Broken Shield Knight", "boss_short": "Broken Shield Knight", "lead": "Old Soldier Edric", "next": "Camlann Icefield",
-   "monsters": [["Hollow Armor", "Splits its armor into three flying blades, then rebuilds"], ["Shadow Crossbowman", "Fires three volleys of arrows in a fan"], ["Ghost Warhorse", "Charges a long way and tramples at the end"], ["Bone Lancer", "Spins, slashes, then thrusts its lance in three beats"], ["Demon Hound", "Throws exploding stones at a marked area"], ["Court Mage", "Raises a magic wall; monsters inside take no damage"], ["Royal Hound", "A pack of four surrounds you and bites together"], ["Gate Giant", "Breaks the gate and drops falling rocks in an area"], ["Traitor", "Disguises as a villager and stabs when you come close"], ["Ghost Banner", "Plants a flag that raises the damage of all monsters around it"]],
+    "quests": [
+     "Ask Pip the ferry boy about the crossing.",
+     "Stock up at the chest, the market and the smith on the docks.",
+     "Defeat 30 river monsters to clear the pier.",
+     "Defeat the Shadowless Ferryman."
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "name": "Fallen Castle",
+   "scenery": "broken walls, a training yard, an armory",
+   "boss": "the Broken Shield Knight",
+   "boss_short": "Broken Shield Knight",
+   "lead": "Old Soldier Edric",
+   "next": "Camlann Icefield",
+   "monsters": [
+    [
+     "Hollow Armor",
+     "Splits its armor into three flying blades, then rebuilds"
+    ],
+    [
+     "Shadow Crossbowman",
+     "Fires three volleys of arrows in a fan"
+    ],
+    [
+     "Ghost Warhorse",
+     "Charges a long way and tramples at the end"
+    ],
+    [
+     "Bone Lancer",
+     "Spins, slashes, then thrusts its lance in three beats"
+    ],
+    [
+     "Demon Hound",
+     "Throws exploding stones at a marked area"
+    ],
+    [
+     "Court Mage",
+     "Raises a magic wall; monsters inside take no damage"
+    ],
+    [
+     "Royal Hound",
+     "A pack of four surrounds you and bites together"
+    ],
+    [
+     "Gate Giant",
+     "Breaks the gate and drops falling rocks in an area"
+    ],
+    [
+     "Traitor",
+     "Disguises as a villager and stabs when you come close"
+    ],
+    [
+     "Ghost Banner",
+     "Plants a flag that raises the damage of all monsters around it"
+    ]
+   ],
    "script": {
-    "lead": ["Halt. I am Edric, last soldier of Fallen Castle. My oath still guards these walls.", "Our captain, the Broken Shield Knight, opened the gates to Varro. His shame made him a monster.", "End his shame and march north across Camlann Icefield. The Mist Gate is beyond it."],
-    "folk": ["I still sharpen swords for an army that is gone.", "The armory fire took my whole family's name.", "When the seventh bell rings, the castle will have a flag again."],
+    "lead": [
+     "Halt. I am Edric, last soldier of Fallen Castle. My oath still guards these walls.",
+     "Our captain, the Broken Shield Knight, opened the gates to Varro. His shame made him a monster.",
+     "End his shame and march north across Camlann Icefield. The Mist Gate is beyond it."
+    ],
+    "folk": [
+     "I still sharpen swords for an army that is gone.",
+     "The armory fire took my whole family's name.",
+     "When the seventh bell rings, the castle will have a flag again."
+    ],
     "legend": "The Broken Shield Knight once carried the seventh bell on his shield into every battle. At Camlann, Varro whispered that the king would fall, and the knight lowered his shield. The bell cracked, and so did his heart. Tonight the seventh bell rings again, and its cold echo rolls north over Camlann Icefield.",
-    "quests": ["Report to Old Soldier Edric.", "Prepare at the chest, the market and the smith in the training yard.", "Defeat 30 castle monsters to open the throne hall.", "Defeat the Broken Shield Knight."]}},
-  {"id": 8, "name": "Camlann Icefield", "scenery": "torn banners, frozen horses, deep snow", "boss": "the Crystal Queen", "boss_short": "Crystal Queen", "lead": "the Ghost Soldier", "next": "Sleeping Volcano",
-   "monsters": [["Ice Soldier", "Freezes your feet; another hit shatters the ice"], ["Snow Wolf", "Howls up a blizzard and hides inside it"], ["Battle Crow", "Pecks the fallen to revive a soldier that just died"], ["Despairing Knight", "Three phases: guard, counter, and frenzy below 30% health"], ["Crystal Sprite", "Reflects your projectiles and waves"], ["Snowman", "Rolls bigger and bigger, then explodes and stuns"], ["Frozen Corpse", "Plays dead, then jumps up when you pass"], ["Soul Storm", "A whirlwind that pulls you into its center and throws you out"], ["Headless Rider", "Head and body split up and attack from two sides"], ["Camlann Standard-Bearer", "Every monster in the circle charges at once"]],
+    "quests": [
+     "Report to Old Soldier Edric.",
+     "Prepare at the chest, the market and the smith in the training yard.",
+     "Defeat 30 castle monsters to open the throne hall.",
+     "Defeat the Broken Shield Knight."
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "name": "Camlann Icefield",
+   "scenery": "torn banners, frozen horses, deep snow",
+   "boss": "the Crystal Queen",
+   "boss_short": "Crystal Queen",
+   "lead": "the Ghost Soldier",
+   "next": "Sleeping Volcano",
+   "monsters": [
+    [
+     "Ice Soldier",
+     "Freezes your feet; another hit shatters the ice"
+    ],
+    [
+     "Snow Wolf",
+     "Howls up a blizzard and hides inside it"
+    ],
+    [
+     "Battle Crow",
+     "Pecks the fallen to revive a soldier that just died"
+    ],
+    [
+     "Despairing Knight",
+     "Three phases: guard, counter, and frenzy below 30% health"
+    ],
+    [
+     "Crystal Sprite",
+     "Reflects your projectiles and waves"
+    ],
+    [
+     "Snowman",
+     "Rolls bigger and bigger, then explodes and stuns"
+    ],
+    [
+     "Frozen Corpse",
+     "Plays dead, then jumps up when you pass"
+    ],
+    [
+     "Soul Storm",
+     "A whirlwind that pulls you into its center and throws you out"
+    ],
+    [
+     "Headless Rider",
+     "Head and body split up and attack from two sides"
+    ],
+    [
+     "Camlann Standard-Bearer",
+     "Every monster in the circle charges at once"
+    ]
+   ],
    "script": {
-    "lead": ["You can see me? Then you are the one the bells woke. I fell on Camlann Icefield long ago.", "The Crystal Queen froze this battle so it never ends. She keeps the eighth bell in her heart of ice.", "Melt her heart, and the road east to the Sleeping Volcano will thaw."],
-    "folk": ["My hands have been cold for a hundred years.", "I lost my banner, my horse and my king here.", "Maybe the snow will finally let us rest."],
+    "lead": [
+     "You can see me? Then you are the one the bells woke. I fell on Camlann Icefield long ago.",
+     "The Crystal Queen froze this battle so it never ends. She keeps the eighth bell in her heart of ice.",
+     "Melt her heart, and the road east to the Sleeping Volcano will thaw."
+    ],
+    "folk": [
+     "My hands have been cold for a hundred years.",
+     "I lost my banner, my horse and my king here.",
+     "Maybe the snow will finally let us rest."
+    ],
     "legend": "At Camlann the king and his knights fought their last battle. The Crystal Queen loved the king and could not bear to see the battle end, so she froze it. She took the eighth bell to keep time from moving. Tonight her heart breaks, the eighth bell rings again, and the ice runs as water toward the Sleeping Volcano.",
-    "quests": ["Listen to the Ghost Soldier.", "Visit the chest, the market and the smith at the frozen camp.", "Defeat 30 frozen monsters to break the ice wall.", "Defeat the Crystal Queen."]}},
-  {"id": 9, "name": "Sleeping Volcano", "scenery": "lava pools, stone bridges, dragon bones", "boss": "the Awakened Fire Dragon", "boss_short": "Fire Dragon", "lead": "the Blind Sage", "next": "Isle of Avalon",
-   "monsters": [["Lava Lizard", "Leaves a trail of lava and heals while standing on it"], ["Fire Man", "Bursts into fire twice; the second blast is twice as wide"], ["Ash Phoenix", "Becomes an egg when killed and is reborn 5 seconds later"], ["Obsidian Golem", "Reflects 30% of damage and stomps a spreading crack"], ["Young Dragon", "Breathes fire in a cone and flies away from melee"], ["Dragon Cultist", "Sacrifices itself to heal the nearest boss"], ["Ember Spider", "Spins burning webs that scorch on touch"], ["Cinder Wraith", "Two of them link a line of fire across the path"], ["Living Dragon Bone", "Roars, sweeps its tail, then charges, faster each time"], ["Ash Mage", "Calls a meteor rain on five warned spots"]],
+    "quests": [
+     "Listen to the Ghost Soldier.",
+     "Visit the chest, the market and the smith at the frozen camp.",
+     "Defeat 30 frozen monsters to break the ice wall.",
+     "Defeat the Crystal Queen."
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "name": "Sleeping Volcano",
+   "scenery": "lava pools, stone bridges, dragon bones",
+   "boss": "the Awakened Fire Dragon",
+   "boss_short": "Fire Dragon",
+   "lead": "the Blind Sage",
+   "next": "Isle of Avalon",
+   "monsters": [
+    [
+     "Lava Lizard",
+     "Leaves a trail of lava and heals while standing on it"
+    ],
+    [
+     "Fire Man",
+     "Bursts into fire twice; the second blast is twice as wide"
+    ],
+    [
+     "Ash Phoenix",
+     "Becomes an egg when killed and is reborn 5 seconds later"
+    ],
+    [
+     "Obsidian Golem",
+     "Reflects 30% of damage and stomps a spreading crack"
+    ],
+    [
+     "Young Dragon",
+     "Breathes fire in a cone and flies away from melee"
+    ],
+    [
+     "Dragon Cultist",
+     "Sacrifices itself to heal the nearest boss"
+    ],
+    [
+     "Ember Spider",
+     "Spins burning webs that scorch on touch"
+    ],
+    [
+     "Cinder Wraith",
+     "Two of them link a line of fire across the path"
+    ],
+    [
+     "Living Dragon Bone",
+     "Roars, sweeps its tail, then charges, faster each time"
+    ],
+    [
+     "Ash Mage",
+     "Calls a meteor rain on five warned spots"
+    ]
+   ],
    "script": {
-    "lead": ["I cannot see you, but I hear nine bells in your footsteps. Welcome to the Sleeping Volcano.", "Varro woke the Fire Dragon to guard the ninth bell. Its breath melts stone.", "Put the dragon back to sleep, and the last road opens to the Isle of Avalon."],
-    "folk": ["The ground is warm even in winter.", "The dragon burned the village where I was born.", "After this, I want to see Avalon with my own eyes."],
+    "lead": [
+     "I cannot see you, but I hear nine bells in your footsteps. Welcome to the Sleeping Volcano.",
+     "Varro woke the Fire Dragon to guard the ninth bell. Its breath melts stone.",
+     "Put the dragon back to sleep, and the last road opens to the Isle of Avalon."
+    ],
+    "folk": [
+     "The ground is warm even in winter.",
+     "The dragon burned the village where I was born.",
+     "After this, I want to see Avalon with my own eyes."
+    ],
     "legend": "The Fire Dragon slept inside the mountain for a thousand years, and the ninth bell was its pillow. Varro rang a false bell to wake it, and the dragon has raged ever since. A dragon that cannot sleep forgets everything it loved. Tonight the ninth bell rings again, the dragon sleeps, and the sea mist parts toward the Isle of Avalon.",
-    "quests": ["Speak with the Blind Sage.", "Prepare at the chest, the market and the smith by the lava.", "Defeat 30 fire monsters to cross the stone bridge.", "Defeat the Awakened Fire Dragon."]}},
-  {"id": 10, "name": "Isle of Avalon", "scenery": "silver apple trees, a mirror lake, the Mist Gate", "boss": "Varro on the Throne", "boss_short": "Varro", "lead": "Elen", "next": "",
-   "monsters": [["Enthralled Avalon Mage", "Teleports and leaves an exploding copy"], ["Mirror Knight", "Copies the skill you just used"], ["Silver Apple Tree", "Sends roots up in a line; fallen apples heal monsters"], ["Lake Swan", "Dodges attacks and sends freezing waves"], ["Legion of the Dead", "Three soldiers march in a row and cannot be knocked back"], ["Broken Bell Shard", "Pulses in rhythm and bursts a sound wave every third beat"], ["Shadow of Cai", "Copies your movement one second late"], ["Mist Gate Guard", "Turns its shield; only its open side can be hit"], ["Varro's Crow", "Marks you, then lightning strikes the mark"], ["Soul of Camlann", "Three of them merge into one big monster if not stopped"]],
+    "quests": [
+     "Speak with the Blind Sage.",
+     "Prepare at the chest, the market and the smith by the lava.",
+     "Defeat 30 fire monsters to cross the stone bridge.",
+     "Defeat the Awakened Fire Dragon."
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "name": "Isle of Avalon",
+   "scenery": "silver apple trees, a mirror lake, the Mist Gate",
+   "boss": "Varro on the Throne",
+   "boss_short": "Varro",
+   "lead": "Elen",
+   "next": "",
+   "monsters": [
+    [
+     "Enthralled Avalon Mage",
+     "Teleports and leaves an exploding copy"
+    ],
+    [
+     "Mirror Knight",
+     "Copies the skill you just used"
+    ],
+    [
+     "Silver Apple Tree",
+     "Sends roots up in a line; fallen apples heal monsters"
+    ],
+    [
+     "Lake Swan",
+     "Dodges attacks and sends freezing waves"
+    ],
+    [
+     "Legion of the Dead",
+     "Three soldiers march in a row and cannot be knocked back"
+    ],
+    [
+     "Broken Bell Shard",
+     "Pulses in rhythm and bursts a sound wave every third beat"
+    ],
+    [
+     "Shadow of Cai",
+     "Copies your movement one second late"
+    ],
+    [
+     "Mist Gate Guard",
+     "Turns its shield; only its open side can be hit"
+    ],
+    [
+     "Varro's Crow",
+     "Marks you, then lightning strikes the mark"
+    ],
+    [
+     "Soul of Camlann",
+     "Three of them merge into one big monster if not stopped"
+    ]
+   ],
    "script": {
-    "lead": ["Cai! You came. I heard every bell ring, one after another, and I knew it was you.", "Varro sits on the throne behind the Mist Gate. He holds the tenth bell, and with it the silence of all lands.", "Win, brother, and ring the tenth bell. Then we can go home to Ashen Village together."],
-    "folk": ["Silver apples have not grown here since Varro came.", "The mirror lake shows only what we lost.", "When all ten bells ring, Avalon will wake."],
+    "lead": [
+     "Cai! You came. I heard every bell ring, one after another, and I knew it was you.",
+     "Varro sits on the throne behind the Mist Gate. He holds the tenth bell, and with it the silence of all lands.",
+     "Win, brother, and ring the tenth bell. Then we can go home to Ashen Village together."
+    ],
+    "folk": [
+     "Silver apples have not grown here since Varro came.",
+     "The mirror lake shows only what we lost.",
+     "When all ten bells ring, Avalon will wake."
+    ],
     "legend": "Varro was once the bell keeper of all Avalon, and he grew tired of their endless sound. He silenced the ten bells one by one, thinking silence would make him a king. But a land without bells cannot tell night from day, joy from grief. Tonight the tenth bell rings, the Mist Gate opens, and Cai and Elen walk home.",
-    "quests": ["Find Elen by the mirror lake.", "Visit the chest, the market and the smith one last time.", "Defeat 30 monsters to open the Mist Gate.", "Defeat Varro on the Throne."]}}
+    "quests": [
+     "Find Elen by the mirror lake.",
+     "Visit the chest, the market and the smith one last time.",
+     "Defeat 30 monsters to open the Mist Gate.",
+     "Defeat Varro on the Throne."
+    ]
+   }
+  }
  ]
 }

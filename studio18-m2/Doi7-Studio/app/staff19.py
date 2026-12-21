@@ -100,6 +100,7 @@ def ask(out,pid,model,key,prompt,schema,system,limit):
 
 def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=True):
  """Brief and up to two retakes with lessons; then the profile's assistant helps on the same job."""
+ prompt=prompt+allowed(schema)
  history=[];hints=[];model=PROFILE_MODEL[pid];text=prompt;tries=[(pid,model,k) for k in ['brief']+['retake%d'%i for i in range(1,RETAKES+1)]]
  if assist and model!='assistant':
   ensure_assistant();tries+=[(pid,'assistant','assist%d'%i) for i in range(1,ASSISTS+1)]
@@ -128,12 +129,20 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
  log.append(row);put(out/'checks'/'story19-work.json',log)
  return None
 
+def allowed(schema):
+ """Spell out the allowed values: the model does not see the JSON schema, only this text."""
+ if not isinstance(schema,dict) or schema.get('type')=='object':return ''
+ groups={}
+ for f,v in schema.items():
+  if isinstance(v,list):groups.setdefault(tuple(v),[]).append(f)
+ if not groups:return ''
+ return '\nAnswer with a JSON object. Allowed values:\n'+'\n'.join(', '.join(fs)+': one of '+', '.join(vals) for vals,fs in groups.items())
 # ---------------------------------------------------------------- graders
 def choose_grade(keyed,label):
  def g(ans):
   bad=[]
   for f,(name,ok,why) in keyed.items():
-   if ans.get(f) not in ok:bad.append((f'{label} "{name}": "{ans.get(f)}" sai, cần một trong {ok} ({why})',f'{f} ({name}): "{ans.get(f)}" does not fit. Reread its description and choose again from the list.'))
+   if ans.get(f) not in ok:bad.append((f'{label} "{name}": "{ans.get(f)}" sai, cần một trong {ok} ({why})',f'{f} ({name}): never answer "{ans.get(f)}" again. Reread "{why}" and pick a different value from the list.'))
   return bad
  return g
 def text_ok(s,need=(),lo=20,hi=220,field='text'):
@@ -186,25 +195,25 @@ def jobs_for(s,n):
  others=sorted({p for x in s['maps'] if x['id']!=n for p in x['props']}-set(m['props']))
  decoys=others[(n*5)%max(1,len(others)-8):][:8]
  props=sorted(set(m['props'])|set(decoys))
- keyed={'p%d'%i:('đạo cụ '+str(i),m['props'],'cảnh: '+m['scenery']) for i in range(1,7)}
+ keyed={'p%d'%i:('prop '+str(i),m['props'],'the place: '+m['scenery']) for i in range(1,7)}
  def scene_grade(ans,g=choose_grade(keyed,'Cảnh quan')):
   bad=g(ans);vals=[ans.get('p%d'%i) for i in range(1,7)]
-  if len(set(vals))<6:bad.append('sáu đạo cụ phải khác nhau')
+  if len(set(vals))<6:bad.append(('sáu đạo cụ phải khác nhau','The six props p1-p6 must all be different values.'))
   return bad
  jobs.append(('G06','scenery',f'm{n:02d}-props',brief+' Pick six different props that belong in this place.',{'p%d'%i:props for i in range(1,7)},scene_grade,'You are the environment artist. Choose props that fit the described place. JSON only.',90))
  weather=sorted({w for x in s['maps'] for w in x['weather']});crit=sorted({c for x in s['maps'] for c in x['critters']})
- keyed=dict(weather=('thời tiết',m['weather'],m['scenery']),critter=('sinh vật',m['critters'],m['scenery']))
+ keyed=dict(weather=('weather',m['weather'],'the place: '+m['scenery']),critter=('critter',m['critters'],'the place: '+m['scenery']))
  jobs.append(('S06','ambience',f'm{n:02d}-ambience',brief+' Choose the weather layer and the small background creature for this place.',dict(weather=weather,critter=crit),choose_grade(keyed,'Không khí'),'You are the ambience artist. JSON only.',60))
  ult={1:['fire/torch','explosions/big-explosion'],2:['nature/leaf-storm','nature/earth-spike'],3:['nature/poison-cloud','water/whirlpool'],4:['nature/quake','nature/boulder'],5:['shadow/hex-sigil','holy/smite'],6:['water/wave-crash','water/whirlpool'],7:['impacts/ground-slam','moves/sword-combo'],8:['ice/blizzard-vortex','ice/icicle-fall'],9:['fire/fire-breath','fire/meteor'],10:['lightning/lightning-strike','shadow/black-hole']}[n]
  pool=sorted({f for v in [ult]+[x['fx'] for x in mons] for f in v}|{'weather/cherry-blossoms','pickups/coin-spin','ui/confetti'})
  phases=['2','3'];expect='3' if n>=4 else '2'
  def boss_grade(ans):
-  bad=choose_grade({'ultimate':(m['boss'],ult,'tuyệt chiêu phải hợp với trùm'),'phases':(m['boss'],[expect],'trùm từ map 4 có 3 giai đoạn, trước đó 2')},'Trùm')(ans)
+  bad=choose_grade({'ultimate':(m['boss'],ult,'the ultimate must fit '+m['boss']+' and '+m['scenery']),'phases':(m['boss'],[expect],'bosses on maps 4-10 have 3 phases, bosses on maps 1-3 have 2')},'Trùm')(ans)
   if ans.get('second') not in ['60','50','40']:bad.append(('second phải là 60, 50 hoặc 40','second must leave the boss enough health for its later phases: choose 60, 50 or 40.'))
   return bad
  jobs.append(('B12','boss',f'm{n:02d}-boss',brief+f' Design the boss ultimate. This boss is on map {n}. Bosses on maps 4-10 have 3 phases, bosses on maps 1-3 have 2. Choose ultimate effect, phase count and the HP percent where phase two starts.',dict(ultimate=pool,phases=phases,second=['70','60','50','40','30']),boss_grade,None,80))
  icons=['chest','coin','anvil','bell','skull','leaf']
- keyed=dict(chest=('Rương kho đồ',['chest'],'cất đồ'),market=('Chợ',['coin'],'mua bán'),smith=('Thợ rèn',['anvil'],'rèn vũ khí'))
+ keyed=dict(chest=('chest storage',['chest'],'storing items'),market=('market',['coin'],'buying and selling'),smith=('smith',['anvil'],'forging weapons'))
  jobs.append(('H10','service',f'm{n:02d}-signs',brief+' Choose the sign icon above each service in the safe camp: chest storage, market, smith.',dict(chest=icons,market=icons,smith=icons),choose_grade(keyed,'Biển hiệu'),None,50))
  return jobs
 
