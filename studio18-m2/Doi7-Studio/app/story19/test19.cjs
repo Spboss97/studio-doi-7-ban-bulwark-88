@@ -6,6 +6,7 @@ const packs = process.argv.slice(2).map((f) => require(path.resolve(f)));
 const worldFile = path.join(__dirname, "..", "THE-GIOI.json");
 const WORLD = fs.existsSync(worldFile) ? JSON.parse(fs.readFileSync(worldFile, "utf8")).maps.sort((a, b) => a.id - b.id) : null;
 let fails = 0;
+const FILL = 32;   // obstacles in the field between the scenery frame (21 of 28 rows)
 const ok = (c, msg) => { if (!c) { fails++; console.log("FAIL " + msg); } };
 if (!packs.length) { console.log("no packs given"); process.exit(2); }
 const game = () => A.newGame(packs, null, WORLD);
@@ -35,7 +36,7 @@ for (const pack of packs) {
     ok(w && w.map.stage === s && w.map.kind === A.stageKind(s), tag + ": builds as " + A.stageKind(s));
     const kinds = new Set(w.map.mobs.map((m) => m.kind));
     ok(crossable(w.map), tag + ": the road through the obstacles stays open");
-    ok(w.map.props.length >= 40, tag + ": rocks, walls and trees fill the field (" + w.map.props.length + ")");
+    ok(w.map.props.length >= FILL, tag + ": rocks, walls and trees fill the field (" + w.map.props.length + ")");
     const groups = { rock: 0, wall: 0, tree: 0 };
     for (const p of w.map.props) for (const k of Object.keys(groups)) if (ob[k].includes(p.kind)) groups[k]++;
     ok(groups.rock && groups.wall && groups.tree, tag + ": has boulders, walls and trees " + JSON.stringify(groups));
@@ -55,7 +56,7 @@ for (const pack of packs) {
       ok(A.questStep(w) === 2, tag + ": hunt after the camp services");
     }
     if (w.map.kind !== "boss") {
-      for (const m of w.map.mobs.slice(0, w.map.target)) A.hitMob(w, m, 1e6, w.player);
+      for (const m of w.map.mobs.slice(0, w.map.target)) for (let hit = 0; hit < 3 && m.alive; hit++) A.hitMob(w, m, 1e6, w.player);   // revive monsters get up once
       ok(w.map.gate.open, tag + ": exit opens after " + w.map.target + " kills");
       w.map.mobs = []; w.player.inv = 99; w.player.x = (A.W - 2.5) * A.TILE; w.player.y = ((w.map.gate.y0 + w.map.gate.y1) / 2 + 0.5) * A.TILE;
       for (let i = 0; i < 60 && w.scene === "play"; i++) A.tick(w, { x: 1 }, 1 / 30);
@@ -87,14 +88,14 @@ for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) f
     ok(w.map.layout === lay, tag + ": uses the staff's layout");
     ok(crossable(w.map), tag + ": road stays open");
     const filled = w.map.props.length + Array.from(w.map.feat).filter((v) => v === 1).length;
-    ok(filled >= 40, tag + ": field is filled with obstacles and terrain (" + filled + ")");
+    ok(filled >= FILL, tag + ": field is filled with obstacles and terrain (" + filled + ")");
     ok(w.map.mobs.every((m) => !w.map.solid[Math.floor(m.y / A.TILE) * A.W + Math.floor(m.x / A.TILE)]), tag + ": no monster inside a rock");
   }
 }
 // all 100 maps: chapter terrain follows the story, deeper stages are wilder, no two maps alike
 {
   const script = JSON.parse(fs.readFileSync(path.join(__dirname, "script_en.json"), "utf8")).maps;
-  const ten = script.map((c) => ({ ...packs[(c.id - 1) % packs.length], map: c.id, name: c.name, scenery: c.scenery, props: c.props || packs[0].props, terrain: undefined, monsters: (c.monsters || []).map((x, k) => ({ ...(packs[0].monsters[k] || {}), id: "m" + c.id + "-" + k, name: x[0], skill: x[1] })) }));
+  const ten = script.map((c) => ({ ...packs[(c.id - 1) % packs.length], map: c.id, name: c.name, scenery: c.scenery, props: c.props || packs[0].props, terrain: undefined, boss: c.boss, en: undefined, monsters: (c.monsters || []).map((x, k) => ({ ...(packs[0].monsters[k] || {}), id: "m" + c.id + "-" + k, name: x[0], skill: x[1] })) }));
   const want = { 1: "cracks", 2: "stream", 3: "swamp", 4: "rails", 5: "graves", 6: "river", 7: "ramparts", 8: "ice", 9: "lava", 10: "lake" };
   const g = A.newGame(ten, null, WORLD), seen = new Map(), count = {}, met = {}, marks = {};
   for (let s = 1; s <= 100; s++) {
