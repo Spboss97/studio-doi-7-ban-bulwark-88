@@ -23,5 +23,11 @@ for i,(f,t) in enumerate(src.items()):
  r=random.Random(f);v=', '.join(staff19.needs(t,g))
  while len(v)<int(len(t)*.6)+2:v+=' '+r.choice(words)
  tr[f]=v[:int(len(t)*1.9)+28].rstrip(', ')+'.'
+fit=staff19.layout_fit(m['scenery']+' '+m['name']+' '+' '.join(m['props']))
+order=(fit+[x for x in staff19.LAYOUTS if x not in fit])[:4]
+lay=[order[i%4] if i%2==0 else order[(i//2+1)%4] for i in range(8)]
+for i in range(7):
+ if lay[i]==lay[i+1]:lay[i+1]=next(x for x in staff19.LAYOUTS if x not in (lay[i],lay[i+2] if i+2<8 else None))
+o['g06-av'].update({f's{b}':lay[b-2] for b in range(2,10)});o['g06-av'].update({f'd{b}':['sparse','normal','normal','normal','dense','normal','dense','dense'][b-2] for b in range(2,10)})
 o['d13-translator']=tr
 Path(sys.argv[3]).write_text(json.dumps(o,ensure_ascii=False,indent=1),encoding='utf8')

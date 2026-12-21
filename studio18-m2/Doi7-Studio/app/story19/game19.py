@@ -43,6 +43,10 @@ def art():
  except (OSError,AttributeError):return None
  if 'units' not in pics:return None
  return '{frames:'+frames+',royal:'+royal+',edges:'+edges+',png:'+json.dumps(pics)+'}'
+def rot():
+ """rot.js (BSD-3, vendor/rot) for the stage layouts; the game falls back to its mixed field without it."""
+ f=HERE/'vendor'/'rot'/'rot.min.js'
+ return '<script>'+script(f.read_text(encoding='utf8'))+'</script>' if f.is_file() else ''
 def design():
  """Avalon-17's rig tuning (G06Rig/S06Rig) that the legacy skeleton reads as e.world.design."""
  f=HERE.parent/'THE-GIOI.json'
@@ -106,6 +110,7 @@ def page(rows):
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
   '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
+  rot()+
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

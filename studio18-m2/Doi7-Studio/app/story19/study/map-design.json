@@ -1,7 +1,7 @@
 {
  "topic": "How good pixel-game maps are made (study for the scenery staff)",
  "asked_by": "SP Boss, 2026-12-21: search Google for \"map game pixel\" and have the staff learn from it",
- "jobs": ["scenery", "ambience", "boss"],
+ "jobs": ["scenery", "layout", "ambience", "boss"],
  "sources": [
   "https://slynyrd.com/blog/2019/8/27/pixelblog-20-top-down-tiles",
   "https://www.slynyrd.com/blog/2019/9/18/pixelblog-21-top-down-objects",

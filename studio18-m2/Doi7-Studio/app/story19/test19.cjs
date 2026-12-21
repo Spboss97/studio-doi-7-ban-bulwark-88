@@ -77,6 +77,20 @@ for (const pack of packs) {
     try { for (let i = 0; i < 300; i++) A.tick(t, {}, 1 / 30); } catch (e) { ok(false, tag + ": skill " + m.mech[0] + " threw " + e.stack); }
   }
 }
+// every layout the staff can pick (rot.js cellular, digger, noise) keeps the road open and the monsters reachable
+for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) for (const pack of packs) {
+  const lp = { ...pack, layout: {}, density: {} };
+  for (let b = 2; b <= 9; b++) { lp.layout["s" + b] = lay; lp.density["s" + b] = dens; }
+  const g = A.newGame(packs.map((p) => (p === pack ? lp : p)), null, WORLD);
+  for (let b = 2; b <= 9; b++) {
+    const s = (pack.map - 1) * A.STAGES + b, w = A.startMap(g, s), tag = "layout " + lay + "/" + dens + " map " + s;
+    ok(w.map.layout === lay, tag + ": uses the staff's layout");
+    ok(crossable(w.map), tag + ": road stays open");
+    ok(w.map.props.length >= 40, tag + ": field is filled (" + w.map.props.length + ")");
+    ok(w.map.mobs.every((m) => !w.map.solid[Math.floor(m.y / A.TILE) * A.W + Math.floor(m.x / A.TILE)]), tag + ": no monster inside a rock");
+  }
+}
+if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
 const old = A.newGame(packs, { cleared: [1], unlocked: 2 });
 ok(old.unlocked === 11 && old.cleared.length === 10, "old save: chapter 1 cleared becomes stages 1-10");
 console.log(fails ? fails + " checks failed" : "STORY19 OK " + packs.length + " chapter(s), " + packs.length * A.STAGES + " maps");

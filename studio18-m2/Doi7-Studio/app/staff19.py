@@ -188,6 +188,26 @@ def fx_ok(x,pool):
   name=f.split('/',1)[1].split('-')
   if all(w in words or w+'s' in words or w+'es' in words for w in name) and f not in ok:ok.append(f)
  return ok
+LAYOUTS=['grove','boulders','ruins','canyon','mixed'];DENSITIES=['sparse','normal','dense']
+FIT=[('grove',r'forest|wood|grove|tree|orchard|marsh|swamp|garden|meadow'),('boulders',r'mine|cave|rock|stone|quarry|crystal|ice|snow|lava|volcan'),
+ ('ruins',r'ruin|castle|chapel|cathedral|church|abbey|wall|town|temple|keep|fort|tower|crypt|tomb|graveyard'),('canyon',r'canyon|cliff|mountain|pass|gorge|ravine|coast|shore')]
+def layout_fit(text):
+ """Layouts that suit the place, from the words of its description."""
+ return [k for k,rx in FIT if re.search(rx,text,re.I)]
+def layout_grade(fit):
+ def g(ans):
+  bad=[];L=[ans.get('s%d'%b) for b in range(2,10)];D={b:ans.get('d%d'%b) for b in range(2,10)}
+  for f in [f'{p}{b}' for p in 'sd' for b in range(2,10)]:
+   if ans.get(f) not in (LAYOUTS if f[0]=='s' else DENSITIES):bad.append((f'{f} thiếu hoặc sai giá trị',f'{f} must be one of the allowed values.'))
+  for b in range(2,9):
+   if L[b-2] and L[b-2]==L[b-1]:bad.append((f's{b} và s{b+1} trùng bố cục {L[b-2]}',f's{b+1}: neighbouring stages s{b} and s{b+1} both use "{L[b-2]}"; give s{b+1} a different layout.'))
+  if len({x for x in L if x})<4:bad.append(('dùng chưa đủ 4 bố cục khác nhau','Use at least 4 different layouts across s2-s9.'))
+  if D[2]=='dense':bad.append(('d2 không được dày','d2: the first hunting ground must not be "dense".'))
+  for b in (7,8,9):
+   if D[b]=='sparse':bad.append((f'd{b} không được thưa',f'd{b}: late stages must not be "sparse".'))
+  if fit and sum(x in fit for x in L)<2:bad.append(('chưa đủ 2 ải hợp với nơi chốn',f'At least two of s2-s9 must use {" or ".join(fit)}, which suit this place.'))
+  return bad
+ return g
 def choose_grade(keyed,label):
  def g(ans):
   bad=[]
@@ -255,6 +275,13 @@ def jobs_for(s,n):
   if len(set(vals))<6:bad.append(('sáu đạo cụ phải khác nhau','The six props p1-p6 must all be different values.'))
   return bad
  jobs.append(('G06','scenery',f'm{n:02d}-props',brief+art+' Pick six different props that belong in this place.',{'p%d'%i:props for i in range(1,7)},scene_grade,'You are the environment artist. Choose props that fit the described place. JSON only.',90))
+ # stage layouts for the eight hunting grounds (2-9), built by the game with rot.js
+ fit=layout_fit(m['scenery']+' '+m['name']+' '+' '.join(m['props']))
+ lay_fields={**{'s%d'%b:LAYOUTS for b in range(2,10)},**{'d%d'%b:DENSITIES for b in range(2,10)}}
+ rules=('Rules: 1) two neighbouring stages never share a layout; 2) use at least 4 different layouts across s2-s9; '
+  '3) d2 is not "dense", and d7, d8, d9 are not "sparse" (the hunt gets harder); '+(f'4) at least two stages use a layout that suits this place: {" or ".join(fit)}.' if fit else '4) any layout may suit this place.'))
+ menu='Layouts: grove = tree groves shaped by noise; boulders = clusters of rocks like cave blobs; ruins = broken walls around old rooms; canyon = rock walls along the top and bottom with a corridor between; mixed = a little of everything.'
+ jobs.append(('G06','layout',f'm{n:02d}-layout',brief+art+' Lay out the eight hunting grounds of this chapter (stages 2 to 9). For each stage s2-s9 choose a layout, and for each d2-d9 its obstacle density.\n'+menu+'\n'+rules,lay_fields,layout_grade(fit),'You are the level designer. Make every hunting ground feel different while fitting the place. JSON only.',140))
  weather=sorted({w for x in s['maps'] for w in x['weather']});crit=sorted({c for x in s['maps'] for c in x['critters']})
  keyed=dict(weather=('weather',m['weather'],'the place: '+m['scenery']),critter=('critter',m['critters'],'the place: '+m['scenery']))
  jobs.append(('S06','ambience',f'm{n:02d}-ambience',brief+art+' Choose the weather layer and the small background creature for this place.',dict(weather=weather,critter=crit),choose_grade(keyed,'Không khí'),'You are the ambience artist. JSON only.',60))
@@ -335,7 +362,7 @@ def triage(out,log,pid,failures):
  owners=sorted(PROFILE_MODEL)
  if not failures:failures=[dict(profile='N11',job='effects',key='fx',problem='effect does not match the skill')]
  items=failures[:4]
- q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, ambience=S06, boss=B12, service=H10, translate=D13, code=G03/S03, review=G07/S07.'
+ q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, layout=G06, ambience=S06, boss=B12, service=H10, translate=D13, code=G03/S03, review=G07/S07.'
  if pid=='M09':
   q='Choose the remedy for each problem: lesson (first mistake), retake (lesson given, still wrong), assistant (still wrong after retakes: a strong assistant helps the same profile).\n'+'\n'.join(f"t{i}: {x['problem'][:120]} after {x.get('tries',1)} attempts" for i,x in enumerate(items,1))
   opts=['lesson','retake','assistant'];want={f't{i}':['lesson','retake','assistant'][min(2,x.get('tries',1)-1)] for i,x in enumerate(items,1)}
@@ -390,6 +417,8 @@ def assemble(s,n,ans,code,log):
   stats=dict(level=d['level'],hp=hp,damage=d['damage'],speed=d['speed'],bossHP=boss_hp,cooldown=d['cooldown']),
   monsters=mons,props=[(g('props') or {}).get('p%d'%i) for i in range(1,7)] if g('props') else None,ambience=g('ambience'),
   bossDesign=g('boss'),signs=g('signs'),lang='en',
+  layout={'s%d'%b:g('layout')['s%d'%b] for b in range(2,10)} if g('layout') else None,
+  density={'s%d'%b:g('layout')['d%d'%b] for b in range(2,10)} if g('layout') else None,
   lead_lines=dict(zip(('l1','l2','l3'),m['script']['lead'])),folk=dict(zip(('v1','v2','v3'),m['script']['folk'])),legend=m['script']['legend'],quests=dict(zip(('q1','q2','q3','q4'),m['script']['quests'])),
   authors={**{r['key']:dict(profile=r['profile'],model=r['by'],steps=r['steps']) for r in log},'script':dict(profile='Claude',model='kịch bản đã chốt',steps=[])})
 def fn_value(js,name,n):
@@ -401,7 +430,7 @@ def fn_value(js,name,n):
 def measure(p):
  mons=p['monsters']
  return dict(monsters=len(mons)==10,mechanics=all(x.get('mechanic') for x in mons),effects=all(x.get('fx') for x in mons),stats=p['stats']['hp'] is not None and p['stats']['bossHP'] is not None,
-  scenery=bool(p['props']) and bool(p['ambience']),boss=bool(p['bossDesign']),signs=bool(p['signs']))
+  scenery=bool(p['props']) and bool(p['ambience']) and bool(p.get('layout')),boss=bool(p['bossDesign']),signs=bool(p['signs']))
 
 def evidence19(out,n,log,english_ok=False):
  problems=[];seen={};vi_problems=[]

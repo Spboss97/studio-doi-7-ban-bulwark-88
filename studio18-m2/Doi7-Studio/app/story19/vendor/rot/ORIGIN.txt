@@ -1,0 +1,4 @@
+rot.js 2.2.1 (ROguelike Toolkit) by Ondrej Zara, BSD-3-Clause, https://github.com/ondras/rot.js
+Taken from the npm release rot-js-2.2.1.tgz (registry.npmjs.org), file dist/rot.min.js, unchanged.
+sha256 08bb45765ea9a8d07ee741254ddcff898178e0836d0ceb63f3a85be7bb396cf9
+Used by story19/src19/core.js for map layouts: Map.Cellular, Map.Digger, Noise.Simplex, RNG.

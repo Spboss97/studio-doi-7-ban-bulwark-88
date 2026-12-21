@@ -7,6 +7,9 @@ const MECH = ["dash","shoot","volley","lob","trail","heal_allies","buff_allies",
 const DOT = { burn: 3, poison: 2, bleed: 2.5 };
 const STATUS_TIME = { burn: 3, poison: 4, bleed: 3, slow: 2.5, root: 1.2, stun: 0.8, sleep: 2.5, blind: 3, confuse: 2.5, silence: 3, freeze: 1, knockback: 0 };
 
+// rot.js (vendor/rot, BSD-3): cellular caves, digger rooms and simplex noise shape the obstacles
+const ROT = root.ROT || (typeof require === "function" ? (() => { try { return require("../vendor/rot/rot.min.js"); } catch (e) { return null; } })() : null);
+const LAYOUTS = ["grove", "boulders", "ruins", "canyon", "mixed"], DENSITY = { sparse: 0.7, normal: 1, dense: 1.3 };
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -79,18 +82,48 @@ function buildMap(g, pack, stage) {
   const props = [], kinds = obstacleKinds(pack), deco = (pack.props || []).filter(Boolean);
   const put = (x, y, k) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
   const any = (list) => list[Math.floor(R() * list.length)];
-  // boulders in the middle of the field
-  for (let i = 0, n = 5 + (beat % 4); i < n; i++) {
+  // the layout the staff chose for this stage (pack.layout s2..s9), shaped with rot.js
+  const layout = (pack.layout || {})["s" + beat] || (kind === "hunt" ? LAYOUTS[(beat + pack.map) % 4] : "mixed");
+  const dens = DENSITY[(pack.density || {})["s" + beat]] || 1, x0 = campW + 2, x1 = W - 3;
+  const inField = (x, y) => x >= x0 && x <= x1 && y >= 2 && y <= H - 3;
+  let shaped = false;
+  if (ROT && layout !== "mixed") {
+    ROT.RNG.setSeed(st.seed || 1); shaped = true;
+    if (layout === "grove") {
+      const nz = new ROT.Noise.Simplex(), cut = 0.62 - 0.22 * dens;
+      for (let y = 2; y < H - 2; y++) for (let x = x0; x <= x1; x++) {
+        const v = nz.get(x / 6, y / 6) * 0.75 + nz.get(x / 2.5, y / 2.5) * 0.25;
+        if (v > cut) put(x, y, any(kinds.tree)); else if (v < -0.8 && R() < 0.4) put(x, y, any(kinds.rock));
+      }
+    } else if (layout === "boulders" || layout === "canyon") {
+      const cel = new ROT.Map.Cellular(W, H, { born: [5, 6, 7, 8], survive: [4, 5, 6, 7, 8] });
+      cel.randomize(layout === "canyon" ? 0.3 : 0.36 + 0.06 * dens);
+      if (layout === "canyon") for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if ((y < 7 || y > H - 8) && ROT.RNG.getUniform() < 0.55 + 0.15 * dens) cel.set(x, y, 1);
+      for (let i = 0; i < 3; i++) cel.create();
+      cel.create((x, y, v) => { if (v && inField(x, y)) put(x, y, layout === "canyon" && (y < 4 || y > H - 5) && R() < 0.3 ? any(kinds.tree) : any(kinds.rock)); });
+    } else if (layout === "ruins") {
+      const dig = new ROT.Map.Digger(W - x0 - 2, H - 4, { roomWidth: [4, 8], roomHeight: [3, 6], dugPercentage: 0.3 + 0.12 * dens });
+      dig.create();
+      for (const room of dig.getRooms()) {
+        const L = room.getLeft() + x0 - 1, Rt = room.getRight() + x0 + 1, T0 = room.getTop() + 1, B = room.getBottom() + 3;
+        for (let x = L; x <= Rt; x++) for (const y of [T0, B]) if (R() > 0.22) put(x, y, any(kinds.wall));
+        for (let y = T0; y <= B; y++) for (const x of [L, Rt]) if (R() > 0.22) put(x, y, any(kinds.wall));
+        if (R() < 0.6) put(Math.round((L + Rt) / 2), Math.round((T0 + B) / 2), any(kinds.rock));
+      }
+      for (let i = 0; i < 6 * dens; i++) put(x0 + Math.floor(R() * (x1 - x0)), 2 + Math.floor(R() * (H - 4)), any(kinds.tree));
+    }
+  }
+  // every stage still carries all three: boulders, walls and trees (the old mixed field when no layout was chosen)
+  const extra = shaped ? 0.45 : 1;
+  for (let i = 0, n = Math.round((5 + (beat % 4)) * extra * dens); i < n; i++) {
     const cx = campW + 3 + Math.floor(R() * (W - campW - 7)), cy = 3 + Math.floor(R() * (H - 6)), k = any(kinds.rock);
     for (let j = 0, m = 2 + Math.floor(R() * 4); j < m; j++) put(cx + Math.floor(R() * 3) - 1, cy + Math.floor(R() * 3) - 1, k);
   }
-  // broken walls
-  for (let i = 0, n = 2 + (beat % 3); i < n; i++) {
-    const vert = R() < 0.6, len = 4 + Math.floor(R() * 6), x0 = campW + 4 + Math.floor(R() * (W - campW - 9)), y0 = 2 + Math.floor(R() * (H - 4 - (vert ? len : 0))), k = any(kinds.wall);
-    for (let j = 0; j < len; j++) if (R() > 0.12) put(x0 + (vert ? 0 : j), y0 + (vert ? j : 0), k);
+  for (let i = 0, n = Math.max(1, Math.round((2 + (beat % 3)) * extra * dens)); i < n; i++) {
+    const vert = R() < 0.6, len = 4 + Math.floor(R() * 6), x0w = campW + 4 + Math.floor(R() * (W - campW - 9)), y0 = 2 + Math.floor(R() * (H - 4 - (vert ? len : 0))), k = any(kinds.wall);
+    for (let j = 0; j < len; j++) if (R() > 0.12) put(x0w + (vert ? 0 : j), y0 + (vert ? j : 0), k);
   }
-  // groves of trees
-  for (let i = 0, n = 4 + (beat % 3); i < n; i++) {
+  for (let i = 0, n = Math.max(1, Math.round((4 + (beat % 3)) * extra * dens)); i < n; i++) {
     const cx = 2 + Math.floor(R() * (W - 4)), cy = 2 + Math.floor(R() * (H - 4)), k = any(kinds.tree);
     for (let j = 0, m = 3 + Math.floor(R() * 5); j < m; j++) put(cx + Math.floor(R() * 5) - 2, cy + Math.floor(R() * 5) - 2, k);
   }
@@ -110,13 +143,16 @@ function buildMap(g, pack, stage) {
     const folk = pack.folk ? [pack.folk.v1, pack.folk.v2, pack.folk.v3] : [];
     folk.forEach((line, i) => npcs.push({ id: "folk" + i, name: "Dân " + (i + 1), ...c(7 + (i % 2) * 2, 11 + i * 4), lines: [line] }));
   }
+  // tiles Cai can reach from the start; closed pockets left by the layout get no monsters
+  const reach = new Uint8Array(W * H), q = [startX + 13 * W]; reach[q[0]] = 1;
+  while (q.length) { const i = q.pop(), x = i % W, y = (i / W) | 0; for (const j of [i - 1, i + 1, i - W, i + W]) { const jx = j % W; if (j < 0 || j >= W * H || Math.abs(jx - x) > 1 || reach[j] || solid[j]) continue; reach[j] = 1; q.push(j); } }
   const sp = { ...pack, stats: st }, mobs = [], monsters = pack.monsters || [];
   const types = kind === "story" ? [0, 1] : kind === "boss" ? [8, 9] : huntKinds(beat), each = kind === "story" ? 5 : kind === "boss" ? 3 : beat % 2 ? 8 : 6;
   for (const k of types) {
     const m = monsters[k]; if (!m) continue;
     for (let j = 0; j < each; j++) {
       let x, y, n = 0;
-      do { x = campW + 3 + Math.floor(R() * (W - campW - 5)); y = 2 + Math.floor(R() * (H - 4)); } while ((solid[y * W + x] || (kind === "boss" && x > 28)) && n++ < 80);
+      do { x = campW + 3 + Math.floor(R() * (W - campW - 5)); y = 2 + Math.floor(R() * (H - 4)); } while ((solid[y * W + x] || !reach[y * W + x] || (kind === "boss" && x > 28)) && n++ < 200);
       mobs.push(spawnMob(sp, m, k, c(x, y), R));
     }
   }
@@ -125,7 +161,7 @@ function buildMap(g, pack, stage) {
   const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bstats.bossHP || 280, hpMax: bstats.bossHP || 280, phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
     damage: (st.damage || 5) * 2, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
-  return { pack, stage, beat, kind, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
+  return { pack, stage, beat, kind, layout, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
 function spawnMob(pack, m, k, at, R) {
@@ -386,6 +422,6 @@ function startMap(game, n) {
   return { game, map, player: newPlayer(game, map), scene: "play", time: 0 };
 }
 
-const API = { TILE, W, H, CAMP_W, ARENA_X, MECH, STAGES, chapterOf, beatOf, stageKind, huntKinds, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
+const API = { TILE, W, H, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.Avalon19 = API;
 })(typeof window !== "undefined" ? window : globalThis);
