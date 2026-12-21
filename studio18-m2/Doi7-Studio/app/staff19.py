@@ -11,7 +11,7 @@ member's last draft and the reviewer notes. It never takes another role's job.
 The manager (this file) sets tasks, grades, writes lessons and orders retakes.
 """
 from pathlib import Path
-import json,os,re,time,subprocess,shutil
+import json,os,re,time,subprocess,shutil,threading
 import actors as a
 from backend import trace_ready,request_config
 ROOT=Path(__file__).resolve().parent
@@ -64,11 +64,13 @@ def ensure_assistant():
 def lessons(pid):
  p=LESSONS/(pid+'.json')
  return get(p) if p.exists() else []
+LESSON_LOCK=threading.Lock()   # several maps may run at once in one Studio turn
 def learn(pid,job,text,kind='lesson'):
- rows=lessons(pid)
- if not any(r['job']==job and r['text']==text for r in rows):
-  rows.append(dict(job=job,kind=kind,text=text,time=time.strftime('%Y-%m-%d %H:%M')))
-  put(LESSONS/(pid+'.json'),rows[-16:])
+ with LESSON_LOCK:
+  rows=lessons(pid)
+  if not any(r['job']==job and r['text']==text for r in rows):
+   rows.append(dict(job=job,kind=kind,text=text,time=time.strftime('%Y-%m-%d %H:%M')))
+   put(LESSONS/(pid+'.json'),rows[-16:])
 def system_for(pid,base,job):
  """The profile's own lessons (English hints) for this job."""
  notes=[r['text'] for r in lessons(pid) if r['job']==job and r.get('kind','lesson')=='lesson' and not VI.search(r['text'])][-4:]
@@ -80,17 +82,17 @@ def split_problem(p):
  return (p[0],p[1]) if isinstance(p,tuple) else (p,p)
 
 # ---------------------------------------------------------------- one call
-LIVE={}
+LIVE=threading.local()   # one loaded server per map thread
 def live_worker(out,pid,model):
  """Keep one model server loaded while the same profile works (brief, retakes, assists)."""
  role=pid.lower()+'-'+model
- if LIVE.get('role')!=role:
+ if getattr(LIVE,'role',None)!=role:
   release()
   w=a.Worker(pid,model,a.paths(model),out/'traces');w.__enter__()
-  LIVE.update(role=role,worker=w)
- return LIVE['worker']
+  LIVE.role,LIVE.worker=role,w
+ return LIVE.worker
 def release():
- w=LIVE.pop('worker',None);LIVE.pop('role',None)
+ w=getattr(LIVE,'worker',None);LIVE.worker=LIVE.role=None
  if w is not None:w.__exit__(None,None,None)
 def ask(out,pid,model,key,prompt,schema,system,limit):
  role=pid.lower()+'-'+model
@@ -309,7 +311,7 @@ def work(out,n):
  try:return work_map(out,n)
  finally:release()
 def work_map(out,n):
- out=Path(out);a.BASE=out
+ out=Path(out)
  for d in ('run','checks','traces'):(out/d).mkdir(parents=True,exist_ok=True)
  s=spec();spec_cache.update(s);m=s['maps'][n-1];log=[]
  answers={}
@@ -381,6 +383,14 @@ def evidence19(out,n,log,english_ok=False):
  if receipt['release']=='allow':put(PACKS/('map%02d.json'%n),get(out/'run'/('map%02d.json'%n)))
  return receipt
 
+def map_list(choice):
+ """'3-10' or '3,5,7' -> [3,...]; maps 1-10 only."""
+ out=[]
+ for part in str(choice).split(','):
+  lo,_,hi=part.strip().partition('-')
+  out+=range(int(lo),int(hi or lo)+1)
+ if not out or any(not 1<=n<=10 for n in out):raise ValueError('Map 1-10')
+ return sorted(set(out))
 def next_map(choice=None):
  if choice:
   n=int(choice)

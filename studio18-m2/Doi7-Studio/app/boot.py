@@ -261,6 +261,8 @@ def story(out,node):
     # teaches and reassigns; accepted packs are kept in story19/packs.
     import staff19
     from build import atomic
+    if os.environ.get('DOI7_MAPS'):
+        return story_many(out,staff19.map_list(os.environ['DOI7_MAPS']),int(os.environ.get('DOI7_PARALLEL','3')))
     n=staff19.next_map(os.environ.get('DOI7_MAP'))
     print('Studio 19 giao việc map',n,flush=True)
     pack,gate,log=staff19.work(out,n)
@@ -275,6 +277,45 @@ def story(out,node):
     result_dir=persist(P,out,'Cot-truyen')
     print('Báo cáo',result_dir/'HOAN-TAT.txt')
     if status!='CHECKED':
+        raise SystemExit(3)
+
+
+def story_many(out,maps,parallel):
+    # Several story maps at once: the script is fixed, so maps do not depend on
+    # each other. Each map has its own folder, servers and receipts; llama.cpp
+    # fits each server's layers into the GPU memory that is free at launch.
+    import staff19,build19
+    from build import atomic
+    from concurrent.futures import ThreadPoolExecutor
+    print('Studio 19 giao việc song song các map',maps,'tối đa',parallel,'map một lúc',flush=True)
+    def one(n):
+        sub=out/('map%02d'%n);sub.mkdir(exist_ok=True)
+        try:
+            pack,gate,log=staff19.work(sub,n)
+            build19.report(sub)
+            return dict(map=n,sub=sub,gate=gate,log=log)
+        except Exception as exc:
+            print('map',n,'lỗi',type(exc).__name__,str(exc)[:300],flush=True)
+            return dict(map=n,sub=sub,error=type(exc).__name__+': '+str(exc)[:300])
+    with ThreadPoolExecutor(max(1,parallel)) as pool:
+        done=list(pool.map(one,maps))
+    summary=[]
+    for r in done:
+        n,sub=r['map'],r['sub']
+        if 'error' in r:
+            summary.append(dict(map=n,status='FAILED',error=r['error']));continue
+        gate=r['gate']
+        dest=build19.assemble(sub) if gate['release']=='allow' else None
+        status='CHECKED' if dest else 'HOLD'
+        result=dict(system=platform.system(),status=status,version=19,map=n,gate=gate,
+                    retakes=sum(len(x['steps'])>1 for x in r['log']),assisted=gate.get('assisted',[]),gameSHA256=sha(dest) if dest else None)
+        atomic(sub/'HOAN-TAT.txt',json.dumps(result,ensure_ascii=False,indent=2))
+        print('AVALON19',status,'map='+str(n),'profiles='+str(gate['profiles']),'traces='+str(gate['traces']),flush=True)
+        print('Báo cáo',persist(P,sub,'Cot-truyen')/'HOAN-TAT.txt',flush=True)
+        summary.append(dict(map=n,status=status,problems=gate['problems'],vietnamese=gate.get('vietnamese')))
+    atomic(out/'HOAN-TAT.txt',json.dumps(dict(version=19,maps=summary),ensure_ascii=False,indent=2))
+    print('AVALON19 SONG-SONG',' '.join('%d:%s'%(x['map'],x['status']) for x in summary),flush=True)
+    if any(x['status']!='CHECKED' for x in summary):
         raise SystemExit(3)
 
 

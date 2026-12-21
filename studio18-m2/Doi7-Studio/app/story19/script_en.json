@@ -155,43 +155,43 @@
    "monsters": [
     [
      "Giant Leech",
-     "Drains your blood to heal itself"
+     "Latches on and drains your blood to heal itself, leaving you bleeding"
     ],
     [
      "Poison Frog",
-     "Spits venom that forms a puddle"
+     "Spits a glob of venom from range that splashes into a poison puddle"
     ],
     [
      "Ghost Lantern",
-     "Lures you to walk toward it"
+     "Glows with a ghost light that lures you to walk toward it"
     ],
     [
      "Mud Crocodile",
-     "Hides under the mud, then snaps"
+     "Hides under the mud, then bursts up from below and snaps, making you bleed"
     ],
     [
      "Drowned Corpse",
-     "Grabs your legs and slows you"
+     "Reaches out with grasping hands, pulls you close and slows you"
     ],
     [
      "Marsh Mosquito",
-     "A small swarm whose fever slows your attacks"
+     "Many small ones swarm in together; their fever bites poison you"
     ],
     [
      "Mud Witch",
-     "Throws mud that blinds one corner of the screen"
+     "Throws a ball of mud from range that bursts in your face and blinds you"
     ],
     [
      "Moss Turtle",
-     "Hides in its shell and takes no damage"
+     "Hides in its shell and takes no damage for a while"
     ],
     [
      "Water Snake",
-     "Slithers fast and bites with poison"
+     "Rushes at you fast and bites with poison"
     ],
     [
      "Drowned Spirit",
-     "Passes through walls and attacks from behind"
+     "Teleports through walls to appear behind you, then strikes with a chill that slows you"
     ]
    ],
    "script": {
@@ -226,39 +226,39 @@
    "monsters": [
     [
      "Bone Miner",
-     "Smashes a pick that breaks armor and stuns"
+     "Strikes in a chain of pick-hammer smashes; the last hit stuns you"
     ],
     [
      "Living Boulder",
-     "Rolls at you and splits into three when it hits a wall"
+     "Rolls at you, knocks you back, and splits into three smaller boulders when it breaks"
     ],
     [
      "Cave Bat",
-     "Screeches to knock you back and confuse you"
+     "Fires waves of screeches in a fan that confuse you"
     ],
     [
      "Copper Sprite",
-     "Shoots lightning that jumps to the next target"
+     "Fires one bolt of chain lightning from range that stuns you"
     ],
     [
      "Ghost Cart",
-     "Rushes along the rails and drags you with it"
+     "Charges along the rails and knocks you back"
     ],
     [
      "Earth Worm",
-     "Burrows and bursts up under your feet"
+     "Burrows underground and bursts up under you, knocking you back"
     ],
     [
      "Forge Dwarf",
-     "Throws a fire hammer that leaves burning ground"
+     "Lobs a flaming hammer at a warned spot that sets you burning"
     ],
     [
      "Coal Golem",
-     "Grows hotter each time it is hit and spreads fire"
+     "Leaves a trail of burning coal behind it that sets you burning"
     ],
     [
      "Crystal Spider",
-     "Shoots spikes that cause bleeding and reflect damage"
+     "Fires a fan of crystal ice spikes that make you bleed"
     ],
     [
      "Mine Foreman",
@@ -297,43 +297,43 @@
    "monsters": [
     [
      "Bone Monk",
-     "Chants to heal and armor nearby monsters"
+     "Chants to heal nearby monsters"
     ],
     [
      "Stone Angel",
-     "Freezes while you look at it and charges when you turn away"
+     "Stands still like stone, then charges at you when you turn away"
     ],
     [
      "Ghost Bell",
-     "Rings a sound wave that silences and knocks you back"
+     "Rings a thunderclap on a warned area that locks your skills"
     ],
     [
      "Church Crow",
-     "Marks a target for its allies"
+     "Marks you with a hex sigil so you take extra damage"
     ],
     [
      "Grave Keeper",
-     "Sweeps a spear in a circle to attack and defend"
+     "Sweeps its spear in a chain of strikes and blocks attacks from the front"
     ],
     [
      "Shadow of Sin",
-     "Copies itself once at half health"
+     "Splits into two copies of itself at half health"
     ],
     [
      "Heretic Priest",
-     "Casts a reversed cross that roots you and drains blood"
+     "Drains your soul to heal itself while holding you rooted in place"
     ],
     [
      "Crypt Rat",
-     "A large plague-carrying swarm"
+     "Many plague rats swarm in together; their bites poison you"
     ],
     [
      "Fallen Holy Knight",
-     "Charges in and slashes in a cross"
+     "Charges in and strikes with a cross-shaped sword combo"
     ],
     [
      "Weeping Nun",
-     "Cries to call other monsters"
+     "Weeps to summon more monsters rising from the ground"
     ]
    ],
    "script": {
@@ -368,43 +368,43 @@
    "monsters": [
     [
      "River Ghoul",
-     "Drags you into the water and holds you under"
+     "Pulls you into a whirlpool and holds you rooted"
     ],
     [
      "Iron Crab",
-     "Grabs and holds you, and counters when struck first"
+     "Blocks attacks from the front and reflects them back at you"
     ],
     [
      "Sailor Ghost",
-     "Throws a hook to pull you close, then stabs"
+     "Throws a hook to pull you close, then stabs, making you bleed"
     ],
     [
      "Mist Wraith",
-     "Turns into fog that blurs your vision"
+     "Turns invisible in fog that darkens your vision, then ambushes"
     ],
     [
      "Dock Shark",
-     "Sends a wave along a line that throws you up"
+     "Rushes at you along a crashing wave that knocks you back"
     ],
     [
      "Corpse Angler",
-     "Casts a net that roots you and steals"
+     "Shoots a net that roots you, then steals an item and runs"
     ],
     [
      "Shadow Squid",
-     "Sprays blinding ink and grabs with tentacles"
+     "Lobs blinding ink at a warned spot and pulls you with shadow tentacles"
     ],
     [
      "Mud Ant",
-     "Digs holes that become sticky mud"
+     "Burrows and leaves a trail of sticky mud that slows you"
     ],
     [
      "Cursed Lighthouse",
-     "Sweeps a beam that marks anyone it touches"
+     "Sweeps a beam that marks you so you take extra damage"
     ],
     [
      "Siren",
-     "Sings to reverse your controls"
+     "Sings to lure you toward it and reverse your controls"
     ]
    ],
    "script": {
@@ -439,7 +439,7 @@
    "monsters": [
     [
      "Hollow Armor",
-     "Splits its armor into three flying blades, then rebuilds"
+     "Fires its armor plates as a fan of spinning blades that cut you"
     ],
     [
      "Shadow Crossbowman",
@@ -447,31 +447,31 @@
     ],
     [
      "Ghost Warhorse",
-     "Charges a long way and tramples at the end"
+     "Charges a long way and tramples you, knocking you back"
     ],
     [
      "Bone Lancer",
-     "Spins, slashes, then thrusts its lance in three beats"
+     "Strikes in a chain: a spin slash, then a lance thrust that knocks you back"
     ],
     [
      "Demon Hound",
-     "Throws exploding stones at a marked area"
+     "Lobs exploding stones at a warned area that knock you back"
     ],
     [
      "Court Mage",
-     "Raises a magic wall; monsters inside take no damage"
+     "Raises a force field that gives nearby monsters armor"
     ],
     [
      "Royal Hound",
-     "A pack of four surrounds you and bites together"
+     "A pack of four rush in together and bite with claws, making you bleed"
     ],
     [
      "Gate Giant",
-     "Breaks the gate and drops falling rocks in an area"
+     "Drops falling boulders on a warned area that stun you"
     ],
     [
      "Traitor",
-     "Disguises as a villager and stabs when you come close"
+     "Turns invisible as a villager, then ambushes with a dagger flurry that makes you bleed"
     ],
     [
      "Ghost Banner",
@@ -510,43 +510,43 @@
    "monsters": [
     [
      "Ice Soldier",
-     "Freezes your feet; another hit shatters the ice"
+     "Strikes in a chain: freezes you in place, then shatters the ice"
     ],
     [
      "Snow Wolf",
-     "Howls up a blizzard and hides inside it"
+     "Turns invisible inside a blizzard, then ambushes you"
     ],
     [
      "Battle Crow",
-     "Pecks the fallen to revive a soldier that just died"
+     "Brings a fallen monster back to life"
     ],
     [
      "Despairing Knight",
-     "Three phases: guard, counter, and frenzy below 30% health"
+     "Blocks attacks from the front, then counters with a chain of strikes that knock you back"
     ],
     [
      "Crystal Sprite",
-     "Reflects your projectiles and waves"
+     "Reflects your projectiles off its ice crystal body"
     ],
     [
      "Snowman",
-     "Rolls bigger and bigger, then explodes and stuns"
+     "Rolls at you and explodes in a snowflake burst that stuns you"
     ],
     [
      "Frozen Corpse",
-     "Plays dead, then jumps up when you pass"
+     "Hides as a frozen corpse, then rises and ambushes you"
     ],
     [
      "Soul Storm",
-     "A whirlwind that pulls you into its center and throws you out"
+     "A vortex that pulls you to its center, then knocks you back"
     ],
     [
      "Headless Rider",
-     "Head and body split up and attack from two sides"
+     "Splits into a flying skull and a body that attack from two sides"
     ],
     [
      "Camlann Standard-Bearer",
-     "Every monster in the circle charges at once"
+     "Raises the standard to give nearby monsters speed"
     ]
    ],
    "script": {
@@ -581,43 +581,43 @@
    "monsters": [
     [
      "Lava Lizard",
-     "Leaves a trail of lava and heals while standing on it"
+     "Leaves a trail of lava that sets you burning"
     ],
     [
      "Fire Man",
-     "Bursts into fire twice; the second blast is twice as wide"
+     "Explodes in a ring of fire that sets you burning"
     ],
     [
      "Ash Phoenix",
-     "Becomes an egg when killed and is reborn 5 seconds later"
+     "Becomes an egg when killed and revives 5 seconds later"
     ],
     [
      "Obsidian Golem",
-     "Reflects 30% of damage and stomps a spreading crack"
+     "Reflects damage and slams the ground in a warned area, stunning you"
     ],
     [
      "Young Dragon",
-     "Breathes fire in a cone and flies away from melee"
+     "Breathes a fan of fire that sets you burning"
     ],
     [
      "Dragon Cultist",
-     "Sacrifices itself to heal the nearest boss"
+     "Explodes in dark flame to heal nearby monsters"
     ],
     [
      "Ember Spider",
-     "Spins burning webs that scorch on touch"
+     "Leaves a trail of burning webs that sets you burning"
     ],
     [
      "Cinder Wraith",
-     "Two of them link a line of fire across the path"
+     "Leaves a burning line of sparks behind it that sets you burning"
     ],
     [
      "Living Dragon Bone",
-     "Roars, sweeps its tail, then charges, faster each time"
+     "Strikes in a chain of heavy cleaves, then charges, knocking you back"
     ],
     [
      "Ash Mage",
-     "Calls a meteor rain on five warned spots"
+     "Calls meteors onto five warned spots that set you burning"
     ]
    ],
    "script": {
@@ -652,43 +652,43 @@
    "monsters": [
     [
      "Enthralled Avalon Mage",
-     "Teleports and leaves an exploding copy"
+     "Teleports away and leaves a copy that explodes in a mana burst"
     ],
     [
      "Mirror Knight",
-     "Copies the skill you just used"
+     "Reflects the skill you just used back at you"
     ],
     [
      "Silver Apple Tree",
-     "Sends roots up in a line; fallen apples heal monsters"
+     "Sends roots up on a warned spot that root you; its apples heal nearby monsters"
     ],
     [
      "Lake Swan",
-     "Dodges attacks and sends freezing waves"
+     "Teleports to dodge, then sends waves of frost that freeze you"
     ],
     [
      "Legion of the Dead",
-     "Three soldiers march in a row and cannot be knocked back"
+     "Many soldiers rush in together behind shields that block attacks from the front"
     ],
     [
      "Broken Bell Shard",
-     "Pulses in rhythm and bursts a sound wave every third beat"
+     "Bursts in a thunderclap on a warned area that locks your skills"
     ],
     [
      "Shadow of Cai",
-     "Copies your movement one second late"
+     "Turns invisible, then teleports behind you and strikes with shadow flames"
     ],
     [
      "Mist Gate Guard",
-     "Turns its shield; only its open side can be hit"
+     "Blocks attacks from the front with a force-field shield"
     ],
     [
      "Varro's Crow",
-     "Marks you, then lightning strikes the mark"
+     "Marks you, then lightning strikes the mark and stuns you"
     ],
     [
      "Soul of Camlann",
-     "Three of them merge into one big monster if not stopped"
+     "Calls more souls that make nearby monsters stronger"
     ]
    ],
    "script": {

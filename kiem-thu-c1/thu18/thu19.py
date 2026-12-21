@@ -28,6 +28,14 @@ import staff19,backend
 tf=b'translator-stub'*300;(kho/'tr.gguf').write_bytes(tf)
 backend.CONFIG['translator']={'repo':'stub/translator','revision':'0'*40,'license':'apache-2.0','files':[{'name':'tr.gguf','size':len(tf),'sha256':hashlib.sha256(tf).hexdigest()}]}
 FILES['translator']=FILES['assistant']=['tr.gguf']
+if os.environ.get('MAPS'):
+ from concurrent.futures import ThreadPoolExecutor
+ def one(n):
+  sub=out/('map%02d'%n);sub.mkdir(parents=True,exist_ok=True)
+  pack,gate,log=staff19.work(sub,n);return n,gate['release'],gate['profiles'],len(log),bool(pack.get('vi'))
+ with ThreadPoolExecutor(3) as pool:print(json.dumps(list(pool.map(one,staff19.map_list(os.environ['MAPS'])))))
+ import threading;print('threads alive',threading.active_count())
+ shutil.rmtree(tmp,ignore_errors=True);sys.exit(0)
 try:
  pack,gate,log=staff19.work(out,N)
  import build19;build19.report(out);(HERE/"Doi-ngu-19.html").write_bytes((out/"Doi-ngu-19.html").read_bytes())

@@ -1,59 +1,59 @@
 {
  "g02-reader_b": {
-  "m1": "dash",
-  "m2": "shoot",
+  "m1": "blink",
+  "m2": "reflect",
   "m3": "lob",
-  "m4": "dash",
-  "m5": "dash"
+  "m4": "volley",
+  "m5": "swarm"
  },
  "s02-reader_b": {
-  "m1": "trail",
-  "m2": "pull",
-  "m3": "stealth",
-  "m4": "shoot",
-  "m5": "lob"
+  "m1": "lob",
+  "m2": "blink",
+  "m3": "front_shield",
+  "m4": "mark",
+  "m5": "summon"
  },
  "g01-reader_a": {
   "s1": "none",
-  "s2": "root",
-  "s3": "sleep",
-  "s4": "stun",
+  "s2": "none",
+  "s3": "root",
+  "s4": "freeze",
   "s5": "none"
  },
  "s01-reader_a": {
-  "s1": "root",
-  "s2": "root",
+  "s1": "silence",
+  "s2": "none",
   "s3": "none",
-  "s4": "silence",
-  "s5": "stun"
+  "s4": "stun",
+  "s5": "none"
  },
  "n11-av": {
-  "f1": "melee/claw-swipe",
-  "f2": "nature/root-snare",
-  "f3": "nature/spore-burst",
-  "f4": "impacts/blunt-hit",
-  "f5": "impacts/heavy-landing",
-  "f6": "nature/thorns",
-  "f7": "nature/vine-whip",
-  "f8": "arcane/blink-out",
-  "f9": "shadow/curse",
-  "f10": "moves/earth-stomp"
+  "f1": "arcane/blink-out",
+  "f2": "arcane/magic-circle-cast",
+  "f3": "nature/earth-spike",
+  "f4": "ice/frost-nova",
+  "f5": "shadow/necro-skulls",
+  "f6": "lightning/thunderclap",
+  "f7": "shadow/shadow-flames",
+  "f8": "scifi/force-field",
+  "f9": "shadow/hex-sigil",
+  "f10": "shadow/void-orb"
  },
  "g06-av": {
-  "p1": "oak",
-  "p2": "hollow_oak",
-  "p3": "amber_stream",
-  "p4": "hunter_tent",
-  "p5": "mushroom",
-  "p6": "rock"
+  "p1": "silver_apple",
+  "p2": "mirror_lake",
+  "p3": "mist_gate",
+  "p4": "standing_stone",
+  "p5": "flower",
+  "p6": "swan_statue"
  },
  "s06-av": {
-  "weather": "weather/fireflies",
+  "weather": "weather/aurora",
   "critter": "critters/butterfly"
  },
  "b12-av": {
-  "ultimate": "nature/leaf-storm",
-  "phases": "2",
+  "ultimate": "lightning/lightning-strike",
+  "phases": "3",
   "second": "50"
  },
  "h10-av": {
@@ -80,26 +80,26 @@
   "t1": "lesson"
  },
  "d13-translator": {
-  "l1": "Rừng Hươu Trắng thuyền làng lửa quạ chợ.",
-  "l2": "Hươu Gạc Vàng bị nguyền rồng quạ tuyết tên.",
-  "l3": "Đầm Sương rèn đồng lửa suối rắn khiên mưa.",
-  "v1": " quạ bến cổng đồng bến giáo.",
-  "v2": " sắt làng khiên gió suối rồng đồng.",
-  "v3": " đêm tuyết trăng táo khiên chuông.",
-  "legend": "Đầm Sương, Varro cổng biển khói tên sắt giáo rương mộ sông gió làng băng lửa đêm khiên giáo gió tháp lửa hồn sói mưa băng sông tro khói sắt quạ thuyền tháp khiên đêm cung biển suối.",
-  "q1": "Thợ săn Odo rương.",
-  "q2": " rừng trăng thuyền cổng biển trăng giáo sao thuyền.",
-  "q3": " quạ sắt suối quạ mộ bến núi băng sao.",
-  "q4": "Hươu Gạc Vàng bị nguyền sao.",
+  "l1": "Cai thuyền làng lửa quạ chợ mưa máu giáo chợ bóng mộ.",
+  "l2": "Cổng Sương, Varro rồng quạ tuyết tên băng đêm đá tên biển tên giáo táo.",
+  "l3": " rèn đồng lửa suối rắn khiên mưa bến tháp tro rèn tháp.",
+  "v1": "Varro quạ bến cổng đồng bến giáo.",
+  "v2": " sắt làng khiên gió suối rồng.",
+  "v3": "Avalon đêm tuyết trăng táo khiên.",
+  "legend": "Cổng Sương, Avalon, Varro, Elen, Cai cổng biển khói tên sắt giáo rương mộ sông gió làng băng lửa đêm khiên giáo gió tháp lửa hồn sói mưa băng sông tro khói sắt quạ thuyền tháp khiên đêm cung.",
+  "q1": "Elen rương gió lửa gió.",
+  "q2": " rừng trăng thuyền cổng biển trăng giáo.",
+  "q3": "Cổng Sương quạ sắt suối quạ.",
+  "q4": "Varro trên ngai sao.",
   "k1": " núi biển táo cổng thuyền rèn hồn sông cung.",
-  "k2": " cổng rương rèn khiên cổng thuyền khiên rắn biển.",
-  "k3": " khiên mưa cung gió tên kiếm bóng mộ hoa cung.",
-  "k4": " cổng biển đêm núi hoa cỏ khói bến.",
-  "k5": " gió hoa núi khiên chợ đá chuông cung chuông.",
+  "k2": " cổng rương rèn khiên cổng thuyền.",
+  "k3": " khiên mưa cung gió tên kiếm bóng mộ hoa cung cỏ.",
+  "k4": " cổng biển đêm núi hoa cỏ khói bến chuông.",
+  "k5": " gió hoa núi khiên chợ đá chuông cung chuông cổng.",
   "k6": " rừng chợ thuyền làng rừng sông cổng lửa.",
-  "k7": " làng núi bóng rèn rèn sao tro máu tên.",
-  "k8": " rương núi sông tháp máu mưa mộ sông rương.",
-  "k9": " thuyền rồng gió tro rừng quạ bến táo hồn sắt bến.",
-  "k10": " thuyền bóng mộ đá bến đêm sói tháp rắn."
+  "k7": " làng núi bóng rèn rèn sao tro máu tên rừng rương.",
+  "k8": " rương núi sông tháp máu mưa mộ sông.",
+  "k9": " thuyền rồng gió tro rừng quạ bến táo.",
+  "k10": " thuyền bóng mộ đá bến đêm sói tháp."
  }
 }
