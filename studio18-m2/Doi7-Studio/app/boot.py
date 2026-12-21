@@ -143,8 +143,8 @@ def workspace(action):
             raise ValueError('Thư mục cần tiếp tục đã chuyển hướng.')
     else:out=None
     if out is None:
-        kind='job' if action=='--job' else 'hardware' if action=='--hardware' else 'test'
-        tag='17-'+kind+'-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'
+        kind='job' if action=='--job' else 'story' if action=='--story' else 'hardware' if action=='--hardware' else 'test'
+        tag=('19-' if kind=='story' else '17-')+kind+'-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'
         out=Path(tempfile.mkdtemp(prefix=tag,dir=base))
     for folder in ('traces','checks','run'):
         (out/folder).mkdir(exist_ok=True)
@@ -205,6 +205,8 @@ def launch(out,action,node):
     if action=='--preflight':
         print('PREFLIGHT OK')
         return
+    if action=='--story':
+        return story(out,node)
     # Exceptions inside staff17.work (server exit, lost connection) stay
     # resumable. An Exception after the team has answered is a finished
     # FAILED result: --job must open a new run instead of replaying the same
@@ -247,6 +249,28 @@ def launch(out,action,node):
     show(result_dir/GAME)
 
 
+def story(out,node):
+    # Studio 19: the 19 profiles build one story map. The manager grades,
+    # teaches and reassigns; accepted packs are kept in story19/packs.
+    import staff19
+    from build import atomic
+    n=staff19.next_map(os.environ.get('DOI7_MAP'))
+    print('Studio 19 giao việc map',n,flush=True)
+    pack,gate,log=staff19.work(out,n)
+    import build19
+    build19.report(out)
+    dest=build19.assemble(out) if gate['release']=='allow' else None
+    status='CHECKED' if gate['release']=='allow' else 'HOLD'
+    result=dict(system=platform.system(),status=status,version=19,map=n,gate=gate,
+                retakes=sum(len(r['steps'])>1 for r in log),replaced=gate['replaced'],gameSHA256=sha(dest) if dest else None)
+    atomic(out/'HOAN-TAT.txt',json.dumps(result,ensure_ascii=False,indent=2))
+    print('AVALON19',status,'map='+str(n),'profiles='+str(gate['profiles']),'traces='+str(gate['traces']))
+    result_dir=persist(P,out,'Cot-truyen')
+    print('Báo cáo',result_dir/'HOAN-TAT.txt')
+    if status!='CHECKED':
+        raise SystemExit(3)
+
+
 def main():
     source=ROOT
     action=sys.argv[1] if len(sys.argv)==2 else '--studio' if len(sys.argv)==1 else '?'
@@ -255,7 +279,7 @@ def main():
         if sha(source/'app/inventory.json')!=sha(P/'inventory.json'):
             raise ValueError('Gói nguồn đã thay đổi.')
         action='--studio'
-    if action not in ('--studio','--job','--test','--campaign','--resume','--verify','--download','--preflight','--play','--hardware','--manager'):
+    if action not in ('--studio','--job','--story','--test','--campaign','--resume','--verify','--download','--preflight','--play','--hardware','--manager'):
         raise ValueError('Lệnh không hợp lệ.')
     entries=verify(ROOT)
     if action=='--verify':

@@ -1,0 +1,101 @@
+{
+ "g02-reader_b": {
+  "m1": "dash",
+  "m2": "dash",
+  "m3": "lob",
+  "m4": "dash",
+  "m5": "explode"
+ },
+ "s02-reader_b": {
+  "m1": "shoot",
+  "m2": "steal",
+  "m3": "swarm",
+  "m4": "front_shield",
+  "m5": "summon"
+ },
+ "g01-reader_a": {
+  "s1": "none",
+  "s2": "none",
+  "s3": "burn",
+  "s4": "bleed",
+  "s5": "burn"
+ },
+ "s01-reader_a": {
+  "s1": "none",
+  "s2": "none",
+  "s3": "slow",
+  "s4": "none",
+  "s5": "none"
+ },
+ "n11-av": {
+  "f1": "melee/claw-swipe",
+  "f2": "moves/dash-strike",
+  "f3": "fire/torch",
+  "f4": "melee/claw-swipe",
+  "f5": "explosions/small-explosion",
+  "f6": "projectiles/arrow",
+  "f7": "spawn/poof",
+  "f8": "critters/butterfly",
+  "f9": "impacts/shield-block",
+  "f10": "spawn/summon-rise"
+ },
+ "g06-av": {
+  "p1": "burnt_house",
+  "p2": "well",
+  "p3": "apple_tree",
+  "p4": "broken_mill",
+  "p5": "fence",
+  "p6": "haystack"
+ },
+ "s06-av": {
+  "weather": "weather/falling-leaves",
+  "critter": "critters/bird"
+ },
+ "b12-av": {
+  "ultimate": "fire/torch",
+  "phases": "2",
+  "second": "50"
+ },
+ "g04-literature": {
+  "l1": "Cai, con đã về Làng Tro rồi sao? Nơi này chỉ còn tro.",
+  "l2": "Hãy cẩn thận với Corvan, hắn giữ quả chuông.",
+  "l3": "Đi tiếp đến Rừng Hươu Trắng, đừng quay đầu lại con nhé."
+ },
+ "s04-literature": {
+  "v1": "Đêm qua lửa cháy suốt, tôi không ngủ được.",
+  "v2": "Chúng tôi mất hết nhà cửa và ruộng vườn.",
+  "v3": "Mong ngày mai tiếng chuông sẽ ngân đúng nhịp."
+ },
+ "g05-screenwriter": {
+  "legend": "Người ta kể rằng Corvan từng là kẻ canh giữ một quả chuông cổ. Khi chuông bị đánh ngược, hắn quên mất tên mình và chỉ còn biết giết chóc. Nay chuông đã ngân đúng, con đường tới Rừng Hươu Trắng lại mở ra dưới ánh trăng mờ."
+ },
+ "s05-screenwriter": {
+  "q1": "Nói chuyện với Trưởng làng Bram.",
+  "q2": "Mở rương, ghé chợ và gặp thợ rèn.",
+  "q3": "Hạ 30 quái để mở sân trùm.",
+  "q4": "Đánh bại Corvan."
+ },
+ "h10-av": {
+  "chest": "chest",
+  "market": "coin",
+  "smith": "anvil"
+ },
+ "g03-gamedev": {
+  "code": "function monsterHP(map){return Math.round(26*Math.pow(1.35,map-1))}"
+ },
+ "s03-gamedev": {
+  "code": "function bossHP(map){return Math.round(280*Math.pow(1.4,map-1))}"
+ },
+ "g07-qa": {
+  "verdict": "pass"
+ },
+ "s07-qa": {
+  "verdict": "pass"
+ },
+ "t08-qa": {
+  "t1": "S04"
+ },
+ "m09-qa": {
+  "t1": "lesson"
+ }
+}

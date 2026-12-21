@@ -1,0 +1,1995 @@
+{
+ "format": "avalon-story-19",
+ "mechanics": {
+  "dash": "lao tới gây sát thương",
+  "shoot": "bắn một viên từ xa",
+  "volley": "bắn nhiều viên hình quạt",
+  "lob": "đánh vào vùng có cảnh báo sau một nhịp",
+  "trail": "để lại vệt gây hại trên đường đi",
+  "heal_allies": "hồi máu cho quái gần",
+  "buff_allies": "tăng tốc/giáp/sát thương cho quái gần",
+  "summon": "gọi thêm quái",
+  "explode": "nổ khi chết",
+  "steal": "giật đồ rồi bỏ chạy",
+  "front_shield": "đỡ đòn phía trước",
+  "shell": "thụt vào, miễn sát thương một lúc",
+  "drain": "hút máu hồi cho mình",
+  "blink": "dịch chuyển ra sau lưng rồi đánh",
+  "pull": "kéo người chơi lại gần",
+  "charm": "dụ người chơi đi về phía nó",
+  "reflect": "phản lại đòn hoặc đạn",
+  "revive": "hồi sinh quái vừa chết",
+  "split": "tách thành quái nhỏ khi chết",
+  "stealth": "tàng hình rồi đánh lén",
+  "mark": "đánh dấu người chơi để chịu thêm sát thương",
+  "combo": "chuỗi nhiều nhịp đánh",
+  "swarm": "nhiều con nhỏ cùng lao vào",
+  "burrow": "chui đất rồi trồi lên dưới chân"
+ },
+ "statuses": {
+  "none": "không",
+  "burn": "cháy",
+  "bleed": "chảy máu",
+  "poison": "trúng độc",
+  "slow": "chậm",
+  "root": "trói chân",
+  "stun": "choáng",
+  "sleep": "ngủ",
+  "blind": "mù",
+  "confuse": "đảo phím",
+  "silence": "câm (khóa kỹ năng)",
+  "freeze": "đóng băng",
+  "knockback": "đẩy lùi"
+ },
+ "maps": [
+  {
+   "id": 1,
+   "name": "Làng Tro",
+   "scenery": "nhà cháy, giếng cổ, vườn táo, cối xay gãy",
+   "props": [
+    "burnt_house",
+    "well",
+    "apple_tree",
+    "broken_mill",
+    "fence",
+    "haystack",
+    "cart",
+    "grave"
+   ],
+   "weather": [
+    "weather/falling-leaves",
+    "weather/fog"
+   ],
+   "critters": [
+    "critters/bird",
+    "critters/butterfly"
+   ],
+   "boss": "Corvan, thủ lĩnh Đoàn Quạ",
+   "lead": "Trưởng làng Bram",
+   "next": "Rừng Hươu Trắng",
+   "difficulty": {
+    "level": [
+     1,
+     5
+    ],
+    "hp": 26,
+    "damage": 5.0,
+    "speed": 42,
+    "bossHP": 280,
+    "cooldown": 6.0
+   },
+   "monsters": [
+    {
+     "id": "m01-01",
+     "name": "Quạ trộm",
+     "skill": "Mổ rồi bay lùi 2 ô",
+     "mechanic": [
+      "dash"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "melee/claw-swipe",
+      "critters/bird"
+     ]
+    },
+    {
+     "id": "m01-02",
+     "name": "Chó hoang",
+     "skill": "Lao thẳng một đoạn ngắn",
+     "mechanic": [
+      "dash"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "moves/dash-strike",
+      "melee/claw-swipe"
+     ]
+    },
+    {
+     "id": "m01-03",
+     "name": "Lính quạ cầm đuốc",
+     "skill": "Ném đuốc, để lại vệt lửa 3 giây",
+     "mechanic": [
+      "lob",
+      "trail"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "fire/torch",
+      "fire/fireball"
+     ]
+    },
+    {
+     "id": "m01-04",
+     "name": "Chuột tro",
+     "skill": "Cắn gây chảy máu nhẹ",
+     "mechanic": [
+      "dash",
+      "combo"
+     ],
+     "status": [
+      "bleed"
+     ],
+     "fx": [
+      "melee/claw-swipe",
+      "impacts/hit-spark"
+     ]
+    },
+    {
+     "id": "m01-05",
+     "name": "Bù nhìn cháy",
+     "skill": "Nổ tung khi chết",
+     "mechanic": [
+      "explode"
+     ],
+     "status": [
+      "burn",
+      "none"
+     ],
+     "fx": [
+      "explosions/small-explosion",
+      "explosions/barrel-explosion"
+     ]
+    },
+    {
+     "id": "m01-06",
+     "name": "Lính quạ cung",
+     "skill": "Bắn một mũi tên từ xa",
+     "mechanic": [
+      "shoot"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "projectiles/arrow"
+     ]
+    },
+    {
+     "id": "m01-07",
+     "name": "Kẻ cướp làng",
+     "skill": "Giật 1 Thảo dược rồi bỏ chạy",
+     "mechanic": [
+      "steal"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "spawn/poof",
+      "explosions/smoke-bomb"
+     ]
+    },
+    {
+     "id": "m01-08",
+     "name": "Ong vò vẽ tro",
+     "skill": "Bầy 3 con, chích làm chậm",
+     "mechanic": [
+      "swarm"
+     ],
+     "status": [
+      "slow"
+     ],
+     "fx": [
+      "critters/butterfly",
+      "impacts/hit-spark"
+     ]
+    },
+    {
+     "id": "m01-09",
+     "name": "Lính quạ khiên",
+     "skill": "Đỡ đòn phía trước",
+     "mechanic": [
+      "front_shield"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "impacts/shield-block"
+     ]
+    },
+    {
+     "id": "m01-10",
+     "name": "Quạ đầu đàn",
+     "skill": "Kêu gọi thêm 2 quạ trộm",
+     "mechanic": [
+      "summon"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "spawn/summon-rise",
+      "critters/bird"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Rừng Hươu Trắng",
+   "scenery": "sồi rỗng, suối hổ phách, lều săn",
+   "props": [
+    "oak",
+    "hollow_oak",
+    "amber_stream",
+    "hunter_tent",
+    "mushroom",
+    "rock",
+    "fern",
+    "fallen_log"
+   ],
+   "weather": [
+    "weather/fireflies",
+    "weather/falling-leaves"
+   ],
+   "critters": [
+    "critters/butterfly",
+    "critters/bird"
+   ],
+   "boss": "Hươu Gạc Vàng bị nguyền",
+   "lead": "Thợ săn Odo",
+   "next": "Đầm Sương",
+   "difficulty": {
+    "level": [
+     6,
+     10
+    ],
+    "hp": 35,
+    "damage": 6.2,
+    "speed": 44,
+    "bossHP": 392,
+    "cooldown": 5.7
+   },
+   "monsters": [
+    {
+     "id": "m02-01",
+     "name": "Sói xám",
+     "skill": "Cắn vồ, phối hợp đánh vòng sau",
+     "mechanic": [
+      "dash",
+      "blink"
+     ],
+     "status": [
+      "none",
+      "bleed"
+     ],
+     "fx": [
+      "melee/claw-swipe"
+     ]
+    },
+    {
+     "id": "m02-02",
+     "name": "Nhện sồi",
+     "skill": "Phun tơ trói chân 1,5 giây",
+     "mechanic": [
+      "shoot"
+     ],
+     "status": [
+      "root"
+     ],
+     "fx": [
+      "nature/root-snare",
+      "projectiles/magic-missile"
+     ]
+    },
+    {
+     "id": "m02-03",
+     "name": "Tinh linh nấm",
+     "skill": "Thả buồn nấm gây ngủ",
+     "mechanic": [
+      "lob"
+     ],
+     "status": [
+      "sleep"
+     ],
+     "fx": [
+      "nature/spore-burst",
+      "nature/poison-cloud"
+     ]
+    },
+    {
+     "id": "m02-04",
+     "name": "Heo rừng",
+     "skill": "Húc làm ngã",
+     "mechanic": [
+      "dash"
+     ],
+     "status": [
+      "stun",
+      "knockback"
+     ],
+     "fx": [
+      "impacts/blunt-hit",
+      "moves/dash-strike"
+     ]
+    },
+    {
+     "id": "m02-05",
+     "name": "Cú đêm",
+     "skill": "Lặn xuống từ trên cao",
+     "mechanic": [
+      "dash",
+      "lob"
+     ],
+     "status": [
+      "none",
+      "stun"
+     ],
+     "fx": [
+      "impacts/heavy-landing"
+     ]
+    },
+    {
+     "id": "m02-06",
+     "name": "Thợ săn bị nguyền",
+     "skill": "Đặt bẫy kẹp",
+     "mechanic": [
+      "trail",
+      "lob"
+     ],
+     "status": [
+      "root"
+     ],
+     "fx": [
+      "nature/thorns",
+      "nature/root-snare"
+     ]
+    },
+    {
+     "id": "m02-07",
+     "name": "Dây leo gai",
+     "skill": "Quấn giữ người đứng gần",
+     "mechanic": [
+      "pull"
+     ],
+     "status": [
+      "root"
+     ],
+     "fx": [
+      "nature/vine-whip"
+     ]
+    },
+    {
+     "id": "m02-08",
+     "name": "Huân hồ",
+     "skill": "Tàng hình rồi đâm lén",
+     "mechanic": [
+      "stealth"
+     ],
+     "status": [
+      "none",
+      "bleed"
+     ],
+     "fx": [
+      "arcane/blink-out",
+      "melee/thrust"
+     ]
+    },
+    {
+     "id": "m02-09",
+     "name": "Druid sa ngã",
+     "skill": "Nguyền giảm hồi máu",
+     "mechanic": [
+      "shoot",
+      "mark"
+     ],
+     "status": [
+      "silence",
+      "none"
+     ],
+     "fx": [
+      "shadow/curse",
+      "status/cursed"
+     ]
+    },
+    {
+     "id": "m02-10",
+     "name": "Gấu nâu",
+     "skill": "Vỗ đất, choáng vòng nhỏ",
+     "mechanic": [
+      "lob",
+      "combo"
+     ],
+     "status": [
+      "stun"
+     ],
+     "fx": [
+      "moves/earth-stomp",
+      "impacts/ground-slam"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Đầm Sương",
+   "scenery": "cầu gỗ mục, cây chết, đèn ma",
+   "props": [
+    "rotten_bridge",
+    "dead_tree",
+    "reed",
+    "mud_pool",
+    "lantern_post",
+    "stump",
+    "rock",
+    "skull_pile"
+   ],
+   "weather": [
+    "weather/fog",
+    "weather/rain"
+   ],
+   "critters": [
+    "critters/frog",
+    "critters/wisp"
+   ],
+   "boss": "Rắn Độc Đầm Sương",
+   "lead": "Bà góa Maud",
+   "next": "Mỏ Đồng Đỏ",
+   "difficulty": {
+    "level": [
+     11,
+     15
+    ],
+    "hp": 47,
+    "damage": 7.8,
+    "speed": 45,
+    "bossHP": 549,
+    "cooldown": 5.3
+   },
+   "monsters": [
+    {
+     "id": "m03-01",
+     "name": "Đỉa khổng lồ",
+     "skill": "Hút máu, hồi máu cho chính nó",
+     "mechanic": [
+      "drain"
+     ],
+     "status": [
+      "none",
+      "bleed"
+     ],
+     "fx": [
+      "shadow/life-steal"
+     ]
+    },
+    {
+     "id": "m03-02",
+     "name": "Ếch độc",
+     "skill": "Phun độc thành vũng",
+     "mechanic": [
+      "lob",
+      "shoot"
+     ],
+     "status": [
+      "poison"
+     ],
+     "fx": [
+      "nature/acid-splash",
+      "nature/toxic-puddle"
+     ]
+    },
+    {
+     "id": "m03-03",
+     "name": "Đèn ma",
+     "skill": "Dụ người chơi đi về phía nó",
+     "mechanic": [
+      "charm"
+     ],
+     "status": [
+      "confuse",
+      "none"
+     ],
+     "fx": [
+      "critters/wisp",
+      "status/charmed"
+     ]
+    },
+    {
+     "id": "m03-04",
+     "name": "Cá sấu bùn",
+     "skill": "Lặn dưới bùn rồi ngoạm",
+     "mechanic": [
+      "burrow",
+      "stealth"
+     ],
+     "status": [
+      "bleed",
+      "none"
+     ],
+     "fx": [
+      "water/ripples",
+      "water/splash"
+     ]
+    },
+    {
+     "id": "m03-05",
+     "name": "Xác chết đuối",
+     "skill": "Kéo chân làm chậm",
+     "mechanic": [
+      "pull"
+     ],
+     "status": [
+      "slow"
+     ],
+     "fx": [
+      "shadow/grasping-hands"
+     ]
+    },
+    {
+     "id": "m03-06",
+     "name": "Muỗi đầm",
+     "skill": "Đàn nhỏ, gây sốt giảm tốc đánh",
+     "mechanic": [
+      "swarm"
+     ],
+     "status": [
+      "poison",
+      "slow"
+     ],
+     "fx": [
+      "status/poisoned",
+      "impacts/hit-spark"
+     ]
+    },
+    {
+     "id": "m03-07",
+     "name": "Phù thủy bùn",
+     "skill": "Ném bùn làm mù màn hình một góc",
+     "mechanic": [
+      "lob",
+      "shoot"
+     ],
+     "status": [
+      "blind"
+     ],
+     "fx": [
+      "explosions/dirt-explosion"
+     ]
+    },
+    {
+     "id": "m03-08",
+     "name": "Rùa đá rêu",
+     "skill": "Thụt vào mai, miễn sát thương",
+     "mechanic": [
+      "shell"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "holy/divine-shield",
+      "impacts/shield-block"
+     ]
+    },
+    {
+     "id": "m03-09",
+     "name": "Rắn nước",
+     "skill": "Trườn nhanh, cắn độc",
+     "mechanic": [
+      "dash"
+     ],
+     "status": [
+      "poison"
+     ],
+     "fx": [
+      "critters/snake",
+      "status/poisoned"
+     ]
+    },
+    {
+     "id": "m03-10",
+     "name": "Linh hồn chết đuối",
+     "skill": "Xuyên tường, tấn công từ sau",
+     "mechanic": [
+      "blink"
+     ],
+     "status": [
+      "slow",
+      "none"
+     ],
+     "fx": [
+      "critters/ghost",
+      "arcane/blink-in"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Mỏ Đồng Đỏ",
+   "scenery": "hầm sập, xe goong, lò nấu",
+   "props": [
+    "mine_entrance",
+    "minecart",
+    "rail",
+    "furnace",
+    "crystal",
+    "rock",
+    "beam",
+    "ore_pile"
+   ],
+   "weather": [
+    "weather/god-rays",
+    "weather/fog"
+   ],
+   "critters": [
+    "critters/bat",
+    "critters/slime"
+   ],
+   "boss": "Người Đá Công Thành",
+   "lead": "Thợ mỏ Gunnar",
+   "next": "Tu Viện Câm",
+   "difficulty": {
+    "level": [
+     16,
+     20
+    ],
+    "hp": 64,
+    "damage": 9.8,
+    "speed": 47,
+    "bossHP": 768,
+    "cooldown": 5.0
+   },
+   "monsters": [
+    {
+     "id": "m04-01",
+     "name": "Thợ mỏ xương",
+     "skill": "Đập cuốc vỡ giáp và choáng",
+     "mechanic": [
+      "combo",
+      "dash"
+     ],
+     "status": [
+      "stun"
+     ],
+     "fx": [
+      "melee/hammer-smash",
+      "status/stunned"
+     ]
+    },
+    {
+     "id": "m04-02",
+     "name": "Khối đá sống",
+     "skill": "Lăn tới, chạm tường thì vỡ thành 3 mảnh",
+     "mechanic": [
+      "dash",
+      "split"
+     ],
+     "status": [
+      "knockback",
+      "stun"
+     ],
+     "fx": [
+      "nature/boulder",
+      "explosions/dirt-explosion"
+     ]
+    },
+    {
+     "id": "m04-03",
+     "name": "Dơi hang",
+     "skill": "Siêu âm đẩy lùi và gây lú",
+     "mechanic": [
+      "volley",
+      "shoot"
+     ],
+     "status": [
+      "confuse",
+      "knockback"
+     ],
+     "fx": [
+      "critters/bat",
+      "status/confused"
+     ]
+    },
+    {
+     "id": "m04-04",
+     "name": "Tinh linh đồng",
+     "skill": "Giật sét, nảy sang kẻ gần",
+     "mechanic": [
+      "shoot"
+     ],
+     "status": [
+      "stun",
+      "none"
+     ],
+     "fx": [
+      "lightning/chain-lightning",
+      "lightning/zap-hit"
+     ]
+    },
+    {
+     "id": "m04-05",
+     "name": "Xe goong ma",
+     "skill": "Lao theo đường ray, kéo người theo",
+     "mechanic": [
+      "dash",
+      "pull"
+     ],
+     "status": [
+      "knockback"
+     ],
+     "fx": [
+      "scifi/tractor-beam",
+      "moves/dash-strike"
+     ]
+    },
+    {
+     "id": "m04-06",
+     "name": "Sâu đất",
+     "skill": "Chui đất, trồi lên dưới chân và hất tung",
+     "mechanic": [
+      "burrow"
+     ],
+     "status": [
+      "knockback",
+      "stun"
+     ],
+     "fx": [
+      "nature/earth-spike",
+      "nature/quake"
+     ]
+    },
+    {
+     "id": "m04-07",
+     "name": "Người lùn lò rèn",
+     "skill": "Ném búa lửa, để lại vệt cháy",
+     "mechanic": [
+      "lob",
+      "trail"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "fire/fireball",
+      "status/burning"
+     ]
+    },
+    {
+     "id": "m04-08",
+     "name": "Golem than",
+     "skill": "Càng bị đánh càng nóng, cháy lan",
+     "mechanic": [
+      "trail",
+      "buff_allies"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "fire/fire-ring",
+      "status/rage"
+     ]
+    },
+    {
+     "id": "m04-09",
+     "name": "Nhện pha lê",
+     "skill": "Bắn gai gây chảy máu và phản sát thương",
+     "mechanic": [
+      "volley",
+      "reflect"
+     ],
+     "status": [
+      "bleed"
+     ],
+     "fx": [
+      "ice/ice-spikes",
+      "status/bleeding"
+     ]
+    },
+    {
+     "id": "m04-10",
+     "name": "Đốc công mỏ",
+     "skill": "Huýt sáo tăng tốc và giáp cho quân",
+     "mechanic": [
+      "buff_allies"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "status/haste",
+      "holy/blessing"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Tu Viện Câm",
+   "scenery": "nhà nguyện, nghĩa địa nhỏ, tháp chuông",
+   "props": [
+    "chapel",
+    "grave",
+    "bell_tower",
+    "statue",
+    "candle",
+    "yew",
+    "wall",
+    "crypt"
+   ],
+   "weather": [
+    "weather/fog",
+    "weather/god-rays"
+   ],
+   "critters": [
+    "critters/bat",
+    "critters/ghost"
+   ],
+   "boss": "Viện trưởng Nghịch Thánh",
+   "lead": "Tu sĩ câm Anselm",
+   "next": "Bến Đò Đen",
+   "difficulty": {
+    "level": [
+     21,
+     25
+    ],
+    "hp": 86,
+    "damage": 12.2,
+    "speed": 49,
+    "bossHP": 1076,
+    "cooldown": 4.7
+   },
+   "monsters": [
+    {
+     "id": "m05-01",
+     "name": "Tu sĩ xương",
+     "skill": "Đọc kinh hồi máu và giáp cho quái gần",
+     "mechanic": [
+      "heal_allies"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "holy/heal-aoe",
+      "holy/halo"
+     ]
+    },
+    {
+     "id": "m05-02",
+     "name": "Tượng đá thiên thần",
+     "skill": "Đứng im khi bị nhìn, lao tới khi quay lưng",
+     "mechanic": [
+      "dash",
+      "stealth"
+     ],
+     "status": [
+      "none",
+      "stun"
+     ],
+     "fx": [
+      "status/petrified",
+      "moves/dash-strike"
+     ]
+    },
+    {
+     "id": "m05-03",
+     "name": "Chuông ma",
+     "skill": "Ngân sóng âm làm câm và đẩy lùi",
+     "mechanic": [
+      "lob",
+      "volley"
+     ],
+     "status": [
+      "silence",
+      "knockback"
+     ],
+     "fx": [
+      "lightning/thunderclap"
+     ]
+    },
+    {
+     "id": "m05-04",
+     "name": "Quạ nhà thờ",
+     "skill": "Đánh dấu mục tiêu cho đồng bọn",
+     "mechanic": [
+      "mark"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "shadow/hex-sigil"
+     ]
+    },
+    {
+     "id": "m05-05",
+     "name": "Người canh mộ",
+     "skill": "Giáo quét vòng công và phòng",
+     "mechanic": [
+      "combo",
+      "front_shield"
+     ],
+     "status": [
+      "knockback",
+      "none"
+     ],
+     "fx": [
+      "melee/spear-sweep"
+     ]
+    },
+    {
+     "id": "m05-06",
+     "name": "Bóng tội lỗi",
+     "skill": "Nhân bản một lần khi còn nửa máu",
+     "mechanic": [
+      "split",
+      "summon"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "arcane/blink-in"
+     ]
+    },
+    {
+     "id": "m05-07",
+     "name": "Linh mục dị giáo",
+     "skill": "Phép thánh giá ngược, trói và hút máu",
+     "mechanic": [
+      "drain",
+      "shoot"
+     ],
+     "status": [
+      "root"
+     ],
+     "fx": [
+      "shadow/soul-drain"
+     ]
+    },
+    {
+     "id": "m05-08",
+     "name": "Chuột hầm mộ",
+     "skill": "Đàn lớn mang dịch",
+     "mechanic": [
+      "swarm"
+     ],
+     "status": [
+      "poison"
+     ],
+     "fx": [
+      "nature/poison-cloud"
+     ]
+    },
+    {
+     "id": "m05-09",
+     "name": "Hiệp sĩ thánh sa ngã",
+     "skill": "Xông tới rồi chém chữ thập",
+     "mechanic": [
+      "dash",
+      "combo"
+     ],
+     "status": [
+      "none",
+      "stun"
+     ],
+     "fx": [
+      "moves/sword-combo",
+      "holy/smite"
+     ]
+    },
+    {
+     "id": "m05-10",
+     "name": "Ma sơ nhi",
+     "skill": "Khóc gọi quái khác",
+     "mechanic": [
+      "summon"
+     ],
+     "status": [
+      "confuse",
+      "none"
+     ],
+     "fx": [
+      "spawn/summon-rise",
+      "status/confused"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Bến Đò Đen",
+   "scenery": "bến gỗ, thuyền chìm, cột đèn",
+   "props": [
+    "dock",
+    "sunken_boat",
+    "lamp_post",
+    "barrel",
+    "rope",
+    "reed",
+    "crate",
+    "buoy"
+   ],
+   "weather": [
+    "weather/rain",
+    "weather/fog"
+   ],
+   "critters": [
+    "critters/fish-school",
+    "critters/jellyfish"
+   ],
+   "boss": "Người Lái Đò Không Bóng",
+   "lead": "Cậu tiểu đồng Pip",
+   "next": "Thành Đổ",
+   "difficulty": {
+    "level": [
+     26,
+     30
+    ],
+    "hp": 117,
+    "damage": 15.3,
+    "speed": 51,
+    "bossHP": 1506,
+    "cooldown": 4.3
+   },
+   "monsters": [
+    {
+     "id": "m06-01",
+     "name": "Thủy quỷ",
+     "skill": "Kéo xuống nước và dìm",
+     "mechanic": [
+      "pull"
+     ],
+     "status": [
+      "slow",
+      "root"
+     ],
+     "fx": [
+      "water/whirlpool"
+     ]
+    },
+    {
+     "id": "m06-02",
+     "name": "Cua sắt",
+     "skill": "Kẹp giữ, phản đòn khi bị chém trước",
+     "mechanic": [
+      "reflect",
+      "front_shield"
+     ],
+     "status": [
+      "root",
+      "none"
+     ],
+     "fx": [
+      "impacts/parry"
+     ]
+    },
+    {
+     "id": "m06-03",
+     "name": "Hồn thuyền viên",
+     "skill": "Quăng móc kéo lại gần rồi đâm",
+     "mechanic": [
+      "pull",
+      "combo"
+     ],
+     "status": [
+      "none",
+      "bleed"
+     ],
+     "fx": [
+      "melee/whip-crack",
+      "melee/thrust"
+     ]
+    },
+    {
+     "id": "m06-04",
+     "name": "Sương người",
+     "skill": "Tan thành sương, làm mờ tầm nhìn",
+     "mechanic": [
+      "stealth",
+      "lob"
+     ],
+     "status": [
+      "blind"
+     ],
+     "fx": [
+      "weather/fog",
+      "spawn/poof"
+     ]
+    },
+    {
+     "id": "m06-05",
+     "name": "Cá mập bến",
+     "skill": "Sóng tràn theo hàng, hất tung",
+     "mechanic": [
+      "dash",
+      "trail"
+     ],
+     "status": [
+      "knockback",
+      "bleed"
+     ],
+     "fx": [
+      "water/wave-crash"
+     ]
+    },
+    {
+     "id": "m06-06",
+     "name": "Người câu xác",
+     "skill": "Thả lưới trói và đánh cắp",
+     "mechanic": [
+      "steal",
+      "shoot"
+     ],
+     "status": [
+      "root"
+     ],
+     "fx": [
+      "nature/root-snare"
+     ]
+    },
+    {
+     "id": "m06-07",
+     "name": "Mực bóng tối",
+     "skill": "Phun mực mù, xúc tu quấn",
+     "mechanic": [
+      "lob",
+      "pull"
+     ],
+     "status": [
+      "blind",
+      "root"
+     ],
+     "fx": [
+      "shadow/shadow-tendrils"
+     ]
+    },
+    {
+     "id": "m06-08",
+     "name": "Kiến đất ướt",
+     "skill": "Đào hố, tạo vũng lầy",
+     "mechanic": [
+      "trail",
+      "burrow"
+     ],
+     "status": [
+      "slow"
+     ],
+     "fx": [
+      "water/ripples",
+      "status/slowed"
+     ]
+    },
+    {
+     "id": "m06-09",
+     "name": "Đèn biển bị nguyền",
+     "skill": "Chùm sáng quét, trúng thì bị đánh dấu",
+     "mechanic": [
+      "mark",
+      "shoot"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "holy/holy-pillar",
+      "shadow/hex-sigil"
+     ]
+    },
+    {
+     "id": "m06-10",
+     "name": "Người cá ca",
+     "skill": "Hát mê hoặc, đảo ngược phím điều khiển",
+     "mechanic": [
+      "charm"
+     ],
+     "status": [
+      "confuse"
+     ],
+     "fx": [
+      "status/charmed",
+      "status/confused"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Thành Đổ",
+   "scenery": "tường vỡ, sân tập, kho vũ khí",
+   "props": [
+    "broken_wall",
+    "training_dummy",
+    "weapon_rack",
+    "banner",
+    "tower",
+    "rubble",
+    "cart",
+    "statue"
+   ],
+   "weather": [
+    "weather/clouds",
+    "weather/god-rays"
+   ],
+   "critters": [
+    "critters/bird",
+    "critters/flying-skull"
+   ],
+   "boss": "Hiệp sĩ Khiên Gãy",
+   "lead": "Lão lính Edric",
+   "next": "Đồng Băng Camlann",
+   "difficulty": {
+    "level": [
+     31,
+     35
+    ],
+    "hp": 157,
+    "damage": 19.1,
+    "speed": 53,
+    "bossHP": 2108,
+    "cooldown": 4.0
+   },
+   "monsters": [
+    {
+     "id": "m07-01",
+     "name": "Lính giáp rỗng",
+     "skill": "Giáp rời thành 3 lưỡi bay rồi ráp lại",
+     "mechanic": [
+      "volley"
+     ],
+     "status": [
+      "bleed",
+      "none"
+     ],
+     "fx": [
+      "projectiles/energy-disc"
+     ]
+    },
+    {
+     "id": "m07-02",
+     "name": "Nỏ binh bóng",
+     "skill": "Bắn mưa tên ba đợt hình quạt",
+     "mechanic": [
+      "volley"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "moves/arrow-shot",
+      "projectiles/arrow"
+     ]
+    },
+    {
+     "id": "m07-03",
+     "name": "Ngựa chiến ma",
+     "skill": "Xông dài, giẫm đạp cuối đường",
+     "mechanic": [
+      "dash",
+      "lob"
+     ],
+     "status": [
+      "knockback",
+      "stun"
+     ],
+     "fx": [
+      "moves/dash-strike",
+      "impacts/ground-slam"
+     ]
+    },
+    {
+     "id": "m07-04",
+     "name": "Kỵ binh xương",
+     "skill": "Xoay giáo, chém, rồi đâm (3 nhịp)",
+     "mechanic": [
+      "combo"
+     ],
+     "status": [
+      "none",
+      "knockback"
+     ],
+     "fx": [
+      "melee/spin-slash",
+      "melee/thrust"
+     ]
+    },
+    {
+     "id": "m07-05",
+     "name": "Cẩu quỷ",
+     "skill": "Bắn đá nổ vào vùng đánh dấu",
+     "mechanic": [
+      "lob"
+     ],
+     "status": [
+      "knockback",
+      "stun"
+     ],
+     "fx": [
+      "projectiles/cannonball",
+      "explosions/big-explosion"
+     ]
+    },
+    {
+     "id": "m07-06",
+     "name": "Pháp sư triều đình",
+     "skill": "Khóa tường phép, quái phía trong miễn sát thương",
+     "mechanic": [
+      "buff_allies",
+      "shell"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "scifi/force-field"
+     ]
+    },
+    {
+     "id": "m07-07",
+     "name": "Chó săn hoàng gia",
+     "skill": "Bầy 4 con vây bọc, cắn đồng loạt",
+     "mechanic": [
+      "swarm"
+     ],
+     "status": [
+      "bleed"
+     ],
+     "fx": [
+      "melee/claw-swipe"
+     ]
+    },
+    {
+     "id": "m07-08",
+     "name": "Khổng lồ cổng thành",
+     "skill": "Vỡ cổng, làm sập đá rơi thành vùng",
+     "mechanic": [
+      "lob"
+     ],
+     "status": [
+      "stun"
+     ],
+     "fx": [
+      "nature/quake",
+      "nature/boulder"
+     ]
+    },
+    {
+     "id": "m07-09",
+     "name": "Kẻ phản trắc",
+     "skill": "Giả dạng NPC, đâm khi đến gần",
+     "mechanic": [
+      "stealth"
+     ],
+     "status": [
+      "bleed"
+     ],
+     "fx": [
+      "ui/exclamation",
+      "melee/dagger-flurry"
+     ]
+    },
+    {
+     "id": "m07-10",
+     "name": "Cờ hiệu ma",
+     "skill": "Cắm cờ tăng sát thương mọi quái trong vòng",
+     "mechanic": [
+      "buff_allies"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "arcane/rune-circle",
+      "status/rage"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Đồng Băng Camlann",
+   "scenery": "cờ rách, xác ngựa, tuyết",
+   "props": [
+    "torn_banner",
+    "horse_bones",
+    "ice_rock",
+    "broken_spear",
+    "snow_drift",
+    "dead_tree",
+    "shield",
+    "cairn"
+   ],
+   "weather": [
+    "weather/snow",
+    "weather/blizzard"
+   ],
+   "critters": [
+    "critters/bird",
+    "critters/ghost"
+   ],
+   "boss": "Hoàng hậu Pha Lê",
+   "lead": "Hồn ma binh sĩ",
+   "next": "Núi Lửa Ngủ",
+   "difficulty": {
+    "level": [
+     36,
+     40
+    ],
+    "hp": 212,
+    "damage": 23.8,
+    "speed": 55,
+    "bossHP": 2952,
+    "cooldown": 3.7
+   },
+   "monsters": [
+    {
+     "id": "m08-01",
+     "name": "Binh sĩ băng",
+     "skill": "Đóng băng chân, đánh thêm là vỡ băng",
+     "mechanic": [
+      "combo",
+      "shoot"
+     ],
+     "status": [
+      "freeze"
+     ],
+     "fx": [
+      "ice/freeze",
+      "ice/ice-shatter"
+     ]
+    },
+    {
+     "id": "m08-02",
+     "name": "Sói tuyết",
+     "skill": "Hú gọi bão tuyết, tàng hình trong bão",
+     "mechanic": [
+      "stealth",
+      "lob"
+     ],
+     "status": [
+      "slow",
+      "none"
+     ],
+     "fx": [
+      "weather/blizzard"
+     ]
+    },
+    {
+     "id": "m08-03",
+     "name": "Quạ trận",
+     "skill": "Rỉa xác để hồi sinh lính vừa chết",
+     "mechanic": [
+      "revive"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "holy/resurrection"
+     ]
+    },
+    {
+     "id": "m08-04",
+     "name": "Hiệp sĩ tuyệt vọng",
+     "skill": "3 giai đoạn: đỡ, phản, cuồng nộ khi dưới 30% máu",
+     "mechanic": [
+      "front_shield",
+      "reflect",
+      "combo"
+     ],
+     "status": [
+      "none",
+      "knockback"
+     ],
+     "fx": [
+      "impacts/parry",
+      "status/rage"
+     ]
+    },
+    {
+     "id": "m08-05",
+     "name": "Tinh linh pha lê",
+     "skill": "Phản chiếu đạn và sóng của người chơi",
+     "mechanic": [
+      "reflect"
+     ],
+     "status": [
+      "none",
+      "freeze"
+     ],
+     "fx": [
+      "ice/ice-crystal",
+      "impacts/ricochet"
+     ]
+    },
+    {
+     "id": "m08-06",
+     "name": "Người tuyết",
+     "skill": "Lăn to dần, nổ choáng",
+     "mechanic": [
+      "dash",
+      "explode"
+     ],
+     "status": [
+      "stun",
+      "freeze"
+     ],
+     "fx": [
+      "ice/snowflake-burst"
+     ]
+    },
+    {
+     "id": "m08-07",
+     "name": "Xác đông",
+     "skill": "Nằm giả chết, bật dậy khi người chơi đi qua",
+     "mechanic": [
+      "stealth"
+     ],
+     "status": [
+      "freeze",
+      "none"
+     ],
+     "fx": [
+      "spawn/summon-rise"
+     ]
+    },
+    {
+     "id": "m08-08",
+     "name": "Bão hồn",
+     "skill": "Vòi rồng hút vào tâm rồi ném ra",
+     "mechanic": [
+      "pull",
+      "lob"
+     ],
+     "status": [
+      "knockback",
+      "slow"
+     ],
+     "fx": [
+      "ice/blizzard-vortex"
+     ]
+    },
+    {
+     "id": "m08-09",
+     "name": "Kỵ sĩ đầu rơi",
+     "skill": "Đầu và thân tách ra đánh hai hướng",
+     "mechanic": [
+      "split",
+      "combo"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "critters/flying-skull"
+     ]
+    },
+    {
+     "id": "m08-10",
+     "name": "Thủ kỳ Camlann",
+     "skill": "Cả đoàn quái trong vòng đồng loạt xông tới",
+     "mechanic": [
+      "buff_allies"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "ui/exclamation",
+      "status/haste"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Núi Lửa Ngủ",
+   "scenery": "dung nham, cầu đá, xương rồng",
+   "props": [
+    "lava_pool",
+    "stone_bridge",
+    "dragon_bone",
+    "obsidian",
+    "vent",
+    "rock",
+    "ash_tree",
+    "altar"
+   ],
+   "weather": [
+    "weather/god-rays",
+    "weather/storm"
+   ],
+   "critters": [
+    "critters/flying-skull",
+    "critters/bat"
+   ],
+   "boss": "Rồng Lửa Thức Giấc",
+   "lead": "Nhà hiền triết mù",
+   "next": "Đảo Avalon",
+   "difficulty": {
+    "level": [
+     41,
+     45
+    ],
+    "hp": 287,
+    "damage": 29.8,
+    "speed": 57,
+    "bossHP": 4132,
+    "cooldown": 3.3
+   },
+   "monsters": [
+    {
+     "id": "m09-01",
+     "name": "Thằn lằn dung nham",
+     "skill": "Để lại vệt dung nham, hồi máu khi đứng trên đó",
+     "mechanic": [
+      "trail",
+      "drain"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "fire/flame-pillar",
+      "status/burning"
+     ]
+    },
+    {
+     "id": "m09-02",
+     "name": "Người lửa",
+     "skill": "Nổ lửa 2 lần, lần sau rộng gấp đôi",
+     "mechanic": [
+      "lob",
+      "explode"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "fire/fire-ring"
+     ]
+    },
+    {
+     "id": "m09-03",
+     "name": "Chim phượng tro",
+     "skill": "Chết thì hóa trứng, 5 giây sau tái sinh",
+     "mechanic": [
+      "revive",
+      "split"
+     ],
+     "status": [
+      "burn",
+      "none"
+     ],
+     "fx": [
+      "spawn/egg-hatch",
+      "fire/spirit-flame"
+     ]
+    },
+    {
+     "id": "m09-04",
+     "name": "Golem obsidian",
+     "skill": "Phản 30% sát thương, dậm tạo vết nứt lan",
+     "mechanic": [
+      "reflect",
+      "lob"
+     ],
+     "status": [
+      "stun",
+      "knockback"
+     ],
+     "fx": [
+      "moves/ground-pound",
+      "impacts/ground-slam"
+     ]
+    },
+    {
+     "id": "m09-05",
+     "name": "Rồng con",
+     "skill": "Phun lửa hình nón, bay né đòn cận chiến",
+     "mechanic": [
+      "volley",
+      "blink"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "fire/fire-breath"
+     ]
+    },
+    {
+     "id": "m09-06",
+     "name": "Tín đồ rồng",
+     "skill": "Hiến tế để hồi máu trùm gần nhất",
+     "mechanic": [
+      "heal_allies",
+      "explode"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "shadow/dark-explosion",
+      "holy/heal"
+     ]
+    },
+    {
+     "id": "m09-07",
+     "name": "Nhện than đỏ",
+     "skill": "Giăng tơ cháy, chạm vào bị thiêu",
+     "mechanic": [
+      "trail",
+      "shoot"
+     ],
+     "status": [
+      "burn",
+      "root"
+     ],
+     "fx": [
+      "fire/flamethrower"
+     ]
+    },
+    {
+     "id": "m09-08",
+     "name": "Ma tro bụi",
+     "skill": "Hai con nối dây lửa cắt ngang",
+     "mechanic": [
+      "trail"
+     ],
+     "status": [
+      "burn"
+     ],
+     "fx": [
+      "lightning/spark-arc"
+     ]
+    },
+    {
+     "id": "m09-09",
+     "name": "Xương rồng sống",
+     "skill": "Gầm, quật đuôi, rồi lao; nhanh dần",
+     "mechanic": [
+      "combo",
+      "dash"
+     ],
+     "status": [
+      "knockback",
+      "stun"
+     ],
+     "fx": [
+      "melee/heavy-cleave"
+     ]
+    },
+    {
+     "id": "m09-10",
+     "name": "Pháp sư tro tàn",
+     "skill": "Mưa thiên thạch 5 điểm có cảnh báo",
+     "mechanic": [
+      "lob"
+     ],
+     "status": [
+      "burn",
+      "stun"
+     ],
+     "fx": [
+      "moves/meteor-call",
+      "fire/meteor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "name": "Đảo Avalon",
+   "scenery": "cây táo bạc, hồ gương, cổng sương",
+   "props": [
+    "silver_apple",
+    "mirror_lake",
+    "mist_gate",
+    "standing_stone",
+    "flower",
+    "swan_statue",
+    "ruin",
+    "willow"
+   ],
+   "weather": [
+    "weather/aurora",
+    "weather/shooting-stars"
+   ],
+   "critters": [
+    "critters/butterfly",
+    "critters/wisp"
+   ],
+   "boss": "Varro trên ngai",
+   "lead": "Elen",
+   "next": "",
+   "difficulty": {
+    "level": [
+     46,
+     50
+    ],
+    "hp": 387,
+    "damage": 37.3,
+    "speed": 60,
+    "bossHP": 5785,
+    "cooldown": 3.0
+   },
+   "monsters": [
+    {
+     "id": "m10-01",
+     "name": "Pháp sư Avalon bị khống chế",
+     "skill": "Dịch chuyển và để lại bản sao nổ",
+     "mechanic": [
+      "blink",
+      "explode"
+     ],
+     "status": [
+      "none",
+      "stun"
+     ],
+     "fx": [
+      "arcane/blink-out",
+      "arcane/mana-burst"
+     ]
+    },
+    {
+     "id": "m10-02",
+     "name": "Hiệp sĩ gương",
+     "skill": "Sao chép kỹ năng vừa dùng của người chơi",
+     "mechanic": [
+      "reflect"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "arcane/magic-circle-cast"
+     ]
+    },
+    {
+     "id": "m10-03",
+     "name": "Cây táo bạc",
+     "skill": "Rễ trồi theo hàng, quả rơi hồi máu cho quái",
+     "mechanic": [
+      "lob",
+      "heal_allies"
+     ],
+     "status": [
+      "root"
+     ],
+     "fx": [
+      "nature/earth-spike",
+      "nature/healing-bloom"
+     ]
+    },
+    {
+     "id": "m10-04",
+     "name": "Thiên nga hồ",
+     "skill": "Tránh đòn, băng gây đóng băng theo sóng",
+     "mechanic": [
+      "volley",
+      "blink"
+     ],
+     "status": [
+      "freeze",
+      "slow"
+     ],
+     "fx": [
+      "ice/frost-nova"
+     ]
+    },
+    {
+     "id": "m10-05",
+     "name": "Binh đoàn người chết",
+     "skill": "3 lính xếp hàng tiến đồng loạt, không thể bị đẩy lùi",
+     "mechanic": [
+      "swarm",
+      "front_shield"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "shadow/necro-skulls"
+     ]
+    },
+    {
+     "id": "m10-06",
+     "name": "Mảnh chuông vỡ",
+     "skill": "Rung theo nhịp, mỗi 3 nhịp nổ sóng âm",
+     "mechanic": [
+      "lob",
+      "explode"
+     ],
+     "status": [
+      "silence",
+      "knockback"
+     ],
+     "fx": [
+      "lightning/thunderclap"
+     ]
+    },
+    {
+     "id": "m10-07",
+     "name": "Bóng của Cai",
+     "skill": "Bắt chước di chuyển của người chơi, trễ 1 giây",
+     "mechanic": [
+      "blink",
+      "stealth"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "shadow/shadow-flames"
+     ]
+    },
+    {
+     "id": "m10-08",
+     "name": "Vệ sĩ cổng sương",
+     "skill": "Khiên đổi hướng, chỉ đánh được mặt hở",
+     "mechanic": [
+      "front_shield"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "scifi/force-field"
+     ]
+    },
+    {
+     "id": "m10-09",
+     "name": "Quạ của Varro",
+     "skill": "Đánh dấu người chơi, sét đánh xuống dấu",
+     "mechanic": [
+      "mark",
+      "lob"
+     ],
+     "status": [
+      "stun"
+     ],
+     "fx": [
+      "shadow/hex-sigil",
+      "lightning/lightning-strike"
+     ]
+    },
+    {
+     "id": "m10-10",
+     "name": "Hồn Camlann",
+     "skill": "Hợp 3 con thành một quái lớn nếu không bị ngăn",
+     "mechanic": [
+      "summon",
+      "buff_allies"
+     ],
+     "status": [
+      "none"
+     ],
+     "fx": [
+      "shadow/void-orb"
+     ]
+    }
+   ]
+  }
+ ]
+}

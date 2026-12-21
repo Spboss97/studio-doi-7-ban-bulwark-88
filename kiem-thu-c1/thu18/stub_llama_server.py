@@ -14,12 +14,16 @@ if mode == 'crash':
     sys.exit(3)
 
 
+ORACLE = pathlib.Path(os.environ.get('STUB_ORACLE', pathlib.Path(__file__).with_name('ORACLE.json')))
+
+
 def answer(cfg):
     rf = cfg.get('response_format') or {}
     schema = rf.get('json_schema', {}).get('schema', {})
+    known = json.loads(ORACLE.read_text(encoding='utf8')).get(alias, {}) if mode == 'oracle' and ORACLE.exists() else {}
     out = {}
     for k, v in schema.get('properties', {}).items():
-        out[k] = v['enum'][0] if 'enum' in v else 'x'
+        out[k] = known[k] if k in known else v['enum'][0] if 'enum' in v else 'x'
     return out
 
 

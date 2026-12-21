@@ -70,6 +70,15 @@ def persist(root,source,kind):
         copy(root/'checks/production.json','QA/production.json')
         for p in (root/'sample').glob('*'):
             copy(p,p.name if p.name in ('Kiem-thu-game.json','THE-GIOI.json') else 'QA/'+p.name)
+    elif kind=='Cot-truyen':
+        copy(source/'HOAN-TAT.txt','HOAN-TAT.txt')
+        if (source/'Avalon-Cot-truyen.html').is_file():
+            copy(source/'Avalon-Cot-truyen.html','Avalon-Cot-truyen.html')
+        if (source/'Doi-ngu-19.html').is_file():
+            copy(source/'Doi-ngu-19.html','Doi-ngu-19.html')
+        for origin,label in [('checks','QA'),('traces','Phan-hoi'),('run','Lua-chon')]:
+            for p in (source/origin).rglob('*.json'):
+                copy(p,Path(label)/p.relative_to(source/origin))
     elif kind in ('Luot','Thu','Loi','May'):
         if kind=='Luot':
             copy(source/GAME,GAME)
