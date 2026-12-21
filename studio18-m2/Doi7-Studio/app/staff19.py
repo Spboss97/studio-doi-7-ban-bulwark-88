@@ -139,11 +139,18 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
    return ans
   if step=='brief':learn(pid,job,' '.join(split_problem(p)[1] for p in raw)[:600])
   # every hint from every earlier attempt, so fixing one problem does not bring back another
-  text=prompt+'\nEarlier answers to this task were rejected. Requirements you missed:\n'+'\n'.join('- '+h for h in hints[-12:])+'\nWrite a new answer that meets all of them. Do not copy these requirement lines into the answer.'
+  keep=keep_passed(schema,ans,raw)
+  text=prompt+'\nEarlier answers to this task were rejected. Requirements you missed:\n'+'\n'.join('- '+h for h in hints[-12:])+keep+'\nWrite a new answer that meets all of them. Do not copy these requirement lines into the answer.'
  row=dict(profile=pid,job=job,key=key,passed=False,by=None,steps=[h['step'] for h in history],history=history)
  log.append(row);put(out/'checks'/'story19-work.json',log)
  return None
 
+def keep_passed(schema,ans,raw):
+ """Tell the retake which choice fields already passed, so fixing one field does not break another."""
+ if not isinstance(schema,dict) or not isinstance(ans,dict) or schema.get('type')=='object':return ''
+ failed=' '.join(split_problem(p)[1] for p in raw)
+ good=[f'{f}={ans[f]}' for f,v in schema.items() if isinstance(v,list) and ans.get(f) in v and not re.search(r'(^|\s)'+re.escape(f)+r' \(',failed)]
+ return ('\nKeep these answers exactly, they already passed: '+', '.join(good)+'.') if good else ''
 def allowed(schema):
  """Spell out the allowed values: the model does not see the JSON schema, only this text."""
  if not isinstance(schema,dict) or schema.get('type')=='object':return ''
@@ -153,6 +160,23 @@ def allowed(schema):
  if not groups:return ''
  return '\nAnswer with a JSON object. Allowed values:\n'+'\n'.join(', '.join(fs)+': one of '+', '.join(vals) for vals,fs in groups.items())
 # ---------------------------------------------------------------- graders
+STATUS_FX={'burn':'burning','bleed':'bleeding','poison':'poisoned','slow':'slowed','stun':'stunned','confuse':'confused','charm':'charmed','curse':'cursed','root':'slowed','freeze':'slowed'}
+def fx_ok(x,pool):
+ """Accepted effects: the keyed ones, the status effect the monster inflicts, and any effect whose name the skill text says outright."""
+ ok=list(x['fx'])
+ for st in x.get('status') or []:
+  v=STATUS_FX.get(st)
+  if v and 'status/'+v in pool and 'status/'+v not in ok:ok.append('status/'+v)
+ # same family as a keyed effect (fire/flame-pillar keyed: fire/fire-ring also shows the lava), and the element of the status
+ fam={k.split('/')[0] for k in x['fx']}-{'status','ui','impacts','spawn'}
+ fam|={({'burn':'fire','freeze':'ice'}).get(st) for st in x.get('status') or []}-{None}
+ for f in pool:
+  if f.split('/')[0] in fam and f not in ok:ok.append(f)
+ words=set(re.findall(r'[a-z]+',x['skill'].lower()))
+ for f in pool:
+  name=f.split('/',1)[1].split('-')
+  if all(w in words or w+'s' in words or w+'es' in words for w in name) and f not in ok:ok.append(f)
+ return ok
 def choose_grade(keyed,label):
  def g(ans):
   bad=[]
@@ -205,9 +229,12 @@ def jobs_for(s,n):
   menu='\n'.join(f'{k}: {v}' for k,v in s['statuses'].items())
   jobs.append((pid,'status',f'm{n:02d}-status-'+half,brief+' Choose the status effect each monster skill puts on the player. Use none when the skill adds no status.\nStatuses:\n'+menu+'\nMonsters:\n'+lines,fields,choose_grade(keyed,'Trạng thái'),'You are a combat designer. Read each skill and pick its status effect. JSON only.',110))
  pool=sorted({f for x in mons for f in x['fx']})
- keyed={'f%d'%i:(x['name'],x['fx'],x['skill']) for i,x in enumerate(mons,1)}
- lines='\n'.join(f"f{i} = {x['name']}: {x['skill']}" for i,x in enumerate(mons,1))
- jobs.append(('N11','effects',f'm{n:02d}-fx',brief+' Choose the pixel effect (category/name) that shows each monster skill.\n'+lines,{'f%d'%i:pool for i in range(1,11)},choose_grade(keyed,'Hiệu ứng'),'You are the creature visual designer. Effects are named category/name; pick the one that depicts the skill. JSON only.',260))
+ # N11 gets two halves of five (f1-f5, f6-f10) like the mechanic and status jobs, so one slip does not sink ten answers.
+ for half,lo in (('a',0),('b',5)):
+  part=list(enumerate(mons,1))[lo:lo+5]
+  keyed={'f%d'%i:(x['name'],fx_ok(x,pool),x['skill']) for i,x in part}
+  lines='\n'.join(f"f{i} = {x['name']}: {x['skill']}" for i,x in part)
+  jobs.append(('N11','effects',f'm{n:02d}-fx-'+half,brief+' Choose the pixel effect (category/name) that shows each monster skill.\n'+lines,{'f%d'%i:pool for i,_ in part},choose_grade(keyed,'Hiệu ứng'),'You are the creature visual designer. Effects are named category/name; pick the one that depicts the skill. JSON only.',160))
  others=sorted({p for x in s['maps'] if x['id']!=n for p in x['props']}-set(m['props']))
  decoys=others[(n*5)%max(1,len(others)-8):][:8]
  props=sorted(set(m['props'])|set(decoys))
@@ -338,13 +365,13 @@ def assemble(s,n,ans,code,log):
  for x in m['monsters']:
   mons.append(dict(id=x['id'],name=x['name'],skill=x['skill']))
  def pick(job,i,f):
-  key=f'm{n:02d}-{job}'+('-'+'ab'[i] if job in ('mech','status') else '')
+  key=f'm{n:02d}-{job}'+('-'+'ab'[i] if job in ('mech','status','fx') else '')
   rows=[r for r in log if r['key']==key]
   if not rows or not rows[0]['passed']:return None
   return rows[0]['history'][-1]['answer'].get(f)
  for i,x in enumerate(mons):
   part=0 if i<5 else 1
-  x['mechanic']=pick('mech',part,'m%d'%(i%5+1));x['status']=pick('status',part,'s%d'%(i%5+1));x['fx']=pick('fx',0,'f%d'%(i+1))
+  x['mechanic']=pick('mech',part,'m%d'%(i%5+1));x['status']=pick('status',part,'s%d'%(i%5+1));x['fx']=pick('fx',part,'f%d'%(i+1))
  g=lambda job:next((r['history'][-1]['answer'] for r in log if r['key']==f'm{n:02d}-{job}' and r['passed']),None)
  hp=fn_value(code.get('G03'),'monsterHP',n);boss_hp=fn_value(code.get('S03'),'bossHP',n)
  d=m['difficulty']

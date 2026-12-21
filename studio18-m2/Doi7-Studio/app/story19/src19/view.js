@@ -77,6 +77,115 @@ function field(map, cx, cy) {
   return true;
 }
 
+// ---------- the painted field, drawn the way Avalon-17's backdrop() draws its arenas
+// Each screen-sized quadrant holds the whole painting of the chapter's field, mirrored at the seams,
+// tinted per chapter and stage, with rune circles, glints and painted rocks, walls and trees.
+const BS = 4, HOUSE = ["#72de88", "#9cb5ce", "#67e0f9", "#ff8144", "#a29cff", "#ffcc63", "#ff5068", "#7af1ce", "#c4ee48", "#d791ff", "#ffb35c"];
+let BG = null;
+function seeded(n) { let s = (n >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function backdrop(map) {
+  if (!IMG.fields) return null;
+  const ch = map.pack.map, beat = map.beat || 1, R = seeded(A.hash(map.pack.name) + map.stage * 977);
+  const MW = A.W * T * BS, MH = A.H * T * BS, c = document.createElement("canvas"); c.width = MW; c.height = MH;
+  const g = c.getContext("2d"), pic = IMG.fields, w = pic.width / 2, h = pic.height / 2;
+  let cell = [0, 0, 1, 2, 1, 2, 1, 2, 3, 2, 3][ch] ?? FIELD[(ch - 1) % 10];
+  if (map.kind === "boss") cell = [0, 0, 1, 3, 1, 2, 1, 2, 3, 2, 3][ch] ?? 3;
+  const crop = 4 + (beat % 4) * 3, src = document.createElement("canvas"); src.width = w; src.height = h;
+  const p = src.getContext("2d");
+  p.filter = `hue-rotate(${([0, -8, 12, 20, 27, -10, -22, 4, 14, -17, 0][ch] || 0) + (beat - 5) * 2}deg) brightness(.89)`;
+  p.drawImage(pic, (cell % 2) * w + crop, Math.floor(cell / 2) * h + crop, w - 2 * crop, h - 2 * crop, 0, 0, w, h);
+  // quadrants a screen wide (320 x 224), mirrored so the paving runs on across the seams
+  const QW = MW / 2, QH = MH / 2, flip = beat % 4;
+  for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
+    const fx = (col + (flip & 1)) % 2 ? -1 : 1, fy = (row + (flip >> 1)) % 2 ? -1 : 1;
+    g.save(); g.translate(col * QW + (fx < 0 ? QW : 0), row * QH + (fy < 0 ? QH : 0)); g.scale(fx, fy);
+    g.drawImage(src, 0, 0, w, h, 0, 0, QW, QH); g.restore();
+  }
+  // soft seams
+  g.save(); g.globalAlpha = 0.35; g.filter = "blur(18px)"; g.drawImage(c, QW - 40, 0, 80, MH, QW - 40, 0, 80, MH); g.drawImage(c, 0, QH - 40, MW, 80, 0, QH - 40, MW, 80); g.restore();
+  // the worn road from start to exit
+  if (map.keep) {
+    g.save(); g.fillStyle = "rgba(120,96,64,.22)"; g.filter = "blur(10px)";
+    for (let y = 1; y < A.H - 1; y++) for (let x = 1; x < A.W - 1; x++) if (map.keep[y * A.W + x] && !(map.kind === "story" && x <= A.CAMP_W)) g.fillRect(x * T * BS, y * T * BS, T * BS, T * BS);
+    g.restore();
+  }
+  // rune circles and glow, as on the old courtyards
+  for (let q = 0; q < 4; q++) {
+    const a = (0.2 + R() * 0.6 + (q % 2)) * QW, b = (0.25 + R() * 0.5 + (q >> 1)) * QH, tone = HOUSE[(ch + q + beat) % 11];
+    const glow = g.createRadialGradient(a, b, 0, a, b, 520); glow.addColorStop(0, tone + "2a"); glow.addColorStop(1, tone + "00");
+    g.fillStyle = glow; g.fillRect(a - 520, b - 520, 1040, 1040);
+    if (map.keep && map.keep[Math.floor(b / T / BS) * A.W + Math.floor(a / T / BS)]) continue;
+    g.save(); g.translate(a, b); g.scale(1, 0.62); g.rotate(R() * 6.28); g.strokeStyle = "#cfd79955"; g.lineWidth = 3;
+    for (const r of [94, 106]) { g.beginPath(); g.arc(0, 0, r, 0, 6.29); g.stroke(); }
+    for (let j = 0; j < 30; j++) { g.rotate(6.2832 / 30); g.fillStyle = tone + "88"; const z = j % 5 === 0 ? 9 : 4; g.beginPath(); g.moveTo(0, 100 - z); g.lineTo(z, 100); g.lineTo(0, 100 + z); g.lineTo(-z, 100); g.fill(); }
+    g.restore();
+  }
+  for (let i = 0; i < 520; i++) { g.fillStyle = i % 2 ? "#d1e8c62f" : "#020b225b"; g.fillRect(R() * MW, R() * MH, 4 + 10 * R(), 3 + 4 * R()); }
+  // parapet around the field, the old outer walls
+  const wallTone = `hsl(${palette(map.pack).hue} 12% 22%)`;
+  for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) {
+    if (!(x === 0 || y === 0 || x === A.W - 1 || y === A.H - 1)) continue;
+    if (x === map.gate.x && y >= map.gate.y0 && y <= map.gate.y1) continue;
+    slab(g, (x + 0.5) * T * BS, (y + 1) * T * BS, T * BS * 0.55, wallTone, R);
+  }
+  // obstacles, back to front
+  const order = map.props.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const pr of order) paintProp(g, pr, map, R);
+  return c;
+}
+function slab(g, x, y, r, tone, R) {
+  g.fillStyle = "#07081970"; g.beginPath(); g.ellipse(x, y + 5, r + 11, r * 0.5, 0, 0, 6.29); g.fill();
+  for (let i = 0; i < 3; i++) {
+    const a = r - i * 4; g.fillStyle = "#1a2434"; g.fillRect(x - a, y - 14 - i * 16, a * 2, 18);
+    g.fillStyle = tone; g.fillRect(x - a, y - 18 - i * 16, a * 2, 6); g.fillStyle = "#bfb48766"; g.fillRect(x - a * 0.76, y - 18 - i * 16, a * 1.25, 2);
+  }
+  g.fillStyle = "#324a4399"; for (let j = 0; j < 6; j++) g.fillRect(x - r + 2 * R() * r, y - 40 * R(), 6, 6);
+}
+function paintProp(g, pr, map, R) {
+  const k = pr.kind, grp = groupOf(k), X = (pr.x + 0.5) * T * BS, Y = (pr.y + 1) * T * BS, U = T * BS, hue = palette(map.pack).hue;
+  g.save();
+  g.fillStyle = "rgba(4,8,20,.45)"; g.beginPath(); g.ellipse(X + 6, Y - 4, U * 0.62, U * 0.24, 0, 0, 6.29); g.fill();
+  if (grp === "plant") {
+    const dead = /dead|ash|stump|log|burnt/.test(k), small = /fern|reed|flower|mushroom/.test(k), s = small ? 0.55 : 1 + R() * 0.25;
+    g.fillStyle = "#3b2618"; g.fillRect(X - 5 * s, Y - U * 0.9 * s, 10 * s, U * 0.9 * s);
+    if (dead) { g.strokeStyle = "#4b3a30"; g.lineWidth = 6; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(X, Y - U * 0.7); g.lineTo(X + (R() - 0.5) * U * 1.4, Y - U * (1.1 + R() * 0.5)); g.stroke(); } }
+    else {
+      const leaf = (hue + 95 + (A.hash(k) % 40)) % 360;
+      for (const [dx, dy, r, l] of [[-0.32, -0.95, 0.5, 18], [0.3, -1.0, 0.48, 22], [0, -1.35, 0.55, 28], [0, -1.05, 0.36, 36]]) {
+        const cx2 = X + dx * U * s, cy2 = Y + dy * U * s, rr = r * U * s, grd = g.createRadialGradient(cx2 - rr * 0.3, cy2 - rr * 0.4, rr * 0.1, cx2, cy2, rr);
+        grd.addColorStop(0, `hsl(${leaf} 45% ${l + 14}%)`); grd.addColorStop(1, `hsl(${leaf} 50% ${l - 8}%)`);
+        g.fillStyle = grd; g.beginPath(); g.arc(cx2, cy2, rr, 0, 6.29); g.fill();
+      }
+      if (/apple|silver|flower|blossom/.test(k)) for (let i = 0; i < 6; i++) { g.fillStyle = /silver/.test(k) ? "#e6eef5" : "#e0483e"; g.beginPath(); g.arc(X + (R() - 0.5) * U * s, Y - U * (0.9 + R() * 0.6) * s, 5, 0, 6.29); g.fill(); }
+    }
+  } else if (grp === "rock") {
+    const tint = /crystal|ice|snow/.test(k) ? [200, 40, 78] : /obsidian|coal/.test(k) ? [270, 18, 18] : /bone|skull/.test(k) ? [45, 30, 82] : [hue, 8, 46];
+    const rr = U * (0.5 + R() * 0.2), grd = g.createRadialGradient(X - rr * 0.35, Y - rr * 1.2, rr * 0.1, X, Y - rr * 0.7, rr * 1.1);
+    grd.addColorStop(0, `hsl(${tint[0]} ${tint[1]}% ${tint[2] + 18}%)`); grd.addColorStop(1, `hsl(${tint[0]} ${tint[1]}% ${tint[2] - 20}%)`);
+    g.fillStyle = grd; g.beginPath(); g.moveTo(X - rr, Y - 4);
+    for (let i = 0; i <= 6; i++) { const a = Math.PI + (i / 6) * Math.PI; g.lineTo(X + Math.cos(a) * rr * (0.85 + R() * 0.25), Y - 4 + Math.sin(a) * rr * (1.1 + R() * 0.3)); }
+    g.closePath(); g.fill(); g.strokeStyle = "#0a0f1a88"; g.lineWidth = 3; g.stroke();
+    g.fillStyle = "#ffffff30"; g.fillRect(X - rr * 0.4, Y - rr * 1.1, rr * 0.5, 4);
+    if (!/crystal|ice|bone/.test(k)) { g.fillStyle = "#3f6a4a88"; for (let i = 0; i < 5; i++) g.fillRect(X - rr * 0.6 + R() * rr * 1.2, Y - rr * (0.3 + R() * 0.7), 7, 5); }
+  } else if (grp === "wall") {
+    slab(g, X, Y, U * 0.55, /wood|fence|palisade|plank/.test(k) ? "#6e4b2e" : `hsl(${hue} 10% 44%)`, R);
+  } else if (grp === "pool") {
+    const col = /lava/.test(k) ? ["#ffb04a", "#b0300f"] : /mud|bog/.test(k) ? ["#7a6040", "#3a2a18"] : ["#7ac8e8", "#1f4f70"];
+    const grd = g.createRadialGradient(X, Y - U * 0.4, 4, X, Y - U * 0.4, U * 0.8); grd.addColorStop(0, col[0]); grd.addColorStop(1, col[1]);
+    g.fillStyle = grd; g.beginPath(); g.ellipse(X, Y - U * 0.4, U * 0.8, U * 0.45, 0, 0, 6.29); g.fill();
+    g.strokeStyle = "#ffffff40"; g.lineWidth = 3; g.beginPath(); g.ellipse(X - 8, Y - U * 0.45, U * 0.35, U * 0.12, 0, 0, 6.29); g.stroke();
+  } else if (grp === "building") {
+    const body = `hsl(${hue} 18% 30%)`, roof = `hsl(${(hue + 15) % 360} 35% 22%)`;
+    g.fillStyle = body; g.fillRect(X - U * 0.6, Y - U * 0.9, U * 1.2, U * 0.9);
+    g.fillStyle = roof; g.beginPath(); g.moveTo(X - U * 0.75, Y - U * 0.85); g.lineTo(X, Y - U * 1.5); g.lineTo(X + U * 0.75, Y - U * 0.85); g.fill();
+    g.fillStyle = /burnt|ruin|mine|crypt/.test(k) ? "#120c0a" : "#f2c46b"; g.fillRect(X - 8, Y - U * 0.5, 16, U * 0.5);
+  } else {
+    g.fillStyle = `hsl(${hue} 30% 32%)`; g.fillRect(X - U * 0.4, Y - U * 0.8, U * 0.8, U * 0.8);
+    g.fillStyle = "#00000044"; g.fillRect(X - U * 0.4, Y - U * 0.3, U * 0.8, U * 0.3); g.fillStyle = "#ffffff33"; g.fillRect(X - U * 0.36, Y - U * 0.76, U * 0.72, 4);
+  }
+  g.restore();
+}
+
 // ---------- pixelfx: each effect draws into its own small frame, then onto the view
 const live = new Map();
 function fxOf(entry) {
@@ -194,20 +303,23 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  const painted = field(map, cx, cy);
+  if (IMG.fields && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  const bg = BG && BG.map === map && BG.pic;
+  const painted = bg ? true : field(map, cx, cy);
+  if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
   if (!painted) { ctx.fillStyle = pal.ground; ctx.fillRect(0, 0, VW, VH); }
   ctx.globalAlpha = painted ? 0.4 : 1;
   for (let ty = Math.floor(cy / T); ty <= (cy + VH) / T; ty++) for (let tx = Math.floor(cx / T); tx <= (cx + VW) / T; tx++) {
     const x = tx * T - cx, y = ty * T - cy, h = A.hash(tx + "," + ty);
-    if (map.kind === "story" && tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
+    if (map.kind === "story" && tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.globalAlpha = bg ? 0.18 : ctx.globalAlpha; ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
     else if (!painted && h % 5 === 0) { ctx.fillStyle = pal.ground2; ctx.fillRect(x + (h % 11), y + (h % 7), 3, 2); }
     ctx.globalAlpha = 1;
-    if ((tx === 0 || ty === 0 || tx === A.W - 1 || ty === A.H - 1) && !(tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1)) { ctx.fillStyle = pal.wall; ctx.fillRect(x, y, T, T); }
+    if (!bg && (tx === 0 || ty === 0 || tx === A.W - 1 || ty === A.H - 1) && !(tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1)) { ctx.fillStyle = pal.wall; ctx.fillRect(x, y, T, T); }
     if (tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1 && !map.gate.open) { ctx.fillStyle = "#7a5a2e"; ctx.fillRect(x + 5, y, 6, T); }
     ctx.globalAlpha = painted ? 0.4 : 1;
   }
   ctx.globalAlpha = 1;
-  for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
+  if (!bg) for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
   for (const n of map.npcs) {
     const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [0, 19, `hue-rotate(${(n.id.length * 97) % 360}deg) saturate(.6)`];
     if (!sprite(art[0], n.x - cx, n.y - cy + 6, art[1], n.x > p.x ? -1 : 1, art[2])) drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
