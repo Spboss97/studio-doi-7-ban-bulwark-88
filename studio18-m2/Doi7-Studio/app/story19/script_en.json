@@ -70,7 +70,8 @@
      "Defeat 30 monsters to open the gate of the crow arena.",
      "Defeat Corvan, Captain of the Crow Band."
     ]
-   }
+   },
+   "art": "Art direction: a burnt farm village at dusk. Props are farm things: burnt houses, a well, apple trees, a broken mill, fences, haystacks, carts, graves. Air: falling leaves or low fog; small birds or butterflies. The boss Corvan fights with fire: torches and big explosions."
   },
   {
    "id": 2,
@@ -140,7 +141,8 @@
      "Defeat 30 forest monsters to reach the stag's clearing.",
      "Defeat the Cursed Golden-Antlered Stag."
     ]
-   }
+   },
+   "art": "Art direction: a calm, golden old forest. Props are forest things: oaks, hollow oaks, the amber stream, hunter tents, mushrooms, rocks, ferns, fallen logs. Air: fireflies or falling leaves; butterflies or birds, nothing undead or slimy. The stag's ultimate is raw nature: a storm of leaves or spikes bursting from the earth."
   },
   {
    "id": 3,
@@ -210,7 +212,8 @@
      "Defeat 30 marsh monsters to open the way to the drowned chapel.",
      "Defeat the Venom Serpent of Mist Marsh."
     ]
-   }
+   },
+   "art": "Art direction: a drowned, misty marsh. Props: rotten bridges, dead trees, reeds, mud pools, lantern posts, stumps, rocks, skull piles. Air: fog or rain; frogs or wisps. The serpent's ultimate is poison clouds or a whirlpool."
   },
   {
    "id": 4,
@@ -280,7 +283,8 @@
      "Defeat 30 mine monsters to open the deep shaft.",
      "Defeat the Siege Stone Golem."
     ]
-   }
+   },
+   "art": "Art direction: a dark copper mine. Props: mine entrances, minecarts, rails, furnaces, crystals, rocks, beams, ore piles. Air: light shafts or dust fog; bats or slimes. The golem's ultimate shakes the mine: a quake or falling boulders."
   },
   {
    "id": 5,
@@ -350,7 +354,8 @@
      "Defeat 30 monsters in the graveyard to open the bell tower.",
      "Defeat the Heretic Abbot."
     ]
-   }
+   },
+   "art": "Art direction: a silent ruined abbey. Props: a chapel, graves, a bell tower, statues, candles, yews, walls, a crypt. Air: fog or holy light shafts; bats or ghosts. The abbot's ultimate is a hex sigil or a holy smite."
   },
   {
    "id": 6,
@@ -420,7 +425,8 @@
      "Defeat 30 river monsters to clear the pier.",
      "Defeat the Shadowless Ferryman."
     ]
-   }
+   },
+   "art": "Art direction: a black river ferry at night. Props: docks, sunken boats, lamp posts, barrels, ropes, reeds, crates, buoys. Air: rain or fog; fish schools or jellyfish. The ferryman's ultimate is a crashing wave or a whirlpool."
   },
   {
    "id": 7,
@@ -490,7 +496,8 @@
      "Defeat 30 castle monsters to open the throne hall.",
      "Defeat the Broken Shield Knight."
     ]
-   }
+   },
+   "art": "Art direction: a fallen castle under grey sky. Props: broken walls, training dummies, weapon racks, banners, towers, rubble, carts, statues. Air: clouds or light shafts; birds or flying skulls. The knight's ultimate is a ground slam or a sword combo."
   },
   {
    "id": 8,
@@ -560,7 +567,8 @@
      "Defeat 30 frozen monsters to break the ice wall.",
      "Defeat the Crystal Queen."
     ]
-   }
+   },
+   "art": "Art direction: a frozen battlefield. Props: torn banners, horse bones, ice rocks, broken spears, snow drifts, dead trees, shields, cairns. Air: snow or blizzard; birds or ghosts. The queen's ultimate is a blizzard vortex or falling icicles."
   },
   {
    "id": 9,
@@ -630,7 +638,8 @@
      "Defeat 30 fire monsters to cross the stone bridge.",
      "Defeat the Awakened Fire Dragon."
     ]
-   }
+   },
+   "art": "Art direction: inside a sleeping volcano. Props: lava pools, stone bridges, dragon bones, obsidian, vents, rocks, ash trees, an altar. Air: light shafts or storm; flying skulls or bats. The dragon's ultimate is fire breath or a meteor."
   },
   {
    "id": 10,
@@ -700,7 +709,8 @@
      "Defeat 30 monsters to open the Mist Gate.",
      "Defeat Varro on the Throne."
     ]
-   }
+   },
+   "art": "Art direction: the shining Isle of Avalon. Props: silver apple trees, the mirror lake, the Mist Gate, standing stones, flowers, swan statues, ruins, willows. Air: aurora or shooting stars; butterflies or wisps. Varro's ultimate is a lightning strike or a black hole."
   }
  ]
 }

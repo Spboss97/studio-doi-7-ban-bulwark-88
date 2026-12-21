@@ -269,7 +269,7 @@ def story(out,node):
     dest=build19.assemble(out) if gate['release']=='allow' else None
     status='CHECKED' if gate['release']=='allow' else 'HOLD'
     result=dict(system=platform.system(),status=status,version=19,map=n,gate=gate,
-                retakes=sum(len(r['steps'])>1 for r in log),replaced=gate['replaced'],gameSHA256=sha(dest) if dest else None)
+                retakes=sum(len(r['steps'])>1 for r in log),assisted=gate.get('assisted',[]),gameSHA256=sha(dest) if dest else None)
     atomic(out/'HOAN-TAT.txt',json.dumps(result,ensure_ascii=False,indent=2))
     print('AVALON19',status,'map='+str(n),'profiles='+str(gate['profiles']),'traces='+str(gate['traces']))
     result_dir=persist(P,out,'Cot-truyen')

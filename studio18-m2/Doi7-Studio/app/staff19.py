@@ -47,7 +47,7 @@ def spec():
  for m,e in zip(s['maps'],en['maps']):
   m['vi']={k:m[k] for k in ('name','scenery','boss','lead','next')}
   m['vi']['monsters']=[x['name'] for x in m['monsters']]
-  for k in ('name','scenery','boss','boss_short','lead','next','script'):m[k]=e[k]
+  for k in ('name','scenery','boss','boss_short','lead','next','script','art'):m[k]=e[k]
   for x,(name,skill) in zip(m['monsters'],e['monsters']):x['name'],x['skill']=name,skill
  s['mechanics'],s['statuses']=MECH_EN,STATUS_EN
  return s
@@ -80,6 +80,18 @@ def split_problem(p):
  return (p[0],p[1]) if isinstance(p,tuple) else (p,p)
 
 # ---------------------------------------------------------------- one call
+LIVE={}
+def live_worker(out,pid,model):
+ """Keep one model server loaded while the same profile works (brief, retakes, assists)."""
+ role=pid.lower()+'-'+model
+ if LIVE.get('role')!=role:
+  release()
+  w=a.Worker(pid,model,a.paths(model),out/'traces');w.__enter__()
+  LIVE.update(role=role,worker=w)
+ return LIVE['worker']
+def release():
+ w=LIVE.pop('worker',None);LIVE.pop('role',None)
+ if w is not None:w.__exit__(None,None,None)
 def ask(out,pid,model,key,prompt,schema,system,limit):
  role=pid.lower()+'-'+model
  if schema.get('type')!='object':schema=a.obj(**schema)
@@ -90,10 +102,11 @@ def ask(out,pid,model,key,prompt,schema,system,limit):
   with a.reserve(out/'run'/'compute.lock'):
    print('story',pid,model,key,time.strftime('%T'),flush=True)
    try:
-    with a.Worker(pid,model,a.paths(model),out/'traces') as w:
-     w.ask(key,prompt,limit=limit,temp=.1,seed=seed,system=system,schema=schema)
+    live_worker(out,pid,model).ask(key,prompt,limit=limit,temp=.1,seed=seed,system=system,schema=schema)
    except ValueError as exc:
     return None,'Câu trả lời không đúng khuôn JSON: '+str(exc)[:120]
+   except BaseException:
+    release();raise
  z=get(f)
  if z['request']!=cfg:raise ValueError('Đề đã đổi '+key)
  return json.loads(z['answer']),None
@@ -175,6 +188,7 @@ def texts_grade(rules):
 def jobs_for(s,n):
  m=s['maps'][n-1];mons=m['monsters'];mech=list(s['mechanics']);st=list(s['statuses'])
  brief=f"Avalon story map {n} of 10: {m['name']} ({m['scenery']}). Boss: {m['boss']}."
+ art=' '+m['art']
  jobs=[]
  for pid,half,part in (('G02','a',mons[:5]),('S02','b',mons[5:])):
   fields={'m%d'%i:mech for i in range(1,len(part)+1)}
@@ -200,10 +214,10 @@ def jobs_for(s,n):
   bad=g(ans);vals=[ans.get('p%d'%i) for i in range(1,7)]
   if len(set(vals))<6:bad.append(('sáu đạo cụ phải khác nhau','The six props p1-p6 must all be different values.'))
   return bad
- jobs.append(('G06','scenery',f'm{n:02d}-props',brief+' Pick six different props that belong in this place.',{'p%d'%i:props for i in range(1,7)},scene_grade,'You are the environment artist. Choose props that fit the described place. JSON only.',90))
+ jobs.append(('G06','scenery',f'm{n:02d}-props',brief+art+' Pick six different props that belong in this place.',{'p%d'%i:props for i in range(1,7)},scene_grade,'You are the environment artist. Choose props that fit the described place. JSON only.',90))
  weather=sorted({w for x in s['maps'] for w in x['weather']});crit=sorted({c for x in s['maps'] for c in x['critters']})
  keyed=dict(weather=('weather',m['weather'],'the place: '+m['scenery']),critter=('critter',m['critters'],'the place: '+m['scenery']))
- jobs.append(('S06','ambience',f'm{n:02d}-ambience',brief+' Choose the weather layer and the small background creature for this place.',dict(weather=weather,critter=crit),choose_grade(keyed,'Không khí'),'You are the ambience artist. JSON only.',60))
+ jobs.append(('S06','ambience',f'm{n:02d}-ambience',brief+art+' Choose the weather layer and the small background creature for this place.',dict(weather=weather,critter=crit),choose_grade(keyed,'Không khí'),'You are the ambience artist. JSON only.',60))
  ult={1:['fire/torch','explosions/big-explosion'],2:['nature/leaf-storm','nature/earth-spike'],3:['nature/poison-cloud','water/whirlpool'],4:['nature/quake','nature/boulder'],5:['shadow/hex-sigil','holy/smite'],6:['water/wave-crash','water/whirlpool'],7:['impacts/ground-slam','moves/sword-combo'],8:['ice/blizzard-vortex','ice/icicle-fall'],9:['fire/fire-breath','fire/meteor'],10:['lightning/lightning-strike','shadow/black-hole']}[n]
  pool=sorted({f for v in [ult]+[x['fx'] for x in mons] for f in v}|{'weather/cherry-blossoms','pickups/coin-spin','ui/confetti'})
  phases=['2','3'];expect='3' if n>=4 else '2'
@@ -211,7 +225,7 @@ def jobs_for(s,n):
   bad=choose_grade({'ultimate':(m['boss'],ult,'the ultimate must fit '+m['boss']+' and '+m['scenery']),'phases':(m['boss'],[expect],'bosses on maps 4-10 have 3 phases, bosses on maps 1-3 have 2')},'Trùm')(ans)
   if ans.get('second') not in ['60','50','40']:bad.append(('second phải là 60, 50 hoặc 40','second must leave the boss enough health for its later phases: choose 60, 50 or 40.'))
   return bad
- jobs.append(('B12','boss',f'm{n:02d}-boss',brief+f' Design the boss ultimate. This boss is on map {n}. Bosses on maps 4-10 have 3 phases, bosses on maps 1-3 have 2. Choose ultimate effect, phase count and the HP percent where phase two starts.',dict(ultimate=pool,phases=phases,second=['70','60','50','40','30']),boss_grade,None,80))
+ jobs.append(('B12','boss',f'm{n:02d}-boss',brief+art+f' Design the boss ultimate. This boss is on map {n}. Bosses on maps 4-10 have 3 phases, bosses on maps 1-3 have 2. Choose ultimate effect, phase count and the HP percent where phase two starts.',dict(ultimate=pool,phases=phases,second=['70','60','50','40','30']),boss_grade,None,80))
  icons=['chest','coin','anvil','bell','skull','leaf']
  keyed=dict(chest=('chest storage',['chest'],'storing items'),market=('market',['coin'],'buying and selling'),smith=('smith',['anvil'],'forging weapons'))
  jobs.append(('H10','service',f'm{n:02d}-signs',brief+' Choose the sign icon above each service in the safe camp: chest storage, market, smith.',dict(chest=icons,market=icons,smith=icons),choose_grade(keyed,'Biển hiệu'),None,50))
@@ -292,6 +306,9 @@ def triage(out,log,pid,failures):
 
 # ---------------------------------------------------------------- the run
 def work(out,n):
+ try:return work_map(out,n)
+ finally:release()
+def work_map(out,n):
  out=Path(out);a.BASE=out
  for d in ('run','checks','traces'):(out/d).mkdir(parents=True,exist_ok=True)
  s=spec();spec_cache.update(s);m=s['maps'][n-1];log=[]
