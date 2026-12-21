@@ -1,0 +1,222 @@
+{
+ "reports": [
+  {
+   "viewport": "844x390",
+   "lang": "vi",
+   "sizes": [
+    {
+     "text": "Chương 01 · Ải 01",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Cai · Cấp 1/50120 / 120",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Ấn đã phá",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Tự đánh",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Q",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Shift",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "F · 2/2",
+     "size": 11.5,
+     "overflow": false
+    }
+   ],
+   "gear": [
+    {
+     "text": "AVALON  /  Chương 01  /  Ải 01",
+     "size": 12
+    },
+    {
+     "text": "Vũ khí · Chương 01 · Chưa nhặt",
+     "size": 12
+    }
+   ],
+   "reelMin": 56.34375,
+   "errors": [],
+   "pass": true
+  },
+  {
+   "viewport": "844x390",
+   "lang": "en",
+   "sizes": [
+    {
+     "text": "Chương 01 · Ải 01",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Cai · Cấp 1/50120 / 120",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Ấn đã phá",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Auto",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Q",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Shift",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "F · 2/2",
+     "size": 11.5,
+     "overflow": false
+    }
+   ],
+   "gear": [
+    {
+     "text": "AVALON  /  Chapter 01  /  Map 01",
+     "size": 12
+    },
+    {
+     "text": "Weapon · Chapter 01 · Not collected",
+     "size": 12
+    }
+   ],
+   "reelMin": 56.34375,
+   "errors": [],
+   "pass": true
+  },
+  {
+   "viewport": "960x520",
+   "lang": "vi",
+   "sizes": [
+    {
+     "text": "Chương 01 · Ải 01",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Cai · Cấp 1/50120 / 120",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Ấn đã phá",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Tự đánh",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Q",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Shift",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "F · 2/2",
+     "size": 11.5,
+     "overflow": false
+    }
+   ],
+   "gear": [
+    {
+     "text": "AVALON  /  Chương 01  /  Ải 01",
+     "size": 12
+    },
+    {
+     "text": "Vũ khí · Chương 01 · Chưa nhặt",
+     "size": 12
+    }
+   ],
+   "reelMin": 56.59375,
+   "errors": [],
+   "pass": true
+  },
+  {
+   "viewport": "960x520",
+   "lang": "en",
+   "sizes": [
+    {
+     "text": "Chương 01 · Ải 01",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Cai · Cấp 1/50120 / 120",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Ấn đã phá",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Auto",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Q",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "Shift",
+     "size": 11.5,
+     "overflow": false
+    },
+    {
+     "text": "F · 2/2",
+     "size": 11.5,
+     "overflow": false
+    }
+   ],
+   "gear": [
+    {
+     "text": "AVALON  /  Chapter 01  /  Map 01",
+     "size": 12
+    },
+    {
+     "text": "Weapon · Chapter 01 · Not collected",
+     "size": 12
+    }
+   ],
+   "reelMin": 56.59375,
+   "errors": [],
+   "pass": true
+  }
+ ],
+ "passed": 4,
+ "total": 4
+}

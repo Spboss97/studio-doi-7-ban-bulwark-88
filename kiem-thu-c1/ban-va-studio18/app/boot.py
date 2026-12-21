@@ -1,0 +1,349 @@
+"""Portable Windows job runner. Control entrypoints are fixed; model files remain local."""
+import datetime
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import sys
+import subprocess
+import tempfile
+import traceback
+
+P=Path(__file__).resolve().parent
+ROOT=P.parent
+sys.path.insert(0,str(P))
+sys.dont_write_bytecode=True
+os.environ['DOI7_HOME']=str(P)
+from results17 import GAME,PRODUCT,persist,show,target as installed
+from assets17 import prepare as prepare_assets
+def sha(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f,'sha256').hexdigest()
+
+
+def verify(root):
+    entries=json.loads((root/'app/inventory.json').read_text(encoding='utf8'))
+    if not {'BAT-DAU.cmd','app/boot.py','app/runtime/python/python.exe','app/models17.py'}<=set(entries):
+        raise RuntimeError('Thiếu danh sách thành phần. Giải nén đầy đủ Doi7-Studio.')
+    for file,checksum in entries.items():
+        path=root/file
+        if path.resolve()!=path or not path.resolve().is_relative_to(root) or path.is_symlink() or not path.is_file() or sha(path)!=checksum:
+            raise RuntimeError('Thiếu hoặc thay đổi tệp '+file)
+    print('PACKAGE OK',len(entries),flush=True)
+    return entries
+
+
+def writable_c(root):
+    if os.name!='nt':
+        return True
+    if root.drive.upper()!='C:' or root.resolve()!=root:
+        return False
+    try:
+        for d in [root,root/'app']:
+            with tempfile.TemporaryDirectory(dir=d,prefix='kiem-tra-'):
+                pass
+        return True
+    except OSError:
+        return False
+
+
+def migrate(entries):
+    # Do not copy unverified files, user logs or model weights with the app.
+    # Reuse an identical installation and preserve previous versions.
+    original=installed()
+    home=original.parent
+    fingerprint=sha(P/'inventory.json')
+    for target in (original,home/(PRODUCT+'-'+fingerprint[:10])):
+        manifest=target/'app/inventory.json'
+        if not target.exists() and not target.is_symlink():
+            break
+        if (target.is_dir() and target.resolve()==target and manifest.is_file() and
+            manifest.resolve()==manifest and sha(manifest)==fingerprint and writable_c(target)):
+            verify(target)
+            print('Giữ nguyên bản đã cài tại',target,flush=True)
+            return target
+    else:
+        raise FileExistsError('Đã có dữ liệu khác ở '+str(original)+'. Giải nén vào một thư mục trống trên C.')
+    if shutil.disk_usage(home).free<=sum((ROOT/name).stat().st_size for name in entries)+256*1024**2:
+        raise OSError('Không đủ dung lượng lưu bộ công cụ.')
+    with tempfile.TemporaryDirectory(dir=home,prefix='Doi7-cai-') as temp:
+        staged=Path(temp)/PRODUCT
+        for name in [*entries,'app/inventory.json']:
+            dest=staged/name
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(ROOT/name,dest)
+        (staged/'models').mkdir(exist_ok=True)
+        verify(staged)
+        prepare_assets(staged/'app')
+        staged.rename(target)
+    print('Đã cài tại',target,flush=True)
+    return target
+
+
+class Log:
+    def __init__(self,stream,log):
+        self.stream=stream
+        self.log=log
+    def write(self,s):
+        self.log.write(s)
+        self.log.flush()
+        self.stream.write(s)
+        self.stream.flush()
+        return len(s)
+    def flush(self):
+        self.log.flush()
+        self.stream.flush()
+    def isatty(self):
+        return self.stream.isatty()
+
+
+def setup_runtime():
+    if os.name=='nt':
+        os.environ['TEAM_SERVER']=str(P/'runtime/llama/llama-server.exe')
+        os.environ['TEAM_SERVER_GPU']=str(P/'runtime/vulkan/llama-server.exe')
+        os.environ['TEAM_WEIGHTS']=os.environ['TEAM_MODELS']=str(ROOT/'models')
+        os.environ.pop('DOI7_OLD',None)
+        node=P/'runtime/node/node.exe'
+        os.environ['PATH']=os.pathsep.join([str(P/'runtime/python'),str(P/'runtime/node'),os.environ.get('PATH','')])
+    else:
+        node=Path(os.environ.get('DOI7_NODE') or shutil.which('node')).resolve()
+    os.environ['DOI7_NODE']=str(node)
+    return node
+
+
+def workspace(action):
+    base=P/'work'
+    base.mkdir(exist_ok=True)
+    if base.is_symlink() or not base.resolve().is_relative_to(P):
+        raise ValueError('Thư mục đầu ra đã chuyển hướng.')
+    if action=='--resume':
+        previous=sorted(d for d in base.glob('17-job-*') if d.is_dir() and not (d/'DA-XUAT.txt').exists())
+        if not previous:
+            raise RuntimeError('Không có lượt dở để tiếp tục. Hãy giao việc mới.')
+        out=next((d for d in reversed(previous) if any((d/'traces').glob('*.json'))),previous[-1])
+        if not out.resolve().is_relative_to(base) or any(p.is_symlink() or not p.resolve().is_relative_to(out) for p in out.rglob('*')):
+            raise ValueError('Thư mục cần tiếp tục đã chuyển hướng.')
+    else:
+        kind='job' if action=='--job' else 'hardware' if action=='--hardware' else 'test'
+        tag='17-'+kind+'-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'
+        out=Path(tempfile.mkdtemp(prefix=tag,dir=base))
+    for folder in ('traces','checks','run'):
+        (out/folder).mkdir(exist_ok=True)
+    if action=='--resume':
+        # C1: lượt trước bị ngắt khi đang ghi vết. Cách ly vết dở để đội hỏi lại đúng phần đó.
+        sys.path.insert(0,str(P/'team11'))
+        from doi7_guard import heal_traces
+        moved=heal_traces(out/'traces')
+        print('Tiếp tục lượt',out.name,'· cách ly',len(moved),'vết dở' if moved else '· không có vết hỏng',flush=True)
+    return out
+
+
+def launch(out,action,node):
+    from build import assemble,atomic
+    from deploy import test,job_test,route_failure
+    print('Thư mục kết quả',out)
+    if action in ('--test','--campaign'):
+        data=test(out,node,P,campaign=action=='--campaign')
+        print('QA OK',len(data['runs']),'lượt.')
+        receipt=persist(P,out,'Thu')
+        print('Kết quả tại',receipt/'Kiem-thu-game.json')
+        return
+    if action in ('--preflight','--hardware'):
+        sys.path.insert(0,str(P/'team10'))
+        from backend import probe_hardware
+        probe=probe_hardware(out)
+        print('Luồng CPU có thể dùng',probe['threads'])
+        print('GPU dự kiến',', '.join(probe.get('selected',[])) or 'chạy bằng CPU')
+        if probe.get('fallback'):
+            print('Vulkan',probe['fallback'].get('reason',''))
+        receipt=persist(P,out,'May')
+        print('Báo cáo thiết bị',receipt/'QA/Hardware.json')
+        if action=='--hardware':
+            return
+    import models17
+    db,missing=models17.import_adjacent(P,ROOT)
+    if action=='--download':
+        db,missing=models17.download(P,missing)
+        if missing:
+            raise RuntimeError('Chưa xác minh đủ mô hình. Xem nhật ký và thử lại.')
+        print('WEIGHTS OK',len(db),'mô hình.',flush=True)
+        return
+    if missing:
+        print('Chưa đủ mô hình. Chưa khởi động suy luận. Còn thiếu',len(missing),'tệp.')
+        for path,_,entry in missing:
+            print('•',path.name,'hoặc',entry['name'])
+        print('Đặt tệp có sẵn vào',ROOT/'models','hoặc chọn tải các mô hình còn thiếu trong ứng dụng.')
+        raise SystemExit(2)
+    if os.name=='nt':
+        import ctypes
+        try:
+            ctypes.WinDLL('msvcp140.dll')
+        except OSError as exc:
+            raise RuntimeError('Thiếu Microsoft Visual C++ Redistributable x64. Xem DOC-TOI.txt hoặc https://aka.ms/vs/17/release/vc_redist.x64.exe') from exc
+        for binary in (node,os.environ['TEAM_SERVER']):
+            probe=subprocess.run([str(binary),'--version'],capture_output=True,stdin=subprocess.DEVNULL,timeout=45)
+            if probe.returncode:
+                raise RuntimeError('Chưa chạy được '+str(binary)+'. Xem DOC-TOI.txt.')
+    print('WEIGHTS OK',len(db),'mô hình.',flush=True)
+    import actors, agents
+    actors.BASE=out
+    actors.paths=agents.paths=lambda role:db[role]
+    import staff17
+    if action=='--preflight':
+        print('PREFLIGHT OK')
+        return
+    job=staff17.work(out)
+    if len(set(job['profiles']))!=17 or not job['rules'] or any(r['failed'] or not r['tested'] for r in job['rules'].values()):
+        raise RuntimeError('Kết quả đội chưa đủ hoặc luật GameDev chưa đạt.')
+    print('Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.')
+    try:
+        dest=assemble(out,dev=False,local=True)
+    except Exception as exc:
+        route_failure(out,exc,'build')
+        raise
+    data=job_test(out,node)
+    audit=staff17.audit(out,data)
+    complete=len(set(audit['profiles']))==19 and audit['agrees']
+    status='CHECKED' if complete else 'HOLD'
+    result=dict(system=platform.system(),status=status,version=17,rules=job['rules'],audit=audit,
+                automatedChecks=data['checks'],gameSHA256=sha(dest),browserConfirmed=False)
+    atomic(out/'HOAN-TAT.txt',json.dumps(result,ensure_ascii=False,indent=2))
+    print('AVALON17',status,'profiles='+str(len(set(audit['profiles']))),'checks='+str(data['checks']))
+    result_dir=persist(P,out,'Luot')
+    atomic(out/'DA-XUAT.txt',str(result_dir))
+    print('Báo cáo',result_dir/'HOAN-TAT.txt')
+    if not complete:
+        raise SystemExit(3)
+    show(result_dir/GAME)
+
+
+def main():
+    source=ROOT
+    action=sys.argv[1] if len(sys.argv)==2 else '--studio' if len(sys.argv)==1 else '?'
+    if len(sys.argv)==3 and sys.argv[1]=='--relocated':
+        source=Path(sys.argv[2]).resolve(strict=True)
+        if sha(source/'app/inventory.json')!=sha(P/'inventory.json'):
+            raise ValueError('Gói nguồn đã thay đổi.')
+        action='--studio'
+    if action not in ('--studio','--job','--test','--campaign','--resume','--verify','--download','--preflight','--play','--hardware','--manager'):
+        raise ValueError('Lệnh không hợp lệ.')
+    entries=verify(ROOT)
+    if action=='--verify':
+        return
+    if action=='--manager':
+        from manager18 import launch as manager
+        return manager(P,status_only=False)
+    if action=='--play':
+        sample=persist(P,P,'Mau')
+        show(sample/GAME)
+        return
+    if not writable_c(ROOT):
+        if action!='--studio' or source!=ROOT:
+            raise RuntimeError('Cần thư mục có quyền ghi trên ổ C. Chạy BAT-DAU.cmd để cài.')
+        dest=migrate(entries)
+        args=[str(dest/'app/runtime/python/python.exe'),'-B','-X','utf8',str(dest/'app/boot.py'),'--relocated',str(ROOT)]
+        raise SystemExit(subprocess.run(args,cwd=dest).returncode)
+    work=P/'work'
+    work.mkdir(exist_ok=True)
+    tmp=work/'tmp'
+    if work.is_symlink() or not work.resolve().is_relative_to(P):
+        raise ValueError(work)
+    tmp.mkdir(exist_ok=True)
+    if tmp.is_symlink() or not tmp.resolve().is_relative_to(P):
+        raise ValueError(tmp)
+    tempfile.tempdir=str(tmp)
+    for key in ['TEMP','TMP','TMPDIR']:
+        os.environ[key]=str(tmp)
+    node=setup_runtime()
+    sys.path.insert(0,str(P/'team11'))
+    from runtime import reserve
+    with reserve(P/'assets.lock'):
+        prepare_assets(P)
+    if action=='--studio':
+        from ui import studio
+        open_studio=getattr(studio,"launch",studio.console)
+        if source!=ROOT:
+            # Local import is explicit in the one-click installation flow.
+            # A failed GGUF import must not prevent opening the bundled game.
+            import models17
+            try:
+                if models17.status(P,source)['adjacent']:
+                    print('Đang kiểm tra và đưa các mô hình có sẵn vào ổ C…',flush=True)
+                    with reserve(P/'turn.lock'):
+                        models17.import_adjacent(P,source)
+            except (ValueError,OSError,RuntimeError) as exc:
+                print('Chưa nhập được mô hình. Game vẫn sẵn sàng.',exc,flush=True)
+        print('Đội 7 Studio',ROOT,flush=True)
+        return open_studio(P)
+    with reserve(P/'turn.lock'):
+        out=workspace(action)
+        from build import atomic
+        atomic(work/'current.json',json.dumps(dict(folder=out.name,action=action,
+               started=datetime.datetime.now(datetime.timezone.utc).isoformat())))
+        os.chdir(out)
+        source=sys.stdout,sys.stderr
+        with (out/'Nhat-ky.txt').open('a',encoding='utf8') as log:
+            sys.stdout,sys.stderr=(Log(s,log) for s in source)
+            try:
+                launch(out,action,node)
+            except Exception:
+                traceback.print_exc()
+                print('Chưa hoàn tất. Xem nhật ký tại',out/'Nhat-ky.txt')
+                try:
+                    persist(P,out,'Loi')
+                except Exception as error:
+                    print('Không thể xuất nhật ký ra Downloads',str(error))
+                raise SystemExit(1)
+            finally:
+                sys.stdout,sys.stderr=source
+
+
+def status_reply():
+    # A status poll must not create a work directory, acquire the model lock,
+    # block on a multi-GB checksum, or expose local exception details.
+    try:
+        entries=json.loads((P/'inventory.json').read_text('utf8'))
+        for name in ('boot.py','manager18.py','results17.py','models17.py'):
+            if sha(P/name)!=entries['app/'+name]:
+                raise ValueError('Invalid component')
+        from manager18 import launch as manager
+        return manager(P,status_only=True)
+    except Exception:
+        print('DOI7_STATUS_UNAVAILABLE')
+        return 1
+
+
+def managed_run():
+    # Fixed commands only. Keep paths, tracebacks and model logs on the PC.
+    rc=0
+    with open(os.devnull,'w',encoding='utf8') as sink,contextlib.redirect_stdout(sink),contextlib.redirect_stderr(sink):
+        try:
+            rc=main() or 0
+        except SystemExit as exc:
+            rc=exc.code if isinstance(exc.code,int) else 1
+        except KeyboardInterrupt:
+            rc=130
+        except Exception:
+            rc=1
+    print('DOI7_ACTION',sys.argv[1][2:],'exit='+str(rc))
+    return status_reply() or rc
+
+
+if __name__=='__main__':
+    try:
+        if sys.argv[1:]==['--status']:
+            raise SystemExit(status_reply())
+        if os.environ.get('DOI7_MANAGER_REPLY')=='1' and sys.argv[1:] in (['--job'],['--resume']):
+            raise SystemExit(managed_run())
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+    except Exception as exc:
+        print('Không thể tiếp tục.',exc,flush=True)
+        if '--studio' not in sys.argv and '--relocated' not in sys.argv:
+            traceback.print_exc()
+        raise SystemExit(1)
+

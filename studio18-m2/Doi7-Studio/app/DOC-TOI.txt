@@ -1,0 +1,41 @@
+﻿ĐỘI 7 STUDIO  |  WINDOWS 10–11 x64
+Một thư mục cho đội 19 vai trò và game Mười hồi chuông Avalon 17
+
+KHỞI ĐỘNG
+1. Giải nén toàn bộ thư mục Doi7-Studio rồi mở BAT-DAU.cmd. Không chạy trực tiếp từ cửa sổ xem ZIP. Nên chọn thư mục ngắn có quyền ghi trên C, ví dụ C:\Users\<tên bạn>\Doi7-Studio.
+2. Nếu đang ở một thư mục ghi được trên C, Studio làm việc ngay tại đó. Từ ổ khác, bộ khởi động chép ứng dụng đã kiểm tra vào %LOCALAPPDATA%\Doi7-Studio trên C và nhập mô hình còn thiếu. Khi đã có bản khác, Studio giữ nguyên bản đó và dùng thư mục có mã phiên bản riêng. Mở “Mở thư mục đang dùng” để biết vị trí thật. Dùng BAT-DAU.cmd ở đó cho các lần sau.
+3. Chọn “Chơi Avalon” để chơi ngay, kể cả khi chưa có mô hình. Nếu giao diện Windows không mở được, dùng trình đơn văn bản. Có thể mở trực tiếp app\Avalon-17.html trong trình duyệt để chơi ngoại tuyến.
+
+MÔ HÌNH VÀ NHÂN SỰ
+• Bản đầy đủ có tám tệp GGUF trong models cho bảy mô hình. Tệp này chiếm tổng cộng 13,27 GB. Bản ứng dụng nhỏ tách mô hình ra riêng. Không cần cài Python, Node.js hoặc nhập khóa dịch vụ AI.
+• Nếu tải riêng, để nguyên tên các tệp GGUF trong Doi7-Studio\models. Studio cũng nhận thư mục models nằm cạnh Doi7-Studio, kể cả khi Explorer tạo thêm một cấp thư mục Doi7… lúc giải nén. Tệp nằm cùng phân vùng được dùng chung bằng liên kết cứng khi có thể. Tệp nhập từ ổ khác được xác minh trước khi dùng. Đợi quá trình sao chép hoàn tất trước khi tháo ổ nguồn.
+• Khi thiếu tệp, Studio tìm bản cục bộ khớp trong thư mục models của các bản Đội 7 đã đăng ký nằm cạnh Studio hoặc ở gốc ổ C. Không quét ổ đĩa. Xem app\models17.py và app\upgrade\models.json để biết tên, địa chỉ gốc, phiên bản, kích thước và mã SHA-256. Tệp không khớp được giữ nguyên. Mô hình thay thế có thể nằm trong models\verified.
+• “Kiểm tra mô hình” đối chiếu mã từng tệp. Số lượng trên màn hình chính mới là ước tính theo kích thước. Chỉ “Tải mô hình còn thiếu” mới liên hệ Hugging Face sau khi bạn xác nhận. Trong trình đơn văn bản, nhập TAI để tải. Chọn lại lệnh tải nếu đường truyền bị gián đoạn. Nên có ít nhất 15 GB trống trên C khi chưa có mô hình.
+• “Giao việc cho cả đội” bắt đầu một lượt Avalon mới. Các nhân viên chọn thông số, viết hai hàm theo nhiệm vụ, tạo tư thế và kiểm tra kết quả trên khung trò chơi đi kèm. Mỗi vai trò dùng một trong bảy mô hình. Lệnh này phục vụ kịch bản Avalon. Lượt chạy không huấn luyện lại trọng số. Khi gián đoạn, chọn “Tiếp tục lượt dở”.
+• “Kiểm thử game” thử bản mẫu trên 100 bản đồ, kèm mô phỏng ải đầu ở ba mức khó. “Thử chiến dịch 100 ải” chạy thêm mô phỏng toàn bộ độ khó Thường. Cả hai chạy được khi chưa có GGUF.
+
+CPU VÀ GPU
+Studio kèm llama.cpp x64 cho CPU và Vulkan. Mỗi lần một mô hình chạy bằng các luồng CPU mà hệ thống cấp cho tiến trình. Công cụ dò GPU và bộ nhớ còn trống, thử nạp lớp mô hình bằng Vulkan khi phù hợp rồi quay về CPU nếu không xác nhận được. Không ép xung, sửa trình điều khiển hay thay cấu hình Windows.
+“Kiểm tra CPU và GPU” chỉ dò thiết bị. Để xác nhận mô hình đã chạy bằng GPU, mở QA\Hardware.json của lượt dựng mới. Trong runs, tìm bản ghi type bằng model, số lớp layersOffloaded lớn hơn 0 ở lần nạp thành công và mục completions có backend bằng vulkan. Xem fallback để biết nguyên nhân chuyển về CPU.
+Nếu thiếu msvcp140.dll, chỉ phần chạy mô hình cần Microsoft Visual C++ Redistributable x64. Bạn có thể tự cài bản chính thức từ https://aka.ms/vs/17/release/vc_redist.x64.exe theo chính sách máy, sau đó mở lại Studio. Ứng dụng không tự cài đặt thành phần hệ thống.
+
+KẾT QUẢ
+Trong Windows nhấn Win + R, gõ shell:Downloads rồi mở Avalon-17. Có thể dùng nút “Mở Tải xuống”. Studio sử dụng đúng thư mục Downloads mà Windows đang trỏ tới, kể cả khi chuyển vị trí. Mỗi lần xuất có thư mục mang thời gian và mã riêng.
+• Mau-… có game offline và phiếu kiểm tra của máy đóng gói. Thu-… có kết quả thử trên máy của bạn.
+• Luot-… có Avalon-17.html, THE-GIOI.json, Doi-ngu.html, HOAN-TAT.txt, Kiem-thu-game.json, phiếu QA và phản hồi của đội. CHECKED nghĩa là đã qua các kiểm tra tự động. HOLD nghĩa là còn việc phải xem lại. Kiểm tra hình ảnh trong trình duyệt là bước riêng.
+• May-… có báo cáo nhận diện phần cứng. Loi-… có thông tin lỗi nếu đã xuất được. Xem “Mở nhật ký” hoặc app\work nếu tác vụ bị ngắt trước khi xuất. Giữ nguyên app\work để tiếp tục.
+• Quan-ly-… có Bang-dieu-hanh.html, ảnh chụp tình trạng công việc tại lúc mở báo cáo. Nếu Windows chưa mở trình duyệt, hãy mở thủ công tệp HTML theo đường dẫn Studio in ra bằng Edge hoặc Chrome.
+
+QUẢN LÝ CÙNG CHATGPT
+Mở “Quản lý cùng ChatGPT” để xem phân công, kết quả và lỗi tại máy. Mở lại để cập nhật. Báo cáo này không tự kết nối ChatGPT. Nếu có Codex trên Windows, mở đúng thư mục Doi7-Studio đang dùng làm dự án. AGENTS.md chỉ hướng dẫn điều phối trong dự án này. Bạn có thể giao mục tiêu cho ChatGPT trong phiên có quyền truy cập thư mục.
+Tùy chọn cho người đã dùng TRIGGERcmd: đăng ký từng lệnh cố định bằng đường dẫn đầy đủ trong thư mục đang dùng. Chọn foreground, Return Output true, Allow Parameters false.
+  AVALON-STATUS   Quan-ly\TRANG-THAI.cmd    Xem trạng thái rút gọn trong khi đội làm việc.
+  AVALON-JOB      Quan-ly\GIAO-VIEC.cmd      Bắt đầu lượt mới. Kiểm tra trạng thái trước.
+  AVALON-RESUME   Quan-ly\TIEP-TUC.cmd       Tiếp tục lượt dở gần nhất.
+Ba lệnh chỉ gửi phần trả lời rút gọn cho chương trình gọi. Không gửi đường dẫn, nhật ký thô hoặc nội dung hội thoại. Studio không tự đăng ký điều khiển từ xa, không khởi động cùng Windows và không lưu khóa tài khoản. Việc kết nối và quyền thực thi do bạn quản lý.
+
+CHƠI AVALON
+Chọn “Chơi mới” và độ khó. Dùng WASD hoặc kéo trên sân để di chuyển, phím cách đánh, Q tung sóng, Shift lướt, F hồi máu. Esc tạm dừng, I mở túi, V bật khung xương. Có thể đổi tiếng Việt hoặc Anh, lưu và nạp ba ô. Nên xuất bản lưu JSON trước khi đổi máy, trình duyệt hay đường dẫn HTML. THE-GIOI.json là dữ liệu thế giới, khác với bản lưu tiến độ.
+Mỗi ải có 132 quái hồi sinh sau 5 phút. Cứ 10 ải gặp một trùm. Mỗi quái cho 1 XP ở lần hạ đầu, có cơ hội rơi Đá kinh nghiệm 12% và Thảo dược 5%. Trùm cho thêm 30 XP. Cứ 270 XP lên một cấp nhân vật, 68 XP được một điểm kỹ năng. Cai và bốn kỹ năng có thể lên cấp 50. Trong túi, phím 1 mở di vật, phím 2 mở kỹ năng. Duyệt bằng các phím mũi tên để so sánh, trang bị, tháo và rèn.
+Mã và giấy phép nằm trong app\NGUON.txt và app\notices. Chỉ mở gói rõ nguồn gốc, không tắt bảo vệ Windows để chạy.
+

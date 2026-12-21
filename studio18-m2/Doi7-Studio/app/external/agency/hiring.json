@@ -1,0 +1,48 @@
+{
+  "commit": "dca2ec4dfad654e7e0b355786aa79566ecdeb7d1",
+  "repo": "https://github.com/msitarzewski/agency-agents",
+  "license": "MIT",
+  "starsAtQuery": 177138,
+  "files": [
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/LICENSE",
+      "file": "agency/LICENSE",
+      "sha256": "9a45258434d5cedf0af73c9ad4771373701225038d246c49219026c33677f66f",
+      "gitBlob": "523078c01624b9b1b1c551e75054b9d3a9f953ab"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/testing/testing-evidence-collector.md",
+      "file": "agency/testing-evidence-collector.md",
+      "sha256": "ff1868ae89f3be62f6f0da1fc8693582f18578c77751b8a65a53169ef15ececd",
+      "gitBlob": "321ce36bd2586254b0d7194c5f62965204170532"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/testing/testing-reality-checker.md",
+      "file": "agency/testing-reality-checker.md",
+      "sha256": "6d32fcdb114233e13902ec6372d50293b120e85d490b5e81d372c29808f988a1",
+      "gitBlob": "e534cfbd20d3115d5265387f19db7d3b25649421"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/project-management/project-management-project-shepherd.md",
+      "file": "agency/project-management-project-shepherd.md",
+      "sha256": "0feb647366d78b61c1633b12e370ffb1dea52facb9d750ef6c952de1e996031c",
+      "gitBlob": "e2b625a8905b90bd1c4a05aa23014a08621d1370"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/engineering/engineering-code-reviewer.md",
+      "file": "agency/engineering-code-reviewer.md",
+      "sha256": "7509fcc3ea1dda46511b2801996305bf3d4a125576f9655ff0b63df25602f446",
+      "gitBlob": "fb93291f4b94a8d5687aa1cc0d05741c3352dd22"
+    }
+  ],
+  "candidates": {
+    "T08": [
+      "testing-evidence-collector.md",
+      "testing-reality-checker.md"
+    ],
+    "M09": [
+      "project-management-project-shepherd.md",
+      "engineering-code-reviewer.md"
+    ]
+  }
+}

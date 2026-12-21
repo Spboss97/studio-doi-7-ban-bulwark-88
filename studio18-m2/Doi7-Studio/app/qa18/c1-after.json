@@ -1,0 +1,78 @@
+{
+  "reports": [
+    {
+      "name": "W_empty",
+      "passed": true
+    },
+    {
+      "name": "W_wrong",
+      "passed": true
+    },
+    {
+      "name": "W_oversize",
+      "passed": true
+    },
+    {
+      "name": "W_no-range",
+      "passed": true
+    },
+    {
+      "name": "W_interrupt",
+      "passed": true
+    },
+    {
+      "name": "W_shadow",
+      "passed": true
+    },
+    {
+      "name": "C_trace_valid",
+      "passed": true
+    },
+    {
+      "name": "C_trace_truncated",
+      "passed": true
+    },
+    {
+      "name": "C_trace_length",
+      "passed": true
+    },
+    {
+      "name": "C_trace_json",
+      "passed": true
+    },
+    {
+      "name": "C_trace_empty",
+      "passed": true
+    },
+    {
+      "name": "C_trace_model",
+      "passed": true
+    },
+    {
+      "name": "C_trace_schema",
+      "passed": true
+    },
+    {
+      "name": "C_resume",
+      "passed": true
+    },
+    {
+      "name": "C_gate_missing",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_valid",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_missing",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_extra",
+      "passed": true
+    }
+  ],
+  "passed": 18,
+  "total": 18
+}

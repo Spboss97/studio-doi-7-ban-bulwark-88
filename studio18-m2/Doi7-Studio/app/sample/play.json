@@ -1,0 +1,216 @@
+{
+ "checks": 107475,
+ "mapLayouts": 100,
+ "boundarySlots": 13200,
+ "bosses": 10,
+ "chapters": 10,
+ "spells": [
+  "bound",
+  "thorns",
+  "tide",
+  "souls",
+  "siege",
+  "quake",
+  "venom",
+  "coil",
+  "cross",
+  "bells",
+  "crystal",
+  "blizzard",
+  "bolt",
+  "forge",
+  "flight",
+  "talons",
+  "breath",
+  "meteor",
+  "throne",
+  "eclipse"
+ ],
+ "poseFrames": 10410,
+ "runs": [
+  {
+   "difficulty": "easy",
+   "completed": 1,
+   "ending": "",
+   "deaths": 0,
+   "deadBy": {},
+   "frames": 1508,
+   "seconds": 75.4,
+   "supers": [],
+   "mobSkills": 38,
+   "ranks": [
+    2,
+    2,
+    1,
+    1
+   ],
+   "progression": {
+    "xp": 143,
+    "level": 1,
+    "earned": 2,
+    "points": 0,
+    "into": 143,
+    "next": 270
+   },
+   "points": [
+    [
+     1,
+     75.4,
+     120
+    ]
+   ]
+  },
+  {
+   "difficulty": "normal",
+   "completed": 1,
+   "ending": "",
+   "deaths": 0,
+   "deadBy": {},
+   "frames": 1866,
+   "seconds": 93.3,
+   "supers": [],
+   "mobSkills": 41,
+   "ranks": [
+    2,
+    2,
+    1,
+    1
+   ],
+   "progression": {
+    "xp": 143,
+    "level": 1,
+    "earned": 2,
+    "points": 0,
+    "into": 143,
+    "next": 270
+   },
+   "points": [
+    [
+     1,
+     93.3,
+     116
+    ]
+   ]
+  },
+  {
+   "difficulty": "hard",
+   "completed": 1,
+   "ending": "",
+   "deaths": 0,
+   "deadBy": {},
+   "frames": 1850,
+   "seconds": 92.5,
+   "supers": [],
+   "mobSkills": 40,
+   "ranks": [
+    2,
+    2,
+    1,
+    1
+   ],
+   "progression": {
+    "xp": 143,
+    "level": 1,
+    "earned": 2,
+    "points": 0,
+    "into": 143,
+    "next": 270
+   },
+   "points": [
+    [
+     1,
+     92.5,
+     109
+    ]
+   ]
+  }
+ ],
+ "saveSizeAtStart": 1744,
+ "progression": {
+  "xp": 15115,
+  "level": 50,
+  "earned": 196,
+  "points": 0,
+  "into": 0,
+  "next": 0,
+  "ranks": [
+   50,
+   50,
+   50,
+   50
+  ]
+ },
+ "moved": 13200,
+ "roster": {
+  "families": 12,
+  "variants": 11,
+  "total": 132,
+  "melee": 77,
+  "ranged": 55,
+  "activeMelee": 77,
+  "activeRanged": 55,
+  "localizedNames": 132,
+  "skillTypes": 41,
+  "skillSequences": 132,
+  "openingStyles": 41
+ },
+ "walkKinds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "saveSizeAtEnd": 259827,
+ "endingCombinations": 1024,
+ "difficulty": [
+  {
+   "mode": "easy",
+   "hp": 2767,
+   "hit": 433.28999999999985
+  },
+  {
+   "mode": "normal",
+   "hp": 3530,
+   "hit": 666.6000000000007
+  },
+  {
+   "mode": "hard",
+   "hp": 4231,
+   "hit": 899.9100000000008
+  }
+ ],
+ "loot": {
+  "rolls": 13200,
+  "orbs": 1615,
+  "herbs": 645,
+  "both": 65,
+  "neither": 11005,
+  "observedOrbRate": 0.12234848484848485,
+  "observedHerbRate": 0.048863636363636366,
+  "orbGivenHerb": 0.10077519379844961,
+  "herbGivenOrb": 0.04024767801857585
+ },
+ "combos": [
+  "Rễ truy đuổi",
+  "Dòng hồi lưu",
+  "Kẹp cửa thành",
+  "Nọc vờn chân",
+  "Thánh ấn đôi",
+  "Băng vỡ",
+  "Búa dội",
+  "Ảnh quạ",
+  "Hố dung nham",
+  "Kiếm phán xét"
+ ],
+ "comboTrials": 30,
+ "castTrials": 50,
+ "worstImpactLagMs": 0
+}

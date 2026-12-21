@@ -1,0 +1,44 @@
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -408,7 +408,7 @@
+    ring(m,142,430,true,.52);break;
+   case 'bulwark':
+    for(let q of e.engaged)if(q.hp&&dist(q,m)<162){q.guard=true;event(e,q,'ring',38)}
+-   if(d<151&&front)hit();break;
++   if(d<88&&front)hit();break;
+   case 'rain':
+    for(let i=-1;i<=1;i++)ring(point(p,76*i,a+1.17),51,710+i*160);break;
+   case 'shade':
+--- a/checks/base.cjs
++++ b/checks/base.cjs
+@@ -659,7 +659,7 @@
+    ring(m,142,430,true,.52);break;
+   case 'bulwark':
+    for(let q of e.engaged)if(q.hp&&dist(q,m)<162){q.guard=true;event(e,q,'ring',38)}
+-   if(d<151&&front)hit();break;
++   if(d<88&&front)hit();break;
+   case 'rain':
+    for(let i=-1;i<=1;i++)ring(point(p,76*i,a+1.17),51,710+i*160);break;
+   case 'shade':
+--- a/checks/g1-regression.cjs
++++ b/checks/g1-regression.cjs
+@@ -9,6 +9,8 @@
+ run('G1.3a chết giữa cú nhảy',()=>{let e=setup(),m=flying(e);m.lift=30;m.cast={};g.harm(e,m,99999,t,true);a.equal(m.lift,0);a.equal(m.dash,0);a.equal(m.wind,0);a.equal(m.cast,null)})
+ run('G1.3b stun hạ độ cao',()=>{let e=setup(),m=flying(e);m.stun=440;m.lift=30;for(let i=0;i<5;i++){e.age+=50;g.enemy(e,m,50)}a.equal(m.lift,0);a.equal(m.dash,0)})
+ run('G1.4a cận chiến phía sau',()=>{for(const skill of ['rend','shield','bash','twice','drain','scythe','hunger','bulwark']){let e=setup(),m=e.mon.find(x=>x.kind===0);Object.assign(m,{x:280,y:280,aim:0,skill,target:{x:220,y:280}});Object.assign(e.hero,{x:220,y:280,ifr:0});const hp=e.hero.hp;g.mobAttack(e,m);a.equal(e.hero.hp,hp,skill)}})
++run('M1 Bulwark giữ tầm sát thương gốc 88',()=>{for(const [distance,expect] of [[87,true],[88,false],[120,false],[151,false]]){let e=setup(),m=e.mon.find(x=>x.kind===0);Object.assign(m,{x:280,y:280,aim:0,skill:'bulwark',target:{x:280+distance,y:280}});Object.assign(e.hero,{x:280+distance,y:280,ifr:0});const hp=e.hero.hp;g.mobAttack(e,m);a.equal(e.hero.hp<hp,expect,'distance='+distance)}})
++run('M1 Bulwark giữ buff đồng minh trong 162',()=>{let e=setup(),m=e.mon[0],ally=e.mon[1],far=e.mon[2];Object.assign(m,{x:280,y:280,aim:0,skill:'bulwark',target:{x:400,y:280}});Object.assign(ally,{x:440,y:280,guard:false});Object.assign(far,{x:442,y:280,guard:false});e.engaged=[ally,far];Object.assign(e.hero,{x:400,y:280,ifr:0});g.mobAttack(e,m);a.equal(ally.guard,true);a.equal(far.guard,false)})
+ run('G1.4b lao ở cao không trúng đất',()=>{let e=setup(),m=flying(e);Object.assign(m,{dash:170,lift:44});Object.assign(e.hero,{x:233,y:200,ifr:0});const hp=e.hero.hp;g.enemy(e,m,50);a.equal(e.hero.hp,hp)})
+ run('G1.4c đồng bộ vùng cảnh báo',()=>{a.equal(g.inside({x:100,y:100,r:20},{x:129,y:100,r:17}),true);a.equal(g.inside({x:100,y:100,r:20},{x:140,y:100,r:17}),false)})
+ run('G1.4d pose giữ contact khi lao',()=>{let e=setup(),m=flying(e);m.struck=0;e.age=320;a.equal(g.poseFrame(e,m).contact,1)})
+--- a/checks/production.json
++++ b/checks/production.json
+@@ -1,6 +1,6 @@
+ {
+-  "gameSHA256": "a4651ecc10cfef9276f6ce97aea0a90ef20537024279d57867e12d72ab21d352",
+-  "baseSHA256": "affa8b4bc31a209894d962f3c4460da94029cec656ea84d8da0f27f85d0497e5",
++  "gameSHA256": "2dfa399b5063189f09b41aa3fa3924330350d4c60fdc139f50dd77290a330c1b",
++  "baseSHA256": "10fd42fc07243dd834e3fd3d09d40da6addcd2e3edef78894c7eb8c9bfcb526f",
+   "staffSHA256": "2bd2a04a308fb16fc2b9623c93d4214557afbbf5493c6c4e1bf66250729e016e",
+   "local": false
+ }

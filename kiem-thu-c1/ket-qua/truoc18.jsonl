@@ -1,0 +1,13 @@
+{"case": "T1_vet_bi_cat_khi_tiep_tuc", "ket_qua": "loi", "loai": "JSONDecodeError", "thong_bao": "Expecting value: line 6 column 13 (char 120)"}
+{"case": "T2_vet_bi_cat_o_specialist", "ket_qua": "loi", "loai": "JSONDecodeError", "thong_bao": "Unterminated string starting at: line 5 column 11 (char 96)"}
+{"case": "T3_dem_ho_so_khong_bang_chung", "ket_qua": "loi", "loai": "RuntimeError", "thong_bao": "Đủ 19 hồ sơ dù S05 bị cắt (finish=length) và G04 không phải JSON"}
+{"case": "T4_vet_hong_lam_sap_nghiem_thu", "ket_qua": "loi", "loai": "JSONDecodeError", "thong_bao": "Unterminated string starting at: line 1 column 55 (char 54)"}
+{"case": "T5_du_19_ho_so_hop_le", "ket_qua": "chay_xong", "so_ho_so_duoc_tinh": 19}
+{"case": "T6_tiep_tuc_tu_boot", "ket_qua": "loi", "loai": "JSONDecodeError", "thong_bao": "Unterminated string starting at: line 1 column 65 (char 64)"}
+{"case": "M1_partial_rong", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M2_partial_du_co_sai_ma", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M3_partial_qua_co", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M4_may_chu_bo_qua_range", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M5_ban_sai_che_ban_dung", "ket_qua": "chay_xong", "thieu": 0, "tai": 0}
+{"case": "M6_bao_du_tep_thieu", "ket_qua": "chay_xong", "tep_thieu": ["av0.gguf", "coder.gguf", "qa.gguf"]}
+{"case": "M7_dut_mang_roi_tai_lai", "ket_qua": "chay_xong", "loi_lan_dau": ["OSError"], "offset_moi_lan": [0, 1000], "model_dung": true}

@@ -1,0 +1,30 @@
+{
+  "commit": "dca2ec4dfad654e7e0b355786aa79566ecdeb7d1",
+  "files": [
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/LICENSE",
+      "file": "agency/LICENSE",
+      "sha256": "9a45258434d5cedf0af73c9ad4771373701225038d246c49219026c33677f66f"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/game-development/game-designer.md",
+      "file": "agency/game-designer.md",
+      "sha256": "203c4d7f0358a628ea21e3b9c16980f28003bd035b5cfd41a2daec04f6b84e5a"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/game-development/technical-artist.md",
+      "file": "agency/technical-artist.md",
+      "sha256": "9b7e75b629b7b1c87a0bc37e6abaec91e0ad7ae02e8a091c5a876e2bea817742"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/game-development/unreal-engine/unreal-technical-artist.md",
+      "file": "agency/unreal-technical-artist.md",
+      "sha256": "54bdd46bc872ba21fbcf7e02492c9f5bef82a6d3a35ee3de757d3b678edd6b82"
+    },
+    {
+      "source": "https://raw.githubusercontent.com/msitarzewski/agency-agents/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1/game-development/roblox-studio/roblox-avatar-creator.md",
+      "file": "agency/roblox-avatar-creator.md",
+      "sha256": "6bdb5af6fe5c390da43f7bdcc4d73b6fbdef2a8b19bd6d30bf1fef6b4258f16a"
+    }
+  ]
+}

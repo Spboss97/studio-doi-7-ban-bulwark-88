@@ -1,0 +1,13 @@
+﻿AVALON 17  /  NGUỒN VÀ PHÂN CÔNG
+
+Dữ liệu gốc, tranh PNG và quy tắc nhịp đánh kế thừa bộ Avalon 16 của Đội AI 7 Mới. Tệp THE-GIOI.json tại thư mục cài là mẫu 12 vị trí mỗi bản đồ. Bộ dựng mở rộng thành 132 vị trí mỗi bản đồ và xuất THE-GIOI.json vào thư mục kết quả. Mã nguồn trò chơi ở src, tranh ở art. Giao diện, cơ chế chiến đấu, hệ thống cấp và vật phẩm, hoạt ảnh 2D, bản dịch, công cụ và kiểm thử do các trợ lý lập trình trong phiên Codex tích hợp.
+
+Tác vụ nhân sự ở staff17.py, actors.py và inspector17.cjs. 19 vai trò dùng chung bảy mô hình cục bộ. G01, S01 điều chỉnh tiến độ, nhịp chiến đấu và đội hình. G02, S02 chọn đòn và chiến thuật. G03, S03 đề xuất hai hàm JavaScript cho độ khó và phân tổ, qua kiểm tra trước khi ghép. G04, S04, G05, S05 chọn tình tiết, tên và mô típ. G06, S06 chọn dấu hiệu hình ảnh và thông số chuyển động. H10, N11, B12 chọn cách diễn hoạt nhân vật chính, quái và trùm. T08 và M09 dùng hồ sơ tuyển mới để kiểm tra lỗi và phân công sửa. G07, S07 đối chiếu số liệu kiểm thử trước khi chấp nhận. Vai trò tư vấn dùng các lựa chọn có sẵn. Lượt mới thực hiện lại phân công và tích hợp vào mã khung.
+
+• Hồ sơ chuyên môn dựa trên msitarzewski/agency-agents, MIT, © 2025 AgentLand Contributors. Xem external/agency/LICENSE, external/agency/origin.json, external/agency/hiring.json, external/attribution.json, external/roles.json và external/replacements.json.
+• Phân tích mã bằng @babel/parser 7.28.5, MIT. Xem external/vendor/parser/LICENSE.
+• Python 3.13.14 nhúng, Node.js 24.14.0 và llama.cpp b13504 cho Windows x64, CPU và Vulkan. Liên kết gốc cùng mã SHA-256 tại runtime/official.json và runtime/vulkan/official.json. Giấy phép ở các thư mục runtime tương ứng, gồm runtime/llama/LICENSE-llama.txt và LICENSE-LLVM-OpenMP.
+• Khi cài, assets17.py khôi phục năm ảnh PNG từ chính game mẫu vào art. Các tệp máy chủ có nội dung giống hệt trong hai bản llama.cpp được lưu một lần trong gói và chép riêng vào runtime/vulkan khi cài. Mỗi tệp được đối chiếu SHA-256 với assets17.json.
+• Mô hình GGUF do người dùng cung cấp hoặc tải qua lựa chọn riêng. Nguồn, phiên bản, giấy phép, kích thước và mã kiểm tra từng tệp có trong upgrade/models.json.
+• Gói chứa các công cụ chạy lại, game dựng sẵn và báo cáo kiểm thử mẫu. Kết quả tại Downloads được tách theo từng lượt. Không đưa phản hồi mẫu vào lượt suy luận mới.
+

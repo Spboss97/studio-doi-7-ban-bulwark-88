@@ -1,0 +1,1814 @@
+diff --git a/actors.py b/actors.py
+index a5a5209..6782933 100644
+--- a/actors.py
++++ b/actors.py
+@@ -6,6 +6,7 @@ sys.path.insert(0,str(ROOT/'team10'))
+ sys.path.insert(0,str(ROOT/'team11'))
+ from agents import Worker,paths,read,obj,CONFIG
+ from runtime import workers,reserve
++from backend import trace_ready,request_config
+ os.environ['DOI7_CPU']=str(workers())
+ TEAM=read(ROOT/'pairs/roster/roster.json')
+ def send(id,key,prompt,limit=65,schema=None,system=None,temp=.05):
+@@ -14,15 +15,16 @@ def send(id,key,prompt,limit=65,schema=None,system=None,temp=.05):
+  assert entry['id']==id and entry['model']==CONFIG[role]
+  out=BASE/'traces';out.mkdir(exist_ok=True)
+  record=out/(id.lower()+'-'+role+'-'+key+'.json')
+- if record.exists():
+-  rec=read(record)
+-  if rec['request']['messages'][-1]['content']!=prompt:raise ValueError('Trace already exists, use new output directory')
+-  return rec['answer']
++ system=system or f'You are {id}, RPG {role}. Respond concisely.'
++ seed=3500+int(id[1:])+int(id[0]=='S')*300
++ cfg=request_config(id.lower()+'-'+role,prompt,limit,temp,seed,system,schema)
++ if trace_ready(record,id.lower()+'-'+role,key,cfg,CONFIG[role],quarantine_bad=True):
++  return read(record)['answer']
+  print('start',id,role,key,time.strftime('%T'),flush=True)
+  with reserve(BASE/'run'/'compute.lock'):
+   files=paths(role)
+   with Worker(id,role,files,out) as agent:
+-   answer=agent.ask(key,prompt,limit=limit,temp=temp,seed=3500+int(id[1:])+int(id[0]=='S')*300,system=system or f'You are {id}, RPG {role}. Respond concisely.',schema=schema)
++   answer=agent.ask(key,prompt,limit=limit,temp=temp,seed=seed,system=system,schema=schema)
+  print('finished',id,time.strftime('%T'),flush=True)
+  return answer
+ def save(name,text):
+diff --git a/boot.py b/boot.py
+index fc1f23e..1a4812b 100644
+--- a/boot.py
++++ b/boot.py
+@@ -119,14 +119,24 @@ def workspace(action):
+     base.mkdir(exist_ok=True)
+     if base.is_symlink() or not base.resolve().is_relative_to(P):
+         raise ValueError('Thư mục đầu ra đã chuyển hướng.')
+-    if action=='--resume':
++    if action=='--resume' or (action=='--job' and os.environ.get('DOI7_LUOT_MOI')!='1'):
+         previous=sorted(d for d in base.glob('17-job-*') if d.is_dir() and not (d/'DA-XUAT.txt').exists())
+-        if not previous:
++        # Automatic recovery is for interrupted jobs only. A finalized HOLD
++        # or CHECKED result must never silently consume a new build request.
++        # Explicit --resume can still inspect/retry an unexported result.
++        if action=='--job':
++            previous=[d for d in previous if not (d/'HOAN-TAT.txt').exists()]
++        if not previous and action=='--resume':
+             raise RuntimeError('Không có lượt dở để tiếp tục. Hãy giao việc mới.')
+-        out=next((d for d in reversed(previous) if any((d/'traces').glob('*.json'))),previous[-1])
+-        if not out.resolve().is_relative_to(base) or any(p.is_symlink() or not p.resolve().is_relative_to(out) for p in out.rglob('*')):
++        # A crash before the first trace may leave a newer empty folder.
++        # Prefer the newest candidate with traces, retaining the empty
++        # fallback for genuinely interrupted jobs that have no traces yet.
++        out=next((d for d in reversed(previous) if any((d/'traces').glob('*.json'))),
++                 previous[-1] if previous else None)
++        if out and (not out.resolve().is_relative_to(base) or any(p.is_symlink() or not p.resolve().is_relative_to(out) for p in out.rglob('*'))):
+             raise ValueError('Thư mục cần tiếp tục đã chuyển hướng.')
+-    else:
++    else:out=None
++    if out is None:
+         kind='job' if action=='--job' else 'hardware' if action=='--hardware' else 'test'
+         tag='17-'+kind+'-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'
+         out=Path(tempfile.mkdtemp(prefix=tag,dir=base))
+@@ -200,14 +210,16 @@ def launch(out,action,node):
+         raise
+     data=job_test(out,node)
+     audit=staff17.audit(out,data)
+-    complete=len(set(audit['profiles']))==19 and audit['agrees']
++    evidence=staff17.evidence_gate(out)
++    complete=len(set(audit['profiles']))==19 and audit['agrees'] and evidence['release']=='allow'
++    audit['evidenceGate']=evidence['release']
+     status='CHECKED' if complete else 'HOLD'
+     result=dict(system=platform.system(),status=status,version=17,rules=job['rules'],audit=audit,
+                 automatedChecks=data['checks'],gameSHA256=sha(dest),browserConfirmed=False)
+     atomic(out/'HOAN-TAT.txt',json.dumps(result,ensure_ascii=False,indent=2))
+     print('AVALON17',status,'profiles='+str(len(set(audit['profiles']))),'checks='+str(data['checks']))
+     result_dir=persist(P,out,'Luot')
+-    atomic(out/'DA-XUAT.txt',str(result_dir))
++    if complete:atomic(out/'DA-XUAT.txt',str(result_dir))
+     print('Báo cáo',result_dir/'HOAN-TAT.txt')
+     if not complete:
+         raise SystemExit(3)
+diff --git a/checks/base.cjs b/checks/base.cjs
+index 9d3b327..f0c19c8 100644
+--- a/checks/base.cjs
++++ b/checks/base.cjs
+@@ -351,7 +351,7 @@ function fresh(difficulty='normal'){
+ }
+ function record(s,k){return s.history[k]??={first:0,xp:0,bonus:[],drops:[],taken:0,seen:Array(MOB_COUNT).fill(false),dead:Array(MOB_COUNT).fill(null),won:false}}
+ function count(n){return n}
+-function checkSave(s){
++function checkSave(s,world=DEFAULT){
+  const valid=(x,l,h)=>Number.isSafeInteger(x)&&x>=l&&x<=h;
+  if(!s||s.edition!==17||!MODES.includes(s.difficulty)||Array.isArray(s.history)||!valid(s.open,1,100)||!valid(s.at,1,s.open)||!valid(s.deaths,0,1e9)||!s.history||typeof s.history!=='object'||!Array.isArray(s.answers)||s.answers.length>10||s.answers.some(v=>![0,1].includes(v))||!Array.isArray(s.gifts)||s.gifts.length!==3||s.gifts.some(v=>!valid(v,0,10))||!['','dawn','throne','bells'].includes(s.ending))return false;
+  if(s.gifts.reduce((a,b)=>a+b)!==s.answers.length||s.answers.length!==Math.floor((s.open-1)/10)+(s.ending?1:0))return false;
+@@ -368,7 +368,7 @@ function checkSave(s){
+   }
+   if(seals!==r.first||k%10!==0&&r.first===MOB_COUNT&&!r.won)return false
+  }
+- return validKit(s,valid)
++ return validKit(s,valid,world)
+ }
+ function ends(s){let light=s.answers.reduce((n,x)=>n+(x===0),0);return ['dawn','throne',...(light>=4&&light<=6?['bells']:[])]}
+ function seedRand(n){return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
+@@ -423,11 +423,12 @@ function enter(world,s,id,now){
+    state:'patrol',alert:0,patrolAngle:a,patrolRadius:34+rand()*34,patrolSpin:(rand()<.5?-1:1)*(.52+rand()*.57)};
+   m.hp=m.deadAt===null?m.max:0;m.returning=!!rec.seen[i];e.mon.push(m)
+  }
+- revive(e,now);
+  if(def.boss&&rec.first===MOB_COUNT&&!rec.won)arrive(e);
++ else revive(e,now);
+  return e
+ }
+ function revive(e,now){
++ if(e.boss||(e.def.boss&&e.rec.first===MOB_COUNT&&!e.rec.won))return;
+  for(const m of e.mon)if(m.hp<=0&&reborn(m,now)){
+   Object.assign(m,{x:m.sx,y:m.sy,hp:m.max,deadAt:null,deathAge:undefined,hurtAt:undefined,cool:1300,dash:0,stun:0,wind:0,flash:0,seq:0,lift:0,alert:0,state:'patrol',struck:undefined,crowned:false,guard:false,flankUntil:0,hasteUntil:0});
+   m.returning=true;e.rec.dead[m.i]=null;e.dirty=true;event(e,m,'rise',32,'Hồi sinh')
+@@ -435,12 +436,11 @@ function revive(e,now){
+ }
+ function arrive(e){
+  if(e.boss||e.rec.won||!e.def.boss||e.rec.first!==MOB_COUNT)return;
+- // The confrontation has its own arena. Bring all revival anchors across so
+- // their real-time clocks remain valid, including after a reload in this room.
++ // A sealed boss arena excludes every ordinary actor, including earlier revivals.
+  e.bounds={w:W,h:H};e.blocks=[];e.shot=[];e.zones=[];e.fx=[];e.engaged=[];
+  for(const u of e.mon){
+   u.sx=u.x=clamp(u.sx/3,65,W-65);u.sy=u.y=clamp(u.sy/3,65,H-65);
+-  u.wind=u.stun=u.dash=u.alert=0;u.deathAge=undefined
++  u.wind=u.stun=u.dash=u.alert=u.lift=0;u.hp=0;u.cast=null;u.deathAge=undefined
+  }
+  Object.assign(e.hero,{x:324,y:H/2,face:1,aim:0,ifr:1100,wave:0,dash:0,slow:0,pending:false,hp:e.hero.max,pot:2});
+  const d=e.def.boss,hp=bossHP(e.world,d,e.s.difficulty);
+@@ -499,7 +499,7 @@ function harm(e,m,n,now,heavy=false){
+  m.hurtAt=e.age;n=Math.max(1,Math.round(n));m.hp=Math.max(0,m.hp-n);m.flash=115;
+  event(e,m,'hit',m.r,String(n));
+  if(!m.hp){
+-  m.wind=0;m.deadAt=now;m.deathAge=e.age;
++  m.wind=0;m.dash=0;m.lift=0;m.cast=null;m.deadAt=now;m.deathAge=e.age;
+   if(!m.boss){
+    e.rec.dead[m.i]=now;
+    if(m.variant===3)zone(e,m,68,m.hit,760);
+@@ -650,6 +650,7 @@ function mobAttack(e,m){
+  let skill=m.skill,h=e.hero,n=m.hit,d=dist(h,m),p=m.target;
+  let a=m.aim,point=(q,r,b=a)=>({x:q.x+Math.cos(b)*r,y:q.y+Math.sin(b)*r});
+  const hit=(amount=n,slow=false)=>strike(e,m,amount,slow);
++ const front=Math.cos(Math.atan2(h.y-m.y,h.x-m.x)-a)>-.15||d<m.r+h.r;
+  const ring=(q,r,delay,slow=false,factor=1)=>{zone(e,q,r,n*factor,delay,slow);e.zones.at(-1).owner=m};
+  m.struck=e.age;m.state='recover';
+  switch(skill){
+@@ -658,7 +659,7 @@ function mobAttack(e,m){
+    ring(m,142,430,true,.52);break;
+   case 'bulwark':
+    for(let q of e.engaged)if(q.hp&&dist(q,m)<162){q.guard=true;event(e,q,'ring',38)}
+-   if(d<88)hit();break;
++   if(d<151&&front)hit();break;
+   case 'rain':
+    for(let i=-1;i<=1;i++)ring(point(p,76*i,a+1.17),51,710+i*160);break;
+   case 'shade':
+@@ -668,12 +669,12 @@ function mobAttack(e,m){
+    for(let v of e.shot.slice(-3)){v.siphon=true;v.slow=true}
+    break;
+   case 'scythe':
+-   if(d<131)hit(n*1.12);
++   if(d<131&&front)hit(n*1.12);
+    for(let i of [-1,1])ring(point(m,90,a+i*.66),57,480);break;
+   case 'geyser':
+    for(let i=0;i<3;i++)ring(point(p,53*i),47+13*i,450+316*i,true,.76);break;
+   case 'hunger':
+-   if(d<166&&hit(n*.93))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.37));
++   if(d<166&&front&&hit(n*.93))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.37));
+    ring(p,62,535);break;
+   case 'flare':
+    volley(e,m,8,TAU,0,1.17);ring(m,110,485);break;
+@@ -684,11 +685,11 @@ function mobAttack(e,m){
+    if(skill==='feather')volley(e,m,4,1.45);
+    if(skill==='trample')for(let i=0;i<3;i++)ring(point(m,85*i),48,460+130*i,true,.62);
+    m.dash=m.dashSpan=skill==='charge'?395:skill==='swoop'||skill==='feather'?335:skill==='trample'?428:290;m.touched=false;m.state='dash';break;
+-  case 'rend':if(d<85)hit(n*1.32);break;
+-  case 'shield':if(d<85)hit();m.guard=true;break;
+-  case 'bash':if(d<89&&hit(n*1.07))move(e,h,Math.cos(a)*44,Math.sin(a)*44);break;
+-  case 'twice':if(d<85)hit();ring(m,84,508);break;
+-  case 'drain':if(d<89&&hit(n*1.08))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.24));break;
++  case 'rend':if(d<85&&front)hit(n*1.32);break;
++  case 'shield':if(d<85&&front)hit();m.guard=true;break;
++  case 'bash':if(d<89&&front&&hit(n*1.07))move(e,h,Math.cos(a)*44,Math.sin(a)*44);break;
++  case 'twice':if(d<85&&front)hit();ring(m,84,508);break;
++  case 'drain':if(d<89&&front&&hit(n*1.08))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.24));break;
+   case 'cleave':if(d<100&&Math.cos(Math.atan2(h.y-m.y,h.x-m.x)-a)>-.15)hit(n*1.48);ring(point(m,66),61,540);break;
+   case 'lance':if(d<161&&Math.cos(Math.atan2(h.y-m.y,h.x-m.x)-a)>.89)hit(n*1.42);break;
+   case 'talons':for(let s of [-1,1])ring(point(p,s*35,a+Math.PI/2),48,s<0?260:475);break;
+@@ -758,8 +759,9 @@ function execute(e,m){
+ function enemy(e,m,dt){
+  if(m.hp<=0)return;
+  let h=e.hero,sec=dt/1000;
+- m.flash=Math.max(0,m.flash-dt);m.stun=Math.max(0,m.stun-dt);
+- if(m.stun>0)return;
++ m.flash=Math.max(0,m.flash-dt);const stunned=m.stun>0;m.stun=Math.max(0,m.stun-dt);
++ if(stunned){if(m.lift>0)m.lift=Math.max(0,m.lift-dt*.18);m.dash=0;m.wind=0;m.cast=null;m.struck=e.age;return}
++ if(!m.dash&&!m.cast&&m.lift>0)m.lift=Math.max(0,m.lift-dt*.18);
+  if(m.boss){
+   const t=phase(m.hp,m.max,m.id);
+   if(!m.trail.length||e.age-m.trail.at(-1).time>=48){
+@@ -772,8 +774,10 @@ function enemy(e,m,dt){
+  if(m.dash>0){
+   m.dash=Math.max(0,m.dash-dt);
+   if(!m.boss&&(m.skill==='leap'||m.skill==='swoop'||m.skill==='feather'))m.lift=Math.sin(Math.PI*m.dash/m.dashSpan)*(m.skill==='leap'?26:44);
+-  move(e,m,660*sec*Math.cos(m.aim),660*sec*Math.sin(m.aim));
+-  if(!m.touched&&dist(h,m)<m.r+h.r+10){m.touched=true;strike(e,m,m.hit*1.25)}
++  const air=m.boss||[3,5,8,10].includes(m.kind);
++  move(e,m,660*sec*Math.cos(m.aim),660*sec*Math.sin(m.aim),air);
++  if(!m.touched&&dist(h,m)<m.r+h.r&&(m.lift||0)<28){m.touched=true;strike(e,m,m.hit*1.25)}
++  if(!m.dash){m.lift=0;m.struck=e.age;m.state='recover'}
+   return
+  }
+  if(m.wind>0){m.wind=Math.max(0,m.wind-dt);if(!m.wind)execute(e,m);return}
+@@ -963,25 +967,25 @@ if(typeof register17==='function')register17({
+ const LOOT_RADIUS=85;
+ const LOOT_ODDS={orb:12,herb:5};
+ register17({'Đầy máu':'HP full'});
+-function lootChance(k,id,kind){
+- const seed=DEFAULT.maps[k-1].seed;
++function lootChance(k,id,kind,world=DEFAULT){
++ const seed=world.maps[k-1].seed;
+  let x=seed^Math.imul(k,0x9e3779b1)^Math.imul(id+1,0x85ebca77)^(kind==='orb'?0x42f012b1:0x37a141ab);
+  x=Math.imul(x^(x>>>16),0x7feb352d);
+  x=Math.imul(x^(x>>>15),0x846ca68b);
+  return ((x^(x>>>16))>>>0)*100/4294967296
+ }
+-function lootKinds(k,id){
+- return ['orb','herb'].filter(kind=>lootChance(k,id,kind)<LOOT_ODDS[kind])
++function lootKinds(k,id,world=DEFAULT){
++ return ['orb','herb'].filter(kind=>lootChance(k,id,kind,world)<LOOT_ODDS[kind])
+ }
+-function lootDrops(s,k,r=s.history[k]){
++function lootDrops(s,k,r=s.history[k],world=DEFAULT){
+  const tally={orb:0,herb:0};
+  for(let i=0;i<MOB_COUNT;i++)if(r.seen[i]){
+-  if(lootChance(k,i,'orb')<LOOT_ODDS.orb)tally.orb++;
+-  if(lootChance(k,i,'herb')<LOOT_ODDS.herb)tally.herb++
++  if(lootChance(k,i,'orb',world)<LOOT_ODDS.orb)tally.orb++;
++  if(lootChance(k,i,'herb',world)<LOOT_ODDS.herb)tally.herb++
+  }
+  return tally
+ }
+-function validLoot(s,k,r){
++function validLoot(s,k,r,world=DEFAULT){
+  if(!Number.isSafeInteger(r.xp)||r.xp<0||r.xp>r.first||
+     !Array.isArray(r.bonus)||r.bonus.length>2*r.first||r.first===MOB_COUNT&&r.bonus.length)return false;
+  const ids=new Set();
+@@ -989,21 +993,21 @@ function validLoot(s,k,r){
+  for(const p of r.bonus){
+   if(!p||!Number.isSafeInteger(p.id)||p.id<0||p.id>=MOB_COUNT||!r.seen[p.id]||
+      !Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>FIELD_W||p.y<0||p.y>FIELD_H||
+-     !lootKinds(k,p.id).includes(p.kind))return false;
++     !lootKinds(k,p.id,world).includes(p.kind))return false;
+   const token=p.id*2+(p.kind==='herb'?1:0);
+   if(ids.has(token))return false;
+   ids.add(token);
+   if(p.kind==='orb')accounted++
+  }
+- return accounted===lootDrops(s,k,r).orb
++ return accounted===lootDrops(s,k,r,world).orb
+ }
+ function lootRoll(e,m){
+  const k=e.def.id,id=m.i;
+  if(m.boss||!e.rec.seen[id])return;
+- const kinds=lootKinds(k,id);
++ const kinds=lootKinds(k,id,e.world);
+  for(const kind of kinds){
+   const side=kinds.length===1?0:kind==='orb'?-1:1;
+-  e.rec.bonus.push({x:clamp(m.x+17*side,0,FIELD_W),y:clamp(m.y+10*side,0,FIELD_H),id,kind})
++  e.rec.bonus.push({...safeDropPos(e,m.x+17*side,m.y+10*side),id,kind})
+  }
+ }
+ function lootGrab(e,all=false){
+@@ -1066,12 +1070,12 @@ function refreshLevel(e){
+  h.hp=Math.min(h.max,h.hp+h.max-old);
+  event(e,h,'heal',36,'Lên cấp '+h.level);e.dirty=true
+ }
+-function validKit(s,valid){
++function validKit(s,valid,world=DEFAULT){
+  let k=s.kit;
+  if(!k||!Array.isArray(k.rank)||k.rank.length!==4||k.rank.some(x=>!valid(x,1,50))||!Array.isArray(k.forge)||k.forge.length!==20||k.forge.some(x=>!valid(x,0,3))||!Array.isArray(k.slots)||k.slots.length!==2)return false;
+  for(let [n,r] of Object.entries(s.history)){
+   let v=count(r.first),mask=(v>=2?1:0)|(v>=7?2:0)|(v>=4&&relicId(+n)>=0?4:0);
+-  if(!validLoot(s,+n,r)||!valid(r.taken,0,7)||(r.taken&~mask)||!Array.isArray(r.drops)||r.drops.length>3)return false;
++  if(!validLoot(s,+n,r,world)||!valid(r.taken,0,7)||(r.taken&~mask)||!Array.isArray(r.drops)||r.drops.length>3)return false;
+   let used=r.taken;for(let p of r.drops){
+    if(!p||![1,2,4].includes(p.bit)||p.bit&used||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>FIELD_W||p.y<0||p.y>FIELD_H)return false;
+    used|=p.bit
+@@ -1081,9 +1085,22 @@ function validKit(s,valid){
+  let v=inventory(s);
+  return progression(s).points>=0&&v.blue>=0&&v.pink>=0&&k.forge.every((l,i)=>!l||v.ids.includes(i))&&k.slots.every((id,i)=>id===-1||v.ids.includes(id)&&Math.floor(id/10)===i)
+ }
++function safeDropPos(e,x,y){
++ const pad=14,w=e.bounds.w,h=e.bounds.h;
++ const point=(a,b)=>({x:clamp(a,51,w-51),y:clamp(b,51,h-51)});
++ const free=p=>e.blocks.every(b=>dist(p,b)>=b.r+pad);
++ const p=point(x,y);if(free(p))return p;
++ // Sample deterministic nearby positions before falling back to a clear grid.
++ for(let r=16;r<=192;r+=16)for(let i=0;i<24;i++){
++  const q=point(x+Math.cos(i*TAU/24)*r,y+Math.sin(i*TAU/24)*r);
++  if(free(q))return q;
++ }
++ for(let a=64;a<w-51;a+=64)for(let b=64;b<h-51;b+=64){let q=point(a,b);if(free(q))return q}
++ return p;
++}
+ function drop(e,m){
+  let v=count(e.rec.first),bit=v===2?1:v===7?2:v===4&&relicId(e.def.id)>=0?4:0;
+- if(bit)e.rec.drops.push({x:m.x,y:m.y,bit});
++ if(bit)e.rec.drops.push({...safeDropPos(e,m.x,m.y),bit});
+  lootRoll(e,m);refreshLevel(e);
+  if(v===MOB_COUNT)grab(e,true)
+ }
+@@ -1273,9 +1290,10 @@ function casting(e,m,dt){
+  return true
+ }
+ function inside(z,h){
+- if(z.angle==null)return dist(z,h)<=z.r+8;
++ const pad=Math.round((h.r||17)*.65);
++ if(z.angle==null)return dist(z,h)<=z.r+pad;
+  let a=z.angle,x=h.x-z.x,y=h.y-z.y;
+- return Math.abs(x*Math.cos(a)+y*Math.sin(a))<=z.length+8&&Math.abs(y*Math.cos(a)-x*Math.sin(a))<=z.r+8
++ return Math.abs(x*Math.cos(a)+y*Math.sin(a))<=z.length+pad&&Math.abs(y*Math.cos(a)-x*Math.sin(a))<=z.r+pad
+ }
+ 
+ if(typeof register17==='function')register17({
+@@ -1429,6 +1447,7 @@ function creaturePose(e,m){
+  let contact=phase>0?ease((phase-.66)/.34):elapsed>=0?1-ease(elapsed/355):0;
+  const twin=skill==='twice'||skill==='double';
+  if(twin)contact=Math.max(contact,curve(elapsed-127,104,180));
++ if(m.dash>0)contact=1;
+  const slash=['cleave','rend','talons','swoop','lance','scythe','feather'].includes(skill);
+  const jump=['leap','rush','swoop','charge','blink','shade','trample','feather'].includes(skill);
+  const casting=['mend','chill','curse','web','snare','fire','spiral','ember','venom','spit','sonic','mire','thorns','shade','wisp','geyser','flare','cocoon','rain'].includes(skill);
+@@ -1490,7 +1509,7 @@ function creaturePose(e,m){
+   case 'cocoon':wing+=16*force;wing2-=16*force;head-=8*contact;break;
+  }
+  let shoulderRoot=0;
+- const keyPhase=m.wind>0?phase:elapsed>=0?1+elapsed/710:0;
++ const keyPhase=m.dash>0?1:m.wind>0?phase:elapsed>=0?1+elapsed/710:0;
+  if(!death&&keyPhase>0&&keyPhase<1.5){
+   const [body,shoulder,neck]=motionOffsets(mobCrew,keyPhase);
+   lean+=body;head+=neck;upper+=shoulder*(k===2?.55:1);
+@@ -1518,7 +1537,7 @@ function poseFrame(e,m){
+  if(m!==e.hero&&!m.boss)return creaturePose(e,m);
+  let t=e.age,hero=m===e.hero,king=!!m.boss,art=e.world.design.G06Rig,tune=e.world.design.S06Rig;
+  let speed=ease(m.strideWeight||0),gait=(m.footPhase||0)*Math.PI/(+tune.stride*(king?1.7:hero?1:.8)),walk=Math.sin(gait)*speed,breath=Math.sin(t*.0037+(m.i||0)),beat=Math.sin(t*.009+(m.i||0));
+- let anticipation=0,contact=0,pose='idle',dive=0,drop=0;
++ let anticipation=0,contact=0,pose='idle',comboPose=null,dive=0,drop=0;
+  let [torso,head,arm,elbow,wrist,off,wing,cape]=[breath*1.7-speed*3,-breath*2,walk*7,Math.abs(walk)*5,-walk*6,-walk*10,beat* +tune.wings*.52,breath*4-speed*tune.cloak*.55];
+  if(hero){
+   let k=t-(m.swingAt??-1e5),a=t-(m.chimeAt??-1e5),v=t-(m.evadeAt??-1e5),f=t-(m.healAt??-1e5),hurt=t-(m.hurtAt??-1e5);
+@@ -1536,6 +1555,12 @@ function poseFrame(e,m){
+  }else if(king&&m.cast){
+   let c=m.cast,u=c.t/c.warn,v=+tune.anticipation/100;
+   pose=c.name;anticipation=ease(u/v)*(1-ease((u-v)/(1-v)));contact=ease((u-v)/(1-v))*(1-ease((c.t-c.warn)/(c.duration-c.warn)));
++  if(c.counterTarget&&c.comboTime>c.comboStart){
++   comboPose=c.combo;
++   const progress=clamp((c.t-c.comboStart)/(c.comboTime-c.comboStart),0,1);
++   anticipation=Math.max(anticipation,ease(progress/.7)*(1-ease((progress-.7)/.3)));
++   contact=Math.max(contact,ease((progress-.7)/.3)*(1-ease((c.t-c.comboTime)/285)));
++  }
+   let [a,b]=posing[pose],r=a.map((j,i)=>j*anticipation+b[i]*contact);
+   if(pose==='bound'){r[0]*=art.bound==='rear'?-1:1;drop=art.bound==='crouch'?13*anticipation:-5*anticipation}
+   if(pose==='flight'&&art.flight==='fold')r[6]*=-1;
+@@ -1552,7 +1577,7 @@ function poseFrame(e,m){
+   dive=(royalCrew.poise==='lunge'?-6:-2)*contact;
+   drop+=['forge','quake' ,'siege'].includes(pose)?12*contact:3*anticipation;dive-=6*contact
+  }else{
+-  anticipation=m.wind>0?ease(1-m.wind/m.delay):0;contact=curve(t-(m.struck??-1e5),50,350);
++  anticipation=m.wind>0?ease(1-m.wind/m.delay):0;contact=m.dash>0?1:curve(t-(m.struck??-1e5),50,350);
+   let force=contact-anticipation,thrust=['charge','rush','leap','twice'].includes(m.skill),aim=['kite','double','fan','fire'].includes(m.skill);
+   let direction=king?-1:1;
+   pose=anticipation||contact?m.skill:'idle';torso+=direction*(thrust?15:9)*force;head+=7*force;
+@@ -1562,9 +1587,9 @@ function poseFrame(e,m){
+  let lift=m.lift||0,air=clamp(lift/45,0,1);
+  let ankle=(x)=>Math.max(0,x)*speed*24+air*20;
+  let front=Math.cos(gait),stride=(king?10:15)*walk;
+- return {pose,contact,anticipation,drop:drop-2.3*Math.abs(walk)-lift,dive,
++ return {pose:comboPose||pose,contact,anticipation,drop:drop-2.3*Math.abs(walk)-lift,dive,
+   angle:{body:torso,head,lower:arm*.72,jaw:arm*.56,upper:arm,fore:elbow,blade:wrist,arm2:off,cloth:cape,wing,wing2:-wing*.69,tip:wing*.45,tip2:-wing*.38,tail:-cape+beat*5,
+   thigh:stride-air*25,shin:ankle(front),foot:-ankle(front)*.7-stride*.48,thigh2:-stride+air*26,shin2:ankle(-front),foot2:-ankle(-front)*.7+stride*.48,back:-stride-air*12,back2:stride+air*13,knee:-ankle(-front)*.77,knee2:-ankle(front)*.77}}
+ }
+ 
+-module.exports={ALLOWED,BOSSES,COMBO_NAMES,DEFAULT,ELITE_SKILLS,FAMILY_SKILLS,FIELD_H,FIELD_W,FORGE_COST,GIFTS,H,LEGACY,LOOT_ODDS,LOOT_RADIUS,MOB_COUNT,MODES,SKILL_TITLES,TAU,TEAM17,TYPES,VARIANTS,W,advance,arrive,aspects,bossCounter,bossHP,cadence,casting,checkSave,chooseSkill,clamp,compareItem,count,creaturePose,curve,damage,difficultyHP,difficultyScale,dist,drop,ease,ends,enemy,enter,equip,event,execute,expandMap,forge,formationRole,fresh,grab,harm,heroCrew,impact,inkCrew,inside,inventory,kitStats,lang17,levelStats,lootChance,lootDrops,lootGrab,lootKinds,lootRoll,mobAttack,mobCrew,mobInfo,mobMove,monsterSilhouettes,motionCrew,motionOffsets,motionTimes,move,newKit,noOffsets,paceCrew,patrol,patterns,phase,phrases17,player,poseFrame,posing,preparePack,progression,rad,reborn,record,refreshLevel,register17,relicId,relicNames,revive,royalCrew,seedRand,shards,special,spells,stamp,strike,tick,tr,unequip,upgrade,upgradeCost,validKit,validLoot,validateWorld,volley,zone};
++module.exports={ALLOWED,BOSSES,COMBO_NAMES,DEFAULT,ELITE_SKILLS,FAMILY_SKILLS,FIELD_H,FIELD_W,FORGE_COST,GIFTS,H,LEGACY,LOOT_ODDS,LOOT_RADIUS,MOB_COUNT,MODES,SKILL_TITLES,TAU,TEAM17,TYPES,VARIANTS,W,advance,arrive,aspects,bossCounter,bossHP,cadence,casting,checkSave,chooseSkill,clamp,compareItem,count,creaturePose,curve,damage,difficultyHP,difficultyScale,dist,drop,ease,ends,enemy,enter,equip,event,execute,expandMap,forge,formationRole,fresh,grab,harm,heroCrew,impact,inkCrew,inside,inventory,kitStats,lang17,levelStats,lootChance,lootDrops,lootGrab,lootKinds,lootRoll,mobAttack,mobCrew,mobInfo,mobMove,monsterSilhouettes,motionCrew,motionOffsets,motionTimes,move,newKit,noOffsets,paceCrew,patrol,patterns,phase,phrases17,player,poseFrame,posing,preparePack,progression,rad,reborn,record,refreshLevel,register17,relicId,relicNames,revive,royalCrew,safeDropPos,seedRand,shards,special,spells,stamp,strike,tick,tr,unequip,upgrade,upgradeCost,validKit,validLoot,validateWorld,volley,zone};
+diff --git a/checks/c1-regression.py b/checks/c1-regression.py
+new file mode 100644
+index 0000000..c42a642
+--- /dev/null
++++ b/checks/c1-regression.py
+@@ -0,0 +1,148 @@
++"""Tests true Studio 18 code, with tiny fake weights and synthetic traces; no inference."""
++import os,sys,tempfile,json,hashlib,io
++from pathlib import Path
++from unittest.mock import patch
++APP=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]
++sys.path[:0]=[str(APP),str(APP/'team10'),str(APP/'team11')]
++os.environ['DOI7_HOME']=str(APP)
++import models17,backend,agents,boot,staff17
++R=[]
++def case(name,fn):
++ try:
++  import contextlib
++  with contextlib.redirect_stdout(sys.stderr):fn()
++  R.append(dict(name=name,passed=True))
++ except Exception as e:R.append(dict(name=name,passed=False,error=type(e).__name__+': '+str(e)))
++def eq(a,b):
++ assert a==b,(a,b)
++def data_spec(data):
++ return dict(name='test.gguf',local='local.gguf',size=len(data),sha256=hashlib.sha256(data).hexdigest())
++def trace(role='g01-reader_a',key='brief',ans='{"x":"yes"}',finish='stop',schema=True):
++ model=role.split('-',1)[1]; meta=backend.CONFIG[model]
++ req=dict(model=role,messages=[dict(role='user',content='test')],max_tokens=65,stream=False,temperature=.05,seed=1)
++ if schema:req['response_format']=dict(type='json_schema',json_schema=dict(name='answer',strict=True,schema=backend.obj(x=['yes','no'])))
++ return dict(key=key,role=role,repo=meta['repo'],sha256=meta['files'][0]['sha256'],request=req,id='fixture-id',finish=finish,answer=ans,usage={},elapsed=.1,time='fixture')
++class Response(io.BytesIO):
++ def __init__(self,content,status=200,headers=None):super().__init__(content);self.status=status;self.headers=headers or {'Content-Length':str(len(content))}
++ def geturl(self):return 'https://example.invalid/model'
++def fetch_case(kind):
++ with tempfile.TemporaryDirectory() as q:
++  target=Path(q)/'local.gguf';temp=target.with_suffix('.gguf.partial');data=b'correct data';spec=data_spec(data);calls=[]
++  if kind=='empty':temp.write_bytes(b'')
++  if kind=='wrong':temp.write_bytes(b'x'*len(data))
++  if kind=='oversize':temp.write_bytes(b'x'*(len(data)+2))
++  if kind=='no-range':temp.write_bytes(data[:4])
++  if kind=='interrupt':
++   class Interrupt(Response):
++    def read(self,*a):
++     if self.tell():raise OSError('simulated interrupt')
++     return super().read(4)
++  def open_(req,timeout=180):
++   calls.append(req.headers.get('Range'))
++   if kind=='interrupt' and len(calls)==1:return Interrupt(data,headers={'Content-Length':str(len(data))})
++   if kind=='interrupt' and len(calls)>1:
++    return Response(data[4:],206,{'Content-Range':f'bytes 4-{len(data)-1}/{len(data)}','Content-Length':str(len(data)-4)})
++   return Response(data)
++  with patch('models17.urllib.request.urlopen',open_):models17._fetch(target,'https://example.invalid/model',spec)
++  eq(target.read_bytes(),data)
++def shadow():
++ with tempfile.TemporaryDirectory() as q:
++  p=Path(q);bad=p/'bad';good=p/'good';bad.mkdir();good.mkdir();data=b'actual';spec=data_spec(data)
++  (bad/'local.gguf').write_bytes(b'wrong!');(good/'test.gguf').write_bytes(data)
++  with patch.object(backend,'ROOT',p),patch.object(backend,'WEIGHTS',good),patch.dict(backend.CONFIG,{'fixture':{'files':[spec]}}):
++   (p/'models').mkdir();(p/'models/local.gguf').write_bytes(b'wrong!')
++   _,found=backend.locate('fixture');eq(found,[good/'test.gguf'])
++def trace_tests(kind):
++ with tempfile.TemporaryDirectory() as q:
++  p=Path(q)/'g01-reader_a-brief.json'
++  z=trace()
++  if kind=='truncated':p.write_text('{"answer":')
++  else:
++   if kind=='length':z['finish']='length'
++   if kind=='json':z['answer']='bad'
++   if kind=='empty':z['answer']='{}'
++   if kind=='model':z['sha256']='0'*64
++   if kind=='schema':z['answer']='{"x":"invalid"}'
++   p.write_text(json.dumps(z))
++  if kind=='valid':eq(backend.trace_ready(p,z['role'],z['key']),True);eq(p.exists(),True)
++  else:eq(backend.trace_ready(p,z['role'],z['key'],quarantine_bad=True),False);eq(p.exists(),False);assert list(p.parent.glob('*.hong-*'))
++def resume():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)), patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'},clear=False):
++   a=boot.workspace('--job');b=boot.workspace('--job');eq(a,b)
++   (b/'DA-XUAT.txt').write_text('complete');c=boot.workspace('--job');assert c!=b
++def resume_after_hold():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   held=boot.workspace('--job')
++   (held/'traces/fixture.json').write_text(json.dumps(trace()))
++   marker=held/'HOAN-TAT.txt';marker.write_text(json.dumps({'status':'HOLD'}))
++   eq(boot.workspace('--resume'),held)
++   fresh=boot.workspace('--job');assert fresh!=held
++   eq(json.loads(marker.read_text())['status'],'HOLD')
++   eq(boot.workspace('--job'),fresh)
++def resume_shadow():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   genuine=boot.workspace('--job')
++   (genuine/'traces/fixture.json').write_text(json.dumps(trace()))
++   empty=genuine.parent/'17-job-99991231-235959-empty';(empty/'traces').mkdir(parents=True)
++   eq(boot.workspace('--resume'),genuine)
++   eq(boot.workspace('--job'),genuine)
++def resume_checked_not_exported():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   checked=boot.workspace('--job')
++   (checked/'HOAN-TAT.txt').write_text(json.dumps({'status':'CHECKED'}))
++   assert boot.workspace('--job')!=checked
++def resume_force_new():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'1'}):
++   a=boot.workspace('--job')
++   (a/'traces/fixture.json').write_text(json.dumps(trace()))
++   assert boot.workspace('--job')!=a
++def gate():
++ assert hasattr(staff17,'evidence_gate')
++ with tempfile.TemporaryDirectory() as q:
++  p=Path(q);(p/'traces').mkdir();(p/'checks').mkdir();z=trace();(p/'traces/g01-reader_a-brief.json').write_text(json.dumps(z))
++  report=staff17.evidence_gate(p);eq(report['release'],'hold');assert report['problems'];assert (p/'checks/Nghiem-thu-ho-so.json').exists()
++def gate_valid(mode):
++ assert hasattr(staff17,'evidence_gate')
++ with tempfile.TemporaryDirectory() as q:
++  p=Path(q);(p/'traces').mkdir();(p/'checks').mkdir();(p/'run').mkdir()
++  def wr(path,obj):path.write_text(json.dumps(obj),encoding='utf8')
++  def put(pid,model,key):
++   role=pid.lower()+'-'+model;f=p/'traces'/(role+'-'+key+'.json');wr(f,trace(role,key));return f
++  for i,model in enumerate(staff17.a.TEAM,1):
++   for prefix in 'GS':
++    pid=prefix+str(i).zfill(2)
++    put(pid,model,'accept' if pid in ['G07','S07'] else 'brief')
++  wr(p/'checks/training.json',[dict(actor=pid,trace='brief') for pid in ['G03','S03']])
++  for pid in ['H10','N11','B12']:
++   put(pid,'av','brief');put(pid,'screenwriter','poses');wr(p/'checks'/(pid+'-poses.json'),dict(issues=[],remaining=[]))
++  leads={}
++  assignments={'T08':{'credits':'recount','restore':'roundtrip','walking':'frames'},'M09':{'frames':'motion','credit':'combat','save':'interface'}}
++  for pid,assignment in assignments.items():
++   n=1 if pid=='T08' else 4
++   history=[]
++   for i,model in enumerate(['av','qa','gamedev','reader_a'][:n]):
++    if i<3:put(pid,model,'candidate'+str(i+1))
++    else:
++     for letter in 'abc':put(pid,model,'exam'+str(i+1)+letter)
++    history.append(dict(model=model,score=3 if i==n-1 else 2,accepted=i==n-1,assignment=assignment))
++   leads[pid]=dict(matched=True,applicants=history,source=history[-1]['model'],effective=assignment)
++   wr(p/'run'/(pid+'.json'),leads[pid])
++  wr(p/'checks/lead-training.json',leads)
++  if mode=='missing':(p/'traces/m09-reader_a-exam4c.json').unlink()
++  if mode=='extra':put('M09','qa','extra')
++  report=staff17.evidence_gate(p);eq(report['expected_profiles'],19);eq(report['expected_ballots'],27)
++  eq(report['profiles']['T08']['need'],1);eq(report['profiles']['M09']['need'],6)
++  eq(report['release'],'allow' if mode=='valid' else 'hold')
++for k in ['empty','wrong','oversize','no-range','interrupt']:case('W_'+k,lambda k=k:fetch_case(k))
++case('W_shadow',shadow)
++for k in ['valid','truncated','length','json','empty','model','schema']:case('C_trace_'+k,lambda k=k:trace_tests(k))
++case('C_resume',resume);case('C_resume_after_hold',resume_after_hold)
++case('C_resume_shadow',resume_shadow);case('C_resume_checked_not_exported',resume_checked_not_exported)
++case('C_resume_force_new',resume_force_new);case('C_gate_missing',gate)
++for mode in ['valid','missing','extra']:case('C_gate_variable_'+mode,lambda mode=mode:gate_valid(mode))
++print(json.dumps(dict(reports=R,passed=sum(x['passed'] for x in R),total=len(R)),ensure_ascii=False,indent=2));sys.exit(0 if all(x['passed'] for x in R) else 1)
+diff --git a/checks/g1-browser.py b/checks/g1-browser.py
+new file mode 100644
+index 0000000..55d2289
+--- /dev/null
++++ b/checks/g1-browser.py
+@@ -0,0 +1,30 @@
++"""Actual Chromium UI checks at two landscape viewports and both locales."""
++import sys,json
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++report=[]
++with sync_playwright() as p:
++ browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
++ for width,height in [(844,390),(960,520)]:
++  for lang in ['vi','en']:
++   page=browser.new_page(viewport=dict(width=width,height=height))
++   errors=[]
++   page.on('pageerror',lambda e: errors.append(str(e)))
++   try:
++    page.goto(Path(sys.argv[1]).resolve().as_uri(),wait_until='load')
++    page.evaluate('()=>{gameStart(fresh());closePanel();locale17('+json.dumps(lang)+');}')
++    page.wait_for_timeout(180)
++    sizes=page.evaluate('''()=>Array.from(document.querySelectorAll('#hud .brow,#hud .labels,#hud .count small,.controls small,.call,.stage span')).filter(x=>x.getBoundingClientRect().width&&x.textContent.trim()).map(x=>({text:x.textContent,size:parseFloat(getComputedStyle(x).fontSize),overflow:x.scrollWidth>x.clientWidth+2&&x.clientWidth>0}))''')
++    page.evaluate("()=>{closePanel();document.querySelector('[data-a=bag]').click()}")
++    page.wait_for_timeout(50)
++    gear=page.evaluate('''()=>Array.from(document.querySelectorAll('.armory .brow,.relic .brow,.gear-detail .brow')).filter(x=>x.getBoundingClientRect().width&&x.textContent.trim()).map(x=>({text:x.textContent,size:parseFloat(getComputedStyle(x).fontSize)}))''')
++    page.evaluate("()=>{splash();document.querySelector('[data-a=studio]').click()}")
++    page.wait_for_timeout(100)
++    boxes=page.evaluate('''()=>Array.from(document.querySelectorAll('dialog.wide:has(#demo) .reel button')).filter(x=>x.getBoundingClientRect().width).map(x=>x.getBoundingClientRect().height)''')
++    result=dict(viewport=f'{width}x{height}',lang=lang,sizes=sizes,gear=gear,reelMin=min(boxes) if boxes else None,errors=errors)
++    result['pass']=bool(sizes) and bool(boxes) and all(x['size']>=11.5 and not x['overflow'] for x in sizes) and all(x['size']>=11.5 for x in gear) and min(boxes)>=28 and not errors
++   except Exception as e: result=dict(viewport=f'{width}x{height}',lang=lang,pass_=False,error=str(e),errors=errors);result['pass']=False
++   report.append(result);page.close()
++ browser.close()
++print(json.dumps(dict(reports=report,passed=sum(x['pass'] for x in report),total=len(report)),ensure_ascii=False,indent=2))
++sys.exit(0 if all(x['pass'] for x in report) else 1)
+diff --git a/checks/g1-css-static.py b/checks/g1-css-static.py
+new file mode 100644
+index 0000000..a357dea
+--- /dev/null
++++ b/checks/g1-css-static.py
+@@ -0,0 +1,12 @@
++from pathlib import Path
++import re,json,sys
++p=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'src/style.css'
++s=p.read_text()
++checks={
++ 'narrow font override': bool(re.search(r'#hud \.brow,\.count small,\.controls small,\.call,\.stage span\{font-size:11\.5px!important\}',s)),
++ 'landscape row': bool(re.search(r'#play\{grid-template-rows:54px auto\}',s)),
++ 'landscape button min height': bool(re.search(r'dialog\.wide:has\(#demo\) \.reel button\{min-height:28px\}',s)),
++ 'gear label override': bool(re.search(r'\.gear-detail \.brow[^{}]*\{font-size:12px!important\}',s))
++}
++print(json.dumps(dict(checks=checks,passed=sum(checks.values()),total=len(checks),scope='static CSS only; not computed style or clipping'),indent=2))
++sys.exit(0 if all(checks.values()) else 1)
+diff --git a/checks/g1-regression.cjs b/checks/g1-regression.cjs
+new file mode 100644
+index 0000000..8f79acf
+--- /dev/null
++++ b/checks/g1-regression.cjs
+@@ -0,0 +1,21 @@
++'use strict'
++const a=require('node:assert/strict'),g=require('./base.cjs'),world=g.validateWorld(g.DEFAULT)
++const t=1700000000000, clone=x=>JSON.parse(JSON.stringify(x))
++const reports=[]
++const run=(name,fn)=>{try{fn();reports.push({name,pass:true})}catch(e){reports.push({name,pass:false,error:e.message})}}
++const setup=()=>g.enter(world,g.fresh(),1,t)
++const flying=e=>{let m=e.mon.find(x=>x.kind===5);Object.assign(m,{x:200,y:200,aim:0,skill:'swoop',dash:335,dashSpan:335,wind:0,stun:0,touched:false,lift:0,flash:0});return m}
++run('G1.2 dash qua đá',()=>{let e=setup(),m=flying(e); e.blocks=[{x:280,y:200,r:40}];e.hero.x=900;e.hero.y=800;for(let i=0;i<7;i++){e.age+=50;g.enemy(e,m,50)}a.ok(m.x>410&&Math.abs(m.y-200)<.001,'x='+m.x+' y='+m.y)})
++run('G1.3a chết giữa cú nhảy',()=>{let e=setup(),m=flying(e);m.lift=30;m.cast={};g.harm(e,m,99999,t,true);a.equal(m.lift,0);a.equal(m.dash,0);a.equal(m.wind,0);a.equal(m.cast,null)})
++run('G1.3b stun hạ độ cao',()=>{let e=setup(),m=flying(e);m.stun=440;m.lift=30;for(let i=0;i<5;i++){e.age+=50;g.enemy(e,m,50)}a.equal(m.lift,0);a.equal(m.dash,0)})
++run('G1.4a cận chiến phía sau',()=>{for(const skill of ['rend','shield','bash','twice','drain','scythe','hunger','bulwark']){let e=setup(),m=e.mon.find(x=>x.kind===0);Object.assign(m,{x:280,y:280,aim:0,skill,target:{x:220,y:280}});Object.assign(e.hero,{x:220,y:280,ifr:0});const hp=e.hero.hp;g.mobAttack(e,m);a.equal(e.hero.hp,hp,skill)}})
++run('G1.4b lao ở cao không trúng đất',()=>{let e=setup(),m=flying(e);Object.assign(m,{dash:170,lift:44});Object.assign(e.hero,{x:233,y:200,ifr:0});const hp=e.hero.hp;g.enemy(e,m,50);a.equal(e.hero.hp,hp)})
++run('G1.4c đồng bộ vùng cảnh báo',()=>{a.equal(g.inside({x:100,y:100,r:20},{x:129,y:100,r:17}),true);a.equal(g.inside({x:100,y:100,r:20},{x:140,y:100,r:17}),false)})
++run('G1.4d pose giữ contact khi lao',()=>{let e=setup(),m=flying(e);m.struck=0;e.age=320;a.equal(g.poseFrame(e,m).contact,1)})
++run('G1.4e pose cảnh báo phản kích',()=>{let s=g.fresh();s.open=10;let r=g.record(s,10);r.first=132;r.seen.fill(true);r.dead.fill(t);r.taken=3;r.xp=g.lootDrops(s,10,r).orb;let e=g.enter(world,s,10,t),b=e.boss;b.stage=2;b.hp=Math.floor(b.max*.42);g.special(e,b);const c=b.cast;let combo=c.combo;c.counterTarget={x:100,y:100};c.t=c.comboTime;const p=g.poseFrame(e,b);a.equal(p.pose,combo);a.ok(p.contact>.94)})
++function advanceTo(n){let s=g.fresh(),e=g.enter(world,s,1,t);for(let i=1;i<n;i++){for(const m of [...e.mon])g.harm(e,m,999999,t,true);if(e.boss)g.harm(e,e.boss,999999,t,true);e=g.advance(e,0,0,'dawn',t)}return e}
++run('G1.5a nạp phòng boss sau 10 phút',()=>{const e=advanceTo(10);for(const m of [...e.mon])g.harm(e,m,999999,t,true);a.ok(g.checkSave(e.s));const q=g.enter(world,clone(e.s),10,t+600000);a.ok(q.boss);a.equal(q.mon.filter(m=>!m.boss&&m.hp>0).length,0);g.revive(q,t+600000);a.equal(q.mon.filter(m=>!m.boss&&m.hp>0).length,0)})
++run('G1.5b vị trí vật phẩm ngoài đá',()=>{let e=setup(),m=e.mon[0];Object.assign(m,{x:300,y:300});e.blocks=[{x:300,y:300,r:31}];e.rec.first=2;g.drop(e,m);let p=e.rec.drops[0];a.ok(g.dist(p,e.blocks[0])>=31+12)})
++run('G1.5c seed thế giới hiện hành',()=>{let alt=clone(world);alt.maps[0].seed+=100;let different=false;for(let i=0;i<132;i++){if(g.lootChance(1,i,'orb',alt)!==g.lootChance(1,i,'orb',world))different=true}a.ok(different)})
++run('G1.6 roundtrip trang bị, rank, forge',()=>{let e=advanceTo(8);let inv=g.inventory(e.s),id=inv.ids[0];a.ok(Number.isInteger(id));a.ok(g.equip(e,id));for(let t=0;t<3;t++)a.ok(g.forge(e,id));a.equal(g.forge(e,id),false);for(let i=0;i<4;i++)a.ok(g.upgrade(e,i,2));const s=clone(e.s),q=g.enter(world,s,s.at,t);a.ok(g.checkSave(s));a.deepEqual(g.inventory(s),g.inventory(e.s));a.deepEqual(g.progression(s),g.progression(e.s));a.deepEqual(g.kitStats(q),g.kitStats(e));a.deepEqual(s.kit,e.s.kit)})
++console.log(JSON.stringify({reports,passed:reports.filter(x=>x.pass).length,total:reports.length},null,2));process.exitCode=reports.some(x=>!x.pass)?1:0
+diff --git a/checks/production.json b/checks/production.json
+index 2689166..09844fc 100644
+--- a/checks/production.json
++++ b/checks/production.json
+@@ -1,6 +1,6 @@
+ {
+-  "gameSHA256": "ce63616fda02415e2be8cf03616e2f8c80f3dd7de0ed330d30c3b0eace3f1a86",
+-  "baseSHA256": "4cabc7ffdbb3a0cf1b8ea175cd49c69cd748671b8c0f90bbbde0d6bfd72bb62e",
++  "gameSHA256": "a4651ecc10cfef9276f6ce97aea0a90ef20537024279d57867e12d72ab21d352",
++  "baseSHA256": "affa8b4bc31a209894d962f3c4460da94029cec656ea84d8da0f27f85d0497e5",
+   "staffSHA256": "2bd2a04a308fb16fc2b9623c93d4214557afbbf5493c6c4e1bf66250729e016e",
+   "local": false
+-}
+\ No newline at end of file
++}
+diff --git a/checks/rebuild_snapshot.py b/checks/rebuild_snapshot.py
+new file mode 100644
+index 0000000..7a5dd16
+--- /dev/null
++++ b/checks/rebuild_snapshot.py
+@@ -0,0 +1,23 @@
++"""Reassemble source from shipped snapshot without implying a new model run."""
++from pathlib import Path
++import re,json,sys
++B=Path(__file__).resolve().parents[1]
++old=(B/'checks/base.cjs').read_text()
++# Prefix contains pinned world and audited TEAM17 JS. Preserve exactly.
++prefix=old.split('// Dictionaries contain source text only.',1)[0]
++core=('language','G03','S03','base','engine','loot','skills','pose')
++# The shipped source G03/S03 placeholders are comments; TEAM17 prefix has the verified functions.
++raw=prefix+'\n'.join((B/'src'/f'{x}.js').read_text() for x in core)
++symbols=set(re.findall(r'^(?:const|let|function|class) ([A-Za-z_$][A-Za-z_$0-9]*)',raw,re.M))
++symbols.update(['H','clamp','dist','TAU','difficultyScale','formationRole','TEAM17'])
++base=raw+'\nmodule.exports={'+','.join(sorted(symbols))+'};\n'
++(B/'checks/base.cjs').write_text(base)
++if len(sys.argv)>1:
++    out=Path(sys.argv[1]);png='{}'
++    if len(sys.argv)>2:
++        original=Path(sys.argv[2]).read_text()
++        # PNG object is JSON on one line, copy unchanged only into private QA HTML.
++        png=original.split('const PNG=',1)[1].split(';\n',1)[0];json.loads(png)
++    ui='\n'.join((B/'src'/f'{x}.js').read_text() for x in ('world_en','story','draw','rig','view','bag'))
++    html=(B/'src/page.html').read_text().replace('STYLE15',(B/'src/style.css').read_text()+'\n'+(B/'src/bag.css').read_text()).replace('PLAY15',raw.replace('"use strict";','',1)+'\nconst PNG='+png+';\n'+ui)
++    out.write_text(html)
+diff --git a/deploy.py b/deploy.py
+index c60763f..40a271c 100644
+--- a/deploy.py
++++ b/deploy.py
+@@ -85,6 +85,16 @@ def test(out, node, game_dir, campaign=False):
+         atomic(out/'Loi-game.txt',results.stderr.decode('utf-8',errors='replace')[:8000])
+         raise RuntimeError('Kiểm thử không đạt. Xem Loi-game.txt.')
+     data=json.loads(results.stdout)
++    regression=B/'checks/g1-regression.cjs'
++    if regression.is_file():
++        shutil.copyfile(regression,checks/'g1-regression.cjs')
++        regression_cmd=[str(node),'--permission','--allow-fs-read='+str(out),'--disable-proto=throw','--max-old-space-size=512',str(checks/'g1-regression.cjs')]
++        regression_run=subprocess.run(regression_cmd,cwd=out,capture_output=True,timeout=120)
++        atomic(checks/'G1-regression.json',regression_run.stdout.decode('utf-8',errors='replace'))
++        if regression_run.returncode:
++            atomic(out/'Loi-G1.txt',regression_run.stderr.decode('utf8',errors='replace')[:8000])
++            raise RuntimeError('Kiểm thử hồi quy G1 không đạt.')
++        data['g1Regression']=json.loads(regression_run.stdout)
+     atomic(checks/'play.json', json.dumps(data,ensure_ascii=False,indent=1))
+     attempts=data['runs']
+     if (data['mapLayouts']!=100 or data['boundarySlots']!=13200 or data['bosses']!=10 or
+diff --git a/ho-so-19.json b/ho-so-19.json
+new file mode 100644
+index 0000000..8fa3ed2
+--- /dev/null
++++ b/ho-so-19.json
+@@ -0,0 +1 @@
++{"source":"Studio 18 staff17.py dispatch; 32 is archived Avalon 17 count, not a fixed release requirement","expected_profiles":19,"expected_ballots":null,"core":["G01","S01","G02","S02","G03","S03","G04","S04","G05","S05","G06","S06","G07","S07"],"specialists":["H10","N11","B12"],"leads":["T08","M09"],"lead_rules":{"candidate_models":["av","qa","gamedev"],"one_vote_per_candidate":true,"stop_after_pass":true,"fallback_models":["reader_a","av","qa","gamedev"],"votes_per_fallback":3,"minimum_per_lead":1,"maximum_per_lead":15},"retries":{"G03":2,"S03":2,"H10_rehearsal":1,"N11_rehearsal":1,"B12_rehearsal":1},"gate":"staff17.evidence_gate, checks/Nghiem-thu-ho-so.json"}
+diff --git a/manager18.py b/manager18.py
+index 71b1566..0e20c7b 100644
+--- a/manager18.py
++++ b/manager18.py
+@@ -108,7 +108,8 @@ def summarize(root):
+  routed=rows(load(checks/'test-routing.json'))
+  profile=people(audit.get('profiles'))
+  checked=people(work_info.get('profiles'))
+- finish=end.get('status')=='CHECKED' and profile==set(NAMES) and audit.get('agrees') is True
++ gate=obj(load(checks/'Nghiem-thu-ho-so.json'))
++ finish=end.get('status')=='CHECKED' and profile==set(NAMES) and audit.get('agrees') is True and gate.get('release')=='allow'
+  failed=end.get('status')=='HOLD' or 'Traceback (most recent call last)' in log or 'Chưa hoàn tất.' in log
+  activity={i:'Chưa có phiếu' for i in NAMES}
+  receipts=0
+@@ -119,7 +120,11 @@ def summarize(root):
+    role=person(trace.get('role'))
+    if not role:continue
+    receipts+=1
+-   if trace.get('finish')=='stop':activity[role]='Đã phản hồi'
++   try:
++    from team10.backend import trace_ready
++    valid=trace_ready(path,trace.get('role',''),trace.get('key',''))
++   except (ValueError,TypeError,OSError,ImportError,KeyError):valid=False
++   if valid:activity[role]='Đã phản hồi'
+    else:activity[role]='Cần kiểm tra'
+  for name in checked:
+   if activity[name]=='Đã phản hồi':activity[name]='Đã duyệt đầu vào'
+diff --git a/models17.py b/models17.py
+index d140faf..2a252d1 100644
+--- a/models17.py
++++ b/models17.py
+@@ -1,6 +1,7 @@
+ """Resolve pinned local GGUFs, import verified offline copies and resume downloads."""
+ from pathlib import Path
+ import hashlib
++import http.client
+ import json
+ import os
+ import re
+@@ -224,7 +225,7 @@ def _quarantine(path):
+     print('Giữ bản tải dở không khớp tại', backup, flush=True)
+ 
+ 
+-def _fetch(target, url, entry):
++def _fetch_once(target, url, entry):
+     tmp, total = _partial(target), entry['size']
+     offset = tmp.stat().st_size if tmp.exists() else 0
+     if offset > total or (offset == total and digest(tmp) != entry['sha256']):
+@@ -265,6 +266,15 @@ def _fetch(target, url, entry):
+     _publish(tmp, target, entry)
+ 
+ 
++def _fetch(target,url,entry):
++    # Retry interrupted downloads from the partial bytes; validation errors
++    # involving HTTPS or invalid ranges still stop rather than bypass checks.
++    for attempt in range(3):
++        try:return _fetch_once(target,url,entry)
++        except (OSError,http.client.IncompleteRead) as exc:
++            if attempt==2:raise
++            print('Tải gián đoạn; thử tiếp từ phần đã lưu',target.name,flush=True)
++
+ def download(root, missing):
+     """Single GUI opt-in or terminal confirmation. No network before that action."""
+     db, needed = inspect(root)
+diff --git a/src/bag.js b/src/bag.js
+index 5aa884e..eefec66 100644
+--- a/src/bag.js
++++ b/src/bag.js
+@@ -273,7 +273,7 @@ document.addEventListener('keydown',ev=>{
+ let demo=null;
+ function studio(id=1,pick=0,slow=demo?.slow||false,debug=demo?.debug||false){
+  let s=fresh();s.open=id*10;
+- let r=record(s,s.open);r.first=132;r.seen.fill(true);r.xp=lootDrops(s,s.open,r).orb;r.bonus=[];r.taken=3;r.dead.fill(1000);
++ let r=record(s,s.open);r.first=132;r.seen.fill(true);r.xp=lootDrops(s,s.open,r,world).orb;r.bonus=[];r.taken=3;r.dead.fill(1000);
+  let duel=enter(world,s,s.open,1000),m=duel.boss;
+  Object.assign(m,{x:699,y:388,casts:pick,cool:0,aim:Math.PI});
+  Object.assign(duel.hero,{x:435,y:382,ifr:30000,face:1});
+diff --git a/src/engine.js b/src/engine.js
+index 4b37832..3e750cc 100644
+--- a/src/engine.js
++++ b/src/engine.js
+@@ -100,7 +100,7 @@ function fresh(difficulty='normal'){
+ }
+ function record(s,k){return s.history[k]??={first:0,xp:0,bonus:[],drops:[],taken:0,seen:Array(MOB_COUNT).fill(false),dead:Array(MOB_COUNT).fill(null),won:false}}
+ function count(n){return n}
+-function checkSave(s){
++function checkSave(s,world=DEFAULT){
+  const valid=(x,l,h)=>Number.isSafeInteger(x)&&x>=l&&x<=h;
+  if(!s||s.edition!==17||!MODES.includes(s.difficulty)||Array.isArray(s.history)||!valid(s.open,1,100)||!valid(s.at,1,s.open)||!valid(s.deaths,0,1e9)||!s.history||typeof s.history!=='object'||!Array.isArray(s.answers)||s.answers.length>10||s.answers.some(v=>![0,1].includes(v))||!Array.isArray(s.gifts)||s.gifts.length!==3||s.gifts.some(v=>!valid(v,0,10))||!['','dawn','throne','bells'].includes(s.ending))return false;
+  if(s.gifts.reduce((a,b)=>a+b)!==s.answers.length||s.answers.length!==Math.floor((s.open-1)/10)+(s.ending?1:0))return false;
+@@ -117,7 +117,7 @@ function checkSave(s){
+   }
+   if(seals!==r.first||k%10!==0&&r.first===MOB_COUNT&&!r.won)return false
+  }
+- return validKit(s,valid)
++ return validKit(s,valid,world)
+ }
+ function ends(s){let light=s.answers.reduce((n,x)=>n+(x===0),0);return ['dawn','throne',...(light>=4&&light<=6?['bells']:[])]}
+ function seedRand(n){return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
+@@ -172,11 +172,12 @@ function enter(world,s,id,now){
+    state:'patrol',alert:0,patrolAngle:a,patrolRadius:34+rand()*34,patrolSpin:(rand()<.5?-1:1)*(.52+rand()*.57)};
+   m.hp=m.deadAt===null?m.max:0;m.returning=!!rec.seen[i];e.mon.push(m)
+  }
+- revive(e,now);
+  if(def.boss&&rec.first===MOB_COUNT&&!rec.won)arrive(e);
++ else revive(e,now);
+  return e
+ }
+ function revive(e,now){
++ if(e.boss||(e.def.boss&&e.rec.first===MOB_COUNT&&!e.rec.won))return;
+  for(const m of e.mon)if(m.hp<=0&&reborn(m,now)){
+   Object.assign(m,{x:m.sx,y:m.sy,hp:m.max,deadAt:null,deathAge:undefined,hurtAt:undefined,cool:1300,dash:0,stun:0,wind:0,flash:0,seq:0,lift:0,alert:0,state:'patrol',struck:undefined,crowned:false,guard:false,flankUntil:0,hasteUntil:0});
+   m.returning=true;e.rec.dead[m.i]=null;e.dirty=true;event(e,m,'rise',32,'Hồi sinh')
+@@ -184,12 +185,11 @@ function revive(e,now){
+ }
+ function arrive(e){
+  if(e.boss||e.rec.won||!e.def.boss||e.rec.first!==MOB_COUNT)return;
+- // The confrontation has its own arena. Bring all revival anchors across so
+- // their real-time clocks remain valid, including after a reload in this room.
++ // A sealed boss arena excludes every ordinary actor, including earlier revivals.
+  e.bounds={w:W,h:H};e.blocks=[];e.shot=[];e.zones=[];e.fx=[];e.engaged=[];
+  for(const u of e.mon){
+   u.sx=u.x=clamp(u.sx/3,65,W-65);u.sy=u.y=clamp(u.sy/3,65,H-65);
+-  u.wind=u.stun=u.dash=u.alert=0;u.deathAge=undefined
++  u.wind=u.stun=u.dash=u.alert=u.lift=0;u.hp=0;u.cast=null;u.deathAge=undefined
+  }
+  Object.assign(e.hero,{x:324,y:H/2,face:1,aim:0,ifr:1100,wave:0,dash:0,slow:0,pending:false,hp:e.hero.max,pot:2});
+  const d=e.def.boss,hp=bossHP(e.world,d,e.s.difficulty);
+@@ -248,7 +248,7 @@ function harm(e,m,n,now,heavy=false){
+  m.hurtAt=e.age;n=Math.max(1,Math.round(n));m.hp=Math.max(0,m.hp-n);m.flash=115;
+  event(e,m,'hit',m.r,String(n));
+  if(!m.hp){
+-  m.wind=0;m.deadAt=now;m.deathAge=e.age;
++  m.wind=0;m.dash=0;m.lift=0;m.cast=null;m.deadAt=now;m.deathAge=e.age;
+   if(!m.boss){
+    e.rec.dead[m.i]=now;
+    if(m.variant===3)zone(e,m,68,m.hit,760);
+@@ -399,6 +399,7 @@ function mobAttack(e,m){
+  let skill=m.skill,h=e.hero,n=m.hit,d=dist(h,m),p=m.target;
+  let a=m.aim,point=(q,r,b=a)=>({x:q.x+Math.cos(b)*r,y:q.y+Math.sin(b)*r});
+  const hit=(amount=n,slow=false)=>strike(e,m,amount,slow);
++ const front=Math.cos(Math.atan2(h.y-m.y,h.x-m.x)-a)>-.15||d<m.r+h.r;
+  const ring=(q,r,delay,slow=false,factor=1)=>{zone(e,q,r,n*factor,delay,slow);e.zones.at(-1).owner=m};
+  m.struck=e.age;m.state='recover';
+  switch(skill){
+@@ -407,7 +408,7 @@ function mobAttack(e,m){
+    ring(m,142,430,true,.52);break;
+   case 'bulwark':
+    for(let q of e.engaged)if(q.hp&&dist(q,m)<162){q.guard=true;event(e,q,'ring',38)}
+-   if(d<88)hit();break;
++   if(d<151&&front)hit();break;
+   case 'rain':
+    for(let i=-1;i<=1;i++)ring(point(p,76*i,a+1.17),51,710+i*160);break;
+   case 'shade':
+@@ -417,12 +418,12 @@ function mobAttack(e,m){
+    for(let v of e.shot.slice(-3)){v.siphon=true;v.slow=true}
+    break;
+   case 'scythe':
+-   if(d<131)hit(n*1.12);
++   if(d<131&&front)hit(n*1.12);
+    for(let i of [-1,1])ring(point(m,90,a+i*.66),57,480);break;
+   case 'geyser':
+    for(let i=0;i<3;i++)ring(point(p,53*i),47+13*i,450+316*i,true,.76);break;
+   case 'hunger':
+-   if(d<166&&hit(n*.93))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.37));
++   if(d<166&&front&&hit(n*.93))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.37));
+    ring(p,62,535);break;
+   case 'flare':
+    volley(e,m,8,TAU,0,1.17);ring(m,110,485);break;
+@@ -433,11 +434,11 @@ function mobAttack(e,m){
+    if(skill==='feather')volley(e,m,4,1.45);
+    if(skill==='trample')for(let i=0;i<3;i++)ring(point(m,85*i),48,460+130*i,true,.62);
+    m.dash=m.dashSpan=skill==='charge'?395:skill==='swoop'||skill==='feather'?335:skill==='trample'?428:290;m.touched=false;m.state='dash';break;
+-  case 'rend':if(d<85)hit(n*1.32);break;
+-  case 'shield':if(d<85)hit();m.guard=true;break;
+-  case 'bash':if(d<89&&hit(n*1.07))move(e,h,Math.cos(a)*44,Math.sin(a)*44);break;
+-  case 'twice':if(d<85)hit();ring(m,84,508);break;
+-  case 'drain':if(d<89&&hit(n*1.08))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.24));break;
++  case 'rend':if(d<85&&front)hit(n*1.32);break;
++  case 'shield':if(d<85&&front)hit();m.guard=true;break;
++  case 'bash':if(d<89&&front&&hit(n*1.07))move(e,h,Math.cos(a)*44,Math.sin(a)*44);break;
++  case 'twice':if(d<85&&front)hit();ring(m,84,508);break;
++  case 'drain':if(d<89&&front&&hit(n*1.08))m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.24));break;
+   case 'cleave':if(d<100&&Math.cos(Math.atan2(h.y-m.y,h.x-m.x)-a)>-.15)hit(n*1.48);ring(point(m,66),61,540);break;
+   case 'lance':if(d<161&&Math.cos(Math.atan2(h.y-m.y,h.x-m.x)-a)>.89)hit(n*1.42);break;
+   case 'talons':for(let s of [-1,1])ring(point(p,s*35,a+Math.PI/2),48,s<0?260:475);break;
+@@ -507,8 +508,9 @@ function execute(e,m){
+ function enemy(e,m,dt){
+  if(m.hp<=0)return;
+  let h=e.hero,sec=dt/1000;
+- m.flash=Math.max(0,m.flash-dt);m.stun=Math.max(0,m.stun-dt);
+- if(m.stun>0)return;
++ m.flash=Math.max(0,m.flash-dt);const stunned=m.stun>0;m.stun=Math.max(0,m.stun-dt);
++ if(stunned){if(m.lift>0)m.lift=Math.max(0,m.lift-dt*.18);m.dash=0;m.wind=0;m.cast=null;m.struck=e.age;return}
++ if(!m.dash&&!m.cast&&m.lift>0)m.lift=Math.max(0,m.lift-dt*.18);
+  if(m.boss){
+   const t=phase(m.hp,m.max,m.id);
+   if(!m.trail.length||e.age-m.trail.at(-1).time>=48){
+@@ -521,8 +523,10 @@ function enemy(e,m,dt){
+  if(m.dash>0){
+   m.dash=Math.max(0,m.dash-dt);
+   if(!m.boss&&(m.skill==='leap'||m.skill==='swoop'||m.skill==='feather'))m.lift=Math.sin(Math.PI*m.dash/m.dashSpan)*(m.skill==='leap'?26:44);
+-  move(e,m,660*sec*Math.cos(m.aim),660*sec*Math.sin(m.aim));
+-  if(!m.touched&&dist(h,m)<m.r+h.r+10){m.touched=true;strike(e,m,m.hit*1.25)}
++  const air=m.boss||[3,5,8,10].includes(m.kind);
++  move(e,m,660*sec*Math.cos(m.aim),660*sec*Math.sin(m.aim),air);
++  if(!m.touched&&dist(h,m)<m.r+h.r&&(m.lift||0)<28){m.touched=true;strike(e,m,m.hit*1.25)}
++  if(!m.dash){m.lift=0;m.struck=e.age;m.state='recover'}
+   return
+  }
+  if(m.wind>0){m.wind=Math.max(0,m.wind-dt);if(!m.wind)execute(e,m);return}
+diff --git a/src/loot.js b/src/loot.js
+index 0d25603..f075c2f 100644
+--- a/src/loot.js
++++ b/src/loot.js
+@@ -3,25 +3,25 @@
+ const LOOT_RADIUS=85;
+ const LOOT_ODDS={orb:12,herb:5};
+ register17({'Đầy máu':'HP full'});
+-function lootChance(k,id,kind){
+- const seed=DEFAULT.maps[k-1].seed;
++function lootChance(k,id,kind,world=DEFAULT){
++ const seed=world.maps[k-1].seed;
+  let x=seed^Math.imul(k,0x9e3779b1)^Math.imul(id+1,0x85ebca77)^(kind==='orb'?0x42f012b1:0x37a141ab);
+  x=Math.imul(x^(x>>>16),0x7feb352d);
+  x=Math.imul(x^(x>>>15),0x846ca68b);
+  return ((x^(x>>>16))>>>0)*100/4294967296
+ }
+-function lootKinds(k,id){
+- return ['orb','herb'].filter(kind=>lootChance(k,id,kind)<LOOT_ODDS[kind])
++function lootKinds(k,id,world=DEFAULT){
++ return ['orb','herb'].filter(kind=>lootChance(k,id,kind,world)<LOOT_ODDS[kind])
+ }
+-function lootDrops(s,k,r=s.history[k]){
++function lootDrops(s,k,r=s.history[k],world=DEFAULT){
+  const tally={orb:0,herb:0};
+  for(let i=0;i<MOB_COUNT;i++)if(r.seen[i]){
+-  if(lootChance(k,i,'orb')<LOOT_ODDS.orb)tally.orb++;
+-  if(lootChance(k,i,'herb')<LOOT_ODDS.herb)tally.herb++
++  if(lootChance(k,i,'orb',world)<LOOT_ODDS.orb)tally.orb++;
++  if(lootChance(k,i,'herb',world)<LOOT_ODDS.herb)tally.herb++
+  }
+  return tally
+ }
+-function validLoot(s,k,r){
++function validLoot(s,k,r,world=DEFAULT){
+  if(!Number.isSafeInteger(r.xp)||r.xp<0||r.xp>r.first||
+     !Array.isArray(r.bonus)||r.bonus.length>2*r.first||r.first===MOB_COUNT&&r.bonus.length)return false;
+  const ids=new Set();
+@@ -29,21 +29,21 @@ function validLoot(s,k,r){
+  for(const p of r.bonus){
+   if(!p||!Number.isSafeInteger(p.id)||p.id<0||p.id>=MOB_COUNT||!r.seen[p.id]||
+      !Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>FIELD_W||p.y<0||p.y>FIELD_H||
+-     !lootKinds(k,p.id).includes(p.kind))return false;
++     !lootKinds(k,p.id,world).includes(p.kind))return false;
+   const token=p.id*2+(p.kind==='herb'?1:0);
+   if(ids.has(token))return false;
+   ids.add(token);
+   if(p.kind==='orb')accounted++
+  }
+- return accounted===lootDrops(s,k,r).orb
++ return accounted===lootDrops(s,k,r,world).orb
+ }
+ function lootRoll(e,m){
+  const k=e.def.id,id=m.i;
+  if(m.boss||!e.rec.seen[id])return;
+- const kinds=lootKinds(k,id);
++ const kinds=lootKinds(k,id,e.world);
+  for(const kind of kinds){
+   const side=kinds.length===1?0:kind==='orb'?-1:1;
+-  e.rec.bonus.push({x:clamp(m.x+17*side,0,FIELD_W),y:clamp(m.y+10*side,0,FIELD_H),id,kind})
++  e.rec.bonus.push({...safeDropPos(e,m.x+17*side,m.y+10*side),id,kind})
+  }
+ }
+ function lootGrab(e,all=false){
+diff --git a/src/pose.js b/src/pose.js
+index 1afbe32..4a5de74 100644
+--- a/src/pose.js
++++ b/src/pose.js
+@@ -72,6 +72,7 @@ function creaturePose(e,m){
+  let contact=phase>0?ease((phase-.66)/.34):elapsed>=0?1-ease(elapsed/355):0;
+  const twin=skill==='twice'||skill==='double';
+  if(twin)contact=Math.max(contact,curve(elapsed-127,104,180));
++ if(m.dash>0)contact=1;
+  const slash=['cleave','rend','talons','swoop','lance','scythe','feather'].includes(skill);
+  const jump=['leap','rush','swoop','charge','blink','shade','trample','feather'].includes(skill);
+  const casting=['mend','chill','curse','web','snare','fire','spiral','ember','venom','spit','sonic','mire','thorns','shade','wisp','geyser','flare','cocoon','rain'].includes(skill);
+@@ -133,7 +134,7 @@ function creaturePose(e,m){
+   case 'cocoon':wing+=16*force;wing2-=16*force;head-=8*contact;break;
+  }
+  let shoulderRoot=0;
+- const keyPhase=m.wind>0?phase:elapsed>=0?1+elapsed/710:0;
++ const keyPhase=m.dash>0?1:m.wind>0?phase:elapsed>=0?1+elapsed/710:0;
+  if(!death&&keyPhase>0&&keyPhase<1.5){
+   const [body,shoulder,neck]=motionOffsets(mobCrew,keyPhase);
+   lean+=body;head+=neck;upper+=shoulder*(k===2?.55:1);
+@@ -161,7 +162,7 @@ function poseFrame(e,m){
+  if(m!==e.hero&&!m.boss)return creaturePose(e,m);
+  let t=e.age,hero=m===e.hero,king=!!m.boss,art=e.world.design.G06Rig,tune=e.world.design.S06Rig;
+  let speed=ease(m.strideWeight||0),gait=(m.footPhase||0)*Math.PI/(+tune.stride*(king?1.7:hero?1:.8)),walk=Math.sin(gait)*speed,breath=Math.sin(t*.0037+(m.i||0)),beat=Math.sin(t*.009+(m.i||0));
+- let anticipation=0,contact=0,pose='idle',dive=0,drop=0;
++ let anticipation=0,contact=0,pose='idle',comboPose=null,dive=0,drop=0;
+  let [torso,head,arm,elbow,wrist,off,wing,cape]=[breath*1.7-speed*3,-breath*2,walk*7,Math.abs(walk)*5,-walk*6,-walk*10,beat* +tune.wings*.52,breath*4-speed*tune.cloak*.55];
+  if(hero){
+   let k=t-(m.swingAt??-1e5),a=t-(m.chimeAt??-1e5),v=t-(m.evadeAt??-1e5),f=t-(m.healAt??-1e5),hurt=t-(m.hurtAt??-1e5);
+@@ -179,6 +180,12 @@ function poseFrame(e,m){
+  }else if(king&&m.cast){
+   let c=m.cast,u=c.t/c.warn,v=+tune.anticipation/100;
+   pose=c.name;anticipation=ease(u/v)*(1-ease((u-v)/(1-v)));contact=ease((u-v)/(1-v))*(1-ease((c.t-c.warn)/(c.duration-c.warn)));
++  if(c.counterTarget&&c.comboTime>c.comboStart){
++   comboPose=c.combo;
++   const progress=clamp((c.t-c.comboStart)/(c.comboTime-c.comboStart),0,1);
++   anticipation=Math.max(anticipation,ease(progress/.7)*(1-ease((progress-.7)/.3)));
++   contact=Math.max(contact,ease((progress-.7)/.3)*(1-ease((c.t-c.comboTime)/285)));
++  }
+   let [a,b]=posing[pose],r=a.map((j,i)=>j*anticipation+b[i]*contact);
+   if(pose==='bound'){r[0]*=art.bound==='rear'?-1:1;drop=art.bound==='crouch'?13*anticipation:-5*anticipation}
+   if(pose==='flight'&&art.flight==='fold')r[6]*=-1;
+@@ -195,7 +202,7 @@ function poseFrame(e,m){
+   dive=(royalCrew.poise==='lunge'?-6:-2)*contact;
+   drop+=['forge','quake' ,'siege'].includes(pose)?12*contact:3*anticipation;dive-=6*contact
+  }else{
+-  anticipation=m.wind>0?ease(1-m.wind/m.delay):0;contact=curve(t-(m.struck??-1e5),50,350);
++  anticipation=m.wind>0?ease(1-m.wind/m.delay):0;contact=m.dash>0?1:curve(t-(m.struck??-1e5),50,350);
+   let force=contact-anticipation,thrust=['charge','rush','leap','twice'].includes(m.skill),aim=['kite','double','fan','fire'].includes(m.skill);
+   let direction=king?-1:1;
+   pose=anticipation||contact?m.skill:'idle';torso+=direction*(thrust?15:9)*force;head+=7*force;
+@@ -205,7 +212,7 @@ function poseFrame(e,m){
+  let lift=m.lift||0,air=clamp(lift/45,0,1);
+  let ankle=(x)=>Math.max(0,x)*speed*24+air*20;
+  let front=Math.cos(gait),stride=(king?10:15)*walk;
+- return {pose,contact,anticipation,drop:drop-2.3*Math.abs(walk)-lift,dive,
++ return {pose:comboPose||pose,contact,anticipation,drop:drop-2.3*Math.abs(walk)-lift,dive,
+   angle:{body:torso,head,lower:arm*.72,jaw:arm*.56,upper:arm,fore:elbow,blade:wrist,arm2:off,cloth:cape,wing,wing2:-wing*.69,tip:wing*.45,tip2:-wing*.38,tail:-cape+beat*5,
+   thigh:stride-air*25,shin:ankle(front),foot:-ankle(front)*.7-stride*.48,thigh2:-stride+air*26,shin2:ankle(-front),foot2:-ankle(-front)*.7+stride*.48,back:-stride-air*12,back2:stride+air*13,knee:-ankle(-front)*.77,knee2:-ankle(front)*.77}}
+ }
+diff --git a/src/skills.js b/src/skills.js
+index 1461701..72723fb 100644
+--- a/src/skills.js
++++ b/src/skills.js
+@@ -37,12 +37,12 @@ function refreshLevel(e){
+  h.hp=Math.min(h.max,h.hp+h.max-old);
+  event(e,h,'heal',36,'Lên cấp '+h.level);e.dirty=true
+ }
+-function validKit(s,valid){
++function validKit(s,valid,world=DEFAULT){
+  let k=s.kit;
+  if(!k||!Array.isArray(k.rank)||k.rank.length!==4||k.rank.some(x=>!valid(x,1,50))||!Array.isArray(k.forge)||k.forge.length!==20||k.forge.some(x=>!valid(x,0,3))||!Array.isArray(k.slots)||k.slots.length!==2)return false;
+  for(let [n,r] of Object.entries(s.history)){
+   let v=count(r.first),mask=(v>=2?1:0)|(v>=7?2:0)|(v>=4&&relicId(+n)>=0?4:0);
+-  if(!validLoot(s,+n,r)||!valid(r.taken,0,7)||(r.taken&~mask)||!Array.isArray(r.drops)||r.drops.length>3)return false;
++  if(!validLoot(s,+n,r,world)||!valid(r.taken,0,7)||(r.taken&~mask)||!Array.isArray(r.drops)||r.drops.length>3)return false;
+   let used=r.taken;for(let p of r.drops){
+    if(!p||![1,2,4].includes(p.bit)||p.bit&used||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>FIELD_W||p.y<0||p.y>FIELD_H)return false;
+    used|=p.bit
+@@ -52,9 +52,22 @@ function validKit(s,valid){
+  let v=inventory(s);
+  return progression(s).points>=0&&v.blue>=0&&v.pink>=0&&k.forge.every((l,i)=>!l||v.ids.includes(i))&&k.slots.every((id,i)=>id===-1||v.ids.includes(id)&&Math.floor(id/10)===i)
+ }
++function safeDropPos(e,x,y){
++ const pad=14,w=e.bounds.w,h=e.bounds.h;
++ const point=(a,b)=>({x:clamp(a,51,w-51),y:clamp(b,51,h-51)});
++ const free=p=>e.blocks.every(b=>dist(p,b)>=b.r+pad);
++ const p=point(x,y);if(free(p))return p;
++ // Sample deterministic nearby positions before falling back to a clear grid.
++ for(let r=16;r<=192;r+=16)for(let i=0;i<24;i++){
++  const q=point(x+Math.cos(i*TAU/24)*r,y+Math.sin(i*TAU/24)*r);
++  if(free(q))return q;
++ }
++ for(let a=64;a<w-51;a+=64)for(let b=64;b<h-51;b+=64){let q=point(a,b);if(free(q))return q}
++ return p;
++}
+ function drop(e,m){
+  let v=count(e.rec.first),bit=v===2?1:v===7?2:v===4&&relicId(e.def.id)>=0?4:0;
+- if(bit)e.rec.drops.push({x:m.x,y:m.y,bit});
++ if(bit)e.rec.drops.push({...safeDropPos(e,m.x,m.y),bit});
+  lootRoll(e,m);refreshLevel(e);
+  if(v===MOB_COUNT)grab(e,true)
+ }
+@@ -244,9 +257,10 @@ function casting(e,m,dt){
+  return true
+ }
+ function inside(z,h){
+- if(z.angle==null)return dist(z,h)<=z.r+8;
++ const pad=Math.round((h.r||17)*.65);
++ if(z.angle==null)return dist(z,h)<=z.r+pad;
+  let a=z.angle,x=h.x-z.x,y=h.y-z.y;
+- return Math.abs(x*Math.cos(a)+y*Math.sin(a))<=z.length+8&&Math.abs(y*Math.cos(a)-x*Math.sin(a))<=z.r+8
++ return Math.abs(x*Math.cos(a)+y*Math.sin(a))<=z.length+pad&&Math.abs(y*Math.cos(a)-x*Math.sin(a))<=z.r+pad
+ }
+ 
+ if(typeof register17==='function')register17({
+diff --git a/src/style.css b/src/style.css
+index 86aeb20..c1a1af6 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -271,3 +271,16 @@ footer>span{font-size:12px;color:#e3dfd9;letter-spacing:.5px}
+ .break-menu button{display:flex;align-items:center;gap:9px}
+ .break-menu button svg{flex-shrink:0}
+ .break-menu button span{line-height:1.25}
++
++/* G1: compact landscape HUD remains readable without expanding the board. */
++@media(max-width:730px){
++  #hud .brow,.count small,.controls small,.call,.stage span{font-size:11.5px!important}
++  .labels,.relic .brow,.gear-detail .brow{font-size:12px!important}
++}
++@media(orientation:landscape) and (max-height:560px){
++  #play{grid-template-rows:54px auto}
++  #hud .brow,.labels,.count small,.controls small,.call,.intro .brow,
++  .portal h1 span,.portal nav .begin small,footer button.link,footer>span{font-size:11.5px!important}
++  .relic .brow,.gear-detail .brow,.stage span{font-size:12px!important}
++  dialog.wide:has(#demo) .reel button{min-height:28px}
++}
+diff --git a/src/view.js b/src/view.js
+index d77f37e..69e4084 100644
+--- a/src/view.js
++++ b/src/view.js
+@@ -331,7 +331,7 @@ function slotKey(id){return id?slot+'.manual'+id:slot}
+ function readEntry(id){
+  try{
+   const data=JSON.parse(local(slotKey(id)));
+-  if(data?.format==='avalon-save-17'&&data.world===slot&&Number.isSafeInteger(data.when)&&data.when>0&&data.when<8640000000000000&&checkSave(data.state))return data
++  if(data?.format==='avalon-save-17'&&data.world===slot&&Number.isSafeInteger(data.when)&&data.when>0&&data.when<8640000000000000&&checkSave(data.state,world))return data
+  }catch{}
+  return null
+ }
+@@ -523,13 +523,13 @@ function saves(msg=''){
+  show('saves','Lưu và tải game','<div class="save-list">'+rows+'</div><p class="slot-hint" role="status">'+(msg||hint)+'</p>'+actions(btn('import-save',icon('upload')+' Nhập bản lưu'),btn('close','Trở lại','gold')),true,true,'Biên niên  /  '+source)
+ }
+ function requestRestore(entry){
+- if(!entry?.state||!checkSave(entry.state)||entry.world!==slot)return saves('Bản lưu không hợp lệ hoặc thuộc thế giới khác.');
++ if(!entry?.state||!checkSave(entry.state,world)||entry.world!==slot)return saves('Bản lưu không hợp lệ hoặc thuộc thế giới khác.');
+  pending=entry;
+  show('restore','Tiếp tục từ bản lưu?','<div class="save-summary">'+saveCaption(entry)+'</div><p>Tiến độ này sẽ thay bản tự lưu. Các ô lưu thủ công vẫn được giữ.</p>'+actions(btn('saves','Hủy'),btn('restore','Tải bản lưu','gold')),true,false,'Biên niên  /  Tải game')
+ }
+ function writeEntry(id){
+  const current=currentEntry();
+- if(!current||!checkSave(current.state))return saves('Chưa thể lưu tiến độ này.');
++ if(!current||!checkSave(current.state,world))return saves('Chưa thể lưu tiến độ này.');
+  const ok=keep(slotKey(id),JSON.stringify(snapshot(current.state)));
+  return saves(ok?'Đã lưu tiến độ vào ô '+id+'.':'Không thể ghi vào ô này. Hãy xuất tiến độ ra tệp.')
+ }
+@@ -554,7 +554,7 @@ $('#restore-file').addEventListener('change',async ev=>{
+   if(f.size>1800000)throw Error();
+   let entry=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
+   if(modal!=='saves')return;
+-  if(entry?.format!=='avalon-save-17'||entry.world!==slot||!Number.isSafeInteger(entry.when)||entry.when<1||entry.when>=8640000000000000||!checkSave(entry.state))throw Error();
++  if(entry?.format!=='avalon-save-17'||entry.world!==slot||!Number.isSafeInteger(entry.when)||entry.when<1||entry.when>=8640000000000000||!checkSave(entry.state,world))throw Error();
+   requestRestore(entry)
+  }catch{if(modal==='saves')saves('Không thể nhập. Hãy chọn tệp lưu Avalon 17 của thế giới đang dùng.')}
+ });
+diff --git a/staff17.py b/staff17.py
+index 2e5d3f2..59e2bb8 100644
+--- a/staff17.py
++++ b/staff17.py
+@@ -2,6 +2,8 @@
+ from pathlib import Path
+ import json,os,sys,shutil,subprocess,time
+ import actors as a
++from backend import trace_ready, request_config
++from team11.doi7_guard import atomic_write_json
+ ROOT=Path(__file__).resolve().parent
+ D={
+ 'G01':('Tune a hero in a large scrolling battleground with 132 monsters. Set base running speed in pixels/sec, enemy aggro radius, simultaneous engagement cap and healing percent per kill. Beginner friendly yet challenging.',dict(baseSpeed='306 325 350',aggro='295 325 355',cap='8 10 12',heal='1 2 3')),
+@@ -53,8 +55,8 @@ def parts(out,dev=False):
+ def record(out,id,key='brief'):
+  hits=list((out/'traces').glob(id.lower()+'-*-'+key+'.json'))
+  if len(hits)!=1:raise ValueError('Thiếu biên nhận '+id)
+- z=get(hits[0])
+- if not z['role'].startswith(id.lower()+'-') or z['finish']!='stop' or z['key']!=key:raise ValueError(id+' chưa trả lời trọn vẹn')
++ z=get(hits[0]);role=z.get('role','')
++ if not role.startswith(id.lower()+'-') or hits[0].name!=role+'-'+key+'.json' or not trace_ready(hits[0],role,key):raise ValueError(id+' chưa có bằng chứng hợp lệ cho '+key)
+  return z
+ def inspect(id,js):
+  node=Path(os.environ.get('DOI7_NODE') or shutil.which('node')).absolute()
+@@ -81,7 +83,8 @@ def trainer(out):
+ def specialist(out,id,model,key,system,order,fields,limit=65):
+  # Records are append-only for each task. A changed task requires a new run.
+  name=id.lower()+'-'+model+'-'+key+'.json'
+- if not (out/'traces'/name).exists():
++ cfg=request_config(id.lower()+'-'+model,order,limit,.05,8200+int(id[1:]),system,a.obj(**fields))
++ if not trace_ready(out/'traces'/name,id.lower()+'-'+model,key,cfg,quarantine_bad=True):
+   with a.reserve(out/'run'/'compute.lock'):
+    files=a.paths(model)
+    print('start',id,model,key,time.strftime('%T'),flush=True)
+@@ -117,7 +120,13 @@ def checked(out):
+   if d[id]['keys']!=get(out/'run'/(id+'-keys.json')):raise ValueError('Sai tư thế '+id)
+  return d,'\n'.join(code)
+ def roster(out):
+- ids=sorted({get(p)['role'].split('-')[0].upper() for p in (out/'traces').glob('*.json') if 'role' in get(p)})
++ ids=set()
++ for p in (out/'traces').glob('*.json'):
++  try:
++   z=get(p);role=z['role'];key=z['key']
++   if p.name==role+'-'+key+'.json' and trace_ready(p,role,key):ids.add(role.split('-')[0].upper())
++  except (ValueError,KeyError,TypeError,OSError,AttributeError):continue
++ ids=sorted(ids)
+  return [id for id in ids if id not in ('T08','M09') or qualified(out,id)]
+ def work(out):
+  out=prepare(out);draft(out);lessons=trainer(out);designers(out);choreography(out);replacements(out)
+@@ -170,7 +179,8 @@ def choreography(out):
+  for id in ['H10','N11','B12']:
+   system,task=keyjob(id)
+   f=out/'traces'/(id.lower()+'-screenwriter-poses.json')
+-  if not f.exists():
++  cfg=request_config(id.lower()+'-screenwriter',task,145,.15,9122+int(id[1:]),system,a.obj(**jointFields(id)))
++  if not trace_ready(f,id.lower()+'-screenwriter','poses',cfg,quarantine_bad=True):
+    with a.reserve(out/'run'/'compute.lock'):
+     print('motion',id,time.strftime('%T'),flush=True)
+     with a.Worker(id,'screenwriter',a.paths('screenwriter'),out/'traces') as worker:
+@@ -217,12 +227,14 @@ def motionValues(out,id):
+ def rehearse(out,id):
+  before=draftPoses(out,id)
+  defects=jointReview(before)
+- if defects and not (out/'traces'/(id.lower()+'-av-rehearsal.json')).exists():
++ if defects:
+   system,task,fields=coaching(id,before)
+-  with a.reserve(out/'run'/'compute.lock'):
+-   print('rehearse',id,time.strftime('%T'),flush=True)
+-   with a.Worker(id,'av',a.paths('av'),out/'traces') as worker:
+-    worker.ask('rehearsal',task,limit=95,temp=.18,seed=1670+int(id[1:]),system=system,schema=a.obj(**fields))
++  cfg=request_config(id.lower()+'-av',task,95,.18,1670+int(id[1:]),system,a.obj(**fields))
++  if not trace_ready(out/'traces'/(id.lower()+'-av-rehearsal.json'),id.lower()+'-av','rehearsal',cfg,quarantine_bad=True):
++   with a.reserve(out/'run'/'compute.lock'):
++    print('rehearse',id,time.strftime('%T'),flush=True)
++    with a.Worker(id,'av',a.paths('av'),out/'traces') as worker:
++     worker.ask('rehearsal',task,limit=95,temp=.18,seed=1670+int(id[1:]),system=system,schema=a.obj(**fields))
+  frames=motionValues(out,id)
+  put(out/'run'/(id+'-keys.json'),frames)
+  put(out/'checks'/(id+'-poses.json'),dict(id=id,initial=before,issues=defects,revised=frames,remaining=jointReview(frames)))
+@@ -299,7 +311,8 @@ def replacements(out):
+    parts=[str(j+1)+'. '+sentence for j,sentence in enumerate(tests)]
+    question=rules+'\n'+'\n'.join(parts)+'\nMatch the three issues in order. Choose the single plan with all three matches correct.\n'+'\n'.join(k+' = '+', '.join(v) for k,v in choices.items())+'\nReturn a JSON object. The value of plan must be the correct letter A to F.'
+    key='candidate'+str(n+1)
+-   if not (out/'traces'/(id.lower()+'-'+model+'-'+key+'.json')).exists():
++   cfg=request_config(id.lower()+'-'+model,question,32,0,1551+n,system,a.obj(plan=list(choices)))
++   if not trace_ready(out/'traces'/(id.lower()+'-'+model+'-'+key+'.json'),id.lower()+'-'+model,key,cfg,quarantine_bad=True):
+     with a.reserve(out/'run'/'compute.lock'):
+      print('assess',id,model,time.strftime('%T'),flush=True)
+      with a.Worker(id,model,a.paths(model),out/'traces') as worker:
+@@ -334,7 +347,8 @@ def assessOne(out,id,system,topics,duties,tests,rules,history):
+     key='exam'+str(n)+chr(97+j)
+     question='Choose the single most appropriate label for the following problem. Return JSON with one property named "label".\nAllowed labels:\n'+rules+'\nProblem: '+issue
+     opts=list(duties[j%2:]+duties[:j%2])
+-    if not (out/'traces'/(id.lower()+'-'+model+'-'+key+'.json')).exists():
++    cfg=request_config(id.lower()+'-'+model,question,28,0,1277+n*3+j,system,a.obj(label=opts))
++    if not trace_ready(out/'traces'/(id.lower()+'-'+model+'-'+key+'.json'),id.lower()+'-'+model,key,cfg,quarantine_bad=True):
+      if worker is None:
+       stack.enter_context(a.reserve(out/'run'/'compute.lock'))
+       print('individual assessment',id,model,time.strftime('%T'),flush=True)
+@@ -372,3 +386,68 @@ def signoff(out,data):
+  put(out/'checks/lead-review.json',rows)
+  return all(row['passed'] for row in rows)
+ 
++
++
++def evidence_gate(out):
++ """Gate actual Studio 18 receipts. T08/M09 candidate and fallback counts vary."""
++ out=Path(out); expected={};problems=[]
++ def require(pid,model,key):
++  f=pid.lower()+'-'+model+'-'+key+'.json'
++  if f in expected:problems.append('duplicate expected '+f)
++  expected[f]=(pid,model,key)
++ def load_or(path,default):
++  try:return get(path)
++  except (OSError,ValueError,TypeError) as exc:
++   problems.append('missing/invalid '+path.name);return default
++ roles=list(a.TEAM)
++ for i,model in enumerate(roles,1):
++  for prefix in 'GS':
++   pid=prefix+str(i).zfill(2)
++   if pid in ('G07','S07'):require(pid,model,'accept')
++   elif pid in C:
++    training=load_or(out/'checks/training.json',[])
++    steps=[v.get('trace') for v in training if isinstance(v,dict) and v.get('actor')==pid]
++    expected_steps=['brief','correct1','correct2'][:len(steps)]
++    if not steps or steps!=expected_steps or len(steps)>3:problems.append('invalid training sequence '+pid)
++    for key in expected_steps or ['brief']:require(pid,model,key)
++   else:require(pid,model,'brief')
++ for pid in ('H10','N11','B12'):
++  require(pid,'av','brief');require(pid,'screenwriter','poses')
++  row=load_or(out/'checks'/(pid+'-poses.json'),{})
++  if row.get('issues'):require(pid,'av','rehearsal')
++  if row.get('remaining')!=[]:problems.append('pose review not passed '+pid)
++ leads=load_or(out/'checks/lead-training.json',{})
++ for pid in ('T08','M09'):
++  row=leads.get(pid,{})
++  history=row.get('applicants',[])
++  models=['av','qa','gamedev','reader_a','av','qa','gamedev']
++  if not history or len(history)>len(models):problems.append('invalid applicant history '+pid);continue
++  for i,entry in enumerate(history):
++   model=models[i]
++   if entry.get('model')!=model or (entry.get('accepted') is True and i!=len(history)-1):
++    problems.append('invalid applicant order '+pid)
++   if i<3:require(pid,model,'candidate'+str(i+1))
++   else:
++    for letter in 'abc':require(pid,model,'exam'+str(i+1)+letter)
++  try:accepted=qualified(out,pid)
++  except (ValueError,KeyError,TypeError,OSError):accepted=False
++  if not accepted:problems.append('not qualified '+pid)
++ traces=out/'traces'
++ counts={pid:dict(need=0,valid=0) for pid in [*D,*C,'T08','M09','G07','S07']}
++ seen=set()
++ for filename,(pid,model,key) in expected.items():
++  counts[pid]['need']+=1
++  path=traces/filename
++  try:
++   if path.is_symlink() or not trace_ready(path,pid.lower()+'-'+model,key):raise ValueError('missing or invalid')
++   stat=path.stat();identity=(stat.st_dev,stat.st_ino)
++   if identity in seen:raise ValueError('duplicate physical receipt')
++   seen.add(identity);counts[pid]['valid']+=1
++  except (ValueError,OSError,KeyError,TypeError) as exc:problems.append(filename+': '+str(exc))
++ for p in traces.glob('*.json'):
++  if p.name not in expected:problems.append('unexpected active trace '+p.name)
++ accepted=sum(v['need']>0 and v['valid']==v['need'] for v in counts.values())
++ release='allow' if not problems and accepted==19 and len(counts)==19 else 'hold'
++ receipt=dict(release=release,expected_profiles=19,accepted_profiles=accepted,expected_ballots=len(expected),ballots_with_evidence=sum(v['valid'] for v in counts.values()),profiles=counts,problems=problems,source='Studio 18 planned tasks, variable applicants and corrections; not archived 32')
++ atomic_write_json(out/'checks/Nghiem-thu-ho-so.json',receipt)
++ return receipt
+diff --git a/team10/agents.py b/team10/agents.py
+index 25519f2..722151d 100644
+--- a/team10/agents.py
++++ b/team10/agents.py
+@@ -1,7 +1,8 @@
+ """Collect independent model proposals. This module has no access to any scoring function."""
+ import sys,os,json,base64,hashlib
+ from pathlib import Path
+-from backend import Agent,CONFIG,check,obj,ROOT,SERVER,WEIGHTS
++from backend import Agent,CONFIG,check,obj,ROOT,SERVER,WEIGHTS,resolve_files,trace_ready,request_config,trace_issue
++from team11.doi7_guard import atomic_write_json
+ BASE=Path(__file__).resolve().parent
+ TOP=BASE.parent
+ def read(p):return json.loads(p.read_text(encoding='utf-8'))
+@@ -10,15 +11,10 @@ def store(p,v):
+  text=json.dumps(v,ensure_ascii=False,indent=1)+'\n'
+  if p.exists():
+   if read(p)!=v:raise ValueError('Conflicting output '+p.name)
+- else:p.write_text(text,encoding='utf8')
++ else:atomic_write_json(p,v)
+ def paths(role):
+- files=[]
+- for f in CONFIG[role]['files']:
+-  dirs=[Path(os.environ.get('TEAM_MODELS',TOP/'models')),TOP.parent/'Doi7-11/models',WEIGHTS,Path(os.environ.get('DOI7_OLD',WEIGHTS))]
+-  p=next((a/n for a in dirs for n in (f['name'],f.get('local',f['name'])) if (a/n).is_file()),None)
+-  if not p:raise FileNotFoundError(f['name'])
+-  check(p,f);files.append(p.resolve())
+- return files
++ dirs=[Path(os.environ.get('TEAM_MODELS',TOP.parent/'models')),TOP.parent/'models/verified',TOP/'models',TOP.parent/'Doi7-11/models',WEIGHTS,Path(os.environ.get('DOI7_OLD',WEIGHTS))]
++ return resolve_files(CONFIG[role],dirs)
+ def brief(kind,raw,seat):
+  tiny=list('0123456789')
+  if kind=='gamedev':
+@@ -60,7 +56,7 @@ def collect(out,live=False,tasks=None,supervisor=None):
+  people=read(TOP/'pairs/roster/roster.json')
+  if tasks is None:tasks=read(BASE/'tasks.json')
+  if not tasks or set(tasks)-set(people):raise ValueError('Unsupported job types')
+- proposals={}
++ proposals={};problems=[]
+  for role in ['gamedev','reader_a','reader_b','literature','screenwriter','av','qa']:
+   if role not in tasks:continue
+   loaded=None
+@@ -74,18 +70,24 @@ def collect(out,live=False,tasks=None,supervisor=None):
+    seed=1080+int(id[1:])+j*298
+    ident=id.lower()+'-'+role
+    path=out/(ident+'-propose.json')
+-   if not path.exists() and live:
+-    if not loaded:loaded=paths(role)
+-    with Worker(id,role,loaded,out) as engine:
+-     engine.ask('propose',prompt,limit=130,temp=.1,seed=seed,system=system,schema=schema)
+-   rec=read(path);req=rec['request']
+-   if not (rec['role']==req['model']==ident and rec['sha256']==CONFIG[role]['files'][0]['sha256'] and req['seed']==seed and req['temperature']==.1 and req['max_tokens']==130 and req['response_format']['json_schema']['schema']==schema and req['messages']==[dict(role='system',content=system),dict(role='user',content=prompt)]):raise ValueError('Invalid trace '+id)
+-   try:guess=json.loads(rec['answer']) if rec['finish']=='stop' else {}
+-   except ValueError:guess={}
+-   if not isinstance(guess,dict):guess={}
++   cfg=request_config(ident,prompt,130,.1,seed,system,schema)
++   if not trace_ready(path,ident,'propose',cfg,CONFIG[role],quarantine_bad=live) and live:
++    try:
++     if not loaded:loaded=paths(role)
++     with Worker(id,role,loaded,out) as engine:
++      engine.ask('propose',prompt,limit=130,temp=.1,seed=seed,system=system,schema=schema)
++    except (OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
++     problems.append(dict(profile=id,status='inference_failed',detail=str(exc)[:200]))
++     continue
++   if not trace_ready(path,ident,'propose',cfg,CONFIG[role]):
++    problems.append(dict(profile=id,status='missing_or_invalid'))
++    continue
++   rec=read(path);guess=json.loads(rec['answer'])
+    proposals[id]=dict(role=role,guess=guess,seconds=rec['elapsed'],finish=rec['finish'])
+    if supervisor is not None:supervisor.check_work(id,role,tasks[role],guess)
+- if len(proposals)!=2*len(tasks):raise ValueError('incomplete team')
++ if len(proposals)!=2*len(tasks):
++  atomic_write_json(out/'Bang-chung-ho-so.json',dict(release='hold',profiles=proposals,problems=problems))
++  raise ValueError('Thiếu hồ sơ có vết hợp lệ: '+', '.join(x['profile'] for x in problems))
+  store(out/'proposals.json',proposals)
+  return proposals
+ if __name__=='__main__':collect(BASE/'traces','--live' in sys.argv)
+diff --git a/team10/backend.py b/team10/backend.py
+index 56c71fc..9eaa139 100644
+--- a/team10/backend.py
++++ b/team10/backend.py
+@@ -4,6 +4,8 @@ import sys, re, secrets, tempfile, platform
+ if sys.platform=='win32':import msvcrt
+ else:import fcntl
+ import os, time, json, hashlib, socket, subprocess, http.client, datetime, contextlib
++sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
++from team11.doi7_guard import atomic_write_json, read_json_safe, quarantine
+ ROOT=Path(__file__).resolve().parent.parent/'upgrade'
+ CONFIG=json.loads((ROOT/'models.json').read_text(encoding="utf-8"))
+ SERVER=Path(os.environ.get("TEAM_SERVER",ROOT.parent/'scratch/llama-b13504/llama-server')).resolve()
+@@ -13,14 +15,78 @@ def check(path,entry):
+  if path.stat().st_size!=entry['size']: raise ValueError('Unexpected length for '+str(path))
+  with path.open('rb') as f:
+   if hashlib.file_digest(f,'sha256').hexdigest()!=entry['sha256']:raise ValueError('Digest mismatch for '+str(path))
++def resolve_files(model,folders):
++ paths=[];missing=[]
++ for entry in model['files']:
++  names=list(dict.fromkeys([entry.get('local',entry['name']),entry['name']]))
++  found=None
++  for folder in folders:
++   for name in names:
++    p=Path(folder)/name
++    if not p.is_file() or p.is_symlink():continue
++    try:
++     if sys.platform=='win32' and p.resolve().drive.upper()!='C:':continue
++     check(p,entry)
++    except (OSError,ValueError) as exc:
++     print('Giữ nguyên mô hình sai:',name,str(exc),flush=True);continue
++    found=p.resolve();break
++   if found:break
++  if found:paths.append(found)
++  else:missing.append(entry['name'])
++ if missing:raise FileNotFoundError('Thiếu mô hình đã xác minh: '+', '.join(missing))
++ return paths
++
+ def locate(role,old=False):
+  model=CONFIG[role] if not old else next(m for m in json.loads((ROOT/'sources/manifest.json').read_text()) if m['id']==role)
+- paths=[]
+- for entry in model['files']:
+-  path=ROOT/'models'/entry.get('local',entry['name'])
+-  if not path.exists():path=WEIGHTS/entry['name']
+-  check(path,entry);paths.append(path.resolve())
+- return model,paths
++ roots=[ROOT/'models',ROOT.parent.parent/'models',ROOT.parent.parent/'models/verified',ROOT.parent/'models',WEIGHTS]
++ roots.extend(Path(os.environ[k]) for k in ('TEAM_MODELS','DOI7_OLD') if k in os.environ)
++ return model,resolve_files(model,roots)
++
++def schema_valid(value,schema):
++ if not isinstance(value,dict) or not value:return False
++ props=schema.get('properties',{})
++ if not set(schema.get('required',[]))<=set(value):return False
++ if schema.get('additionalProperties') is False and set(value)-set(props):return False
++ for k,v in value.items():
++  spec=props.get(k,{})
++  if spec.get('type')=='string' and not isinstance(v,str):return False
++  if 'enum' in spec and v not in spec['enum']:return False
++ return True
++
++def request_config(role,prompt,limit,temp,seed,system=None,schema=None):
++ msgs=[] if not system else [dict(role='system',content=system)]
++ msgs.append(dict(role='user',content=prompt))
++ cfg=dict(model=role,messages=msgs,max_tokens=limit,stream=False,temperature=temp,seed=seed)
++ if schema is not None:cfg['response_format']=dict(type='json_schema',json_schema=dict(name='answer',strict=True,schema=schema))
++ return cfg
++
++def trace_issue(rec,role,key,cfg=None,model=None):
++ if not isinstance(rec,dict):return 'malformed'
++ model=model or CONFIG.get(role.split('-',1)[-1])
++ if not model or rec.get('role')!=role or rec.get('key')!=key or rec.get('repo')!=model['repo'] or rec.get('sha256')!=model['files'][0]['sha256']:return 'wrong_model'
++ req=rec.get('request')
++ if not isinstance(req,dict) or req.get('model')!=role or (cfg is not None and req!=cfg):return 'wrong_request'
++ if not rec.get('id') or rec.get('finish')!='stop':return 'not_stop'
++ ans=rec.get('answer')
++ if not isinstance(ans,str) or not ans.strip():return 'empty'
++ fmt=req.get('response_format')
++ if fmt is not None:
++  try:
++   schema=fmt['json_schema']['schema']
++   value=json.loads(ans)
++   if not schema_valid(value,schema):return 'schema'
++  except (KeyError,TypeError,ValueError,AttributeError):return 'invalid_json'
++ return None
++
++def trace_ready(path,role,key,cfg=None,model=None,quarantine_bad=False):
++ path=Path(path)
++ if not path.exists():return False
++ if path.is_symlink():raise ValueError('Không chấp nhận vết chuyển hướng.')
++ rec,err=read_json_safe(path)
++ issue=err or trace_issue(rec,role,key,cfg,model)
++ if issue and quarantine_bad:quarantine(path,issue)
++ return not issue
++
+ def request(port,path,data=None,timeout=4,key=None):
+  c=http.client.HTTPConnection('127.0.0.1',port,timeout=timeout)
+  try:
+@@ -267,11 +333,8 @@ class Agent:
+ 
+  def ask(self,key,prompt,limit=128,temp=0,seed=47,system=None,schema=None):
+   outfile=self.folder/(self.role+'-'+key+'.json')
+-  if outfile.exists():raise FileExistsError(outfile)
+-  msgs=[] if not system else [dict(role='system',content=system)]
+-  msgs.append(dict(role='user',content=prompt))
+-  cfg=dict(model=self.role,messages=msgs,max_tokens=limit,stream=False,temperature=temp,seed=seed)
+-  if schema is not None:cfg['response_format']=dict(type='json_schema',json_schema=dict(name='answer',strict=True,schema=schema))
++  cfg=request_config(self.role,prompt,limit,temp,seed,system,schema)
++  if trace_ready(outfile,self.role,key,cfg,self.model,quarantine_bad=True):return json.loads(outfile.read_text(encoding='utf8'))['answer']
+   t=time.monotonic()
+   try:res=self.complete(cfg)
+   except (OSError,ValueError,RuntimeError,http.client.HTTPException,KeyError,TypeError,IndexError,AttributeError) as exc:
+@@ -288,7 +351,11 @@ class Agent:
+     raise
+   ch=res['choices'][0];ans=ch['message']['content']
+   rec=dict(time=now(),key=key,role=self.role,repo=self.model['repo'],sha256=self.model['files'][0]['sha256'],request=cfg,id=res['id'],usage=res['usage'],elapsed=round(time.monotonic()-t,3),finish=ch['finish_reason'],answer=ans)
+-  outfile.write_text(json.dumps(rec,ensure_ascii=False,indent=2),encoding='utf-8')
++  atomic_write_json(outfile,rec)
++  issue=trace_issue(rec,self.role,key,cfg,self.model)
++  if issue:
++   quarantine(outfile,issue)
++   raise ValueError(self.role+' '+key+': '+issue)
+   print(self.role,key,rec['elapsed'],ch['finish_reason'],repr(ans[:120]),flush=True)
+   return ans
+ def obj(**fields):
+diff --git a/team11/doi7_guard.py b/team11/doi7_guard.py
+new file mode 100644
+index 0000000..d251cea
+--- /dev/null
++++ b/team11/doi7_guard.py
+@@ -0,0 +1,287 @@
++"""Đội 7 · lớp bảo vệ điều phối và QA (bản vá C1, 21/12/2026).
++
++Không cần thư viện ngoài. Mọi hàm chỉ đọc/ghi trong thư mục được truyền vào.
++1. Mô hình: kiểm mọi vị trí ứng viên, báo đủ từng tệp thiếu/sai, không để một bản hỏng che bản tốt.
++2. Tải tiếp: tệp .partial rỗng, quá cỡ, đủ cỡ nhưng sai mã, hoặc máy chủ bỏ qua Range đều tự xử lý; tệp hỏng được cách ly, không xóa.
++3. Ghi kết quả nguyên tử: một lượt bị cắt giữa chừng không để lại JSON dở.
++4. Tiếp tục lượt dựng: cùng công việc dùng lại thư mục lượt chưa xong, các phiếu đã có bằng chứng không phải hỏi lại.
++5. Nghiệm thu hồ sơ: chỉ công nhận khi từng phiếu có tệp vết hợp lệ (đúng mô hình, kết thúc 'stop', JSON đúng schema).
++"""
++import datetime, hashlib, json, os, tempfile
++from pathlib import Path
++
++# ---------------------------------------------------------------- ghi/đọc an toàn
++
++def atomic_write_text(path, text):
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name + '.', suffix='.tmp')
++    try:
++        with os.fdopen(fd, 'w', encoding='utf-8') as f:
++            f.write(text)
++            f.flush()
++            os.fsync(f.fileno())
++        os.replace(tmp, path)
++    except BaseException:
++        try:
++            os.unlink(tmp)
++        except OSError:
++            pass
++        raise
++
++
++def atomic_write_json(path, value):
++    atomic_write_text(path, json.dumps(value, ensure_ascii=False, indent=1) + '\n')
++
++
++def read_json_safe(path):
++    """Trả (giá_trị, lỗi). lỗi là None, 'missing' hoặc 'truncated'."""
++    path = Path(path)
++    if not path.is_file():
++        return None, 'missing'
++    try:
++        return json.loads(path.read_text(encoding='utf-8')), None
++    except (ValueError, UnicodeDecodeError):
++        return None, 'truncated'
++
++
++def quarantine(path, reason):
++    """Đổi tên tệp hỏng thành <tên>.hong-<lý do>-<n> để giữ bằng chứng và cho phép làm lại."""
++    path = Path(path)
++    n = 1
++    while True:
++        dest = path.with_name(f'{path.name}.hong-{reason}-{n}')
++        if not dest.exists():
++            path.rename(dest)
++            return dest
++        n += 1
++
++# ---------------------------------------------------------------- mô hình
++
++def sha256_file(path, cache=None):
++    path = Path(path)
++    st = path.stat()
++    key = f'{path.resolve()}|{st.st_size}|{st.st_mtime_ns}'
++    if cache is not None and key in cache:
++        return cache[key]
++    h = hashlib.sha256()
++    with path.open('rb') as f:
++        for block in iter(lambda: f.read(2 ** 22), b''):
++            h.update(block)
++    digest = h.hexdigest()
++    if cache is not None:
++        cache[key] = digest
++    return digest
++
++
++def _load_cache(folder):
++    data, err = read_json_safe(Path(folder) / '.sha256-cache.json')
++    return data if isinstance(data, dict) else {}
++
++
++def scan_models(config, folders, cache_dir=None):
++    """config: nội dung models.json. folders: danh sách thư mục theo thứ tự ưu tiên.
++    Trả báo cáo {'ok': {tên: đường dẫn}, 'missing': [...], 'bad': [...], 'shadowed': [...]}.
++    Một tệp chỉ 'missing' khi không vị trí nào có bản đúng; bản sai được liệt kê nhưng không chặn bản đúng ở chỗ khác."""
++    folders = [Path(f) for f in folders]
++    cache = _load_cache(cache_dir) if cache_dir else None
++    report = {'ok': {}, 'missing': [], 'bad': [], 'shadowed': []}
++    for role, model in config.items():
++        for spec in model['files']:
++            names = list(dict.fromkeys([spec.get('local', spec['name']), spec['name']]))
++            good, bad = None, []
++            for folder in folders:
++                for name in names:
++                    p = folder / name
++                    if not p.is_file() or p.is_symlink():
++                        continue
++                    size = p.stat().st_size
++                    if size != spec['size']:
++                        bad.append({'role': role, 'file': spec['name'], 'path': str(p), 'reason': f'sai kích thước {size} thay vì {spec["size"]}'})
++                    elif sha256_file(p, cache) != spec['sha256']:
++                        bad.append({'role': role, 'file': spec['name'], 'path': str(p), 'reason': 'sai SHA-256'})
++                    elif good is None:
++                        good = p
++            key = spec.get('local', spec['name'])
++            if good is not None:
++                report['ok'][key] = str(good)
++                report['shadowed'].extend(bad)
++            else:
++                report['bad'].extend(bad)
++                report['missing'].append({'role': role, 'file': spec['name'], 'local': key, 'size': spec['size'],
++                                          'had_bad_copy': bool(bad)})
++    if cache_dir and cache is not None:
++        try:
++            atomic_write_json(Path(cache_dir) / '.sha256-cache.json', cache)
++        except OSError:
++            pass
++    return report
++
++
++def describe(report):
++    lines = []
++    for m in report['missing']:
++        lines.append(f"THIẾU  {m['role']:12} {m['local']} ({m['size']:,} byte)" + (' · chỉ tìm thấy bản sai' if m['had_bad_copy'] else ''))
++    for b in report['bad']:
++        lines.append(f"SAI    {b['role']:12} {b['path']} · {b['reason']}")
++    for b in report['shadowed']:
++        lines.append(f"BỎ QUA {b['role']:12} {b['path']} · {b['reason']} (đã dùng bản đúng ở nơi khác)")
++    return lines
++
++
++def download_resume(url, dest, spec, opener, log=print):
++    """Tải tiếp vào dest.with_suffix('.gguf.partial'), kiểm mã rồi đổi tên nguyên tử.
++    opener(url, offset) -> đối tượng có .status, .headers, .read(n), .geturl()."""
++    dest = Path(dest)
++    tmp = dest.with_name(dest.name + '.partial')
++    if tmp.is_symlink():
++        raise ValueError('Tệp tạm là liên kết, không dùng: ' + str(tmp))
++    for attempt in (1, 2):
++        offset = tmp.stat().st_size if tmp.exists() else 0
++        if offset > spec['size']:
++            log(f'  {tmp.name} lớn hơn kích thước đúng, cách ly và tải lại từ đầu.')
++            quarantine(tmp, 'qua-co')
++            offset = 0
++        if offset == spec['size'] and sha256_file(tmp) != spec['sha256']:
++            log(f'  {tmp.name} đủ kích thước nhưng sai SHA-256, cách ly và tải lại từ đầu.')
++            quarantine(tmp, 'sai-ma')
++            offset = 0
++        if offset < spec['size']:
++            response = opener(url, offset)
++            if not response.geturl().startswith('https://'):
++                raise RuntimeError('Chỉ chấp nhận HTTPS.')
++            resumed = offset and response.status == 206 and response.headers.get('Content-Range', '').startswith(f'bytes {offset}-')
++            if offset and not resumed:
++                log('  Máy chủ không tải tiếp được, tải lại từ đầu.')
++                offset = 0
++            with tmp.open('r+b' if tmp.exists() else 'wb') as out:
++                out.seek(offset)
++                out.truncate()
++                while part := response.read(2 ** 20):
++                    offset += len(part)
++                    if offset > spec['size']:
++                        raise ValueError('Tệp vượt kích thước dự kiến.')
++                    out.write(part)
++                out.flush()
++                os.fsync(out.fileno())
++        if tmp.stat().st_size == spec['size'] and sha256_file(tmp) == spec['sha256']:
++            if dest.exists():
++                raise FileExistsError(dest)
++            os.replace(tmp, dest)
++            return dest
++        if attempt == 1:
++            log('  Tệp tải về chưa đúng, thử lại một lần.')
++            if tmp.exists() and tmp.stat().st_size >= spec['size']:
++                quarantine(tmp, 'sai-ma')
++    raise ValueError(f'Không tải được bản đúng của {dest.name}. Tệp dở được giữ để kiểm tra.')
++
++# ---------------------------------------------------------------- tiếp tục lượt dựng
++
++def job_key(mode, job_bytes=b''):
++    return mode + '-' + hashlib.sha256(mode.encode() + b'\0' + job_bytes).hexdigest()[:12]
++
++
++def run_dir(results, mode, job_bytes=b'', fresh=False):
++    """Trả (thư mục, đang_tiếp_tục). Cùng chế độ và cùng nội dung công việc thì dùng lại lượt chưa xong gần nhất."""
++    results = Path(results)
++    results.mkdir(parents=True, exist_ok=True)
++    key = job_key(mode, job_bytes)
++    if not fresh:
++        for d in sorted(results.glob(key + '-*'), reverse=True):
++            state, err = read_json_safe(d / 'trang-thai.json')
++            if d.is_dir() and not d.is_symlink() and state and state.get('status') != 'done':
++                return d, True
++    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
++    d = Path(tempfile.mkdtemp(dir=results, prefix=f'{key}-{stamp}-'))
++    atomic_write_json(d / 'trang-thai.json', {'status': 'running', 'mode': mode, 'started': stamp, 'steps': {}})
++    return d, False
++
++
++def mark(out, step, status='done', **info):
++    p = Path(out) / 'trang-thai.json'
++    state, err = read_json_safe(p)
++    state = state or {'status': 'running', 'steps': {}}
++    state['steps'][step] = dict(status=status, time=datetime.datetime.now().isoformat(timespec='seconds'), **info)
++    atomic_write_json(p, state)
++
++
++def finish(out, status='done'):
++    p = Path(out) / 'trang-thai.json'
++    state, err = read_json_safe(p)
++    state = state or {'steps': {}}
++    state['status'] = status
++    atomic_write_json(p, state)
++
++# ---------------------------------------------------------------- nghiệm thu hồ sơ
++
++def check_trace(path, expect_model_sha=None, schema=None):
++    """Trả (trạng_thái, chi_tiết, câu_trả_lời). trạng_thái 'ok' mới được tính là bằng chứng."""
++    rec, err = read_json_safe(path)
++    if err:
++        return err, str(path), None
++    if not isinstance(rec, dict) or 'answer' not in rec or 'finish' not in rec:
++        return 'malformed', 'thiếu trường answer/finish', None
++    allowed = {expect_model_sha} if isinstance(expect_model_sha, str) else set(expect_model_sha or ())
++    if allowed and rec.get('sha256') not in allowed:
++        return 'wrong_model', f"mô hình {str(rec.get('sha256'))[:12]} khác mô hình đăng ký", None
++    if rec['finish'] != 'stop':
++        return 'not_stop', f"mô hình dừng vì {rec['finish']}", None
++    try:
++        ans = json.loads(rec['answer'])
++    except (TypeError, ValueError):
++        return 'invalid_json', 'câu trả lời không phải JSON', None
++    if not isinstance(ans, dict) or not ans:
++        return 'empty', 'câu trả lời rỗng', None
++    schema = schema or (rec.get('request', {}).get('response_format', {}) or {}).get('json_schema', {}).get('schema')
++    if schema:
++        props = schema.get('properties', {})
++        missing = [k for k in schema.get('required', []) if k not in ans]
++        extra = [k for k in ans if k not in props] if schema.get('additionalProperties') is False else []
++        wrong = [k for k, v in ans.items() if k in props and 'enum' in props[k] and v not in props[k]['enum']]
++        if missing or extra or wrong:
++            return 'schema_mismatch', f'thiếu {missing} thừa {extra} sai giá trị {wrong}', None
++    return 'ok', '', ans
++
++
++def accept_profiles(roster, ballots, out=None):
++    """roster: {'profiles': {id: {'ballots': n, 'model_sha': ...}}, 'expected_profiles': 19, 'expected_ballots': 32}.
++    ballots: {id: [đường dẫn tệp vết, ...]}. Mỗi tệp chỉ được tính cho một hồ sơ.
++    Trả báo cáo; release='allow' chỉ khi đủ số hồ sơ, đủ số phiếu và mọi phiếu 'ok'."""
++    seen = {}
++    rows, problems = {}, []
++    for pid, spec in roster['profiles'].items():
++        files = ballots.get(pid, [])
++        checked = []
++        for f in files:
++            real = str(Path(f).resolve())
++            if real in seen:
++                checked.append({'file': str(f), 'status': 'duplicate', 'detail': 'đã tính cho ' + seen[real]})
++                continue
++            seen[real] = pid
++            status, detail, _ = check_trace(f, spec.get('models') or spec.get('model_sha'))
++            checked.append({'file': str(f), 'status': status, 'detail': detail})
++        good = sum(c['status'] == 'ok' for c in checked)
++        need = spec['ballots']
++        state = 'accepted' if good >= need and len(checked) == need else 'hold'
++        if good < need:
++            problems.append(f'{pid}: có {good}/{need} phiếu có bằng chứng')
++        if len(checked) > need:
++            problems.append(f'{pid}: nộp {len(checked)} phiếu, chỉ cần {need}')
++        for c in checked:
++            if c['status'] != 'ok':
++                problems.append(f"{pid}: {Path(c['file']).name} · {c['status']} · {c['detail']}")
++        rows[pid] = {'state': state, 'ok': good, 'need': need, 'ballots': checked}
++    unknown = sorted(set(ballots) - set(roster['profiles']))
++    for pid in unknown:
++        problems.append(f'{pid}: không có trong danh sách hồ sơ, không tính')
++    accepted = sum(r['state'] == 'accepted' for r in rows.values())
++    total_ok = sum(r['ok'] for r in rows.values())
++    exp_p, exp_b = roster.get('expected_profiles', len(roster['profiles'])), roster.get('expected_ballots')
++    if len(roster['profiles']) != exp_p:
++        problems.append(f'Danh sách có {len(roster["profiles"])} hồ sơ, cần {exp_p}')
++    release = 'allow' if accepted == exp_p and (exp_b is None or total_ok == exp_b) and not problems else 'hold'
++    report = {'release': release, 'accepted_profiles': accepted, 'expected_profiles': exp_p,
++              'ballots_with_evidence': total_ok, 'expected_ballots': exp_b, 'problems': problems, 'profiles': rows}
++    if out is not None:
++        atomic_write_json(Path(out) / 'Nghiem-thu-ho-so.json', report)
++    return report

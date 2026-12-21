@@ -1,0 +1,15 @@
+{
+  "status": "blocked",
+  "test": "g1-browser.py",
+  "reason": "actual Chromium executable /usr/lib/chromium/chromium missing; wrapper exited 127",
+  "viewports": [
+    "844x390",
+    "960x520"
+  ],
+  "locales": [
+    "vi",
+    "en"
+  ],
+  "passed": null,
+  "total": 4
+}

@@ -1,0 +1,23 @@
+{
+ "id": "reader_b",
+ "repo": "ibm-granite/granite-4.0-h-micro-GGUF",
+ "revision": "4a3531463f3d8d2294ee6f629e2f691f15f8f5c3",
+ "api": "https://huggingface.co/api/models/ibm-granite/granite-4.0-h-micro-GGUF/revision/4a3531463f3d8d2294ee6f629e2f691f15f8f5c3",
+ "license": "apache-2.0",
+ "base": [
+  "ibm-granite/granite-4.0-h-micro"
+ ],
+ "tags": [
+  "license:apache-2.0"
+ ],
+ "licenses": [],
+ "files": [
+  {
+   "name": "granite-4.0-h-micro-Q4_K_M.gguf",
+   "local": "reader_b0.gguf",
+   "size": 1942564512,
+   "sha256": "bcc78b9b25450101d1ad90d4b9a264e1bac892f534dfb76066f4eec792fdf023"
+  }
+ ],
+ "verificationApi": "https://huggingface.co/api/models/ibm-granite/granite-4.0-h-micro-GGUF/revision/4a3531463f3d8d2294ee6f629e2f691f15f8f5c3?blobs=true"
+}

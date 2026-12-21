@@ -1,0 +1,88 @@
+{
+  "version": 17,
+  "platform": "Linux",
+  "architecture": "x86_64",
+  "campaign": false,
+  "source": "bundled",
+  "checks": 107475,
+  "layouts": 100,
+  "spawnSlots": 13200,
+  "bosses": 10,
+  "moved": 13200,
+  "roster": {
+    "families": 12,
+    "variants": 11,
+    "total": 132,
+    "melee": 77,
+    "ranged": 55,
+    "activeMelee": 77,
+    "activeRanged": 55,
+    "localizedNames": 132,
+    "skillTypes": 41,
+    "skillSequences": 132,
+    "openingStyles": 41
+  },
+  "castTrials": 50,
+  "comboTrials": 30,
+  "combos": [
+    "Rễ truy đuổi",
+    "Dòng hồi lưu",
+    "Kẹp cửa thành",
+    "Nọc vờn chân",
+    "Thánh ấn đôi",
+    "Băng vỡ",
+    "Búa dội",
+    "Ảnh quạ",
+    "Hố dung nham",
+    "Kiếm phán xét"
+  ],
+  "progression": {
+    "xp": 15115,
+    "level": 50,
+    "earned": 196,
+    "points": 0,
+    "into": 0,
+    "next": 0,
+    "ranks": [
+      50,
+      50,
+      50,
+      50
+    ]
+  },
+  "loot": {
+    "rolls": 13200,
+    "orbs": 1615,
+    "herbs": 645,
+    "both": 65,
+    "neither": 11005,
+    "observedOrbRate": 0.12234848484848485,
+    "observedHerbRate": 0.048863636363636366,
+    "orbGivenHerb": 0.10077519379844961,
+    "herbGivenOrb": 0.04024767801857585
+  },
+  "runs": [
+    {
+      "difficulty": "easy",
+      "completed": 1,
+      "deaths": 0,
+      "ending": ""
+    },
+    {
+      "difficulty": "normal",
+      "completed": 1,
+      "deaths": 0,
+      "ending": ""
+    },
+    {
+      "difficulty": "hard",
+      "completed": 1,
+      "deaths": 0,
+      "ending": ""
+    }
+  ],
+  "gameSHA256": "ce63616fda02415e2be8cf03616e2f8c80f3dd7de0ed330d30c3b0eace3f1a86",
+  "baseSHA256": "4cabc7ffdbb3a0cf1b8ea175cd49c69cd748671b8c0f90bbbde0d6bfd72bb62e",
+  "staffSHA256": "2bd2a04a308fb16fc2b9623c93d4214557afbbf5493c6c4e1bf66250729e016e",
+  "local": false
+}

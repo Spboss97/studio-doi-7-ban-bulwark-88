@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "narrow font override": true,
+    "landscape row": true,
+    "landscape button min height": true,
+    "gear label override": true
+  },
+  "passed": 4,
+  "total": 4,
+  "scope": "static CSS only; not computed style or clipping"
+}

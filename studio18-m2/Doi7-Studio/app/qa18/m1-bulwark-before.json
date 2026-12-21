@@ -1,0 +1,63 @@
+{
+  "reports": [
+    {
+      "name": "G1.2 dash qua đá",
+      "pass": true
+    },
+    {
+      "name": "G1.3a chết giữa cú nhảy",
+      "pass": true
+    },
+    {
+      "name": "G1.3b stun hạ độ cao",
+      "pass": true
+    },
+    {
+      "name": "G1.4a cận chiến phía sau",
+      "pass": true
+    },
+    {
+      "name": "M1 Bulwark giữ tầm sát thương gốc 88",
+      "pass": false,
+      "error": "distance=88\n\ntrue !== false\n"
+    },
+    {
+      "name": "M1 Bulwark giữ buff đồng minh trong 162",
+      "pass": true
+    },
+    {
+      "name": "G1.4b lao ở cao không trúng đất",
+      "pass": true
+    },
+    {
+      "name": "G1.4c đồng bộ vùng cảnh báo",
+      "pass": true
+    },
+    {
+      "name": "G1.4d pose giữ contact khi lao",
+      "pass": true
+    },
+    {
+      "name": "G1.4e pose cảnh báo phản kích",
+      "pass": true
+    },
+    {
+      "name": "G1.5a nạp phòng boss sau 10 phút",
+      "pass": true
+    },
+    {
+      "name": "G1.5b vị trí vật phẩm ngoài đá",
+      "pass": true
+    },
+    {
+      "name": "G1.5c seed thế giới hiện hành",
+      "pass": true
+    },
+    {
+      "name": "G1.6 roundtrip trang bị, rank, forge",
+      "pass": true
+    }
+  ],
+  "passed": 13,
+  "total": 14
+}

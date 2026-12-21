@@ -1,0 +1,642 @@
+[
+  {
+    "path": "Doi7-Studio/app/allowed.json",
+    "bytes": 2503,
+    "sha256": "071231fe5cccbf5cd198a49f6f02a33150eebd08ef7adf0305bb50b4c387aad6"
+  },
+  {
+    "path": "Doi7-Studio/app/boot.py",
+    "bytes": 16467,
+    "sha256": "1c9540f3a6881749a824da03f51e5c6bc408304b7e65c8fa174a53e7ff013be8"
+  },
+  {
+    "path": "Doi7-Studio/app/inventory.json",
+    "bytes": 15291,
+    "sha256": "648ea4a8e30aefee068060074c273faa22bf577abd33bb6261ad32ff1ece40c5"
+  },
+  {
+    "path": "Doi7-Studio/app/ui/__init__.py",
+    "bytes": 38,
+    "sha256": "b05e16f0c10f9b633eca5cc9199c59965651946721d7c27ed7fafa72e30906eb"
+  },
+  {
+    "path": "Doi7-Studio/app/ui/studio.py",
+    "bytes": 24584,
+    "sha256": "fbc6b040f47bfc6b9f210b2a677b9c4143d459c421187a7f7e18acd6bcc357b2"
+  },
+  {
+    "path": "Doi7-Studio/app/src/G03.js",
+    "bytes": 97,
+    "sha256": "e86520db9bc53695e2d1215041c7ed9de122e2221115c7f4a43da1dfcf3cc398"
+  },
+  {
+    "path": "Doi7-Studio/app/src/world_en.js",
+    "bytes": 62509,
+    "sha256": "ab5d75b11125417e7d0a20bea03fd6944dc06c9cb7d08e53f0481ec884d8559e"
+  },
+  {
+    "path": "Doi7-Studio/app/src/base.js",
+    "bytes": 2208,
+    "sha256": "13035d7ef4f505632af9f3830fd10f35cdd7f707891687b7d6221f8098dce616"
+  },
+  {
+    "path": "Doi7-Studio/app/src/style.css",
+    "bytes": 30663,
+    "sha256": "3700ad78b646b4e7581dc36a700d63acfb93fa3dc48b3bcdc801b3d1fc7bca1c"
+  },
+  {
+    "path": "Doi7-Studio/app/src/S03.js",
+    "bytes": 88,
+    "sha256": "9bec5c85c45d62cdbde36e070138d03fff89d866c7008434c5e3c79b65b7c72b"
+  },
+  {
+    "path": "Doi7-Studio/app/src/bag.css",
+    "bytes": 7431,
+    "sha256": "eea833023c5487d401bb852f2d24d2297fa63ba9303815815749df183df7a9de"
+  },
+  {
+    "path": "Doi7-Studio/app/src/rig.js",
+    "bytes": 35642,
+    "sha256": "c717edea644f9af2fa05f85d05722860f1d650d577a0103d009e91a6a35aa40f"
+  },
+  {
+    "path": "Doi7-Studio/app/src/skills.js",
+    "bytes": 19264,
+    "sha256": "4f2872ae44db06795f8d0ceb303e89340d3c1a0156a9cbd5bdde8f8ee63d2f9a"
+  },
+  {
+    "path": "Doi7-Studio/app/src/engine.js",
+    "bytes": 37193,
+    "sha256": "99ebdddd78f3de9fc41dc59203922a429c344ce0c93e158971bfd42b18d85952"
+  },
+  {
+    "path": "Doi7-Studio/app/src/language.js",
+    "bytes": 965,
+    "sha256": "c353559e95feb8bfb4f2da0ebb7c0f78f95d2ccf892d37e8c24bf30bfb3e6527"
+  },
+  {
+    "path": "Doi7-Studio/app/src/draw.js",
+    "bytes": 14438,
+    "sha256": "dd2a9b16dea582739b54d51161bb6ebae93b62746c524eb5eef8e9dec9cdca92"
+  },
+  {
+    "path": "Doi7-Studio/app/src/bag.js",
+    "bytes": 27003,
+    "sha256": "3b42f1ec05b3cf20dae969f177308f2fbe774b8ca65bb292ff56981b85aca691"
+  },
+  {
+    "path": "Doi7-Studio/app/src/story.js",
+    "bytes": 19505,
+    "sha256": "e6d4d8c353eb1954a63c43f728ce189bb1c4ce675628ccb7222224f66d33f919"
+  },
+  {
+    "path": "Doi7-Studio/app/src/page.html",
+    "bytes": 1168,
+    "sha256": "0088d2a6847ebda7d3e125bde2ee1c1efd5c6264a201fff23bc24b1ea6f040d9"
+  },
+  {
+    "path": "Doi7-Studio/app/src/view.js",
+    "bytes": 60616,
+    "sha256": "34fd204b2fbd7e1a7886fc6b310832c9e46054a9dfd6ea398152a94880ba60b7"
+  },
+  {
+    "path": "Doi7-Studio/app/src/pose.js",
+    "bytes": 13976,
+    "sha256": "343d03d8b75a2415483753373699b416c50a89ba36d654c6b1490dcab20d0d25"
+  },
+  {
+    "path": "Doi7-Studio/app/src/loot.js",
+    "bytes": 2417,
+    "sha256": "ca2a4e216fc6e2b79b0f55d830bfd2c8b6a93bc2e9dbc9e7ff080d83abc5f1fd"
+  },
+  {
+    "path": "Doi7-Studio/app/models17.py",
+    "bytes": 13214,
+    "sha256": "d087ae4a07dbcc59c46a93fc4b5a79a4f42080547469780c262fd17cff824197"
+  },
+  {
+    "path": "Doi7-Studio/app/simulate.cjs",
+    "bytes": 18697,
+    "sha256": "357838d65374c0b7770e8f6de3e46b820205950c8f29fa06e641a14cb193a636"
+  },
+  {
+    "path": "Doi7-Studio/app/staff17.py",
+    "bytes": 30562,
+    "sha256": "f634c4577baa0aacadd85a862cf9e9f574e4e18a965db74727dbdcc1acaabebe"
+  },
+  {
+    "path": "Doi7-Studio/app/NGUON.txt",
+    "bytes": 2883,
+    "sha256": "fbd25fbb18a3f5ddc1a07009c75918a8d6afec5cc2708980fb07fb4e3bf64972"
+  },
+  {
+    "path": "Doi7-Studio/app/export17.cjs",
+    "bytes": 136,
+    "sha256": "3729cba8fe800c87859f28ecf361411038c140262f1959adb11288d0431e63f7"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/g1-regression.cjs",
+    "bytes": 4833,
+    "sha256": "8464198cfe346f86c1f3e7ca0915e929c9d79a8f293392838698b1241a95eac4"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/g1-browser.py",
+    "bytes": 2886,
+    "sha256": "92be0b4a54b1b2cd27a71f42ecaee5b4969b0b34faaf205067c1b1dfbf6a0457"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/c1-regression.py",
+    "bytes": 11135,
+    "sha256": "244d3d3cb3fc8d412c09fc2062f1cb48854b24fbd2ac7c8f9bfc3c6a900caacd"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/rebuild_snapshot.py",
+    "bytes": 1484,
+    "sha256": "cc065f462d0eae42b36c3c70bae844522a46a60c2097d596fbbb1403cd660067"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/base.cjs",
+    "bytes": 149418,
+    "sha256": "10fd42fc07243dd834e3fd3d09d40da6addcd2e3edef78894c7eb8c9bfcb526f"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/production.json",
+    "bytes": 274,
+    "sha256": "fc41e6aa1de5cfcd49b8f57b3afdc53dae40604c7db5e47e20f4bdfda0c8fd1b"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/g1-css-static.py",
+    "bytes": 796,
+    "sha256": "5e9addb492cc7fdaad6f3cddc3bf111be2a64bd4161f7909d9c145e51ed59627"
+  },
+  {
+    "path": "Doi7-Studio/app/pairs/roster/roster.json",
+    "bytes": 10692,
+    "sha256": "83e88ccd7943f24ddba39140122ace17eb3e6ab958f3c7dc7c74db23c1dac7fa"
+  },
+  {
+    "path": "Doi7-Studio/app/sample/play.json",
+    "bytes": 2964,
+    "sha256": "1326624ad46cd0e6ae51726d8da6abef3c6864bb2384f443166b4524eb4a0250"
+  },
+  {
+    "path": "Doi7-Studio/app/sample/Kiem-thu-game.json",
+    "bytes": 1812,
+    "sha256": "a9edbb49113277bfb929e4a6eb7352227ec159e8d0c9acf43f848d944b033d88"
+  },
+  {
+    "path": "Doi7-Studio/app/sample/source-audit.json",
+    "bytes": 122,
+    "sha256": "6f07fe5f2a101f4be0931ebff3258571b9696ebeb06cd476b350e313d1eb4afd"
+  },
+  {
+    "path": "Doi7-Studio/app/sample/THE-GIOI.json",
+    "bytes": 823599,
+    "sha256": "96b41f502bd0e89d8a39cd633f07e84e1f1ed9074a92af04b404114b14821c7e"
+  },
+  {
+    "path": "Doi7-Studio/app/team11/doi7_guard.py",
+    "bytes": 14067,
+    "sha256": "f5debb11c40bf4d0049a3939f51f20e0519e87128cd0e878ba4aa5410fe5cb2b"
+  },
+  {
+    "path": "Doi7-Studio/app/team11/runtime.py",
+    "bytes": 1430,
+    "sha256": "3711ae97b704808b168b1503156616783943b9157d4d146e442204e513b24c18"
+  },
+  {
+    "path": "Doi7-Studio/app/team13/advice.py",
+    "bytes": 2658,
+    "sha256": "9236041a35bc94ddca8c92f3e3223f194ca36b2fa5c0de90abd7f88b53ce7112"
+  },
+  {
+    "path": "Doi7-Studio/app/DOC-TOI.txt",
+    "bytes": 8164,
+    "sha256": "7dd23064ed96618bd20765d4d71d97e4d096213104f022270393334ccf745798"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/css-after.json",
+    "bytes": 247,
+    "sha256": "450561e6c692be9f9f6d88e686b8b5ebec6de56377d3ee4a0d05eeb602ea64b9"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c2-css-after.json",
+    "bytes": 247,
+    "sha256": "450561e6c692be9f9f6d88e686b8b5ebec6de56377d3ee4a0d05eeb602ea64b9"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/source-before.json",
+    "bytes": 104,
+    "sha256": "8b22a7853710626f631a0a454ce443ccb096b857ee7f097c1dafdfb2aa2d040c"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c3-before.json",
+    "bytes": 2348,
+    "sha256": "6ed68576560d73e7dad47e69f6eb7448733243ea0b232a6991d4e6762179bcbc"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c3-after.json",
+    "bytes": 2003,
+    "sha256": "ab628f6c7498e088791a76c7983630c413cd12e1536fcbf99f99eb449ba651c5"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/sim-before.json",
+    "bytes": 2083,
+    "sha256": "aaa826ce27ab1a5f8848e67d770659ffb89f1b15e69c01ff919b0ae9c47ec10f"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c2-before.json",
+    "bytes": 1755,
+    "sha256": "3a010047f09f78a45ea20f75dcfb5b757705665f2cb215eafccbfb9dfda3e34c"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/g1-after.json",
+    "bytes": 1046,
+    "sha256": "9abc2c547fdca07dbb5053af74a2abb75d652e6914907ddbd446208b1a27ad26"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c2-g1-after.json",
+    "bytes": 1046,
+    "sha256": "9abc2c547fdca07dbb5053af74a2abb75d652e6914907ddbd446208b1a27ad26"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/campaign-before.json",
+    "bytes": 3934,
+    "sha256": "7a7afe7367ebdcbb40ebfa90681342e7583a2bfc39debccb484f735aa63754c0"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/browser-after.json",
+    "bytes": 220,
+    "sha256": "2c903203ee56b20b7c14a8836d05bcdaca157228397697eaf49b569ad2f8212c"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/g1-before.json",
+    "bytes": 1927,
+    "sha256": "5a354b0b075bcac7b0407181e5cf50938fa61d187c2f2cd62969a07d62ef6529"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c1-after.json",
+    "bytes": 1225,
+    "sha256": "a48a0bae17cb7b177922d32a7a5f4908e573a4dba3c428eedd51fa2d04c3c72a"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c1-before.json",
+    "bytes": 2255,
+    "sha256": "ccd19e093c3be7838c9b4d4bea370d7172f7ddffc52029bcbae61deb9c9cf0ae"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/campaign-after.json",
+    "bytes": 3929,
+    "sha256": "66cfbdd04c3f9078224eb7f592726cbb72ed827d6ef8f1fbab95cc228a88c16e"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/environment.json",
+    "bytes": 423,
+    "sha256": "4954fc52dd8530b1c1b403b8357684ba8605b64de0f294d5bcccca1fc82d7df1"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/sim-after.json",
+    "bytes": 2084,
+    "sha256": "1cf35e396e4a3166f675d2eddb1f62b15b9205b44570296be05bb9a560a39304"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/browser-before.json",
+    "bytes": 220,
+    "sha256": "2c903203ee56b20b7c14a8836d05bcdaca157228397697eaf49b569ad2f8212c"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/source-after.json",
+    "bytes": 104,
+    "sha256": "1184c6f2986ce169825910e813f194c0daadcaaf1c52878cfec624a86bd65d1f"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/c2-after.json",
+    "bytes": 1514,
+    "sha256": "176d4d90745ff594c75ad9813139b8cc62078b7ff4ec4670d7f6d1ae148cac8b"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/css-before.json",
+    "bytes": 251,
+    "sha256": "7b6c10784341725d01df8d1c9d9fd201c0a73000f9ac0c48ee6410516f9f9df1"
+  },
+  {
+    "path": "Doi7-Studio/app/results17.py",
+    "bytes": 4499,
+    "sha256": "035e26ba334f9dfff0b87392c11aae6afa1fd51ab70061782651c7a66ddd0570"
+  },
+  {
+    "path": "Doi7-Studio/app/THE-GIOI.json",
+    "bytes": 69611,
+    "sha256": "cd23faf443560460fbdf39a65ade361bad8279ff174ce294aaee70883001dabd"
+  },
+  {
+    "path": "Doi7-Studio/app/actors.py",
+    "bytes": 1673,
+    "sha256": "4c8abcae87ae4b127989b50e2b86097ddc5b4465b6622c85c7ab399b80c20d98"
+  },
+  {
+    "path": "Doi7-Studio/app/assets17.py",
+    "bytes": 1850,
+    "sha256": "9c4e5bc04033e0991517e65409f376736b719398b4c6325c1653560b1723ceb8"
+  },
+  {
+    "path": "Doi7-Studio/app/inspector17.cjs",
+    "bytes": 1682,
+    "sha256": "b553f3605394e0bde787df9d2f41a759547ee5e8766d711aaad1e7d5e41ba3e6"
+  },
+  {
+    "path": "Doi7-Studio/app/deploy.py",
+    "bytes": 7492,
+    "sha256": "ea4b09aadd6d2ceeb44c0cf4476c086f29989c5c0c8d6de9ce6286cf665f500b"
+  },
+  {
+    "path": "Doi7-Studio/app/upgrade/models.json",
+    "bytes": 2849,
+    "sha256": "cc92f75f1119147b866e291c17c3c3053aebd76f4d95a07752c3c552c77a1414"
+  },
+  {
+    "path": "Doi7-Studio/app/assets17.json",
+    "bytes": 2875,
+    "sha256": "4aee6cb2e4f67cf48523980036b9f29cb1bc6e1ff7bc715902a8ff7cf1a8dc43"
+  },
+  {
+    "path": "Doi7-Studio/app/team10/agents.py",
+    "bytes": 7193,
+    "sha256": "22325a8f328dc5119faa658e2aaffea2d9c711639a926edc0a17a5b4da4bf910"
+  },
+  {
+    "path": "Doi7-Studio/app/team10/backend.py",
+    "bytes": 17611,
+    "sha256": "6939a1b414f716ffc63e52c39134d0e52179524d71aa6542b2ea961f638cf9b7"
+  },
+  {
+    "path": "Doi7-Studio/app/build.py",
+    "bytes": 3561,
+    "sha256": "cca1339eb2b71d3bbe78b945332c96b9de5920144ef6e835c7001f42d9c6dcb8"
+  },
+  {
+    "path": "Doi7-Studio/app/ho-so-19.json",
+    "bytes": 673,
+    "sha256": "6c4ef9d36e27681880493cc50456f6e948c6bc7fb96dc7f2cc56497a14180b67"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/visual-cpp-x64.json",
+    "bytes": 747,
+    "sha256": "10b2eeab3eb413c9e2ab19b70e237e128c75c7b96f09e843f1aad6b93aa2c8cc"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/qa-LICENSE",
+    "bytes": 11544,
+    "sha256": "5de36594c10839788a8c589443a8ef9d8b8d17c65a1b5807206ae037fc36c6bd"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/reader_a-LICENSE",
+    "bytes": 11544,
+    "sha256": "5de36594c10839788a8c589443a8ef9d8b8d17c65a1b5807206ae037fc36c6bd"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/av.json",
+    "bytes": 902,
+    "sha256": "508614f2706d0f1e7d8e9c861f53c29470632db8492818143f353cf5f1bd4458"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/qa.json",
+    "bytes": 795,
+    "sha256": "d1dbcf3d9c7ba06698eacf07b8f5c081b52ef68de6ed807494a907540fcf22de"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/screenwriter.json",
+    "bytes": 918,
+    "sha256": "f551c993a3f569c6a7d32ae83760fbe062c7c211cd5da8f4501201c3cb9bb7cf"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/gamedev.json",
+    "bytes": 917,
+    "sha256": "3982f0826dd0bfd1d5fa2ed3fdcc9934251f71f5e1cbe057a125af2edf8b7407"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/reader_a.json",
+    "bytes": 824,
+    "sha256": "7ee21c655f27ce8173a918e4f6484a6d8df367dac09670f09e30a3ba3a912651"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/screenwriter-LICENSE",
+    "bytes": 11343,
+    "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/literature.json",
+    "bytes": 762,
+    "sha256": "1f239a4069deb22dd0d0d6d678449d3e5cd6aed43acff2b1f8315ff251b588b7"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/reader_b.json",
+    "bytes": 749,
+    "sha256": "04af3895848b7b3e2296c3444895b88f834b49ff7282e0e8a495525e017acfb6"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/models/gamedev-LICENSE",
+    "bytes": 11343,
+    "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/dependencies.json",
+    "bytes": 11068,
+    "sha256": "2374a988f5437f13017339c84a2b010c9aa074b068c1f110cdb108c8e4cc98fd"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/Apache-2.0.txt",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "path": "Doi7-Studio/app/notices/NGUON-VA-GIAY-PHEP.txt",
+    "bytes": 5003,
+    "sha256": "05158419241a7532504f02b04e5e9074f41db4891e387dac55c7e50eee248853"
+  },
+  {
+    "path": "Doi7-Studio/app/manager18.py",
+    "bytes": 23977,
+    "sha256": "f381d7527534e260ec697cb33b6a08740b764d0acc01449ff5b43729887cc60d"
+  },
+  {
+    "path": "Doi7-Studio/app/external/verify.cjs",
+    "bytes": 2321,
+    "sha256": "6b6a904c296cd643176ffe1ca529f55130f73760a3ada80c70e2a65a9dcdb5f0"
+  },
+  {
+    "path": "Doi7-Studio/app/external/roles.json",
+    "bytes": 1015,
+    "sha256": "1bf31963a07633b98b3bb20f1f31cf69126d5a69d3d2ae358480d8af787bb281"
+  },
+  {
+    "path": "Doi7-Studio/app/external/attribution.json",
+    "bytes": 1052,
+    "sha256": "411b4d4c967c719d708cecc6033c756c07780638e0bafe688bcbb7848e36fee8"
+  },
+  {
+    "path": "Doi7-Studio/app/external/replacements.json",
+    "bytes": 684,
+    "sha256": "3e084df29b3a9d4c9b23659b8f9769d602c29c52470cc38dba25ee79aaecf176"
+  },
+  {
+    "path": "Doi7-Studio/app/external/vendor/parser/LICENSE",
+    "bytes": 1086,
+    "sha256": "2e97627cb278aa7556fb9e8817368302301a595b6c7582512b8d74c57b773652"
+  },
+  {
+    "path": "Doi7-Studio/app/external/vendor/parser/package.json",
+    "bytes": 1382,
+    "sha256": "06e89556fea2851b071797c63c0565725ba8b889014a07ac6ad62dbde52157de"
+  },
+  {
+    "path": "Doi7-Studio/app/external/vendor/parser/lib/index.js",
+    "bytes": 512279,
+    "sha256": "4fad5d076afb8c346159a06bb942d6e14c6167d590082b7c3bdebd4c108af201"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/project-management-project-shepherd.md",
+    "bytes": 9825,
+    "sha256": "0feb647366d78b61c1633b12e370ffb1dea52facb9d750ef6c952de1e996031c"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/testing-evidence-collector.md",
+    "bytes": 8910,
+    "sha256": "ff1868ae89f3be62f6f0da1fc8693582f18578c77751b8a65a53169ef15ececd"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/game-designer.md",
+    "bytes": 8433,
+    "sha256": "203c4d7f0358a628ea21e3b9c16980f28003bd035b5cfd41a2daec04f6b84e5a"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/technical-artist.md",
+    "bytes": 11390,
+    "sha256": "9b7e75b629b7b1c87a0bc37e6abaec91e0ad7ae02e8a091c5a876e2bea817742"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/LICENSE",
+    "bytes": 1079,
+    "sha256": "9a45258434d5cedf0af73c9ad4771373701225038d246c49219026c33677f66f"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/hiring.json",
+    "bytes": 2224,
+    "sha256": "45f82fd61cba6b063e48353398c924a7660ce43dbb57801bea9472cb6577f9b4"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/unreal-technical-artist.md",
+    "bytes": 11854,
+    "sha256": "54bdd46bc872ba21fbcf7e02492c9f5bef82a6d3a35ee3de757d3b678edd6b82"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/origin.json",
+    "bytes": 1570,
+    "sha256": "2aab0949ac4997d464d0e1227d7d029fad267faa387771b5bccefe1c93062550"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/testing-reality-checker.md",
+    "bytes": 10854,
+    "sha256": "6d32fcdb114233e13902ec6372d50293b120e85d490b5e81d372c29808f988a1"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/TUYEN-DUNG.txt",
+    "bytes": 1532,
+    "sha256": "b986fac081c0883f003f9c7133b49208bc6992864409e50e5860bd5ae5b00fb7"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/roblox-avatar-creator.md",
+    "bytes": 14116,
+    "sha256": "6bdb5af6fe5c390da43f7bdcc4d73b6fbdef2a8b19bd6d30bf1fef6b4258f16a"
+  },
+  {
+    "path": "Doi7-Studio/app/external/agency/engineering-code-reviewer.md",
+    "bytes": 3076,
+    "sha256": "7509fcc3ea1dda46511b2801996305bf3d4a125576f9655ff0b63df25602f446"
+  },
+  {
+    "path": "apply-studio18-overlay.py",
+    "bytes": 2276,
+    "sha256": "6c77008d2d183866bd80727a7630e3bc809e3f82a646bd08e5a2d5307eb5ed91"
+  },
+  {
+    "path": "Studio18-G1-C1-C2-README.txt",
+    "bytes": 4171,
+    "sha256": "fffb18b7a8c24975d3b501bc512f214c0c491c61cedcf13af30faaae6b12f378"
+  },
+  {
+    "path": "Studio18-C2-fix.diff",
+    "bytes": 4779,
+    "sha256": "c0cf8b571f244c9146ebb0d35ccc0d238f8a0712a5793f5bea8e6fb5bb761372"
+  },
+  {
+    "path": "Studio18-G1-C1-C2.diff",
+    "bytes": 104294,
+    "sha256": "b14b6e3ef0ee2a4e53c2b359c4df7fe717afb2bdf17901ddd9bf4fc8d4978d3f"
+  },
+  {
+    "path": "Studio18-C3-fix.diff",
+    "bytes": 7504,
+    "sha256": "09e13e6e6b7b2adb7793a796510a6caae4e4ec70c18a1d786087cce0b19d9a19"
+  },
+  {
+    "path": "Studio18-M1-Bulwark88.diff",
+    "bytes": 3385,
+    "sha256": "7dc7ccc743dea994b77da3f081648c5e77d4d0c99c4c7775bf908e881a42018f"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-bulwark-before.json",
+    "bytes": 1286,
+    "sha256": "84128c708b5c7748f0346618cf21eee60a8bbb1888ff813228776d7c8f96c117"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-bulwark-after.json",
+    "bytes": 1235,
+    "sha256": "abfc14361294265a38045b557975bbd7f709022800e628401107751913e4c57f"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-final-c3-check.json",
+    "bytes": 2003,
+    "sha256": "ab628f6c7498e088791a76c7983630c413cd12e1536fcbf99f99eb449ba651c5"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-final-css-check.json",
+    "bytes": 247,
+    "sha256": "450561e6c692be9f9f6d88e686b8b5ebec6de56377d3ee4a0d05eeb602ea64b9"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-final-sim.json",
+    "bytes": 2084,
+    "sha256": "1cf35e396e4a3166f675d2eddb1f62b15b9205b44570296be05bb9a560a39304"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-final-campaign.json",
+    "bytes": 3929,
+    "sha256": "ef0280b15b047bb720df1d4b892e0d42d201b8672b6c7170a6976ba4a2925ae3"
+  },
+  {
+    "path": "Doi7-Studio/app/qa18/m1-browser-status.json",
+    "bytes": 271,
+    "sha256": "1e78b8e42a8d6e8f6d19399d333539ff25d13b50aa6606b9e6b879f622f9e11f"
+  },
+  {
+    "path": "README-M1-Bulwark88.txt",
+    "bytes": 753,
+    "sha256": "362903a6ad33340fb5d57b26528e2f80b7e2955d17aa25bf5e0208751e568422"
+  },
+  {
+    "path": "Doi7-Studio/app/checks/g1-browser.cjs",
+    "bytes": 2629,
+    "sha256": "acac2164c82c6ab2ac4cac4ca383fedd85cc95574df6bfff2e32b6c50074cb09"
+  },
+  {
+    "path": "Studio18-C4.diff",
+    "bytes": 7036,
+    "sha256": "0eb4dbc7ae5b17d1d8a22a51c8c54531273379a918ed5d69f5750f5f0472ade2"
+  },
+  {
+    "path": "README-M2.txt",
+    "bytes": 715,
+    "sha256": "60fc7dcf38c5d12a3f482ac118d08ee086c6513a279fc06665f6b71d0e633133"
+  }
+]

@@ -1,0 +1,153 @@
+Tải local.gguf từ byte 0 / 12
+Giữ bản tải dở không khớp tại /tmp/tmpes0j_n_w/local.gguf.partial.iecto893.bad
+Tải local.gguf từ byte 0 / 12
+Giữ bản tải dở không khớp tại /tmp/tmpq6o0wa0v/local.gguf.partial.i06fria9.bad
+Tải local.gguf từ byte 0 / 12
+Tải local.gguf từ byte 4 / 12
+Máy chủ yêu cầu tải lại từ đầu.
+Giữ bản tải dở không khớp tại /tmp/tmp0jr04aco/local.gguf.partial.lvwav4bo.bad
+Tải local.gguf từ byte 0 / 12
+Tải gián đoạn; thử tiếp từ phần đã lưu local.gguf
+Tải local.gguf từ byte 4 / 12
+Giữ nguyên mô hình sai: local.gguf Digest mismatch for /tmp/tmpd6cxkxd5/models/local.gguf
+Thư mục kết quả /tmp/tmp5t1bzagx/work/17-job-20261221-175150-ddv1b0ib
+WEIGHTS OK 0 mô hình.
+AVALON17 FAILED stage=team
+Thư mục kết quả /tmp/tmpjh2vil8o/work/17-job-20261221-175150-vai1txqr
+WEIGHTS OK 0 mô hình.
+Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.
+AVALON17 FAILED stage=build
+Thư mục kết quả /tmp/tmpbl2p6rj1/work/17-job-20261221-175150-ywrvjpbl
+WEIGHTS OK 0 mô hình.
+Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.
+AVALON17 FAILED stage=job_test
+Thư mục kết quả /tmp/tmpflripb27/work/17-job-20261221-175150-ze5f9z5l
+WEIGHTS OK 0 mô hình.
+Thư mục kết quả /tmp/tmpjd4ym8ob/work/17-job-20261221-175150-kfs2jsiu
+WEIGHTS OK 0 mô hình.
+Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.
+Thư mục kết quả /tmp/tmpef69wgpw/work/17-job-20261221-175150-0djy1w2v
+WEIGHTS OK 0 mô hình.
+Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.
+{
+  "reports": [
+    {
+      "name": "W_empty",
+      "passed": true
+    },
+    {
+      "name": "W_wrong",
+      "passed": true
+    },
+    {
+      "name": "W_oversize",
+      "passed": true
+    },
+    {
+      "name": "W_no-range",
+      "passed": true
+    },
+    {
+      "name": "W_interrupt",
+      "passed": true
+    },
+    {
+      "name": "W_shadow",
+      "passed": true
+    },
+    {
+      "name": "C_trace_valid",
+      "passed": true
+    },
+    {
+      "name": "C_trace_truncated",
+      "passed": true
+    },
+    {
+      "name": "C_trace_length",
+      "passed": true
+    },
+    {
+      "name": "C_trace_json",
+      "passed": true
+    },
+    {
+      "name": "C_trace_empty",
+      "passed": true
+    },
+    {
+      "name": "C_trace_model",
+      "passed": true
+    },
+    {
+      "name": "C_trace_schema",
+      "passed": true
+    },
+    {
+      "name": "C_resume",
+      "passed": true
+    },
+    {
+      "name": "C_resume_after_hold",
+      "passed": true
+    },
+    {
+      "name": "C_resume_shadow",
+      "passed": true
+    },
+    {
+      "name": "C_resume_checked_not_exported",
+      "passed": true
+    },
+    {
+      "name": "C_resume_force_new",
+      "passed": true
+    },
+    {
+      "name": "C_gate_missing",
+      "passed": true
+    },
+    {
+      "name": "C_failed_team",
+      "passed": true
+    },
+    {
+      "name": "C_failed_build",
+      "passed": true
+    },
+    {
+      "name": "C_failed_job_test",
+      "passed": true
+    },
+    {
+      "name": "C_interrupt_work",
+      "passed": true
+    },
+    {
+      "name": "C_interrupt_build",
+      "passed": true
+    },
+    {
+      "name": "C_interrupt_job_test",
+      "passed": true
+    },
+    {
+      "name": "C_resume_prefers_interrupted",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_valid",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_missing",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_extra",
+      "passed": true
+    }
+  ],
+  "passed": 29,
+  "total": 29
+}

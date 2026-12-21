@@ -1,0 +1,122 @@
+--- a/boot.py	2026-12-22 00:15:46.000000000 +0000
++++ b/boot.py	2026-12-21 17:22:28.239221068 +0000
+@@ -131,7 +131,13 @@
+         # A crash before the first trace may leave a newer empty folder.
+         # Prefer the newest candidate with traces, retaining the empty
+         # fallback for genuinely interrupted jobs that have no traces yet.
+-        out=next((d for d in reversed(previous) if any((d/'traces').glob('*.json'))),
++        # A genuinely interrupted job (no HOAN-TAT.txt) comes before a
++        # finalized HOLD/FAILED one, so --resume recovers it even when a
++        # newer finalized run exists.
++        def traced(d):
++            return any((d/'traces').glob('*.json'))
++        out=next((d for key in ((lambda d:not (d/'HOAN-TAT.txt').exists() and traced(d)),traced)
++                  for d in reversed(previous) if key(d)),
+                  previous[-1] if previous else None)
+         if out and (not out.resolve().is_relative_to(base) or any(p.is_symlink() or not p.resolve().is_relative_to(out) for p in out.rglob('*'))):
+             raise ValueError('Thư mục cần tiếp tục đã chuyển hướng.')
+@@ -199,18 +205,33 @@
+     if action=='--preflight':
+         print('PREFLIGHT OK')
+         return
++    # Exceptions inside staff17.work (server exit, lost connection) stay
++    # resumable. An Exception after the team has answered is a finished
++    # FAILED result: --job must open a new run instead of replaying the same
++    # traces and seed, while --resume can still retry it explicitly.
++    # KeyboardInterrupt/SystemExit and power loss leave no marker.
+     job=staff17.work(out)
+-    if len(set(job['profiles']))!=17 or not job['rules'] or any(r['failed'] or not r['tested'] for r in job['rules'].values()):
+-        raise RuntimeError('Kết quả đội chưa đủ hoặc luật GameDev chưa đạt.')
+-    print('Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.')
++    stage='team'
+     try:
+-        dest=assemble(out,dev=False,local=True)
++        if len(set(job['profiles']))!=17 or not job['rules'] or any(r['failed'] or not r['tested'] for r in job['rules'].values()):
++            raise RuntimeError('Kết quả đội chưa đủ hoặc luật GameDev chưa đạt.')
++        print('Đã kiểm tra phản hồi đầu vào. Bắt đầu ghép trò chơi.')
++        stage='build'
++        try:
++            dest=assemble(out,dev=False,local=True)
++        except Exception as exc:
++            route_failure(out,exc,'build')
++            raise
++        stage='job_test'
++        data=job_test(out,node)
++        stage='audit'
++        audit=staff17.audit(out,data)
++        evidence=staff17.evidence_gate(out)
+     except Exception as exc:
+-        route_failure(out,exc,'build')
++        atomic(out/'HOAN-TAT.txt',json.dumps(dict(system=platform.system(),status='FAILED',version=17,stage=stage,
++               error=(type(exc).__name__+': '+str(exc))[:3000],browserConfirmed=False),ensure_ascii=False,indent=2))
++        print('AVALON17 FAILED stage='+stage)
+         raise
+-    data=job_test(out,node)
+-    audit=staff17.audit(out,data)
+-    evidence=staff17.evidence_gate(out)
+     complete=len(set(audit['profiles']))==19 and audit['agrees'] and evidence['release']=='allow'
+     audit['evidenceGate']=evidence['release']
+     status='CHECKED' if complete else 'HOLD'
+--- a/manager18.py	2026-12-22 00:15:46.000000000 +0000
++++ b/manager18.py	2026-12-21 17:22:28.239568375 +0000
+@@ -110,7 +110,7 @@
+  checked=people(work_info.get('profiles'))
+  gate=obj(load(checks/'Nghiem-thu-ho-so.json'))
+  finish=end.get('status')=='CHECKED' and profile==set(NAMES) and audit.get('agrees') is True and gate.get('release')=='allow'
+- failed=end.get('status')=='HOLD' or 'Traceback (most recent call last)' in log or 'Chưa hoàn tất.' in log
++ failed=end.get('status') in ('HOLD','FAILED') or 'Traceback (most recent call last)' in log or 'Chưa hoàn tất.' in log
+  activity={i:'Chưa có phiếu' for i in NAMES}
+  receipts=0
+  tr=live/'traces'
+--- a/checks/c1-regression.py	2026-12-22 00:15:46.000000000 +0000
++++ b/checks/c1-regression.py	2026-12-21 17:22:15.739906772 +0000
+@@ -101,6 +101,40 @@
+    a=boot.workspace('--job')
+    (a/'traces/fixture.json').write_text(json.dumps(trace()))
+    assert boot.workspace('--job')!=a
++def fake_launch(q,fail,interrupt=False):
++ import build,deploy,models17
++ job=dict(profiles=['p%02d'%i for i in range(17)],rules={'r':dict(failed=False,tested=True)})
++ if fail=='team':job['rules']['r']['failed']=True
++ def boom(*a,**k):raise (KeyboardInterrupt if interrupt else RuntimeError)('simulated '+fail)
++ out=boot.workspace('--job');(out/'traces/fixture.json').write_text(json.dumps(trace()))
++ with patch.object(models17,'import_adjacent',lambda *a:({},[])),patch.object(staff17,'work',boom if fail=='work' else lambda o:job),\
++      patch.object(build,'assemble',boom if fail=='build' else lambda *a,**k:out/'game.html'),\
++      patch.object(deploy,'job_test',boom if fail=='job_test' else lambda *a:{}),patch.object(deploy,'route_failure',lambda *a:None):
++  try:boot.launch(out,'--job',Path(sys.executable))
++  except (Exception,KeyboardInterrupt):pass
++  else:raise AssertionError('launch did not fail')
++ return out
++def failed_not_reused(fail):
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   out=fake_launch(q,fail);fresh=boot.workspace('--job');assert fresh!=out,'--job reused failed run'
++   end=json.loads((out/'HOAN-TAT.txt').read_text('utf8'))
++   eq(end['status'],'FAILED');eq(end['stage'],fail);assert 'simulated' in end['error'] or fail=='team'
++   assert not (out/'DA-XUAT.txt').exists()
++   eq(boot.workspace('--resume'),out)
++def interrupted_reused(fail):
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   out=fake_launch(q,fail,interrupt=fail!='work')
++   assert not (out/'HOAN-TAT.txt').exists()
++   eq(boot.workspace('--job'),out);eq(boot.workspace('--resume'),out)
++def resume_prefers_interrupted():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   cut=boot.workspace('--job');(cut/'traces/fixture.json').write_text(json.dumps(trace()))
++   held=cut.parent/'17-job-99991231-235959-held';(held/'traces').mkdir(parents=True)
++   (held/'traces/fixture.json').write_text(json.dumps(trace()));(held/'HOAN-TAT.txt').write_text(json.dumps({'status':'HOLD'}))
++   eq(boot.workspace('--job'),cut);eq(boot.workspace('--resume'),cut)
+ def gate():
+  assert hasattr(staff17,'evidence_gate')
+  with tempfile.TemporaryDirectory() as q:
+@@ -144,5 +178,8 @@
+ case('C_resume',resume);case('C_resume_after_hold',resume_after_hold)
+ case('C_resume_shadow',resume_shadow);case('C_resume_checked_not_exported',resume_checked_not_exported)
+ case('C_resume_force_new',resume_force_new);case('C_gate_missing',gate)
++for k in ['team','build','job_test']:case('C_failed_'+k,lambda k=k:failed_not_reused(k))
++for k in ['work','build','job_test']:case('C_interrupt_'+k,lambda k=k:interrupted_reused(k))
++case('C_resume_prefers_interrupted',resume_prefers_interrupted)
+ for mode in ['valid','missing','extra']:case('C_gate_variable_'+mode,lambda mode=mode:gate_valid(mode))
+ print(json.dumps(dict(reports=R,passed=sum(x['passed'] for x in R),total=len(R)),ensure_ascii=False,indent=2));sys.exit(0 if all(x['passed'] for x in R) else 1)

@@ -1,0 +1,126 @@
+{
+  "reports": [
+    {
+      "name": "W_empty",
+      "passed": true
+    },
+    {
+      "name": "W_wrong",
+      "passed": true
+    },
+    {
+      "name": "W_oversize",
+      "passed": true
+    },
+    {
+      "name": "W_no-range",
+      "passed": true
+    },
+    {
+      "name": "W_interrupt",
+      "passed": true
+    },
+    {
+      "name": "W_shadow",
+      "passed": true
+    },
+    {
+      "name": "C_trace_valid",
+      "passed": true
+    },
+    {
+      "name": "C_trace_truncated",
+      "passed": true
+    },
+    {
+      "name": "C_trace_length",
+      "passed": true
+    },
+    {
+      "name": "C_trace_json",
+      "passed": true
+    },
+    {
+      "name": "C_trace_empty",
+      "passed": true
+    },
+    {
+      "name": "C_trace_model",
+      "passed": true
+    },
+    {
+      "name": "C_trace_schema",
+      "passed": true
+    },
+    {
+      "name": "C_resume",
+      "passed": true
+    },
+    {
+      "name": "C_resume_after_hold",
+      "passed": true
+    },
+    {
+      "name": "C_resume_shadow",
+      "passed": true
+    },
+    {
+      "name": "C_resume_checked_not_exported",
+      "passed": true
+    },
+    {
+      "name": "C_resume_force_new",
+      "passed": true
+    },
+    {
+      "name": "C_gate_missing",
+      "passed": true
+    },
+    {
+      "name": "C_failed_team",
+      "passed": false,
+      "error": "AssertionError: --job reused failed run"
+    },
+    {
+      "name": "C_failed_build",
+      "passed": false,
+      "error": "AssertionError: --job reused failed run"
+    },
+    {
+      "name": "C_failed_job_test",
+      "passed": false,
+      "error": "AssertionError: --job reused failed run"
+    },
+    {
+      "name": "C_interrupt_work",
+      "passed": true
+    },
+    {
+      "name": "C_interrupt_build",
+      "passed": true
+    },
+    {
+      "name": "C_interrupt_job_test",
+      "passed": true
+    },
+    {
+      "name": "C_resume_prefers_interrupted",
+      "passed": false,
+      "error": "AssertionError: (PosixPath('/tmp/tmpiv03omc3/work/17-job-99991231-235959-held'), PosixPath('/tmp/tmpiv03omc3/work/17-job-20261221-172215-8qebtdq3'))"
+    },
+    {
+      "name": "C_gate_variable_valid",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_missing",
+      "passed": true
+    },
+    {
+      "name": "C_gate_variable_extra",
+      "passed": true
+    }
+  ],
+  "passed": 25,
+  "total": 29
+}

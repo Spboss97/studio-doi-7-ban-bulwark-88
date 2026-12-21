@@ -1,0 +1,13 @@
+{"case": "T1_vet_bi_cat_khi_tiep_tuc", "ket_qua": "chay_xong", "tra_loi": {"verdict": "pass"}, "cach_ly": ["g07-qa-accept.json.hong-truncated-1"]}
+{"case": "T2_vet_bi_cat_o_specialist", "ket_qua": "chay_xong", "ket_qua_H10": {"scarf": "amber", "stance": "guard", "follow": "long"}}
+{"case": "T3_dem_ho_so_khong_bang_chung", "ket_qua": "chay_xong", "so_ho_so_duoc_tinh": 17, "co_S05_G04": []}
+{"case": "T4_vet_hong_lam_sap_nghiem_thu", "ket_qua": "chay_xong", "so_ho_so_duoc_tinh": 18, "G02_duoc_tinh": false}
+{"case": "T5_du_19_ho_so_hop_le", "ket_qua": "chay_xong", "so_ho_so_duoc_tinh": 19}
+{"case": "T6_tiep_tuc_tu_boot", "ket_qua": "chay_xong", "thu_muc": "17-job-20261221-000000-x", "vet_con_lai": ["g01-reader_a-brief.json", "s01-reader_a-brief.json"], "ho_so_tinh_duoc": ["G01"]}
+{"case": "M1_partial_rong", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M2_partial_du_co_sai_ma", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M3_partial_qua_co", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M4_may_chu_bo_qua_range", "ket_qua": "chay_xong", "model_dung": true}
+{"case": "M5_ban_sai_che_ban_dung", "ket_qua": "chay_xong", "thieu": 0, "tai": 0}
+{"case": "M6_bao_du_tep_thieu", "ket_qua": "chay_xong", "tep_thieu": ["av0.gguf", "coder.gguf", "qa.gguf"]}
+{"case": "M7_dut_mang_roi_tai_lai", "ket_qua": "chay_xong", "loi_lan_dau": [], "offset_moi_lan": [0, 1000], "model_dung": true}

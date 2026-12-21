@@ -1,0 +1,77 @@
+Binary files pkg/Doi7-Studio/app/__pycache__/boot.cpython-313.pyc and c4/Doi7-Studio/app/__pycache__/boot.cpython-313.pyc differ
+Binary files pkg/Doi7-Studio/app/__pycache__/models17.cpython-313.pyc and c4/Doi7-Studio/app/__pycache__/models17.cpython-313.pyc differ
+Binary files pkg/Doi7-Studio/app/checks/__pycache__/g1-browser.cpython-313.pyc and c4/Doi7-Studio/app/checks/__pycache__/g1-browser.cpython-313.pyc differ
+diff -ruN pkg/Doi7-Studio/app/checks/g1-browser.cjs c4/Doi7-Studio/app/checks/g1-browser.cjs
+--- pkg/Doi7-Studio/app/checks/g1-browser.cjs	1970-01-01 00:00:00.000000000 +0000
++++ c4/Doi7-Studio/app/checks/g1-browser.cjs	2026-12-21 17:56:16.262292570 +0000
+@@ -0,0 +1,19 @@
++// C4: Node port of g1-browser.py for machines with Node + Playwright only. Usage: node checks/g1-browser.cjs <Avalon-17.html> [screenshot-prefix]
++// Node port of checks/g1-browser.py (same selectors and thresholds)
++const {chromium}=require('playwright');const path=require('path');const url=require('url');
++(async()=>{const file=process.argv[2];const report=[];const browser=await chromium.launch();
++for(const [w,h] of [[844,390],[960,520]])for(const lang of ['vi','en']){
++ const page=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(String(e)));let r;
++ try{await page.goto(url.pathToFileURL(path.resolve(file)).href,{waitUntil:'load'});await page.waitForFunction(()=>typeof story!=='undefined'&&story&&story.length>0,null,{timeout:15000});
++  await page.evaluate(l=>{gameStart(fresh());closePanel();locale17(l);},lang);await page.waitForTimeout(180);
++  const sizes=await page.evaluate(()=>Array.from(document.querySelectorAll('#hud .brow,#hud .labels,#hud .count small,.controls small,.call,.stage span')).filter(x=>x.getBoundingClientRect().width&&x.textContent.trim()).map(x=>({text:x.textContent,size:parseFloat(getComputedStyle(x).fontSize),overflow:x.scrollWidth>x.clientWidth+2&&x.clientWidth>0})));
++  if(process.argv[3])await page.screenshot({path:`${process.argv[3]}-${w}x${h}-${lang}.png`});
++  await page.evaluate(()=>{closePanel();document.querySelector('[data-a=bag]').click()});await page.waitForTimeout(50);
++  const gear=await page.evaluate(()=>Array.from(document.querySelectorAll('.armory .brow,.relic .brow,.gear-detail .brow')).filter(x=>x.getBoundingClientRect().width&&x.textContent.trim()).map(x=>({text:x.textContent,size:parseFloat(getComputedStyle(x).fontSize)})));
++  await page.evaluate(()=>{splash();document.querySelector('[data-a=studio]').click()});await page.waitForTimeout(100);
++  const boxes=await page.evaluate(()=>Array.from(document.querySelectorAll('dialog.wide:has(#demo) .reel button')).filter(x=>x.getBoundingClientRect().width).map(x=>x.getBoundingClientRect().height));
++  r={viewport:`${w}x${h}`,lang,sizes,gear,reelMin:boxes.length?Math.min(...boxes):null,errors};
++  r.pass=!!sizes.length&&!!boxes.length&&sizes.every(x=>x.size>=11.5&&!x.overflow)&&gear.every(x=>x.size>=11.5)&&Math.min(...boxes)>=28&&!errors.length;
++ }catch(e){r={viewport:`${w}x${h}`,lang,pass:false,error:String(e),errors}}
++ report.push(r);await page.close();}
++await browser.close();console.log(JSON.stringify({reports:report,passed:report.filter(x=>x.pass).length,total:report.length},null,1));process.exit(report.every(x=>x.pass)?0:1)})();
+diff -ruN pkg/Doi7-Studio/app/checks/g1-browser.py c4/Doi7-Studio/app/checks/g1-browser.py
+--- pkg/Doi7-Studio/app/checks/g1-browser.py	2026-12-22 00:15:46.000000000 +0000
++++ c4/Doi7-Studio/app/checks/g1-browser.py	2026-12-21 17:56:16.256209713 +0000
+@@ -1,10 +1,13 @@
+ """Actual Chromium UI checks at two landscape viewports and both locales."""
+ import sys,json
+ from pathlib import Path
++import os,shutil
++# C4: use DOI7_CHROMIUM or a system Chromium when present, otherwise Playwright's own browser.
++EXE=os.environ.get('DOI7_CHROMIUM') or next((x for x in ('/usr/bin/chromium','/usr/lib/chromium/chromium') if os.path.exists(x)),None)
+ from playwright.sync_api import sync_playwright
+ report=[]
+ with sync_playwright() as p:
+- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
++ browser=p.chromium.launch(**({'executable_path':EXE} if EXE else {}),headless=True,args=['--no-sandbox'])
+  for width,height in [(844,390),(960,520)]:
+   for lang in ['vi','en']:
+    page=browser.new_page(viewport=dict(width=width,height=height))
+@@ -12,6 +15,8 @@
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    try:
+     page.goto(Path(sys.argv[1]).resolve().as_uri(),wait_until='load')
++    # C4: the world and story are set after sprites decode; wait instead of racing initialize().
++    page.wait_for_function("()=>typeof story!=='undefined'&&story&&story.length>0",timeout=15000)
+     page.evaluate('()=>{gameStart(fresh());closePanel();locale17('+json.dumps(lang)+');}')
+     page.wait_for_timeout(180)
+     sizes=page.evaluate('''()=>Array.from(document.querySelectorAll('#hud .brow,#hud .labels,#hud .count small,.controls small,.call,.stage span')).filter(x=>x.getBoundingClientRect().width&&x.textContent.trim()).map(x=>({text:x.textContent,size:parseFloat(getComputedStyle(x).fontSize),overflow:x.scrollWidth>x.clientWidth+2&&x.clientWidth>0}))''')
+diff -ruN pkg/Doi7-Studio/app/src/style.css c4/Doi7-Studio/app/src/style.css
+--- pkg/Doi7-Studio/app/src/style.css	2026-12-22 00:15:46.000000000 +0000
++++ c4/Doi7-Studio/app/src/style.css	2026-12-21 17:55:56.936725346 +0000
+@@ -275,12 +275,15 @@
+ /* G1: compact landscape HUD remains readable without expanding the board. */
+ @media(max-width:730px){
+   #hud .brow,.count small,.controls small,.call,.stage span{font-size:11.5px!important}
+-  .labels,.relic .brow,.gear-detail .brow{font-size:12px!important}
++  .labels,.relic .brow,.gear-detail .brow,.armory .brow{font-size:12px!important}
+ }
+ @media(orientation:landscape) and (max-height:560px){
+   #play{grid-template-rows:54px auto}
++  /* C4: the 54px header row (48px before G1) is subtracted from the board height so the action column fits the screen. */
++  #play{max-width:calc((100svh - 61px)*1.86 + 174px)}
++  .board{max-width:min(calc((100svh - 59px)*1.856),calc(100vw - 142px))}
+   #hud .brow,.labels,.count small,.controls small,.call,.intro .brow,
+   .portal h1 span,.portal nav .begin small,footer button.link,footer>span{font-size:11.5px!important}
+-  .relic .brow,.gear-detail .brow,.stage span{font-size:12px!important}
++  .relic .brow,.gear-detail .brow,.armory .brow,.stage span{font-size:12px!important}
+   dialog.wide:has(#demo) .reel button{min-height:28px}
+ }
+Binary files pkg/Doi7-Studio/app/team10/__pycache__/agents.cpython-313.pyc and c4/Doi7-Studio/app/team10/__pycache__/agents.cpython-313.pyc differ
+Binary files pkg/Doi7-Studio/app/team10/__pycache__/backend.cpython-313.pyc and c4/Doi7-Studio/app/team10/__pycache__/backend.cpython-313.pyc differ
+Binary files pkg/Doi7-Studio/app/team11/__pycache__/doi7_guard.cpython-313.pyc and c4/Doi7-Studio/app/team11/__pycache__/doi7_guard.cpython-313.pyc differ

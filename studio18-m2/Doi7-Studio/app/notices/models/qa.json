@@ -1,0 +1,26 @@
+{
+ "id": "qa",
+ "repo": "Qwen/Qwen3-4B-GGUF",
+ "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+ "api": "https://huggingface.co/api/models/Qwen/Qwen3-4B-GGUF/revision/bc640142c66e1fdd12af0bd68f40445458f3869b",
+ "license": "apache-2.0",
+ "base": "Qwen/Qwen3-4B",
+ "tags": [
+  "license:apache-2.0"
+ ],
+ "licenses": [
+  {
+   "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/raw/bc640142c66e1fdd12af0bd68f40445458f3869b/LICENSE",
+   "path": "models/qa-LICENSE"
+  }
+ ],
+ "files": [
+  {
+   "name": "Qwen3-4B-Q4_K_M.gguf",
+   "local": "qa.gguf",
+   "size": 2497280256,
+   "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+  }
+ ],
+ "verificationApi": "https://huggingface.co/api/models/Qwen/Qwen3-4B-GGUF/revision/bc640142c66e1fdd12af0bd68f40445458f3869b?blobs=true"
+}

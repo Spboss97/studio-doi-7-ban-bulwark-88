@@ -1,0 +1,13 @@
+{
+  "status": "BLOCKED",
+  "reason": "/usr/bin/chromium launcher reports /usr/lib/chromium/chromium not found",
+  "viewports": [
+    "844x390",
+    "960x520"
+  ],
+  "languages": [
+    "vi",
+    "en"
+  ],
+  "checked": 0
+}

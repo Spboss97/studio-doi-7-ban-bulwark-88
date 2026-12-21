@@ -1,0 +1,267 @@
+{
+ "S06Rig": {
+  "anticipation": [
+   "55",
+   "65",
+   "70"
+  ],
+  "lean": [
+   "12",
+   "16",
+   "20"
+  ],
+  "wings": [
+   "18",
+   "23",
+   "28"
+  ],
+  "stride": [
+   "34",
+   "42",
+   "48"
+  ],
+  "cloak": [
+   "12",
+   "16",
+   "20"
+  ]
+ },
+ "G06Rig": {
+  "bound": [
+   "rear",
+   "crouch"
+  ],
+  "flight": [
+   "fold",
+   "spread"
+  ],
+  "breath": [
+   "bow",
+   "recoil"
+  ],
+  "coil": [
+   "sway",
+   "rise"
+  ],
+  "eclipse": [
+   "overhead",
+   "backhand"
+  ]
+ },
+ "G05": {
+  "c1": [
+   "home",
+   "trail"
+  ],
+  "c2": [
+   "farewell",
+   "promise"
+  ],
+  "c3": [
+   "wall",
+   "key"
+  ],
+  "c4": [
+   "breath",
+   "moon"
+  ],
+  "c5": [
+   "ink",
+   "fire"
+  ]
+ },
+ "S04": {
+  "ice": [
+   "seed",
+   "rose"
+  ],
+  "iron": [
+   "tear",
+   "spark"
+  ],
+  "crow": [
+   "letter",
+   "seal"
+  ],
+  "ash": [
+   "nest",
+   "book"
+  ],
+  "lost": [
+   "face",
+   "song"
+  ]
+ },
+ "S06": {
+  "skill": [
+   "jade",
+   "cyan"
+  ],
+  "ore": [
+   "violet",
+   "rose"
+  ],
+  "gear": [
+   "gold",
+   "amber"
+  ],
+  "halo": [
+   "ring",
+   "star"
+  ]
+ },
+ "S01": {
+  "vitality": [
+   "25",
+   "35",
+   "45"
+  ],
+  "warning": [
+   "800",
+   "900",
+   "1000"
+  ],
+  "dodge": [
+   "14",
+   "18",
+   "22"
+  ],
+  "ward": [
+   "10",
+   "12",
+   "15"
+  ]
+ },
+ "G06": {
+  "sigil": [
+   "star",
+   "diamond",
+   "hex"
+  ],
+  "orbit": [
+   "spark",
+   "rune",
+   "shard"
+  ],
+  "echo": [
+   "3",
+   "4",
+   "5"
+  ],
+  "burst": [
+   "sun",
+   "moon",
+   "crown"
+  ]
+ },
+ "S05": {
+  "c6": [
+   "bard",
+   "weaver"
+  ],
+  "c7": [
+   "son",
+   "apprentice"
+  ],
+  "c8": [
+   "scout",
+   "prince"
+  ],
+  "c9": [
+   "baker",
+   "healer"
+  ],
+  "c10": [
+   "guard",
+   "orphan"
+  ]
+ },
+ "S02": {
+  "queen": [
+   "crystal",
+   "blizzard"
+  ],
+  "smith": [
+   "forge",
+   "bolt"
+  ],
+  "raven": [
+   "flight",
+   "talons"
+  ],
+  "dragon": [
+   "breath",
+   "meteor"
+  ],
+  "king": [
+   "throne",
+   "eclipse"
+  ]
+ },
+ "G01": {
+  "radius": [
+   "58",
+   "72",
+   "88"
+  ],
+  "blade": [
+   "4",
+   "5",
+   "6"
+  ],
+  "wave": [
+   "6",
+   "7",
+   "8"
+  ],
+  "heal": [
+   "7",
+   "8",
+   "9"
+  ]
+ },
+ "G04": {
+  "hunter": [
+   "mercy",
+   "oath"
+  ],
+  "boat": [
+   "child",
+   "song"
+  ],
+  "mason": [
+   "siege",
+   "treason"
+  ],
+  "diver": [
+   "sister",
+   "pearl"
+  ],
+  "scribe": [
+   "names",
+   "tax"
+  ]
+ },
+ "G02": {
+  "stag": [
+   "thorns",
+   "bound"
+  ],
+  "ferry": [
+   "tide",
+   "souls"
+  ],
+  "stone": [
+   "siege",
+   "quake"
+  ],
+  "serpent": [
+   "venom",
+   "coil"
+  ],
+  "abbot": [
+   "cross",
+   "bells"
+  ]
+ }
+}

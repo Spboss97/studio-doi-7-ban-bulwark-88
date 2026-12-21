@@ -1,0 +1,79 @@
+diff --git a/boot.py b/boot.py
+index 37bcd78..1a4812b 100644
+--- a/boot.py
++++ b/boot.py
+@@ -121,9 +121,18 @@ def workspace(action):
+         raise ValueError('Thư mục đầu ra đã chuyển hướng.')
+     if action=='--resume' or (action=='--job' and os.environ.get('DOI7_LUOT_MOI')!='1'):
+         previous=sorted(d for d in base.glob('17-job-*') if d.is_dir() and not (d/'DA-XUAT.txt').exists())
++        # Automatic recovery is for interrupted jobs only. A finalized HOLD
++        # or CHECKED result must never silently consume a new build request.
++        # Explicit --resume can still inspect/retry an unexported result.
++        if action=='--job':
++            previous=[d for d in previous if not (d/'HOAN-TAT.txt').exists()]
+         if not previous and action=='--resume':
+             raise RuntimeError('Không có lượt dở để tiếp tục. Hãy giao việc mới.')
+-        out=previous[-1] if previous else None
++        # A crash before the first trace may leave a newer empty folder.
++        # Prefer the newest candidate with traces, retaining the empty
++        # fallback for genuinely interrupted jobs that have no traces yet.
++        out=next((d for d in reversed(previous) if any((d/'traces').glob('*.json'))),
++                 previous[-1] if previous else None)
+         if out and (not out.resolve().is_relative_to(base) or any(p.is_symlink() or not p.resolve().is_relative_to(out) for p in out.rglob('*'))):
+             raise ValueError('Thư mục cần tiếp tục đã chuyển hướng.')
+     else:out=None
+diff --git a/checks/c1-regression.py b/checks/c1-regression.py
+index 773c6a8..c42a642 100644
+--- a/checks/c1-regression.py
++++ b/checks/c1-regression.py
+@@ -68,9 +68,39 @@ def trace_tests(kind):
+   else:eq(backend.trace_ready(p,z['role'],z['key'],quarantine_bad=True),False);eq(p.exists(),False);assert list(p.parent.glob('*.hong-*'))
+ def resume():
+  with tempfile.TemporaryDirectory() as q:
+-  with patch.object(boot,'P',Path(q)), patch.dict(os.environ,{},clear=False):
++  with patch.object(boot,'P',Path(q)), patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'},clear=False):
+    a=boot.workspace('--job');b=boot.workspace('--job');eq(a,b)
+    (b/'DA-XUAT.txt').write_text('complete');c=boot.workspace('--job');assert c!=b
++def resume_after_hold():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   held=boot.workspace('--job')
++   (held/'traces/fixture.json').write_text(json.dumps(trace()))
++   marker=held/'HOAN-TAT.txt';marker.write_text(json.dumps({'status':'HOLD'}))
++   eq(boot.workspace('--resume'),held)
++   fresh=boot.workspace('--job');assert fresh!=held
++   eq(json.loads(marker.read_text())['status'],'HOLD')
++   eq(boot.workspace('--job'),fresh)
++def resume_shadow():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   genuine=boot.workspace('--job')
++   (genuine/'traces/fixture.json').write_text(json.dumps(trace()))
++   empty=genuine.parent/'17-job-99991231-235959-empty';(empty/'traces').mkdir(parents=True)
++   eq(boot.workspace('--resume'),genuine)
++   eq(boot.workspace('--job'),genuine)
++def resume_checked_not_exported():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'0'}):
++   checked=boot.workspace('--job')
++   (checked/'HOAN-TAT.txt').write_text(json.dumps({'status':'CHECKED'}))
++   assert boot.workspace('--job')!=checked
++def resume_force_new():
++ with tempfile.TemporaryDirectory() as q:
++  with patch.object(boot,'P',Path(q)),patch.dict(os.environ,{'DOI7_LUOT_MOI':'1'}):
++   a=boot.workspace('--job')
++   (a/'traces/fixture.json').write_text(json.dumps(trace()))
++   assert boot.workspace('--job')!=a
+ def gate():
+  assert hasattr(staff17,'evidence_gate')
+  with tempfile.TemporaryDirectory() as q:
+@@ -111,6 +141,8 @@ def gate_valid(mode):
+ for k in ['empty','wrong','oversize','no-range','interrupt']:case('W_'+k,lambda k=k:fetch_case(k))
+ case('W_shadow',shadow)
+ for k in ['valid','truncated','length','json','empty','model','schema']:case('C_trace_'+k,lambda k=k:trace_tests(k))
+-case('C_resume',resume);case('C_gate_missing',gate)
++case('C_resume',resume);case('C_resume_after_hold',resume_after_hold)
++case('C_resume_shadow',resume_shadow);case('C_resume_checked_not_exported',resume_checked_not_exported)
++case('C_resume_force_new',resume_force_new);case('C_gate_missing',gate)
+ for mode in ['valid','missing','extra']:case('C_gate_variable_'+mode,lambda mode=mode:gate_valid(mode))
+ print(json.dumps(dict(reports=R,passed=sum(x['passed'] for x in R),total=len(R)),ensure_ascii=False,indent=2));sys.exit(0 if all(x['passed'] for x in R) else 1)

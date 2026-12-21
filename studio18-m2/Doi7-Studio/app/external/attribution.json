@@ -1,0 +1,10 @@
+{
+  "library": "https://github.com/msitarzewski/agency-agents",
+  "revision":"dca2ec4dfad654e7e0b355786aa79566ecdeb7d1",
+  "license":"MIT",
+  "copyright":"Copyright (c) 2025 AgentLand Contributors",
+  "method":"Independent short system messages adapted from job profiles. No repository code is executed and no additional model weights are included.",
+  "H10":{"local_title":"Chuyên gia chuyển động nhân vật chính","profiles":["roblox-avatar-creator.md","technical-artist.md"],"focus":"Tư thế cầm vũ khí, độ vung khăn và khả năng đọc dáng khi chuyển chiêu."},
+  "N11":{"local_title":"Chuyên gia chuyển động quái vật","profiles":["technical-artist.md","game-designer.md"],"focus":"Nhịp bước, vận động theo hình thể và dấu hiệu phân biệt đòn cận chiến, tầm xa."},
+  "B12":{"local_title":"Chuyên gia biên đạo trùm","profiles":["unreal-technical-artist.md","game-designer.md"],"focus":"Lấy đà, nhịp ra đòn, thu thế và tín hiệu cảnh báo phù hợp mỗi trùm."}
+}

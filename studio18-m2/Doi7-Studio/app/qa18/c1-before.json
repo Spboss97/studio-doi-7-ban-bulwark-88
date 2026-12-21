@@ -1,0 +1,92 @@
+{
+  "reports": [
+    {
+      "name": "W_empty",
+      "passed": true
+    },
+    {
+      "name": "W_wrong",
+      "passed": true
+    },
+    {
+      "name": "W_oversize",
+      "passed": true
+    },
+    {
+      "name": "W_no-range",
+      "passed": true
+    },
+    {
+      "name": "W_interrupt",
+      "passed": false,
+      "error": "OSError: simulated interrupt"
+    },
+    {
+      "name": "W_shadow",
+      "passed": false,
+      "error": "ValueError: Digest mismatch for /tmp/tmp7wbgoooz/models/local.gguf"
+    },
+    {
+      "name": "C_trace_valid",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_trace_truncated",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_trace_length",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_trace_json",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_trace_empty",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_trace_model",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_trace_schema",
+      "passed": false,
+      "error": "AttributeError: module 'backend' has no attribute 'trace_ready'"
+    },
+    {
+      "name": "C_resume",
+      "passed": false,
+      "error": "AssertionError: (PosixPath('/tmp/tmp5rc734tx/work/17-job-20261222-000421-ytl6yev3'), PosixPath('/tmp/tmp5rc734tx/work/17-job-20261222-000421-5l2t3yzv'))"
+    },
+    {
+      "name": "C_gate_missing",
+      "passed": false,
+      "error": "AssertionError: "
+    },
+    {
+      "name": "C_gate_variable_valid",
+      "passed": false,
+      "error": "AssertionError: "
+    },
+    {
+      "name": "C_gate_variable_missing",
+      "passed": false,
+      "error": "AssertionError: "
+    },
+    {
+      "name": "C_gate_variable_extra",
+      "passed": false,
+      "error": "AssertionError: "
+    }
+  ],
+  "passed": 4,
+  "total": 18
+}

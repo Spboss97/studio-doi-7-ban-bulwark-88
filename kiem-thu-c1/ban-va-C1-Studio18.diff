@@ -1,0 +1,493 @@
+--- a/app/team10/backend.py
++++ b/app/team10/backend.py
+@@ -4,6 +4,8 @@
+ if sys.platform=='win32':import msvcrt
+ else:import fcntl
+ import os, time, json, hashlib, socket, subprocess, http.client, datetime, contextlib
++sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'team11'))
++from doi7_guard import atomic_write_json, read_json_safe, quarantine
+ ROOT=Path(__file__).resolve().parent.parent/'upgrade'
+ CONFIG=json.loads((ROOT/'models.json').read_text(encoding="utf-8"))
+ SERVER=Path(os.environ.get("TEAM_SERVER",ROOT.parent/'scratch/llama-b13504/llama-server')).resolve()
+@@ -267,11 +269,16 @@
+ 
+  def ask(self,key,prompt,limit=128,temp=0,seed=47,system=None,schema=None):
+   outfile=self.folder/(self.role+'-'+key+'.json')
+-  if outfile.exists():raise FileExistsError(outfile)
+   msgs=[] if not system else [dict(role='system',content=system)]
+   msgs.append(dict(role='user',content=prompt))
+   cfg=dict(model=self.role,messages=msgs,max_tokens=limit,stream=False,temperature=temp,seed=seed)
+   if schema is not None:cfg['response_format']=dict(type='json_schema',json_schema=dict(name='answer',strict=True,schema=schema))
++  if outfile.exists():
++   # C1: vết bị cắt khi mất điện thì cách ly (giữ bằng chứng) rồi hỏi lại; vết đủ của đúng yêu cầu thì dùng lại.
++   old,err=read_json_safe(outfile)
++   if err:print(self.role,key,'vết dở, đã cách ly',quarantine(outfile,'cat-giua-chung').name,flush=True)
++   elif isinstance(old,dict) and old.get('request')==cfg and isinstance(old.get('answer'),str):return old['answer']
++   else:raise FileExistsError(outfile)
+   t=time.monotonic()
+   try:res=self.complete(cfg)
+   except (OSError,ValueError,RuntimeError,http.client.HTTPException,KeyError,TypeError,IndexError,AttributeError) as exc:
+@@ -288,7 +295,7 @@
+     raise
+   ch=res['choices'][0];ans=ch['message']['content']
+   rec=dict(time=now(),key=key,role=self.role,repo=self.model['repo'],sha256=self.model['files'][0]['sha256'],request=cfg,id=res['id'],usage=res['usage'],elapsed=round(time.monotonic()-t,3),finish=ch['finish_reason'],answer=ans)
+-  outfile.write_text(json.dumps(rec,ensure_ascii=False,indent=2),encoding='utf-8')
++  atomic_write_json(outfile,rec)  # C1: ghi nguyên tử, mất điện không để lại JSON dở
+   print(self.role,key,rec['elapsed'],ch['finish_reason'],repr(ans[:120]),flush=True)
+   return ans
+ def obj(**fields):
+--- a/app/actors.py
++++ b/app/actors.py
+@@ -14,8 +14,15 @@
+  assert entry['id']==id and entry['model']==CONFIG[role]
+  out=BASE/'traces';out.mkdir(exist_ok=True)
+  record=out/(id.lower()+'-'+role+'-'+key+'.json')
++ from doi7_guard import read_json_safe,quarantine
++ rec=None
+  if record.exists():
+-  rec=read(record)
++  rec,err=read_json_safe(record)
++  if err or not isinstance(rec,dict) or 'answer' not in rec or 'request' not in rec:
++   # C1: vết bị cắt khi gián đoạn. Cách ly rồi hỏi lại thay vì dừng cả lượt Tiếp tục.
++   print('Vết dở',record.name,'-> cách ly',quarantine(record,'cat-giua-chung').name,flush=True)
++   rec=None
++ if rec is not None:
+   if rec['request']['messages'][-1]['content']!=prompt:raise ValueError('Trace already exists, use new output directory')
+   return rec['answer']
+  print('start',id,role,key,time.strftime('%T'),flush=True)
+--- a/app/staff17.py
++++ b/app/staff17.py
+@@ -2,6 +2,7 @@
+ from pathlib import Path
+ import json,os,sys,shutil,subprocess,time
+ import actors as a
++from doi7_guard import read_json_safe,quarantine,check_record,atomic_write_json
+ ROOT=Path(__file__).resolve().parent
+ D={
+ 'G01':('Tune a hero in a large scrolling battleground with 132 monsters. Set base running speed in pixels/sec, enemy aggro radius, simultaneous engagement cap and healing percent per kill. Beginner friendly yet challenging.',dict(baseSpeed='306 325 350',aggro='295 325 355',cap='8 10 12',heal='1 2 3')),
+@@ -20,6 +21,15 @@
+ C={'G03':'Write function difficultyScale(mode) in JavaScript. For integer mode 0 return 65, mode 1 return 100, mode 2 return 135. Use return, if or ternary only. No arrays or declarations.',
+ 'S03':'Write function formationRole(index) in JavaScript. Given integer monster index 0 through 131, return zero-based platoon number, 12 consecutive monsters per platoon. Use a single return with Math.floor.'}
+ def get(p):return json.loads(Path(p).read_text(encoding='utf8'))
++def ready(p):
++ # C1: thay cho Path.exists() khi quyết định có hỏi lại mô hình hay không.
++ # Vết không đọc được (bị cắt khi mất điện) được cách ly để hỏi lại, không làm sập lượt Tiếp tục.
++ p=Path(p)
++ if not p.exists():return False
++ rec,err=read_json_safe(p)
++ if err or not isinstance(rec,dict) or not {'role','key','request','finish','answer'}<=set(rec):
++  print('Vết dở',p.name,'-> cách ly',quarantine(p,'cat-giua-chung').name,flush=True);return False
++ return True
+ def put(p,val):
+  p=Path(p);p.parent.mkdir(exist_ok=True,parents=True)
+  text=val if isinstance(val,str) else json.dumps(val,ensure_ascii=False,indent=2)
+@@ -51,7 +61,7 @@
+  return 'const TEAM17='+json.dumps(d,separators=(',',':'))+';\n'+code+'\n'
+ 
+ def record(out,id,key='brief'):
+- hits=list((out/'traces').glob(id.lower()+'-*-'+key+'.json'))
++ hits=[p for p in (out/'traces').glob(id.lower()+'-*-'+key+'.json') if ready(p)]
+  if len(hits)!=1:raise ValueError('Thiếu biên nhận '+id)
+  z=get(hits[0])
+  if not z['role'].startswith(id.lower()+'-') or z['finish']!='stop' or z['key']!=key:raise ValueError(id+' chưa trả lời trọn vẹn')
+@@ -81,7 +91,7 @@
+ def specialist(out,id,model,key,system,order,fields,limit=65):
+  # Records are append-only for each task. A changed task requires a new run.
+  name=id.lower()+'-'+model+'-'+key+'.json'
+- if not (out/'traces'/name).exists():
++ if not ready(out/'traces'/name):
+   with a.reserve(out/'run'/'compute.lock'):
+    files=a.paths(model)
+    print('start',id,model,key,time.strftime('%T'),flush=True)
+@@ -117,8 +127,23 @@
+   if d[id]['keys']!=get(out/'run'/(id+'-keys.json')):raise ValueError('Sai tư thế '+id)
+  return d,'\n'.join(code)
+ def roster(out):
+- ids=sorted({get(p)['role'].split('-')[0].upper() for p in (out/'traces').glob('*.json') if 'role' in get(p)})
+- return [id for id in ids if id not in ('T08','M09') or qualified(out,id)]
++ # C1: chỉ tính hồ sơ có ít nhất một vết hợp lệ (đọc được, finish=stop, đúng mẫu trả lời).
++ # Vết hỏng hoặc trả lời bị cắt được ghi vào checks/Nghiem-thu-ho-so.json thay vì được tính đủ.
++ seen={};bad=[]
++ for p in sorted((out/'traces').glob('*.json')):
++  rec,err=read_json_safe(p)
++  if err or not isinstance(rec,dict) or not isinstance(rec.get('role'),str):
++   bad.append(dict(file=p.name,status=err or 'malformed'));continue
++  id=rec['role'].split('-')[0].upper()
++  status,detail,_=check_record(rec) if {'finish','answer'}<=set(rec) else ('malformed','thiếu finish/answer',None)
++  seen.setdefault(id,[]).append(status)
++  if status!='ok':bad.append(dict(id=id,file=p.name,status=status,detail=detail))
++ ids=sorted(id for id,st in seen.items() if 'ok' in st)
++ counted=[id for id in ids if id not in ('T08','M09') or qualified(out,id)]
++ try:atomic_write_json(out/'checks'/'Nghiem-thu-ho-so.json',dict(counted=counted,count=len(counted),expected=19,
++  without_evidence=sorted(set(seen)-set(ids)),problems=bad))
++ except OSError:pass
++ return counted
+ def work(out):
+  out=prepare(out);draft(out);lessons=trainer(out);designers(out);choreography(out);replacements(out)
+  checked(out)
+@@ -170,7 +195,7 @@
+  for id in ['H10','N11','B12']:
+   system,task=keyjob(id)
+   f=out/'traces'/(id.lower()+'-screenwriter-poses.json')
+-  if not f.exists():
++  if not ready(f):
+    with a.reserve(out/'run'/'compute.lock'):
+     print('motion',id,time.strftime('%T'),flush=True)
+     with a.Worker(id,'screenwriter',a.paths('screenwriter'),out/'traces') as worker:
+@@ -217,7 +242,7 @@
+ def rehearse(out,id):
+  before=draftPoses(out,id)
+  defects=jointReview(before)
+- if defects and not (out/'traces'/(id.lower()+'-av-rehearsal.json')).exists():
++ if defects and not ready(out/'traces'/(id.lower()+'-av-rehearsal.json')):
+   system,task,fields=coaching(id,before)
+   with a.reserve(out/'run'/'compute.lock'):
+    print('rehearse',id,time.strftime('%T'),flush=True)
+@@ -299,7 +324,7 @@
+    parts=[str(j+1)+'. '+sentence for j,sentence in enumerate(tests)]
+    question=rules+'\n'+'\n'.join(parts)+'\nMatch the three issues in order. Choose the single plan with all three matches correct.\n'+'\n'.join(k+' = '+', '.join(v) for k,v in choices.items())+'\nReturn a JSON object. The value of plan must be the correct letter A to F.'
+    key='candidate'+str(n+1)
+-   if not (out/'traces'/(id.lower()+'-'+model+'-'+key+'.json')).exists():
++   if not ready(out/'traces'/(id.lower()+'-'+model+'-'+key+'.json')):
+     with a.reserve(out/'run'/'compute.lock'):
+      print('assess',id,model,time.strftime('%T'),flush=True)
+      with a.Worker(id,model,a.paths(model),out/'traces') as worker:
+@@ -334,7 +359,7 @@
+     key='exam'+str(n)+chr(97+j)
+     question='Choose the single most appropriate label for the following problem. Return JSON with one property named "label".\nAllowed labels:\n'+rules+'\nProblem: '+issue
+     opts=list(duties[j%2:]+duties[:j%2])
+-    if not (out/'traces'/(id.lower()+'-'+model+'-'+key+'.json')).exists():
++    if not ready(out/'traces'/(id.lower()+'-'+model+'-'+key+'.json')):
+      if worker is None:
+       stack.enter_context(a.reserve(out/'run'/'compute.lock'))
+       print('individual assessment',id,model,time.strftime('%T'),flush=True)
+--- a/app/boot.py
++++ b/app/boot.py
+@@ -132,6 +132,12 @@
+         out=Path(tempfile.mkdtemp(prefix=tag,dir=base))
+     for folder in ('traces','checks','run'):
+         (out/folder).mkdir(exist_ok=True)
++    if action=='--resume':
++        # C1: lượt trước bị ngắt khi đang ghi vết. Cách ly vết dở để đội hỏi lại đúng phần đó.
++        sys.path.insert(0,str(P/'team11'))
++        from doi7_guard import heal_traces
++        moved=heal_traces(out/'traces')
++        print('Tiếp tục lượt',out.name,'· cách ly',len(moved),'vết dở' if moved else '· không có vết hỏng',flush=True)
+     return out
+ 
+ 
+--- a/app/team11/doi7_guard.py
++++ b/app/team11/doi7_guard.py
+@@ -0,0 +1,312 @@
++"""Đội 7 · lớp bảo vệ điều phối và QA (bản vá C1, 21/12/2026).
++
++Không cần thư viện ngoài. Mọi hàm chỉ đọc/ghi trong thư mục được truyền vào.
++1. Mô hình: kiểm mọi vị trí ứng viên, báo đủ từng tệp thiếu/sai, không để một bản hỏng che bản tốt.
++2. Tải tiếp: tệp .partial rỗng, quá cỡ, đủ cỡ nhưng sai mã, hoặc máy chủ bỏ qua Range đều tự xử lý; tệp hỏng được cách ly, không xóa.
++3. Ghi kết quả nguyên tử: một lượt bị cắt giữa chừng không để lại JSON dở.
++4. Tiếp tục lượt dựng: cùng công việc dùng lại thư mục lượt chưa xong, các phiếu đã có bằng chứng không phải hỏi lại.
++5. Nghiệm thu hồ sơ: chỉ công nhận khi từng phiếu có tệp vết hợp lệ (đúng mô hình, kết thúc 'stop', JSON đúng schema).
++"""
++import datetime, hashlib, json, os, tempfile
++from pathlib import Path
++
++# ---------------------------------------------------------------- ghi/đọc an toàn
++
++def atomic_write_text(path, text):
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name + '.', suffix='.tmp')
++    try:
++        with os.fdopen(fd, 'w', encoding='utf-8') as f:
++            f.write(text)
++            f.flush()
++            os.fsync(f.fileno())
++        os.replace(tmp, path)
++    except BaseException:
++        try:
++            os.unlink(tmp)
++        except OSError:
++            pass
++        raise
++
++
++def atomic_write_json(path, value):
++    atomic_write_text(path, json.dumps(value, ensure_ascii=False, indent=1) + '\n')
++
++
++def read_json_safe(path):
++    """Trả (giá_trị, lỗi). lỗi là None, 'missing' hoặc 'truncated'."""
++    path = Path(path)
++    if not path.is_file():
++        return None, 'missing'
++    try:
++        return json.loads(path.read_text(encoding='utf-8')), None
++    except (ValueError, UnicodeDecodeError):
++        return None, 'truncated'
++
++
++def heal_traces(folder, log=print):
++    """Cách ly mọi tệp vết .json không đọc được (bị cắt khi mất điện) để lượt tiếp tục hỏi lại phần đó."""
++    moved = []
++    folder = Path(folder)
++    if not folder.is_dir():
++        return moved
++    for p in sorted(folder.glob('*.json')):
++        if p.is_symlink():
++            continue
++        rec, err = read_json_safe(p)
++        if err or not isinstance(rec, dict) or not {'role', 'key', 'request', 'finish', 'answer'} <= set(rec):
++            dest = quarantine(p, 'cat-giua-chung')
++            moved.append(dest.name)
++            log('Cách ly vết hỏng', p.name, '->', dest.name)
++    return moved
++
++
++def quarantine(path, reason):
++    """Đổi tên tệp hỏng thành <tên>.hong-<lý do>-<n> để giữ bằng chứng và cho phép làm lại."""
++    path = Path(path)
++    n = 1
++    while True:
++        dest = path.with_name(f'{path.name}.hong-{reason}-{n}')
++        if not dest.exists():
++            path.rename(dest)
++            return dest
++        n += 1
++
++# ---------------------------------------------------------------- mô hình
++
++def sha256_file(path, cache=None):
++    path = Path(path)
++    st = path.stat()
++    key = f'{path.resolve()}|{st.st_size}|{st.st_mtime_ns}'
++    if cache is not None and key in cache:
++        return cache[key]
++    h = hashlib.sha256()
++    with path.open('rb') as f:
++        for block in iter(lambda: f.read(2 ** 22), b''):
++            h.update(block)
++    digest = h.hexdigest()
++    if cache is not None:
++        cache[key] = digest
++    return digest
++
++
++def _load_cache(folder):
++    data, err = read_json_safe(Path(folder) / '.sha256-cache.json')
++    return data if isinstance(data, dict) else {}
++
++
++def scan_models(config, folders, cache_dir=None):
++    """config: nội dung models.json. folders: danh sách thư mục theo thứ tự ưu tiên.
++    Trả báo cáo {'ok': {tên: đường dẫn}, 'missing': [...], 'bad': [...], 'shadowed': [...]}.
++    Một tệp chỉ 'missing' khi không vị trí nào có bản đúng; bản sai được liệt kê nhưng không chặn bản đúng ở chỗ khác."""
++    folders = [Path(f) for f in folders]
++    cache = _load_cache(cache_dir) if cache_dir else None
++    report = {'ok': {}, 'missing': [], 'bad': [], 'shadowed': []}
++    for role, model in config.items():
++        for spec in model['files']:
++            names = list(dict.fromkeys([spec.get('local', spec['name']), spec['name']]))
++            good, bad = None, []
++            for folder in folders:
++                for name in names:
++                    p = folder / name
++                    if not p.is_file() or p.is_symlink():
++                        continue
++                    size = p.stat().st_size
++                    if size != spec['size']:
++                        bad.append({'role': role, 'file': spec['name'], 'path': str(p), 'reason': f'sai kích thước {size} thay vì {spec["size"]}'})
++                    elif sha256_file(p, cache) != spec['sha256']:
++                        bad.append({'role': role, 'file': spec['name'], 'path': str(p), 'reason': 'sai SHA-256'})
++                    elif good is None:
++                        good = p
++            key = spec.get('local', spec['name'])
++            if good is not None:
++                report['ok'][key] = str(good)
++                report['shadowed'].extend(bad)
++            else:
++                report['bad'].extend(bad)
++                report['missing'].append({'role': role, 'file': spec['name'], 'local': key, 'size': spec['size'],
++                                          'had_bad_copy': bool(bad)})
++    if cache_dir and cache is not None:
++        try:
++            atomic_write_json(Path(cache_dir) / '.sha256-cache.json', cache)
++        except OSError:
++            pass
++    return report
++
++
++def describe(report):
++    lines = []
++    for m in report['missing']:
++        lines.append(f"THIẾU  {m['role']:12} {m['local']} ({m['size']:,} byte)" + (' · chỉ tìm thấy bản sai' if m['had_bad_copy'] else ''))
++    for b in report['bad']:
++        lines.append(f"SAI    {b['role']:12} {b['path']} · {b['reason']}")
++    for b in report['shadowed']:
++        lines.append(f"BỎ QUA {b['role']:12} {b['path']} · {b['reason']} (đã dùng bản đúng ở nơi khác)")
++    return lines
++
++
++def download_resume(url, dest, spec, opener, log=print):
++    """Tải tiếp vào dest.with_suffix('.gguf.partial'), kiểm mã rồi đổi tên nguyên tử.
++    opener(url, offset) -> đối tượng có .status, .headers, .read(n), .geturl()."""
++    dest = Path(dest)
++    tmp = dest.with_name(dest.name + '.partial')
++    if tmp.is_symlink():
++        raise ValueError('Tệp tạm là liên kết, không dùng: ' + str(tmp))
++    for attempt in (1, 2):
++        offset = tmp.stat().st_size if tmp.exists() else 0
++        if offset > spec['size']:
++            log(f'  {tmp.name} lớn hơn kích thước đúng, cách ly và tải lại từ đầu.')
++            quarantine(tmp, 'qua-co')
++            offset = 0
++        if offset == spec['size'] and sha256_file(tmp) != spec['sha256']:
++            log(f'  {tmp.name} đủ kích thước nhưng sai SHA-256, cách ly và tải lại từ đầu.')
++            quarantine(tmp, 'sai-ma')
++            offset = 0
++        if offset < spec['size']:
++            response = opener(url, offset)
++            if not response.geturl().startswith('https://'):
++                raise RuntimeError('Chỉ chấp nhận HTTPS.')
++            resumed = offset and response.status == 206 and response.headers.get('Content-Range', '').startswith(f'bytes {offset}-')
++            if offset and not resumed:
++                log('  Máy chủ không tải tiếp được, tải lại từ đầu.')
++                offset = 0
++            with tmp.open('r+b' if tmp.exists() else 'wb') as out:
++                out.seek(offset)
++                out.truncate()
++                while part := response.read(2 ** 20):
++                    offset += len(part)
++                    if offset > spec['size']:
++                        raise ValueError('Tệp vượt kích thước dự kiến.')
++                    out.write(part)
++                out.flush()
++                os.fsync(out.fileno())
++        if tmp.stat().st_size == spec['size'] and sha256_file(tmp) == spec['sha256']:
++            if dest.exists():
++                raise FileExistsError(dest)
++            os.replace(tmp, dest)
++            return dest
++        if attempt == 1:
++            log('  Tệp tải về chưa đúng, thử lại một lần.')
++            if tmp.exists() and tmp.stat().st_size >= spec['size']:
++                quarantine(tmp, 'sai-ma')
++    raise ValueError(f'Không tải được bản đúng của {dest.name}. Tệp dở được giữ để kiểm tra.')
++
++# ---------------------------------------------------------------- tiếp tục lượt dựng
++
++def job_key(mode, job_bytes=b''):
++    return mode + '-' + hashlib.sha256(mode.encode() + b'\0' + job_bytes).hexdigest()[:12]
++
++
++def run_dir(results, mode, job_bytes=b'', fresh=False):
++    """Trả (thư mục, đang_tiếp_tục). Cùng chế độ và cùng nội dung công việc thì dùng lại lượt chưa xong gần nhất."""
++    results = Path(results)
++    results.mkdir(parents=True, exist_ok=True)
++    key = job_key(mode, job_bytes)
++    if not fresh:
++        for d in sorted(results.glob(key + '-*'), reverse=True):
++            state, err = read_json_safe(d / 'trang-thai.json')
++            if d.is_dir() and not d.is_symlink() and state and state.get('status') != 'done':
++                return d, True
++    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
++    d = Path(tempfile.mkdtemp(dir=results, prefix=f'{key}-{stamp}-'))
++    atomic_write_json(d / 'trang-thai.json', {'status': 'running', 'mode': mode, 'started': stamp, 'steps': {}})
++    return d, False
++
++
++def mark(out, step, status='done', **info):
++    p = Path(out) / 'trang-thai.json'
++    state, err = read_json_safe(p)
++    state = state or {'status': 'running', 'steps': {}}
++    state['steps'][step] = dict(status=status, time=datetime.datetime.now().isoformat(timespec='seconds'), **info)
++    atomic_write_json(p, state)
++
++
++def finish(out, status='done'):
++    p = Path(out) / 'trang-thai.json'
++    state, err = read_json_safe(p)
++    state = state or {'steps': {}}
++    state['status'] = status
++    atomic_write_json(p, state)
++
++# ---------------------------------------------------------------- nghiệm thu hồ sơ
++
++def check_trace(path, expect_model_sha=None, schema=None):
++    """Trả (trạng_thái, chi_tiết, câu_trả_lời). trạng_thái 'ok' mới được tính là bằng chứng."""
++    rec, err = read_json_safe(path)
++    if err:
++        return err, str(path), None
++    return check_record(rec, expect_model_sha, schema)
++
++
++def check_record(rec, expect_model_sha=None, schema=None):
++    if not isinstance(rec, dict) or 'answer' not in rec or 'finish' not in rec:
++        return 'malformed', 'thiếu trường answer/finish', None
++    allowed = {expect_model_sha} if isinstance(expect_model_sha, str) else set(expect_model_sha or ())
++    if allowed and rec.get('sha256') not in allowed:
++        return 'wrong_model', f"mô hình {str(rec.get('sha256'))[:12]} khác mô hình đăng ký", None
++    if rec['finish'] != 'stop':
++        return 'not_stop', f"mô hình dừng vì {rec['finish']}", None
++    schema = schema or (rec.get('request', {}).get('response_format', {}) or {}).get('json_schema', {}).get('schema')
++    if not schema:
++        # Việc viết mã (ví dụ G03, S03) trả văn bản, không phải JSON: chỉ cần câu trả lời không rỗng.
++        if not isinstance(rec['answer'], str) or not rec['answer'].strip():
++            return 'empty', 'câu trả lời rỗng', None
++        return 'ok', '', rec['answer']
++    try:
++        ans = json.loads(rec['answer'])
++    except (TypeError, ValueError):
++        return 'invalid_json', 'câu trả lời không phải JSON', None
++    if not isinstance(ans, dict) or not ans:
++        return 'empty', 'câu trả lời rỗng', None
++    props = schema.get('properties', {})
++    missing = [k for k in schema.get('required', []) if k not in ans]
++    extra = [k for k in ans if k not in props] if schema.get('additionalProperties') is False else []
++    wrong = [k for k, v in ans.items() if k in props and 'enum' in props[k] and v not in props[k]['enum']]
++    if missing or extra or wrong:
++        return 'schema_mismatch', f'thiếu {missing} thừa {extra} sai giá trị {wrong}', None
++    return 'ok', '', ans
++
++
++def accept_profiles(roster, ballots, out=None):
++    """roster: {'profiles': {id: {'ballots': n, 'model_sha': ...}}, 'expected_profiles': 19, 'expected_ballots': 32}.
++    ballots: {id: [đường dẫn tệp vết, ...]}. Mỗi tệp chỉ được tính cho một hồ sơ.
++    Trả báo cáo; release='allow' chỉ khi đủ số hồ sơ, đủ số phiếu và mọi phiếu 'ok'."""
++    seen = {}
++    rows, problems = {}, []
++    for pid, spec in roster['profiles'].items():
++        files = ballots.get(pid, [])
++        checked = []
++        for f in files:
++            real = str(Path(f).resolve())
++            if real in seen:
++                checked.append({'file': str(f), 'status': 'duplicate', 'detail': 'đã tính cho ' + seen[real]})
++                continue
++            seen[real] = pid
++            status, detail, _ = check_trace(f, spec.get('models') or spec.get('model_sha'))
++            checked.append({'file': str(f), 'status': status, 'detail': detail})
++        good = sum(c['status'] == 'ok' for c in checked)
++        need = spec['ballots']
++        state = 'accepted' if good >= need and len(checked) == need else 'hold'
++        if good < need:
++            problems.append(f'{pid}: có {good}/{need} phiếu có bằng chứng')
++        if len(checked) > need:
++            problems.append(f'{pid}: nộp {len(checked)} phiếu, chỉ cần {need}')
++        for c in checked:
++            if c['status'] != 'ok':
++                problems.append(f"{pid}: {Path(c['file']).name} · {c['status']} · {c['detail']}")
++        rows[pid] = {'state': state, 'ok': good, 'need': need, 'ballots': checked}
++    unknown = sorted(set(ballots) - set(roster['profiles']))
++    for pid in unknown:
++        problems.append(f'{pid}: không có trong danh sách hồ sơ, không tính')
++    accepted = sum(r['state'] == 'accepted' for r in rows.values())
++    total_ok = sum(r['ok'] for r in rows.values())
++    exp_p, exp_b = roster.get('expected_profiles', len(roster['profiles'])), roster.get('expected_ballots')
++    if len(roster['profiles']) != exp_p:
++        problems.append(f'Danh sách có {len(roster["profiles"])} hồ sơ, cần {exp_p}')
++    release = 'allow' if accepted == exp_p and (exp_b is None or total_ok == exp_b) and not problems else 'hold'
++    report = {'release': release, 'accepted_profiles': accepted, 'expected_profiles': exp_p,
++              'ballots_with_evidence': total_ok, 'expected_ballots': exp_b, 'problems': problems, 'profiles': rows}
++    if out is not None:
++        atomic_write_json(Path(out) / 'Nghiem-thu-ho-so.json', report)
++    return report

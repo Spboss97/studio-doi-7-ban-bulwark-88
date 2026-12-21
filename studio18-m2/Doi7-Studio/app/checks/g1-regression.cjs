@@ -1,0 +1,23 @@
+'use strict'
+const a=require('node:assert/strict'),g=require('./base.cjs'),world=g.validateWorld(g.DEFAULT)
+const t=1700000000000, clone=x=>JSON.parse(JSON.stringify(x))
+const reports=[]
+const run=(name,fn)=>{try{fn();reports.push({name,pass:true})}catch(e){reports.push({name,pass:false,error:e.message})}}
+const setup=()=>g.enter(world,g.fresh(),1,t)
+const flying=e=>{let m=e.mon.find(x=>x.kind===5);Object.assign(m,{x:200,y:200,aim:0,skill:'swoop',dash:335,dashSpan:335,wind:0,stun:0,touched:false,lift:0,flash:0});return m}
+run('G1.2 dash qua đá',()=>{let e=setup(),m=flying(e); e.blocks=[{x:280,y:200,r:40}];e.hero.x=900;e.hero.y=800;for(let i=0;i<7;i++){e.age+=50;g.enemy(e,m,50)}a.ok(m.x>410&&Math.abs(m.y-200)<.001,'x='+m.x+' y='+m.y)})
+run('G1.3a chết giữa cú nhảy',()=>{let e=setup(),m=flying(e);m.lift=30;m.cast={};g.harm(e,m,99999,t,true);a.equal(m.lift,0);a.equal(m.dash,0);a.equal(m.wind,0);a.equal(m.cast,null)})
+run('G1.3b stun hạ độ cao',()=>{let e=setup(),m=flying(e);m.stun=440;m.lift=30;for(let i=0;i<5;i++){e.age+=50;g.enemy(e,m,50)}a.equal(m.lift,0);a.equal(m.dash,0)})
+run('G1.4a cận chiến phía sau',()=>{for(const skill of ['rend','shield','bash','twice','drain','scythe','hunger','bulwark']){let e=setup(),m=e.mon.find(x=>x.kind===0);Object.assign(m,{x:280,y:280,aim:0,skill,target:{x:220,y:280}});Object.assign(e.hero,{x:220,y:280,ifr:0});const hp=e.hero.hp;g.mobAttack(e,m);a.equal(e.hero.hp,hp,skill)}})
+run('M1 Bulwark giữ tầm sát thương gốc 88',()=>{for(const [distance,expect] of [[87,true],[88,false],[120,false],[151,false]]){let e=setup(),m=e.mon.find(x=>x.kind===0);Object.assign(m,{x:280,y:280,aim:0,skill:'bulwark',target:{x:280+distance,y:280}});Object.assign(e.hero,{x:280+distance,y:280,ifr:0});const hp=e.hero.hp;g.mobAttack(e,m);a.equal(e.hero.hp<hp,expect,'distance='+distance)}})
+run('M1 Bulwark giữ buff đồng minh trong 162',()=>{let e=setup(),m=e.mon[0],ally=e.mon[1],far=e.mon[2];Object.assign(m,{x:280,y:280,aim:0,skill:'bulwark',target:{x:400,y:280}});Object.assign(ally,{x:440,y:280,guard:false});Object.assign(far,{x:442,y:280,guard:false});e.engaged=[ally,far];Object.assign(e.hero,{x:400,y:280,ifr:0});g.mobAttack(e,m);a.equal(ally.guard,true);a.equal(far.guard,false)})
+run('G1.4b lao ở cao không trúng đất',()=>{let e=setup(),m=flying(e);Object.assign(m,{dash:170,lift:44});Object.assign(e.hero,{x:233,y:200,ifr:0});const hp=e.hero.hp;g.enemy(e,m,50);a.equal(e.hero.hp,hp)})
+run('G1.4c đồng bộ vùng cảnh báo',()=>{a.equal(g.inside({x:100,y:100,r:20},{x:129,y:100,r:17}),true);a.equal(g.inside({x:100,y:100,r:20},{x:140,y:100,r:17}),false)})
+run('G1.4d pose giữ contact khi lao',()=>{let e=setup(),m=flying(e);m.struck=0;e.age=320;a.equal(g.poseFrame(e,m).contact,1)})
+run('G1.4e pose cảnh báo phản kích',()=>{let s=g.fresh();s.open=10;let r=g.record(s,10);r.first=132;r.seen.fill(true);r.dead.fill(t);r.taken=3;r.xp=g.lootDrops(s,10,r).orb;let e=g.enter(world,s,10,t),b=e.boss;b.stage=2;b.hp=Math.floor(b.max*.42);g.special(e,b);const c=b.cast;let combo=c.combo;c.counterTarget={x:100,y:100};c.t=c.comboTime;const p=g.poseFrame(e,b);a.equal(p.pose,combo);a.ok(p.contact>.94)})
+function advanceTo(n){let s=g.fresh(),e=g.enter(world,s,1,t);for(let i=1;i<n;i++){for(const m of [...e.mon])g.harm(e,m,999999,t,true);if(e.boss)g.harm(e,e.boss,999999,t,true);e=g.advance(e,0,0,'dawn',t)}return e}
+run('G1.5a nạp phòng boss sau 10 phút',()=>{const e=advanceTo(10);for(const m of [...e.mon])g.harm(e,m,999999,t,true);a.ok(g.checkSave(e.s));const q=g.enter(world,clone(e.s),10,t+600000);a.ok(q.boss);a.equal(q.mon.filter(m=>!m.boss&&m.hp>0).length,0);g.revive(q,t+600000);a.equal(q.mon.filter(m=>!m.boss&&m.hp>0).length,0)})
+run('G1.5b vị trí vật phẩm ngoài đá',()=>{let e=setup(),m=e.mon[0];Object.assign(m,{x:300,y:300});e.blocks=[{x:300,y:300,r:31}];e.rec.first=2;g.drop(e,m);let p=e.rec.drops[0];a.ok(g.dist(p,e.blocks[0])>=31+12)})
+run('G1.5c seed thế giới hiện hành',()=>{let alt=clone(world);alt.maps[0].seed+=100;let different=false;for(let i=0;i<132;i++){if(g.lootChance(1,i,'orb',alt)!==g.lootChance(1,i,'orb',world))different=true}a.ok(different)})
+run('G1.6 roundtrip trang bị, rank, forge',()=>{let e=advanceTo(8);let inv=g.inventory(e.s),id=inv.ids[0];a.ok(Number.isInteger(id));a.ok(g.equip(e,id));for(let t=0;t<3;t++)a.ok(g.forge(e,id));a.equal(g.forge(e,id),false);for(let i=0;i<4;i++)a.ok(g.upgrade(e,i,2));const s=clone(e.s),q=g.enter(world,s,s.at,t);a.ok(g.checkSave(s));a.deepEqual(g.inventory(s),g.inventory(e.s));a.deepEqual(g.progression(s),g.progression(e.s));a.deepEqual(g.kitStats(q),g.kitStats(e));a.deepEqual(s.kit,e.s.kit)})
+console.log(JSON.stringify({reports,passed:reports.filter(x=>x.pass).length,total:reports.length},null,2));process.exitCode=reports.some(x=>!x.pass)?1:0

@@ -1,0 +1,9 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "node": "v24.24.0",
+  "model_tests": "synthetic tiny weights and synthetic receipts only; no llama-server or GGUF inference",
+  "date": "2026-12-22 Asia/Bangkok",
+  "source_sha256": "51f01df452073681925640e3f24e13e6773621c7da3ec2ecba5e0ad152c1bbcf",
+  "Claude_patch_sha256": "9396ae9aa0639d925f54c59dbc62aa0a4544a09a507e9ea1b32a3adc225d5e89"
+}

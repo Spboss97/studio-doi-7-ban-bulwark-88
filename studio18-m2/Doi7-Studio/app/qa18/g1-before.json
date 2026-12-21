@@ -1,0 +1,65 @@
+{
+  "reports": [
+    {
+      "name": "G1.2 dash qua đá",
+      "pass": false,
+      "error": "x=425.18550222176464 y=146.60390902734696"
+    },
+    {
+      "name": "G1.3a chết giữa cú nhảy",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n\n30 !== 0\n"
+    },
+    {
+      "name": "G1.3b stun hạ độ cao",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n\n30 !== 0\n"
+    },
+    {
+      "name": "G1.4a cận chiến phía sau",
+      "pass": false,
+      "error": "rend\n\n114 !== 120\n"
+    },
+    {
+      "name": "G1.4b lao ở cao không trúng đất",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n\n114 !== 120\n"
+    },
+    {
+      "name": "G1.4c đồng bộ vùng cảnh báo",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n\nfalse !== true\n"
+    },
+    {
+      "name": "G1.4d pose giữ contact khi lao",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 0.02724420316782672\n- 1\n"
+    },
+    {
+      "name": "G1.4e pose cảnh báo phản kích",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'bound'\n- 'Rễ truy đuổi'\n"
+    },
+    {
+      "name": "G1.5a nạp phòng boss sau 10 phút",
+      "pass": false,
+      "error": "Expected values to be strictly equal:\n\n132 !== 0\n"
+    },
+    {
+      "name": "G1.5b vị trí vật phẩm ngoài đá",
+      "pass": false,
+      "error": "The expression evaluated to a falsy value:\n\n  a.ok(g.dist(p,e.blocks[0])>=31+12)\n"
+    },
+    {
+      "name": "G1.5c seed thế giới hiện hành",
+      "pass": false,
+      "error": "The expression evaluated to a falsy value:\n\n  a.ok(different)\n"
+    },
+    {
+      "name": "G1.6 roundtrip trang bị, rank, forge",
+      "pass": true
+    }
+  ],
+  "passed": 1,
+  "total": 12
+}

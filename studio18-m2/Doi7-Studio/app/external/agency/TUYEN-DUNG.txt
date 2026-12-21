@@ -1,0 +1,12 @@
+ỨNG VIÊN CHO HAI VỊ TRÍ KIỂM TRA VÀ GIÁM SÁT
+
+Hai hồ sơ trong external/replacements.json được viết cho quy trình đánh giá của Đội 7. Chỉ dẫn không chứa đáp án của bài tuyển. Mỗi ứng viên phải trải qua bài kiểm tra của quản lý. Thư mục này ghi nhận nguồn tuyển và chưa xác nhận ai được nhận việc.
+
+T08 tham khảo Evidence Collector và Reality Checker. Người phụ trách chọn cách kiểm tra theo từng lỗi, ghi bằng chứng tái hiện và chỉ rõ phần chưa được thử.
+
+M09 tham khảo Project Shepherd và Code Reviewer. Người phụ trách xác định nơi gây lỗi, giao cho chuyên môn phù hợp và kiểm tra lại kết quả trước khi đóng lỗi.
+
+Nguồn https://github.com/msitarzewski/agency-agents/tree/dca2ec4dfad654e7e0b355786aa79566ecdeb7d1
+Giấy phép MIT kèm theo trong LICENSE. Số sao GitHub khi khảo sát là 177.138. Đây là kho nhiều sao nhất trong các kho hồ sơ được đối chiếu có đủ các vai trò chuyên trách trên. Các tệp cung cấp mô tả nhiệm vụ. Việc suy luận do mô hình được chỉ định trong hệ thống của đội đảm nhận. Kho này không cung cấp trọng số mới.
+
+hiring.json ghi nguồn, mã Git và mã kiểm tra SHA-256 cho từng tệp. Đã đối chiếu mã Git của cả bốn tệp và giấy phép với cây tệp tại phiên bản trên. Các tệp Markdown chỉ được dùng để tham khảo.
