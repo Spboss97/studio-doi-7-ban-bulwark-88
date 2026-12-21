@@ -82,6 +82,8 @@ def world():
 def vietnamese(row,vi):
  """Player-facing text in Vietnamese where the translator (D13) delivered it; English stays otherwise."""
  if not isinstance(vi,dict):return row
+ # the engine reads the English originals to place terrain, monsters and landmarks
+ row['en']={'name':row.get('name'),'boss':row.get('boss'),'monsters':[{'name':m.get('name'),'skill':m.get('skill')} for m in row.get('monsters') or []]}
  for k in ('name','boss','lead','next','lead_lines','folk','legend','quests'):
   v=vi.get(k)
   if isinstance(v,dict) and isinstance(row.get(k),list):v=[v[x] for x in sorted(v)]

@@ -3,6 +3,7 @@
 (function (root) {
 "use strict";
 const TILE = 16, W = 40, H = 28, CAMP_W = 11, ARENA_X = 31;
+const FRAME_TOP = 4, FRAME_BOTTOM = 3;   // the scenery frame round the field (horizon above, parapet below), as in Avalon-17
 const MECH = ["dash","shoot","volley","lob","trail","heal_allies","buff_allies","summon","explode","steal","front_shield","shell","drain","blink","pull","charm","reflect","revive","split","stealth","mark","combo","swarm","burrow"];
 const DOT = { burn: 3, poison: 2, bleed: 2.5 };
 const STATUS_TIME = { burn: 3, poison: 4, bleed: 3, slow: 2.5, root: 1.2, stun: 0.8, sleep: 2.5, blind: 3, confuse: 2.5, silence: 3, freeze: 1, knockback: 0 };
@@ -10,6 +11,31 @@ const STATUS_TIME = { burn: 3, poison: 4, bleed: 3, slow: 2.5, root: 1.2, stun: 
 // rot.js (vendor/rot, BSD-3): cellular caves, digger rooms and simplex noise shape the obstacles
 const ROT = root.ROT || (typeof require === "function" ? (() => { try { return require("../vendor/rot/rot.min.js"); } catch (e) { return null; } })() : null);
 const LAYOUTS = ["grove", "boulders", "ruins", "canyon", "mixed"], DENSITY = { sparse: 0.7, normal: 1, dense: 1.3 };
+// Chapter terrain: the ground, the big feature that changes how you cross the field, and the light.
+// The staff pick them (pack.terrain); without a pick the chapter's own story words decide.
+const GROUNDS = ["ashfield", "forestfloor", "mud", "minefloor", "flagstone", "riverbank", "courtyard", "snow", "basalt", "meadow"];
+const FEATURES = ["cracks", "stream", "swamp", "rails", "graves", "river", "ramparts", "ice", "lava", "lake"];
+const LIGHTS = ["dusk", "golden", "fog", "torch", "holy", "night", "grey", "cold", "ember", "silver"];
+const STORY_TERRAIN = [
+  [/\b(?:volcan|lava|obsidian|magma|ember)/i, ["basalt", "lava", "ember"]],
+  [/\b(?:ice|snow|frozen|icefield|camlann)/i, ["snow", "ice", "cold"]],
+  [/\b(?:marsh|swamp|bog|mist)/i, ["mud", "swamp", "fog"]],
+  [/\b(?:mine|copper|tunnel|furnace|ore)/i, ["minefloor", "rails", "torch"]],
+  [/\b(?:abbey|chapel|grave|bell|crypt)/i, ["flagstone", "graves", "holy"]],
+  [/\b(?:ferry|dock|boat|river|harbou?r)/i, ["riverbank", "river", "night"]],
+  [/\b(?:castle|armou?ry|rampart|fort|keep)/i, ["courtyard", "ramparts", "grey"]],
+  [/\b(?:avalon|silver|mirror|isle)/i, ["meadow", "lake", "silver"]],
+  [/\b(?:forest|oak|stag|grove|wood)/i, ["forestfloor", "stream", "golden"]],
+  [/\b(?:ash|burnt|village|farm|mill)/i, ["ashfield", "cracks", "dusk"]],
+];
+function terrainOf(pack) {
+  const t = pack.terrain || {};
+  // the chapter's name speaks first, then its scenery, then its props
+  let d = ["meadow", "stream", "golden"];
+  for (const text of [(pack.en || pack).name, pack.scenery, (pack.props || []).join(" ")]) { const hit = STORY_TERRAIN.find(([re]) => re.test(text || "")); if (hit) { d = hit[1]; break; } }
+  return { ground: GROUNDS.includes(t.ground) ? t.ground : d[0], feature: FEATURES.includes(t.feature) ? t.feature : d[1], light: LIGHTS.includes(t.light) ? t.light : d[2] };
+}
+const LIQUID = { lava: 1, river: 1, swamp: 1, lake: 1, stream: 1 };
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -21,10 +47,70 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const STAGES = 10;
 const chapterOf = (s) => Math.ceil(s / STAGES), beatOf = (s) => ((s - 1) % STAGES) + 1;
 const stageKind = (s) => (beatOf(s) === 1 ? "story" : beatOf(s) === STAGES ? "boss" : "hunt");
-function huntKinds(beat) {   // monster kinds (0-9, weakest first) on hunting ground 2-9: at most four
+function huntKinds(beat) {   // fallback window of kinds (0-9, weakest first) when a pack has no monster list
   const from = beat - 2, size = beat % 2 ? 3 : 4;
   const out = []; for (let k = from; k < Math.min(10, from + size); k++) out.push(k);
   return out;
+}
+// Where each monster lives, read from its own name and skill; each hunting ground calls up the ones that fit it.
+const HABITAT = {
+  cave: /\b(?:bat|spider|worm|crawler|miner|mole|cave|crystal|web|burrow|tunnel|ant|dwarf|cart|foreman)/i,
+  water: /\b(?:frog|leech|croc|crocodile|eel|fish|snake|serpent|drown|drowned|marsh|mosquito|crab|turtle|toad|water|tide|swamp|ferry|boat|ghoul|sailor|shark|angler|squid|siren|lighthouse|swan|lake|river|mud)/i,
+  forest: /\b(?:wolf|boar|stag|bear|deer|owl|raven|crow|fox|treant|thorn|vine|wasp|bee|hound|bandit|hunter|wood|oak|mushroom|druid|sprite|tree|apple|scarecrow|dog|rat)/i,
+  grave: /\b(?:ghost|skeleton|bone|corpse|wraith|spirit|zombie|ghoul|lich|grave|shade|banshee|soul|dead|lantern|crypt|nun|sin|shadow|legion)/i,
+  ruins: /\b(?:knight|armou?r|soldier|banner|guard|statue|sentinel|archer|monk|bishop|legion|abbot|keeper|squire|angel|bell|priest|heretic|church|crossbowman|lancer|warhorse|mage|giant|traitor|rider|standard|mirror|raider|torchbearer|shieldbearer|leader|court|royal|gate)/i,
+  fire: /\b(?:fire|lava|ember|cinder|flame|magma|salamander|drake|ash|imp|burn|burning|forge|coal|furnace|lizard|phoenix|dragon|cultist|obsidian|demon)/i,
+  ice: /\b(?:ice|frost|frozen|snow|yeti|wight|cold|blizzard|winter|glacier|snowman|storm)/i,
+  rock: /\b(?:boulder|golem|stone|rock|gargoyle|ore|copper|living|obsidian|iron)/i,
+};
+function habitatOf(m, en) {
+  if (Array.isArray(m.habitat)) return m.habitat;
+  const text = [(en || m).name, (en || m).skill].join(" ");
+  return Object.keys(HABITAT).filter((h) => HABITAT[h].test(text));
+}
+const ZONE_OF_LAYOUT = { grove: ["forest"], boulders: ["cave", "rock"], ruins: ["ruins", "grave"], canyon: ["rock", "cave"], mixed: [] };
+const ZONE_OF_FEATURE = { lava: ["fire"], cracks: ["fire"], ice: ["ice"], river: ["water"], swamp: ["water"], lake: ["water"], stream: ["water", "forest"], graves: ["grave"], rails: ["cave"], ramparts: ["ruins"] };
+function zoneOf(layout, feature) { return [...new Set([...(ZONE_OF_LAYOUT[layout] || []), ...(ZONE_OF_FEATURE[feature] || [])])]; }
+// 3-4 kinds that live in this ground, leaning stronger deeper into the chapter
+function rosterTop(beat) { return Math.min(9, beat + (beat % 2 ? 0 : 1)); }   // the strongest kind climbs 3,3,5,5,7,7,9,9
+function rosterFor(pack, beat, layout, feature, R) {
+  const mons = pack.monsters || [], pick = (pack.roster || {})["s" + beat], top = rosterTop(beat);
+  if (Array.isArray(pick) && pick.length >= 3 && pick.length <= 4 && pick.every((k) => mons[k]) && Math.max(...pick) === top) return pick.slice().sort((a, b) => a - b);
+  if (mons.length < 10) return huntKinds(beat).filter((k) => mons[k]);
+  const zone = zoneOf(layout, feature), n = beat % 2 ? 3 : 4, aim = top - 2;
+  const score = [];
+  for (let k = 0; k < top; k++) score.push({ k, v: habitatOf(mons[k], ((pack.en || {}).monsters || [])[k]).filter((h) => zone.includes(h)).length * 3 - Math.abs(k - aim) * 0.6 + R() * 0.4 });
+  return [top, ...score.sort((a, b) => b.v - a.v).slice(0, n - 1).map((x) => x.k)].sort((a, b) => a - b);
+}
+// set pieces for the four corners of a boss map, read from the boss and the chapter
+const LANDMARKS = ["bonfire", "great_tree", "ruined_house", "broken_tower", "standing_stones", "crystal_spire", "lava_vent", "shipwreck", "grave_cross", "war_banner", "dead_tree", "bone_pile"];
+const BOSS_THEME = [
+  [/\b(?:varro|avalon|throne of)/i, ["great_tree", "standing_stones", "broken_tower", "crystal_spire"]],
+  [/\b(?:dragon|fire|lava|volcano|ember|ash phoenix)/i, ["lava_vent", "bone_pile", "lava_vent", "bonfire"]],
+  [/\b(?:crystal|queen|ice|frost|snow|camlann)/i, ["crystal_spire", "war_banner", "crystal_spire", "bone_pile"]],
+  [/\b(?:ferry|ferryman|river|boat|sailor|siren)/i, ["shipwreck", "dead_tree", "shipwreck", "bonfire"]],
+  [/\b(?:abbot|heretic|priest|monk|abbey|nun)/i, ["grave_cross", "broken_tower", "grave_cross", "bonfire"]],
+  [/\b(?:golem|mine|copper|siege|stone)/i, ["crystal_spire", "broken_tower", "standing_stones", "bonfire"]],
+  [/\b(?:serpent|snake|marsh|swamp|mist)/i, ["dead_tree", "bone_pile", "dead_tree", "standing_stones"]],
+  [/\b(?:stag|antler|forest|druid|wolf|bear)/i, ["great_tree", "standing_stones", "great_tree", "bonfire"]],
+  [/\b(?:knight|shield|castle|king)/i, ["broken_tower", "war_banner", "ruined_house", "war_banner"]],
+  [/\b(?:crow|captain|village|raider|bandit)/i, ["ruined_house", "bonfire", "war_banner", "ruined_house"]],
+];
+const FEATURE_THEME = { lava: "lava_vent", ice: "crystal_spire", river: "shipwreck", lake: "great_tree", swamp: "dead_tree", stream: "great_tree", graves: "grave_cross", ramparts: "broken_tower", rails: "crystal_spire", cracks: "ruined_house" };
+function bossCorners(pack, terrain) {
+  const pick = pack.bossCorners;
+  if (Array.isArray(pick) && pick.length === 4 && pick.every((k) => LANDMARKS.includes(k))) return pick.slice();
+  const src = pack.en || pack, text = [typeof src.boss === "string" ? src.boss : (src.boss || {}).name, src.name].join(" ");
+  for (const [re, set] of BOSS_THEME) if (re.test(text)) return set.slice();
+  const f = FEATURE_THEME[(terrain || {}).feature] || "standing_stones";
+  return [f, "bonfire", f, "broken_tower"];
+}
+// 10-20 monsters a map: hunting grounds climb one by one through the chapter, and chapter by chapter
+function mobCount(kind, chapter, beat) {
+  const start = 10 + Math.round(((chapter - 1) * 3) / 9);
+  if (kind === "hunt") return Math.min(20, start + (beat - 2));
+  if (kind === "boss") return Math.min(15, 10 + Math.floor(chapter / 2));
+  return start;
 }
 function newGame(packs, save, world) {
   const g = { packs, world: world || null, mapIndex: 0, gold: 20, chest: { gold: 0, potions: 0 }, potions: 1, weapon: 1, level: 1, xp: 0,
@@ -65,6 +151,7 @@ function buildMap(g, pack, stage) {
   const solid = new Uint8Array(W * H), keep = new Uint8Array(W * H);
   for (let x = 0; x < W; x++) { solid[x] = 1; solid[(H - 1) * W + x] = 1; }
   for (let y = 0; y < H; y++) { solid[y * W] = 1; solid[y * W + W - 1] = 1; }
+  for (let y = 0; y < H; y++) if (y < FRAME_TOP || y >= H - FRAME_BOTTOM) for (let x = 0; x < W; x++) solid[y * W + x] = 1;
   // exit on the right wall: opens after the hunt (story, hunt); the boss map has no exit
   const gate = kind === "boss" ? { x: -1, y0: 0, y1: -1, open: true } : { x: W - 1, y0: 12, y1: 15, open: false };
   for (let y = gate.y0; y <= gate.y1; y++) solid[y * W + gate.x] = 0;
@@ -73,19 +160,42 @@ function buildMap(g, pack, stage) {
   let ry = 13, rx = startX;
   while (rx < W - 1) {
     for (let dy = -1; dy <= 1; dy++) keep[(ry + dy) * W + rx] = 1;
-    if (R() < 0.35) { const ny = clamp(ry + (R() < 0.5 ? -1 : 1), 3, H - 4); for (let dy = -1; dy <= 1; dy++) keep[(ny + dy) * W + rx] = 1; ry = ny; } else rx++;
+    if (R() < 0.35) { const ny = clamp(ry + (R() < 0.5 ? -1 : 1), FRAME_TOP + 1, H - FRAME_BOTTOM - 2); for (let dy = -1; dy <= 1; dy++) keep[(ny + dy) * W + rx] = 1; ry = ny; } else rx++;
   }
   for (let y = 12; y <= 15; y++) for (let x = W - 4; x < W; x++) keep[y * W + x] = 1;
   const campW = kind === "story" ? CAMP_W : 3;
   for (let y = 1; y < H - 1; y++) for (let x = 1; x <= campW; x++) if (kind === "story" ? y > 4 && y < H - 4 : true) keep[y * W + x] = 1;
   if (kind === "boss") for (let y = 8; y <= 19; y++) for (let x = 29; x <= 38; x++) keep[y * W + x] = 1;   // the boss's clearing
+  // the chapter's terrain feature (lava rivers, a black river, swamp pools...) grows deeper into the chapter
+  const terrain = terrainOf(pack), feat = new Uint8Array(W * H);   // 1 liquid (blocks), 2 bridge, 3 surface mark
+  const FR = rng((st.seed || 1) ^ 0x9e3779b9), fx0 = kind === "story" ? CAMP_W + 2 : 4;
+  const wet = (x, y, v) => { if (x < 1 || y < FRAME_TOP || x >= W - 1 || y >= H - FRAME_BOTTOM || x < fx0) return; const i = y * W + x; if (v === 1 && keep[i]) { feat[i] = 2; return; } if (!feat[i] || v === 1) feat[i] = v; };
+  const deep = kind === "boss" ? 1.4 : 0.55 + beat * 0.09;
+  const band = (width) => {   // a meandering band from top to bottom
+    let cx = fx0 + 3 + Math.floor(FR() * (W - fx0 - 8)), ph = FR() * 6.3;
+    for (let y = 1; y < H - 1; y++) { cx += Math.round(Math.sin(y / 3 + ph) * 0.9 + (FR() - 0.5)); cx = clamp(cx, fx0 + 1, W - 4); for (let k = 0; k < width; k++) wet(cx + k, y, 1); }
+  };
+  const blobs = (n, r, v) => { for (let i = 0; i < n; i++) { const bx = fx0 + 2 + Math.floor(FR() * (W - fx0 - 5)), by = 3 + Math.floor(FR() * (H - 6)), rr = r * (0.6 + FR() * 0.8); for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) if ((x * x) / (rr * rr * 1.6) + (y * y) / (rr * rr) < 1 + FR() * 0.3) wet(bx + x, by + y, v); } };
+  const f = terrain.feature;
+  if (kind !== "story" || f === "rails" || f === "graves" || f === "cracks") {
+    if (f === "lava") { for (let i = 0, n = Math.round(deep * 1.6); i < n; i++) band(2 + (i === 0 && beat > 6 ? 1 : 0)); blobs(Math.round(deep * 3), 2.2, 1); }
+    else if (f === "river") { band(3); if (deep > 1) band(2); }
+    else if (f === "stream") { band(1); if (deep > 0.9) band(1); }
+    else if (f === "swamp" || f === "lake") blobs(Math.round(deep * (f === "lake" ? 3 : 6)), f === "lake" ? 3.2 : 2, 1);
+    else if (f === "ice") blobs(Math.round(deep * 6), 3, 3);
+    else if (f === "cracks") blobs(Math.round(deep * 7), 1.4, 3);
+    else if (f === "rails") for (let x = fx0; x < W - 1; x++) for (let y = 1; y < H - 1; y++) if (keep[y * W + x] && !keep[(y - 1) * W + x]) wet(x, y, 3);
+    else if (f === "graves" || f === "ramparts") blobs(Math.round(deep * 4), 2.5, 3);
+  }
+  if (kind === "boss" && LIQUID[f]) for (let a = 0; a < 6.28; a += 0.05) wet(Math.round(33.5 + Math.cos(a) * 7), Math.round(13.5 + Math.sin(a) * 7.5), 1);   // a moat round the boss
+  for (let i = 0; i < W * H; i++) if (feat[i] === 1) solid[i] = 1;
   const props = [], kinds = obstacleKinds(pack), deco = (pack.props || []).filter(Boolean);
   const put = (x, y, k) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
   const any = (list) => list[Math.floor(R() * list.length)];
   // the layout the staff chose for this stage (pack.layout s2..s9), shaped with rot.js
   const layout = (pack.layout || {})["s" + beat] || (kind === "hunt" ? LAYOUTS[(beat + pack.map) % 4] : "mixed");
   const dens = DENSITY[(pack.density || {})["s" + beat]] || 1, x0 = campW + 2, x1 = W - 3;
-  const inField = (x, y) => x >= x0 && x <= x1 && y >= 2 && y <= H - 3;
+  const inField = (x, y) => x >= x0 && x <= x1 && y >= FRAME_TOP && y < H - FRAME_BOTTOM;
   let shaped = false;
   if (ROT && layout !== "mixed") {
     ROT.RNG.setSeed(st.seed || 1); shaped = true;
@@ -130,7 +240,7 @@ function buildMap(g, pack, stage) {
   // the chosen scenery props around the edges and in the camp's corners
   for (let i = 0, tries = 0; deco.length && i < 18 && tries < 600; tries++) {
     const x = 1 + Math.floor(R() * (W - 2)), y = 1 + Math.floor(R() * (H - 2));
-    if (y > 3 && y < H - 4 && x > 3 && x < W - 4 && R() < 0.7) continue;
+    if (y > FRAME_TOP + 1 && y < H - FRAME_BOTTOM - 2 && x > 3 && x < W - 4 && R() < 0.7) continue;
     if (put(x, y, deco[i % deco.length])) i++;
   }
   const c = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
@@ -147,12 +257,25 @@ function buildMap(g, pack, stage) {
   const reach = new Uint8Array(W * H), q = [startX + 13 * W]; reach[q[0]] = 1;
   while (q.length) { const i = q.pop(), x = i % W, y = (i / W) | 0; for (const j of [i - 1, i + 1, i - W, i + W]) { const jx = j % W; if (j < 0 || j >= W * H || Math.abs(jx - x) > 1 || reach[j] || solid[j]) continue; reach[j] = 1; q.push(j); } }
   const sp = { ...pack, stats: st }, mobs = [], monsters = pack.monsters || [];
-  const types = kind === "story" ? [0, 1] : kind === "boss" ? [8, 9] : huntKinds(beat), each = kind === "story" ? 5 : kind === "boss" ? 3 : beat % 2 ? 8 : 6;
-  for (const k of types) {
-    const m = monsters[k]; if (!m) continue;
+  // boss maps: four landmarks tied to the boss stand in the four corners
+  const corners = kind === "boss" ? bossCorners(pack, terrain) : [];
+  corners.forEach((k, i) => {
+    const cy0 = i < 2 ? FRAME_TOP : H - FRAME_BOTTOM - 3, free = (x0) => { for (let y = cy0; y < cy0 + 3; y++) for (let x = x0; x < x0 + 3; x++) if (keep[y * W + x]) return false; return true; };
+    const cx0 = (i % 2 ? [W - 7, W - 10, W - 13, W - 16] : [4, 7, 10, 13]).find(free) ?? (i % 2 ? W - 7 : 4);
+    for (let y = cy0; y < cy0 + 3; y++) for (let x = cx0; x < cx0 + 3; x++) { const j = y * W + x; if (keep[j]) continue; solid[j] = 1; feat[j] = 0; }
+    for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.x >= cx0 - 1 && q.x <= cx0 + 3 && q.y >= cy0 - 1 && q.y <= cy0 + 3) props.splice(n, 1); }
+    corners[i] = { kind: k, x: cx0 + 1, y: cy0 + 1 };
+  });
+  const zone = zoneOf(layout, terrain.feature);
+  const fit = (list, n) => list.map((k) => ({ k, v: habitatOf(monsters[k] || {}, ((pack.en || {}).monsters || [])[k]).filter((h) => zone.includes(h)).length })).sort((a, b) => b.v - a.v || b.k - a.k).slice(0, n).map((x) => x.k);
+  const types = (kind === "story" ? [0, 1, 2].filter((k) => monsters[k]).slice(0, 2) : kind === "boss" ? fit([6, 7, 8, 9].filter((k) => monsters[k]), 2) : rosterFor(pack, beat, layout, terrain.feature, R)).filter((k) => monsters[k]);
+  const total = mobCount(kind, pack.map, beat);
+  for (let t = 0; t < types.length; t++) {
+    const k = types[t], m = monsters[k];
+    const each = Math.floor(total / types.length) + (t < total % types.length ? 1 : 0);
     for (let j = 0; j < each; j++) {
       let x, y, n = 0;
-      do { x = campW + 3 + Math.floor(R() * (W - campW - 5)); y = 2 + Math.floor(R() * (H - 4)); } while ((solid[y * W + x] || !reach[y * W + x] || (kind === "boss" && x > 28)) && n++ < 200);
+      do { x = campW + 3 + Math.floor(R() * (W - campW - 5)); y = FRAME_TOP + 1 + Math.floor(R() * (H - FRAME_TOP - FRAME_BOTTOM - 2)); } while ((solid[y * W + x] || !reach[y * W + x] || (kind === "boss" && x > 28)) && n++ < 200);
       mobs.push(spawnMob(sp, m, k, c(x, y), R));
     }
   }
@@ -161,7 +284,7 @@ function buildMap(g, pack, stage) {
   const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bstats.bossHP || 280, hpMax: bstats.bossHP || 280, phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
     damage: (st.damage || 5) * 2, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
-  return { pack, stage, beat, kind, layout, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
+  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
 function spawnMob(pack, m, k, at, R) {
@@ -422,6 +545,6 @@ function startMap(game, n) {
   return { game, map, player: newPlayer(game, map), scene: "play", time: 0 };
 }
 
-const API = { TILE, W, H, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
+const API = { TILE, W, H, FRAME_TOP, FRAME_BOTTOM, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, GROUNDS, FEATURES, LIGHTS, terrainOf, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, rosterFor, rosterTop, bossCorners, LANDMARKS, habitatOf, zoneOf, mobCount, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.Avalon19 = API;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -86,9 +86,47 @@ for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) f
     const s = (pack.map - 1) * A.STAGES + b, w = A.startMap(g, s), tag = "layout " + lay + "/" + dens + " map " + s;
     ok(w.map.layout === lay, tag + ": uses the staff's layout");
     ok(crossable(w.map), tag + ": road stays open");
-    ok(w.map.props.length >= 40, tag + ": field is filled (" + w.map.props.length + ")");
+    const filled = w.map.props.length + Array.from(w.map.feat).filter((v) => v === 1).length;
+    ok(filled >= 40, tag + ": field is filled with obstacles and terrain (" + filled + ")");
     ok(w.map.mobs.every((m) => !w.map.solid[Math.floor(m.y / A.TILE) * A.W + Math.floor(m.x / A.TILE)]), tag + ": no monster inside a rock");
   }
+}
+// all 100 maps: chapter terrain follows the story, deeper stages are wilder, no two maps alike
+{
+  const script = JSON.parse(fs.readFileSync(path.join(__dirname, "script_en.json"), "utf8")).maps;
+  const ten = script.map((c) => ({ ...packs[(c.id - 1) % packs.length], map: c.id, name: c.name, scenery: c.scenery, props: c.props || packs[0].props, terrain: undefined, monsters: (c.monsters || []).map((x, k) => ({ ...(packs[0].monsters[k] || {}), id: "m" + c.id + "-" + k, name: x[0], skill: x[1] })) }));
+  const want = { 1: "cracks", 2: "stream", 3: "swamp", 4: "rails", 5: "graves", 6: "river", 7: "ramparts", 8: "ice", 9: "lava", 10: "lake" };
+  const g = A.newGame(ten, null, WORLD), seen = new Map(), count = {}, met = {}, marks = {};
+  for (let s = 1; s <= 100; s++) {
+    const w = A.startMap(g, s), m = w.map, ch = A.chapterOf(s), tag = "map " + s;
+    ok(m.terrain.feature === want[ch], tag + ": chapter " + ch + " terrain is " + want[ch] + " (" + m.terrain.feature + ")");
+    ok(crossable(m), tag + ": bridges keep the road across the " + m.terrain.feature);
+    const sig = A.hash(Array.from(m.solid).join("") + Array.from(m.feat).join("") + m.layout + m.terrain.ground);
+    ok(!seen.has(sig), tag + ": unlike every other map" + (seen.has(sig) ? " (same as map " + seen.get(sig) + ")" : "")); seen.set(sig, s);
+    const n = m.mobs.filter((x) => !x.minion).length, b = A.beatOf(s);
+    ok(n >= 10 && n <= 20, tag + ": 10-20 monsters (" + n + ")");
+    if (m.kind === "hunt") { ok(b === 2 || n > count[s - 1], tag + ": more monsters than the stage before (" + n + ")"); if (b === 2 && ch > 1) ok(n >= count[s - 10], tag + ": no fewer than chapter " + (ch - 1)); }
+    count[s] = n;
+    for (const x of m.mobs) (met[ch] = met[ch] || new Set()).add(x.name);
+    if (m.kind === "boss") {
+      ok((m.corners || []).length === 4 && m.corners.every((c) => A.LANDMARKS.includes(c.kind)), tag + ": four boss landmarks in the corners");
+      ok(m.corners.every((c) => m.solid[c.y * A.W + c.x]), tag + ": landmarks stand as obstacles");
+      marks[ch] = m.corners.map((c) => c.kind);
+    } else ok(!(m.corners || []).length, tag + ": landmarks only on boss maps");
+  }
+  for (const [ch, k] of [[1, "ruined_house"], [2, "great_tree"], [3, "dead_tree"], [5, "grave_cross"], [6, "shipwreck"], [8, "crystal_spire"], [9, "lava_vent"]]) ok(marks[ch] && marks[ch].includes(k), "chapter " + ch + " boss map has a " + k + " (" + marks[ch] + ")");
+  for (const [ch, who] of [[4, ["Cave Bat", "Crystal Spider"]], [3, ["Giant Leech", "Poison Frog"]], [9, ["Lava Lizard", "Ember Spider"]]]) for (const name of who) ok(met[ch] && met[ch].has(name), "chapter " + ch + " grounds hold the " + name);
+  const habit = (name) => A.habitatOf({ name, skill: "" });
+  ok(habit("Cave Bat").includes("cave") && habit("Crystal Spider").includes("cave") && habit("Lava Lizard").includes("fire"), "monsters know where they live");
+  for (const ch of [6, 9]) {
+    const wet = (s) => Array.from(A.startMap(g, s).map.feat).filter((v) => v === 1).length;
+    ok(wet(ch * 10 - 1) > wet((ch - 1) * 10 + 2), "chapter " + ch + ": the " + want[ch] + " grows deeper into the chapter");
+  }
+}
+// the shipped page shows Vietnamese names; the engine still reads the English originals (pack.en)
+{
+  const vi = { ...packs[0], map: 9, name: "Núi Lửa Ngủ Say", scenery: "", props: [], terrain: undefined, en: { name: "Sleeping Volcano", boss: "the Awakened Fire Dragon", monsters: [] } };
+  ok(A.terrainOf(vi).feature === "lava", "Vietnamese chapter name: terrain still read from the English original");
 }
 if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
 const old = A.newGame(packs, { cleared: [1], unlocked: 2 });

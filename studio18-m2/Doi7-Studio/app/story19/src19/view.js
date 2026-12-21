@@ -83,26 +83,68 @@ function field(map, cx, cy) {
 const BS = 4, HOUSE = ["#72de88", "#9cb5ce", "#67e0f9", "#ff8144", "#a29cff", "#ffcc63", "#ff5068", "#7af1ce", "#c4ee48", "#d791ff", "#ffb35c"];
 let BG = null;
 function seeded(n) { let s = (n >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+// Ground colours per chapter terrain: [deep, mid, light, detail, detail kind]
+const GROUND = {
+  ashfield: ["#2b2522", "#4a3c33", "#6d5a4a", "#ff8a3d", "ember"], forestfloor: ["#1f321d", "#3b5a2c", "#71903c", "#e0c060", "leaf"],
+  mud: ["#1c221d", "#363d2e", "#545a3b", "#9db08e", "reed"], minefloor: ["#1d1714", "#3b2d25", "#5f4836", "#d08442", "pebble"],
+  flagstone: ["#26272d", "#45464e", "#6a6b72", "#8f9a72", "tile"], riverbank: ["#121820", "#25303a", "#3d4a4a", "#6f8b7a", "reed"],
+  courtyard: ["#2b2825", "#524c45", "#7a7268", "#a49c8a", "tile"], snow: ["#8ea3b8", "#c2d3e3", "#eef5fb", "#ffffff", "spark"],
+  basalt: ["#120c0d", "#2a1c1b", "#46302a", "#ff5a1f", "ember"], meadow: ["#22422e", "#3e7048", "#86b878", "#f3e2ff", "flower"],
+};
+const LIQUID_COL = { lava: ["#b3200a", "#ff6a10", "#ffd060"], river: ["#06111d", "#173651", "#3d6f8f"], stream: ["#123f55", "#2f88a6", "#9fe3f0"],
+  swamp: ["#141d12", "#34452a", "#6c7d4a"], lake: ["#1f4f7a", "#4f8fc0", "#e3f3ff"] };
+const LIGHT = { dusk: ["#ff9a5a", 0.22, "#3a1830"], golden: ["#ffd27a", 0.2, "#2a2410"], fog: ["#dfe8e4", 0.16, "#202826"], torch: ["#ffb060", 0.26, "#080605"],
+  holy: ["#fff4c8", 0.22, "#1a1a26"], night: ["#7fb0ff", 0.14, "#050a18"], grey: ["#d0d4dc", 0.1, "#1a1c22"], cold: ["#d8f0ff", 0.2, "#1a2a3a"],
+  ember: ["#ff5a1f", 0.3, "#120404"], silver: ["#f0f4ff", 0.24, "#141a2a"] };
+const FIELD_FOR = { forestfloor: 0, flagstone: 3, courtyard: 2, riverbank: 1, mud: 1, meadow: 0 };   // fields.png cells that suit a ground
+function mix(a, b, t) { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`; }
 function backdrop(map) {
-  if (!IMG.fields) return null;
   const ch = map.pack.map, beat = map.beat || 1, R = seeded(A.hash(map.pack.name) + map.stage * 977);
   const MW = A.W * T * BS, MH = A.H * T * BS, c = document.createElement("canvas"); c.width = MW; c.height = MH;
-  const g = c.getContext("2d"), pic = IMG.fields, w = pic.width / 2, h = pic.height / 2;
-  let cell = [0, 0, 1, 2, 1, 2, 1, 2, 3, 2, 3][ch] ?? FIELD[(ch - 1) % 10];
-  if (map.kind === "boss") cell = [0, 0, 1, 3, 1, 2, 1, 2, 3, 2, 3][ch] ?? 3;
-  const crop = 4 + (beat % 4) * 3, src = document.createElement("canvas"); src.width = w; src.height = h;
-  const p = src.getContext("2d");
-  p.filter = `hue-rotate(${([0, -8, 12, 20, 27, -10, -22, 4, 14, -17, 0][ch] || 0) + (beat - 5) * 2}deg) brightness(.89)`;
-  p.drawImage(pic, (cell % 2) * w + crop, Math.floor(cell / 2) * h + crop, w - 2 * crop, h - 2 * crop, 0, 0, w, h);
-  // quadrants a screen wide (320 x 224), mirrored so the paving runs on across the seams
-  const QW = MW / 2, QH = MH / 2, flip = beat % 4;
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
-    const fx = (col + (flip & 1)) % 2 ? -1 : 1, fy = (row + (flip >> 1)) % 2 ? -1 : 1;
-    g.save(); g.translate(col * QW + (fx < 0 ? QW : 0), row * QH + (fy < 0 ? QH : 0)); g.scale(fx, fy);
-    g.drawImage(src, 0, 0, w, h, 0, 0, QW, QH); g.restore();
+  const g = c.getContext("2d"), ter = map.terrain || { ground: "meadow", feature: "stream", light: "golden" }, gc = GROUND[ter.ground] || GROUND.meadow;
+  const NZ = window.ROT ? new ROT.Noise.Simplex() : null; if (window.ROT) ROT.RNG.setSeed(map.stage * 7919 + ch);
+  const noise = (x, y) => NZ ? NZ.get(x, y) : Math.sin(x * 1.7 + y * 2.3 + map.stage) * Math.cos(x * 0.9 - y * 1.3);
+  // 1. painted ground: two octaves of noise through the chapter's colour ramp, upscaled smooth
+  const LW = MW / 8, LH = MH / 8, low = document.createElement("canvas"); low.width = LW; low.height = LH;
+  const lg = low.getContext("2d"), img = lg.createImageData(LW, LH), hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const C0 = hex(gc[0]), C1 = hex(gc[1]), C2 = hex(gc[2]), off = map.stage * 13.7;
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+    let v = noise(x / 46 + off, y / 46) * 0.6 + noise(x / 14 + off, y / 14) * 0.3 + noise(x / 4, y / 4 + off) * 0.1; v = (v + 1) / 2;
+    const [A0, A1, t] = v < 0.5 ? [C0, C1, v * 2] : [C1, C2, (v - 0.5) * 2], i = (y * LW + x) * 4;
+    for (let k = 0; k < 3; k++) img.data[i + k] = A0[k] + (A1[k] - A0[k]) * t;
+    img.data[i + 3] = 255;
   }
-  // soft seams
-  g.save(); g.globalAlpha = 0.35; g.filter = "blur(18px)"; g.drawImage(c, QW - 40, 0, 80, MH, QW - 40, 0, 80, MH); g.drawImage(c, 0, QH - 40, MW, 80, 0, QH - 40, MW, 80); g.restore();
+  lg.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, MW, MH);
+  // 2. Avalon-17's own painting laid softly over grounds it suits
+  if (IMG.fields && FIELD_FOR[ter.ground] != null) {
+    const pic = IMG.fields, w = pic.width / 2, h = pic.height / 2, cell = FIELD_FOR[ter.ground], crop = 4 + (beat % 4) * 3;
+    g.save(); g.globalAlpha = 0.28; g.globalCompositeOperation = "overlay";
+    for (let q = 0; q < 4; q++) { const fx = q % 2 ? -1 : 1, fy = q > 1 ? -1 : 1; g.save(); g.translate((q % 2) * MW / 2 + (fx < 0 ? MW / 2 : 0), (q > 1 ? MH / 2 : 0) + (fy < 0 ? MH / 2 : 0)); g.scale(fx, fy); g.drawImage(pic, (cell % 2) * w + crop, Math.floor(cell / 2) * h + crop, w - 2 * crop, h - 2 * crop, 0, 0, MW / 2, MH / 2); g.restore(); }
+    g.restore();
+  }
+  // 3. ground detail: leaves, embers, reeds, pebbles, flagstones, snow glints, flowers
+  const U = T * BS, kind = gc[4];
+  if (kind === "tile") {
+    g.save(); g.globalAlpha = 0.22; g.strokeStyle = "#0b0c10"; g.lineWidth = 3;
+    for (let y = 0; y < MH; y += U * 0.75) { const sh = (Math.floor(y / (U * 0.75)) % 2) * U * 0.5; for (let x = -U; x < MW; x += U) { if (noise(x / 300, y / 300 + 4) < -0.35) continue; g.strokeRect(x + sh + R() * 3, y, U * (0.9 + R() * 0.2), U * 0.75); } }
+    g.restore();
+  }
+  for (let i = 0, n = 2600; i < n; i++) {
+    const x = R() * MW, y = R() * MH, z = 0.6 + R();
+    g.globalAlpha = 0.25 + R() * 0.45;
+    if (kind === "leaf") { g.fillStyle = R() < 0.5 ? gc[3] : gc[2]; g.beginPath(); g.ellipse(x, y, 7 * z, 3 * z, R() * 3, 0, 6.29); g.fill(); }
+    else if (kind === "ember") { if (R() < 0.12) { g.fillStyle = gc[3]; g.fillRect(x, y, 4 * z, 4 * z); } else { g.fillStyle = R() < 0.5 ? "#1a1412" : "#7a6a5e"; g.fillRect(x, y, 6 * z, 3 * z); } }
+    else if (kind === "reed") { g.strokeStyle = gc[3]; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 6, y - 14 * z); g.stroke(); }
+    else if (kind === "pebble") { g.fillStyle = R() < 0.15 ? gc[3] : "#16110e"; g.beginPath(); g.ellipse(x, y, 5 * z, 3.5 * z, 0, 0, 6.29); g.fill(); }
+    else if (kind === "spark") { g.fillStyle = R() < 0.3 ? "#ffffff" : "#a9c3dc"; g.fillRect(x, y, 3 * z, 3 * z); }
+    else if (kind === "flower") { g.fillStyle = ["#f3e2ff", "#ffd6e8", "#fff2a8", "#cfe6ff"][Math.floor(R() * 4)]; g.beginPath(); g.arc(x, y, 3.2 * z, 0, 6.29); g.fill(); }
+    else { g.fillStyle = R() < 0.5 ? gc[0] : gc[2]; g.fillRect(x, y, 5 * z, 3 * z); }
+  }
+  g.globalAlpha = 1;
+  // 4. the chapter feature: lava, rivers, swamp, lake (blocking, with bridges), ice, cracks, rails, graves, ramparts (surface)
+  paintFeature(g, map, ter, R, MW, MH, U);
+  const QW = MW / 2, QH = MH / 2;
   // the worn road from start to exit
   if (map.keep) {
     g.save(); g.fillStyle = "rgba(120,96,64,.22)"; g.filter = "blur(10px)";
@@ -121,17 +163,74 @@ function backdrop(map) {
     g.restore();
   }
   for (let i = 0; i < 520; i++) { g.fillStyle = i % 2 ? "#d1e8c62f" : "#020b225b"; g.fillRect(R() * MW, R() * MH, 4 + 10 * R(), 3 + 4 * R()); }
-  // parapet around the field, the old outer walls
-  const wallTone = `hsl(${palette(map.pack).hue} 12% 22%)`;
-  for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) {
-    if (!(x === 0 || y === 0 || x === A.W - 1 || y === A.H - 1)) continue;
-    if (x === map.gate.x && y >= map.gate.y0 && y <= map.gate.y1) continue;
-    slab(g, (x + 0.5) * T * BS, (y + 1) * T * BS, T * BS * 0.55, wallTone, R);
-  }
+  // the scenery frame: a horizon of houses, gates, trees or peaks above the field, its far side below
+  paintFrame(g, map, ter, R, MW, MH, U, "back");
   // obstacles, back to front
-  const order = map.props.slice().sort((a, b) => a.y - b.y || a.x - b.x);
-  for (const pr of order) paintProp(g, pr, map, R);
+  const order = map.props.concat((map.corners || []).map((c) => ({ ...c, landmark: true }))).sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const pr of order) if (pr.landmark) paintLandmark(g, pr, map, R); else paintProp(g, pr, map, R);
+  paintFrame(g, map, ter, R, MW, MH, U, "front");
+  paintLight(g, map, ter, R, MW, MH);
   return c;
+}
+function maskOf(map, test, MW, MH) {   // a soft-edged mask of the tiles that pass test
+  const m = document.createElement("canvas"); m.width = A.W; m.height = A.H; const mg = m.getContext("2d"), im = mg.createImageData(A.W, A.H);
+  for (let i = 0; i < A.W * A.H; i++) if (test(map.feat[i])) { im.data[i * 4 + 3] = 255; }
+  mg.putImageData(im, 0, 0);
+  const big = document.createElement("canvas"); big.width = MW; big.height = MH; const bg = big.getContext("2d");
+  bg.imageSmoothingEnabled = true; bg.filter = "blur(10px)"; bg.drawImage(m, 0, 0, MW, MH);
+  return big;
+}
+function paintFeature(g, map, ter, R, MW, MH, U) {
+  const f = ter.feature, col = LIQUID_COL[f];
+  if (col) {
+    const mask = maskOf(map, (v) => v === 1, MW, MH), layer = document.createElement("canvas"); layer.width = MW; layer.height = MH;
+    const lg = layer.getContext("2d");
+    // shore: a darker rim
+    g.save(); g.globalAlpha = 0.75; g.filter = "blur(6px) brightness(0.35)"; g.drawImage(mask, -6, 8); g.restore();
+    const grd = lg.createLinearGradient(0, 0, MW * 0.3, MH); grd.addColorStop(0, col[1]); grd.addColorStop(1, col[0]);
+    lg.fillStyle = grd; lg.fillRect(0, 0, MW, MH);
+    for (let i = 0; i < 900; i++) {   // ripples, crust, scum
+      const x = R() * MW, y = R() * MH; lg.globalAlpha = 0.25 + R() * 0.5;
+      if (f === "lava") { lg.fillStyle = R() < 0.6 ? col[2] : "#2a0a04"; lg.beginPath(); lg.ellipse(x, y, 14 + R() * 30, 5 + R() * 10, R() * 3, 0, 6.29); lg.fill(); }
+      else if (f === "swamp") { lg.fillStyle = R() < 0.5 ? col[2] : "#0b120a"; lg.beginPath(); lg.arc(x, y, 3 + R() * 9, 0, 6.29); lg.fill(); }
+      else { lg.strokeStyle = col[2]; lg.lineWidth = 2; lg.beginPath(); lg.moveTo(x, y); lg.quadraticCurveTo(x + 14, y - 4, x + 28 + R() * 20, y); lg.stroke(); }
+    }
+    lg.globalAlpha = 1; lg.globalCompositeOperation = "destination-in"; lg.drawImage(mask, 0, 0);
+    if (f === "lava") { g.save(); g.globalAlpha = 0.55; g.filter = "blur(26px)"; g.globalCompositeOperation = "lighter"; g.drawImage(layer, 0, 0); g.restore(); }
+    g.drawImage(layer, 0, 0);
+    // bridges where the road crosses
+    for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.feat[y * A.W + x] === 2) {
+      const X = x * U, Y = y * U;
+      g.fillStyle = "#00000066"; g.fillRect(X - 4, Y + 6, U + 8, U);
+      if (f === "lava") { g.fillStyle = "#4b403b"; g.fillRect(X - 3, Y, U + 6, U); g.fillStyle = "#6e625b"; for (let k = 0; k < 3; k++) g.fillRect(X + k * U / 3, Y + 4, U / 3 - 4, U - 8); }
+      else { g.fillStyle = "#5a3d24"; g.fillRect(X - 3, Y, U + 6, U); g.fillStyle = "#7d5733"; for (let k = 0; k < 4; k++) g.fillRect(X - 3, Y + k * U / 4 + 2, U + 6, U / 4 - 5); }
+    }
+  }
+  const marks = (fn) => { for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.feat[y * A.W + x] === 3) fn(x * U, y * U); };
+  if (f === "ice") { const mask = maskOf(map, (v) => v === 3, MW, MH), l = document.createElement("canvas"); l.width = MW; l.height = MH; const lg = l.getContext("2d");
+    const grd = lg.createLinearGradient(0, 0, MW, MH); grd.addColorStop(0, "#d8f3ff"); grd.addColorStop(1, "#8fc4e6"); lg.fillStyle = grd; lg.fillRect(0, 0, MW, MH);
+    lg.strokeStyle = "#ffffffaa"; lg.lineWidth = 3; for (let i = 0; i < 260; i++) { const x = R() * MW, y = R() * MH; lg.beginPath(); lg.moveTo(x, y); lg.lineTo(x + 30 * R(), y + 18 * R()); lg.stroke(); }
+    lg.globalCompositeOperation = "destination-in"; lg.drawImage(mask, 0, 0); g.save(); g.globalAlpha = 0.8; g.drawImage(l, 0, 0); g.restore(); }
+  if (f === "cracks") marks((X, Y) => { g.save(); g.strokeStyle = "#ff7a2a"; g.shadowColor = "#ff5a00"; g.shadowBlur = 18; g.lineWidth = 4; g.beginPath(); g.moveTo(X + R() * U, Y); for (let k = 0; k < 3; k++) g.lineTo(X + R() * U, Y + (k + 1) * U / 3); g.stroke(); g.restore(); });
+  if (f === "rails") marks((X, Y) => { g.fillStyle = "#3a2a1e"; for (let k = 0; k < 3; k++) g.fillRect(X + k * U / 3 + 4, Y + 8, 10, U - 16); g.fillStyle = "#9aa3ad"; g.fillRect(X, Y + 14, U, 5); g.fillRect(X, Y + U - 19, U, 5); });
+  if (f === "graves") marks((X, Y) => { if (R() < 0.45) { g.fillStyle = "#00000055"; g.fillRect(X + 14, Y + U - 14, 34, 8); g.fillStyle = "#8a8f96"; g.beginPath(); g.moveTo(X + 16, Y + U - 12); g.lineTo(X + 16, Y + 22); g.arc(X + 31, Y + 22, 15, Math.PI, 0); g.lineTo(X + 46, Y + U - 12); g.fill(); g.fillStyle = "#5c6168"; g.fillRect(X + 28, Y + 24, 6, 18); g.fillRect(X + 22, Y + 30, 18, 5); } else { g.fillStyle = "#2f3a2a66"; g.fillRect(X, Y, U, U); } });
+  if (f === "ramparts") marks((X, Y) => { g.fillStyle = R() < 0.5 ? "#5d5750" : "#45403a"; g.fillRect(X + R() * 20, Y + R() * 20, 18 + R() * 20, 12 + R() * 14); });
+}
+function paintLight(g, map, ter, R, MW, MH) {
+  const [tint, a, dark] = LIGHT[ter.light] || LIGHT.golden, beat = map.beat || 1, deeper = map.kind === "boss" ? 1 : (beat - 1) / 9;
+  g.save();
+  // darker and moodier deeper into the chapter; the boss lair darkest
+  g.globalCompositeOperation = "multiply"; g.fillStyle = mix(dark.length === 7 ? "#ffffff" : "#ffffff", dark, 0.15 + deeper * 0.35); g.fillRect(0, 0, MW, MH);
+  g.globalCompositeOperation = "screen";
+  const pools = ter.light === "torch" || ter.light === "night" ? 7 : 3;
+  for (let i = 0; i < pools; i++) { const x = R() * MW, y = R() * MH, r = 380 + R() * 500, grd = g.createRadialGradient(x, y, 0, x, y, r); grd.addColorStop(0, tint + Math.round(a * 255).toString(16).padStart(2, "0")); grd.addColorStop(1, tint + "00"); g.fillStyle = grd; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  if (ter.light === "holy" || ter.light === "golden") for (let i = 0; i < 5; i++) { const x = R() * MW; g.fillStyle = tint + "1c"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 160, 0); g.lineTo(x - 260, MH); g.lineTo(x - 420, MH); g.fill(); }
+  if (ter.light === "fog" || ter.light === "cold") for (let i = 0; i < 40; i++) { const x = R() * MW, y = R() * MH, r = 200 + R() * 300, grd = g.createRadialGradient(x, y, 0, x, y, r); grd.addColorStop(0, tint + "20"); grd.addColorStop(1, tint + "00"); g.fillStyle = grd; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  if (ter.light === "silver") for (let i = 0; i < 300; i++) { g.fillStyle = "#ffffff" + (40 + Math.floor(R() * 120)).toString(16); g.fillRect(R() * MW, R() * MH, 3, 3); }
+  g.globalCompositeOperation = "source-over";
+  const v = g.createRadialGradient(MW / 2, MH / 2, Math.min(MW, MH) * 0.35, MW / 2, MH / 2, Math.max(MW, MH) * 0.75); v.addColorStop(0, "#00000000"); v.addColorStop(1, "#000000" + Math.round(90 + deeper * 60).toString(16));
+  g.fillStyle = v; g.fillRect(0, 0, MW, MH);
+  g.restore();
 }
 function slab(g, x, y, r, tone, R) {
   g.fillStyle = "#07081970"; g.beginPath(); g.ellipse(x, y + 5, r + 11, r * 0.5, 0, 0, 6.29); g.fill();
@@ -184,6 +283,170 @@ function paintProp(g, pr, map, R) {
     g.fillStyle = "#00000044"; g.fillRect(X - U * 0.4, Y - U * 0.3, U * 0.8, U * 0.3); g.fillStyle = "#ffffff33"; g.fillRect(X - U * 0.36, Y - U * 0.76, U * 0.72, 4);
   }
   g.restore();
+}
+
+// ---------- boss-map landmarks: big set pieces in the four corners (painted once, fire and glow animate on top)
+function paintLandmark(g, lm, map, R) {
+  const U = T * BS * (lm.s || 1), X = lm.px != null ? lm.px : (lm.x + 0.5) * T * BS, Y = lm.py != null ? lm.py : (lm.y + 1.6) * T * BS, hue = palette(map.pack).hue, k = lm.kind;
+  const blob = (x, y, rx, ry, c0, c1) => { const gr = g.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 2, x, y, Math.max(rx, ry)); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.29); g.fill(); };
+  const stone = (x, y, w, h, l) => { g.fillStyle = `hsl(${hue} 8% ${l}%)`; g.fillRect(x, y, w, h); g.fillStyle = "#ffffff22"; g.fillRect(x, y, w, 5); g.fillStyle = "#00000040"; g.fillRect(x, y + h - 6, w, 6); };
+  g.save();
+  if (!lm.flat) { g.fillStyle = "rgba(4,8,20,.5)"; g.beginPath(); g.ellipse(X + 10, Y - 6, U * 1.5, U * 0.45, 0, 0, 6.29); g.fill(); }
+  if (k === "house" || k === "hut") {
+    const hut = k === "hut", w = U * (hut ? 0.9 : 1.2), h = U * (hut ? 0.7 : 1.0);
+    if (hut) { g.strokeStyle = "#2a1c12"; g.lineWidth = 6; for (const d of [-0.7, 0.7]) { g.beginPath(); g.moveTo(X + d * w, Y); g.lineTo(X + d * w, Y - U * 0.5); g.stroke(); } }
+    const by = hut ? Y - U * 0.45 : Y;
+    g.fillStyle = hut ? "#4a3624" : `hsl(${hue} 14% 34%)`; g.fillRect(X - w, by - h, w * 2, h);
+    g.fillStyle = "#00000030"; g.fillRect(X + w * 0.3, by - h, w * 0.7, h);
+    g.fillStyle = hut ? "#6a5a34" : `hsl(${(hue + 20) % 360} 38% 24%)`; g.beginPath(); g.moveTo(X - w * 1.2, by - h + 4); g.lineTo(X, by - h - U * 0.75); g.lineTo(X + w * 1.2, by - h + 4); g.fill();
+    g.fillStyle = "#f2c46b"; g.fillRect(X - w * 0.6, by - h * 0.65, U * 0.22, U * 0.2); g.fillStyle = "#1a120c"; g.fillRect(X + w * 0.1, by - h * 0.7, U * 0.3, h * 0.7);
+  } else if (k === "city_gate") {
+    for (const d of [-1, 1]) { stone(X + d * U * 1.15 - U * 0.45, Y - U * 2.4, U * 0.9, U * 2.4, 38); g.fillStyle = `hsl(${hue} 8% 30%)`; for (let i = 0; i < 3; i++) g.fillRect(X + d * U * 1.15 - U * 0.45 + i * U * 0.33, Y - U * 2.6, U * 0.2, U * 0.2); }
+    stone(X - U * 0.75, Y - U * 2.0, U * 1.5, U * 0.6, 34);
+    g.fillStyle = "#0a0a10"; g.beginPath(); g.moveTo(X - U * 0.7, Y); g.lineTo(X - U * 0.7, Y - U * 1.0); g.arc(X, Y - U * 1.0, U * 0.7, Math.PI, 0); g.lineTo(X + U * 0.7, Y); g.fill();
+    g.strokeStyle = "#5a4a3a"; g.lineWidth = 4; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(X + i * U * 0.25, Y); g.lineTo(X + i * U * 0.25, Y - U * 1.4); g.stroke(); }
+    g.fillStyle = `hsl(${(hue + 180) % 360} 55% 32%)`; g.fillRect(X - U * 0.2, Y - U * 1.95, U * 0.4, U * 0.5);
+  } else if (k === "wall_seg") {
+    stone(X - U * 1.6, Y - U * 1.3, U * 3.2, U * 1.3, 36); g.fillStyle = `hsl(${hue} 8% 33%)`; for (let i = 0; i < 6; i++) g.fillRect(X - U * 1.6 + i * U * 0.58, Y - U * 1.5, U * 0.34, U * 0.24);
+    g.strokeStyle = "#00000030"; g.lineWidth = 3; for (let y = 1; y < 5; y++) { g.beginPath(); g.moveTo(X - U * 1.6, Y - y * U * 0.26); g.lineTo(X + U * 1.6, Y - y * U * 0.26); g.stroke(); }
+  } else if (k === "pine") {
+    const snow = lm.snow; g.fillStyle = "#3a2618"; g.fillRect(X - 6, Y - U * 0.5, 12, U * 0.5);
+    for (let i = 0; i < 4; i++) { const yy = Y - U * (0.35 + i * 0.5), ww = U * (0.75 - i * 0.15); g.fillStyle = `hsl(${(hue + 120) % 360} 35% ${16 + i * 5}%)`; g.beginPath(); g.moveTo(X - ww, yy); g.lineTo(X, yy - U * 0.8); g.lineTo(X + ww, yy); g.fill(); if (snow) { g.fillStyle = "#eef5fb"; g.beginPath(); g.moveTo(X - ww * 0.4, yy - U * 0.5); g.lineTo(X, yy - U * 0.8); g.lineTo(X + ww * 0.4, yy - U * 0.5); g.fill(); } }
+  } else if (k === "reeds") {
+    for (let i = 0; i < 22; i++) { const x = X + (R() - 0.5) * U * 1.6, h = U * (0.5 + R() * 0.7); g.strokeStyle = R() < 0.5 ? "#6a7a3a" : "#4a5a2a"; g.lineWidth = 4; g.beginPath(); g.moveTo(x, Y); g.quadraticCurveTo(x + 6, Y - h * 0.6, x + (R() - 0.5) * 16, Y - h); g.stroke(); if (R() < 0.3) { g.fillStyle = "#5a3a1a"; g.fillRect(x - 3, Y - h - 4, 7, 16); } }
+  } else if (k === "rock") {
+    for (let i = 0; i < 3; i++) blob(X + (i - 1) * U * 0.55, Y - U * (0.35 + (i === 1 ? 0.2 : 0)), U * (0.5 + R() * 0.2), U * (0.4 + R() * 0.2), `hsl(${hue} 8% ${44 + R() * 10}%)`, `hsl(${hue} 10% 16%)`);
+  } else if (k === "mine_mouth") {
+    blob(X, Y - U * 0.9, U * 1.6, U * 1.1, `hsl(${hue} 12% 34%)`, `hsl(${hue} 14% 12%)`);
+    g.fillStyle = "#06050a"; g.beginPath(); g.moveTo(X - U * 0.55, Y); g.lineTo(X - U * 0.55, Y - U * 0.8); g.arc(X, Y - U * 0.8, U * 0.55, Math.PI, 0); g.lineTo(X + U * 0.55, Y); g.fill();
+    g.strokeStyle = "#5a3a1e"; g.lineWidth = 12; g.beginPath(); g.moveTo(X - U * 0.6, Y); g.lineTo(X - U * 0.6, Y - U * 1.25); g.lineTo(X + U * 0.6, Y - U * 1.25); g.lineTo(X + U * 0.6, Y); g.stroke();
+  } else if (k === "lighthouse") {
+    g.fillStyle = "#d8d0c0"; g.beginPath(); g.moveTo(X - U * 0.4, Y); g.lineTo(X - U * 0.22, Y - U * 2.6); g.lineTo(X + U * 0.22, Y - U * 2.6); g.lineTo(X + U * 0.4, Y); g.fill();
+    g.fillStyle = "#8a2a20"; for (let i = 0; i < 3; i++) g.fillRect(X - U * (0.38 - i * 0.06), Y - U * (0.5 + i * 0.75), U * (0.76 - i * 0.12), U * 0.28);
+    g.fillStyle = "#2a2a30"; g.fillRect(X - U * 0.3, Y - U * 3.0, U * 0.6, U * 0.4); g.fillStyle = "#ffe8a0"; g.fillRect(X - U * 0.18, Y - U * 2.95, U * 0.36, U * 0.28);
+  } else if (k === "bonfire") {
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; blob(X + Math.cos(a) * U * 0.75, Y - U * 0.3 + Math.sin(a) * U * 0.3, 16, 12, "#8a8478", "#3a3630"); }
+    g.strokeStyle = "#4a2c18"; g.lineWidth = 14; for (const d of [-1, 1, 0]) { g.beginPath(); g.moveTo(X - U * 0.5 * d - (d ? 0 : U * 0.5), Y - U * 0.2); g.lineTo(X + U * 0.5 * d + (d ? 0 : U * 0.5), Y - U * 0.5); g.stroke(); }
+    blob(X, Y - U * 0.35, U * 0.45, U * 0.2, "#ffcf6a", "#a8300c");
+  } else if (k === "great_tree" || k === "dead_tree") {
+    const dead = k === "dead_tree";
+    g.fillStyle = dead ? "#3c3330" : "#4a3020"; g.beginPath(); g.moveTo(X - U * 0.5, Y); g.quadraticCurveTo(X - U * 0.2, Y - U * 1.4, X - U * 0.25, Y - U * 2.2); g.lineTo(X + U * 0.25, Y - U * 2.2); g.quadraticCurveTo(X + U * 0.2, Y - U * 1.4, X + U * 0.55, Y); g.fill();
+    g.strokeStyle = dead ? "#3c3330" : "#4a3020"; g.lineWidth = 12; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(X, Y - U * 0.1); g.quadraticCurveTo(X + d * U * 0.6, Y - U * 0.1, X + d * U * 1.0, Y + 6); g.stroke(); }
+    if (dead) { g.lineWidth = 9; for (let i = 0; i < 7; i++) { const sx = X + (R() - 0.5) * U * 0.3, sy = Y - U * (1.6 + R() * 0.5); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (R() - 0.5) * U * 2.2, sy - U * (0.5 + R() * 0.8)); g.stroke(); } blob(X, Y - U * 0.05, U * 1.2, U * 0.3, "#5a6a4888", "#2a3a2000"); }
+    else { const leaf = (hue + 100) % 360; for (let i = 0; i < 14; i++) { const a = R() * 6.28, r = R() * U * 0.9; blob(X + Math.cos(a) * r * 1.3, Y - U * 2.6 + Math.sin(a) * r * 0.7, U * (0.45 + R() * 0.25), U * (0.4 + R() * 0.2), `hsl(${leaf} 45% ${34 + R() * 14}%)`, `hsl(${leaf} 55% 14%)`); } }
+  } else if (k === "ruined_house") {
+    stone(X - U * 1.1, Y - U * 1.3, U * 2.2, U * 1.3, 32);
+    g.fillStyle = "#120c0a"; g.fillRect(X - U * 0.25, Y - U * 0.8, U * 0.5, U * 0.8); g.fillRect(X - U * 0.85, Y - U * 1.0, U * 0.35, U * 0.3);
+    g.fillStyle = "#2a1a12"; g.beginPath(); g.moveTo(X - U * 1.25, Y - U * 1.25); g.lineTo(X - U * 0.2, Y - U * 2.1); g.lineTo(X + U * 0.3, Y - U * 1.7); g.lineTo(X + U * 0.1, Y - U * 1.25); g.fill();
+    g.strokeStyle = "#1a100a"; g.lineWidth = 8; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(X + U * (0.2 + i * 0.22), Y - U * 1.3); g.lineTo(X + U * (0.35 + i * 0.22), Y - U * (1.6 + R() * 0.3)); g.stroke(); }
+    for (let i = 0; i < 6; i++) stone(X + U * (0.6 + R() * 0.6), Y - U * (0.1 + R() * 0.2), 20 + R() * 16, 14, 26);
+  } else if (k === "broken_tower") {
+    stone(X - U * 0.7, Y - U * 2.8, U * 1.4, U * 2.8, 36);
+    g.fillStyle = `hsl(${hue} 8% 36%)`; g.beginPath(); g.moveTo(X - U * 0.7, Y - U * 2.8); for (let i = 0; i <= 6; i++) g.lineTo(X - U * 0.7 + i * U * 0.233, Y - U * (2.8 + (i % 2 ? 0.25 : 0) + R() * 0.3)); g.lineTo(X + U * 0.7, Y - U * 2.8); g.fill();
+    g.strokeStyle = "#00000033"; g.lineWidth = 3; for (let y = 1; y < 10; y++) { g.beginPath(); g.moveTo(X - U * 0.7, Y - y * U * 0.28); g.lineTo(X + U * 0.7, Y - y * U * 0.28); g.stroke(); }
+    g.fillStyle = "#0b0c14"; g.fillRect(X - 10, Y - U * 2.0, 20, U * 0.4); g.fillRect(X - U * 0.2, Y - U * 0.7, U * 0.4, U * 0.7);
+    for (let i = 0; i < 7; i++) stone(X + U * (0.75 + R() * 0.6), Y - U * (0.05 + R() * 0.3), 18 + R() * 22, 16, 30);
+  } else if (k === "standing_stones") {
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.28 + 0.3, x = X + Math.cos(a) * U * 1.1, y = Y - U * 0.4 + Math.sin(a) * U * 0.45, h = U * (1.0 + R() * 0.5); stone(x - 14, y - h, 28, h, 40 + Math.sin(a) * 8); g.fillStyle = "#7ad7c255"; g.fillRect(x - 4, y - h * 0.7, 8, 8); }
+  } else if (k === "crystal_spire") {
+    for (let i = 0; i < 7; i++) { const x = X + (i - 3) * U * 0.28 + (R() - 0.5) * 10, h = U * (0.9 + (3 - Math.abs(i - 3)) * 0.55 + R() * 0.3), w = U * 0.22; const gr = g.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, "#dff6ff"); gr.addColorStop(0.5, "#7ec8f0"); gr.addColorStop(1, "#2a5a8a"); g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, Y - 6); g.lineTo(x - w * 0.6, Y - h); g.lineTo(x, Y - h - w * 1.2); g.lineTo(x + w * 0.6, Y - h); g.lineTo(x + w, Y - 6); g.fill(); g.strokeStyle = "#ffffff66"; g.lineWidth = 2; g.stroke(); }
+  } else if (k === "lava_vent") {
+    g.fillStyle = "#1c1418"; g.beginPath(); g.moveTo(X - U * 1.3, Y); g.lineTo(X - U * 0.35, Y - U * 1.5); g.lineTo(X + U * 0.35, Y - U * 1.5); g.lineTo(X + U * 1.3, Y); g.fill();
+    g.strokeStyle = "#ff6a1a"; g.lineWidth = 8; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(X + (R() - 0.5) * U * 0.5, Y - U * 1.45); g.lineTo(X + (R() - 0.5) * U * 1.8, Y - 6); g.stroke(); }
+    blob(X, Y - U * 1.5, U * 0.38, U * 0.14, "#ffe08a", "#c0300c");
+  } else if (k === "shipwreck") {
+    g.fillStyle = "#3a2618"; g.beginPath(); g.moveTo(X - U * 1.4, Y - U * 0.9); g.quadraticCurveTo(X - U * 0.6, Y + 8, X + U * 0.4, Y - 4); g.lineTo(X + U * 1.3, Y - U * 1.1); g.lineTo(X + U * 0.9, Y - U * 0.6); g.lineTo(X - U * 1.0, Y - U * 0.55); g.fill();
+    g.strokeStyle = "#20140c"; g.lineWidth = 5; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(X - U * 1.3 + i * U * 0.42, Y - U * 0.6); g.lineTo(X - U * 1.3 + i * U * 0.42, Y - U * 0.1); g.stroke(); }
+    g.lineWidth = 12; g.strokeStyle = "#4a321e"; g.beginPath(); g.moveTo(X, Y - U * 0.6); g.lineTo(X + U * 0.4, Y - U * 2.6); g.stroke();
+    g.fillStyle = "#c8c0a888"; g.beginPath(); g.moveTo(X + U * 0.38, Y - U * 2.5); g.lineTo(X + U * 1.2, Y - U * 1.9); g.lineTo(X + U * 0.25, Y - U * 1.4); g.fill();
+  } else if (k === "grave_cross") {
+    for (let i = 0; i < 5; i++) { const x = X + (i - 2) * U * 0.55, y = Y - (i % 2) * U * 0.35, h = U * (0.8 + (i === 2 ? 0.9 : R() * 0.3)); stone(x - 8, y - h, 16, h, 44); stone(x - U * 0.28, y - h * 0.75, U * 0.56, 14, 44); }
+    blob(X, Y - 4, U * 1.3, U * 0.2, "#3a2c2088", "#1a100800");
+  } else if (k === "war_banner") {
+    for (const d of [-0.6, 0.6]) { g.strokeStyle = "#3a2a1c"; g.lineWidth = 9; g.beginPath(); g.moveTo(X + d * U, Y - 4); g.lineTo(X + d * U, Y - U * 2.8); g.stroke();
+      g.fillStyle = `hsl(${(hue + 180) % 360} 55% 30%)`; g.beginPath(); g.moveTo(X + d * U + 4, Y - U * 2.7); g.lineTo(X + d * U + U * 0.75, Y - U * 2.6); g.lineTo(X + d * U + U * 0.6, Y - U * 1.9); g.lineTo(X + d * U + U * 0.75, Y - U * 1.5); g.lineTo(X + d * U + 4, Y - U * 1.6); g.fill();
+      g.fillStyle = "#e0c060"; g.beginPath(); g.arc(X + d * U + U * 0.38, Y - U * 2.15, 9, 0, 6.29); g.fill(); }
+    for (let i = 0; i < 5; i++) stone(X - U * 0.9 + R() * U * 1.8, Y - U * (0.1 + R() * 0.2), 22, 12, 30);
+  } else if (k === "bone_pile") {
+    for (let i = 0; i < 26; i++) { const x = X + (R() - 0.5) * U * 2.2, y = Y - R() * U * 0.6 * (1 - Math.abs(x - X) / (U * 1.2)); g.strokeStyle = "#d8d0b8"; g.lineWidth = 6; g.beginPath(); const a = R() * 3.14; g.moveTo(x - Math.cos(a) * 14, y - Math.sin(a) * 6); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 6); g.stroke(); }
+    blob(X, Y - U * 0.85, U * 0.45, U * 0.38, "#efe8d4", "#9a9078"); g.fillStyle = "#1a1210"; g.beginPath(); g.arc(X - 12, Y - U * 0.9, 8, 0, 6.29); g.arc(X + 12, Y - U * 0.9, 8, 0, 6.29); g.fill();
+  }
+  g.restore();
+}
+// ---------- the scenery frame round the field, like Avalon-17's horizon and parapet
+const FRAME_SET = {
+  cracks: { back: "hills", top: ["ruined_house", "house", "dead_tree", "city_gate", "house", "ruined_house", "bonfire", "house"], low: ["dead_tree", "rock", "ruined_house"], side: ["dead_tree", "rock"], smoke: 1 },
+  stream: { back: "mountains", top: ["great_tree", "pine", "great_tree", "standing_stones", "pine", "great_tree", "house"], low: ["pine", "great_tree", "rock"], side: ["pine", "great_tree"] },
+  swamp: { back: "hills", top: ["dead_tree", "hut", "reeds", "dead_tree", "reeds", "hut", "dead_tree"], low: ["reeds", "dead_tree", "reeds"], side: ["reeds", "dead_tree"], mist: 1 },
+  rails: { back: "cliffs", top: ["rock", "crystal_spire", "mine_mouth", "rock", "broken_tower", "mine_mouth", "rock"], low: ["rock", "crystal_spire"], side: ["rock"] },
+  graves: { back: "abbey", top: ["grave_cross", "dead_tree", "broken_tower", "city_gate", "grave_cross", "broken_tower", "dead_tree"], low: ["grave_cross", "rock", "dead_tree"], side: ["dead_tree", "rock"], mist: 1 },
+  river: { back: "hills", top: ["hut", "shipwreck", "reeds", "lighthouse", "hut", "shipwreck", "reeds"], low: ["reeds", "rock", "shipwreck"], side: ["reeds", "rock"], mist: 1 },
+  ramparts: { back: "castle", top: ["wall_seg", "broken_tower", "wall_seg", "city_gate", "wall_seg", "broken_tower", "war_banner"], low: ["rock", "war_banner", "wall_seg"], side: ["rock", "war_banner"] },
+  ice: { back: "peaks", top: ["pine", "crystal_spire", "war_banner", "pine", "broken_tower", "crystal_spire", "pine"], low: ["rock", "crystal_spire", "pine"], side: ["pine", "rock"], snow: 1 },
+  lava: { back: "volcano", top: ["rock", "lava_vent", "bone_pile", "dead_tree", "lava_vent", "rock", "bone_pile"], low: ["rock", "lava_vent", "rock"], side: ["rock"], smoke: 1 },
+  lake: { back: "isle", top: ["great_tree", "standing_stones", "broken_tower", "crystal_spire", "great_tree", "house", "great_tree"], low: ["reeds", "great_tree", "rock"], side: ["great_tree", "reeds"], mist: 1 },
+};
+function paintFrame(g, map, ter, R, MW, MH, U, part) {
+  const set = FRAME_SET[ter.feature] || FRAME_SET.stream, gc = GROUND[ter.ground] || GROUND.meadow, hue = palette(map.pack).hue;
+  const top = (A.FRAME_TOP || 4) * U, low = MH - (A.FRAME_BOTTOM || 3) * U;
+  const piece = (kind, px, py, s, extra) => paintLandmark(g, { kind, px, py, s, snow: set.snow, flat: true, ...extra }, map, R);
+  if (part === "back") {
+    // far distance: sky glow and the chapter's silhouette (peaks, a volcano, castle towers, the abbey)
+    const sky = g.createLinearGradient(0, 0, 0, top); sky.addColorStop(0, LIGHT[ter.light] ? LIGHT[ter.light][2] : "#101820"); sky.addColorStop(1, gc[0]);
+    g.fillStyle = sky; g.fillRect(0, 0, MW, top);
+    const far = `hsl(${hue} 14% 16%)`, mid = `hsl(${hue} 12% 22%)`;
+    const ridge = (col, base, amp, step) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, base); for (let x = 0; x <= MW; x += step) g.lineTo(x, base - amp * (0.4 + 0.6 * Math.abs(Math.sin(x / 377 + R() * 0.6)))); g.lineTo(MW, base); g.closePath(); g.fill(); };
+    if (set.back === "peaks" || set.back === "mountains") { ridge(far, top * 0.8, top * 0.7, 120); if (set.back === "peaks") { g.fillStyle = "#eef5fb"; for (let x = 60; x < MW; x += 240 + R() * 120) { g.beginPath(); g.moveTo(x - 40, top * 0.3); g.lineTo(x, top * 0.12); g.lineTo(x + 40, top * 0.3); g.fill(); } } }
+    else if (set.back === "volcano") { ridge(far, top * 0.85, top * 0.35, 160); for (const vx of [MW * 0.28, MW * 0.74]) { g.fillStyle = "#1c1214"; g.beginPath(); g.moveTo(vx - 360, top * 0.9); g.lineTo(vx - 70, top * 0.12); g.lineTo(vx + 70, top * 0.12); g.lineTo(vx + 360, top * 0.9); g.fill(); g.strokeStyle = "#ff5a1a"; g.lineWidth = 7; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(vx + (R() - 0.5) * 100, top * 0.14); g.quadraticCurveTo(vx + (R() - 0.5) * 300, top * 0.5, vx + (R() - 0.5) * 600, top * 0.88); g.stroke(); } const gl = g.createRadialGradient(vx, top * 0.1, 4, vx, top * 0.1, 140); gl.addColorStop(0, "#ffb04a99"); gl.addColorStop(1, "#ff400000"); g.fillStyle = gl; g.fillRect(vx - 140, 0, 280, 200); } }
+    else if (set.back === "castle" || set.back === "abbey") { ridge(far, top * 0.85, top * 0.3, 140); for (let x = 80; x < MW; x += 300 + R() * 160) { const h = top * (0.45 + R() * 0.35), w = 60 + R() * 50; g.fillStyle = mid; g.fillRect(x, top * 0.85 - h, w, h); if (set.back === "abbey") { g.beginPath(); g.moveTo(x - 8, top * 0.85 - h); g.lineTo(x + w / 2, top * 0.85 - h - 70); g.lineTo(x + w + 8, top * 0.85 - h); g.fill(); g.fillStyle = "#ffd88a55"; g.fillRect(x + w / 2 - 6, top * 0.85 - h + 20, 12, 22); } else for (let i = 0; i < 3; i++) g.fillRect(x + i * w / 2.5, top * 0.85 - h - 16, w / 5, 16); } }
+    else if (set.back === "cliffs") { ridge(mid, top * 0.95, top * 0.85, 70); }
+    else if (set.back === "isle") { ridge(far, top * 0.75, top * 0.2, 200); for (let x = 200; x < MW; x += 520) { g.fillStyle = "#c8d4e4"; g.fillRect(x, top * 0.2, 26, top * 0.5); g.beginPath(); g.moveTo(x - 6, top * 0.2); g.lineTo(x + 13, top * 0.05); g.lineTo(x + 32, top * 0.2); g.fill(); } }
+    else ridge(far, top * 0.85, top * 0.4, 150);
+    // the near band of the horizon: ground darkening to the frame, then the chapter's houses, gates, trees
+    const band = g.createLinearGradient(0, top * 0.55, 0, top); band.addColorStop(0, gc[0] + "00"); band.addColorStop(1, gc[0]); g.fillStyle = band; g.fillRect(0, top * 0.55, MW, top * 0.45);
+    let x = U * 0.9, i = Math.floor(R() * 3);
+    while (x < MW - U * 0.5) { const k = set.top[i++ % set.top.length], s = k === "city_gate" || k === "lighthouse" || k === "mine_mouth" ? 0.95 : 0.7 + R() * 0.2; piece(k, x, top - 6 + R() * 8, s); x += U * (k === "wall_seg" ? 2.6 : k === "city_gate" ? 2.8 : 1.9) * s + R() * U * 0.6; }
+    if (set.smoke || set.mist) for (let j = 0; j < 14; j++) { const gx = R() * MW, gy = top * (0.4 + R() * 0.5), r = 60 + R() * 120, gl = g.createRadialGradient(gx, gy, 2, gx, gy, r); gl.addColorStop(0, set.smoke ? "#40303022" : "#dfe8e422"); gl.addColorStop(1, "#00000000"); g.fillStyle = gl; g.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    // a soft seam where the frame meets the field
+    const seam = g.createLinearGradient(0, top - 10, 0, top + U * 0.6); seam.addColorStop(0, "#00000055"); seam.addColorStop(1, "#00000000"); g.fillStyle = seam; g.fillRect(0, top - 10, MW, U * 0.6 + 10);
+    return;
+  }
+  // front: the near side of the field, darker and cut by the screen edge, and the side borders
+  const fade = g.createLinearGradient(0, low - U * 0.5, 0, MH); fade.addColorStop(0, gc[0] + "00"); fade.addColorStop(0.35, gc[0] + "cc"); fade.addColorStop(1, "#05070a"); g.fillStyle = fade; g.fillRect(0, low - U * 0.5, MW, MH - low + U * 0.5);
+  g.save(); g.filter = "brightness(.62)";
+  let x = U * 0.6, i = Math.floor(R() * 3);
+  while (x < MW) { const k = set.low[i++ % set.low.length], s = 0.85 + R() * 0.3; piece(k, x, MH - U * (0.2 + R() * 0.6), s); x += U * (1.4 + R() * 0.9) * s; }
+  for (const side of [0, 1]) for (let y = top + U * 0.8; y < low; y += U * (1.3 + R() * 0.5)) {
+    const ty = Math.floor(y / U); if (side && map.gate && map.gate.x >= 0 && ty >= map.gate.y0 - 2 && ty <= map.gate.y1 + 1) continue;
+    piece(set.side[Math.floor(R() * set.side.length)], side ? MW - U * 0.35 : U * 0.35, y + U * 0.6, 0.6 + R() * 0.15);
+  }
+  g.restore();
+}
+
+// live part of each landmark, drawn every frame in view pixels
+function landmarkFx(map, cx, cy, t) {
+  for (const lm of map.corners || []) {
+    const X = (lm.x + 0.5) * T - cx, Y = (lm.y + 1.6) * T - cy;
+    if (X < -60 || Y < -80 || X > VW + 60 || Y > VH + 40) continue;
+    const k = lm.kind;
+    if (k === "bonfire" || k === "ruined_house" || k === "lava_vent") {
+      const top = k === "lava_vent" ? Y - T * 1.5 : k === "ruined_house" ? Y - T * 1.0 : Y - T * 0.4, big = k === "bonfire" ? 1 : 0.7;
+      const gl = ctx.createRadialGradient(X, top, 2, X, top, 34 * big); gl.addColorStop(0, `rgba(255,170,60,${0.35 + 0.1 * Math.sin(t * 9)})`); gl.addColorStop(1, "rgba(255,90,20,0)");
+      ctx.fillStyle = gl; ctx.fillRect(X - 40, top - 40, 80, 80);
+      for (let i = 0; i < 9; i++) { const ph = (t * 1.6 + i / 9) % 1, sx = X + Math.sin(i * 7.3 + t * 3) * 5 * big, sy = top - ph * 22 * big; ctx.fillStyle = ph < 0.4 ? "#fff1a8" : ph < 0.7 ? "#ff9a2a" : "#c0300c88"; const z = (1 - ph) * 4 * big + 1; ctx.fillRect(sx - z / 2, sy - z, z, z * 1.4); }
+      for (let i = 0; i < 4; i++) { const ph = (t * 0.5 + i / 4) % 1; ctx.fillStyle = `rgba(80,70,70,${0.3 * (1 - ph)})`; ctx.beginPath(); ctx.arc(X + Math.sin(t + i) * 6 + ph * 6, top - 20 - ph * 30, 3 + ph * 6, 0, 7); ctx.fill(); }
+    } else if (k === "crystal_spire" || k === "standing_stones") {
+      const gl = ctx.createRadialGradient(X, Y - T, 2, X, Y - T, 30); gl.addColorStop(0, k === "crystal_spire" ? `rgba(150,220,255,${0.25 + 0.15 * Math.sin(t * 2)})` : `rgba(120,230,200,${0.15 + 0.1 * Math.sin(t * 1.5)})`); gl.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gl; ctx.fillRect(X - 34, Y - T - 34, 68, 68);
+      for (let i = 0; i < 4; i++) { const ph = (t * 0.4 + i / 4) % 1; ctx.fillStyle = `rgba(220,245,255,${1 - ph})`; ctx.fillRect(X + Math.sin(i * 5 + t) * 14, Y - T * 0.5 - ph * 30, 1.5, 1.5); }
+    } else if (k === "great_tree" || k === "dead_tree") {
+      for (let i = 0; i < 5; i++) { const ph = (t * 0.25 + i / 5) % 1; ctx.fillStyle = k === "great_tree" ? "#9fcf6acc" : "#9a8a70aa"; ctx.fillRect(X - 18 + i * 9 + Math.sin(t * 2 + i) * 6, Y - T * 2.6 + ph * T * 2.6, 2, 1.5); }
+    } else if (k === "grave_cross" || k === "bone_pile" || k === "shipwreck") {
+      for (let i = 0; i < 3; i++) { const ph = (t * 0.3 + i / 3) % 1; ctx.fillStyle = `rgba(170,200,230,${0.18 * Math.sin(ph * 3.14)})`; ctx.beginPath(); ctx.ellipse(X - 20 + ph * 40, Y - 6 - i * 4, 12, 4, 0, 0, 7); ctx.fill(); }
+    } else if (k === "war_banner") {
+      ctx.fillStyle = "#e0c06033"; for (const d of [-0.6, 0.6]) ctx.fillRect(X + d * T + 1, Y - T * 2.7 + Math.sin(t * 3 + d) * 1, T * 0.7 * (0.9 + 0.1 * Math.sin(t * 4 + d)), 2);
+    }
+  }
 }
 
 // ---------- pixelfx: each effect draws into its own small frame, then onto the view
@@ -303,7 +566,7 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (IMG.fields && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  if ((IMG.fields || !ART) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
@@ -319,6 +582,7 @@ function draw(dt) {
     ctx.globalAlpha = painted ? 0.4 : 1;
   }
   ctx.globalAlpha = 1;
+  landmarkFx(map, cx, cy, t);
   if (!bg) for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
   for (const n of map.npcs) {
     const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [0, 19, `hue-rotate(${(n.id.length * 97) % 360}deg) saturate(.6)`];
@@ -438,8 +702,8 @@ function menu() {
 }
 window.Avalon19View = { start, menu, get world() { return world; }, game };
 menu();
-// Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24 opens map 12 (chapter 2, stage 2) with Cai at tile column 24.
-const q = /play=(\d+)(?:&at=(\d+))?/.exec(location.hash);
-if (q && PACKS.some((pk) => pk.map === A.chapterOf(+q[1]))) { start(+q[1]); if (q[2]) { world.player.x = +q[2] * T; world.player.y = 13 * T; } }
+// Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24&y=5 opens map 12 (chapter 2, stage 2) with Cai at tile column 24 (row 5; 13 if left out).
+const q = /play=(\d+)(?:&at=(\d+))?(?:&y=(\d+))?/.exec(location.hash);
+if (q && PACKS.some((pk) => pk.map === A.chapterOf(+q[1]))) { start(+q[1]); if (q[2]) { world.player.x = +q[2] * T; world.player.y = (q[3] ? +q[3] : 13) * T; } }
 requestAnimationFrame(frame);
 })();
