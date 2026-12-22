@@ -194,10 +194,12 @@ function buildMap(g, pack, stage) {
     const path = []; for (let k = end; from[k] >= 0; k = from[k]) { path.push(k); if (from[k] === k) break; }
     return path;
   };
-  if (water && !route(false).length) for (const k of route(true)) for (const s of [0, W]) if (soft[k + s]) {   // a stream cuts the way through: planks are laid over it, two tiles wide
-    const x = (k + s) % W, y = Math.floor((k + s) / W); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) water[(y * N + j) * CW + x * N + i] = 0;
-    soft[k + s] = shut[k + s] = solid[k + s] = 0; keep[k + s] = 1; span.push(k + s);
-  }
+  const plank = (k) => {   // boards over the liquid of one tile
+    if (!soft[k]) return; const x = k % W, y = Math.floor(k / W); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) water[(y * N + j) * CW + x * N + i] = 0;
+    soft[k] = shut[k] = solid[k] = 0; keep[k] = 1; span.push(k);
+  };
+  if (water && gate.x > 0) for (let x = W - Math.max(2, room.cutR); x < W; x++) for (const y of [13, 14]) plank(y * W + x);   // the middle of the way out is never a puddle
+  if (water && !route(false).length) for (const k of route(true)) for (const s of [0, W]) plank(k + s);   // a stream cuts the way through: two tiles wide
   for (const k of route(false)) for (const s of [0, 1, -1, W, -W]) if (!solid[k + s]) keep[k + s] = 1;
   // the chapter's terrain feature (lava rivers, a black river, swamp pools...) grows deeper into the chapter
   const terrain = terrainOf(pack), feat = new Uint8Array(W * H);   // 1 liquid (blocks), 2 bridge, 3 surface mark

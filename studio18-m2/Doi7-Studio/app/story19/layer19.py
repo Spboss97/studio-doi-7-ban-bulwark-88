@@ -37,7 +37,7 @@ KINDS = {
 }
 
 # asked for something that is not there, the model points at the ground instead: each chapter is only asked for the liquids it has
-ONLY = {"water": (2, 3, 6, 10), "lava": (1, 9), "mill": (1,), "boat": (6, 10), "bridge": (2, 3, 6, 9, 10)}
+ONLY = {"water": (2, 3, 6, 10), "lava": (1, 9), "mill": (1,), "boat": (6, 10), "bridge": (3, 6, 9, 10)}
 
 
 def kinds_of(n):
