@@ -1,7 +1,9 @@
 // The real page, played with real keys: a stage must lead to the next one, a boss to the next chapter, the last boss to the ending.
-// node story19/ui19.cjs GAME.html   (needs playwright; test19.cjs covers the rules, this covers the screens)
-const { chromium } = require("playwright"), path = require("path");
-const file = "file://" + path.resolve(process.argv[2]), LANES = 5;
+// node story19/ui19.cjs GAME.html   (Playwright, or edge19.cjs with the installed Edge; test19.cjs covers the rules, this covers the screens)
+const path = require("path");
+let chromium; try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require("./edge19.cjs")); }   // without Playwright: the Edge that Windows has
+if (process.env.DOI7_EDGE) ({ chromium } = require("./edge19.cjs"));
+const file = require("url").pathToFileURL(path.resolve(process.argv[2])).href, LANES = 5;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m); } };
 (async () => {
   const b = await chromium.launch();
@@ -17,6 +19,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m
     await pg.keyboard.up("d"); await pg.waitForTimeout(800); await pg.keyboard.press("Enter");
     const last = s % 10 === 0 && !chapters.includes(s / 10 + 1);
     ok(await until(pg, ([n, end]) => end ? !Avalon19View.world && !document.getElementById("menu").hidden : Avalon19View.world && Avalon19View.world.map.stage === n + 1, [s, last]), `map ${s}: Enter goes on to ${last ? "the map list" : "map " + (s + 1)}`);
+    await pg.waitForTimeout(150); ok(await pg.evaluate(() => document.getElementById("legend").hidden), `map ${s}: the finished panel is gone from the next screen`);
   };
   const lane = async (pg, k) => { for (let i = k; i < stages.length; i += LANES) await change(pg, stages[i]); };
   await Promise.all([first, ...await Promise.all(Array.from({ length: LANES - 1 }, open))].map(lane));

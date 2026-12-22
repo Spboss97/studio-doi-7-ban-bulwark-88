@@ -744,7 +744,7 @@ function step(dt) {
     if (hit("escape")) closeDialog();
     if (dialog && dialog.service) { for (const [k, act] of [["1", dialog.a1], ["2", dialog.a2]]) if (act && hit(k)) { A.interact(w, dialog.npc, act); store(); showService(dialog.npc); } }
   } else if (w.scene === "dead" && hit("r")) { A.respawn(w); store(); }
-  else if ((w.scene === "legend" || w.scene === "cleared") && performance.now() - legendAt > 700 && (hit("enter") || hit("e"))) { goNext(); if (!world) return; }
+  else if ((w.scene === "legend" || w.scene === "cleared") && performance.now() - legendAt > 700 && (hit("enter") || hit("e"))) { goNext(); return; }   // w is the old map from here on: going on would show its panel again over the new one
   if ((w.scene === "legend" || w.scene === "cleared") && !legendAt) { legendAt = performance.now(); pressed.enter = pressed.e = false; store(); showLegend(); }
   draw(dt); hud();
 }
