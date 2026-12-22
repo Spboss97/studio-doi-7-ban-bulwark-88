@@ -420,7 +420,7 @@ function moveScene(map, bg, cx, cy, t) {
 }
 // The way in and the way out are cut through the painted border with ground from the same picture, and what is closed lies a little darker: one sees where one can walk.
 // ---------- maps made layer by layer (map19.py): water, ground, floating leaves, then everything that stands, each a picture of its own
-const MADE = A.MAPS || {}, MP = 2.5;   // their pictures have 2.5 px for each of the game's
+let DIM = null; const MADE = A.MAPS || {}, MP = 2.5;   // their pictures have 2.5 px for each of the game's
 function madePic(stage) {
   let e = BGPIC[stage];
   if (!e) { const src = MADE[stage].pics || {}; e = BGPIC[stage] = { ok: true, done: false, wait: 0, made: true };
@@ -448,9 +448,9 @@ function madeWater(map, cx, cy, t) {
   ctx.imageSmoothingEnabled = false;
 }
 function madePiece(g, map, q, cx, cy, t, push) {   // one standing piece; its foot never moves
-  const [kind, qx, qy, flip] = q, info = MADE[map.stage], e = madePic(map.stage), s = info.atlas[kind]; if (!s || !e.vat || !e.vat.width) return;
+  const [kind, qx, qy] = q, info = MADE[map.stage], e = madePic(map.stage), s = info.atlas[q[4] || kind]; if (!s || !e.vat || !e.vat.width) return;
   const w = s[2] / MP, h = s[3] / MP, x = qx * T - cx, y = qy * T - cy + 2, sw = SWAY[kind.split("_")[0]], ax = -(s[4] ?? 0.5) * w, lean = sw && t != null ? Math.max(-1.6, Math.min(1.6, wind(qx * T, qy * T, t) + (push || 0))) * sw[0] * h : 0;
-  g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); const L = flip ? -lean : lean;
+  g.save(); g.translate(x, y); const L = lean;   // a turned piece is turned in its own picture, with the light still from the left
   if (!sw || !lean) g.drawImage(e.vat, s[0], s[1], s[2], s[3], ax, -h, w, h);
   else if (h < 20) { g.transform(1, 0, -L / h, 1, 0, 0); g.drawImage(e.vat, s[0], s[1], s[2], s[3], ax, -h, w, h); }
   else { const n = Math.min(24, Math.ceil(h / 5)), at = (v) => L * Math.pow(v, sw[1]);   // slices, each slanted to meet the next, so the bend has no steps
@@ -469,7 +469,7 @@ function glow(x, y, r, c, a) { const g = ctx.createRadialGradient(x, y, 1, x, y,
 function madeStand(map, cx, cy, t, p, add, veil) {
   const info = MADE[map.stage];
   for (const q of info.stand) {
-    const s = info.atlas[q[0]]; if (!s) continue; const w = s[2] / MP, h = s[3] / MP, x = q[1] * T, y = q[2] * T;
+    const s = info.atlas[q[4] || q[0]]; if (!s) continue; const w = s[2] / MP, h = s[3] / MP, x = q[1] * T, y = q[2] * T;
     if (x + w / 2 < cx - 6 || x - w / 2 > cx + VW + 6 || y < cy - 4 || y - h > cy + VH + 4) continue;
     add(y, () => {
       let push = 0; if (h < 50 && SWAY[q[0].split("_")[0]]) for (const b of [p, ...map.mobs]) { if (b.alive === false) continue; const dx = x - b.x, dy = y - (b.y + A.FEET); if (Math.abs(dx) < 9 && Math.abs(dy) < 7) push += (dx < 0 ? -1 : 1) * (1 - Math.abs(dx) / 9) * 1.5; }   // plants bend away from whoever goes through them
@@ -479,11 +479,18 @@ function madeStand(map, cx, cy, t, p, add, veil) {
   }
 }
 function madeAir(map, cx, cy, t) {   // light, smoke and mist lie over everything
-  const info = MADE[map.stage]; ctx.imageSmoothingEnabled = true;
+  const info = MADE[map.stage], D = info.dim; ctx.imageSmoothingEnabled = true;
+  if (D) {   // the land lies in a dim grey light; round lamps and fires everything, people too, comes back to its full colour
+    if (!DIM) { DIM = document.createElement("canvas"); DIM.width = VW / 2; DIM.height = VH / 2; }
+    const l = DIM.getContext("2d"), rgb = (v) => v.map((c) => Math.round(c * 255)).join(","); l.globalCompositeOperation = "source-over"; l.fillStyle = `rgb(${rgb(D)})`; l.fillRect(0, 0, VW, VH); l.globalCompositeOperation = "lighter";
+    for (const q of info.stand) { const L = (info.lights || {})[q[0]]; if (!L) continue; const s = info.atlas[q[4] || q[0]], w = s[2] / MP, h = s[3] / MP, x = q[1] * T - cx + ((q[3] ? 1 - L[0] : L[0]) - (s[4] ?? 0.5)) * w, y = q[2] * T - cy - h * (1 - L[1]) / 2, r = L[3] * 2.3 * (1 + 0.05 * Math.sin(t * 6.3 + q[1] * 5) + 0.03 * Math.sin(t * 11.7 + q[2])); if (x < -r || x > VW + r || y < -r || y > VH + r) continue;
+      const g = l.createRadialGradient(x / 2, y / 2, 0, x / 2, y / 2, r / 2); g.addColorStop(0, `rgba(${L[2]},.62)`); g.addColorStop(0.35, `rgba(${L[2]},.34)`); g.addColorStop(1, `rgba(${L[2]},0)`); l.fillStyle = g; l.fillRect((x - r) / 2, (y - r) / 2, r, r); }
+    ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.drawImage(DIM, 0, 0, VW, VH); ctx.restore();
+  }
   for (const q of info.stand) {
-    const s = info.atlas[q[0]], mv = info.moves[q[0]]; if (!s || !/glow|flame|smoke/.test(mv)) continue; const w = s[2] / MP, h = s[3] / MP, L = (info.lights || {})[q[0]] || [0.5, 0.4, "255,170,80", 30], x = q[1] * T - cx + (L[0] - (s[4] ?? 0.5)) * w * (q[3] ? -1 : 1), y = q[2] * T - cy + 2 - h * (1 - L[1]);
+    const s = info.atlas[q[4] || q[0]], mv = info.moves[q[0]]; if (!s || !/glow|flame|smoke/.test(mv)) continue; const w = s[2] / MP, h = s[3] / MP, L = (info.lights || {})[q[0]] || [0.5, 0.4, "255,170,80", 30], x = q[1] * T - cx + ((q[3] ? 1 - L[0] : L[0]) - (s[4] ?? 0.5)) * w, y = q[2] * T - cy + 2 - h * (1 - L[1]);
     if (x < -70 || x > VW + 70 || y < -70 || y > VH + 90) continue; const f = 1 + 0.12 * Math.sin(t * 6.3 + q[1] * 5) + 0.07 * Math.sin(t * 11.7 + q[2]);
-    glow(x, y, L[3] * f, L[2], 0.5); glow(q[1] * T - cx, q[2] * T - cy, L[3] * 0.9 * f, L[2], 0.12);
+    glow(x, y, L[3] * 0.55 * f, L[2], 0.42); glow(q[1] * T - cx, q[2] * T - cy, L[3] * 1.3 * f, L[2], 0.10);
     if (mv === "smoke") for (let i = 0; i < 7; i++) { const k = (t * 0.12 + i / 7) % 1, sx = q[1] * T - cx + (L[4] || 0) * w + k * 14 + Math.sin(t * 0.8 + i * 2 + k * 5) * 3 * k, sy = q[2] * T - cy - h - k * 44, r = 2.5 + 9 * k, g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, `rgba(196,204,206,${0.3 * (1 - k) * Math.min(1, k * 6)})`); g.addColorStop(1, "rgba(196,204,206,0)"); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); }
   }
   for (let i = 0; i < 10; i++) {   // banks of mist, thicker over the far lake

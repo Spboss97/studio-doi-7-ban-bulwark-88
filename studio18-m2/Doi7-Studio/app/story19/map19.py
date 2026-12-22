@@ -147,6 +147,42 @@ def pack_bits(mask):
     return base64.b64encode(np.packbits(mask.reshape(H * U // CELL, CELL, W * U // CELL, CELL).mean((1, 3)) > 0.5)).decode()
 
 
+FOG = (124, 143, 145)
+
+
+def relight(im, haze):
+    """One light for every piece: the painter's own light and dark sides are evened out, then the piece is lit from the upper left.
+    Too bright and too dark things come closer together, and what is far away sinks into the mist."""
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage as nd
+    a = np.asarray(im).astype("float32"); rgb, al = a[..., :3], a[..., 3] / 255; h, w = al.shape; on = al > 0.5
+    if on.sum() < 30: return im
+    L = rgb @ np.array([0.3, 0.59, 0.11], "float32"); s = max(3, 0.22 * min(h, w)); low = nd.gaussian_filter(L * al, s) / np.maximum(nd.gaussian_filter(al, s), 0.02); mean, dev = L[on].mean(), max(1, L[on].std())
+    even = L - 0.75 * (low - mean); want = 84 + 0.42 * (mean - 84); new = want + (even - mean) * min(1.0, 31 / dev)
+    body = np.sqrt(nd.distance_transform_edt(np.pad(on, 1))[1:-1, 1:-1]); body = nd.gaussian_filter(body, max(1.5, 0.05 * min(h, w))); gy, gx = np.gradient(body); size = np.hypot(gx, gy); top = np.percentile(size[on], 90) + 1e-3
+    side = np.clip((0.74 * gx + 0.67 * gy) / top, -1, 1)   # the slope that rises away from the light's side faces the light
+    new = new * (1 + 0.34 * side) * (1 - 0.30 * np.exp(-(h - np.arange(h, dtype="float32"))[:, None] / 14)); new = np.maximum(new, 13)
+    hot = (rgb[..., 0] > 165) & (rgb[..., 0] > 1.55 * rgb[..., 2]) & (rgb[..., 0] > 1.2 * rgb[..., 1]) & (L > 95)   # embers and lamp glass shine by themselves
+    k = np.clip(new / np.maximum(L, 8), 0.3, 2.1); k[nd.binary_dilation(hot, iterations=1)] = 1
+    rgb = rgb * k[..., None]; rgb = rgb * (1 - haze) + np.array(FOG, "float32") * haze
+    return Image.fromarray(np.dstack([rgb.clip(0, 255), al * 255]).astype("uint8"), "RGBA")
+
+
+def cast(dark, im, ax, x, y, dx, dy, strength, most=99.0):
+    """The shadow of a piece on the ground: a point z above the foot falls z*dx to the side and z*dy down the picture. It pales with height."""
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage as nd
+    dy = dy if abs(dy) > 0.13 else (0.13 if dy >= 0 else -0.13); w, h = im.size; top = min(h, most * U); left = min(0, top * dx); wide = int(w + abs(top * dx)) + 2; tall = int(top * abs(dy)) + 2; X0 = left; Y0 = 0 if dy > 0 else -tall
+    # out (X, Y) from the foot line: z = (Y + Y0) / dy ; source x = X + X0 - z * dx, source y = h - z
+    q = im.getchannel("A").transform((wide, tall), Image.AFFINE, (1, -dx / dy, X0 - Y0 * dx / dy, 0, -1 / dy, h - Y0 / dy), Image.BILINEAR)
+    z = (np.arange(tall) + Y0) / dy; a = np.asarray(q).astype("float32") / 255 * (strength * np.clip(1 - 0.62 * z / max(top, 1), 0, 1))[:, None]
+    a = nd.gaussian_filter(np.pad(a, 8), 2.2); px, py = round(x * U - w * ax + X0) - 8, round(y * U + Y0) - 8
+    x0, y0, x1, y1 = max(0, px), max(0, py), min(dark.shape[1], px + a.shape[1]), min(dark.shape[0], py + a.shape[0])
+    if x1 > x0 and y1 > y0: dark[y0:y1, x0:x1] = np.maximum(dark[y0:y1, x0:x1], a[y0 - py:y1 - py, x0 - px:x1 - px])   # two shadows are no darker than one
+
+
 def build(n, steps=None, flat=False):
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
@@ -250,20 +286,33 @@ def build(n, steps=None, flat=False):
         if not -0.45 < deep[i] < 0.12 or over[max(0, i[0] - 60):i[0] + 60, max(0, i[1] - 50):i[1] + 50].any() or not spare(x, y) or any(abs(x - q[1]) < 0.9 and abs(y - q[2]) < 0.6 for q in plants if q[0].startswith("reeds")): continue
         if grove[i] < -0.1: continue
         plants.append([["reeds_a", "reeds_b"][R.randint(2)], round(x, 2), round(y, 2)] + (["flip"] if R.rand() < 0.5 else []))
-    stand = things + plants; blob = Image.new("L", size, 0); d = ImageDraw.Draw(blob)
-    for q in stand:   # a soft shadow where it touches the ground
-        w = max(P[q[0]]["foot"][0], piece(q[0]).width / U * (0.45 if P[q[0]].get("anchor", 0.5) == 0.5 else 0.2)) / 2; hgt = max(0.12, min(0.5, w * 0.34)); i = min(H * U - 1, int(q[2] * U)), min(W * U - 1, int(q[1] * U))
-        if deep[i] > -0.1 or over[i]: d.ellipse([(q[1] - w) * U, (q[2] - hgt) * U, (q[1] + w) * U, (q[2] + hgt * 0.7) * U], fill=120)
-    sh = Image.new("RGBA", size, (8, 10, 8, 255)); sh.putalpha(Image.fromarray((np.asarray(blob.filter(ImageFilter.GaussianBlur(4))).astype("float32") * (np.asarray(sheet)[..., 3] / 255)).astype("uint8"))); sheet = Image.alpha_composite(sheet, sh)
+    stand = things + plants; dark = np.zeros(wet.shape, "float32"); band = lambda y: 0.30 if y < 7.6 else 0.17 if y < 11 else 0.07 if y < 17 else 0.0
+    kinds = {}
+    def dressed(q):   # the piece as it is seen at its place: turned first, lit afterwards, so a turned piece has the same light
+        f = "flip" in q[3:]; hz = band(q[2]); key = q[0] + ("~" if f else "") + ("" if not hz else "@%d" % round(hz * 100))
+        if key not in kinds: ax = P[q[0]].get("anchor", 0.5); kinds[key] = (relight(piece(q[0], 1, f), hz), 1 - ax if f else ax)
+        return key, kinds[key]
+    lamps = [(q[1] + ((P[q[0]]["light"][0] - P[q[0]].get("anchor", 0.5)) * piece(q[0]).width / U * (-1 if "flip" in q[3:] else 1)), q[2], P[q[0]]["light"][3] / 16) for q in things if P[q[0]]["moves"] in ("glow", "flame", "smoke")]
+    for q in stand:
+        key, (im, ax) = dressed(q); bigf = P[q[0]]["foot"][0]; i = min(H * U - 1, int(q[2] * U)), min(W * U - 1, max(0, int(q[1] * U)))
+        cast(dark, im, ax, q[1], q[2] + 0.06, 0.62, -0.30, 0.5 if bigf else 0.34)   # the light of the sky: upper left, before the picture; everything throws its shadow to the right and back
+        for lx, ly, lr in lamps:   # a lamp or a fire near by throws a second, shorter one away from itself
+            d = np.hypot(q[1] - lx, (q[2] - ly) * 1.4)
+            if 0.5 < d < lr * 1.9: cast(dark, im, ax, q[1], q[2] + 0.06, 0.75 * (q[1] - lx) / d, 0.55 * (q[2] - ly) / d, 0.42 * (1 - d / (lr * 1.9)), 2.2)
+        if deep[i] > -0.1 or over[i]:   # where it touches the ground hardly any light comes in
+            w = max(bigf, im.width / U * (0.4 if ax == 0.5 else 0.2)) / 2 * U; hgt = max(4, min(16, w * 0.3)); cy, cx = q[2] * U, q[1] * U; ys, xs = slice(max(0, int(cy - hgt * 2)), int(cy + hgt * 2)), slice(max(0, int(cx - w * 1.4)), int(cx + w * 1.4)); yy, xx = np.mgrid[ys, xs]; part = dark[ys, xs]
+            part[:] = np.maximum(part, 0.6 * (1 - step01(np.hypot((xx[:part.shape[0], :part.shape[1]] - cx) / w, (yy[:part.shape[0], :part.shape[1]] - cy) / hgt), 0.5, 1.3)))
+    dark *= np.where(wet & ~over, 0.55, 1); sh = Image.fromarray(np.dstack([np.full(wet.shape, 7), np.full(wet.shape, 12), np.full(wet.shape, 20), dark * 255]).astype("uint8"), "RGBA"); sheet = Image.alpha_composite(sheet, sh)
     sheet.save(out / "dat.webp", quality=90, alpha_quality=95)
     # the pieces on one sheet
-    names = sorted({q[0] for q in stand} | ({"lily"} if m.get("lily") else set()), key=lambda c: -piece(c).height); x = y = row = 0; at = {}; AW = 1600
-    for c in names:
-        im = piece(c)
+    if m.get("lily"): kinds["lily"] = (piece("lily"), 0.5)
+    x = y = row = 0; at = {}; AW = 2048
+    for c in sorted(kinds, key=lambda c: -kinds[c][0].height):
+        im = kinds[c][0]
         if x + im.width > AW: x, y, row = 0, y + row + 2, 0
-        at[c] = [x, y, im.width, im.height, P[c].get("anchor", 0.5)]; x += im.width + 2; row = max(row, im.height)
+        at[c] = [x, y, im.width, im.height, round(kinds[c][1], 3)]; x += im.width + 2; row = max(row, im.height)
     atlas = Image.new("RGBA", (AW, y + row), (0, 0, 0, 0))
-    for c, (x, y, *_) in at.items(): atlas.paste(piece(c), (x, y))
+    for c, (x, y, *_) in at.items(): atlas.paste(kinds[c][0], (x, y))
     atlas.save(out / "vat.webp", quality=92, alpha_quality=100)
     foot = []
     for q in things:
@@ -271,19 +320,25 @@ def build(n, steps=None, flat=False):
         if p["block"] != "none": foot.append([round(v, 2) for v in (q[1] - w / 2, q[2] - dp * 0.75, q[1] + w / 2, q[2] + dp * 0.25)] + ([1] if p["block"] == "walk" else []))
     e = m["edge"]; dry = over & (deep < 0.3)
     info = {"room": {"L": e["L"], "T": e["T"], "R": e["R"], "B": e["B"], "cutL": 0, "cutR": 0, "boxes": foot}, "wet": pack_bits(wet & ~over), "bridge": pack_bits(dry), "slow": pack_bits(puddle & ~over), "people": m["people"],
-            "atlas": at, "stand": [[q[0], round(q[1], 2), round(q[2], 2), 1 if "flip" in q[3:] else 0] for q in stand], "lily": m.get("lily", []), "moves": {c: P[c]["moves"] for c in at}, "lights": {c: P[c]["light"] for c in at if "light" in P[c]}}
+            "atlas": at, "stand": [[q[0], round(q[1], 2), round(q[2], 2), 1 if "flip" in q[3:] else 0, dressed(q)[0]] for q in stand], "dim": m.get("dim", k.get("dim", [0.72, 0.79, 0.86])), "lily": m.get("lily", []), "moves": {c: P[c]["moves"] for c in {q[0] for q in stand}}, "lights": {c: P[c]["light"] for c in {q[0] for q in stand} if "light" in P[c]}}
     (out / "lop.json").write_text(json.dumps(info, separators=(",", ":")))
     whole = view()
     for q in m.get("lily", []): im = piece("lily"); whole.alpha_composite(im, (max(0, round(q[0] * U - im.width / 2)), round(q[1] * U - im.height / 2)))
     def put(img, some):
         for q in sorted(some, key=lambda q: q[2]):
-            im = piece(q[0], 1, "flip" in q[3:]); ax = P[q[0]].get("anchor", 0.5); ax = 1 - ax if "flip" in q[3:] else ax; x, y = round(q[1] * U - im.width * ax), round(q[2] * U - im.height + 0.12 * U); cx, cy = max(0, -x), max(0, -y); part = im.crop((cx, cy, min(im.width, size[0] - x), min(im.height, size[1] - y)))
+            im, ax = dressed(q)[1]; x, y = round(q[1] * U - im.width * ax), round(q[2] * U - im.height + 0.12 * U); cx, cy = max(0, -x), max(0, -y); part = im.crop((cx, cy, min(im.width, size[0] - x), min(im.height, size[1] - y)))
             if part.width > 0 and part.height > 0: img.alpha_composite(part, (x + cx, y + cy))
-    small = whole.copy(); put(small, plants); show("5-cay-co-lau-say", small); put(whole, stand); show("6-vat-dung", whole)
+    small = whole.copy(); put(small, plants); show("5-cay-co-lau-say", small); put(whole, stand); show("6-vat-dung-va-bong", whole)
+    dim = np.ones((H * U, W * U, 3), "float32") * np.array(info["dim"], "float32"); yy, xx = np.mgrid[0:H * U, 0:W * U].astype("float32")   # the light of the map as the game shows it, standing still
+    for q in things:
+        if P[q[0]]["moves"] not in ("glow", "flame", "smoke"): continue
+        im, ax = dressed(q)[1]; lx, ly, col, rad = P[q[0]]["light"][:4]; lx = 1 - lx if "flip" in q[3:] else lx; X, Y = q[1] * U + (lx - ax) * im.width, q[2] * U - (1 - ly) * im.height; v = np.exp(-(np.hypot(xx - X, (yy - (Y + q[2] * U) / 2) * 1.2) / (rad * 2.5 * 1.35)) ** 2)
+        dim += v[..., None] * np.array([int(c) for c in col.split(",")], "float32") / 255 * 0.75
+    lit = np.asarray(whole.convert("RGB")).astype("float32"); show("7-anh-sang", Image.fromarray((lit * np.minimum(dim, 1.35)).clip(0, 255).astype("uint8")))
     mark = Image.fromarray(np.dstack([np.where(wet & ~over, 230, np.where(dry, 255, np.where(puddle, 90, 0))), np.where(wet & ~over, 40, np.where(dry, 210, np.where(puddle, 200, 0))), np.where(wet & ~over, 40, np.where(dry, 0, np.where(puddle, 255, 0))), np.where((wet & ~over) | dry | puddle, 105, 0)]).astype("uint8"), "RGBA"); g = whole.copy(); g.alpha_composite(mark); d = ImageDraw.Draw(g)
     for f in foot: d.rectangle([v * U for v in f[:4]], outline=(255, 0, 255) if len(f) < 5 else (255, 160, 0), width=3)
     for i, (x, y) in enumerate(m["people"]): d.ellipse([x * U - 8, y * U - 8, x * U + 8, y * U + 8], fill=(255, 255, 255)); d.text((x * U - 3, y * U - 6), str(i), fill=(0, 0, 0))
-    show("7-kiem-tra", g)
+    show("8-kiem-tra", g)
     if steps:
         Path(steps).mkdir(parents=True, exist_ok=True)
         for tag, im in shot: im.save(Path(steps) / ("m%03d-%s.jpg" % (n, tag)), quality=90)
