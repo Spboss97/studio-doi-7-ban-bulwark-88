@@ -75,6 +75,10 @@ LANDMARK = {
     "mushroom_ring": "a cluster of five wild brown mushrooms", "castle_rubble": "a heap of broken grey stone blocks", "fallen_masonry": "two broken fallen stone columns",
     "sunken_boat": "a broken old wooden rowing boat", "thorn_bush": "a dry thorny bramble bush", "silver_hedge": "a trimmed rectangular garden hedge, a low green wall of dense leaves with silver frost on top", "war_banner_pole": "a tattered red war flag on a wooden pole",
     "mossy_rock": "a big grey stone boulder with moss on top", "river_stones": "three smooth grey river stones", "birch_tree": "a birch tree with a white trunk",
+    # one bare word is a riddle for the painter ("a yew" came back as a cactus): say what the thing looks like
+    "yew": "an old yew tree with a thick gnarled trunk and a dense dark green crown", "silver_apple": "a small apple tree with silver leaves and many round silver apples",
+    "mud_pool": "a round puddle of wet dark brown mud with bubbles on it", "reed": "a clump of tall marsh cattails with brown tops",
+    "dragon_bone": "a huge dragon skull with horns and sharp teeth, old ivory bone", "vent": "a small cone of black volcanic rock with glowing orange lava in its open top",
     "campfire_logs": "a small campfire of burning logs",
     "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",
     "war_banner": "two tall tattered war banners on poles", "house": "a small medieval village house with a thatched roof",

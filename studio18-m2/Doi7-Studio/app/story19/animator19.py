@@ -21,7 +21,8 @@ NEGATIVE = ("camera movement, zoom, pan, rotation, the object moving across the 
 # what moves, by the object's name (first match wins)
 MOTION = [
     (r"stump|river_stones|standing_stones|rubble|bone", None),
-    (r"lava|magma|volcan|vent", "glowing lava bubbles and flows slowly, embers rise, thin smoke drifts up"),
+    (r"vent$", "the lava in the top glows and pulses softly, everything else stands perfectly still"),
+    (r"lava|magma|volcan", "glowing lava bubbles and flows slowly, embers rise, thin smoke drifts up"),
     (r"forge|furnace", "the fire inside the opening glows and flickers softly, everything else stands perfectly still"),
     (r"bonfire|campfire|brazier|fire|torch|candle", "the flames flicker and dance, sparks and embers rise, a little smoke drifts up"),
     (r"lantern|lamp|lighthouse", "the light inside glows and flickers softly, faint glow pulses"),
