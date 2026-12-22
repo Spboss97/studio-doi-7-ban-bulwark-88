@@ -98,6 +98,16 @@ for (const mech of A.MECH) {
     for (const m of w.map.mobs.filter((x) => x.minion)) { A.hitMob(w, m, 1e6, w.player); ok(!m.alive && !m.boss, tag + ": what it calls can be killed"); }
   } catch (e) { ok(false, tag + ": threw " + e.stack); }
 }
+// the road reaches the exit whatever the random seed (the fixed seeds of 100 maps once hid a 2% chance of a walled-off exit)
+if (WORLD) {
+  let blocked = 0, tried = 0;
+  for (let i = 1; i <= 24; i++) for (const lay of A.LAYOUTS) {
+    const pack = packs[i % packs.length], b = 2 + (i % 8), lp = { ...pack, layout: { ["s" + b]: lay }, density: { ["s" + b]: "dense" } };
+    const g = A.newGame(packs.map((p) => (p === pack ? lp : p)), null, WORLD.map((m) => ({ ...m, seed: m.seed + i * 7919 })));
+    tried++; if (!crossable(A.startMap(g, (pack.map - 1) * A.STAGES + b).map)) blocked++;
+  }
+  ok(!blocked, "random seeds: road stays open (" + blocked + " of " + tried + " walled off)");
+}
 // every layout the staff can pick (rot.js cellular, digger, noise) keeps the road open and the monsters reachable
 for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) for (const pack of packs) {
   const lp = { ...pack, layout: {}, density: {} };

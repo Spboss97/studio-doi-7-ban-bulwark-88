@@ -164,7 +164,8 @@ function buildMap(g, pack, stage) {
     for (let dy = -1; dy <= 1; dy++) keep[(ry + dy) * W + rx] = 1;
     if (R() < 0.35) { const ny = clamp(ry + (R() < 0.5 ? -1 : 1), FRAME_TOP + 1, H - FRAME_BOTTOM - 2); for (let dy = -1; dy <= 1; dy++) keep[(ny + dy) * W + rx] = 1; ry = ny; } else rx++;
   }
-  for (let y = 12; y <= 15; y++) for (let x = W - 4; x < W; x++) keep[y * W + x] = 1;
+  // the road may end far above or below the exit: the last columns join them
+  for (let y = Math.min(12, ry - 1); y <= Math.max(15, ry + 1); y++) for (let x = W - 4; x < W; x++) keep[y * W + x] = 1;
   const campW = kind === "story" ? CAMP_W : 3;
   for (let y = 1; y < H - 1; y++) for (let x = 1; x <= campW; x++) if (kind === "story" ? y > 4 && y < H - 4 : true) keep[y * W + x] = 1;
   if (kind === "boss") for (let y = 8; y <= 19; y++) for (let x = 29; x <= 38; x++) keep[y * W + x] = 1;   // the boss's clearing
