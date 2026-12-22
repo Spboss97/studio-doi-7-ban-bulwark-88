@@ -71,7 +71,7 @@ def cut(path):
     white = nd.label(a.min(2) > 235)[0]; edge = np.unique(np.concatenate([white[0], white[-1], white[:, 0], white[:, -1]])); frame = nd.binary_dilation(np.isin(white, edge[edge > 0]), iterations=5)   # now and then a white frame is painted round the magenta
     pink = (np.minimum(r, b) - g) / np.maximum(a.max(2), 40); rim = np.ones(pink.shape, bool); m = pink.shape[0] // 8; rim[m:-m, m:-m] = False; rim &= ~frame
     base = float(np.median(pink[rim]))   # some come on a dull mauve instead: the measure follows the background
-    if base < 0.09: raise ValueError(path.name + ": the background is not magenta")
+    if base < 0.05: raise ValueError(path.name + ": the background is not magenta")
     lo, hi = min(0.10, base * 0.3), min(0.32, base * 0.72); alpha = (1 - np.clip((pink - lo) / (hi - lo), 0, 1)) * ~frame
     lab, n = nd.label(alpha > 0.5)
     if n:   # specks left in the empty margin
