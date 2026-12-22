@@ -50,9 +50,9 @@ def exam(who, asker, rounds, briefs):
     for name in briefs:
         b = BRIEFS[name]; first = f"Brief: {b['text']}\nThings it must have at least: {json.dumps(b['needs'])}\nSizes in metres: {json.dumps(SIZE)}\nWrite the plan."; msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]; best = None
         for i in range(rounds):
-            t = time.time(); text = asker(msgs)
-            try: a = json.loads(text); g = grade(plan_of(a, name), HERE / "bai" / f"{who}-{name}-{i + 1}.json")
-            except (json.JSONDecodeError, KeyError) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole plan: {e!r}"], "things": 0, "kinds": 0}
+            t = time.time(); text = ""
+            try: text = asker(msgs); a = json.loads(text); g = grade(plan_of(a, name), HERE / "bai" / f"{who}-{name}-{i + 1}.json")
+            except (json.JSONDecodeError, KeyError, OSError) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole plan: {e!r}"], "things": 0, "kinds": 0}
             print(f"{who} {name} round {i + 1}: {g['score']} walkable={g['walkable']} things={g['things']} faults={len(g['faults'])} {time.time() - t:.0f}s", flush=True)
             for f in g["faults"][:5]: print("   -", f)
             if best is None or (g["walkable"], g["score"]) > (best["walkable"], best["score"]): best = {**g, "round": i + 1}
@@ -69,7 +69,7 @@ def main(v):
         n = [0]
         def fake(msgs): n[0] += 1; return json.dumps(a)[:900] if n[0] == 1 else json.dumps(a)
         return exam("fake", fake, 2, briefs)
-    exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\llama").rglob("llama-server.exe")); log = open(HERE / "llama.log", "w")
+    exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); log = open(HERE / "llama.log", "w")
     p = subprocess.Popen([str(exe), "-m", v[0], "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "1"], stdout=log, stderr=log)
     try:
         for _ in range(90):
@@ -77,6 +77,7 @@ def main(v):
             except Exception:
                 if p.poll() is not None: raise SystemExit("the model server stopped; see llama.log")
                 time.sleep(1)
+        if "no usable GPU" in (HERE / "llama.log").read_text(errors="replace"): raise SystemExit("the model server does not use the graphics card; exam not held")
         exam(v[1], ask, rounds, briefs)
     finally: p.terminate(); p.wait(20)
 if __name__ == "__main__": main(sys.argv[1:])
