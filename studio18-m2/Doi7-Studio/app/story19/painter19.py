@@ -77,7 +77,7 @@ LANDMARK = {
     "mossy_rock": "a big grey stone boulder with moss on top", "river_stones": "three smooth grey river stones", "birch_tree": "a birch tree with a white trunk",
     # one bare word is a riddle for the painter ("a yew" came back as a cactus): say what the thing looks like
     "yew": "an old yew tree with a thick gnarled trunk and a dense dark green crown", "silver_apple": "a small apple tree with silver leaves and many round silver apples",
-    "mud_pool": "a round puddle of wet dark brown mud with bubbles on it", "reed": "a clump of tall marsh cattails with brown tops",
+    "mud_pool": "a wide flat swamp pond, a low oval of murky brown water with lily pads and bubbles, edged with a thin rim of mud", "reed": "a clump of tall marsh cattails with brown tops",
     "dragon_bone": "a huge dragon skull with horns and sharp teeth, old ivory bone", "vent": "a small cone of black volcanic rock with glowing orange lava in its open top",
     "campfire_logs": "a small campfire of burning logs",
     "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",
