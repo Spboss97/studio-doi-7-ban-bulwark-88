@@ -532,7 +532,7 @@ def revise_pack(out,n,notes):
  src=dict(l1=sc['lead'][0],l2=sc['lead'][1],l3=sc['lead'][2],v1=sc['folk'][0],v2=sc['folk'][1],v3=sc['folk'][2],legend=sc['legend'],
   q1=sc['quests'][0],q2=sc['quests'][1],q3=sc['quests'][2],q4=sc['quests'][3],**{'k%d'%i:x['skill'] for i,x in enumerate(m['monsters'],1)})
  try:
-  ensure_translator()
+  ensure_assistant()   # registers every model D13 may hold, the newcomer included
   for fld,note in notes.items():
    box,key=vi_slot(vi,fld);old=box[key];t=src[fld];need=needs(t,g);rules={fld:(need,max(8,int(len(t)*.5)),int(len(t)*1.9)+30)};base=texts_grade(rules)
    grade=lambda x,base=base,fld=fld,old=old:base(x) or ([('chưa sửa',f'{fld} is the same as the rejected text; rewrite it as the editor asks.')] if x[fld].strip()==old.strip() else [])
@@ -558,7 +558,7 @@ def translate_pack(out,n,redo=False):
  if pack.get('name')!=m['name'] or pack.get('legend')!=m['script']['legend']:return dict(map=n,state='the pack is not the current script')
  put(out/'run'/f.name,pack)   # the pack as it was
  try:
-  ensure_translator();vi=translate(out,log,m)
+  ensure_assistant();vi=translate(out,log,m)
  finally:release()
  if vi:
   pack['vi']=vi;put(f,pack)

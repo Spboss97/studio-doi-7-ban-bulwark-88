@@ -1,4 +1,17 @@
 {
+ "1": {
+  "l1": "\"anh quay lại rồi\" is fine for tone only if the elder says \"cháu\": Chief Bram is an old man, Cai is young: use \"cháu\". \"chuông đầu tiên im lặng\" should be \"chiếc chuông đầu tiên câm lặng\".",
+  "l2": "Chief Bram is an old man speaking to young Cai: use \"cháu\", not \"anh\". \"dắt em gái anh\" is weak: say \"bắt em gái cháu là Elen đi\".",
+  "l3": "\"sẽ vang lên lại\" is clumsy: say \"sẽ lại vang lên\". Say \"chiếc chuông đầu tiên\".",
+  "v1": "The speaker is a villager: use \"Tôi\", not \"em\". Wings beat over the roof: \"tiếng vỗ cánh trên mái nhà\".",
+  "v2": "The speaker is a villager: say \"Chồng tôi\", not \"Chồng em\". He defended the mill: \"đã giữ cối xay trước lũ quạ\".",
+  "v3": "The speaker is a villager: use \"tôi\", not \"em\". Say \"lại vang lên\".",
+  "legend": "Regent is \"Nhiếp chính\", not \"Thống lĩnh\". \"làm im chúng\" is clumsy: say \"khiến chúng câm lặng\". Corvan is a villain: use \"hắn\", not \"anh\".",
+  "q2": "Far too long. The English is only: open the chest, visit the market and the smith. Write only \"Mở rương, ghé chợ và lò rèn.\"",
+  "k1": "A crow does not slash: say \"Lao tới mổ một nhát\", then it flies back two tiles.",
+  "k2": "\"Chạy thẳng tiến\" is not Vietnamese: say \"Lao thẳng tới một đoạn ngắn\".",
+  "k7": "\"Bắt một loại\" is wrong: it steals one herb: say \"Giật một cây thảo dược rồi bỏ chạy\"."
+ },
  "2": {
   "l3": "\"Free the stag\" means free this stag from its curse: say \"Giải thoát con hươu\". Make the sentence flow.",
   "v2": "The speaker is a villager talking about their own brother: use \"Tôi\", not \"Anh\".",
