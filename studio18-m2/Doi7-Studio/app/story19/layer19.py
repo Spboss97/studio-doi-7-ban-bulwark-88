@@ -98,7 +98,8 @@ def pack(n):
             if least <= a <= most * MW * MH and test(rgb[s][part]): out[s] |= part
         m[k] = out
     mean = lambda f: (lambda px: f(*px.mean(0)))
-    keep("water", 250, mean(lambda R, G, B: (G + B) / 2 > R + 0.5), 0.4)   # blue or mossy green, but never brown like the ground
+    m["water"] &= ~m["bridge"]   # the boards would colour the water brown
+    keep("water", 250, mean(lambda R, G, B: B > R + 4 or (G > R + 4 and B > R - 10)), 0.4)   # blue, or mossy green; never brown like the ground nor yellow-green like grass
     keep("lava", 40, mean(lambda R, G, B: R > 1.35 * G and R > 1.6 * B), 0.015 if n < 11 else 0.3)
     keep("fire", 12, mean(lambda R, G, B: R > 1.3 * B and R > 110), 0.02)
     keep("smoke", 200, mean(lambda R, G, B: max(R, G, B) - min(R, G, B) < 45), 0.03)
