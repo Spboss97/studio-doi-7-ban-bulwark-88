@@ -59,7 +59,57 @@ function music(ch, kind) {
   TUNE.key = key; if (TUNE.el) TUNE.el.pause();
   TUNE.el = new Audio(src); TUNE.el.loop = true; TUNE.el.volume = 0.45; TUNE.el.play().catch(() => { TUNE.key = ""; });
 }
-addEventListener("keydown", (e) => { if (e.key.toLowerCase() !== "m" || !MUSIC) return; TUNE.off = !TUNE.off; if (TUNE.off && TUNE.el) { TUNE.el.pause(); TUNE.key = ""; } });
+addEventListener("keydown", (e) => { if (e.key.toLowerCase() !== "m") return; TUNE.off = !TUNE.off; if (TUNE.off) { if (TUNE.el) TUNE.el.pause(); TUNE.key = ""; SFX.amb.forEach((a) => a.pause()); SFX.ambKey = ""; } });
+// sounds of the place (story19/sound, from the team's moodist store) and effects synthesised with Tone.js
+const SND = window.AVALON19_SOUND || null, TN = window.Tone || null, SFX = { amb: [], ambKey: "", kit: null, at: {}, last: null };
+function ambience(feature) {
+  if (!SND || TUNE.off || SFX.ambKey === feature) return;
+  SFX.amb.forEach((a) => a.pause()); SFX.ambKey = feature;
+  SFX.amb = (SND.places[feature] || []).map((n, i) => { const a = new Audio(SND.amb[n]); a.loop = true; a.volume = i ? 0.14 : 0.22; a.play().catch(() => { SFX.ambKey = ""; }); return a; });
+}
+function kit() {
+  if (SFX.kit || !TN) return SFX.kit;
+  const out = new TN.Volume(-14).toDestination(), hp = new TN.Filter(1800, "highpass").connect(out);
+  SFX.kit = {
+    swing: new TN.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.004, decay: 0.11, sustain: 0 } }).connect(hp),
+    dash: new TN.NoiseSynth({ noise: { type: "brown" }, envelope: { attack: 0.01, decay: 0.2, sustain: 0 } }).connect(out),
+    hit: new TN.MembraneSynth({ pitchDecay: 0.03, octaves: 4, envelope: { attack: 0.001, decay: 0.18, sustain: 0 } }).connect(out),
+    tone: new TN.PolySynth(TN.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.12, sustain: 0.1, release: 0.15 } }).connect(out),
+    buzz: new TN.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.002, decay: 0.2, sustain: 0, release: 0.05 } }).connect(out),
+    boom: new TN.MembraneSynth({ pitchDecay: 0.2, octaves: 6, envelope: { attack: 0.001, decay: 0.9, sustain: 0 } }).connect(out),
+  };
+  return SFX.kit;
+}
+function sfx(name) {
+  if (TUNE.off || !TN || TN.getContext().state !== "running") return;
+  const now = TN.now(), k = kit(); if (!k || (SFX.at[name] || 0) > now - 0.06) return; SFX.at[name] = now;
+  try {
+    if (name === "swing") k.swing.triggerAttackRelease(0.1, now);
+    else if (name === "dash") k.dash.triggerAttackRelease(0.18, now);
+    else if (name === "kill") k.hit.triggerAttackRelease("G1", 0.2, now);
+    else if (name === "hurt") { k.buzz.triggerAttackRelease("A2", 0.08, now); k.buzz.frequency.rampTo("E2", 0.08, now); }
+    else if (name === "coin") { k.tone.triggerAttackRelease("E6", 0.06, now); k.tone.triggerAttackRelease("B6", 0.12, now + 0.06); }
+    else if (name === "potion") ["C5", "E5", "G5"].forEach((n, i) => k.tone.triggerAttackRelease(n, 0.09, now + i * 0.07));
+    else if (name === "level") ["C5", "E5", "G5", "C6"].forEach((n, i) => k.tone.triggerAttackRelease(n, 0.14, now + i * 0.09));
+    else if (name === "boss") k.boom.triggerAttackRelease("A0", 1.2, now);
+    else if (name === "dead") ["G4", "D4", "A3", "D3"].forEach((n, i) => k.tone.triggerAttackRelease(n, 0.22, now + i * 0.16));
+  } catch (e) {}
+}
+addEventListener("keydown", () => { if (TN && TN.getContext().state !== "running") TN.start().catch(() => {}); });
+function listen(w) {   // compare the world with the last frame and sound what changed
+  const p = w.player, g = game, b = w.map.boss, now = { swing: p.swing > 0, dash: p.dash > 0, hp: p.hp, kills: w.map.kills || 0, gold: g.gold, potions: g.potions, level: g.level, phase: b ? b.phase : 0, dead: w.scene === "dead", map: w.map };
+  const was = SFX.last; SFX.last = now;
+  if (!was || was.map !== now.map) return;
+  if (now.swing && !was.swing) sfx("swing");
+  if (now.dash && !was.dash) sfx("dash");
+  if (now.kills > was.kills) sfx("kill");
+  if (now.hp < was.hp - 0.5) sfx("hurt");
+  if (now.gold > was.gold) sfx("coin");
+  if (now.potions < was.potions) sfx("potion");
+  if (now.level > was.level) sfx("level");
+  if (now.phase > was.phase && was.phase) sfx("boss");
+  if (now.dead && !was.dead) sfx("dead");
+}
 function tintOf(map) { return TINT[(map.terrain || {}).feature] || ""; }
 if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (window.Legacy17Art) window.Legacy17Art[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
 // Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
@@ -737,7 +787,7 @@ function hud() {
     : step === 3 ? "Lối ra phía đông đã mở: đi tới cổng bên phải."
     : lines[step] || "";
   $("status").textContent = Object.keys(p.statuses).map((k) => STATUS_VI[k] || k).join(" · ");
-  music(pk.map, w.map.kind === "boss" ? "boss" : "explore");
+  music(pk.map, w.map.kind === "boss" ? "boss" : "explore"); ambience((w.map.terrain || {}).feature || "stream"); listen(w);
   $("place").textContent = `Hồi ${pk.map} · Ải ${w.map.beat}/10 · ${pk.name}` + (w.map.kind === "boss" ? " · Trận trùm" : w.map.kind === "story" ? " · Làng" : " · Bãi săn");
   const n = w.scene === "play" && !dialog ? A.nearNpc(w) : null;
   $("hint").textContent = n ? `E: ${n.name}` : w.scene === "dead" ? "Cai gục ngã. R: về trại (mất nửa số vàng mang theo)" : w.toast || "";
