@@ -100,9 +100,9 @@ def art_jobs(chapters):
         for k in dict.fromkeys(kinds):
             what = LANDMARK.get(k, "a " + k.replace("_", " "))
             jobs.append((ch, k, "One single game sprite: %s, and nothing else in the picture. Colours and mood: %s (the land of %s). "
-                         "16-bit pixel art RPG sprite, 3/4 top-down view, crisp pixels, rich shading, centered, the whole object visible "
+                         "16-bit pixel art sprite cut out for a game, the object standing upright seen from slightly above, crisp pixels, rich shading, centered, the whole object visible "
                          "with a wide margin, isolated on a plain flat solid pure magenta #FF00FF background that fills the whole picture. "
-                         "Not a scene, not a diorama, not a map tile, no island of ground: the object floats alone on the magenta, "
+                         "Not a scene, not a diorama, not an isometric tile, no square of ground under it: the object floats alone on the magenta, "
                          "with no base, no platform, no grass patch, no other objects around it, no cast shadow. "
                          "No text, no people, no animals, no creatures." % (what, c["mood"], c["name"])))
     return jobs
