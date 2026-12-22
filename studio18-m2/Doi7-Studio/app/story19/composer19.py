@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))   # the studio's embedded python does not add the 
 import painter19 as P
 MODEL = "ace_step_1.5_turbo_aio.safetensors"
 SECONDS = 48
+QUALITY = "128k"   # mp3 bitrate: the page embeds every track
 STYLE = {   # chapter feature -> instruments, tempo, key
     "cracks": ("melancholic folk, solo fiddle, low drone, distant bells, soft hand drum", 76, "D minor"),
     "stream": ("pastoral fantasy, wooden flute, harp, light strings, birdsong-like woodwinds", 92, "G major"),
@@ -40,7 +41,7 @@ def workflow(tags, seed, bpm, key, seconds, fmt):
         "6": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "positive": ["3", 0], "negative": ["4", 0], "latent_image": ["5", 0],
               "seed": seed, "steps": 8, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "denoise": 1}},
         "7": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["6", 0], "vae": ["1", 2]}},
-        "8": {"class_type": "SaveAudioAdvanced", "inputs": {"audio": ["7", 0], "filename_prefix": "doi7/composer", "format": fmt}},
+        "8": {"class_type": "SaveAudioAdvanced", "inputs": {"audio": ["7", 0], "filename_prefix": "doi7/composer", "format": fmt, "format.quality": QUALITY}},
     }
 
 
@@ -82,8 +83,9 @@ def main(argv):
     if not argv or argv[0] != "music":
         print(__doc__); return 2
     fmt = "mp3"
-    if "--format" in argv:
-        fmt = json.loads(argv[argv.index("--format") + 1])
+    global QUALITY
+    if "--quality" in argv:
+        QUALITY = argv[argv.index("--quality") + 1]
     outdir, redo = HERE / "music", "--redo" in argv
     outdir.mkdir(exist_ok=True)
     spec = argv[1] if len(argv) > 1 and argv[1][0].isdigit() else "1-10"
