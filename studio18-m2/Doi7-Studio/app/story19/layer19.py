@@ -26,7 +26,8 @@ KINDS = {
     "wall": ("stone wall:16, fence:20", 0.45, (170, 90, 255)),
     "flag": ("flag:20, banner:20", 0.45, (255, 0, 0)),
     "lamp": ("lantern:20, street lamp:20", 0.45, (0, 255, 255)),
-    "smoke": ("smoke:12", 0.4, (230, 230, 230)),
+    "smoke": ("smoke:12, chimney smoke:12", 0.35, (230, 230, 230)),
+    "mill": ("windmill blades:4, windmill sails:4", 0.4, (255, 255, 255)),
     "boat": ("boat:8", 0.5, (150, 75, 0)),
     "thing": ("rock:40, crate:20, barrel:20, treasure chest:8, water well:4, furnace:4, statue:12, gravestone:40, crystal:30, cart:10", 0.45, (255, 140, 60)),
 }
