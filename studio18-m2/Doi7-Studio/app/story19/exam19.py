@@ -64,7 +64,7 @@ def choose(rows,holders):
   new=table.get('newcomer');tie=new and hire!='newcomer' and abs(new['score']-table[hire]['score'])<MARGIN
   out[pid]=dict(before=now,after=hire,assistant='newcomer' if tie else None,table=table)   # SP Boss's rule: a newcomer that ties comes in as the assistant
  return out
-def run(out,lanes=3):
+def run(out,lanes=1):   # one candidate at a time: three together overflow a 12 GB card and run ten times slower
  s.ensure_assistant();holders=dict(s.PROFILE_MODEL);rows=[];here=[]
  for m in CANDIDATES:
   try:s.a.paths(m);here.append(m)
