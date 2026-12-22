@@ -190,7 +190,7 @@ function buildMap(g, pack, stage) {
   // the road again where the picture cut it: the shortest way round, three tiles wide where there is room
   const span = [], end = kind === "boss" ? 13 * W + ARENA_X : 13 * W + W - 1, route = (over) => {
     const from = new Int32Array(W * H).fill(-1), q = [startX + 13 * W]; from[q[0]] = q[0];
-    for (let i = 0; i < q.length && from[end] < 0; i++) for (const s of [1, -1, W, -W]) { const k = q[i] + s; if (k < 0 || k >= W * H || from[k] >= 0 || (!(over && soft[k]) && ((solid[k] && k % W !== gate.x) || shut[k]))) continue; from[k] = q[i]; q.push(k); }
+    for (let i = 0; i < q.length && from[end] < 0; i++) for (const s of [1, -1, W, -W]) { const k = q[i] + s; if (k < 0 || k >= W * H || (s * s === 1 && Math.floor(k / W) !== Math.floor(q[i] / W)) || from[k] >= 0 || (!(over && soft[k]) && ((solid[k] && k % W !== gate.x) || shut[k]))) continue; from[k] = q[i]; q.push(k); }
     const path = []; for (let k = end; from[k] >= 0; k = from[k]) { path.push(k); if (from[k] === k) break; }
     return path;
   };

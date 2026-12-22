@@ -47,4 +47,6 @@ with tempfile.TemporaryDirectory() as t:
         code = np.asarray(Image.open(y.OUT / "m021-dong.png")); ok(code[20 * 32, 14 * 32] == y.CODE["water"], name + " water moves although a false house covers it"); ok(code[int(14.5 * 32), 14 * 32] == 0, name + " water: the bridge stands still")
     e = paint(21, (90, 72, 50), [("water", None, everything)]); ok("wet" not in e, "brown ground called water is dropped")
     e = paint(21, (90, 72, 50), [("water", (70, 90, 45), box(12, 6, 16, 28))]); ok("wet" not in e, "grass called water is dropped")
+    e = paint(84, (60, 30, 25), [("lava", (95, 31, 27), box(5, 2, 15, 10)), ("lava", (222, 87, 10), box(9, 2, 11, 10))]); wet = grid(e, "wet"); ok(at(wet, 10, 6), "the glowing stream is lava"); ok(not at(wet, 6, 6) and not at(wet, 14, 6), "the dark slope beside it is rock")
+    e = paint(15, (80, 80, 50), [("water", (119, 79, 34), box(1, 8, 6, 14))]); ok(at(grid(e, "wet"), 3, 11), "an amber forest stream is liquid")
 print("LAYER19 " + ("%d checks failed" % fails if fails else "OK")); sys.exit(1 if fails else 0)

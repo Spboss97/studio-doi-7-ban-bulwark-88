@@ -99,7 +99,8 @@ def pack(n):
         m[k] = out
     mean = lambda f: (lambda px: f(*px.mean(0)))
     m["water"] &= ~m["bridge"]   # the boards would colour the water brown
-    keep("water", 250, mean(lambda R, G, B: B > R + 4 or (G > R + 4 and B > R - 10)), 0.4)   # blue, or mossy green; never brown like the ground nor yellow-green like grass
+    keep("water", 250, (lambda q: True) if (n - 1) // 10 == 1 else mean(lambda R, G, B: B > R + 4 or (G > R + 4 and B > R - 10)), 0.4)   # blue, or mossy green; never brown like the ground nor yellow-green like grass; the forest's streams are amber in the autumn light
+    m["lava"] &= nd.binary_dilation((red > 140) & (red > blue + 80), iterations=2)   # what glows flows: the dark slope of a volcano is rock
     keep("lava", 40, mean(lambda R, G, B: R > 1.35 * G and R > 1.6 * B), 0.015 if n < 11 else 0.3)
     keep("fire", 12, mean(lambda R, G, B: R > 1.3 * B and R > 110), 0.02)
     keep("smoke", 200, mean(lambda R, G, B: max(R, G, B) - min(R, G, B) < 45), 0.03)
