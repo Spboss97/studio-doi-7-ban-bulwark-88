@@ -42,9 +42,23 @@ function bgPic(stage) {
 // each chapter's objects, drawn by the studio painter (art/, embedded by game19.py)
 const OBJ = window.AVALON19_OBJ || null;
 if (OBJ) { const i = new Image(); i.onload = () => { IMG.obj = i; BG = null; }; i.src = OBJ.src; }
+// the animator's moving objects (art/anim.png): drawn every frame instead of into the still backdrop
+const ANIM = window.AVALON19_ANIM || null; let CURMAP = null;
+if (ANIM) { const i = new Image(); i.onload = () => { IMG.anim = i; BG = null; }; i.src = ANIM.src; }
+function animFx(map, cx, cy, t) {
+  if (!IMG.anim || !map.anim) return;
+  for (const a of map.anim) {
+    const [sx, sy, w, h, n, gap] = ANIM.clips[a.key], wd = w * a.h / h, X = a.x - cx, Y = a.y - cy;
+    if (X < -wd || X > VW + wd || Y < -10 || Y - a.h > VH + 10) continue;
+    const k = Math.floor(t * 7 + a.phase) % (2 * n - 2), i = k < n ? k : 2 * n - 2 - k;
+    ctx.save(); ctx.translate(Math.round(X), Math.round(Y)); if (a.flip) ctx.scale(-1, 1);
+    ctx.drawImage(IMG.anim, sx + i * (w + gap), sy, w, h, -wd / 2, -a.h, wd, a.h); ctx.restore();
+  }
+}
 function oDraw(g, ch, names, x, y, h, flip) {
   if (!IMG.obj) return false;
   const name = names.find((n) => OBJ.sprites[ch + "/" + n]); if (!name) return false;
+  if (IMG.anim && CURMAP && ANIM.clips[ch + "/" + name]) { (CURMAP.anim = CURMAP.anim || []).push({ key: ch + "/" + name, x: x / BS, y: y / BS, h: h / BS, flip, phase: (x * 7 + y) % 13 }); return true; }
   const [sx, sy, sw, sh] = OBJ.sprites[ch + "/" + name], w = sw * h / sh;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
   g.drawImage(IMG.obj, sx, sy, sw, sh, -w / 2, -h, w, h); g.restore(); return true;
@@ -194,6 +208,7 @@ function mix(a, b, t) { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i
 function backdrop(map) {
   const ch = map.pack.map, beat = map.beat || 1, R = seeded(A.hash(map.pack.name) + map.stage * 977);
   const MW = A.W * T * BS, MH = A.H * T * BS, c = document.createElement("canvas"); c.width = MW; c.height = MH;
+  CURMAP = map; map.anim = [];
   const g = c.getContext("2d"), ter = map.terrain || { ground: "meadow", feature: "stream", light: "golden" }, gc = GROUND[ter.ground] || GROUND.meadow;
   const NZ = window.ROT ? new ROT.Noise.Simplex() : null; if (window.ROT) ROT.RNG.setSeed(map.stage * 7919 + ch);
   const noise = (x, y) => NZ ? NZ.get(x, y) : Math.sin(x * 1.7 + y * 2.3 + map.stage) * Math.cos(x * 0.9 - y * 1.3);
@@ -712,7 +727,7 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!bgPic(map.stage) || bgPic(map.stage).done) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!ANIM || IMG.anim) && (!bgPic(map.stage) || bgPic(map.stage).done) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
@@ -728,6 +743,7 @@ function draw(dt) {
     ctx.globalAlpha = painted ? 0.4 : 1;
   }
   ctx.globalAlpha = 1;
+  animFx(map, cx, cy, t);
   landmarkFx(map, cx, cy, t);
   if (!bg) for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
   for (const n of map.npcs) {
