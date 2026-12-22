@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SERVER = "http://127.0.0.1:8188"
 MODEL = {"unet": "z_image_turbo_int8_convrot.safetensors", "clip": "qwen_3_4b_fp8_mixed.safetensors", "vae": "ae.safetensors"}
-NEGATIVE_HINT = " Clean edges, crisp pixels, no blur, no watermark, no signature, no text, no letters, no people."
+NEGATIVE_HINT = " Clean edges, crisp pixels, an empty and quiet place."   # it cannot follow a "no": what is named gets painted, a watermark too
 
 
 def call(path, data=None, timeout=60):
@@ -157,7 +157,7 @@ def stage_prompts():
         p = " ".join(m.group(2).split())
         # the painter writes down any figure it reads ("15%" ended up on the walls), so the sizes are said in words
         for a, b in ((r"Create a \d+x\d+ landscape image\.", "A wide landscape picture."), (r"LAYOUT \(important\): ", ""), (r"TOP \d+%", "narrow top strip"), (r"BOTTOM \d+%", "narrow bottom strip"),
-                     (r" \(about \d+%[^)]*\)", ""), (r"\bCENTER\b", "whole centre"), (r"hunting ground \d+ of \d+, ", "a hunting ground "), (r"stage seed \d+", "its own place"), (r"\d+(?:\.\d+)?\s?%", "a small part")):
+                     (r" \(about \d+%[^)]*\)", ""), (r"\bCENTER\b", "whole centre"), (r"hunting ground \d+ of \d+, ", "a hunting ground "), (r" No characters, [^.]*\.", ""), (r" Unique composition, [^.]*\.", ""), (r": NO large objects, [^.]*\.", "."), (r"\d+(?:\.\d+)?\s?%", "a small part")):
             p = re.sub(a, b, p)
         out[int(m.group(1))] = p
     return out
