@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 BG, OUT = HERE / "bg", HERE / "bg" / "lop"
 # kind: (words asked for, most objects of each, threshold, colour on the sheets)
 KINDS = {
-    "water": ("water:12, river:8, pond:8", 0.4, (40, 120, 255)),
+    "water": ("water:12, river:8, pond:8, puddle:12", 0.4, (40, 120, 255)),
     "bridge": ("wooden bridge:8, wooden boardwalk:8, wooden pier:8", 0.4, (255, 200, 120)),   # stands over water: walkable
     "lava": ("lava:16, molten lava river:8", 0.45, (255, 90, 0)),
     "fire": ("fire:16, flame:16", 0.4, (255, 230, 0)),
@@ -34,6 +34,13 @@ KINDS = {
     "boat": ("boat:8", 0.5, (150, 75, 0)),
     "thing": ("rock:40, crate:20, barrel:20, treasure chest:8, water well:4, furnace:4, statue:12, gravestone:40, crystal:30, cart:10", 0.45, (255, 140, 60)),
 }
+
+# asked for something that is not there, the model points at the ground instead: each chapter is only asked for the liquids it has
+ONLY = {"water": (2, 3, 6, 10), "lava": (1, 9), "mill": (1,), "boat": (6, 10), "bridge": (2, 3, 6, 9, 10)}
+
+
+def kinds_of(n):
+    return [k for k in KINDS if (n - 1) // 10 + 1 in ONLY.get(k, range(1, 11))]
 
 
 def upload(path):
@@ -80,7 +87,7 @@ def main(argv):
     OUT.mkdir(parents=True, exist_ok=True); done = failed = 0
     if argv[0] == "cut":
         for n in numbers(argv[1]):
-            kinds = [k for k in KINDS if "--redo" in argv or not (OUT / ("m%03d-%s.png" % (n, k))).exists()]
+            kinds = [k for k in kinds_of(n) if "--redo" in argv or not (OUT / ("m%03d-%s.png" % (n, k))).exists()]
             if not kinds: continue
             t = time.time()
             try: cut(n, kinds, int(argv[argv.index("--refine") + 1]) if "--refine" in argv else 0); done += 1; print("cut m%03d %.0fs" % (n, time.time() - t), flush=True)
@@ -90,15 +97,15 @@ def main(argv):
     from PIL import Image, ImageDraw
     if argv[0] == "report":
         for n in numbers(argv[1]):
-            print("m%03d " % n + " ".join("%s %.1f" % (k, 100 * np.asarray(Image.open(OUT / ("m%03d-%s.png" % (n, k)))).mean()) for k in KINDS))
+            print("m%03d " % n + " ".join("%s %.1f" % (k, 100 * np.asarray(Image.open(OUT / ("m%03d-%s.png" % (n, k)))).mean()) for k in kinds_of(n)))
         return 0
     if len(argv) > 3: OUT = Path(argv[3])
     todo, W, H = numbers(argv[2]), 960, 640
     sheet = Image.new("RGB", (W * 2, H * ((len(todo) + 1) // 2)))
     for i, n in enumerate(todo):
         im = np.asarray(Image.open(BG / ("m%03d.jpg" % n)).convert("RGB")).astype("float32")
-        for k, (_, _, c) in KINDS.items():
-            m = np.asarray(Image.open(OUT / ("m%03d-%s.png" % (n, k)))); im[m] = im[m] * 0.45 + np.array(c) * 0.55
+        for k in kinds_of(n):
+            c = KINDS[k][2]; m = np.asarray(Image.open(OUT / ("m%03d-%s.png" % (n, k)))); im[m] = im[m] * 0.45 + np.array(c) * 0.55
         p = Image.fromarray(im.astype("uint8")).resize((W, H)); d = ImageDraw.Draw(p); d.text((8, 8), "MAP %d" % n, fill=(255, 255, 0), stroke_width=2, stroke_fill=(0, 0, 0))
         for j, (k, v) in enumerate(KINDS.items()): d.text((8 + j * 70, H - 16), k, fill=v[2], stroke_width=2, stroke_fill=(0, 0, 0))
         sheet.paste(p, (W * (i % 2), H * (i // 2)))
