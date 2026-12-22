@@ -885,7 +885,7 @@ function step(dt) {
 function draw(dt) {
   const w = world, map = w.map, p = w.player, pal = palette(map.pack), t = w.time;
   L17E.age = t * 1000;
-  const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
+  const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2 - Math.max(0, 10.5 * T - p.y) * 0.7)));   // near the top edge the view looks up: mill, chimneys and volcano stand there
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
   if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!ANIM || IMG.anim) && (!bgPic(map.stage) || (bgPic(map.stage).done && !bgPic(map.stage).wait)) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
