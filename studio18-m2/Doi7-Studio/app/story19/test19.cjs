@@ -169,6 +169,7 @@ for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) f
 }
 if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
 // nobody walks through anything: Cai strolls and dashes at random over every map, his feet never on a closed tile or a painted thing
+let LIQ = 0;
 { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let s = 1; s <= 100; s++) if (packs.some((q) => q.map === Math.ceil(s / 10))) {
     const w = A.startMap(game(), s), m = w.map, p = w.player, room = m.room; let bad = 0, far = 0, mv = { x: 1, y: 0 }; m.boss.alive = false;
@@ -177,7 +178,13 @@ if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
     ok(m.props.every((q) => !m.shut[q.y * A.W + q.x]), `map ${s}: obstacles stand on open ground`);
     for (const n of m.npcs) ok(!A.blocked(m, n.x, n.y + A.FEET - 0.5), `map ${s}: ${n.id} stands on free ground`);
     for (let i = 0; i < 1500; i++) { if (i % 25 === 0) mv = { x: Math.round(rnd() * 2 - 1), y: Math.round(rnd() * 2 - 1) }; p.inv = 9; A.tick(w, { ...mv, dash: rnd() < 0.05 }, 1 / 30); far = Math.max(far, Math.abs(p.x - 100));
-      const x = p.x / A.TILE, y = (p.y + A.FEET) / A.TILE, k = Math.floor(y) * A.W + Math.floor(x); if (A.hits(m, p.x, p.y, 5) || m.solid[k] || (m.kind === "story" && m.walls.some(([a, b, c, d]) => x > a && x < c && y > b && y < d && x < A.CAMP_W + 1))) bad++; }
+      const x = p.x / A.TILE, y = (p.y + A.FEET) / A.TILE, k = Math.floor(y) * A.W + Math.floor(x); const on = m.bridge && m.bridge[Math.floor((p.y + A.FEET) / 2) * A.W * A.TILE / 2 + Math.floor(p.x / 2)]; if (on) continue; if (A.hits(m, p.x, p.y, 5) || (m.solid[k] && !m.soft[k]) || (m.kind === "story" && m.walls.some(([a, b, c, d]) => x > a && x < c && y > b && y < d && x < A.CAMP_W + 1))) bad++; }
+    if (m.bridge) ok(!m.props.some((q) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if (m.bridge[(q.y * 8 + j) * A.W * 8 + q.x * 8 + i]) return true; return false; }), `map ${s}: no obstacle stands on a bridge`);
+    if (m.wet) {   // on a map with liquid: the soles are never in it unless a bridge is under them, and every real bridge is walked onto from the land
+      const CW = A.W * A.TILE / 2, cell = (x, y) => Math.floor(y / 2) * CW + Math.floor(x / 2); let swim = 0; p.x = A.startMap(game(), s).player.x; p.y = A.startMap(game(), s).player.y;
+      for (let i = 0; i < 3000; i++) { if (i % 30 === 0) mv = { x: Math.round(rnd() * 2 - 1), y: Math.round(rnd() * 2 - 1) }; p.inv = 9; A.tick(w, { ...mv, dash: rnd() < 0.05 }, 1 / 30); for (const a of [-5, 0, 5]) { const k = cell(p.x + a, p.y + A.FEET); if (m.wet[k] && !(m.bridge && m.bridge[k])) { swim++; break; } } }
+      ok(!swim, `map ${s}: Cai never walks in water (${swim} of 3000 steps)`); LIQ++;
+    }
     ok(!bad, `map ${s}: Cai never stands in an obstacle (${bad} of 1500 steps)`);
     // every person in a camp and the exit can be reached on foot, checked every 4 pixels with the body's full width
     const N = 4, C = A.W * A.TILE / N, R = A.H * A.TILE / N, seen = new Uint8Array(C * R), w2 = A.startMap(game(), s), q = [Math.round(w2.player.x / N) + Math.round(w2.player.y / N) * C]; seen[q[0]] = 1; w2.map.gate.open = true;
@@ -202,5 +209,5 @@ if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
 }
 const old = A.newGame(packs, { cleared: [1], unlocked: 2 });
 ok(old.unlocked === 11 && old.cleared.length === 10, "old save: chapter 1 cleared becomes stages 1-10");
-console.log(fails ? fails + " checks failed" : "STORY19 OK " + packs.length + " chapter(s), " + packs.length * A.STAGES + " maps");
+console.log(fails ? fails + " checks failed" : "STORY19 OK " + packs.length + " chapter(s), " + packs.length * A.STAGES + " maps, " + LIQ + " with liquid");
 process.exit(fails ? 1 : 0);

@@ -52,9 +52,12 @@ const BGART = window.AVALON19_BG || null, BGPIC = {};
 function bgPic(stage) {
   const name = BGART && BGART.have[stage]; if (!name) return null;
   let e = BGPIC[stage];
-  if (!e) { e = BGPIC[stage] = { ok: false, done: false, img: new Image() }; e.img.onload = () => { e.ok = e.done = true; BG = null; }; e.img.onerror = () => { e.done = true; BG = null; }; e.img.src = name; }
+  if (!e) { e = BGPIC[stage] = { ok: false, done: false, img: new Image() }; e.img.onload = () => { e.ok = e.done = true; BG = null; }; e.img.onerror = () => { e.done = true; BG = null; }; e.img.src = name;
+    const lop = LOP[stage]; if (lop) for (const k of ["codes", "sails"]) if (lop[k]) { const i = new Image(); e.wait = (e.wait || 0) + 1; i.onload = i.onerror = () => { e.wait--; e[k] = i.width ? i : null; BG = null; }; i.src = lop[k]; } }
   return e;
 }
+const LOP = window.AVALON19_LOP || {};   // the painting taken apart by layer19.py
+
 // each chapter's objects, drawn by the studio painter (art/, embedded by game19.py)
 const OBJ = window.AVALON19_OBJ || null;
 if (OBJ) { const i = new Image(); i.onload = () => { IMG.obj = i; BG = null; }; i.src = OBJ.src; }
@@ -263,7 +266,8 @@ function backdrop(map) {
   lg.putImageData(img, 0, 0);
   g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, MW, MH);
   const art = bgPic(map.stage), painted = art && art.ok;
-  if (painted) { const im = art.img, sc = Math.max(MW / im.width, MH / im.height), w = im.width * sc, h = im.height * sc; g.imageSmoothingEnabled = false; g.drawImage(im, (MW - w) / 2, (MH - h) / 2, w, h); g.imageSmoothingEnabled = true; openings(g, map, MW, MH); }
+  map.masks = masksOf(map, art);
+  if (painted) { const im = art.img, sc = Math.max(MW / im.width, MH / im.height), w = im.width * sc, h = im.height * sc; g.imageSmoothingEnabled = false; g.drawImage(im, (MW - w) / 2, (MH - h) / 2, w, h); g.imageSmoothingEnabled = true; if (map.masks.sails) { const [mx, my, mr] = LOP[map.stage].mill, n = art.sails.height; g.drawImage(art.sails, n, 0, n, n, (mx - mr) * BS, (my - mr) * BS, 2 * mr * BS, 2 * mr * BS); } openings(g, map, MW, MH); }
   // 2. Avalon-17's own painting laid softly over grounds it suits
   if (!painted && IMG.fields && FIELD_FOR[ter.ground] != null) {
     const pic = IMG.fields, w = pic.width / 2, h = pic.height / 2, cell = FIELD_FOR[ter.ground], crop = 4 + (beat % 4) * 3;
@@ -338,6 +342,78 @@ function maskOf(map, test, MW, MH) {   // a soft-edged mask of the tiles that pa
   const big = document.createElement("canvas"); big.width = MW; big.height = MH; const bg = big.getContext("2d");
   bg.imageSmoothingEnabled = true; bg.drawImage(soft(m, 8, "blur(1.25px)", MW, MH), 0, 0, MW, MH);
   return big;
+}
+// ---------- the living picture: water runs, trees bend from the root, smoke leans with the wind as it rises, flames lick, sails turn
+const CODES = ["", "water", "lava", "fire", "tree", "bush", "flag", "smoke", "boat"], LAYW = VW * 2, LAYH = VH * 2;
+let LAY = null, GLINT = null;
+function masksOf(map, art) {
+  const W2 = A.W * T * 2, H2 = A.H * T * 2, ter = A.terrainOf ? A.terrainOf(map.pack) : {}, out = {}, make = (test, tiles) => {
+    const c = document.createElement("canvas"); c.width = W2; c.height = H2; const g = c.getContext("2d"); let any = false;
+    if (codes) { const im = g.createImageData(W2, H2); for (let i = 0; i < codes.length; i += 4) if (test(Math.round(codes[i] / 28))) { im.data[i + 3] = 255; any = true; } g.putImageData(im, 0, 0); }
+    if (tiles) for (let i = 0; i < map.feat.length; i++) if (map.feat[i] === 1 && map.solid[i]) { g.fillStyle = "#000"; g.fillRect((i % A.W) * T * 2, Math.floor(i / A.W) * T * 2, T * 2, T * 2); any = true; }
+    return any ? c : null;
+  };
+  let codes = null;
+  if (art && art.codes) { const c = document.createElement("canvas"); c.width = W2; c.height = H2; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(art.codes, 0, 0, W2, H2); codes = g.getImageData(0, 0, W2, H2).data; }
+  const hot = ter.feature === "lava";
+  out.water = make((v) => v === 1, !hot); out.lava = make((v) => v === 2, hot); out.stand = make((v) => v > 2, false);
+  if (art && art.sails && (LOP[map.stage] || {}).mill) { const n = art.sails.height, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.drawImage(art.sails, 0, 0, n, n, 0, 0, n, n); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(5,7,12,.3)"; g.fillRect(0, 0, n, n); out.sails = c; }
+  return out;
+}
+function glint() {   // a soft net of light, the same at all four edges
+  const n = 96, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), im = g.createImageData(n, n), w = 6.2832 / n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = Math.sin(x * w * 2 + 1.7 * Math.sin(y * w * 2)) + Math.sin(y * w * 5 + 1.3 * Math.sin(x * w * 3)) + Math.sin((x + y) * w * 3), i = (y * n + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.max(0, 1 - Math.abs(v) * 2.2) * 255; }
+  g.putImageData(im, 0, 0); return c;
+}
+function moveScene(map, bg, cx, cy, t) {
+  const m = map.masks; if (!m) return;
+  if (!LAY) { LAY = document.createElement("canvas"); LAY.width = LAYW; LAY.height = LAYH; GLINT = glint(); }
+  const l = LAY.getContext("2d"), K = BS / 2, rows = (x, y, w, h, step, off) => { for (let q = 0; q < h; q += step) { const hh = Math.min(step, h - q); l.drawImage(bg, (cx * 2 + x + off(y + q)) * K, (cy * 2 + y + q) * K, w * K, hh * K, x, y + q, w, hh); } };
+  const begin = () => { l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over"; l.globalAlpha = 1; l.clearRect(0, 0, LAYW, LAYH); }, end = (mask) => { l.setTransform(1, 0, 0, 1, 0, 0); l.globalAlpha = 1; l.globalCompositeOperation = "destination-in"; l.drawImage(mask, cx * 2, cy * 2, LAYW, LAYH, 0, 0, LAYW, LAYH); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(LAY, 0, 0, VW, VH); ctx.restore(); };
+  for (const kind of ["water", "lava"]) {
+    if (!m[kind]) continue;
+    const hot = kind === "lava", v = hot ? 0.35 : 1; begin();
+    l.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, LAYW, LAYH);
+    rows(0, 0, LAYW, LAYH, 4, (y) => { const Y = y + cy * 2; return Math.sin(Y * 0.16 + t * 2.1 * v) * 1.7 + Math.sin(Y * 0.047 - t * 1.3 * v) * 1.6; });
+    if (!GLINT.pat) GLINT.pat = l.createPattern(GLINT, "repeat");
+    l.globalCompositeOperation = hot ? "lighter" : "screen"; l.fillStyle = GLINT.pat;
+    for (const [dx, dy, a, z] of [[9, 3, hot ? 0.16 : 0.2, 1], [-6, 5, hot ? 0.1 : 0.13, 1.6]]) { const ox = (((t * dx * v - cx * 2) % (96 * z)) + 96 * z) % (96 * z), oy = (((t * dy * v - cy * 2) % (96 * z)) + 96 * z) % (96 * z); l.setTransform(z, 0, 0, z * 0.6, ox - 96 * z, (oy - 96 * z) * 0.6); l.globalAlpha = a * (hot ? 1 + 0.4 * Math.sin(t * 2) : 1); l.fillRect(0, 0, LAYW / z + 200, LAYH / z / 0.6 + 200); }
+    if (hot) { l.setTransform(1, 0, 0, 1, 0, 0); l.globalAlpha = 0.1 + 0.08 * Math.sin(t * 1.7); l.fillStyle = "#ff7a20"; l.fillRect(0, 0, LAYW, LAYH); }
+    end(m[kind]);
+  }
+  const parts = ((LOP[map.stage] || {}).parts || []).filter((q) => q[0] === "lamp" ? q[1] > cx - 40 && q[1] < cx + VW + 40 && q[2] > cy - 40 && q[2] < cy + VH + 40 : q[3] > cx && q[1] < cx + VW && q[4] > cy && q[2] < cy + VH);
+  if (m.stand && parts.length) {
+    begin();
+    for (const [kind, x0, y0, x1, y1] of parts) {
+      if (kind === "lamp") continue;
+      const X = Math.max(0, Math.floor((x0 - cx) * 2) - 2), Y = Math.max(0, Math.floor((y0 - cy) * 2)), R = Math.min(LAYW, Math.ceil((x1 - cx) * 2) + 2), B = Math.min(LAYH, Math.ceil((y1 - cy) * 2)), foot = (y1 - cy) * 2, tall = Math.max(6, (y1 - y0) * 2), ph = x0 * 0.05 + y0 * 0.03;
+      if (R <= X || B <= Y) continue;
+      const up = (y) => Math.min(1, (foot - y) / tall), gust = 0.6 + 0.4 * Math.sin(t * 0.45 + x0 * 0.01);   // up: 0 at the foot, 1 at the top
+      const off = kind === "tree" ? (y) => Math.pow(up(y), 1.7) * Math.min(5, tall * 0.03) * gust * Math.sin(t * 1.4 + ph)
+        : kind === "bush" ? (y) => up(y) * Math.min(2.6, tall * 0.06) * gust * Math.sin(t * 2.3 + ph)
+        : kind === "flag" ? (y) => (1 - up(y)) * 2.6 * Math.sin(t * 3.4 + (y - Y) * 0.16 + ph)   // hangs from the top
+        : kind === "smoke" ? (y) => Math.pow(up(y), 1.1) * Math.min(9, tall * 0.07) * Math.sin(t * 1.2 + (foot - y) * -0.05 + ph)
+        : kind === "fire" ? (y) => up(y) * Math.min(4, tall * 0.16) * Math.sin(t * 11 + (foot - y) * -0.45 + ph)
+        : () => 0;
+      const lift = kind === "boat" ? Math.sin(t * 1.1 + ph) * 1.6 : 0;
+      if (lift) l.drawImage(bg, (cx * 2 + X) * K, (cy * 2 + Y + lift) * K, (R - X) * K, (B - Y) * K, X, Y, R - X, B - Y); else rows(X, Y, R - X, B - Y, kind === "fire" ? 2 : 3, off);
+    }
+    end(m.stand);
+  }
+  ctx.save();
+  for (const q of parts) {
+    if (q[0] === "lamp" || q[0] === "fire") {
+      const lamp = q[0] === "lamp", x = (lamp ? q[1] : (q[1] + q[3]) / 2) - cx, y = (lamp ? q[2] : q[2] + (q[4] - q[2]) * 0.6) - cy, r = lamp ? 20 : Math.max(12, Math.min(34, (q[4] - q[2]) * 1.8)), f = 0.2 + 0.05 * Math.sin(t * 7 + q[1]) + 0.04 * Math.sin(t * 13.7 + q[2]), col = lamp ? q[3] : "#ff9a3a";
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col + "00"); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      if (!lamp) for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i / 4 + q[1] * 0.1) % 1; ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = "#ffd36a"; ctx.fillRect(x + Math.sin(i * 9 + t * 3) * 4 * k + (i - 1.5) * 1.5, y - k * 20, 0.9, 0.9); }
+      ctx.globalCompositeOperation = "source-over";
+    } else if (q[0] === "smoke" && q[4] - q[2] > (q[3] - q[1]) * 0.7) {   // new puffs leave the chimney, grow and fade
+      const lean = (q[1] + q[3]) / 2 > (A.W * T) / 2 ? 0.25 : 0.25, w = q[3] - q[1], h = q[4] - q[2];
+      for (let i = 0; i < 6; i++) { const k = (t * 0.13 + i / 6) % 1, x = q[1] + w * (0.25 + lean * k * 1.6) + Math.sin(t * 0.9 + i * 2 + k * 5) * 2.5 * k - cx, y = q[4] - h * 1.05 * k - cy, r = 2 + w * 0.2 * k; const g = ctx.createRadialGradient(x, y, 0, x, y, r + 1); g.addColorStop(0, "rgba(190,186,184,.5)"); g.addColorStop(1, "rgba(190,186,184,0)"); ctx.globalAlpha = Math.sin(k * 3.14) * 0.5; ctx.fillStyle = g; ctx.fillRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); }
+    }
+  }
+  if (m.sails) { const [mx, my, mr] = LOP[map.stage].mill; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.translate(mx - cx, my - cy); ctx.rotate(t * 0.55 + 0.12 * Math.sin(t * 0.4)); ctx.drawImage(m.sails, -mr, -mr, 2 * mr, 2 * mr); }
+  ctx.restore();
 }
 // The way in and the way out are cut through the painted border with ground from the same picture, and what is closed lies a little darker: one sees where one can walk.
 function openings(g, map, MW, MH) {
@@ -810,10 +886,11 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!ANIM || IMG.anim) && (!bgPic(map.stage) || bgPic(map.stage).done) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!ANIM || IMG.anim) && (!bgPic(map.stage) || (bgPic(map.stage).done && !bgPic(map.stage).wait)) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
+  if (bg) moveScene(map, bg, cx, cy, t);
   if (!painted) { ctx.fillStyle = pal.ground; ctx.fillRect(0, 0, VW, VH); }
   ctx.globalAlpha = painted ? 0.4 : 1;
   for (let ty = Math.floor(cy / T); ty <= (cy + VH) / T; ty++) for (let tx = Math.floor(cx / T); tx <= (cx + VW) / T; tx++) {

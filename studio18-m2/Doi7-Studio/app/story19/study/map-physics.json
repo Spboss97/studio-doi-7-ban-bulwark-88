@@ -1,0 +1,22 @@
+{
+ "topic": "Physics of a map: what each surface does (study for everybody who designs, draws or checks a map)",
+ "asked_by": "SP Boss, 2026-12-22: water must move, people must not walk in it, bridges must carry them; physics and mechanics have to be right; teach the staff again",
+ "jobs": [
+  "scenery",
+  "layout",
+  "ambience",
+  "boss"
+ ],
+ "sources": [
+  "The hundred Avalon maps taken apart into layers (layer19.py)",
+  "core.js: blocked(), hits(), moveBody()",
+  "test19.cjs: the walking, water and bridge checks"
+ ],
+ "principles": [
+  "Name the surface of every area first. Ground, grass and planks carry a walker. Water and lava never do. A bridge over water does, exactly as wide as its boards.",
+  "Every stretch of water or lava that crosses the way needs a bridge or a way round; keep bridges free of obstacles.",
+  "A tree, house, tent, well or furnace stops a walker at its foot, where it touches the ground, not at its top: whoever stands behind it is partly hidden by it.",
+  "Things move only as they do in nature: water flows inside its banks, trees bend from the root with the top moving most, smoke rises and leans with the wind, flames lick upward, mill sails turn round their hub, flags hang from the pole. Rock, walls, bridges and ground stay still.",
+  "An arrow or a spell may fly over water; a body may not cross it, not even in a dash."
+ ]
+}

@@ -4,6 +4,9 @@
 "use strict";
 const TILE = 16, W = 40, H = 28, CAMP_W = 11, ARENA_X = 31;
 const ROOMS = (typeof module !== "undefined" && module.exports) ? require("./room.js") : window.Avalon19Room, FEET = 6;   // the soles are 6 px under a body's centre
+// What layer19.py found in each painting: "wet" and "bridge", one bit for every 2 x 2 pixels. Liquid is no ground; a bridge over it is.
+const LOP = typeof window !== "undefined" ? window.AVALON19_LOP || {} : (() => { try { return JSON.parse(require("fs").readFileSync(process.env.DOI7_LOP || require("path").join(__dirname, "..", "bg", "lop", "lop.json"), "utf8")); } catch { return {}; } })();
+const CELL = 2, bits = (s) => { if (!s) return null; const raw = atob(s), out = new Uint8Array(raw.length * 8); for (let i = 0; i < raw.length; i++) for (let b = 0; b < 8; b++) out[i * 8 + b] = (raw.charCodeAt(i) >> (7 - b)) & 1; return out; };
 const FRAME_TOP = 4, FRAME_BOTTOM = 3;   // the scenery frame round the field (horizon above, parapet below), as in Avalon-17
 const MECH = ["dash","shoot","volley","lob","trail","heal_allies","buff_allies","summon","explode","steal","front_shield","shell","drain","blink","pull","charm","reflect","revive","split","stealth","mark","combo","swarm","burrow"];
 const DOT = { burn: 3, poison: 2, bleed: 2.5 };
@@ -174,9 +177,15 @@ function buildMap(g, pack, stage) {
   const room = ROOMS[stage] || { L: 1, T: FRAME_TOP, R: 1, B: H - FRAME_BOTTOM, cutL: 0, cutR: 0, boxes: [] }, camp = kind === "story" ? CAMP_W + 1 : 0, shut = new Uint8Array(W * H);
   const walls = [[0, 0, W, room.T], [0, room.B, W, H], [0, 0, room.L, H], [W - room.R, 0, W, H], ...room.boxes];
   const way = (x, y) => y >= 12 && y <= 15 && ((!camp && x < Math.max(3, room.cutL)) || (gate.x > 0 && x >= W - Math.max(2, room.cutR)));   // the way in and the way out
+  const water = bits((LOP[stage] || {}).wet), bridge = bits((LOP[stage] || {}).bridge), soft = new Uint8Array(W * H), CW = W * TILE / CELL, N = TILE / CELL;   // soft: closed for building and planning because some of it is liquid; a body is stopped at the very edge
+  const share = (a, x, y) => { let n = 0; if (a) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) n += a[(y * N + j) * CW + x * N + i]; return n / N / N; };
+  if (bridge) for (let i = 0; i < bridge.length; i++) if (bridge[i]) { const x = (i % CW) / N, y = Math.floor(i / CW) / N; if (x < room.L || y < room.T || x >= W - room.R || y >= room.B) bridge[i] = 0; }   // the far piers of the scenery lead nowhere
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (way(x, y)) continue;
+    if (way(x, y)) { if (water) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) water[(y * N + j) * CW + x * N + i] = 0; continue; }
+    if (share(bridge, x, y) > 0) keep[y * W + x] = 1;   // nothing is put down on a bridge
+    if (share(bridge, x, y) > 0.7) continue;
     const part = walls.some(([a, b, c, d]) => Math.max(0, Math.min(x + 1, c) - Math.max(x, a)) * Math.max(0, Math.min(y + 1, d) - Math.max(y, b)) >= (x < camp ? 0.3 : 0.5));
+    if (!part && share(water, x, y) > 0.02) { soft[y * W + x] = shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
     if (part) { shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
   }
   // the road again where the picture cut it: the shortest way round, three tiles wide where there is room
@@ -314,7 +323,7 @@ function buildMap(g, pack, stage) {
   const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bossHP(pack), hpMax: bossHP(pack), phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
     damage: (st.damage || 5) * 2, status: [], level: 10, vx: 0, vy: 0, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
-  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, room, shut, walls: camp ? walls : [], start: kind === "story" && spots[7] ? spot(spots[7]) : null, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
+  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, room, shut, soft, wet: water, bridge, walls: camp ? walls : [], start: kind === "story" && spots[7] ? spot(spots[7]) : null, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
 function spawnMob(pack, m, k, at, R) {
@@ -333,11 +342,14 @@ function newPlayer(g, map) {
     statuses: {}, marked: false, inv: 0, dead: false };
 }
 
-function blocked(map, x, y) {
+function blocked(map, x, y, flies) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   if (tx < 0 || ty < 0 || tx >= W || ty >= H) return true;
   if (tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1) return !map.gate.open;
-  if (map.solid[ty * W + tx]) return true;
+  const cell = Math.floor(y / CELL) * (W * TILE / CELL) + Math.floor(x / CELL);
+  if (map.bridge && map.bridge[cell]) return false;
+  if (map.wet && map.wet[cell]) return !flies;   // a bolt crosses the water, a body does not
+  if (map.solid[ty * W + tx] && !map.soft[ty * W + tx]) return true;
   if (x < (CAMP_W + 1) * TILE) for (const [a, c, d, e] of map.walls) if (x > a * TILE && x < d * TILE && y > c * TILE && y < e * TILE) return true;   // in a camp to the pixel: its lanes are narrow
   return false;
 }
@@ -561,7 +573,7 @@ function tick(w, input, dt) {
   }
   for (const m of map.mobs) if (m.alive) tickMob(w, m, dt);
   map.mobs = map.mobs.filter((m) => m.alive || !m.minion);
-  for (const s of map.shots) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (dist(s, p) < 10) { hurtPlayer(w, s.dmg, s.src); s.t = 9; } else if (blocked(map, s.x, s.y)) s.t = 9; }
+  for (const s of map.shots) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (dist(s, p) < 10) { hurtPlayer(w, s.dmg, s.src); s.t = 9; } else if (blocked(map, s.x, s.y, true)) s.t = 9; }
   map.shots = map.shots.filter((s) => s.t < 2.5);
   for (const z of map.hazards) {
     z.t += dt;

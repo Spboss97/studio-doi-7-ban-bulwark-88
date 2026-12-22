@@ -128,6 +128,17 @@ def backgrounds():
  if not have:return ''
  print('bg:',len(have),'painted backgrounds')
  return '<script>window.AVALON19_BG='+script(json.dumps({'have':have},separators=(',',':')))+';</script>'
+def layers():
+ """The painted maps taken apart by layer19.py: where liquid lies (core.js) and what moves (view.js)."""
+ d=HERE/'bg'/'lop';f=d/'lop.json'
+ if not f.is_file():return ''
+ data=json.loads(f.read_text(encoding='utf8'));pic=lambda p:'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode('ascii')
+ for n,e in data.items():
+  for key,name in (('codes','dong'),('sails','coi')):
+   p=d/('m%03d-%s.png'%(int(n),name))
+   if p.is_file() and (key!='sails' or 'mill' in e):e[key]=pic(p)
+ print('layers:',len(data),'maps with moving parts')
+ return '<script>window.AVALON19_LOP='+script(json.dumps(data,separators=(',',':')))+';</script>'
 def rot():
  """rot.js (BSD-3, vendor/rot) for the stage layouts; the game falls back to its mixed field without it."""
  f=HERE/'vendor'/'rot'/'rot.min.js'
@@ -204,7 +215,7 @@ def page(rows):
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
   '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
-  kenney()+objects()+motion()+music()+sounds()+backgrounds()+rot()+
+  kenney()+objects()+motion()+music()+sounds()+backgrounds()+layers()+rot()+
   '<script>'+script((src/'room.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')

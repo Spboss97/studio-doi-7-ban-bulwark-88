@@ -2,6 +2,7 @@
 and trees can sway on their own. Runs SAM 3.1 on the local ComfyUI server; needs ComfyUI's python (Pillow, numpy).
 
   python_embeded\\python.exe layer19.py cut 1-100 [--redo] [--refine N]   bg/lop/mNNN-kind.png, white where the kind is
+  python_embeded\\python.exe layer19.py pack 1-100              what the game needs: bg/lop/lop.json (where liquid is, what moves) and mNNN-dong.png
   python_embeded\\python.exe layer19.py sheet OUT.jpg 1,11,21  the pictures with each layer in its colour, to look at
   python_embeded\\python.exe layer19.py report 1-100           share of the picture each layer takes
 
@@ -75,6 +76,71 @@ def cut(n, kinds, refine=0):
     raise RuntimeError("timed out")
 
 
+MW, MH = 1280, 896   # the map at twice its own pixels (40 x 28 tiles of 16)
+CODE = {"water": 1, "lava": 2, "fire": 3, "tree": 4, "bush": 5, "flag": 6, "smoke": 7, "boat": 8}
+
+
+def pack(n):
+    """One map: the liquid grid (2 px cells, bridges cut out of it), the moving parts with their feet, and the picture of codes."""
+    import base64
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage as nd
+    pic = Image.open(BG / ("m%03d.jpg" % n)).convert("RGB"); sc = max(MW / pic.width, MH / pic.height)
+    size = (round(pic.width * sc), round(pic.height * sc)); left, top = (size[0] - MW) // 2, (size[1] - MH) // 2; box = (left, top, left + MW, top + MH)
+    rgb = np.asarray(pic.resize(size, Image.LANCZOS).crop(box)).astype("float32"); red, green, blue = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    m = {k: np.zeros((MH, MW), bool) for k in KINDS}
+    for k in kinds_of(n): m[k] = np.asarray(Image.open(OUT / ("m%03d-%s.png" % (n, k))).convert("L").resize(size, Image.BILINEAR).crop(box)) > 127
+    def keep(k, least, test, most=1.0):
+        lab, c = nd.label(m[k]); out = np.zeros_like(m[k])
+        for i, s in enumerate(nd.find_objects(lab)):
+            part = lab[s] == i + 1; a = part.sum()
+            if least <= a <= most * MW * MH and test(rgb[s][part]): out[s] |= part
+        m[k] = out
+    mean = lambda f: (lambda px: f(*px.mean(0)))
+    keep("water", 250, mean(lambda R, G, B: B > R + 4))   # brown ground is not water
+    keep("lava", 40, mean(lambda R, G, B: R > 1.35 * G and R > 1.6 * B), 0.015 if n < 11 else 0.3)
+    keep("fire", 12, mean(lambda R, G, B: R > 1.3 * B and R > 110), 0.02)
+    keep("smoke", 200, mean(lambda R, G, B: max(R, G, B) - min(R, G, B) < 45), 0.03)
+    keep("tree", 300, lambda px: True); keep("bush", 60, lambda px: True, 0.012); keep("flag", 60, lambda px: True, 0.01); keep("boat", 300, lambda px: True, 0.04); keep("lamp", 30, lambda px: True, 0.01)
+    liquid = m["water"] | m["lava"] if n > 10 else m["water"]
+    near = nd.binary_dilation(liquid, iterations=10); lab, c = nd.label(nd.binary_closing(m["bridge"], iterations=3))   # loose planks on the ground are no bridge
+    bridge = np.isin(lab, [i for i in np.unique(lab[near & (lab > 0)]) if (near & (lab == i)).sum() > 0.06 * (lab == i).sum()]) if c else np.zeros_like(liquid)
+    wet = nd.binary_closing(np.pad(liquid, 8, mode="edge"), iterations=5)[8:-8, 8:-8] & ~bridge
+    lab, c = nd.label(wet); sizes = nd.sum(wet, lab, range(1, c + 1)) if c else []; wet = np.isin(lab, [i + 1 for i, a in enumerate(sizes) if a > 400])
+    cells = lambda a: base64.b64encode(np.packbits(a.reshape(MH // 4, 4, MW // 4, 4).mean((1, 3)) > 0.5)).decode()
+    code = np.zeros((MH, MW), "uint8"); solid = m["house"] | m["tent"] | m["thing"] | m["lamp"] | m["wall"] | bridge
+    for k in ("water", "lava"): code[m[k] & ~solid] = CODE[k]
+    for k in ("bush", "tree", "flag", "boat", "smoke", "fire"): code[m[k] & ~(m["tent"] | bridge if k in ("bush", "tree", "flag") else np.zeros_like(bridge))] = CODE[k]
+    parts = []
+    for k in ("tree", "bush", "flag", "boat", "smoke", "fire"):
+        lab, c = nd.label(code == CODE[k])
+        for i, s in enumerate(nd.find_objects(lab)):
+            a = int((lab[s] == i + 1).sum())
+            if a >= {"tree": 300, "bush": 60, "flag": 60, "boat": 300, "smoke": 200, "fire": 12}[k]: parts.append([k, s[1].start / 2, s[0].start / 2, s[1].stop / 2, s[0].stop / 2])
+    light = rgb.max(2); lab, c = nd.label(m["lamp"])
+    for i, s in enumerate(nd.find_objects(lab)):   # where the lamp itself shines, not its post
+        on = lab[s] == i + 1; v = light[s]; hot = on & (v >= np.percentile(v[on], 93)) & (v > 120)
+        if hot.sum() > 5: y, x = np.nonzero(hot); parts.append(["lamp", (s[1].start + float(np.median(x))) / 2, (s[0].start + float(np.median(y))) / 2, "#%02x%02x%02x" % tuple(int(q) for q in rgb[s][hot].mean(0))])
+    out = {"parts": [[round(q, 1) if isinstance(q, float) else q for q in p] for p in parts]}
+    if wet.any(): out["wet"] = cells(wet)
+    if bridge.any(): out["bridge"] = cells(bridge)
+    if m["mill"].sum() > 800:   # the sails come off the picture whole and what is behind them is filled in from around
+        sails = nd.binary_dilation(m["mill"], iterations=2); hole = nd.binary_dilation(sails, iterations=3); ys, xs = np.nonzero(sails); half = int(max(np.ptp(xs), np.ptp(ys)) / 2) + 8; mx, my = int((xs.min() + xs.max()) / 2), int((ys.min() + ys.max()) / 2)
+        if my - half >= -40 and half < 220:
+            fill = rgb.copy(); todo = hole.copy()
+            for sig in (2, 4, 8, 16, 32):
+                w = nd.gaussian_filter((~hole).astype("float32"), sig); ok = todo & (w > 0.05)
+                for q in range(3): fill[..., q][ok] = (nd.gaussian_filter(rgb[..., q] * ~hole, sig) / np.maximum(w, 1e-6))[ok]
+                todo &= ~ok
+            pad = lambda a: np.pad(a, ((half, half), (half, half)) + ((0, 0),) * (a.ndim - 2))[my:my + 2 * half, mx:mx + 2 * half]
+            soft = lambda a: pad((nd.gaussian_filter(a.astype("float32"), 0.8) * 255).clip(0, 255))
+            both = np.concatenate([np.dstack([pad(rgb), soft(sails)]), np.dstack([pad(fill), soft(hole)])], 1)
+            Image.fromarray(both.astype("uint8"), "RGBA").save(OUT / ("m%03d-coi.png" % n), optimize=True); out["mill"] = [mx / 2, my / 2, half / 2]
+    im = Image.fromarray(code, "P"); im.putpalette(sum(([i * 28, 0, 0] for i in range(9)), []) + [0] * 741); im.save(OUT / ("m%03d-dong.png" % n), optimize=True)
+    return out
+
+
 def numbers(spec):
     out = []
     for part in spec.split(","):
@@ -93,6 +159,12 @@ def main(argv):
             try: cut(n, kinds, int(argv[argv.index("--refine") + 1]) if "--refine" in argv else 0); done += 1; print("cut m%03d %.0fs" % (n, time.time() - t), flush=True)
             except Exception as e: failed += 1; print("FAIL m%03d %s" % (n, e), flush=True)
         print("LAYER done=%d failed=%d" % (done, failed)); return 1 if failed else 0
+    if argv[0] == "pack":
+        f = OUT / "lop.json"; all_ = json.loads(f.read_text(encoding="utf8")) if f.exists() else {}
+        for n in numbers(argv[1]):
+            try: all_[str(n)] = pack(n); done += 1; q = all_[str(n)]["parts"]; print("pack m%03d" % n, {k: sum(p[0] == k for p in q) for k in sorted({p[0] for p in q})}, "wet" in all_[str(n)], "bridge" in all_[str(n)], "mill" in all_[str(n)], flush=True)
+            except Exception as e: failed += 1; print("FAIL m%03d %r" % (n, e), flush=True)
+        f.write_text(json.dumps(all_, separators=(",", ":")), encoding="utf8"); print("PACK done=%d failed=%d %d KB" % (done, failed, f.stat().st_size // 1024)); return 1 if failed else 0
     import numpy as np
     from PIL import Image, ImageDraw
     if argv[0] == "report":
