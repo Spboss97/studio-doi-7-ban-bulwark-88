@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SERVER = "http://127.0.0.1:8188"
 MODEL = {"unet": "z_image_turbo_int8_convrot.safetensors", "clip": "qwen_3_4b_fp8_mixed.safetensors", "vae": "ae.safetensors"}
-NEGATIVE_HINT = " Clean edges, crisp pixels, an empty and quiet place."   # it cannot follow a "no": what is named gets painted, a watermark too
+NEGATIVE_HINT = " Clean edges, crisp pixels, an empty and quiet place. The scenery runs off all four edges of the picture."   # it cannot follow a "no": what is named gets painted, a watermark too
 
 
 def call(path, data=None, timeout=60):

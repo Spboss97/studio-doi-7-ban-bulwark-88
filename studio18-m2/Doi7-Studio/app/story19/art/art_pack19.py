@@ -36,6 +36,12 @@ def on_tile(solid):
 
 def cut(path):
     im = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+    white = (im.min(axis=2) > 225)      # the painter sometimes leaves a white frame round the magenta
+    for _ in range(4):
+        rows, cols = np.nonzero(white.mean(axis=1) < 0.7)[0], np.nonzero(white.mean(axis=0) < 0.7)[0]
+        if len(rows) and len(cols) and (rows[0] or cols[0] or rows[-1] < len(white) - 1 or cols[-1] < white.shape[1] - 1):
+            box = (slice(rows[0] + 2 * (rows[0] > 0), rows[-1] + 1 - 2 * (rows[-1] < len(white) - 1)), slice(cols[0] + 2 * (cols[0] > 0), cols[-1] + 1 - 2 * (cols[-1] < white.shape[1] - 1)))
+            im, white = im[box].copy(), white[box]
     border = np.concatenate([im[:8].reshape(-1, 3), im[-8:].reshape(-1, 3), im[:, :8].reshape(-1, 3), im[:, -8:].reshape(-1, 3)])
     key = np.median(border, axis=0)
     dist = np.sqrt(((im - key) ** 2).sum(axis=2))
