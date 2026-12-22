@@ -38,5 +38,55 @@
   "k3": "Say \"Ngân một hồi chuông như sấm\" on the marked area. It locks your skills.",
   "k4": "\"Dán dấu ấn nguyền\" is wrong: say \"Đánh dấu bạn bằng ấn chú\". You then take more damage.",
   "k9": "Say the combo is shaped like a cross: \"chuỗi chém kiếm hình chữ thập\"."
+ },
+ "6": {
+  "l1": "Pip is a child, Cai is a young traveller: call him \"anh\", not \"ông\". Say \"Người Lái Đò mất cái bóng của mình\" so the shadow is clear.",
+  "l3": "Pip is a child: say \"em sẽ chèo đưa anh qua\", not \"tôi\" and \"ông\".",
+  "v3": "\"hắn\" is hostile. Pip is a child: say \"Thằng bé Pip nói\" and \"nó\".",
+  "legend": "\"cầu phà\" should be \"cầu bến\". Every boat rang the bell when it reached the far bank: \"thuyền nào sang tới bờ bên kia cũng rung chuông\". A man without a shadow is counted neither among the dead nor the living.",
+  "q2": "\"Tích trữ\" is stiff: say \"Mở rương, ghé chợ và lò rèn trên bến\".",
+  "q3": "Say \"quái vật dưới sông\" and \"dọn sạch cầu bến\".",
+  "k2": "\"phản xạ\" is wrong: say \"phản đòn lại bạn\".",
+  "k5": "Say \"Lao tới theo con sóng lớn\" and \"húc văng bạn\".",
+  "k6": "\"lấy đồ\" is weak: it steals one item: \"cướp một món đồ rồi bỏ chạy\". The net roots you: \"trói chân bạn\".",
+  "k9": "\"Vung thanh đánh quét\" is wrong. A lighthouse sweeps a beam of light: \"Quét luồng sáng đánh dấu bạn\". You then take more damage."
+ },
+ "7": {
+  "l2": "\"mở cổng dẫn đến Varro\" is wrong: he opened the gates to let Varro in: \"mở cổng thành cho Varro\".",
+  "l3": "\"nằm phía trước đó\" is wrong: the Mist Gate is beyond the icefield: \"ở phía bên kia\". Say \"Hãy chấm dứt nỗi hổ thẹn của hắn\".",
+  "v2": "\"Cháy kho vũ khí\" is not a sentence subject: say \"Đám cháy kho vũ khí\". It took everyone of the family name.",
+  "v3": "Say \"tòa thành sẽ lại có cờ bay\".",
+  "legend": "\"nhà vua sẽ sụp đổ\" is wrong for a person: say \"nhà vua sẽ ngã xuống\". Use \"chàng\" for the knight, not \"anh\". Say \"trái tim chàng cũng tan vỡ\".",
+  "q3": "\"quái vật thành\" is unclear: say \"quái vật trong thành\".",
+  "k3": "Say \"Lao một quãng dài giẫm lên bạn\" and \"hất văng bạn\".",
+  "k4": "\"đẩy bạn bay ra\" is clumsy: say \"hất văng bạn\". A spin slash, then a lance thrust: \"chém xoay rồi đâm thương\".",
+  "k5": "\"đẩy bạn bay ra\" is clumsy: say \"hất văng bạn\". The area is marked in advance: \"khu vực báo trước\".",
+  "k6": "\"bảo vệ giáp cho\" is wrong: the force field gives nearby monsters armor: \"tăng giáp cho quái vật gần đó\".",
+  "k7": "One does not bite with claws: say \"cào cắn\".",
+  "k8": "\"Rơi những tảng đá\" is wrong grammar: say \"Thả đá tảng rơi xuống khu vực báo trước\".",
+  "k9": "\"Biến mất như một dân làng\" is wrong: it hides disguised as a villager: \"Giả làm dân làng rồi tàng hình\". Then it ambushes with a flurry of dagger stabs."
+ },
+ "8": {
+  "l1": "\"người chuông đánh thức\" is unclear: say \"người mà tiếng chuông đã đánh thức\". The ghost fell in battle on the icefield: \"Ta đã ngã xuống trên Đồng Băng Camlann\".",
+  "l3": "\"Tan chảy trái tim bà\" is wrong grammar: say \"Hãy làm tan chảy trái tim bà\". Then the road thaws: \"băng trên con đường ... sẽ tan\".",
+  "legend": "\"yêu quý vị vua\" is too weak: she loved the king: \"đem lòng yêu nhà vua\". Say \"nhà vua và các hiệp sĩ\". The water runs toward the volcano.",
+  "k1": "\"vỡ tan lớp băng\" is wrong grammar: say \"rồi đập vỡ lớp băng\".",
+  "k5": "\"Phản xạ các vật thể bay\" is stiff: say \"Bật ngược đạn bay của bạn\" off its crystal body.",
+  "k6": "\"nổ tung thành vụ nổ tuyết\" repeats: say \"nổ tung thành hoa tuyết\"."
+ },
+ "9": {
+  "l2": "Do not write \"đánh thức Rồng Lửa Thức Giấc\" twice the same word: say \"đã gọi Rồng Lửa Thức Giấc dậy\". The dragon guards the bell itself: \"chiếc chuông thứ chín\".",
+  "v2": "The speaker is a villager: use \"Tôi\", not \"em\".",
+  "v3": "The speaker is a villager: use \"Tôi\", not \"em\". Say \"Sau chuyện này\".",
+  "legend": "The pillow is the bell itself: \"chiếc chuông thứ chín\", not \"tiếng chuông\". \"nổi giận mãi mãi\" is wrong: say \"nổi cơn thịnh nộ không dứt\". Say \"màn sương biển rẽ lối về phía Đảo Avalon\".",
+  "k4": "\"Phản hồi sát thương\" is wrong: say \"Phản lại sát thương\".",
+  "k9": "A dragon skeleton has no sword: do not say \"Vung kiếm\". Say \"Bổ liên tiếp những đòn nặng\", then it charges: \"húc văng bạn\"."
+ },
+ "10": {
+  "l3": "\"Chiến thắng nhé, anh trai\" is stiff: say \"Anh hãy chiến thắng\". Keep \"em\" and \"anh\". Say \"rung chiếc chuông thứ mười\".",
+  "legend": "Varro is the villain: use \"hắn\" or \"ông ta\", never \"anh ấy\". \"tắt từng chiếc chuông\" is wrong: say \"bắt từng chiếc chuông phải câm lặng\". He thought silence would make him king.",
+  "k1": "\"nổ tung trong một vụ nổ\" repeats: say \"nổ tung thành luồng năng lượng\".",
+  "k2": "\"Phản hồi kỹ năng\" is wrong: say \"Phản lại kỹ năng bạn vừa dùng\".",
+  "k5": "\"sau khi giương khiên\" is wrong: they rush in behind their shields: \"nấp sau khiên cùng xông tới\"."
  }
 }

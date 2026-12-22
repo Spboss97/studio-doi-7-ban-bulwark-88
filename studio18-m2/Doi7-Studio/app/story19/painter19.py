@@ -144,6 +144,16 @@ def main(argv):
     global SERVER
     if "--server" in argv:
         SERVER = argv[argv.index("--server") + 1].rstrip("/")
+    if argv and argv[0] == "free":   # give the graphics card back: an idle painter holding 6 GB once made a language model 16 times slower
+        try:
+            q = call("/queue")
+            if q.get("queue_running") or q.get("queue_pending"):
+                print("PAINTER busy, keeps the card"); return 0
+            req = urllib.request.Request(SERVER + "/free", data=b'{"unload_models":true,"free_memory":true}', headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=60).read()
+            print("PAINTER card freed"); return 0
+        except (OSError, ValueError) as e:
+            print("PAINTER not reachable: %s" % e); return 1
     if "--check" in argv or not argv:
         try:
             dev = call("/system_stats")["devices"][0]
