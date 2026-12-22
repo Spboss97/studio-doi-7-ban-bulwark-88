@@ -449,12 +449,12 @@ function madeWater(map, cx, cy, t) {
 }
 function madePiece(g, map, q, cx, cy, t, push) {   // one standing piece; its foot never moves
   const [kind, qx, qy, flip] = q, info = MADE[map.stage], e = madePic(map.stage), s = info.atlas[kind]; if (!s || !e.vat || !e.vat.width) return;
-  const w = s[2] / MP, h = s[3] / MP, x = qx * T - cx, y = qy * T - cy + 2, sw = SWAY[kind.split("_")[0]], lean = sw && t != null ? Math.max(-1.6, Math.min(1.6, wind(qx * T, qy * T, t) + (push || 0))) * sw[0] * h : 0;
+  const w = s[2] / MP, h = s[3] / MP, x = qx * T - cx, y = qy * T - cy + 2, sw = SWAY[kind.split("_")[0]], ax = -(s[4] ?? 0.5) * w, lean = sw && t != null ? Math.max(-1.6, Math.min(1.6, wind(qx * T, qy * T, t) + (push || 0))) * sw[0] * h : 0;
   g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); const L = flip ? -lean : lean;
-  if (!sw || !lean) g.drawImage(e.vat, s[0], s[1], s[2], s[3], -w / 2, -h, w, h);
-  else if (h < 20) { g.transform(1, 0, -L / h, 1, 0, 0); g.drawImage(e.vat, s[0], s[1], s[2], s[3], -w / 2, -h, w, h); }
+  if (!sw || !lean) g.drawImage(e.vat, s[0], s[1], s[2], s[3], ax, -h, w, h);
+  else if (h < 20) { g.transform(1, 0, -L / h, 1, 0, 0); g.drawImage(e.vat, s[0], s[1], s[2], s[3], ax, -h, w, h); }
   else { const n = Math.min(24, Math.ceil(h / 5)), at = (v) => L * Math.pow(v, sw[1]);   // slices, each slanted to meet the next, so the bend has no steps
-    for (let i = 0; i < n; i++) { const v0 = i / n, v1 = (i + 1) / n, y0 = -h * v0, hh = h / n, k = (at(v1) - at(v0)) / hh, over = i < n - 1 ? 0.25 : 0; g.save(); g.transform(1, 0, -k, 1, at(v0) + k * y0, 0); const sh = s[3] / n, so = over * MP; g.drawImage(e.vat, s[0], s[1] + s[3] - sh * (i + 1) - so, s[2], sh + so, -w / 2, y0 - hh - over, w, hh + over); g.restore(); } }
+    for (let i = 0; i < n; i++) { const v0 = i / n, v1 = (i + 1) / n, y0 = -h * v0, hh = h / n, k = (at(v1) - at(v0)) / hh, over = i < n - 1 ? 0.25 : 0; g.save(); g.transform(1, 0, -k, 1, at(v0) + k * y0, 0); const sh = s[3] / n, so = over * MP; g.drawImage(e.vat, s[0], s[1] + s[3] - sh * (i + 1) - so, s[2], sh + so, ax, y0 - hh - over, w, hh + over); g.restore(); } }
   g.restore();
 }
 function flame(x, y, t, z) {
@@ -481,7 +481,7 @@ function madeStand(map, cx, cy, t, p, add, veil) {
 function madeAir(map, cx, cy, t) {   // light, smoke and mist lie over everything
   const info = MADE[map.stage]; ctx.imageSmoothingEnabled = true;
   for (const q of info.stand) {
-    const s = info.atlas[q[0]], mv = info.moves[q[0]]; if (!s || !/glow|flame|smoke/.test(mv)) continue; const w = s[2] / MP, h = s[3] / MP, L = (info.lights || {})[q[0]] || [0.5, 0.4, "255,170,80", 30], x = q[1] * T - cx + (L[0] - 0.5) * w * (q[3] ? -1 : 1), y = q[2] * T - cy + 2 - h * (1 - L[1]);
+    const s = info.atlas[q[0]], mv = info.moves[q[0]]; if (!s || !/glow|flame|smoke/.test(mv)) continue; const w = s[2] / MP, h = s[3] / MP, L = (info.lights || {})[q[0]] || [0.5, 0.4, "255,170,80", 30], x = q[1] * T - cx + (L[0] - (s[4] ?? 0.5)) * w * (q[3] ? -1 : 1), y = q[2] * T - cy + 2 - h * (1 - L[1]);
     if (x < -70 || x > VW + 70 || y < -70 || y > VH + 90) continue; const f = 1 + 0.12 * Math.sin(t * 6.3 + q[1] * 5) + 0.07 * Math.sin(t * 11.7 + q[2]);
     glow(x, y, L[3] * f, L[2], 0.5); glow(q[1] * T - cx, q[2] * T - cy, L[3] * 0.9 * f, L[2], 0.12);
     if (mv === "smoke") for (let i = 0; i < 7; i++) { const k = (t * 0.12 + i / 7) % 1, sx = q[1] * T - cx + (L[4] || 0) * w + k * 14 + Math.sin(t * 0.8 + i * 2 + k * 5) * 3 * k, sy = q[2] * T - cy - h - k * 44, r = 2.5 + 9 * k, g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, `rgba(196,204,206,${0.3 * (1 - k) * Math.min(1, k * 6)})`); g.addColorStop(1, "rgba(196,204,206,0)"); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); }

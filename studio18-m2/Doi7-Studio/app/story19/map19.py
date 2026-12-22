@@ -167,7 +167,7 @@ def build(n, steps=None, flat=False):
     def piece(name, scale=1.0, flip=False):
         if name not in stock:
             im = cut(raw(name)); h = P[name]["tall"] * U; stock[name] = im.resize((max(1, round(im.width * h / im.height)), max(1, round(h))), Image.LANCZOS)
-            if name in tone: stock[name] = Image.merge("RGBA", [c.point(lambda v, f=f: min(255, int(v * f))) for c, f in zip(stock[name].split(), list(tone[name]) + [1])])
+            if name in tone or "*" in tone: stock[name] = Image.merge("RGBA", [c.point(lambda v, f=f: min(255, int(v * f))) for c, f in zip(stock[name].split(), list(tone.get(name) or tone["*"]) + [1])])
         im = stock[name]
         if scale != 1: im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
         return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
@@ -188,7 +188,7 @@ def build(n, steps=None, flat=False):
         im = piece(name, scale, flip)
         if turn: im = im.rotate(turn, Image.BICUBIC, expand=True)
         sheet.alpha_composite(im, (max(0, min(size[0] - im.width, round(x * U - im.width / 2))), max(0, min(size[1] - im.height, round(y * U - im.height / 2)))))
-    for _ in range(int(m.get("leaves", 34))):
+    for _ in range(int(m.get("leaves", 150))):
         x, y = R.uniform(1, W - 1), R.uniform(7, 26); i = int(y * U), int(x * U)
         if deep[i] > 0.7 and not over[i] and low[i] > 0.4: lay("leaves", x, y, R.rand() < 0.5, R.uniform(0.7, 1.1), R.uniform(0, 360))
     for q in m.get("flat", []): lay(q[0], q[1], q[2], "flip" in q[3:])
@@ -250,7 +250,7 @@ def build(n, steps=None, flat=False):
         plants.append([["reeds_a", "reeds_b"][R.randint(2)], round(x, 2), round(y, 2)] + (["flip"] if R.rand() < 0.5 else []))
     stand = things + plants; blob = Image.new("L", size, 0); d = ImageDraw.Draw(blob)
     for q in stand:   # a soft shadow where it touches the ground
-        w = max(P[q[0]]["foot"][0], piece(q[0]).width / U * 0.45) / 2; hgt = max(0.12, min(0.5, w * 0.34)); i = min(H * U - 1, int(q[2] * U)), min(W * U - 1, int(q[1] * U))
+        w = max(P[q[0]]["foot"][0], piece(q[0]).width / U * (0.45 if P[q[0]].get("anchor", 0.5) == 0.5 else 0.2)) / 2; hgt = max(0.12, min(0.5, w * 0.34)); i = min(H * U - 1, int(q[2] * U)), min(W * U - 1, int(q[1] * U))
         if deep[i] > -0.1 or over[i]: d.ellipse([(q[1] - w) * U, (q[2] - hgt) * U, (q[1] + w) * U, (q[2] + hgt * 0.7) * U], fill=120)
     sh = Image.new("RGBA", size, (8, 10, 8, 255)); sh.putalpha(Image.fromarray((np.asarray(blob.filter(ImageFilter.GaussianBlur(4))).astype("float32") * (np.asarray(sheet)[..., 3] / 255)).astype("uint8"))); sheet = Image.alpha_composite(sheet, sh)
     sheet.save(out / "dat.webp", quality=90, alpha_quality=95)
@@ -259,7 +259,7 @@ def build(n, steps=None, flat=False):
     for c in names:
         im = piece(c)
         if x + im.width > AW: x, y, row = 0, y + row + 2, 0
-        at[c] = [x, y, im.width, im.height]; x += im.width + 2; row = max(row, im.height)
+        at[c] = [x, y, im.width, im.height, P[c].get("anchor", 0.5)]; x += im.width + 2; row = max(row, im.height)
     atlas = Image.new("RGBA", (AW, y + row), (0, 0, 0, 0))
     for c, (x, y, *_) in at.items(): atlas.paste(piece(c), (x, y))
     atlas.save(out / "vat.webp", quality=92, alpha_quality=100)
@@ -275,7 +275,7 @@ def build(n, steps=None, flat=False):
     for q in m.get("lily", []): im = piece("lily"); whole.alpha_composite(im, (max(0, round(q[0] * U - im.width / 2)), round(q[1] * U - im.height / 2)))
     def put(img, some):
         for q in sorted(some, key=lambda q: q[2]):
-            im = piece(q[0], 1, "flip" in q[3:]); x, y = round(q[1] * U - im.width / 2), round(q[2] * U - im.height + 0.12 * U); cx, cy = max(0, -x), max(0, -y); part = im.crop((cx, cy, min(im.width, size[0] - x), min(im.height, size[1] - y)))
+            im = piece(q[0], 1, "flip" in q[3:]); ax = P[q[0]].get("anchor", 0.5); ax = 1 - ax if "flip" in q[3:] else ax; x, y = round(q[1] * U - im.width * ax), round(q[2] * U - im.height + 0.12 * U); cx, cy = max(0, -x), max(0, -y); part = im.crop((cx, cy, min(im.width, size[0] - x), min(im.height, size[1] - y)))
             if part.width > 0 and part.height > 0: img.alpha_composite(part, (x + cx, y + cy))
     small = whole.copy(); put(small, plants); show("5-cay-co-lau-say", small); put(whole, stand); show("6-vat-dung", whole)
     mark = Image.fromarray(np.dstack([np.where(wet & ~over, 230, np.where(dry, 255, np.where(puddle, 90, 0))), np.where(wet & ~over, 40, np.where(dry, 210, np.where(puddle, 200, 0))), np.where(wet & ~over, 40, np.where(dry, 0, np.where(puddle, 255, 0))), np.where((wet & ~over) | dry | puddle, 105, 0)]).astype("uint8"), "RGBA"); g = whole.copy(); g.alpha_composite(mark); d = ImageDraw.Draw(g)
