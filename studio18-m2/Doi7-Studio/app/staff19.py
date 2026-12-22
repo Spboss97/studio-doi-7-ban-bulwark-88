@@ -454,20 +454,21 @@ def evidence19(out,n,log,english_ok=False):
  return receipt
 
 def av_crew(out,n):
- """The painter (P20) draws the accepted chapter: its ten backgrounds and its objects (pairs/roster/av-crew.json).
+ """The painter (P20) draws the accepted chapter: its ten backgrounds and its objects; the composer (P22) writes its music
+ (pairs/roster/av-crew.json).
  Pictures never hold a map back: without them the game draws the Kenney tiles."""
  painter=ROOT/'story19'/'painter19.py';py=os.environ.get('DOI7_PY') or __import__('sys').executable
- def run(*args,limit=3600):
+ def run(*args,limit=3600,tool=painter):
   try:
-   r=subprocess.run([py,str(painter),*args],cwd=painter.parent,capture_output=True,text=True,timeout=limit)
+   r=subprocess.run([py,str(tool),*args],cwd=tool.parent,capture_output=True,text=True,timeout=limit)
    return r.returncode,(r.stdout or '')[-1500:]+(r.stderr or '')[-500:]
   except (OSError,subprocess.TimeoutExpired) as e:return 1,str(e)
  up,txt=run('--check',limit=30)
  if up:
   res=dict(painter='P20',state='waiting: painter server is not running',detail=txt[-200:])
  else:
-  b,bt=run('bg','%d-%d'%(n*10-9,n*10));o,ot=run('art',str(n))
-  res=dict(painter='P20',state='done' if not (b or o) else 'problems',backgrounds=bt.strip().splitlines()[-1:] ,objects=ot.strip().splitlines()[-2:])
+  b,bt=run('bg','%d-%d'%(n*10-9,n*10));o,ot=run('art',str(n));c,ct=run('music',str(n),tool=ROOT/'story19'/'composer19.py')
+  res=dict(painter='P20',composer='P22',state='done' if not (b or o or c) else 'problems',backgrounds=bt.strip().splitlines()[-1:],objects=ot.strip().splitlines()[-2:],music=ct.strip().splitlines()[-1:])
  put(out/'checks'/'Hinh-anh-cot-truyen.json',res)
  return res['state']
 

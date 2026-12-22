@@ -58,6 +58,16 @@ def objects():
  meta['src']='data:image/png;base64,'+base64.b64encode((d/'atlas.png').read_bytes()).decode('ascii')
  print('art:',len(meta.get('sprites',{})),'painted objects')
  return '<script>window.AVALON19_OBJ='+script(json.dumps(meta,separators=(',',':')))+';</script>'
+def music():
+ """Each chapter's music by the studio composer (story19/music/cNN-explore.mp3, cNN-boss.mp3, from composer19.py)."""
+ d=HERE/'music';tracks={}
+ if not d.is_dir():return ''
+ for f in sorted(d.glob('c??-*.mp3')):
+  m=re.fullmatch(r'c(\d\d)-(explore|boss)\.mp3',f.name)
+  if m and 1<=int(m.group(1))<=10:tracks['%d/%s'%(int(m.group(1)),m.group(2))]='data:audio/mpeg;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
+ if not tracks:return ''
+ print('music:',len(tracks),'tracks')
+ return '<script>window.AVALON19_MUSIC='+script(json.dumps({'tracks':tracks},separators=(',',':')))+';</script>'
 def backgrounds():
  """Painted map backgrounds (story19/bg/m001.png ... m100.png, drawn by ChatGPT from chatgpt/PROMPTS-100-MAP.md),
  embedded as JPEG (the page only loads data: images). Without Pillow, bg/nen-anh.ps1 makes the JPEGs first."""
@@ -151,15 +161,15 @@ def page(rows):
   '<div id="dlg" class="box" hidden><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgopts"></div></div>'
   '<div id="legend" class="box" hidden><h2 id="legtitle"></h2><p id="legtext"></p><p id="legnext"></p></div>'
   '<div id="menu" class="box"><h1>Mười hồi chuông Avalon · Cốt truyện</h1><div id="maps"></div>'
-  '<p><small>WASD/mũi tên: đi · J/Space: chém · K/Shift: lướt · Q: uống bình máu · E: nói chuyện, dùng rương, chợ, thợ rèn.<br>'
+  '<p><small>WASD/mũi tên: đi · J/Space: chém · K/Shift: lướt · Q: uống bình máu · M: tắt/bật nhạc · E: nói chuyện, dùng rương, chợ, thợ rèn.<br>'
   'Lời thoại, truyền thuyết, nhiệm vụ, kỹ năng quái, cảnh quan và thiết kế trùm do đội 19 hồ sơ của Đội 7 Studio làm và qua nghiệm thu. '
-  'Hiệu ứng: pixelfx (MIT, Patch; Hugo Duprez/Sprite Fusion; Hollow Crown). Nền và vật thể: họa sĩ của đội (ComfyUI, Z-Image-Turbo, Apache-2.0). Tranh ô: Kenney (kenney.nl, CC0). Bố cục: rot.js (BSD-3).</small></p></div></div>')
- csp="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data: blob:"
+  'Hiệu ứng: pixelfx (MIT, Patch; Hugo Duprez/Sprite Fusion; Hollow Crown). Nền và vật thể: họa sĩ của đội (ComfyUI, Z-Image-Turbo, Apache-2.0). Nhạc: nhạc sĩ của đội (ACE-Step 1.5, Apache-2.0). Tranh ô: Kenney (kenney.nl, CC0). Bố cục: rot.js (BSD-3).</small></p></div></div>')
+ csp="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data: blob:;media-src data: blob:"
  return ('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   f'<meta http-equiv="Content-Security-Policy" content="{csp}"><title>Avalon · Cốt truyện</title><style>{css}</style>{body}'
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
   '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
-  kenney()+objects()+backgrounds()+rot()+
+  kenney()+objects()+music()+backgrounds()+rot()+
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

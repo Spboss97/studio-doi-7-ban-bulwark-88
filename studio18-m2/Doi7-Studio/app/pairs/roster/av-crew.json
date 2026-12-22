@@ -5,7 +5,8 @@
   "G06 chọn cảnh, vật thể, bố cục",
   "S06 chọn thời tiết, sinh vật nền, âm nền",
   "P20 vẽ nền 10 màn + bộ vật thể của chương",
-  "P21 làm chuyển động cho vật thể và cảnh"
+  "P21 làm chuyển động cho vật thể và cảnh",
+  "P22 viết nhạc khám phá và nhạc boss của chương"
  ],
  "members": {
   "P20": {
@@ -55,7 +56,27 @@
     "giữ nguyên hình dạng vật thể",
     "không người, không chữ"
    ]
+  },
+  "P22": {
+   "name": "Nhạc sĩ",
+   "role": "composer",
+   "tool": "ComfyUI + ACE-Step 1.5 turbo (ACE-Music/ACE-Step-1.5)",
+   "model": {
+    "repo": "Comfy-Org/ace_step_1.5_ComfyUI_files",
+    "license": "apache-2.0",
+    "files": [
+     "ace_step_1.5_turbo_aio.safetensors"
+    ]
+   },
+   "jobs": {
+    "music": "story19/composer19.py music <chương>: nhạc khám phá + nhạc boss, 48 giây, không lời, lặp -> story19/music/cNN-explore.mp3, cNN-boss.mp3"
+   },
+   "allowed": "nhạc không lời; nhạc cụ và nhịp theo cảnh của chương (STYLE trong composer19.py)",
+   "pass": [
+    "file > 100 KB",
+    "đủ 2 bản mỗi chương"
+   ]
   }
  },
- "audio": "chưa có nhân viên tạo âm thanh; S06 mới chọn lớp không khí. Đề xuất tuyển sau."
+ "audio": "P22 viết nhạc. Tiếng động (SFX) chưa có: Stable Audio 3 dùng giấy phép cộng đồng của Stability (phải đồng ý điều khoản, ghi tên), chờ chủ studio quyết."
 }

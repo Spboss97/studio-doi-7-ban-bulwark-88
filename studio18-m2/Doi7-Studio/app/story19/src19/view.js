@@ -50,6 +50,16 @@ function oDraw(g, ch, names, x, y, h, flip) {
   g.drawImage(IMG.obj, sx, sy, sw, sh, -w / 2, -h, w, h); g.restore(); return true;
 }
 function oShade(g, x, y, w) { g.fillStyle = "rgba(4,8,20,.42)"; g.beginPath(); g.ellipse(x + 6, y - 3, w, w * 0.32, 0, 0, 6.29); g.fill(); }
+// each chapter's music, written by the studio composer (story19/music, embedded by game19.py); M turns it off and on
+const MUSIC = window.AVALON19_MUSIC || null, TUNE = { el: null, key: "", off: false };
+function music(ch, kind) {
+  if (!MUSIC || TUNE.off) return;
+  const key = ch + "/" + kind, src = MUSIC.tracks[key] || MUSIC.tracks[ch + "/explore"];
+  if (!src || TUNE.key === key) return;
+  TUNE.key = key; if (TUNE.el) TUNE.el.pause();
+  TUNE.el = new Audio(src); TUNE.el.loop = true; TUNE.el.volume = 0.45; TUNE.el.play().catch(() => { TUNE.key = ""; });
+}
+addEventListener("keydown", (e) => { if (e.key.toLowerCase() !== "m" || !MUSIC) return; TUNE.off = !TUNE.off; if (TUNE.off && TUNE.el) { TUNE.el.pause(); TUNE.key = ""; } });
 function tintOf(map) { return TINT[(map.terrain || {}).feature] || ""; }
 if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (window.Legacy17Art) window.Legacy17Art[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
 // Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
@@ -727,6 +737,7 @@ function hud() {
     : step === 3 ? "Lối ra phía đông đã mở: đi tới cổng bên phải."
     : lines[step] || "";
   $("status").textContent = Object.keys(p.statuses).map((k) => STATUS_VI[k] || k).join(" · ");
+  music(pk.map, w.map.kind === "boss" ? "boss" : "explore");
   $("place").textContent = `Hồi ${pk.map} · Ải ${w.map.beat}/10 · ${pk.name}` + (w.map.kind === "boss" ? " · Trận trùm" : w.map.kind === "story" ? " · Làng" : " · Bãi săn");
   const n = w.scene === "play" && !dialog ? A.nearNpc(w) : null;
   $("hint").textContent = n ? `E: ${n.name}` : w.scene === "dead" ? "Cai gục ngã. R: về trại (mất nửa số vàng mang theo)" : w.toast || "";
