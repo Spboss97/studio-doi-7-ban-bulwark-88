@@ -3,6 +3,8 @@
 
   python painter19.py bg 1-10            map backgrounds m001.png ... (story19/bg)
   python painter19.py bg 11,12 --redo    paint again even if the file exists
+  python painter19.py art 1-10           each chapter's objects (art/raw/cNN-kind.png), then cut and packed
+                                         into art/atlas.png by art/art_pack19.py
   python painter19.py --check            is the painter's server up
 
 Prompts come from chatgpt/PROMPTS-100-MAP.md (one fenced block per stage, written from the chapter script).
@@ -64,6 +66,49 @@ def paint(prompt, seed, w, h, out):
     raise RuntimeError("timed out waiting for the painter")
 
 
+LANDMARK = {
+    "tree": "a single leafy tree", "rock": "a cluster of mossy boulders", "wall": "a short broken stone wall segment",
+    "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",
+    "war_banner": "two tall tattered war banners on poles", "house": "a small medieval village house with a thatched roof",
+    "dead_tree": "a twisted dead leafless tree", "city_gate": "a fortified stone city gate with two towers",
+    "great_tree": "an enormous ancient tree with a huge trunk and roots", "standing_stones": "a ring of ancient runic standing stones",
+    "pine": "a tall pine tree", "bone_pile": "a pile of old bones and skulls", "hut": "a small wooden hut on stilts",
+    "reeds": "a clump of tall reeds and cattails", "crystal_spire": "a tall glowing crystal spire", "broken_tower": "a crumbling broken stone watchtower",
+    "mine_mouth": "a timber-framed mine entrance in a rock face", "grave_cross": "a group of old graves with stone crosses",
+    "shipwreck": "a wrecked wooden ship lying on its side", "lighthouse": "an old stone lighthouse with a glowing lantern",
+    "wall_seg": "a long section of castle rampart wall with battlements", "lava_vent": "a volcanic vent with glowing lava bubbling out",
+}
+
+
+def art_jobs(chapters):
+    plan = json.loads((HERE / "art" / "plan.json").read_text(encoding="utf8"))["chapters"]
+    jobs = []
+    for ch in chapters:
+        c = plan.get(str(ch))
+        if not c:
+            continue
+        kinds = list(c["kinds"])
+        pack = HERE / "packs" / ("map%02d.json" % ch)
+        if pack.is_file():
+            p = json.loads(pack.read_text(encoding="utf8"))
+            kinds += [k for k in (p.get("props") or []) + (p.get("obstacles") or []) if isinstance(k, str) and re.fullmatch(r"[a-z_]{2,30}", k)]
+        for k in dict.fromkeys(kinds):
+            what = LANDMARK.get(k, "a " + k.replace("_", " "))
+            jobs.append((ch, k, "Single game asset: %s. Look: %s, belonging to %s (%s). 16-bit pixel art RPG sprite, "
+                         "3/4 top-down view, crisp pixels, rich shading, centered, the whole object visible with a wide margin, "
+                         "isolated on a plain flat solid pure magenta #FF00FF background. No ground, no cast shadow, no text, "
+                         "no people, no creatures." % (what, c["mood"], c["name"], c["scenery"])))
+    return jobs
+
+
+def pack_python():
+    import os
+    for p in (os.environ.get("DOI7_ART_PYTHON"), r"E:\ComfyUI\ComfyUI_windows_portable\python_embeded\python.exe", sys.executable):
+        if p and Path(p).is_file():
+            return p
+    return sys.executable
+
+
 def stage_prompts():
     text = (HERE / "chatgpt" / "PROMPTS-100-MAP.md").read_text(encoding="utf8")
     out = {}
@@ -110,6 +155,26 @@ def main(argv):
                 print("FAILED m%03d: %s" % (s, e), flush=True)
         print("PAINTER BG done=%d failed=%d" % (done, fail))
         return 1 if fail else 0
+    if argv[0] == "art":
+        import subprocess
+        raw, redo = HERE / "art" / "raw", "--redo" in argv
+        raw.mkdir(parents=True, exist_ok=True)
+        done = fail = 0
+        for ch, kind, prompt in art_jobs([s for s in stages(argv[1] if len(argv) > 1 and argv[1][0].isdigit() else "1-10") if s <= 10]):
+            out = raw / ("c%02d-%s.png" % (ch, kind))
+            if out.exists() and not redo:
+                continue
+            t0 = time.time()
+            try:
+                n = paint(prompt, ch * 104729 + sum(map(ord, kind)), 1024, 1024, out)
+                done += 1
+                print("painted %s %d KB %.0fs" % (out.name, n // 1024, time.time() - t0), flush=True)
+            except (RuntimeError, OSError, KeyError) as e:
+                fail += 1
+                print("FAILED %s: %s" % (out.name, e), flush=True)
+        print("PAINTER ART done=%d failed=%d" % (done, fail), flush=True)
+        r = subprocess.run([pack_python(), "-s", str(HERE / "art" / "art_pack19.py"), str(HERE / "art")])
+        return 1 if fail or r.returncode else 0
     print(__doc__)
     return 2
 

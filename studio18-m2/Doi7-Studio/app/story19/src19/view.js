@@ -39,6 +39,17 @@ function bgPic(stage) {
   if (!e) { e = BGPIC[stage] = { ok: false, done: false, img: new Image() }; e.img.onload = () => { e.ok = e.done = true; BG = null; }; e.img.onerror = () => { e.done = true; BG = null; }; e.img.src = name; }
   return e;
 }
+// each chapter's objects, drawn by the studio painter (art/, embedded by game19.py)
+const OBJ = window.AVALON19_OBJ || null;
+if (OBJ) { const i = new Image(); i.onload = () => { IMG.obj = i; BG = null; }; i.src = OBJ.src; }
+function oDraw(g, ch, names, x, y, h, flip) {
+  if (!IMG.obj) return false;
+  const name = names.find((n) => OBJ.sprites[ch + "/" + n]); if (!name) return false;
+  const [sx, sy, sw, sh] = OBJ.sprites[ch + "/" + name], w = sw * h / sh;
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+  g.drawImage(IMG.obj, sx, sy, sw, sh, -w / 2, -h, w, h); g.restore(); return true;
+}
+function oShade(g, x, y, w) { g.fillStyle = "rgba(4,8,20,.42)"; g.beginPath(); g.ellipse(x + 6, y - 3, w, w * 0.32, 0, 0, 6.29); g.fill(); }
 function tintOf(map) { return TINT[(map.terrain || {}).feature] || ""; }
 if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IMG[k] = i; if (window.Legacy17Art) window.Legacy17Art[k] = i; if (k === "cover") coverMenu(); }; i.src = ART.png[k]; }
 // Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
@@ -286,6 +297,13 @@ function kProp(g, pr, map, R, grp, X, Y) {
 }
 function paintProp(g, pr, map, R) {
   const k = pr.kind, grp = groupOf(k), X = (pr.x + 0.5) * T * BS, Y = (pr.y + 1) * T * BS, U = T * BS, hue = palette(map.pack).hue;
+  if (IMG.obj) {
+    const pool = ((OBJ.groups || {})[map.pack.map] || {})[grp === "pool" ? "object" : grp] || [], at = A.hash(k + pr.x + "," + pr.y);
+    const mine = pool.length ? [pool[at % pool.length]] : [], ok = mine.concat([k]).find((n) => OBJ.sprites[map.pack.map + "/" + n]) || k;
+    const small = /fern|reed|flower|mushroom|well|haystack|barrel|crate|sign|stump|lantern|skull|post|cart|pool|dummy|rack|brazier|nets|drift|shrine/.test(ok), names = mine.concat([k]).concat(grp === "plant" ? (/dead|stump|burnt/.test(k) ? ["dead_tree", "tree"] : ["tree", "pine"]) : grp === "rock" ? ["rock"] : grp === "wall" ? ["wall"] : grp === "building" ? ["house", "hut", "ruined_house"] : []);
+    const h = U * (small ? 1.0 : grp === "building" ? 2.0 : grp === "wall" ? 1.1 : grp === "rock" ? 1.05 : 1.7);
+    if (OBJ.sprites[map.pack.map + "/" + names.find((n) => OBJ.sprites[map.pack.map + "/" + n])]) { oShade(g, X, Y, U * 0.5); if (oDraw(g, map.pack.map, names, X, Y + 2, h, R() < 0.5)) return; }
+  }
   if (kProp(g, pr, map, R, grp, X, Y)) return;
   g.save();
   g.fillStyle = "rgba(4,8,20,.45)"; g.beginPath(); g.ellipse(X + 6, Y - 4, U * 0.62, U * 0.24, 0, 0, 6.29); g.fill();
@@ -356,6 +374,7 @@ function paintLandmark(g, lm, map, R) {
   const U = T * BS * (lm.s || 1), X = lm.px != null ? lm.px : (lm.x + 0.5) * T * BS, Y = lm.py != null ? lm.py : (lm.y + 1.6) * T * BS, hue = palette(map.pack).hue, k = lm.kind;
   const blob = (x, y, rx, ry, c0, c1) => { const gr = g.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 2, x, y, Math.max(rx, ry)); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.29); g.fill(); };
   const stone = (x, y, w, h, l) => { g.fillStyle = `hsl(${hue} 8% ${l}%)`; g.fillRect(x, y, w, h); g.fillStyle = "#ffffff22"; g.fillRect(x, y, w, 5); g.fillStyle = "#00000040"; g.fillRect(x, y + h - 6, w, 6); };
+  if (IMG.obj && OBJ.sprites[map.pack.map + "/" + k]) { if (!lm.flat) oShade(g, X, Y, U * 1.3); if (oDraw(g, map.pack.map, [k], X, Y, U * (/reeds|bone_pile|bonfire|rock/.test(k) ? 1.6 : /wall_seg|grave_cross|war_banner|hut/.test(k) ? 2.2 : 3.2), false)) return; }
   if (kLandmark(g, lm, map, R, X, Y, U)) return;
   g.save();
   if (!lm.flat) { g.fillStyle = "rgba(4,8,20,.5)"; g.beginPath(); g.ellipse(X + 10, Y - 6, U * 1.5, U * 0.45, 0, 0, 6.29); g.fill(); }
@@ -633,7 +652,7 @@ function draw(dt) {
   L17E.age = t * 1000;
   const cx = Math.round(Math.max(0, Math.min(A.W * T - VW, p.x - VW / 2))), cy = Math.round(Math.max(0, Math.min(A.H * T - VH, p.y - VH / 2)));
   ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
-  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!bgPic(map.stage) || bgPic(map.stage).done) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
+  if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!bgPic(map.stage) || bgPic(map.stage).done) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }

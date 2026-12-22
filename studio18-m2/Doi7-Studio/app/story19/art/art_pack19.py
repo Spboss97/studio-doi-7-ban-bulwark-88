@@ -1,0 +1,72 @@
+"""Cut the painter's object pictures (art/raw/cNN-kind.png, drawn on flat magenta) out of their background
+and pack them into art/atlas.png + art/sprites.json for the game. Needs Pillow and numpy
+(the ComfyUI portable python has both):  python art_pack19.py [ART_DIR]
+"""
+import json, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+ART = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
+BIG = {"great_tree", "city_gate", "broken_tower", "ruined_house", "house", "shipwreck", "lighthouse", "crystal_spire", "mine_mouth", "lava_vent", "standing_stones", "wall_seg"}
+ATLAS_W = 2048
+
+
+def cut(path):
+    im = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+    border = np.concatenate([im[:8].reshape(-1, 3), im[-8:].reshape(-1, 3), im[:, :8].reshape(-1, 3), im[:, -8:].reshape(-1, 3)])
+    key = np.median(border, axis=0)
+    dist = np.sqrt(((im - key) ** 2).sum(axis=2))
+    alpha = np.clip((dist - 60) / 70, 0, 1)
+    # take the magenta cast off the soft edge
+    r, g, b = im[..., 0], im[..., 1], im[..., 2]
+    spill = np.clip(np.minimum(r, b) - g, 0, None) * (1 - alpha)
+    im[..., 0] -= spill; im[..., 2] -= spill
+    ys, xs = np.nonzero(alpha > 0.5)
+    if len(xs) < 400:
+        return None, "nothing left after the cut"
+    if alpha[:4].mean() > 0.5 or alpha[-4:].mean() > 0.5:
+        return None, "background is not flat magenta"
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    rgba = np.dstack([np.clip(im, 0, 255), alpha * 255]).astype(np.uint8)[y0:y1, x0:x1]
+    return Image.fromarray(rgba, "RGBA"), None
+
+
+def main():
+    raw = sorted((ART / "raw").glob("c??-*.png"))
+    pieces, bad = [], []
+    for f in raw:
+        ch, kind = int(f.stem[1:3]), f.stem[4:]
+        pic, why = cut(f)
+        if pic is None:
+            bad.append((f.name, why)); continue
+        h = 224 if kind in BIG else 128
+        w = max(8, round(pic.width * h / pic.height))
+        if w > 2 * h:
+            w = 2 * h; h = max(8, round(pic.height * w / pic.width))
+        pieces.append((ch, kind, pic.resize((w, h), Image.LANCZOS)))
+    pieces.sort(key=lambda p: -p[2].height)
+    x = y = row = 0; spots = []
+    for ch, kind, pic in pieces:
+        if x + pic.width > ATLAS_W:
+            x, y, row = 0, y + row + 2, 0
+        spots.append((ch, kind, pic, x, y)); x += pic.width + 2; row = max(row, pic.height)
+    atlas = Image.new("RGBA", (ATLAS_W, max(1, y + row)), (0, 0, 0, 0))
+    sprites = {}
+    for ch, kind, pic, sx, sy in spots:
+        atlas.paste(pic, (sx, sy)); sprites["%d/%s" % (ch, kind)] = [sx, sy, pic.width, pic.height]
+    atlas.save(ART / "atlas.png", optimize=True)
+    groups = {}
+    plan = ART / "plan.json"
+    if plan.is_file():
+        for ch, c in json.loads(plan.read_text(encoding="utf8"))["chapters"].items():
+            groups[ch] = {g: [k for k in names if "%s/%s" % (ch, k) in sprites] for g, names in c.get("groups", {}).items()}
+    (ART / "sprites.json").write_text(json.dumps({"sprites": sprites, "groups": groups}, indent=0), encoding="utf8")
+    for name, why in bad:
+        print("REJECT", name, why)
+    print("ART PACK %d sprites, %d rejected, atlas %dx%d" % (len(sprites), len(bad), atlas.width, atlas.height))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

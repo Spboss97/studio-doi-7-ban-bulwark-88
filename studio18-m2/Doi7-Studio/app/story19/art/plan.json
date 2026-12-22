@@ -1,0 +1,537 @@
+{
+ "chapters": {
+  "1": {
+   "name": "Ashen Village",
+   "scenery": "burnt houses, an old well, an apple orchard, a broken mill",
+   "feature": "cracks",
+   "mood": "burnt and scorched, grey ash, faint glowing embers",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "ruined_house",
+    "bonfire",
+    "war_banner",
+    "house",
+    "dead_tree",
+    "city_gate",
+    "charred_tree",
+    "apple_tree",
+    "burnt_bush",
+    "ash_rock",
+    "rubble_pile",
+    "broken_fence",
+    "burnt_stone_wall",
+    "burnt_house",
+    "broken_mill",
+    "old_well",
+    "haystack",
+    "broken_cart",
+    "barrel"
+   ],
+   "groups": {
+    "plant": [
+     "charred_tree",
+     "apple_tree",
+     "burnt_bush"
+    ],
+    "rock": [
+     "ash_rock",
+     "rubble_pile"
+    ],
+    "wall": [
+     "broken_fence",
+     "burnt_stone_wall"
+    ],
+    "building": [
+     "burnt_house",
+     "broken_mill"
+    ],
+    "object": [
+     "old_well",
+     "haystack",
+     "broken_cart",
+     "barrel"
+    ]
+   }
+  },
+  "2": {
+   "name": "White Stag Forest",
+   "scenery": "hollow oaks, an amber stream, hunter tents",
+   "feature": "stream",
+   "mood": "lush green forest, mossy",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "great_tree",
+    "standing_stones",
+    "bonfire",
+    "pine",
+    "house",
+    "hollow_oak",
+    "birch_tree",
+    "fern_bush",
+    "mushroom_ring",
+    "mossy_rock",
+    "river_stones",
+    "log_fence",
+    "fallen_log",
+    "hunter_tent",
+    "wooden_shrine",
+    "deer_antler_totem",
+    "campfire_logs",
+    "tree_stump"
+   ],
+   "groups": {
+    "plant": [
+     "hollow_oak",
+     "birch_tree",
+     "fern_bush",
+     "mushroom_ring"
+    ],
+    "rock": [
+     "mossy_rock",
+     "river_stones"
+    ],
+    "wall": [
+     "log_fence",
+     "fallen_log"
+    ],
+    "building": [
+     "hunter_tent",
+     "wooden_shrine"
+    ],
+    "object": [
+     "deer_antler_totem",
+     "campfire_logs",
+     "tree_stump"
+    ]
+   }
+  },
+  "3": {
+   "name": "Mist Marsh",
+   "scenery": "a rotten wooden bridge, dead trees, ghost lanterns",
+   "feature": "swamp",
+   "mood": "rotting, wet, mossy, murky green",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "dead_tree",
+    "bone_pile",
+    "standing_stones",
+    "hut",
+    "reeds",
+    "dead_swamp_tree",
+    "cattail_reeds",
+    "hanging_moss_willow",
+    "slimy_rock",
+    "mud_mound",
+    "rotten_plank_bridge",
+    "broken_palisade",
+    "stilt_hut",
+    "sunken_shack",
+    "ghost_lantern",
+    "rotting_boat",
+    "giant_mushroom"
+   ],
+   "groups": {
+    "plant": [
+     "dead_swamp_tree",
+     "cattail_reeds",
+     "hanging_moss_willow"
+    ],
+    "rock": [
+     "slimy_rock",
+     "mud_mound"
+    ],
+    "wall": [
+     "rotten_plank_bridge",
+     "broken_palisade"
+    ],
+    "building": [
+     "stilt_hut",
+     "sunken_shack"
+    ],
+    "object": [
+     "ghost_lantern",
+     "rotting_boat",
+     "giant_mushroom"
+    ]
+   }
+  },
+  "4": {
+   "name": "Red Copper Mine",
+   "scenery": "collapsed tunnels, mine carts, smelting furnaces",
+   "feature": "rails",
+   "mood": "dusty copper mine, ore, timber supports",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "crystal_spire",
+    "broken_tower",
+    "standing_stones",
+    "bonfire",
+    "mine_mouth",
+    "cave_mushroom",
+    "dead_root",
+    "copper_ore_rock",
+    "rubble_pile",
+    "glowing_crystals",
+    "timber_mine_support",
+    "rock_wall",
+    "smelting_furnace",
+    "mine_shack",
+    "mine_cart",
+    "ore_crates",
+    "pickaxe_rack",
+    "lantern_post"
+   ],
+   "groups": {
+    "plant": [
+     "cave_mushroom",
+     "dead_root"
+    ],
+    "rock": [
+     "copper_ore_rock",
+     "rubble_pile",
+     "glowing_crystals"
+    ],
+    "wall": [
+     "timber_mine_support",
+     "rock_wall"
+    ],
+    "building": [
+     "smelting_furnace",
+     "mine_shack"
+    ],
+    "object": [
+     "mine_cart",
+     "ore_crates",
+     "pickaxe_rack",
+     "lantern_post"
+    ]
+   }
+  },
+  "5": {
+   "name": "Silent Abbey",
+   "scenery": "a chapel, a small graveyard, a bell tower",
+   "feature": "graves",
+   "mood": "old abbey stone, weathered, ivy",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "grave_cross",
+    "broken_tower",
+    "bonfire",
+    "dead_tree",
+    "city_gate",
+    "yew_tree",
+    "ivy_bush",
+    "weathered_rock",
+    "broken_statue",
+    "abbey_wall",
+    "iron_graveyard_fence",
+    "small_chapel",
+    "bell_tower",
+    "gravestone",
+    "stone_cross",
+    "stone_angel_statue",
+    "candle_shrine"
+   ],
+   "groups": {
+    "plant": [
+     "yew_tree",
+     "ivy_bush",
+     "dead_tree"
+    ],
+    "rock": [
+     "weathered_rock",
+     "broken_statue"
+    ],
+    "wall": [
+     "abbey_wall",
+     "iron_graveyard_fence"
+    ],
+    "building": [
+     "small_chapel",
+     "bell_tower"
+    ],
+    "object": [
+     "gravestone",
+     "stone_cross",
+     "stone_angel_statue",
+     "candle_shrine"
+    ]
+   }
+  },
+  "6": {
+   "name": "Black Ferry",
+   "scenery": "wooden docks, sunken boats, lamp posts",
+   "feature": "river",
+   "mood": "wet, dark timber, river fog",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "shipwreck",
+    "dead_tree",
+    "bonfire",
+    "hut",
+    "reeds",
+    "lighthouse",
+    "willow_tree",
+    "river_reeds",
+    "wet_river_rock",
+    "barnacle_rock",
+    "wooden_dock",
+    "rope_railing",
+    "ferryman_hut",
+    "boathouse",
+    "sunken_boat",
+    "lamp_post",
+    "mooring_post",
+    "fishing_nets"
+   ],
+   "groups": {
+    "plant": [
+     "willow_tree",
+     "river_reeds"
+    ],
+    "rock": [
+     "wet_river_rock",
+     "barnacle_rock"
+    ],
+    "wall": [
+     "wooden_dock",
+     "rope_railing"
+    ],
+    "building": [
+     "ferryman_hut",
+     "boathouse"
+    ],
+    "object": [
+     "sunken_boat",
+     "lamp_post",
+     "mooring_post",
+     "fishing_nets"
+    ]
+   }
+  },
+  "7": {
+   "name": "Fallen Castle",
+   "scenery": "broken walls, a training yard, an armory",
+   "feature": "ramparts",
+   "mood": "ruined castle stone, war damage",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "broken_tower",
+    "war_banner",
+    "ruined_house",
+    "wall_seg",
+    "city_gate",
+    "dead_tree",
+    "thorn_bush",
+    "castle_rubble",
+    "fallen_masonry",
+    "broken_castle_wall",
+    "wooden_barricade",
+    "armory",
+    "guard_tower",
+    "training_dummy",
+    "weapon_rack",
+    "war_banner_pole",
+    "broken_catapult"
+   ],
+   "groups": {
+    "plant": [
+     "dead_tree",
+     "thorn_bush"
+    ],
+    "rock": [
+     "castle_rubble",
+     "fallen_masonry"
+    ],
+    "wall": [
+     "broken_castle_wall",
+     "wooden_barricade"
+    ],
+    "building": [
+     "armory",
+     "guard_tower"
+    ],
+    "object": [
+     "training_dummy",
+     "weapon_rack",
+     "war_banner_pole",
+     "broken_catapult"
+    ]
+   }
+  },
+  "8": {
+   "name": "Camlann Icefield",
+   "scenery": "torn banners, frozen horses, deep snow",
+   "feature": "ice",
+   "mood": "covered in snow and frost, icicles",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "crystal_spire",
+    "war_banner",
+    "bone_pile",
+    "pine",
+    "broken_tower",
+    "frozen_pine",
+    "icy_dead_tree",
+    "ice_boulder",
+    "snow_covered_rock",
+    "ice_wall",
+    "frozen_palisade",
+    "snow_tent",
+    "ruined_watch_post",
+    "frozen_horse_statue",
+    "torn_banner",
+    "snowdrift",
+    "frozen_shield_pile"
+   ],
+   "groups": {
+    "plant": [
+     "frozen_pine",
+     "icy_dead_tree"
+    ],
+    "rock": [
+     "ice_boulder",
+     "snow_covered_rock"
+    ],
+    "wall": [
+     "ice_wall",
+     "frozen_palisade"
+    ],
+    "building": [
+     "snow_tent",
+     "ruined_watch_post"
+    ],
+    "object": [
+     "frozen_horse_statue",
+     "torn_banner",
+     "snowdrift",
+     "frozen_shield_pile"
+    ]
+   }
+  },
+  "9": {
+   "name": "Sleeping Volcano",
+   "scenery": "lava pools, stone bridges, dragon bones",
+   "feature": "lava",
+   "mood": "black basalt, scorched, glowing lava cracks",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "lava_vent",
+    "bone_pile",
+    "bonfire",
+    "dead_tree",
+    "charred_tree",
+    "fire_flower",
+    "obsidian_rock",
+    "basalt_column",
+    "glowing_lava_rock",
+    "stone_bridge_rail",
+    "basalt_wall",
+    "ruined_forge",
+    "dragon_altar",
+    "dragon_skull",
+    "dragon_rib_bones",
+    "ember_brazier",
+    "lava_pool"
+   ],
+   "groups": {
+    "plant": [
+     "charred_tree",
+     "fire_flower"
+    ],
+    "rock": [
+     "obsidian_rock",
+     "basalt_column",
+     "glowing_lava_rock"
+    ],
+    "wall": [
+     "stone_bridge_rail",
+     "basalt_wall"
+    ],
+    "building": [
+     "ruined_forge",
+     "dragon_altar"
+    ],
+    "object": [
+     "dragon_skull",
+     "dragon_rib_bones",
+     "ember_brazier",
+     "lava_pool"
+    ]
+   }
+  },
+  "10": {
+   "name": "Isle of Avalon",
+   "scenery": "silver apple trees, a mirror lake, the Mist Gate",
+   "feature": "lake",
+   "mood": "silver, misty, ethereal, holy light",
+   "kinds": [
+    "tree",
+    "rock",
+    "wall",
+    "great_tree",
+    "standing_stones",
+    "broken_tower",
+    "crystal_spire",
+    "house",
+    "reeds",
+    "silver_apple_tree",
+    "white_blossom_tree",
+    "glowing_flowers",
+    "moonstone_rock",
+    "rune_stone",
+    "elven_arch_wall",
+    "silver_hedge",
+    "mist_shrine",
+    "small_elven_tower",
+    "mirror_pool",
+    "silver_fountain",
+    "glowing_lantern",
+    "ancient_bell"
+   ],
+   "groups": {
+    "plant": [
+     "silver_apple_tree",
+     "white_blossom_tree",
+     "glowing_flowers"
+    ],
+    "rock": [
+     "moonstone_rock",
+     "rune_stone"
+    ],
+    "wall": [
+     "elven_arch_wall",
+     "silver_hedge"
+    ],
+    "building": [
+     "mist_shrine",
+     "small_elven_tower"
+    ],
+    "object": [
+     "mirror_pool",
+     "silver_fountain",
+     "glowing_lantern",
+     "ancient_bell"
+    ]
+   }
+  }
+ }
+}
