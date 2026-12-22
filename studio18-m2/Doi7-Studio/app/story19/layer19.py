@@ -1,9 +1,11 @@
 """Layer cutter (P21): takes each painted map apart into layers by kind (water, trees, fire, houses...), so that water can flow
 and trees can sway on their own. Runs SAM 3.1 on the local ComfyUI server; needs ComfyUI's python (Pillow, numpy).
 
-  python_embeded\\python.exe layer19.py cut 1-100 [--redo]     bg/lop/mNNN-kind.png, white where the kind is
+  python_embeded\\python.exe layer19.py cut 1-100 [--redo] [--refine N]   bg/lop/mNNN-kind.png, white where the kind is
   python_embeded\\python.exe layer19.py sheet OUT.jpg 1,11,21  the pictures with each layer in its colour, to look at
   python_embeded\\python.exe layer19.py report 1-100           share of the picture each layer takes
+
+--refine redraws every object N times: sharper, but minutes a map instead of seconds. The card is the limit, so one server is enough.
 
 Model: checkpoints/sam3.1_multiplex_fp16.safetensors from huggingface.co/Comfy-Org/sam3.1 (SAM License).
 """
@@ -41,13 +43,13 @@ def upload(path):
     return json.loads(urllib.request.urlopen(req, timeout=60).read())["name"]
 
 
-def cut(n, kinds):
+def cut(n, kinds, refine=0):
     flow = {"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sam3.1_multiplex_fp16.safetensors"}},
             "2": {"class_type": "LoadImage", "inputs": {"image": upload(BG / ("m%03d.jpg" % n))}}}
     for i, k in enumerate(kinds):
         words, threshold, _ = KINDS[k]; a = 10 * (i + 1)
         flow[str(a)] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["1", 1], "text": words}}
-        flow[str(a + 1)] = {"class_type": "SAM3_Detect", "inputs": {"model": ["1", 0], "image": ["2", 0], "conditioning": [str(a), 0], "threshold": threshold, "refine_iterations": 2, "individual_masks": False}}
+        flow[str(a + 1)] = {"class_type": "SAM3_Detect", "inputs": {"model": ["1", 0], "image": ["2", 0], "conditioning": [str(a), 0], "threshold": threshold, "refine_iterations": refine, "individual_masks": False}}
         flow[str(a + 2)] = {"class_type": "MaskToImage", "inputs": {"mask": [str(a + 1), 0]}}
         flow[str(a + 3)] = {"class_type": "PreviewImage", "inputs": {"images": [str(a + 2), 0]}}
     pid = call("/prompt", {"prompt": flow, "client_id": "doi7-layer"})["prompt_id"]
@@ -74,13 +76,14 @@ def numbers(spec):
 
 
 def main(argv):
+    global OUT
     OUT.mkdir(parents=True, exist_ok=True); done = failed = 0
     if argv[0] == "cut":
         for n in numbers(argv[1]):
             kinds = [k for k in KINDS if "--redo" in argv or not (OUT / ("m%03d-%s.png" % (n, k))).exists()]
             if not kinds: continue
             t = time.time()
-            try: cut(n, kinds); done += 1; print("cut m%03d %.0fs" % (n, time.time() - t), flush=True)
+            try: cut(n, kinds, int(argv[argv.index("--refine") + 1]) if "--refine" in argv else 0); done += 1; print("cut m%03d %.0fs" % (n, time.time() - t), flush=True)
             except Exception as e: failed += 1; print("FAIL m%03d %s" % (n, e), flush=True)
         print("LAYER done=%d failed=%d" % (done, failed)); return 1 if failed else 0
     import numpy as np
@@ -89,6 +92,7 @@ def main(argv):
         for n in numbers(argv[1]):
             print("m%03d " % n + " ".join("%s %.1f" % (k, 100 * np.asarray(Image.open(OUT / ("m%03d-%s.png" % (n, k)))).mean()) for k in KINDS))
         return 0
+    if len(argv) > 3: OUT = Path(argv[3])
     todo, W, H = numbers(argv[2]), 960, 640
     sheet = Image.new("RGB", (W * 2, H * ((len(todo) + 1) // 2)))
     for i, n in enumerate(todo):
