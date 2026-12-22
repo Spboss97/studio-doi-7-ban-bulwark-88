@@ -11,7 +11,7 @@ const [html, out, from = "1", to = "100"] = process.argv.slice(2);
     await page.evaluate((s) => { Avalon19View.bgPic(s); }, s); await page.waitForFunction((s) => { const p = Avalon19View.bgPic(s); return !p || (p.done && !p.wait); }, s, { timeout: 20000 });
     const url = await page.evaluate((s) => {
       const A = Avalon19, V = Avalon19View, w = A.startMap(V.game, s), m = w.map, U = 32, c = document.createElement("canvas"); c.width = A.W * U; c.height = A.H * U; const g = c.getContext("2d");
-      g.drawImage(V.backdrop(m), 0, 0, c.width, c.height);   // the ground as the game shows it, with everything the game puts on the painting
+      g.drawImage(V.still(m), 0, 0, c.width, c.height);   // the ground as the game shows it, with everything the game puts on the painting
       const cellAt = (a, x, y) => !!a && !!a[Math.floor(y * A.TILE / 2) * A.W * A.TILE / 2 + Math.floor(x * A.TILE / 2)];
       m.gate.open = true; const closed = (x, y) => A.blocked(m, x * A.TILE, y * A.TILE);   // the very rule the game walks by
       const z = 4, C = c.width / z, R = c.height / z, open = new Uint8Array(C * R);

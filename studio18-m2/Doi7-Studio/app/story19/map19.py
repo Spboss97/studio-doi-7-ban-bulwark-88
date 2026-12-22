@@ -68,8 +68,11 @@ def cut(path):
     from PIL import Image
     from scipy import ndimage as nd
     a = np.asarray(Image.open(path).convert("RGB")).astype("float32"); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    pink = (np.minimum(r, b) - g) / np.maximum(a.max(2), 40)
-    alpha = 1 - np.clip((pink - 0.10) / 0.22, 0, 1)
+    white = nd.label(a.min(2) > 235)[0]; edge = np.unique(np.concatenate([white[0], white[-1], white[:, 0], white[:, -1]])); frame = nd.binary_dilation(np.isin(white, edge[edge > 0]), iterations=5)   # now and then a white frame is painted round the magenta
+    pink = (np.minimum(r, b) - g) / np.maximum(a.max(2), 40); rim = np.ones(pink.shape, bool); m = pink.shape[0] // 8; rim[m:-m, m:-m] = False; rim &= ~frame
+    base = float(np.median(pink[rim]))   # some come on a dull mauve instead: the measure follows the background
+    if base < 0.09: raise ValueError(path.name + ": the background is not magenta")
+    lo, hi = min(0.10, base * 0.3), min(0.32, base * 0.72); alpha = (1 - np.clip((pink - lo) / (hi - lo), 0, 1)) * ~frame
     lab, n = nd.label(alpha > 0.5)
     if n:   # specks left in the empty margin
         size = nd.sum(alpha > 0.5, lab, range(1, n + 1)); small = np.isin(lab, [i + 1 for i, s in enumerate(size) if s < 60]); alpha[small] = 0
@@ -266,7 +269,7 @@ def build(n, steps=None, flat=False):
         if p["block"] != "none": foot.append([round(v, 2) for v in (q[1] - w / 2, q[2] - dp * 0.75, q[1] + w / 2, q[2] + dp * 0.25)] + ([1] if p["block"] == "walk" else []))
     e = m["edge"]; dry = over & (deep < 0.3)
     info = {"room": {"L": e["L"], "T": e["T"], "R": e["R"], "B": e["B"], "cutL": 0, "cutR": 0, "boxes": foot}, "wet": pack_bits(wet & ~over), "bridge": pack_bits(dry), "slow": pack_bits(puddle & ~over), "people": m["people"],
-            "atlas": at, "stand": [[q[0], round(q[1], 2), round(q[2], 2), 1 if "flip" in q[3:] else 0] for q in stand], "lily": m.get("lily", []), "moves": {c: P[c]["moves"] for c in at}}
+            "atlas": at, "stand": [[q[0], round(q[1], 2), round(q[2], 2), 1 if "flip" in q[3:] else 0] for q in stand], "lily": m.get("lily", []), "moves": {c: P[c]["moves"] for c in at}, "lights": {c: P[c]["light"] for c in at if "light" in P[c]}}
     (out / "lop.json").write_text(json.dumps(info, separators=(",", ":")))
     whole = view()
     for q in m.get("lily", []): im = piece("lily"); whole.alpha_composite(im, (max(0, round(q[0] * U - im.width / 2)), round(q[1] * U - im.height / 2)))

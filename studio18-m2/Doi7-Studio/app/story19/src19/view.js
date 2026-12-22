@@ -50,6 +50,7 @@ const TINT = { cracks: "sepia(.45) brightness(.78) saturate(.8)", stream: "", sw
 // ChatGPT-painted backgrounds, one per stage (story19/bg, embedded by game19.py)
 const BGART = window.AVALON19_BG || null, BGPIC = {};
 function bgPic(stage) {
+  if (MADE[stage]) return madePic(stage);
   const name = BGART && BGART.have[stage]; if (!name) return null;
   let e = BGPIC[stage];
   if (!e) { e = BGPIC[stage] = { ok: false, done: false, img: new Image() }; e.img.onload = () => { e.ok = e.done = true; BG = null; }; e.img.onerror = () => { e.done = true; BG = null; }; e.img.src = name;
@@ -253,6 +254,7 @@ function backdrop(map) {
   const g = c.getContext("2d"), ter = map.terrain || { ground: "meadow", feature: "stream", light: "golden" }, gc = GROUND[ter.ground] || GROUND.meadow;
   const NZ = window.ROT ? new ROT.Noise.Simplex() : null; if (window.ROT) ROT.RNG.setSeed(map.stage * 7919 + ch);
   const noise = (x, y) => NZ ? NZ.get(x, y) : Math.sin(x * 1.7 + y * 2.3 + map.stage) * Math.cos(x * 0.9 - y * 1.3);
+  if (MADE[map.stage]) { map.masks = null; map.tall = []; const e = madePic(map.stage); if (e.dat && e.dat.width) { g.imageSmoothingEnabled = true; g.drawImage(e.dat, 0, 0, MW, MH); } return c; }   // the ground layer only, with holes where the water shows
   // 1. painted ground: two octaves of noise through the chapter's colour ramp, upscaled smooth
   const LW = MW / 8, LH = MH / 8, low = document.createElement("canvas"); low.width = LW; low.height = LH;
   const lg = low.getContext("2d"), img = lg.createImageData(LW, LH), hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -417,6 +419,83 @@ function moveScene(map, bg, cx, cy, t) {
   ctx.restore();
 }
 // The way in and the way out are cut through the painted border with ground from the same picture, and what is closed lies a little darker: one sees where one can walk.
+// ---------- maps made layer by layer (map19.py): water, ground, floating leaves, then everything that stands, each a picture of its own
+const MADE = A.MAPS || {}, MP = 2.5;   // their pictures have 2.5 px for each of the game's
+function madePic(stage) {
+  let e = BGPIC[stage];
+  if (!e) { const src = MADE[stage].pics || {}; e = BGPIC[stage] = { ok: true, done: false, wait: 0, made: true };
+    for (const k in src) { const i = e[k] = new Image(); e.wait++; i.onload = i.onerror = () => { e.wait--; e.done = !e.wait; BG = null; }; i.src = src[k]; } if (!e.wait) e.done = true; }
+  return e;
+}
+function wind(x, y, t) {   // gusts wander over the land from the west: neighbours lean together, one after the other
+  const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.55 - x * 0.011 + y * 0.004), 1.5);
+  return gust * (0.45 + 0.75 * Math.sin(t * 1.7 - x * 0.03 + y * 0.02)) + 0.12 * Math.sin(t * 3.9 + x * 0.21 + y * 0.13);
+}
+const SWAY = { reeds: [0.13, 1.6], tuft: [0.2, 1.2], fern: [0.11, 1.2], tree: [0.017, 2] };   // how far the top goes for its height, and how the bend gathers toward the top
+function madeWater(map, cx, cy, t) {
+  const e = madePic(map.stage); if (!e.nuoc || !e.nuoc.width) return;
+  if (!LAY) { LAY = document.createElement("canvas"); LAY.width = LAYW; LAY.height = LAYH; GLINT = glint(); }
+  const l = LAY.getContext("2d"), K = MP / 2; l.setTransform(1, 0, 0, 1, 0, 0); l.globalAlpha = 1; l.globalCompositeOperation = "source-over"; l.imageSmoothingEnabled = true;
+  l.drawImage(e.nuoc, cx * MP, cy * MP, VW * MP, VH * MP, 0, 0, LAYW, LAYH);
+  for (let y = 0; y < LAYH; y += 3) { const Y = y + cy * 2, far = Math.max(0.12, Math.min(1, (Y - 130) / 90)), off = (Math.sin(Y * 0.15 + t * 1.9) * 1.7 + Math.sin(Y * 0.043 - t * 1.1) * 1.8) * far; l.drawImage(e.nuoc, cx * MP + off * K, cy * MP + y * K, VW * MP, 3 * K, 0, y, LAYW, 3); }
+  if (!GLINT.pat) GLINT.pat = l.createPattern(GLINT, "repeat");
+  l.globalCompositeOperation = "screen"; l.fillStyle = GLINT.pat; const top = Math.max(0, 200 - cy * 2);   // the misty distance does not glitter
+  for (const [dx, dy, a, z] of [[7, 2, 0.13, 1.2], [-5, 4, 0.09, 1.9]]) { const n = 96 * z, ox = (((t * dx - cx * 2) % n) + n) % n, oy = (((t * dy - cy * 2) % n) + n) % n; l.save(); l.beginPath(); l.rect(0, top, LAYW, LAYH); l.clip(); l.setTransform(z, 0, 0, z, ox - n, oy - n); l.globalAlpha = a; l.fillRect(0, 0, LAYW / z + 2 * 96, LAYH / z + 2 * 96); l.restore(); }
+  l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over";
+  for (let i = 0; i < 3; i++) { const b = e["bot" + i]; if (!b || !b.width) continue; l.globalAlpha = 0.34 * Math.max(0, Math.sin(t * 1.25 - i * 1.5)) + (i ? 0 : 0.12); l.drawImage(b, cx * MP / 2, cy * MP / 2, VW * MP / 2, VH * MP / 2, 0, 0, LAYW, LAYH); }   // little waves run up the bank: outer, middle, inner
+  l.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(LAY, 0, 0, VW, VH);
+  const s = (MADE[map.stage].atlas || {}).lily; if (s && e.vat) for (const [x, y] of MADE[map.stage].lily) { const X = x * T - cx + Math.sin(t * 0.6 + x) * 0.7, Y = y * T - cy + Math.sin(t * 0.9 + x * 2) * 0.5, w = s[2] / MP, h = s[3] / MP; if (X > -w && X < VW + w && Y > -h && Y < VH + h) ctx.drawImage(e.vat, s[0], s[1], s[2], s[3], X - w / 2, Y - h / 2, w, h); }
+  ctx.imageSmoothingEnabled = false;
+}
+function madePiece(g, map, q, cx, cy, t, push) {   // one standing piece; its foot never moves
+  const [kind, qx, qy, flip] = q, info = MADE[map.stage], e = madePic(map.stage), s = info.atlas[kind]; if (!s || !e.vat || !e.vat.width) return;
+  const w = s[2] / MP, h = s[3] / MP, x = qx * T - cx, y = qy * T - cy + 2, sw = SWAY[kind.split("_")[0]], lean = sw && t != null ? Math.max(-1.6, Math.min(1.6, wind(qx * T, qy * T, t) + (push || 0))) * sw[0] * h : 0;
+  g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); const L = flip ? -lean : lean;
+  if (!sw || !lean) g.drawImage(e.vat, s[0], s[1], s[2], s[3], -w / 2, -h, w, h);
+  else if (h < 20) { g.transform(1, 0, -L / h, 1, 0, 0); g.drawImage(e.vat, s[0], s[1], s[2], s[3], -w / 2, -h, w, h); }
+  else { const n = Math.min(24, Math.ceil(h / 5)), at = (v) => L * Math.pow(v, sw[1]);   // slices, each slanted to meet the next, so the bend has no steps
+    for (let i = 0; i < n; i++) { const v0 = i / n, v1 = (i + 1) / n, y0 = -h * v0, hh = h / n, k = (at(v1) - at(v0)) / hh, over = i < n - 1 ? 0.25 : 0; g.save(); g.transform(1, 0, -k, 1, at(v0) + k * y0, 0); const sh = s[3] / n, so = over * MP; g.drawImage(e.vat, s[0], s[1] + s[3] - sh * (i + 1) - so, s[2], sh + so, -w / 2, y0 - hh - over, w, hh + over); g.restore(); } }
+  g.restore();
+}
+function flame(x, y, t, z) {
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (const [c, r, up] of [["255,90,20", 1, 1], ["255,170,40", 0.68, 0.8], ["255,236,150", 0.36, 0.55]]) for (let i = 0; i < 3; i++) {
+    const a = t * (7 + i) + i * 2.1, h = z * up * (1 + 0.22 * Math.sin(a) + 0.12 * Math.sin(a * 1.7)), w = z * 0.42 * r, X = x + (i - 1) * w * 0.7, tip = Math.sin(a * 0.8 + 1) * z * 0.14;
+    ctx.fillStyle = `rgba(${c},.42)`; ctx.beginPath(); ctx.moveTo(X - w, y); ctx.quadraticCurveTo(X - w * 1.1, y - h * 0.45, X + tip, y - h); ctx.quadraticCurveTo(X + w * 1.1, y - h * 0.45, X + w, y); ctx.quadraticCurveTo(X, y + w * 0.5, X - w, y); ctx.fill(); }
+  for (let i = 0; i < 5; i++) { const k = (t * 0.55 + i / 5) % 1; ctx.fillStyle = `rgba(255,190,90,${(1 - k) * 0.9})`; ctx.fillRect(x + Math.sin(i * 9 + t * 2.4) * 5 * k + (i - 2) * 1.4, y - z * 0.6 - k * 24, 0.9, 0.9); }
+  ctx.restore();
+}
+function glow(x, y, r, c, a) { const g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(0.35, `rgba(${c},${a * 0.45})`); g.addColorStop(1, `rgba(${c},0)`); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore(); }
+function madeStand(map, cx, cy, t, p, add, veil) {
+  const info = MADE[map.stage];
+  for (const q of info.stand) {
+    const s = info.atlas[q[0]]; if (!s) continue; const w = s[2] / MP, h = s[3] / MP, x = q[1] * T, y = q[2] * T;
+    if (x + w / 2 < cx - 6 || x - w / 2 > cx + VW + 6 || y < cy - 4 || y - h > cy + VH + 4) continue;
+    add(y, () => {
+      let push = 0; if (h < 50 && SWAY[q[0].split("_")[0]]) for (const b of [p, ...map.mobs]) { if (b.alive === false) continue; const dx = x - b.x, dy = y - (b.y + A.FEET); if (Math.abs(dx) < 9 && Math.abs(dy) < 7) push += (dx < 0 ? -1 : 1) * (1 - Math.abs(dx) / 9) * 1.5; }   // plants bend away from whoever goes through them
+      if (h > 24) ctx.globalAlpha = veil(x, y, w * 0.8, h); ctx.imageSmoothingEnabled = true; madePiece(ctx, map, q, cx, cy, t, push); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+      const mv = info.moves[q[0]]; if (mv === "flame") { flame(x - cx, y - cy - h * 0.38, t, 13); }
+    });
+  }
+}
+function madeAir(map, cx, cy, t) {   // light, smoke and mist lie over everything
+  const info = MADE[map.stage]; ctx.imageSmoothingEnabled = true;
+  for (const q of info.stand) {
+    const s = info.atlas[q[0]], mv = info.moves[q[0]]; if (!s || !/glow|flame|smoke/.test(mv)) continue; const w = s[2] / MP, h = s[3] / MP, L = (info.lights || {})[q[0]] || [0.5, 0.4, "255,170,80", 30], x = q[1] * T - cx + (L[0] - 0.5) * w * (q[3] ? -1 : 1), y = q[2] * T - cy + 2 - h * (1 - L[1]);
+    if (x < -70 || x > VW + 70 || y < -70 || y > VH + 90) continue; const f = 1 + 0.12 * Math.sin(t * 6.3 + q[1] * 5) + 0.07 * Math.sin(t * 11.7 + q[2]);
+    glow(x, y, L[3] * f, L[2], 0.5); glow(q[1] * T - cx, q[2] * T - cy, L[3] * 0.9 * f, L[2], 0.12);
+    if (mv === "smoke") for (let i = 0; i < 7; i++) { const k = (t * 0.12 + i / 7) % 1, sx = q[1] * T - cx + (L[4] || 0) * w + k * 14 + Math.sin(t * 0.8 + i * 2 + k * 5) * 3 * k, sy = q[2] * T - cy - h - k * 44, r = 2.5 + 9 * k, g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, `rgba(196,204,206,${0.3 * (1 - k) * Math.min(1, k * 6)})`); g.addColorStop(1, "rgba(196,204,206,0)"); ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); }
+  }
+  for (let i = 0; i < 10; i++) {   // banks of mist, thicker over the far lake
+    const r = 55 + (i * 37) % 50, sx = A.W * T + 2 * r, X = ((((i * 197 + t * (4 + i % 4 * 1.6)) % sx) + sx) % sx) - r - cx, Y = (i < 6 ? 50 + (i * 23) % 60 : 190 + (i * 71) % 230) + Math.sin(t / 7 + i) * 7 - cy; if (X < -r || X > VW + r || Y < -r || Y > VH + r) continue;
+    ctx.save(); ctx.translate(X, Y); ctx.scale(1.7, 0.6); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(196,212,210,${i < 6 ? 0.2 : 0.11})`); g.addColorStop(1, "rgba(196,212,210,0)"); ctx.fillStyle = g; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.restore();
+  }
+  ctx.imageSmoothingEnabled = false;
+}
+function still(map) {   // the whole map in one picture, for the reviewers
+  const bg = backdrop(map); if (!MADE[map.stage]) return bg; const e = madePic(map.stage), c = document.createElement("canvas"); c.width = bg.width; c.height = bg.height; const g = c.getContext("2d"); g.drawImage(e.nuoc, 0, 0, c.width, c.height); g.drawImage(bg, 0, 0); g.scale(BS, BS);
+  for (const q of MADE[map.stage].stand.slice().sort((a, b) => a[2] - b[2])) madePiece(g, map, q, 0, 0, null); return c;
+}
 function openings(g, map, MW, MH) {
   const U = T * BS, room = map.room, dark = document.createElement("canvas"); dark.width = A.W; dark.height = A.H; const dg = dark.getContext("2d"); dg.fillStyle = "#05070c";
   const cut = (n, right) => {
@@ -890,8 +969,9 @@ function draw(dt) {
   if ((IMG.fields || !ART) && (!KEN || IMG.kenney) && (!OBJ || IMG.obj) && (!ANIM || IMG.anim) && (!bgPic(map.stage) || (bgPic(map.stage).done && !bgPic(map.stage).wait)) && (!BG || BG.map !== map)) BG = { map, pic: backdrop(map) };
   const bg = BG && BG.map === map && BG.pic;
   const painted = bg ? true : field(map, cx, cy);
+  const made = bg && !!MADE[map.stage]; if (made) madeWater(map, cx, cy, t);
   if (bg) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, cx * BS, cy * BS, VW * BS, VH * BS, 0, 0, VW, VH); ctx.restore(); }
-  if (bg) moveScene(map, bg, cx, cy, t);
+  if (bg && !made) moveScene(map, bg, cx, cy, t);
   if (!painted) { ctx.fillStyle = pal.ground; ctx.fillRect(0, 0, VW, VH); }
   ctx.globalAlpha = painted ? 0.4 : 1;
   for (let ty = Math.floor(cy / T); ty <= (cy + VH) / T; ty++) for (let tx = Math.floor(cx / T); tx <= (cx + VW) / T; tx++) {
@@ -906,6 +986,7 @@ function draw(dt) {
   ctx.globalAlpha = 1;
   // everything that stands up is drawn from the back to the front, by where it touches the ground
   const stand = [], add = (y, f) => stand.push({ y, f }), veil = (x, y, w, h) => Math.abs(p.x - x) < w / 2 && p.y + 7 < y && p.y > y - h ? 0.55 : 1;   // what hides Cai is seen through
+  if (made) madeStand(map, cx, cy, t, p, add, veil);
   for (const a of map.anim || []) add(a.y - 0.6, () => { ctx.globalAlpha = veil(a.x, a.y, a.h, a.h); animFx(map, cx, cy, t, a); ctx.globalAlpha = 1; });
   for (const o of (bg && map.tall) || []) if (o.x > cx - 50 && o.x < cx + VW + 50 && o.base > cy - 10 && o.base < cy + VH + 60) add(o.base, () => { ctx.globalAlpha = 1; const v = veil(o.x, o.base, o.n > 4 ? 44 : 20, o.n > 4 ? 50 : 26);
     if (v < 1) { ctx.globalAlpha = v; } ctx.imageSmoothingEnabled = true; ctx.drawImage(o.s, o.X / BS - cx, o.Y / BS - cy, o.n * T, o.n * T); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; });
@@ -948,7 +1029,7 @@ function draw(dt) {
   if (!blink && !rigged(p, 0, p.x - cx, p.y - cy + 7, 22, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "", { swing: p.swing > 0, dash: p.dash > 0 }) && !sprite(0, p.x - cx, p.y - cy + 7, 21, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "")) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
   });
   stand.sort((a, b) => a.y - b.y); for (const o of stand) o.f();
-  landmarkFx(map, cx, cy, t); shots(); for (const f of names) f();
+  landmarkFx(map, cx, cy, t); if (made) madeAir(map, cx, cy, t); shots(); for (const f of names) f();
   if (p.swing > 0) { ctx.strokeStyle = "#f6f0d8"; ctx.beginPath(); ctx.arc(p.x - cx + p.face.x * 8, p.y - cy + p.face.y * 8, 10, Math.atan2(p.face.y, p.face.x) - 1, Math.atan2(p.face.y, p.face.x) + 1); ctx.stroke(); }
   if (p.marked) { ctx.fillStyle = "#f33"; ctx.fillText("!", p.x - cx - 1, p.y - cy - 12); }
   // effects from the packs
@@ -1107,7 +1188,7 @@ function menu() {
   }
   if (!PACKS.length) list.textContent = "Chưa có hồi nào qua nghiệm thu. Chạy Studio 19 (--story) để đội làm map.";
 }
-window.Avalon19View = { bgPic, backdrop, weather, start, menu, get world() { return world; }, game };
+window.Avalon19View = { bgPic, backdrop, still, weather, start, menu, get world() { return world; }, game };
 menu();
 // Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24&y=5 opens map 12 (chapter 2, stage 2) with Cai at tile column 24 (row 5; 13 if left out).
 const q = /play=(\d+)(?:&at=(\d+))?(?:&y=(\d+))?/.exec(location.hash);
