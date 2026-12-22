@@ -514,6 +514,37 @@ def av_crew(out,n):
  put(out/'checks'/'Hinh-anh-cot-truyen.json',res)
  return res['state']
 
+def vi_slot(vi,f):
+ """Where a translated line lives in the pack: (container, key)."""
+ if f=='legend':return vi,'legend'
+ if f[0]=='k':return vi['monsters'][int(f[1:])-1],'skill'
+ return vi[{'l':'lead_lines','v':'folk','q':'quests'}[f[0]]],f
+def revise_pack(out,n,notes):
+ """The editor (the manager) read the Vietnamese and noted what is wrong, line by line (story19/notes_vi.json).
+ D13 rewrites only those lines; every other line stays as it is. A line that fails keeps its old text."""
+ out=Path(out);f=PACKS/('map%02d.json'%n)
+ for d in ('run','checks','traces'):(out/d).mkdir(parents=True,exist_ok=True)
+ pack=get(f) if f.is_file() else {}
+ if not pack.get('vi'):return dict(map=n,state='no Vietnamese to revise')
+ s=spec();spec_cache.update(s);m=s['maps'][n-1];sc=m['script'];g=glossary(m);log=[];vi=pack['vi'];done=[]
+ put(out/'run'/f.name,json.loads(json.dumps(pack)))   # the pack as it was
+ src=dict(l1=sc['lead'][0],l2=sc['lead'][1],l3=sc['lead'][2],v1=sc['folk'][0],v2=sc['folk'][1],v3=sc['folk'][2],legend=sc['legend'],
+  q1=sc['quests'][0],q2=sc['quests'][1],q3=sc['quests'][2],q4=sc['quests'][3],**{'k%d'%i:x['skill'] for i,x in enumerate(m['monsters'],1)})
+ try:
+  ensure_translator()
+  for fld,note in notes.items():
+   box,key=vi_slot(vi,fld);old=box[key];t=src[fld];need=needs(t,g);rules={fld:(need,max(8,int(len(t)*.5)),int(len(t)*1.9)+30)};base=texts_grade(rules)
+   grade=lambda x,base=base,fld=fld,old=old:base(x) or ([('chưa sửa',f'{fld} is the same as the rejected text; rewrite it as the editor asks.')] if x[fld].strip()==old.strip() else [])
+   q=('An editor read this line of a fantasy game and wants it rewritten in natural Vietnamese with full diacritics.\nEnglish: '+t+'\nCurrent Vietnamese: '+old+'\nEditor note: '+note+
+    ('\nUse exactly these names: '+', '.join(need) if need else '')+f'\nFix what the note says, keep the rest of the meaning, and return only the new line as {fld}.')
+   ans=work_item(out,log,'D13','translate',f'm{n:02d}-fix-{fld}',q,{fld:{'type':'string','maxLength':rules[fld][2]+20}},grade,'You are a professional English to Vietnamese game translator. Return JSON only.',500,assist=False)
+   if ans:box[key]=ans[fld];done.append(fld)
+ finally:release()
+ vi.update(name=g[m['name']],boss=g[m['boss']],lead=m['vi']['lead'],next=g.get(m['next'],''))
+ for x,row in zip(m['monsters'],vi['monsters']):row['name']=g[x['name']]
+ put(f,pack)
+ return dict(map=n,state='done' if len(done)==len(notes) else 'part',fixed=done,left=[k for k in notes if k not in done])
+
 def translate_pack(out,n,redo=False):
  """D13 alone: translate an accepted chapter that has no Vietnamese yet. The accepted English pack is only added to,
  and only when every line passed; otherwise it stays exactly as it was."""

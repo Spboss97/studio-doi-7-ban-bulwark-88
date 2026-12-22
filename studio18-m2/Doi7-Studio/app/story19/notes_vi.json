@@ -1,0 +1,42 @@
+{
+ "2": {
+  "l3": "\"Free the stag\" means free this stag from its curse: say \"Giải thoát con hươu\". Make the sentence flow.",
+  "v2": "The speaker is a villager talking about their own brother: use \"Tôi\", not \"Anh\".",
+  "legend": "\"Nguyền rủa của Varro\" is wrong word order: say \"Lời nguyền của Varro\". Antlers are \"cặp gạc\", not \"những chiếc gạc\". The whole story must read smoothly.",
+  "q2": "\"thuốc men\" is stiff: say \"mua thuốc\".",
+  "k1": "\"Thúc về cắn bằng móng vuốt\" is not Vietnamese. The wolf leaps at you, then claws and bites: \"Lao tới cào cắn\".",
+  "k3": "\"quả nang bào tử\" is stiff: say \"túi bào tử\". Say it is thrown at a spot marked in advance.",
+  "k5": "\"Xuyên xuống\" is wrong for a bird: say \"Bổ nhào từ trên cao\".",
+  "k9": "\"Gán nguyền\" is wrong: say \"Yểm lời nguyền\". The curse makes you take more damage and locks your skills.",
+  "k10": "A bear rears up on its hind legs: \"Chồm dậy\"."
+ },
+ "3": {
+  "l1": "\"hỡi trẻ\" is wrong for a widow speaking to a young traveller: say \"cháu\" for the player in the whole line. The sense: watch the bridge, the mire has swallowed better boots than yours.",
+  "q3": "\"nhà nguyện chết đuối\" is wrong: a chapel cannot drown. Say \"nhà nguyện chìm\".",
+  "l2": "\"nhà nguyện chết đuối\" is wrong: say \"nhà nguyện chìm dưới nước\". Say \"nọc độc\" for venom.",
+  "q4": "Too long. The English is only: defeat the boss. Write \"Hạ\" and the boss name.",
+  "k1": "\"Ghim vào\" is wrong for a leech: say \"Bám chặt\".",
+  "k3": "\"dụ bạn đi lại gần\" is clumsy: say \"dụ bạn bước về phía nó\".",
+  "k6": "Say it is a swarm: \"Cả đàn ùa tới\". Their bites poison you.",
+  "k9": "\"cắn với chất độc\" is a word for word copy: say \"cắn kèm nọc độc\". Say \"Lao nhanh\", not \"Chạy nhanh\"."
+ },
+ "4": {
+  "l1": "\"các hầm vẫn còn sập\" is wrong: the tunnels still cave in now and then. Say \"đường hầm vẫn hay sập\".",
+  "v2": "\"Sự sập\" is not Vietnamese: say \"Vụ sập hầm\". Six of my crew died.",
+  "k1": "\"cuoi\" is misspelled: a pick is \"cuốc chim\". A chain of heavy smashes, the last one stuns you: \"choáng\".",
+  "k2": "\"đẩy bạn ra\" is weak: say \"Lăn tới húc bạn văng ra\". When it breaks it splits into three smaller boulders.",
+  "k5": "Say \"Lao dọc đường ray\" and \"húc văng bạn\".",
+  "k10": "\"Suy\" is not a word here. The foreman blows a whistle: \"Huýt sáo\". Nearby monsters get speed and armor."
+ },
+ "5": {
+  "l1": "The speaker writes about himself in the third person: use \"Ông\", not \"Anh\", for this old monk.",
+  "l2": "Use \"Ông viết\", not \"Anh viết\", for this old monk.",
+  "l3": "Use \"Ông viết\", not \"Anh viết\", for this old monk.",
+  "v1": "It is the bell that punishes loud voices. Say \"tiếng nói to\".",
+  "v2": "The graveyard grows every week: more graves each week. Say \"Nghĩa trang mỗi tuần lại thêm mộ mới\".",
+  "v3": "The speaker is a villager: use \"Tôi\", not \"Em\".",
+  "k3": "Say \"Ngân một hồi chuông như sấm\" on the marked area. It locks your skills.",
+  "k4": "\"Dán dấu ấn nguyền\" is wrong: say \"Đánh dấu bạn bằng ấn chú\". You then take more damage.",
+  "k9": "Say the combo is shaped like a cross: \"chuỗi chém kiếm hình chữ thập\"."
+ }
+}

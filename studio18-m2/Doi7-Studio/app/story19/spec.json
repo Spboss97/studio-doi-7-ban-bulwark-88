@@ -379,7 +379,7 @@
     },
     {
      "id": "m02-08",
-     "name": "Huân hồ",
+     "name": "Cáo bóng đêm",
      "skill": "Tàng hình rồi đâm lén",
      "mechanic": [
       "stealth"
@@ -1000,7 +1000,7 @@
     },
     {
      "id": "m05-10",
-     "name": "Ma sơ nhi",
+     "name": "Nữ tu khóc than",
      "skill": "Khóc gọi quái khác",
      "mechanic": [
       "summon"
@@ -1103,7 +1103,7 @@
     },
     {
      "id": "m06-04",
-     "name": "Sương người",
+     "name": "Bóng ma sương mù",
      "skill": "Tan thành sương, làm mờ tầm nhìn",
      "mechanic": [
       "stealth",
@@ -1166,7 +1166,7 @@
     },
     {
      "id": "m06-08",
-     "name": "Kiến đất ướt",
+     "name": "Kiến bùn",
      "skill": "Đào hố, tạo vũng lầy",
      "mechanic": [
       "trail",
@@ -1182,7 +1182,7 @@
     },
     {
      "id": "m06-09",
-     "name": "Đèn biển bị nguyền",
+     "name": "Hải đăng bị nguyền",
      "skill": "Chùm sáng quét, trúng thì bị đánh dấu",
      "mechanic": [
       "mark",
@@ -1198,7 +1198,7 @@
     },
     {
      "id": "m06-10",
-     "name": "Người cá ca",
+     "name": "Tiên cá mê ca",
      "skill": "Hát mê hoặc, đảo ngược phím điều khiển",
      "mechanic": [
       "charm"
@@ -1267,7 +1267,7 @@
     },
     {
      "id": "m07-02",
-     "name": "Nỏ binh bóng",
+     "name": "Lính nỏ bóng tối",
      "skill": "Bắn mưa tên ba đợt hình quạt",
      "mechanic": [
       "volley"
@@ -1476,7 +1476,7 @@
     },
     {
      "id": "m08-03",
-     "name": "Quạ trận",
+     "name": "Quạ chiến trường",
      "skill": "Rỉa xác để hồi sinh lính vừa chết",
      "mechanic": [
       "revive"
@@ -1540,7 +1540,7 @@
     },
     {
      "id": "m08-07",
-     "name": "Xác đông",
+     "name": "Xác chết đóng băng",
      "skill": "Nằm giả chết, bật dậy khi người chơi đi qua",
      "mechanic": [
       "stealth"
@@ -1571,7 +1571,7 @@
     },
     {
      "id": "m08-09",
-     "name": "Kỵ sĩ đầu rơi",
+     "name": "Kỵ sĩ không đầu",
      "skill": "Đầu và thân tách ra đánh hai hướng",
      "mechanic": [
       "split",
@@ -1688,7 +1688,7 @@
     },
     {
      "id": "m09-04",
-     "name": "Golem obsidian",
+     "name": "Golem hắc diện thạch",
      "skill": "Phản 30% sát thương, dậm tạo vết nứt lan",
      "mechanic": [
       "reflect",

@@ -268,6 +268,13 @@ def story(out,node):
         atomic(out/'HOAN-TAT.txt',(out/'exam.json').read_text(encoding='utf8'))
         print('Báo cáo',persist(P,out,'Ky-thi')/'HOAN-TAT.txt')
         return
+    if os.environ.get('DOI7_NOTES'):   # the editor's notes on the translation go back to D13, line by line
+        notes=json.loads((P/'story19'/'notes_vi.json').read_text(encoding='utf8'))
+        done=[staff19.revise_pack(out/('map%02d'%int(n)),int(n),x) for n,x in notes.items()]
+        atomic(out/'HOAN-TAT.txt',json.dumps(dict(version=19,revise=done),ensure_ascii=False,indent=2))
+        for x in done:print('SUA',json.dumps(x,ensure_ascii=False),flush=True)
+        print('Báo cáo',persist(P,out,'Dich')/'HOAN-TAT.txt')
+        return
     if os.environ.get('DOI7_TRANSLATE'):
         done=[staff19.translate_pack(out/('map%02d'%n),n,redo=os.environ.get('DOI7_REDO')=='1') for n in staff19.map_list(os.environ['DOI7_TRANSLATE'])]
         atomic(out/'HOAN-TAT.txt',json.dumps(dict(version=19,translate=done),ensure_ascii=False,indent=2))
