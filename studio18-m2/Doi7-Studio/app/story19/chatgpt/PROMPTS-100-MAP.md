@@ -81,7 +81,7 @@ Light: dusk. No characters, no creatures, no dragons, no animals, no monsters, n
 ## m010.png - Chuong 1 Ashen Village, ai 10/10 (boss)
 
 ```
-Create a 1536x1024 landscape image. 16-bit pixel art RPG map background, top-down 3/4 view, rich detail, painterly pixel shading, cohesive palette. Location: Ashen Village (burnt houses, an old well, an apple orchard, a broken mill). This is the boss arena of Corvan, Captain of the Crow Band, the most dramatic and threatening scene of the chapter, a wide open circle in the right half where the boss stands.
+Create a 1536x1024 landscape image. 16-bit pixel art RPG map background, top-down 3/4 view, rich detail, painterly pixel shading, cohesive palette. Location: Ashen Village (burnt houses, an old well, an apple orchard, a broken mill). This is the final arena of the chapter, the most dramatic and threatening scene, with a wide open stone circle in the right half (leave it empty: the boss is drawn by the game).
 LAYOUT (important): the TOP 15% is a scenery horizon: burnt village houses, a broken village gate, dead trees and smoke. The BOTTOM 11% is near-side foreground scenery (darker, partly cut by the edge). The LEFT and RIGHT edges have only a very thin border (about 3% each), so the open ground reaches almost the full width. The CENTER (about 70% of the image) is open walkable ground (ashfield texture, with a few hints of glowing ember cracks in scorched ground only at its edges): NO large objects, NO water or lava across the middle, NO buildings in the middle.
 Light: dusk. No characters, no creatures, no dragons, no animals, no monsters, no statues of creatures, no text, no UI, no frame border lines. Unique composition, different from other stages: stage seed 10.
 ```
