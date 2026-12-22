@@ -27,6 +27,10 @@ def cut(path):
         return None, "nothing left after the cut"
     if alpha[:4].mean() > 0.5 or alpha[-4:].mean() > 0.5:
         return None, "background is not flat magenta"
+    solid = alpha > 0.5
+    pink = solid & (im[..., 0] > 140) & (im[..., 2] > 140) & (im[..., 1] < 110) & (np.abs(im[..., 0] - im[..., 2]) < 90)
+    if pink.sum() > 0.08 * solid.sum():
+        return None, "magenta background left inside the object (%.0f%%)" % (100 * pink.sum() / solid.sum())
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     H, W = alpha.shape
     if (x1 - x0) > 0.97 * W and (y1 - y0) > 0.97 * H:

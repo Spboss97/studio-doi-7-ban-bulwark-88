@@ -70,7 +70,7 @@ def paint(prompt, seed, w, h, out):
 
 
 LANDMARK = {
-    "tree": "a single tree that grows in this place", "rock": "a cluster of boulders from this place", "wall": "a short broken wall segment from this place",
+    "tree": "a single tree", "rock": "a single big boulder", "wall": "a short broken wall segment",
     "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",
     "war_banner": "two tall tattered war banners on poles", "house": "a small medieval village house with a thatched roof",
     "dead_tree": "a twisted dead leafless tree", "city_gate": "a fortified stone city gate with two towers",
@@ -79,7 +79,9 @@ LANDMARK = {
     "reeds": "a clump of tall reeds and cattails", "crystal_spire": "a tall glowing crystal spire", "broken_tower": "a crumbling broken stone watchtower",
     "mine_mouth": "a timber-framed mine entrance in a rock face", "grave_cross": "a group of old graves with stone crosses",
     "shipwreck": "a wrecked wooden ship lying on its side", "lighthouse": "an old stone lighthouse with a glowing lantern",
-    "wall_seg": "a long section of castle rampart wall with battlements", "lava_vent": "a volcanic vent with glowing lava bubbling out",
+    "wall_seg": "a long section of castle rampart wall with battlements",
+    "deer_antler_totem": "a carved wooden totem pole crowned with a pair of deer antlers (no animal)",
+    "frozen_horse_statue": "an ice statue of a horse, clearly a frozen sculpture", "stone_angel_statue": "a weathered stone statue of an angel", "lava_vent": "a volcanic vent with glowing lava bubbling out",
 }
 
 
@@ -97,11 +99,12 @@ def art_jobs(chapters):
             kinds += [k for k in (p.get("props") or []) + (p.get("obstacles") or []) if isinstance(k, str) and re.fullmatch(r"[a-z_]{2,30}", k)]
         for k in dict.fromkeys(kinds):
             what = LANDMARK.get(k, "a " + k.replace("_", " "))
-            jobs.append((ch, k, "Single game asset: %s. Look: %s, belonging to %s (%s). 16-bit pixel art RPG sprite, "
-                         "3/4 top-down view, crisp pixels, rich shading, centered, the whole object visible with a wide margin, "
-                         "isolated on a plain flat solid pure magenta #FF00FF background that fills the whole picture. "
-                         "The object stands on nothing: no base, no platform, no plinth, no floor tile, no ground patch, no cast shadow. "
-                         "No text, no people, no creatures." % (what, c["mood"], c["name"], c["scenery"])))
+            jobs.append((ch, k, "One single game sprite: %s, and nothing else in the picture. Colours and mood: %s (the land of %s). "
+                         "16-bit pixel art RPG sprite, 3/4 top-down view, crisp pixels, rich shading, centered, the whole object visible "
+                         "with a wide margin, isolated on a plain flat solid pure magenta #FF00FF background that fills the whole picture. "
+                         "Not a scene, not a diorama, not a map tile, no island of ground: the object floats alone on the magenta, "
+                         "with no base, no platform, no grass patch, no other objects around it, no cast shadow. "
+                         "No text, no people, no animals, no creatures." % (what, c["mood"], c["name"])))
     return jobs
 
 
@@ -164,8 +167,11 @@ def main(argv):
         raw, redo = HERE / "art" / "raw", "--redo" in argv
         raw.mkdir(parents=True, exist_ok=True)
         done = fail = 0
+        only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
         for ch, kind, prompt in art_jobs([s for s in stages(argv[1] if len(argv) > 1 and argv[1][0].isdigit() else "1-10") if s <= 10]):
             out = raw / ("c%02d-%s.png" % (ch, kind))
+            if only and kind not in only:
+                continue
             if out.exists() and not redo:
                 continue
             t0 = time.time()
