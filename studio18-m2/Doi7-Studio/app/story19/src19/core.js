@@ -198,6 +198,7 @@ function buildMap(g, pack, stage) {
     if (!soft[k]) return; const x = k % W, y = Math.floor(k / W); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) water[(y * N + j) * CW + x * N + i] = 0;
     soft[k] = shut[k] = solid[k] = 0; keep[k] = 1; span.push(k);
   };
+  if (water) for (let x = startX - 1; x <= startX + 1; x++) for (const y of [13, 14]) plank(y * W + x);   // nobody starts in the water
   if (water && gate.x > 0) for (let x = W - Math.max(2, room.cutR); x < W; x++) for (const y of [13, 14]) plank(y * W + x);   // the middle of the way out is never a puddle
   if (water && !route(false).length) for (const k of route(true)) for (const s of [0, W]) plank(k + s);   // a stream cuts the way through: two tiles wide
   for (const k of route(false)) for (const s of [0, 1, -1, W, -W]) if (!solid[k + s]) keep[k + s] = 1;
