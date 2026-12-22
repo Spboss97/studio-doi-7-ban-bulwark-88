@@ -90,8 +90,12 @@ def sounds():
   for n in names:
    f=d/n
    if n not in amb and f.is_file():amb[n]='data:audio/mpeg;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')
- print('sound:',len(amb),'ambience loops')
- return out+'<script>window.AVALON19_SOUND='+script(json.dumps({'places':m.get('places',{}),'amb':amb},separators=(',',':')))+';</script>'
+ fx={};note=d/'sfx.json'   # effects made by sound/foley19.py: swing1, swing2 ... are takes of one sound
+ for k,v in (json.loads(note.read_text(encoding='utf8')) if note.is_file() else {}).items():
+  f=d/('sfx-%s.mp3'%k)
+  if f.is_file():fx.setdefault(k.rstrip('0123456789'),[]).append([v.get('db',-12),'data:audio/mpeg;base64,'+base64.b64encode(f.read_bytes()).decode('ascii')])
+ print('sound:',len(amb),'ambience loops,',sum(map(len,fx.values())),'effects')
+ return out+'<script>window.AVALON19_SOUND='+script(json.dumps({'places':m.get('places',{}),'amb':amb,'fx':fx},separators=(',',':')))+';</script>'
 def backgrounds():
  """Painted map backgrounds (story19/bg/m001.png ... m100.png, drawn by ChatGPT from chatgpt/PROMPTS-100-MAP.md),
  embedded as JPEG (the page only loads data: images). Without Pillow, bg/nen-anh.ps1 makes the JPEGs first."""

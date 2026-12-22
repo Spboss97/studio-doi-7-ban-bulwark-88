@@ -105,10 +105,19 @@ function kit() {
   };
   return SFX.kit;
 }
+const REC = {};   // the studio's own recordings (sound/foley19.py), a few takes of each; Tone.js plays what is missing
+if (SND && SND.fx && TN) for (const k in SND.fx) REC[k] = SND.fx[k].map(([db, url]) => {   // decoded here: the page may not fetch anything, not even a data: address
+  const p = new TN.Player({ volume: db }).toDestination(), raw = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  TN.getContext().decodeAudioData(raw.buffer).then((b) => { p.buffer = new TN.ToneAudioBuffer(b); }).catch((e) => console.warn("sound", k, e)); return p; });
+function recorded(name, now) {
+  const ready = (REC[name] || []).filter((p) => p.loaded); if (!ready.length) return false;
+  const p = ready[Math.floor(Math.random() * ready.length)]; p.playbackRate = 0.94 + Math.random() * 0.12; p.start(now); return true;
+}
 function sfx(name) {
   if (TUNE.off || !TN || TN.getContext().state !== "running") return;
   const now = TN.now(), k = kit(); if (!k || (SFX.at[name] || 0) > now - 0.06) return; SFX.at[name] = now;
   try {
+    if (recorded(name, now)) return;
     if (name === "swing") k.swing.triggerAttackRelease(0.1, now);
     else if (name === "dash") k.dash.triggerAttackRelease(0.18, now);
     else if (name === "kill") k.hit.triggerAttackRelease("G1", 0.2, now);
@@ -121,12 +130,14 @@ function sfx(name) {
   } catch (e) {}
 }
 function listen(w) {   // compare the world with the last frame and sound what changed
-  const p = w.player, g = game, b = w.map.boss, now = { swing: p.swing > 0, dash: p.dash > 0, hp: p.hp, kills: w.map.kills || 0, gold: g.gold, potions: g.potions, level: g.level, phase: b ? b.phase : 0, dead: w.scene === "dead", map: w.map };
+  const p = w.player, g = game, b = w.map.boss, now = { swing: p.swing > 0, dash: p.dash > 0, hp: p.hp, kills: w.map.kills || 0, gold: g.gold, potions: g.potions, level: g.level, weapon: g.weapon, gate: w.map.gate.open, foe: new Map([...w.map.mobs, b].filter((m) => m && m.alive).map((m) => [m, m.hp])), phase: b ? b.phase : 0, dead: w.scene === "dead", map: w.map };
   const was = SFX.last; SFX.last = now;
   if (!was || was.map !== now.map) return;
   if (now.swing && !was.swing) sfx("swing");
   if (now.dash && !was.dash) sfx("dash");
-  if (now.kills > was.kills) sfx("kill");
+  if (now.kills > was.kills) sfx("kill"); else for (const [m, hp] of now.foe) if (hp < (was.foe.get(m) ?? hp) - 0.5) { sfx("hit"); break; }
+  if (now.gate && !was.gate) sfx("gate");
+  if (now.weapon > was.weapon) sfx("forge");
   if (now.hp < was.hp - 0.5) sfx("hurt");
   if (now.gold > was.gold) sfx("coin");
   if (now.potions < was.potions) sfx("potion");
@@ -850,6 +861,7 @@ function closeDialog() { dialog = null; $("dlg").hidden = true; }
 function showService(npc) {
   const r = A.interact(world, npc), g = world.game;
   $("dlg").hidden = false; $("dlgname").textContent = npc.name;
+  if (r.kind === "chest" && !dialog.a1) sfx("chest");
   if (r.kind === "chest") { $("dlgtext").textContent = `Rương giữ an toàn ${r.chest.gold} vàng và ${r.chest.potions} bình máu. Đồ trong rương không mất khi Cai gục ngã.`; $("dlgopts").textContent = "1: cất hết · 2: lấy hết · E: đóng"; dialog.a1 = "deposit"; dialog.a2 = "withdraw"; }
   if (r.kind === "market") { $("dlgtext").textContent = `Bình máu giá ${r.price} vàng. Cai có ${r.gold} vàng, ${r.potions} bình.`; $("dlgopts").textContent = "1: mua một bình · E: đóng"; dialog.a1 = "buy"; dialog.a2 = null; }
   if (r.kind === "smith") { $("dlgtext").textContent = g.weapon >= 10 ? "Vũ khí đã rèn tới bậc cao nhất." : `Rèn vũ khí lên +${r.weapon + 1}: ${r.cost} vàng. Sức đánh hiện tại ${r.attack}.`; $("dlgopts").textContent = "1: rèn · E: đóng"; dialog.a1 = "upgrade"; dialog.a2 = null; }
