@@ -2,34 +2,44 @@
 says what is wrong; the candidate may mend it. python tuyen.py MODEL.gguf NAME [--rounds 3] | --fake (tries the harness without a model)"""
 import json, os, re, subprocess, sys, time, urllib.request
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import do_dac, random
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent; WIN = os.name == "nt"
 GODOT = r"E:\AI\Godot\Godot_v4.8-stable_win64_console.exe" if WIN else "/home/user/godot-bin/godot"; PORT = 8123
-SIZE = {"tent": "2.8 x 3.1", "round_tent": "round 3.4", "stall": "2.8 x 1.5", "forge": "1.9 x 1.5", "anvil": "0.7", "trough": "1.1 x 0.5", "campfire": "1.5", "bench": "1.5 x 0.4", "crates": "1.6 x 1.2", "barrels": "1.3 x 1.0", "lantern": "0.4 (warm light)", "ghost_lantern": "0.4 (cold teal light)", "gate_tall": "1.1", "gate_broken": "1.1", "sign": "0.3", "willow": "1.3", "autumn_tree": "1.0", "dead_tree": "1.0", "rocks": "1.6", "stump": "0.9", "fallen_log": "3.0 x 0.6", "stilt_hut": "4 x 4, ONLY in deep lake water", "boat": "2.6 x 0.8, ONLY in deep water"}
+KINDS = list(do_dac.R)
 BRIEFS = {
- "cho-ca": {"seed": 31, "text": "A fishing market on the shore of a misty lake. The lake is in the north. One stream leaves the lake and runs south through the east half of the map. The market with stalls, barrels and crates lies in the west by the shore; a road leads from it over a bridge to the exit at the right edge. Boats lie in the lake, a stilt hut stands in it.", "needs": {"stall": 3, "boat": 2, "stilt_hut": 1, "campfire": 1, "barrels": 3, "crates": 2, "lantern": 4, "willow": 4, "autumn_tree": 3, "rocks": 3}},
- "lo-ren-hoang": {"seed": 32, "text": "A forsaken forge deep in the swamp wood. No lake. One stream runs from the north edge to the south edge a little left of the middle. The forge with its anvil and trough stands right of the stream among dead trees and cold ghost lanterns; two tents of travellers stand in the far left, where the hero starts. The road goes over a bridge, past the forge, and through an old broken gate at the right edge.", "needs": {"forge": 1, "anvil": 1, "trough": 1, "tent": 2, "campfire": 1, "gate_tall": 1, "gate_broken": 1, "ghost_lantern": 4, "dead_tree": 7, "willow": 3, "rocks": 5, "stump": 2}}}
-SYSTEM = """You lay out maps for a top-down role-playing game. You write a plan in JSON; the game engine builds the 3D map from it.
-Metres. x grows to the right, from -19 (left edge) to 19 (right edge). z grows towards the viewer: north is negative, south is positive. The walkable land lies between z = -8 and z = 13.
-Order of work:
-1. Water. water_north: z of the shore of a lake in the north (about -8.5), or null. water_south: about 13.6, or null. streams: each a list of points [x, z, half_width], half_width 1.1 to 1.5, going on past the edge of the map (z -11 to z 16).
-2. Roads: lists of points [x, z, half_width], half_width 1.0 to 1.5. The main road goes from the start to the exit at x = 19 and on to x = 24.
-3. Bridges: [x1, z1, x2, z2, half_width 1.1]. Where a road crosses a stream there must be a bridge. A bridge follows the road. Work out where the middle of the stream is at that z; the two ends lie 2.7 m to the left and to the right of it, on dry land.
-4. Ponds: [x, z, half_length, half_depth, "deep" or "shallow"], away from roads and things.
-5. Things: at least 32, spread over the whole map, each on dry land, none inside another, none on a road or closer than 0.8 m to its side, none on the banks of the stream (stay 1.5 m off the water). Big things face the road. Trees and rocks stand along the north and south sides and in the corners. turn is in degrees; at 0 the front looks to the south.
-start: where the hero begins, on free ground near the camp. exit: [18.6, z of the road there]. camp: [x, z, radius] of the worn ground in the camp."""
-num = {"type": "number"}; pt = lambda n: {"type": "array", "items": num, "minItems": n, "maxItems": n}
-SCHEMA = {"type": "object", "additionalProperties": False, "properties": {
- "water_north": {"anyOf": [num, {"type": "null"}]}, "water_south": {"anyOf": [num, {"type": "null"}]}, "streams": {"type": "array", "items": {"type": "array", "items": pt(3), "minItems": 4, "maxItems": 9}, "minItems": 1, "maxItems": 2},
- "roads": {"type": "array", "items": {"type": "array", "items": pt(3), "minItems": 2, "maxItems": 8}, "minItems": 1, "maxItems": 3}, "bridges": {"type": "array", "items": pt(5), "minItems": 1, "maxItems": 3},
- "ponds": {"type": "array", "items": {"type": "object", "properties": {"x": num, "z": num, "half_length": num, "half_depth": num, "kind": {"enum": ["deep", "shallow"]}}, "required": ["x", "z", "half_length", "half_depth", "kind"], "additionalProperties": False}, "maxItems": 5},
- "start": pt(2), "exit": pt(2), "camp": pt(3),
- "things": {"type": "array", "minItems": 28, "maxItems": 60, "items": {"type": "object", "properties": {"kind": {"enum": list(SIZE)}, "x": num, "z": num, "turn": num}, "required": ["kind", "x", "z", "turn"], "additionalProperties": False}}},
- "required": ["water_north", "water_south", "streams", "roads", "bridges", "ponds", "start", "exit", "camp", "things"]}
+ "cho-ca": {"seed": 31, "text": "A fishing market on the shore of a misty lake. The lake is in the north. One stream leaves the lake and runs south through the right half of the map. The market with its stalls, barrels and crates lies in the left half; a road leads from it over a bridge to the exit at the right edge. Boats and a stilt hut stand in the lake. Autumn trees and willows frame the map.", "needs": {"stall": 3, "boat": 2, "stilt_hut": 1, "campfire": 1, "barrels": 3, "crates": 2, "lantern": 4, "willow": 4, "autumn_tree": 3, "rocks": 3},
+  "check": lambda p, x: [("the lake must be in the north", p["water_north"] is not None), ("the stream must run through the right half", x > 0), ("all stalls must stand in the left half (columns 1 to 4)", near(p, "stall", -19.2, 0)), ("barrels and crates belong to the market in the left half", near(p, "barrels", -19.2, 1) and near(p, "crates", -19.2, 1)), ("the market is torn apart: stalls, barrels and crates belong together", tight(p, ("stall", "barrels", "crates"), 7.5))]},
+ "lo-ren-hoang": {"seed": 32, "text": "A forsaken forge deep in the swamp wood. There is no lake. One stream runs from north to south a little left of the middle (column 3 or 4). The forge with its anvil and trough stands right of the stream among dead trees and cold ghost lanterns. Two tents of travellers with a campfire stand at the far left, where the hero starts. The road goes over a bridge, past the forge, and through an old broken gate at the right edge.", "needs": {"forge": 1, "anvil": 1, "trough": 1, "tent": 2, "campfire": 1, "gate_tall": 1, "gate_broken": 1, "ghost_lantern": 4, "dead_tree": 7, "willow": 3, "rocks": 5, "stump": 2},
+  "check": lambda p, x: [("there must be no lake", p["water_north"] is None and p["water_south"] is None), ("the stream must run a little left of the middle", -11 < x < 0), ("the forge must stand right of the stream", near(p, "forge", x, 19)), ("the tents must stand at the far left (columns 1 and 2)", near(p, "tent", -19.2, -9.2)), ("the campfire belongs to the tents", tight(p, ("tent", "campfire"), 6)), ("forge, anvil and trough belong together", tight(p, ("forge", "anvil", "trough"), 5)), ("most dead trees belong around the forge, right of the stream", sum(q[1] > x for q in p["things"] if q[0] == "dead_tree") >= 4)]}}
+near = lambda p, k, a, b: all(a <= q[1] <= b for q in p["things"] if q[0] == k)
 
 
-def plan_of(a, name):   # the candidate's answer in the form the engine reads
-    b = BRIEFS[name]; p = {"name": name, "seed": b["seed"], "needs": b["needs"], **{k: a[k] for k in ("water_north", "water_south", "camp", "streams", "roads", "bridges", "start", "exit")}}
-    p["ponds"] = [[q["x"], q["z"], max(0.6, q["half_length"]), max(0.5, q["half_depth"]), q["kind"]] for q in a["ponds"]]; p["things"] = [[q["kind"], q["x"], q["z"], q["turn"]] for q in a["things"]]; return p
+def tight(p, kinds, r):
+    q = [t for t in p["things"] if t[0] in kinds]
+    if not q: return False
+    x, z = sum(t[1] for t in q) / len(q), sum(t[2] for t in q) / len(q); return all(((t[1] - x) ** 2 + (t[2] - z) ** 2) ** .5 <= r for t in q)
+
+
+SYSTEM = """You design maps for a role-playing game seen from above. You decide what stands where; a surveyor works out the exact metres afterwards.
+The map has 8 columns, from 1 (left edge) to 8 (right edge). The main road runs from the left edge, where the hero starts, to the exit at the right edge. The row "north" lies behind the road, "south" lies in front of it, "lake" is the water of the northern lake (only boats and stilt huts stand there, and only when lake_north is true).
+stream_columns: the columns the stream passes in the north, at the road, and in the south (2 to 7 each; neighbours differ by at most 1). The road crosses it on a bridge. Put no group in the column of the stream.
+road_left, road_right: how far north or south the road runs left and right of the stream.
+groups: 8 to 14 groups. Each has a column, a row, an arrangement (ring: around a fire; row: side by side; scattered: natural) and a list of kinds with counts. Things that belong together go into one group. A group holds 2 to 7 things.
+Rules: at least 32 things in all, every pair of columns (1-2, 3-4, 5-6, 7-8) gets at least 5 things, both rows are used, trees and rocks frame the map. Follow the brief exactly: what it says about left, right, lake and stream is tested."""
+c18 = {"type": "integer", "minimum": 1, "maximum": 8}; obj = lambda **p: {"type": "object", "properties": p, "required": list(p), "additionalProperties": False}
+SCHEMA = obj(lake_north={"type": "boolean"}, lake_south={"type": "boolean"}, stream_columns={"type": "array", "items": {"type": "integer", "minimum": 2, "maximum": 7}, "minItems": 3, "maxItems": 3}, road_left={"enum": list(do_dac.ROW)}, road_right={"enum": list(do_dac.ROW)}, side_road=obj(column=c18, to={"enum": ["north", "south", "none"]}),
+ ponds={"type": "array", "maxItems": 2, "items": obj(column=c18, side={"enum": ["north", "south"]})},
+ groups={"type": "array", "minItems": 7, "maxItems": 15, "items": obj(name={"type": "string", "maxLength": 40}, column=c18, row={"enum": ["north", "south", "lake"]}, arrangement={"enum": ["ring", "row", "scattered"]}, things={"type": "array", "minItems": 1, "maxItems": 5, "items": obj(kind={"enum": KINDS}, count={"type": "integer", "minimum": 1, "maximum": 6})})})
+
+
+def plan_of(a, name): return do_dac.plan(a, name, BRIEFS[name]["seed"], BRIEFS[name]["needs"])
+
+
+def judge(a, name, file):   # the engine's faults, the surveyor's notes and what the brief says about places
+    p, notes = plan_of(a, name); g = grade(p, file); wrong = [t for t, ok in BRIEFS[name]["check"](p, p["streams"][0][3][0]) if not ok]
+    say = lambda f: re.sub(r"the part x (-?\d+)\S*", lambda m: "the part of the map in columns " + {-19: "1 and 2", -9: "3 and 4", 0: "5 and 6", 9: "7 and 8"}.get(int(m[1]), m[1]), f)
+    g["surveyor"] = [f for f in g["faults"] if re.search(r"stands? in(side)? |middle line|must stand|outside|bridge from|deep water|cannot walk", f)]
+    g["faults"] = [say(f) for f in g["faults"]] + wrong + notes; g["score"] = max(0, g["score"] - 8 * len(wrong) - 2 * len(notes)); return g
 
 
 def grade(plan, file):
@@ -41,20 +51,21 @@ def grade(plan, file):
 
 
 def ask(msgs):
-    body = {"messages": msgs, "temperature": 0.4, "seed": 7, "max_tokens": 6000, "response_format": {"type": "json_schema", "json_schema": {"name": "plan", "schema": SCHEMA}}, "chat_template_kwargs": {"enable_thinking": False}}
+    body = {"messages": msgs, "temperature": 0.4, "seed": 7, "max_tokens": 3000, "response_format": {"type": "json_schema", "json_schema": {"name": "plan", "schema": SCHEMA}}, "chat_template_kwargs": {"enable_thinking": False}}
     q = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}); return json.loads(urllib.request.urlopen(q, timeout=300).read())["choices"][0]["message"]["content"]
 
 
 def exam(who, asker, rounds, briefs):
     out = []
     for name in briefs:
-        b = BRIEFS[name]; first = f"Brief: {b['text']}\nThings it must have at least: {json.dumps(b['needs'])}\nSizes in metres: {json.dumps(SIZE)}\nWrite the plan."; msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]; best = None
+        b = BRIEFS[name]; first = f"Brief: {b['text']}\nThings it must have at least: {json.dumps(b['needs'])}\nWrite the plan."; msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]; best = None
         for i in range(rounds):
             t = time.time(); text = ""
-            try: text = asker(msgs); a = json.loads(text); g = grade(plan_of(a, name), HERE / "bai" / f"{who}-{name}-{i + 1}.json")
+            try: text = asker(msgs); a = json.loads(text); g = judge(a, name, HERE / "bai" / f"{who}-{name}-{i + 1}.json")
             except (json.JSONDecodeError, KeyError, OSError) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole plan: {e!r}"], "things": 0, "kinds": 0}
             print(f"{who} {name} round {i + 1}: {g['score']} walkable={g['walkable']} things={g['things']} faults={len(g['faults'])} {time.time() - t:.0f}s", flush=True)
             for f in g["faults"][:5]: print("   -", f)
+            if g.get("surveyor"): print("   ! the surveyor's own faults:", g["surveyor"][:4])
             if best is None or (g["walkable"], g["score"]) > (best["walkable"], best["score"]): best = {**g, "round": i + 1}
             if g["score"] >= 95 and g["walkable"]: break
             msgs = msgs[:2] + [{"role": "assistant", "content": text}, {"role": "user", "content": "The engine tested your plan and found these faults:\n- " + "\n- ".join(g["faults"][:24]) + "\nWrite the whole plan again with every fault mended. Keep what was right."}]
@@ -64,11 +75,15 @@ def exam(who, asker, rounds, briefs):
 
 def main(v):
     rounds = int(v[v.index("--rounds") + 1]) if "--rounds" in v else 3; briefs = [v[v.index("--brief") + 1]] if "--brief" in v else list(BRIEFS)
-    if v[0] == "--fake":   # the sample camp in the shape of an answer: the harness must grade it, and must refuse half an answer
-        c = json.loads((ROOT / "maps/trai-dam-lay.json").read_text(encoding="utf8")); a = {k: c[k] for k in ("water_north", "water_south", "camp", "streams", "roads", "bridges", "start", "exit")}; a["ponds"] = [dict(zip(("x", "z", "half_length", "half_depth", "kind"), q)) for q in c["ponds"]]; a["things"] = [dict(kind=q[0], x=q[1], z=q[2], turn=(q[3] if len(q) > 3 and q[3] else 0)) for q in c["things"]]
-        n = [0]
-        def fake(msgs): n[0] += 1; return json.dumps(a)[:900] if n[0] == 1 else json.dumps(a)
-        return exam("fake", fake, 2, briefs)
+    if v[0] == "--fake":   # no model: lots are drawn. Every draw has the right things in the right number, only the places are luck: the mark a candidate must clearly beat
+        g = random.Random(int(v[1]) if len(v) > 1 and v[1].isdigit() else 1)
+        def lots(msgs):
+            n = json.loads(re.search(r"at least: (.*)", msgs[1]["content"])[1]); c = g.randint(2, 7); gr = []
+            for k, m in n.items():
+                while m > 0: q = min(m, g.randint(1, 3)); m -= q; gr.append(dict(name="lot", column=g.randint(1, 8), row="lake" if k in do_dac.WATER else g.choice(["north", "south"]), arrangement=g.choice(["ring", "row", "scattered"]), things=[dict(kind=k, count=q)]))
+            for _ in range(4): gr.append(dict(name="lot", column=g.randint(1, 8), row=g.choice(["north", "south"]), arrangement="scattered", things=[dict(kind=g.choice(do_dac.NATURE), count=3)]))
+            return json.dumps(dict(lake_north=g.random() < .5, lake_south=g.random() < .3, stream_columns=[c, c, max(2, c - 1)], road_left=g.choice(list(do_dac.ROW)), road_right=g.choice(list(do_dac.ROW)), side_road=dict(column=g.randint(1, 8), to=g.choice(["north", "south", "none"])), ponds=[dict(column=g.randint(1, 8), side="south")], groups=gr))
+        return exam("boc-tham" + (v[1] if len(v) > 1 and v[1].isdigit() else ""), lots, rounds, briefs)
     exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); log = open(HERE / "llama.log", "w")
     p = subprocess.Popen([str(exe), "-m", v[0], "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "1"], stdout=log, stderr=log)
     try:
