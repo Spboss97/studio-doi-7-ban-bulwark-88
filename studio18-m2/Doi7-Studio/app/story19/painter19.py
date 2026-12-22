@@ -73,7 +73,7 @@ LANDMARK = {
     "tree": "a single tree", "rock": "a single big stone boulder", "wall": "a short broken wall built of stone blocks, crumbling at one end",
     "ghost_lantern": "an old iron hand lantern glowing with pale green light", "mushroom": "a wild forest mushroom with a wide brown cap and a plain pale stem",
     "mushroom_ring": "a cluster of five wild brown mushrooms", "castle_rubble": "a heap of broken grey stone blocks", "fallen_masonry": "two broken fallen stone columns",
-    "sunken_boat": "a broken old wooden rowing boat", "thorn_bush": "a dry thorny bramble bush", "war_banner_pole": "a tattered red war flag on a wooden pole",
+    "sunken_boat": "a broken old wooden rowing boat", "thorn_bush": "a dry thorny bramble bush", "silver_hedge": "a trimmed rectangular garden hedge, a low green wall of dense leaves with silver frost on top", "war_banner_pole": "a tattered red war flag on a wooden pole",
     "mossy_rock": "a big grey stone boulder with moss on top", "river_stones": "three smooth grey river stones", "birch_tree": "a birch tree with a white trunk",
     "campfire_logs": "a small campfire of burning logs",
     "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",

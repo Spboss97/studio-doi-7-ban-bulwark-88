@@ -58,12 +58,15 @@ def objects():
  meta['src']='data:image/png;base64,'+base64.b64encode((d/'atlas.png').read_bytes()).decode('ascii')
  print('art:',len(meta.get('sprites',{})),'painted objects')
  return '<script>window.AVALON19_OBJ='+script(json.dumps(meta,separators=(',',':')))+';</script>'
+# drawn still: the clip changed colour or tore, or the thing should not move at all. A kind leaves this list once the animator has redone it.
+STILL=re.compile(r'\d+/(standing_stones)|4/(furnace|smelting_furnace)|10/silver_hedge')
 def motion():
  """The animator's moving objects (art/anim.png + art/anim.json, from animator19.py)."""
  d=HERE/'art'
  if not (d/'anim.png').is_file() or not (d/'anim.json').is_file():return ''
  meta=json.loads((d/'anim.json').read_text(encoding='utf8'))
- if not meta.get('clips'):return ''
+ meta['clips']={k:v for k,v in (meta.get('clips') or {}).items() if not STILL.fullmatch(k)}
+ if not meta['clips']:return ''
  meta['src']='data:image/png;base64,'+base64.b64encode((d/'anim.png').read_bytes()).decode('ascii')
  print('anim:',len(meta['clips']),'moving objects')
  return '<script>window.AVALON19_ANIM='+script(json.dumps(meta,separators=(',',':')))+';</script>'
