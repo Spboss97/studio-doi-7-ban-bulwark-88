@@ -157,9 +157,16 @@ def world():
  if not f.is_file():return 'null'
  maps=sorted(json.loads(f.read_text(encoding='utf8'))['maps'],key=lambda m:m['id'])
  return json.dumps([{k:m[k] for k in ('hp','damage','speed','seed')} for m in maps],separators=(',',':'))
+def fixed_names(n):
+ """The design doc's own Vietnamese names (spec.json), for a chapter the translator has not delivered yet."""
+ f=HERE/'spec.json'
+ m=next((m for m in json.loads(f.read_text(encoding='utf8'))['maps'] if m.get('id')==n),None) if f.is_file() else None
+ return {**{k:m[k] for k in ('name','boss','lead','next')},'monsters':[{'name':x['name']} for x in m['monsters']]} if m else None
 def vietnamese(row,vi):
  """Player-facing text in Vietnamese where the translator (D13) delivered it; English stays otherwise."""
- if not isinstance(vi,dict):return row
+ if not isinstance(vi,dict):
+  vi=fixed_names(row.get('map'))
+  if not vi:return row
  # the engine reads the English originals to place terrain, monsters and landmarks
  row['en']={'name':row.get('name'),'boss':row.get('boss'),'monsters':[{'name':m.get('name'),'skill':m.get('skill')} for m in row.get('monsters') or []]}
  for k in ('name','boss','lead','next','lead_lines','folk','legend','quests'):

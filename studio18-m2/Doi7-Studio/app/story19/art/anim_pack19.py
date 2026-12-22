@@ -2,14 +2,15 @@
 art/anim.png + art/anim.json for the game. Needs Pillow and numpy:  python anim_pack19.py [ART_DIR]
 A clip is rejected when nothing moves, when the object drifts or melts, or when the background is not cut away.
 """
-import json, sys
+import json, re, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ART = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
 BIG = {"great_tree", "city_gate", "broken_tower", "ruined_house", "house", "shipwreck", "lighthouse", "crystal_spire", "mine_mouth", "lava_vent", "standing_stones", "wall_seg"}
 KEEP = 8
+FIRE = re.compile(r"fire|lava|forge|furnace|brazier|candle")
 
 
 def key_alpha(im):
@@ -31,11 +32,22 @@ def clip(folder):
     for f in pick:
         im = np.asarray(Image.open(f).convert("RGB")).astype(np.float32)
         alphas.append(key_alpha(im)); frames.append(im)
+    # the model sometimes adds specks or a stray leaf in the empty margin: keep only what is near the object as painted.
+    # Fire and lava may throw sparks and smoke further, but never touch the picture's edge.
+    H, W = alphas[0].shape
+    small = Image.fromarray(((alphas[0] > 0.5) * 255).astype(np.uint8)).resize((W // 4, H // 4), Image.BOX)
+    def around(px):
+        return np.asarray(small.filter(ImageFilter.MaxFilter(2 * (px // 4) + 1)).resize((W, H), Image.NEAREST)) > 0
+    near = around(H // 24)
+    if FIRE.search(folder.name):
+        edge, wide = H // 20, around(H // 5).copy()
+        wide[:edge] = wide[-edge:] = False; wide[:, :edge] = wide[:, -edge:] = False
+        near = near | wide
+    alphas = [a * near for a in alphas]
     union = np.max(alphas, axis=0) > 0.5
     ys, xs = np.nonzero(union)
     if len(xs) < 300:
         return None, "nothing left after the cut"
-    H, W = union.shape
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     if (x1 - x0) > 0.97 * W and (y1 - y0) > 0.97 * H:
         return None, "background was not cut away"

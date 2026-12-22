@@ -59,7 +59,7 @@
    "name": "White Stag Forest",
    "scenery": "hollow oaks, an amber stream, hunter tents",
    "feature": "stream",
-   "mood": "lush green forest, mossy",
+   "mood": "mossy, natural bark brown and fresh green tones",
    "kinds": [
     "tree",
     "rock",
@@ -165,7 +165,7 @@
    "name": "Red Copper Mine",
    "scenery": "collapsed tunnels, mine carts, smelting furnaces",
    "feature": "rails",
-   "mood": "dusty copper mine, ore, timber supports",
+   "mood": "dusty, coppery brown and rusty orange tones",
    "kinds": [
     "tree",
     "rock",
@@ -272,7 +272,7 @@
    "name": "Black Ferry",
    "scenery": "wooden docks, sunken boats, lamp posts",
    "feature": "river",
-   "mood": "wet, dark timber, river fog",
+   "mood": "wet and weathered, dark bluish brown tones",
    "kinds": [
     "tree",
     "rock",

@@ -99,12 +99,11 @@ def art_jobs(chapters):
             kinds += [k for k in (p.get("props") or []) + (p.get("obstacles") or []) if isinstance(k, str) and re.fullmatch(r"[a-z_]{2,30}", k)]
         for k in dict.fromkeys(kinds):
             what = LANDMARK.get(k, "a " + k.replace("_", " "))
-            jobs.append((ch, k, "One single game sprite: %s, and nothing else in the picture. Colours and mood: %s (the land of %s). "
-                         "16-bit pixel art sprite cut out for a game, the object standing upright seen from slightly above, crisp pixels, rich shading, centered, the whole object visible "
-                         "with a wide margin, isolated on a plain flat solid pure magenta #FF00FF background that fills the whole picture. "
-                         "Not a scene, not a diorama, not an isometric tile, no square of ground under it: the object floats alone on the magenta, "
-                         "with no base, no platform, no grass patch, no other objects around it, no cast shadow. "
-                         "No text, no people, no animals, no creatures." % (what, c["mood"], c["name"])))
+            # the model runs at cfg 1 and cannot follow a "no": every thing named here gets painted, so name only the object
+            jobs.append((ch, k, "Pixel art game icon of %s. %s. One isolated object, front view at eye level, clean dark outline, "
+                         "16-bit style, crisp pixels, rich shading, centered with a wide empty margin. "
+                         "The background is one flat solid magenta colour #FF00FF from edge to edge, also directly below the object."
+                         % (what, c["mood"][0].upper() + c["mood"][1:])))
     return jobs
 
 
@@ -167,6 +166,7 @@ def main(argv):
         raw, redo = HERE / "art" / "raw", "--redo" in argv
         raw.mkdir(parents=True, exist_ok=True)
         done = fail = 0
+        painted = set()
         only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
         for ch, kind, prompt in art_jobs([s for s in stages(argv[1] if len(argv) > 1 and argv[1][0].isdigit() else "1-10") if s <= 10]):
             out = raw / ("c%02d-%s.png" % (ch, kind))
@@ -177,13 +177,27 @@ def main(argv):
             t0 = time.time()
             try:
                 n = paint(prompt, ch * 104729 + sum(map(ord, kind)), 1024, 1024, out)
+                painted.add(out.name)
                 done += 1
                 print("painted %s %d KB %.0fs" % (out.name, n // 1024, time.time() - t0), flush=True)
             except (RuntimeError, OSError, KeyError) as e:
                 fail += 1
                 print("FAILED %s: %s" % (out.name, e), flush=True)
         print("PAINTER ART done=%d failed=%d" % (done, fail), flush=True)
-        r = subprocess.run([pack_python(), "-s", str(HERE / "art" / "art_pack19.py"), str(HERE / "art")])
+        prompts = {"c%02d-%s.png" % (ch, k): (ch, k, p) for ch, k, p in art_jobs(range(1, 11))}
+        for again in range(3):
+            r = subprocess.run([pack_python(), "-s", str(HERE / "art" / "art_pack19.py"), str(HERE / "art")], capture_output=True, text=True)
+            print(r.stdout + r.stderr[-800:], flush=True)
+            bad = [n for n in re.findall(r"^REJECT (\S+)", r.stdout, re.M) if n in painted]
+            if not bad or again == 2:
+                break
+            for n in bad:   # a rejected picture is painted again from another seed, twice at most
+                ch, kind, prompt = prompts[n]
+                try:
+                    paint(prompt, ch * 104729 + sum(map(ord, kind)) + 7717 * (again + 1), 1024, 1024, raw / n)
+                    print("repainted", n, flush=True)
+                except (RuntimeError, OSError, KeyError) as e:
+                    print("FAILED %s: %s" % (n, e), flush=True)
         return 1 if fail or r.returncode else 0
     print(__doc__)
     return 2

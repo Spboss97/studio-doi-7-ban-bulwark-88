@@ -2,7 +2,7 @@
 and pack them into art/atlas.png + art/sprites.json for the game. Needs Pillow and numpy
 (the ComfyUI portable python has both):  python art_pack19.py [ART_DIR]
 """
-import json, sys
+import json, re, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -10,6 +10,28 @@ from PIL import Image
 ART = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
 BIG = {"great_tree", "city_gate", "broken_tower", "ruined_house", "house", "shipwreck", "lighthouse", "crystal_spire", "mine_mouth", "lava_vent", "standing_stones", "wall_seg"}
 ATLAS_W = 2048
+
+# only kinds that never have a square foot of their own; houses, walls and carts rightly end in a corner
+NO_TILE = re.compile(r"tree|pine|willow|birch|oak|fern|bush|reeds|mushroom|flower|stump|bonfire|campfire|rock|boulder|totem|post|haystack|barrel")
+
+
+def on_tile(solid):
+    """True when the lower outline is the wide flat V of an isometric ground tile (sides rise 1 for every 2 across)."""
+    ys, xs = np.nonzero(solid)
+    x0, x1 = xs.min(), xs.max() + 1
+    cols = np.arange(x0, x1)
+    cols = cols[solid[:, x0:x1].any(axis=0)]
+    low = solid.shape[0] - 1 - np.argmax(solid[::-1][:, cols], axis=0)
+    c = cols[low >= low.max() - 2].mean()
+    left, right = cols < c - 4, cols > c + 4
+    if left.sum() < 0.3 * (x1 - x0) or right.sum() < 0.3 * (x1 - x0):
+        return False
+    for side in (left, right):
+        fit = np.polyfit(np.abs(cols[side] - c), low[side], 1)
+        off = np.abs(np.polyval(fit, np.abs(cols[side] - c)) - low[side])
+        if not -0.72 < fit[0] < -0.38 or np.percentile(off, 85) > 0.035 * (x1 - x0):
+            return False
+    return True
 
 
 def cut(path):
@@ -31,6 +53,8 @@ def cut(path):
     pink = solid & (im[..., 0] > 140) & (im[..., 2] > 140) & (im[..., 1] < 110) & (np.abs(im[..., 0] - im[..., 2]) < 90)
     if pink.sum() > 0.08 * solid.sum():
         return None, "magenta background left inside the object (%.0f%%)" % (100 * pink.sum() / solid.sum())
+    if NO_TILE.search(path.stem[4:]) and on_tile(solid):
+        return None, "stands on a square of ground"
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     H, W = alpha.shape
     if (x1 - x0) > 0.97 * W and (y1 - y0) > 0.97 * H:
