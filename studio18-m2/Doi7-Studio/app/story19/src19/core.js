@@ -298,7 +298,7 @@ function buildMap(g, pack, stage) {
   const bd = pack.bossDesign || {}, bstats = pack.stats || {};
   const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bossHP(pack), hpMax: bossHP(pack), phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
-    damage: (st.damage || 5) * 2, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
+    damage: (st.damage || 5) * 2, status: [], level: 10, vx: 0, vy: 0, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
   return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
@@ -359,7 +359,8 @@ const SKILLS = {
   buff_allies(w, m) { for (const o of w.map.mobs) if (o.alive && dist(o, m) < 80) o.flags.buff = 5; },
   summon(w, m) {
     const kids = w.map.mobs.filter((o) => o.parent === m && o.alive).length;
-    if (kids < 2) { const k = { ...m, statuses: {}, flags: {}, parent: m, hp: m.hpMax * 0.3, hpMax: m.hpMax * 0.3, mech: ["swarm"], x: m.x + 10, y: m.y + 6, minion: true }; w.map.mobs.push(k); }
+    const of = m.boss ? w.map.mobs.find((o) => !o.minion) : m;   // a boss calls the chapter's monsters, not copies of itself (those could not die)
+    if (kids < 2 && of) { const k = { ...of, statuses: {}, flags: {}, alive: true, parent: m, hp: of.hpMax * 0.3, hpMax: of.hpMax * 0.3, mech: ["swarm"], x: m.x + 10, y: m.y + 6, minion: true }; w.map.mobs.push(k); }
   },
   explode(w, m, p) { if (dist(m, p) < 30) { m.fuse = 0.6; } },
   steal(w, m, p) { if (dist(m, p) < 24 && w.game.gold > 0) { const t = Math.min(w.game.gold, 5 + m.level); w.game.gold -= t; m.loot = (m.loot || 0) + t; m.flee = 2.5; } },
@@ -433,9 +434,13 @@ function hitMob(w, m, dmg, from) {
   return dmg;
 }
 
+const BOSS_SWAP = { revive: "lob", split: "summon", explode: "lob", burrow: "lob", steal: "dash" };   // skills that make no sense for a boss
 function tickBoss(w, b, dt) {
   if (!b.alive || !w.map.gate.open) return;
   const p = w.player, d = dist(b, p);
+  for (const k in b.flags) if ((b.flags[k] -= dt) <= 0) delete b.flags[k];   // without this one shell made the boss unbeatable
+  if (b.comboLeft > 0) { b.comboT -= dt; if (b.comboT <= 0 && d < 30) { hurtPlayer(w, b.damage * 0.6, b); b.comboLeft--; b.comboT = 0.18; } else if (d >= 30) b.comboLeft = 0; }
+  if (b.dashT > 0) { b.dashT -= dt; moveBody(w.map, b, b.vx * dt, b.vy * dt); if (d < 20) hurtPlayer(w, b.damage * 1.3, b); }
   const frac = b.hp / b.hpMax;
   const want = frac <= b.second / 2 && b.phases >= 3 ? 3 : frac <= b.second ? 2 : 1;
   if (want > b.phase) { b.phase = want; w.toast = b.name + " vào giai đoạn " + want; fx(w.map, b.ultimate, b.x, b.y); }
@@ -445,9 +450,8 @@ function tickBoss(w, b, dt) {
     if (b.ultimate && (b.t = (b.t || 0) + 1) % 3 === 0) {
       w.map.hazards.push({ x: p.x, y: p.y, r: 34 + 8 * b.phase, t: 0, arm: 1.1, life: 1.4, dmg: b.damage * 1.6, src: b, fxName: b.ultimate });
     } else {
-      const mech = b.mechs[(b.t || 0) % Math.max(1, b.mechs.length)];
-      const m = mech && SKILLS[mech[0]];
-      if (m) m(w, { ...b, mech, status: [], hpMax: b.hpMax, level: 10, fxName: null }, p);
+      const mech = b.mechs[(b.t || 0) % Math.max(1, b.mechs.length)], name = mech && (BOSS_SWAP[mech[0]] || mech[0]);
+      if (SKILLS[name]) SKILLS[name](w, b, p);   // the boss itself casts, so a dash moves it and a shell wears off
       b.t = (b.t || 0) + 1;
     }
   }

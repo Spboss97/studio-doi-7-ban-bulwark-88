@@ -84,6 +84,20 @@ for (const pack of packs) {
     try { for (let i = 0; i < 300; i++) A.tick(t, {}, 1 / 30); } catch (e) { ok(false, tag + ": skill " + m.mech[0] + " threw " + e.stack); }
   }
 }
+// a boss borrows the skills of its chapter's monsters: with any of them it must stay beatable, and what it calls must be killable
+for (const mech of A.MECH) {
+  const w = A.startMap(game(), packs[0].map * A.STAGES), b = w.map.boss, tag = "boss with " + mech;
+  b.mechs = [[mech]]; b.second = 0; b.phases = 1; w.map.mobs.forEach((m) => { m.x = m.y = 0; m.home = { x: 0, y: 0 }; m.speed = 0; m.mech = []; });
+  b.hp = b.hpMax = 3000;
+  try {
+    for (let t = 0; t < 150 && b.alive; t += 1 / 30) {
+      w.player.inv = 1; w.player.hp = w.player.hpMax; w.player.statuses = {}; w.player.x = b.x - 15; w.player.y = b.y; w.player.face = { x: 1, y: 0 };
+      A.tick(w, { attack: true }, 1 / 30); if (w.scene === "dead") A.respawn(w);
+    }
+    ok(!b.alive, tag + ": can be beaten (" + Math.round(b.hp) + " HP left)");
+    for (const m of w.map.mobs.filter((x) => x.minion)) { A.hitMob(w, m, 1e6, w.player); ok(!m.alive && !m.boss, tag + ": what it calls can be killed"); }
+  } catch (e) { ok(false, tag + ": threw " + e.stack); }
+}
 // every layout the staff can pick (rot.js cellular, digger, noise) keeps the road open and the monsters reachable
 for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) for (const pack of packs) {
   const lp = { ...pack, layout: {}, density: {} };

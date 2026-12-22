@@ -26,6 +26,11 @@ PROFILE_MODEL={}
 for i,role in enumerate(['reader_a','reader_b','gamedev','literature','screenwriter','av','qa'],1):
  PROFILE_MODEL['G%02d'%i]=PROFILE_MODEL['S%02d'%i]=role
 PROFILE_MODEL.update(H10='av',N11='av',B12='av',T08='qa',M09='qa',D13='translator')
+ROSTER=ROOT/'story19'/'roster.json'   # who holds a job after the staff exam (story19/exam19.py)
+def roster():
+ try:return json.loads(ROSTER.read_text(encoding='utf8'))
+ except (OSError,ValueError):return {}
+PROFILE_MODEL.update({p:m for p,m in roster().items() if p in PROFILE_MODEL})
 # The approved script replaces the writing stage, so these profiles get no story19 job.
 IDLE={'G04','S04','G05','S05'}
 MECH_EN={'dash':'rushes or charges at the player','shoot':'fires one projectile from range','volley':'fires several projectiles in a fan or in waves','lob':'hits a warned area after a short delay','trail':'leaves a harmful trail or ground behind it',
@@ -65,11 +70,11 @@ def lessons(pid):
  p=LESSONS/(pid+'.json')
  return get(p) if p.exists() else []
 LESSON_LOCK=threading.Lock()   # several maps may run at once in one Studio turn
-def learn(pid,job,text,kind='lesson'):
+def learn(pid,job,text,kind='lesson',key=None):
  with LESSON_LOCK:
   rows=lessons(pid)
   if not any(r['job']==job and r['text']==text for r in rows):
-   rows.append(dict(job=job,kind=kind,text=text,time=time.strftime('%Y-%m-%d %H:%M')))
+   rows.append(dict(job=job,kind=kind,key=key,text=text,time=time.strftime('%Y-%m-%d %H:%M')))
    put(LESSONS/(pid+'.json'),rows[-16:])
 STUDY=ROOT/'story19'/'study'
 def study_for(job):
@@ -80,11 +85,17 @@ def study_for(job):
   except (OSError,ValueError):continue
   if job in d.get('jobs',[]):out+=d.get('principles',[])
  return out
-def system_for(pid,base,job):
+COACH=ROOT/'story19'/'coach.json'
+def coach_for(pid):
+ """The manager's own coaching of this profile: working rules that hold on every map and in later games."""
+ try:return get(COACH)['staff'].get(pid,[])
+ except (OSError,ValueError,KeyError):return []
+def system_for(pid,base,job,key=None):
  """The profile's own lessons (English hints) for this job, after the studio's study notes for it."""
- notes=[r['text'] for r in lessons(pid) if r['job']==job and r.get('kind','lesson')=='lesson' and not VI.search(r['text'])][-4:]
+ notes=[r['text'] for r in lessons(pid) if r['job']==job and r.get('kind','lesson')=='lesson' and key and r.get('key')==key and not VI.search(r['text'])][-2:]   # a correction about one monster only helps when the same job comes back
  base=base or ''
- study=study_for(job)
+ study=study_for(job);coach=coach_for(pid)
+ if coach:base+=' How to work: '+' '.join(coach)
  if study:base+=' Studio study notes on good game maps: '+' '.join(study)
  if notes:base+=' Lessons from your earlier work: '+' | '.join(notes)
  return base or None
@@ -132,7 +143,7 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
  if assist and model!='assistant':
   ensure_assistant();tries+=[(pid,'assistant','assist%d'%i) for i in range(1,ASSISTS+1)]
  for who,mdl,step in tries:
-  sysmsg=system_for(pid,system,job)
+  sysmsg=system_for(pid,system,job,key)
   if mdl=='assistant':
    sysmsg=f'You are the assistant of staff member {pid} ({model}). Help with this one task only, in English, and keep to the job as briefed.\n'+sysmsg
    if step=='assist1' and not kept and history and history[-1]['answer'] is not None:
@@ -146,11 +157,11 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
    if h not in hints:hints.append(h)
   history.append(dict(profile=pid,model=mdl,step=step,answer=ans,problems=problems))
   if not problems:
-   if step.startswith('assist'):learn(pid,job,'An assistant fixed this after the retakes. Its passing answer was: '+json.dumps(ans,ensure_ascii=False)[:300],kind='note')
+   if step.startswith('assist'):learn(pid,job,'An assistant fixed this after the retakes. Its passing answer was: '+json.dumps(ans,ensure_ascii=False)[:300],kind='note',key=key)
    row=dict(profile=pid,job=job,key=key,passed=True,by=mdl,steps=[h['step'] for h in history],history=history)
    log.append(row);put(out/'checks'/'story19-work.json',log)
    return ans
-  if step=='brief':learn(pid,job,' '.join(split_problem(p)[1] for p in raw)[:600])
+  if step=='brief':learn(pid,job,' '.join(split_problem(p)[1] for p in raw)[:600],key=key)
   if err and kept:continue   # an unreadable reply changes nothing: ask the same open questions again
   open_=failed_fields(full,raw) if isinstance(ans,dict) else None
   if open_:
@@ -278,13 +289,13 @@ def jobs_for(s,n):
   lines='\n'.join(f"s{i} = {x['name']}: {x['skill']}" for i,x in enumerate(part,1))
   menu='\n'.join(f'{k}: {v}' for k,v in s['statuses'].items())
   jobs.append((pid,'status',f'm{n:02d}-status-'+half,brief+' Choose the status effect each monster skill puts on the player. Use none when the skill adds no status: a monster that shields itself, hides, teleports, summons or strengthens its friends puts nothing on the player.\nStatuses:\n'+menu+'\nMonsters:\n'+lines,fields,choose_grade(keyed,'Trạng thái'),'You are a combat designer. Read each skill and pick its status effect. JSON only.',110))
- pool=sorted({f for x in mons for f in x['fx']})
+ pool=sorted({f for x in mons for f in x['fx']});looks=get(ROOT/'story19'/'effects_en.json')
  # N11 gets two halves of five (f1-f5, f6-f10) like the mechanic and status jobs, so one slip does not sink ten answers.
  for half,lo in (('a',0),('b',5)):
   part=list(enumerate(mons,1))[lo:lo+5]
   keyed={'f%d'%i:(x['name'],fx_ok(x,pool),x['skill']) for i,x in part}
   lines='\n'.join(f"f{i} = {x['name']}: {x['skill']}" for i,x in part)
-  jobs.append(('N11','effects',f'm{n:02d}-fx-'+half,brief+' Choose the pixel effect (category/name) that shows each monster skill.\n'+lines,{'f%d'%i:pool for i,_ in part},choose_grade(keyed,'Hiệu ứng'),'You are the creature visual designer. Effects are named category/name; pick the one that depicts the skill. JSON only.',160))
+  jobs.append(('N11','effects',f'm{n:02d}-fx-'+half,brief+' Choose the pixel effect (category/name) that shows each monster skill.\nEffects and what they look like:\n'+'\n'.join(f'{f}: {looks[f]}' for f in pool)+'\nMonsters:\n'+lines,{'f%d'%i:pool for i,_ in part},choose_grade(keyed,'Hiệu ứng'),'You are the creature visual designer. Effects are named category/name; pick the one that depicts the skill. JSON only.',160))
  others=sorted({p for x in s['maps'] if x['id']!=n for p in x['props']}-set(m['props']))
  decoys=others[(n*5)%max(1,len(others)-8):][:8]
  props=sorted(set(m['props'])|set(decoys))
@@ -372,7 +383,7 @@ def code_job(out,log,pid):
 
 def review(out,log,pid,checks):
  """QA: vote on the measured facts of the assembled pack."""
- q='Measured results for the story pack: '+json.dumps(checks)+'. If every value is true, verdict pass, otherwise fail.'
+ q='Measured results for the story pack:\n'+'\n'.join(f'- {k}: '+('true' if v else 'FALSE') for k,v in checks.items())+'\nIf every value is true, verdict pass. If any value is FALSE, verdict fail.'
  expect='pass' if all(checks.values()) else 'fail'
  ans=work_item(out,log,pid,'review','review-'+'-'.join(sorted(checks)),q,dict(verdict=['pass','fail']),lambda x:[] if x.get('verdict')==expect else [('phiếu sai: kết quả đo là '+json.dumps(checks),f'verdict (vote): never answer "{x.get("verdict")}" again. Look for a false value: any false means fail, all true means pass.')],'Verify measured game test results. JSON only.',32)
  return ans and ans['verdict']
@@ -383,7 +394,7 @@ def triage(out,log,pid,failures):
  items=failures[:4]
  q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, layout=G06, ambience=S06, boss=B12, service=H10, translate=D13, code=G03/S03, review=G07/S07.'
  if pid=='M09':
-  q='Choose the remedy for each problem: lesson (first mistake), retake (lesson given, still wrong), assistant (still wrong after retakes: a strong assistant helps the same profile).\n'+'\n'.join(f"t{i}: {x['problem'][:120]} after {x.get('tries',1)} attempts" for i,x in enumerate(items,1))
+  q='Choose the remedy for each problem by its number of attempts: 1 attempt = lesson, 2 attempts = retake, 3 or more attempts = assistant (a strong assistant helps the same profile).\n'+'\n'.join(f"t{i}: {x['problem'][:120]} after {x.get('tries',1)} attempts" for i,x in enumerate(items,1))
   opts=['lesson','retake','assistant'];want={f't{i}':['lesson','retake','assistant'][min(2,x.get('tries',1)-1)] for i,x in enumerate(items,1)}
  else:
   opts=sorted(set(owners)-IDLE);want={f't{i}':x['profile'] for i,x in enumerate(items,1)}

@@ -261,6 +261,13 @@ def story(out,node):
     # teaches and reassigns; accepted packs are kept in story19/packs.
     import staff19
     from build import atomic
+    if os.environ.get('DOI7_EXAM'):
+        sys.path.insert(0,str(P/'story19'))
+        import exam19
+        exam19.run(out)
+        atomic(out/'HOAN-TAT.txt',(out/'exam.json').read_text(encoding='utf8'))
+        print('Báo cáo',persist(P,out,'Ky-thi')/'HOAN-TAT.txt')
+        return
     if os.environ.get('DOI7_TRANSLATE'):
         done=[staff19.translate_pack(out/('map%02d'%n),n) for n in staff19.map_list(os.environ['DOI7_TRANSLATE'])]
         atomic(out/'HOAN-TAT.txt',json.dumps(dict(version=19,translate=done),ensure_ascii=False,indent=2))

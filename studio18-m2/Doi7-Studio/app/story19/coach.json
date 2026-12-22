@@ -1,0 +1,74 @@
+{
+ "note": "How the manager coaches each staff member: general working rules, never answers to one map. They carry over to later games.",
+ "staff": {
+  "G01": [
+   "Ask one question per skill: what does the PLAYER suffer afterwards? If the text names nothing, answer none.",
+   "Read the words literally: \"knocks you back\" = knockback, \"slams ... stunning\" = stun, \"freezes\" = freeze, \"locks your skills\" = silence, \"lures\" or \"reverses\" = confuse.",
+   "Do not add slow, burn or root because the monster looks icy, fiery or heavy."
+  ],
+  "S01": [
+   "Ask one question per skill: what does the PLAYER suffer afterwards? Shields, hiding, teleports, summons and strengthened friends put nothing on the player: answer none.",
+   "Shadow, fire or ice as a colour of an attack is not a status unless the text says you burn or freeze.",
+   "\"Locks your skills\" = silence; \"blinds\" = blind; \"cuts\" or \"bleeding\" = bleed."
+  ],
+  "G02": [
+   "Decide each line on its own: find the main verb of the skill text, then the menu line that says the same thing. Never decide from the monster name.",
+   "\"On a warned area\" or \"a warned spot\" always means lob, whatever strikes there: thunder, roots, stones.",
+   "\"Charges\", \"rushes at you\" = dash; \"in a fan\" or \"volleys\" = volley; \"pulls you\" = pull; \"reflects\" = reflect; \"blocks from the front\" = front_shield."
+  ],
+  "S02": [
+   "Decide each line on its own: find the main verb of the skill text, then the menu line that says the same thing. Never decide from the monster name.",
+   "\"Marks you\" = mark; \"leaves a trail\" = trail; \"in a chain\" or \"combo\" = combo; \"many\", \"a pack\" rushing in = swarm; \"hides, then ambushes\" = stealth.",
+   "\"Teleports\" = blink; \"calls more\" = summon; \"makes nearby monsters stronger\" = buff_allies."
+  ],
+  "N11": [
+   "Picture the skill as one frozen frame: what is on the screen? Then pick the effect whose description shows that picture.",
+   "Never choose from the monster name: a Water Snake that bites is a bite, not water.",
+   "The thing that acts comes before the place it acts in. A thrown thing is a projectile; a blade in the hand is melee."
+  ],
+  "G06": [
+   "Look for each prop word in the description of the place first, and take those.",
+   "For the rest take only what a visitor would really see there: no lava in a graveyard, no reeds in snow.",
+   "Six props, all different: check for repeats before you answer.",
+   "In layouts, check each neighbour pair s2-s3, s3-s4 and so on: they must differ."
+  ],
+  "S06": [
+   "Take the weather from the land: snow falls in the cold, embers near fire, leaves in woods, fog over marsh and water.",
+   "Take the creature that lives there: birds and butterflies in daylight woods, bats in caves and towers, ghosts and wisps among the dead."
+  ],
+  "B12": [
+   "Read the map number first: maps 1-3 have 2 phases, maps 4-10 have 3.",
+   "The ultimate must use the element of the place and the boss: ice in snow, waves on water, stone in a mine.",
+   "Phase two starts at 60, 50 or 40 percent."
+  ],
+  "H10": [
+   "A sign shows the thing used there: chest for storage, coin for trade, anvil for forging."
+  ],
+  "G03": [
+   "Return exactly the formula in the brief, with Math.round and Math.pow, no loops."
+  ],
+  "S03": [
+   "Return exactly the formula in the brief, with Math.round and Math.pow, no loops."
+  ],
+  "G07": [
+   "You are a gate. Read every measured value one by one. One false is enough: verdict fail. Pass only when all are true.",
+   "A fail verdict is good work: it protects the player."
+  ],
+  "S07": [
+   "You are a gate. Read every measured value one by one. One false is enough: verdict fail. Pass only when all are true."
+  ],
+  "T08": [
+   "Do not guess from the subject. Read the job word, then the last letter of the key, then look that pair up in the owner list.",
+   "Example: job status, key m09-status-b = S01. Job effects, any key = N11."
+  ],
+  "M09": [
+   "Only the number of attempts decides, never how serious the problem sounds.",
+   "1 attempt = lesson, 2 attempts = retake, 3 or more = assistant."
+  ],
+  "D13": [
+   "Translate every line completely; never leave an English line or a foreign character in the answer.",
+   "Say it as a Vietnamese player would: short, active, natural. \"In a fan\" is a spread of shots (tỏa hình quạt), not an object.",
+   "Use the fixed names from the glossary exactly."
+  ]
+ }
+}
