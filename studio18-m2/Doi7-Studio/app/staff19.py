@@ -365,7 +365,7 @@ def translate(out,log,m):
  terms='\n'.join(f'{e} = {v}' for e,v in g.items())
  vi={}
  for part,src in parts.items():
-  rules={f:(needs(t,g),max(8,int(len(t)*.6)),int(len(t)*1.9)+30) for f,t in src.items()}
+  rules={f:(needs(t,g),max(6,int(len(t)*.4)),int(len(t)*1.6)+20) for f,t in src.items()}   # good Vietnamese is often shorter: a high floor made D13 pad its lines
   q=lambda fields,src=src:('Translate each English line of a fantasy game into natural Vietnamese with full diacritics. Keep the meaning and tone; do not add or drop facts. '
      'Use exactly these Vietnamese names for the English names:\n'+terms+'\nLines:\n'+json.dumps({f:src[f] for f in fields},ensure_ascii=False,indent=0))
   schema={f:{'type':'string','maxLength':hi+20} for f,(_,_,hi) in rules.items()}
@@ -534,7 +534,7 @@ def revise_pack(out,n,notes):
  try:
   ensure_assistant()   # registers every model D13 may hold, the newcomer included
   for fld,note in notes.items():
-   box,key=vi_slot(vi,fld);old=box[key];t=src[fld];need=needs(t,g);rules={fld:(need,max(8,int(len(t)*.5)),int(len(t)*1.9)+30)};base=texts_grade(rules)
+   box,key=vi_slot(vi,fld);old=box[key];t=src[fld];need=needs(t,g);rules={fld:(need,max(6,int(len(t)*.35)),int(len(t)*1.6)+20)};base=texts_grade(rules)
    grade=lambda x,base=base,fld=fld,old=old:base(x) or ([('chưa sửa',f'{fld} is the same as the rejected text; rewrite it as the editor asks.')] if x[fld].strip()==old.strip() else [])
    q=('An editor read this line of a fantasy game and wants it rewritten in natural Vietnamese with full diacritics.\nEnglish: '+t+'\nCurrent Vietnamese: '+old+'\nEditor note: '+note+
     ('\nUse exactly these names: '+', '.join(need) if need else '')+f'\nFix what the note says, keep the rest of the meaning, and return only the new line as {fld}.')

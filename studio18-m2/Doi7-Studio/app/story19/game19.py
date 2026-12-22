@@ -59,7 +59,7 @@ def objects():
  print('art:',len(meta.get('sprites',{})),'painted objects')
  return '<script>window.AVALON19_OBJ='+script(json.dumps(meta,separators=(',',':')))+';</script>'
 # drawn still: the clip changed colour or tore, or the thing should not move at all. A kind leaves this list once the animator has redone it.
-STILL=re.compile(r'\d+/(standing_stones)|9/vent')
+STILL=re.compile(r'\d+/(standing_stones)|9/vent|3/mud_pool')
 def motion():
  """The animator's moving objects (art/anim.png + art/anim.json, from animator19.py)."""
  d=HERE/'art'
