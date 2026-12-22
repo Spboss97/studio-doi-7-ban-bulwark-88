@@ -790,8 +790,9 @@ function draw(dt) {
   if (!bg) for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
   for (const n of map.npcs) {
     const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [[0, 19, "hue-rotate(125deg) saturate(.6)"], [0, 17, "hue-rotate(235deg) saturate(.7) brightness(1.1)"], [0, 18, "hue-rotate(25deg) saturate(.45) brightness(.85)"]][+n.id.slice(4) % 3 || 0];
-    if (!sprite(art[0], n.x - cx, n.y - cy + 6, art[1], n.x > p.x ? -1 : 1, art[2])) drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
-    if (n.sign) { ctx.fillStyle = "#f4dca0"; ctx.font = "8px monospace"; ctx.fillText(ICON[n.sign] || "?", n.x - cx - 3, n.y - cy - 10); }
+    if (!painted_(n, map, cx, cy, n.x > p.x) && !sprite(art[0], n.x - cx, n.y - cy + 6, art[1], n.x > p.x ? -1 : 1, art[2])) drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
+    { const x = Math.max(16, n.x - cx), y = n.y - cy - (n.id === "chest" ? 10 : 20);   // names over the people who matter, so the real market is found among the painted stalls
+      if (n.service || n.id === "lead") { ctx.font = "600 5px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(n.name, x, y); ctx.fillStyle = "#f4dca0"; ctx.fillText(n.name, x, y); ctx.textAlign = "start"; } }
   }
   for (const z of map.hazards) { ctx.fillStyle = z.t < z.arm ? "rgba(255,80,40,.18)" : "rgba(255,120,40,.35)"; ctx.beginPath(); ctx.arc(z.x - cx, z.y - cy, z.r, 0, 7); ctx.fill(); }
   for (const m of map.mobs) {
@@ -854,6 +855,15 @@ function hud() {
   const b = w.map.boss;
   $("boss").hidden = !(w.map.gate.open && b.alive && Math.hypot(b.x - p.x, b.y - p.y) < 200);
   $("bosshp").style.width = Math.max(0, (100 * b.hp) / b.hpMax) + "%"; $("bossname").textContent = b.name + " · giai đoạn " + b.phase + "/" + b.phases;
+}
+// the camp's people as the studio painter drew them (painter19.py art people); false when a picture is missing
+function painted_(n, map, cx, cy, flip) {
+  if (!OBJ || n.id === "chest") return false;
+  const ch = n.id === "lead" ? map.pack.map : 1, h = n.id === "lead" ? ({ 6: 20, 10: 21 }[ch] || 24) : 22;
+  if (!IMG.obj || !OBJ.sprites[ch + "/npc_" + n.id]) return false;
+  const x = n.x - cx, y = n.y - cy + 6;
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y, h * 0.3, 1.8, 0, 0, 7); ctx.fill();
+  const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; const ok = oDraw(ctx, ch, ["npc_" + n.id], x, y, h, flip); ctx.imageSmoothingEnabled = was; return ok;
 }
 function openDialog(npc) {
   forget();

@@ -116,6 +116,32 @@ def art_jobs(chapters):
     return jobs
 
 
+# the people of the camps: one leader a chapter, and the traders and villagers every camp shares (kept under chapter 1)
+PEOPLE = {
+    (1, "npc_lead"): "an old village chief with a grey beard, a wounded arm in a bandage, brown wool coat and a walking stick",
+    (2, "npc_lead"): "a middle-aged hunter in a green hood with a longbow on the back and fur boots",
+    (3, "npc_lead"): "an old widow in a black shawl and long dark dress holding a small lantern",
+    (4, "npc_lead"): "a sturdy miner with a red beard, a candle helmet and a pickaxe on the shoulder",
+    (5, "npc_lead"): "a silent monk in a plain brown hooded robe holding a small writing slate",
+    (6, "npc_lead"): "a young ferry boy in a flat cap, rolled up trousers and a striped shirt holding a wooden oar",
+    (7, "npc_lead"): "an old retired soldier with a white moustache, a dented breastplate and a worn red cloak",
+    (8, "npc_lead"): "the pale blue ghost of a fallen soldier in torn armour, softly glowing",
+    (9, "npc_lead"): "a blind old sage with a white cloth over the eyes, a long white beard, an ochre robe and a staff",
+    (10, "npc_lead"): "a teenage village girl with long brown hair, a simple white and green dress and a flower crown",
+    (1, "npc_market"): "a cheerful travelling merchant with a big backpack full of bottles and a yellow scarf",
+    (1, "npc_smith"): "a strong blacksmith in a leather apron holding a hammer",
+    (1, "npc_folk0"): "a village woman in a headscarf and a long blue apron dress carrying a basket",
+    (1, "npc_folk1"): "a farmer in a straw hat and a brown vest holding a hoe",
+    (1, "npc_folk2"): "an old village grandmother in a red shawl leaning on a cane",
+}
+
+
+def people_jobs():
+    return [(ch, k, "Pixel art game character of %s. One full body person standing, seen from the front at eye level, head to feet, clean dark outline, "
+             "16-bit style, crisp pixels, rich shading, centered with a wide empty margin. "
+             "The background is one flat solid magenta colour #FF00FF from edge to edge, also directly below the feet." % what) for (ch, k), what in PEOPLE.items()]
+
+
 def pack_python():
     import os
     for p in (os.environ.get("DOI7_ART_PYTHON"), r"E:\ComfyUI\ComfyUI_windows_portable\python_embeded\python.exe", sys.executable):
@@ -187,7 +213,7 @@ def main(argv):
         done = fail = 0
         painted = set()
         only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
-        for ch, kind, prompt in art_jobs([s for s in stages(argv[1] if len(argv) > 1 and argv[1][0].isdigit() else "1-10") if s <= 10]):
+        for ch, kind, prompt in (people_jobs() if "people" in argv else art_jobs([s for s in stages(argv[1] if len(argv) > 1 and argv[1][0].isdigit() else "1-10") if s <= 10])):
             out = raw / ("c%02d-%s.png" % (ch, kind))
             if only and kind not in only:
                 continue
@@ -203,7 +229,7 @@ def main(argv):
                 fail += 1
                 print("FAILED %s: %s" % (out.name, e), flush=True)
         print("PAINTER ART done=%d failed=%d" % (done, fail), flush=True)
-        prompts = {"c%02d-%s.png" % (ch, k): (ch, k, p) for ch, k, p in art_jobs(range(1, 11))}
+        prompts = {"c%02d-%s.png" % (ch, k): (ch, k, p) for ch, k, p in art_jobs(range(1, 11)) + people_jobs()}
         for again in range(3):
             r = subprocess.run([pack_python(), "-s", str(HERE / "art" / "art_pack19.py"), str(HERE / "art")], capture_output=True, text=True)
             print(r.stdout + r.stderr[-800:], flush=True)
