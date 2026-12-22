@@ -11,7 +11,7 @@ Prompts come from chatgpt/PROMPTS-100-MAP.md (one fenced block per stage, writte
 The server must listen on 127.0.0.1 (ComfyUI portable: python_embeded\\python.exe -s ComfyUI\\main.py --listen 127.0.0.1).
 Only the standard library is used, so the studio's own python runs it.
 """
-import json, re, sys, time, urllib.parse, urllib.request
+import json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,8 +23,11 @@ NEGATIVE_HINT = " Clean edges, crisp pixels, no blur, no watermark, no signature
 def call(path, data=None, timeout=60):
     req = urllib.request.Request(SERVER + path, data=json.dumps(data).encode() if data is not None else None,
                                  headers={"Content-Type": "application/json"} if data is not None else {})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        body = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("HTTP %d: %s" % (e.code, e.read().decode("utf8", "replace")[:600]))
     return json.loads(body) if body[:1] in (b"{", b"[") else body
 
 
