@@ -30,7 +30,8 @@ ROSTER=ROOT/'story19'/'roster.json'   # who holds a job after the staff exam (st
 def roster():
  try:return json.loads(ROSTER.read_text(encoding='utf8'))
  except (OSError,ValueError):return {}
-PROFILE_MODEL.update({p:m for p,m in roster().items() if p in PROFILE_MODEL})
+PROFILE_MODEL.update({p:m for p,m in roster().get('jobs',{}).items() if p in PROFILE_MODEL})
+HELPER=dict(roster().get('assistants',{}))   # whose assistant is not the usual one
 # The approved script replaces the writing stage, so these profiles get no story19 job.
 IDLE={'G04','S04','G05','S05'}
 MECH_EN={'dash':'rushes or charges at the player','shoot':'fires one projectile from range','volley':'fires several projectiles in a fan or in waves','lob':'hits a warned area after a short delay','trail':'leaves a harmful trail or ground behind it',
@@ -64,6 +65,12 @@ def ensure_assistant():
  """The assistant uses the same strong model file as the translator."""
  import backend
  ensure_translator();backend.CONFIG.setdefault('assistant',backend.CONFIG['translator'])
+ backend.CONFIG.setdefault('newcomer',get(ROOT/'story19'/'newcomer.json'))
+def helper_for(pid):
+ """The assistant of a profile: never the same model as the staff member itself."""
+ mine=PROFILE_MODEL[pid];h=HELPER.get(pid,'assistant')
+ if {mine,h}<={'assistant','translator'} or mine==h:h='newcomer' if mine in ('assistant','translator') and HELPER else 'assistant' if mine=='newcomer' else None
+ return h
 
 # ---------------------------------------------------------------- lessons
 def lessons(pid):
@@ -140,12 +147,13 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
  plain=prompt;full=schema;kept={};banned={}   # answers that passed are locked; a retake asks only what is still wrong
  prompt=prompt+allowed(schema)
  history=[];hints=[];model=PROFILE_MODEL[pid];text=prompt;tries=[(pid,model,k) for k in ['brief']+['retake%d'%i for i in range(1,RETAKES+1)]]
- if assist and model!='assistant':
-  ensure_assistant();tries+=[(pid,'assistant','assist%d'%i) for i in range(1,ASSISTS+1)]
+ helper=helper_for(pid) if assist else None
+ if helper:
+  ensure_assistant();tries+=[(pid,helper,'assist%d'%i) for i in range(1,ASSISTS+1)]
  for who,mdl,step in tries:
   sysmsg=system_for(pid,system,job,key)
-  if mdl=='assistant':
-   sysmsg=f'You are the assistant of staff member {pid} ({model}). Help with this one task only, in English, and keep to the job as briefed.\n'+sysmsg
+  if step.startswith('assist'):
+   sysmsg=f'You are the assistant of staff member {pid} ({model}). Help with this one task only and keep to the job as briefed.\n'+sysmsg
    if step=='assist1' and not kept and history and history[-1]['answer'] is not None:
     text+='\nThe staff member\'s last draft was:\n'+json.dumps(history[-1]['answer'],ensure_ascii=False)[:900]+'\nFix that draft so it meets every requirement.'
   ans,err=ask(out,who,mdl,key+'-'+step,text,schema,sysmsg,limit)
@@ -359,7 +367,7 @@ def translate(out,log,m):
   q=lambda fields,src=src:('Translate each English line of a fantasy game into natural Vietnamese with full diacritics. Keep the meaning and tone; do not add or drop facts. '
      'Use exactly these Vietnamese names for the English names:\n'+terms+'\nLines:\n'+json.dumps({f:src[f] for f in fields},ensure_ascii=False,indent=0))
   schema={f:{'type':'string','maxLength':hi+20} for f,(_,_,hi) in rules.items()}
-  ans=work_item(out,log,'D13','translate',f"m{m['id']:02d}-vi-{part}",q(list(src)),schema,texts_grade(rules),'You are a professional English to Vietnamese game translator. Return JSON only.',1100,assist=False,focus=q)
+  ans=work_item(out,log,'D13','translate',f"m{m['id']:02d}-vi-{part}",q(list(src)),schema,texts_grade(rules),'You are a professional English to Vietnamese game translator. Return JSON only.',1100,assist='D13' in HELPER or PROFILE_MODEL['D13']=='newcomer',focus=q)
   if not ans:return None
   vi.update(ans)
  return dict(name=g[m['name']],boss=g[m['boss']],lead=m['vi']['lead'],next=g.get(m['next'],''),lead_lines=dict(l1=vi['l1'],l2=vi['l2'],l3=vi['l3']),folk=dict(v1=vi['v1'],v2=vi['v2'],v3=vi['v3']),

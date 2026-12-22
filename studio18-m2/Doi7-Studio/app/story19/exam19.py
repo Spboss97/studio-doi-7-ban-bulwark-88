@@ -5,9 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import staff19 as s
-CANDIDATES=['qa','gamedev','assistant']          # besides the model that holds the job today
-SIZE=['literature','screenwriter','av','reader_a','reader_b','qa','gamedev','assistant']   # small to large: a tie goes to the lighter one
-PROFILES=['G01','S01','G02','S02','N11','G06','S06','B12','H10','T08','M09','G07','S07']
+CANDIDATES=['qa','gamedev','assistant','newcomer']          # besides the model that holds the job today
+SIZE=['literature','screenwriter','av','reader_a','reader_b','qa','gamedev','assistant','translator','newcomer']   # small to large: a tie goes to the lighter one
+PROFILES=['G01','S01','G02','S02','N11','G06','S06','B12','H10','T08','M09','G07','S07','D13']
 MARGIN=8        # percent points a newcomer must win by
 def questions():
  """(profile, key, prompt, schema, system, limit, grade) for the ten maps, plus gate and routing cases."""
@@ -28,6 +28,9 @@ def questions():
   for i in range(6):
    fs=[dict(profile=p,job=j,key='m%02d-%s'%(i+3,short[j])+('-'+h if h else ''),problem='the answer does not fit the description',tries=1+(i+k)%4) for k,(p,j,h) in enumerate(mix[i:i+4] if i<5 else mix[:4])]
    for pid in ('T08','M09'):s.triage(None,[],pid,fs);grab[-1]=grab[-1][:2]+(f'route{i}',)+grab[-1][3:]
+  for n in (3,4,5,10):   # the translator's paper: s.translate stops at the first part, so hand each part back as done
+   def part(*x,**k):catch(*x,**k);return {f:'' for f in x[6]}
+   s.work_item=part;s.translate(None,[],sp['maps'][n-1])
  finally:s.work_item=real
  return out+grab
 def mark(schema,grade,ans):
@@ -54,18 +57,27 @@ def choose(rows,holders):
   for m in {r['model'] for r in rows if r['pid']==pid}:
    mine=[r for r in rows if r['pid']==pid and r['model']==m]
    table[m]=dict(score=round(100*sum(r['score'] for r in mine)/len(mine)),whole=sum(r['whole'] for r in mine),of=len(mine))
-  now=holders[pid];best=max(table,key=lambda m:(table[m]['score'],table[m]['whole'],-SIZE.index(m)))
+  now=holders[pid]
+  if len(table)<2:continue
+  best=max(table,key=lambda m:(table[m]['score'],table[m]['whole'],-SIZE.index(m)))
   hire=best if table[best]['score']>=table[now]['score']+MARGIN else now
-  out[pid]=dict(before=now,after=hire,table=table)
+  new=table.get('newcomer');tie=new and hire!='newcomer' and abs(new['score']-table[hire]['score'])<MARGIN
+  out[pid]=dict(before=now,after=hire,assistant='newcomer' if tie else None,table=table)   # SP Boss's rule: a newcomer that ties comes in as the assistant
  return out
 def run(out,lanes=3):
- s.ensure_assistant();qs=[q for q in questions() if q[0] in PROFILES];holders=dict(s.PROFILE_MODEL);rows=[]
- work=[(m,[q for q in qs if m in CANDIDATES or holders[q[0]]==m]) for m in dict.fromkeys(CANDIDATES+[holders[p] for p in PROFILES])]
+ s.ensure_assistant();holders=dict(s.PROFILE_MODEL);rows=[];here=[]
+ for m in CANDIDATES:
+  try:s.a.paths(m);here.append(m)
+  except Exception as exc:print('THI vắng mặt',m,type(exc).__name__,str(exc)[:160],flush=True)
+ qs=[q for q in questions() if q[0] in PROFILES]
+ def sits(m,pid):return holders[pid]==m or (m=='newcomer' if pid=='D13' else m in here) and m in here
+ work=[(m,[q for q in qs if sits(m,q[0])]) for m in dict.fromkeys(here+[holders[p] for p in PROFILES])]
  with ThreadPoolExecutor(lanes) as pool:
   for part in pool.map(lambda w:sit(out,*w),work):rows+=part
  result=choose(rows,holders)
  s.put(Path(out)/'exam.json',dict(result=result,rows=rows))
- s.put(s.ROSTER,{p:r['after'] for p,r in result.items() if r['after']!=r['before'] or p in s.roster()})
+ old=s.roster()
+ s.put(s.ROSTER,dict(jobs={**old.get('jobs',{}),**{p:r['after'] for p,r in result.items() if r['after']!=r['before']}},assistants={p:r['assistant'] for p,r in result.items() if r['assistant']}))
  for p,r in result.items():
-  print('THI',p,r['before'],'->',r['after'],' '.join(f"{m}={t['score']}%({t['whole']}/{t['of']})" for m,t in sorted(r['table'].items(),key=lambda x:-x[1]['score'])),flush=True)
+  print('THI',p,r['before'],'->',r['after'],'tro-ly='+str(r['assistant'] or '-'),' '.join(f"{m}={t['score']}%({t['whole']}/{t['of']})" for m,t in sorted(r['table'].items(),key=lambda x:-x[1]['score'])),flush=True)
  return result
