@@ -20,12 +20,13 @@ NEGATIVE = ("camera movement, zoom, pan, rotation, the object moving across the 
             "text, watermark, blurry, background change, gradient background, shadows on the background")
 # what moves, by the object's name (first match wins)
 MOTION = [
+    (r"stump|river_stones|rubble|bone", None),
     (r"lava|magma|volcan|vent", "glowing lava bubbles and flows slowly, embers rise, thin smoke drifts up"),
     (r"bonfire|campfire|brazier|fire|forge|furnace|torch|candle", "the flames flicker and dance, sparks and embers rise, a little smoke drifts up"),
     (r"lantern|lamp|lighthouse", "the light inside glows and flickers softly, faint glow pulses"),
     (r"fountain|pool|well|mirror|water|waterfall", "the water ripples and shimmers gently, light glints move on the surface"),
     (r"banner|flag|standard", "the cloth banners wave and ripple in the wind"),
-    (r"crystal|rune|spire|moonstone|shrine|altar|stones", "magical light pulses slowly inside, tiny sparkles twinkle"),
+    (r"crystal|rune|spire|moonstone|shrine|altar|standing_stones", "magical light pulses slowly inside, tiny sparkles twinkle"),
     (r"reed|cattail|grass|fern|flower|bush|hedge", "the plants sway gently in the wind"),
     (r"tree|oak|pine|willow|birch|yew", "the leaves and branches sway gently in the wind, a few leaves flutter"),
     (r"ghost|mist|fog", "pale mist swirls slowly around it"),
@@ -34,7 +35,7 @@ import re
 
 
 def motion_of(kind):
-    return next((m for pat, m in MOTION if re.search(pat, kind)), None)
+    return next((m for pat, m in MOTION if re.search(pat, kind)), None)   # a None entry means: this one stays still
 
 
 def upload(path):
