@@ -58,6 +58,9 @@ for (const pack of packs) {
       ok(A.questStep(w) === 0, tag + ": quest starts at q1");
       const boss_ = w.map.npcs.find((n) => n.id === "lead"), up = w.player.y - boss_.y;
       ok(up < 4.5 * A.TILE, tag + ": the first person to talk to is not hidden behind the top bar (" + Math.round(up / A.TILE) + " tiles up)");
+      { const c = A.startMap(game(), w.map.stage); c.player.x = 8.5 * A.TILE; const hp = c.player.hp; c.map.mobs.forEach((m, i) => { m.x = (A.CAMP_W + 2) * A.TILE; m.y = c.player.y + (i % 5 - 2) * 8; });
+        for (let i = 0; i < 300; i++) A.tick(c, { x: 0, y: 0 }, 1 / 30);
+        ok(c.player.hp >= hp && c.map.mobs.every((m) => m.x >= (A.CAMP_W + 1) * A.TILE), tag + ": the camp is safe"); }
       A.interact(w, w.map.npcs.find((n) => n.id === "lead"));
       ok(A.questStep(w) === 1, tag + ": q2 after talking to the lead");
       for (const id of ["chest", "market", "smith"]) A.interact(w, w.map.npcs.find((n) => n.id === id));

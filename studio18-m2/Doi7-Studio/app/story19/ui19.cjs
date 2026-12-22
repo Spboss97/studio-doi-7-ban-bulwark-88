@@ -30,5 +30,20 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m
   await first.keyboard.press("Escape"); ok(await until(first, () => !Avalon19View.world), "Esc opens the map list");
   await first.evaluate((n) => Avalon19View.start(n), stages[0]);
   ok(await until(first, () => Avalon19View.world && Avalon19View.world.time > 0.3), "a stage runs again after the map list");
+  // found by the play testers: each of these once went wrong
+  const ev = (f, x) => first.evaluate(f, x), key = async (k) => { await first.keyboard.press(k); await first.waitForTimeout(90); }, txt = (id) => ev((i) => document.getElementById(i).textContent, id);
+  const at = (id) => ev((i) => { const w = Avalon19View.world, n = w.map.npcs.find((o) => o.id === i); w.map.mobs = []; w.player.x = n.x + 4; w.player.y = n.y; }, id), gold = () => ev(() => Avalon19View.game.gold);
+  const fresh = async () => { await ev((n) => Avalon19View.start(n), stages[0]); await first.waitForTimeout(150); };
+  await fresh(); await key("r"); await ev(() => { Avalon19View.game.gold = 100; Avalon19View.world.player.hp = 0; }); await first.waitForTimeout(250);
+  ok(await ev(() => Avalon19View.world.scene === "dead"), "an R tapped while alive does not skip the fall");
+  await key("Escape"); ok(await gold() === 50, "leaving with Esc after a fall costs the same as R");
+  ok(await ev(() => document.getElementById("top").hidden), "no status bar behind the map list");
+  await key("Escape"); await key("p"); await fresh(); ok(await ev(() => Avalon19View.world && !Avalon19View.world.paused), "Esc and P tapped in the map list do nothing to the next map");
+  await ev(() => { Avalon19View.game.gold = 200; }); await key("1"); await at("market"); await key("e"); ok(await gold() === 200, "a 1 tapped in the field buys nothing at the market");
+  await key("1"); ok(await gold() === 185, "1 at the market buys one potion"); await ev(() => { Avalon19View.game.gold = 5; }); await key("1"); ok(/Chưa đủ vàng/.test(await txt("dlgtext")), "the market says when gold is short"); await key("e");
+  await at("smith"); await key("e"); await key("1"); ok(/Chưa đủ vàng/.test(await txt("dlgtext")), "the smith says when gold is short"); await key("e");
+  await key("p"); ok(/Tạm dừng/.test(await txt("hint")), "a pause beside a person says so"); await key("p");
+  await ev(() => { Avalon19View.world.map.gate.open = true; }); await first.waitForTimeout(120); ok(/Lối ra/.test(await txt("quest")), "with the exit open the quest points to it, whoever was skipped");
+  ok(!/Georgia/.test(await ev(() => getComputedStyle(document.getElementById("legtext")).fontFamily)), "story text uses a font with Vietnamese letters");
   await b.close(); console.log(fails ? fails + " screen check(s) failed" : `UI19 OK ${stages.length} stage changes`); process.exit(fails ? 1 : 0);
 })();

@@ -733,6 +733,7 @@ function drawPerson(n, cx, cy, coat, t) {
 let last = 0, keys = {}, pressed = {};
 addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (!keys[k]) pressed[k] = true; keys[k] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); });
 addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+const forget = () => { for (const k in pressed) delete pressed[k]; };   // a key tapped on one screen must not act on the next
 const hit = (k) => { const v = pressed[k]; pressed[k] = false; return v; };
 
 function frame(now) {
@@ -740,9 +741,12 @@ function frame(now) {
   if (world) step(dt);
   requestAnimationFrame(frame);
 }
+let sceneWas = "", saveAt = 0;
 function step(dt) {
   const w = world, p = w.player;
-  if (!dialog && w.scene !== "legend" && w.scene !== "cleared" && hit("escape")) { store(); menu(); return; }   // back to the map list: visit a village, choose another stage
+  if (w.scene !== sceneWas) { sceneWas = w.scene; forget(); }
+  if (w.scene === "play" && w.time - saveAt > 5 || w.time < saveAt) { saveAt = w.time; store(); }
+  if (!dialog && w.scene !== "legend" && w.scene !== "cleared" && hit("escape")) { if (w.scene === "dead") A.respawn(w); store(); menu(); return; }   // back to the map list: visit a village, choose another stage
   if (hit("p") && w.scene === "play" && !dialog) { w.paused = !w.paused; w.toast = ""; w.toastAt = 0; }
   if (w.paused) { w.toast = "Tạm dừng. P: chơi tiếp · Esc: về bản đồ"; hud(); return; }
   if (w.scene === "play" && !dialog) {
@@ -753,7 +757,7 @@ function step(dt) {
   } else if (dialog) {
     if (hit("e") || hit("enter") || hit(" ")) nextLine();
     if (hit("escape")) closeDialog();
-    if (dialog && dialog.service) { for (const [k, act] of [["1", dialog.a1], ["2", dialog.a2]]) if (act && hit(k)) { A.interact(w, dialog.npc, act); store(); showService(dialog.npc); } }
+    if (dialog && dialog.service) { for (const [k, act] of [["1", dialog.a1], ["2", dialog.a2]]) if (act && hit(k)) { const was = JSON.stringify([w.game.gold, w.game.potions, w.game.weapon]); A.interact(w, dialog.npc, act); store(); showService(dialog.npc, was === JSON.stringify([w.game.gold, w.game.potions, w.game.weapon])); break; } }
   } else if (w.scene === "dead" && hit("r")) { A.respawn(w); store(); }
   else if ((w.scene === "legend" || w.scene === "cleared") && performance.now() - legendAt > 700 && (hit("enter") || hit("e"))) { goNext(); return; }   // w is the old map from here on: going on would show its panel again over the new one
   if ((w.scene === "legend" || w.scene === "cleared") && !legendAt) { legendAt = performance.now(); pressed.enter = pressed.e = false; store(); showLegend(); }
@@ -837,34 +841,38 @@ function hud() {
   const mk = w.map.kind, count = ` (${w.map.kills}/${w.map.target})`;
   $("quest").textContent = step === 4 ? (mk === "boss" ? "Đã hạ trùm." : "Ải đã hoàn thành.")
     : mk === "boss" ? lines[3] || `Hạ ${pk.boss}.`
-    : step === 2 ? (mk === "story" ? lines[2] || "Hạ quái để mở đường." : `Hạ quái để mở lối ra`) + count
+    : step === 2 ? `Hạ quái để mở lối ra phía đông` + count
     : step === 3 ? "Lối ra phía đông đã mở: đi tới cổng bên phải."
     : lines[step] || "";
   $("status").textContent = Object.keys(p.statuses).map((k) => STATUS_VI[k] || k).join(" · ");
   music(pk.map, w.map.kind === "boss" ? "boss" : "explore"); landSound((w.map.terrain || {}).feature || "stream"); listen(w);
   $("place").textContent = `Hồi ${pk.map} · Ải ${w.map.beat}/10 · ${pk.name}` + (w.map.kind === "boss" ? " · Trận trùm" : w.map.kind === "story" ? " · Làng" : " · Bãi săn");
+  $("top").hidden = false;
   const n = w.scene === "play" && !dialog ? A.nearNpc(w) : null;
-  $("hint").textContent = n ? `E: ${n.name}` : w.scene === "dead" ? "Cai gục ngã. R: về trại (mất nửa số vàng mang theo)" : w.toast || "";
+  $("hint").textContent = w.paused ? w.toast : n ? `E: ${n.name}` : w.scene === "dead" ? "Cai gục ngã. R: về trại (mất nửa số vàng mang theo)" : w.toast || "";
   if (w.toast && !w.toastAt) w.toastAt = w.time; if (w.toastAt && w.time - w.toastAt > 3) { w.toast = ""; w.toastAt = 0; }
   const b = w.map.boss;
   $("boss").hidden = !(w.map.gate.open && b.alive && Math.hypot(b.x - p.x, b.y - p.y) < 200);
   $("bosshp").style.width = Math.max(0, (100 * b.hp) / b.hpMax) + "%"; $("bossname").textContent = b.name + " · giai đoạn " + b.phase + "/" + b.phases;
 }
 function openDialog(npc) {
+  forget();
   const r = A.interact(world, npc);
   if (r && r.kind === "talk") { dialog = { npc, lines: r.lines, i: 0 }; showLine(); }
   else if (r) { dialog = { npc, service: r.kind }; showService(npc); }
 }
-function showLine() { $("dlg").hidden = false; $("dlgname").textContent = dialog.npc.name; $("dlgtext").textContent = dialog.lines[dialog.i] || ""; $("dlgopts").textContent = "E: tiếp"; }
+function showLine() { $("dlg").hidden = false; $("dlgname").textContent = dialog.npc.name; $("dlgtext").textContent = dialog.lines[dialog.i] || ""; $("dlgopts").textContent = dialog.i < dialog.lines.length - 1 ? "E: tiếp" : "E: đóng"; }
 function nextLine() { if (!dialog) return; if (dialog.service) return closeDialog(); dialog.i++; if (dialog.i >= dialog.lines.length) closeDialog(); else showLine(); }
-function closeDialog() { dialog = null; $("dlg").hidden = true; }
-function showService(npc) {
+function closeDialog() { forget(); dialog = null; $("dlg").hidden = true; }
+function showService(npc, refused) {
   const r = A.interact(world, npc), g = world.game;
   $("dlg").hidden = false; $("dlgname").textContent = npc.name;
   if (r.kind === "chest" && !dialog.a1) sfx("chest");
   if (r.kind === "chest") { $("dlgtext").textContent = `Rương giữ an toàn ${r.chest.gold} vàng và ${r.chest.potions} bình máu. Đồ trong rương không mất khi Cai gục ngã.`; $("dlgopts").textContent = "1: cất hết · 2: lấy hết · E: đóng"; dialog.a1 = "deposit"; dialog.a2 = "withdraw"; }
   if (r.kind === "market") { $("dlgtext").textContent = `Bình máu giá ${r.price} vàng. Cai có ${r.gold} vàng, ${r.potions} bình.`; $("dlgopts").textContent = "1: mua một bình · E: đóng"; dialog.a1 = "buy"; dialog.a2 = null; }
-  if (r.kind === "smith") { $("dlgtext").textContent = g.weapon >= 10 ? "Vũ khí đã rèn tới bậc cao nhất." : `Rèn vũ khí lên +${r.weapon + 1}: ${r.cost} vàng. Sức đánh hiện tại ${r.attack}.`; $("dlgopts").textContent = "1: rèn · E: đóng"; dialog.a1 = "upgrade"; dialog.a2 = null; }
+  if (r.kind === "smith") { $("dlgtext").textContent = g.weapon >= 10 ? "Vũ khí đã rèn tới bậc cao nhất." : `Rèn vũ khí lên +${r.weapon + 1}: ${r.cost} vàng. Sức đánh hiện tại ${r.attack}.`; $("dlgopts").textContent = g.weapon >= 10 ? "E: đóng" : "1: rèn · E: đóng"; dialog.a1 = g.weapon >= 10 ? null : "upgrade"; dialog.a2 = null; }
+  if (refused && r.kind !== "chest") $("dlgtext").textContent += r.kind === "smith" ? ` Chưa đủ vàng: Cai có ${r.gold}.` : " Chưa đủ vàng.";
+  if (refused && r.kind === "chest") $("dlgtext").textContent += " Không có gì để chuyển.";
 }
 function showLegend() {
   const pk = world.map.pack, map = world.map;
@@ -893,9 +901,14 @@ function goNext() {
   if (PACKS.find((x) => x.map === A.chapterOf(n))) start(n); else menu();
 }
 $("legend").addEventListener("click", () => { if (world && legendAt && performance.now() - legendAt > 700) goNext(); });
-function start(n) { closeDialog(); $("legend").hidden = true; legendAt = 0; live.clear(); amb = null; world = A.startMap(game, n); $("menu").hidden = true; store(); }
+let sure = 0;   // starting over needs a second click within four seconds
+$("again").addEventListener("click", () => {
+  if (performance.now() - sure > 4000 || !sure) { sure = performance.now(); $("again").textContent = "Xoá hết tiến trình? Bấm lần nữa để chắc chắn"; setTimeout(() => { sure = 0; $("again").textContent = "Chơi lại từ đầu"; }, 4000); return; }
+  sure = 0; $("again").textContent = "Chơi lại từ đầu"; for (const k of ["gold", "chest", "potions", "weapon", "level", "xp", "cleared", "unlocked"]) game[k] = A.newGame(PACKS)[k]; store(); menu();
+});
+function start(n) { closeDialog(); saveAt = 0; sceneWas = ""; $("legend").hidden = true; legendAt = 0; live.clear(); amb = null; world = A.startMap(game, n); $("menu").hidden = true; store(); }
 function menu() {
-  world = null; $("menu").hidden = false; const list = $("maps"); list.textContent = "";
+  forget(); world = null; $("menu").hidden = false; for (const id of ["top", "boss", "legend", "dlg"]) $(id).hidden = true; $("hint").textContent = ""; const list = $("maps"); list.textContent = "";
   for (const pk of PACKS.slice().sort((a, b) => a.map - b.map)) {
     const row = document.createElement("div"), title = document.createElement("div");
     row.className = "chapter"; title.textContent = `Hồi ${pk.map}: ${pk.name}`; row.appendChild(title);

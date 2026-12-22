@@ -338,9 +338,10 @@ function applyStatus(p, s, src) {
   }
   p.statuses[s] = STATUS_TIME[s] || 2;
 }
+const inCamp = (map, o) => map.kind === "story" && o.x < (CAMP_W + 1) * TILE;   // the village camp is a safe place
 function hurtPlayer(world, dmg, src) {
   const p = world.player;
-  if (p.inv > 0 || p.dead) return 0;
+  if (p.inv > 0 || p.dead || inCamp(world.map, p)) return 0;
   let d = dmg * (p.marked ? 2 : 1); p.marked = false;
   if (p.statuses.sleep) delete p.statuses.sleep;
   p.hp -= d; p.inv = 0.45;
@@ -395,18 +396,19 @@ function useSkill(w, m) {
 
 function tickMob(w, m, dt) {
   const p = w.player;
+  const go = (dx, dy) => { const x = m.x; moveBody(w.map, m, dx, dy); if (inCamp(w.map, m)) m.x = x; };   // monsters stop at the edge of the camp
   for (const k in m.flags) if ((m.flags[k] -= dt) <= 0) delete m.flags[k];
   if (m.fuse !== undefined) { m.fuse -= dt; if (m.fuse <= 0) { if (dist(m, p) < 36) hurtPlayer(w, m.damage * 2.5, m); m.hp = 0; m.fuse = undefined; fx(w.map, "explosions/big-explosion", m.x, m.y); killMob(w, m, true); } return; }
-  if (m.flags.under) { if (m.flags.under < 0.1 && m.popAt) { m.x = m.popAt.x; m.y = m.popAt.y; if (dist(m, p) < 18) hurtPlayer(w, m.damage * 1.5, m); m.popAt = null; } return; }
+  if (m.flags.under) { if (m.flags.under < 0.1 && m.popAt && inCamp(w.map, m.popAt)) m.popAt = null; if (m.flags.under < 0.1 && m.popAt) { m.x = m.popAt.x; m.y = m.popAt.y; if (dist(m, p) < 18) hurtPlayer(w, m.damage * 1.5, m); m.popAt = null; } return; }
   const d = dist(m, p), aggro = m.flags.hidden ? 40 : 120;
   m.cd -= dt * (m.flags.buff ? 1.6 : 1);
   if (m.comboLeft > 0) { m.comboT -= dt; if (m.comboT <= 0 && d < 26) { hurtPlayer(w, m.damage * 0.6, m); m.comboLeft--; m.comboT = 0.18; } else if (d >= 26) m.comboLeft = 0; }
-  if (m.dashT > 0) { m.dashT -= dt; moveBody(w.map, m, m.vx * dt, m.vy * dt); if (d < 16) hurtPlayer(w, m.damage * 1.3, m); return; }
+  if (m.dashT > 0) { m.dashT -= dt; go(m.vx * dt, m.vy * dt); if (d < 16) hurtPlayer(w, m.damage * 1.3, m); return; }
   let tx = m.home.x, ty = m.home.y, sp = m.speed * (m.flags.buff ? 1.4 : 1) * 0.6;
   if (m.flee > 0) { m.flee -= dt; tx = m.x + (m.x - p.x); ty = m.y + (m.y - p.y); sp = m.speed * 1.5; }
-  else if (d < aggro && !p.dead) { tx = p.x; ty = p.y; sp = m.speed * (m.flags.buff ? 1.4 : 1); if (m.cd <= 0) { useSkill(w, m); m.cd = m.cdMax; } }
+  else if (d < aggro && !p.dead && !inCamp(w.map, p)) { tx = p.x; ty = p.y; sp = m.speed * (m.flags.buff ? 1.4 : 1); if (m.cd <= 0) { useSkill(w, m); m.cd = m.cdMax; } }
   const dd = Math.hypot(tx - m.x, ty - m.y);
-  if (dd > 14) moveBody(w.map, m, ((tx - m.x) / dd) * sp * dt, ((ty - m.y) / dd) * sp * dt);
+  if (dd > 14) go(((tx - m.x) / dd) * sp * dt, ((ty - m.y) / dd) * sp * dt);
   m.hit -= dt;
   if (d < 16 && m.hit <= 0 && !p.dead) { hurtPlayer(w, m.damage, m); m.hit = 1.1; }
 }
@@ -418,11 +420,11 @@ function killMob(w, m, exploded) {
   if (m.minion) return;
   w.map.kills++;
   w.game.gold += 2 + m.level + (m.loot || 0);
-  gainXp(w.game, 3 + m.level);
+  if (gainXp(w.game, 3 + m.level)) { fx(w.map, "ui/level-up", w.player.x, w.player.y); w.toast = "Lên cấp " + w.game.level; }
   if (!exploded) fx(w.map, "spawn/poof", m.x, m.y);
   if (w.map.kind !== "boss" && w.map.kills >= w.map.target && !w.map.gate.open) { w.map.gate.open = true; w.toast = "Lối ra phía đông đã mở"; }
 }
-function gainXp(g, n) { g.xp += n; while (g.xp >= g.level * 25) { g.xp -= g.level * 25; g.level++; } }
+function gainXp(g, n) { const was = g.level; g.xp += n; while (g.xp >= g.level * 25) { g.xp -= g.level * 25; g.level++; } return g.level > was; }
 
 function hitMob(w, m, dmg, from) {
   if (!m.alive || m.flags.under) return 0;
@@ -536,7 +538,7 @@ function interact(w, npc, action) {
     return { kind: "market", gold: g.gold, potions: g.potions, price: POTION_COST };
   }
   if (npc.service === "smith") {
-    if (action === "upgrade" && g.gold >= smithCost(g) && g.weapon < 10) { g.gold -= smithCost(g); g.weapon++; fx(map, "ui/level-up", npc.x, npc.y); }
+    if (action === "upgrade" && g.gold >= smithCost(g) && g.weapon < 10) { g.gold -= smithCost(g); g.weapon++; fx(map, "impacts/hit-spark", npc.x, npc.y); }
     return { kind: "smith", gold: g.gold, weapon: g.weapon, cost: smithCost(g), attack: playerStats(g).attack };
   }
   return null;
@@ -546,6 +548,7 @@ function interact(w, npc, action) {
 function questStep(w) {
   const m = w.map;
   if (m.done) return 4;
+  if (m.kind !== "boss" && m.gate.open) return 3;   // whatever was skipped, the way on is open
   if (m.kind === "story" && !m.talked.lead) return 0;
   if (m.kind === "story" && !(m.visited.chest && m.visited.market && m.visited.smith)) return 1;
   if (m.kind !== "boss" && !m.gate.open) return 2;
