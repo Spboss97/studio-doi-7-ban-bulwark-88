@@ -98,11 +98,13 @@ def pack(n):
             if least <= a <= most * MW * MH and test(rgb[s][part]): out[s] |= part
         m[k] = out
     mean = lambda f: (lambda px: f(*px.mean(0)))
-    keep("water", 250, mean(lambda R, G, B: B > R + 4))   # brown ground is not water
+    keep("water", 250, mean(lambda R, G, B: (G + B) / 2 > R + 0.5), 0.4)   # blue or mossy green, but never brown like the ground
     keep("lava", 40, mean(lambda R, G, B: R > 1.35 * G and R > 1.6 * B), 0.015 if n < 11 else 0.3)
     keep("fire", 12, mean(lambda R, G, B: R > 1.3 * B and R > 110), 0.02)
     keep("smoke", 200, mean(lambda R, G, B: max(R, G, B) - min(R, G, B) < 45), 0.03)
-    keep("tree", 300, lambda px: True); keep("bush", 60, lambda px: True, 0.012); keep("flag", 60, lambda px: True, 0.01); keep("boat", 300, lambda px: True, 0.04); keep("lamp", 30, lambda px: True, 0.01)
+    keep("tree", 300, lambda px: True, 0.12 if not 31 <= n <= 40 else 0);   # no trees down the mine
+    for k, most in (("house", 0.08), ("wall", 0.08), ("thing", 0.03), ("tent", 0.04), ("bridge", 0.08)): keep(k, 20, lambda px: True, most)   # a layer that covers the whole field is a mistake
+    keep("bush", 60, lambda px: True, 0.012); keep("flag", 60, lambda px: True, 0.01); keep("boat", 300, lambda px: True, 0.04); keep("lamp", 30, lambda px: True, 0.01)
     liquid = m["water"] | m["lava"] if n > 10 else m["water"]
     near = nd.binary_dilation(liquid, iterations=10); lab, c = nd.label(nd.binary_closing(m["bridge"], iterations=3))   # loose planks on the ground are no bridge
     bridge = np.isin(lab, [i for i in np.unique(lab[near & (lab > 0)]) if (near & (lab == i)).sum() > 0.06 * (lab == i).sum()]) if c else np.zeros_like(liquid)
