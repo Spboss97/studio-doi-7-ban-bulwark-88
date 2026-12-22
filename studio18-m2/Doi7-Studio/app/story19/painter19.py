@@ -70,11 +70,13 @@ def paint(prompt, seed, w, h, out):
 
 
 LANDMARK = {
-    "tree": "a single tree", "rock": "a single big boulder", "wall": "a short broken wall segment",
+    "tree": "a single tree", "rock": "a single big stone boulder", "wall": "a short broken wall built of stone blocks, crumbling at one end",
+    "mossy_rock": "a big grey stone boulder with moss on top", "river_stones": "three smooth grey river stones", "birch_tree": "a birch tree with a white trunk",
+    "campfire_logs": "a small campfire of burning logs",
     "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",
     "war_banner": "two tall tattered war banners on poles", "house": "a small medieval village house with a thatched roof",
     "dead_tree": "a twisted dead leafless tree", "city_gate": "a fortified stone city gate with two towers",
-    "great_tree": "an enormous ancient tree with a huge trunk and roots", "standing_stones": "a ring of ancient runic standing stones",
+    "great_tree": "an enormous ancient tree with a huge trunk and roots", "standing_stones": "three tall grey stone monoliths carved with runes, side by side",
     "pine": "a tall pine tree", "bone_pile": "a pile of old bones and skulls", "hut": "a small wooden hut on stilts",
     "reeds": "a clump of tall reeds and cattails", "crystal_spire": "a tall glowing crystal spire", "broken_tower": "a crumbling broken stone watchtower",
     "mine_mouth": "a timber-framed mine entrance in a rock face", "grave_cross": "a group of old graves with stone crosses",

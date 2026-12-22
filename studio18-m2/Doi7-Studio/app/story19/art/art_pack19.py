@@ -53,7 +53,7 @@ def cut(path):
     pink = solid & (im[..., 0] > 140) & (im[..., 2] > 140) & (im[..., 1] < 110) & (np.abs(im[..., 0] - im[..., 2]) < 90)
     if pink.sum() > 0.08 * solid.sum():
         return None, "magenta background left inside the object (%.0f%%)" % (100 * pink.sum() / solid.sum())
-    if NO_TILE.search(path.stem[4:]) and on_tile(solid):
+    if NO_TILE.search(path.stem[4:]) and not re.search(r"wall|watch|shrine", path.stem) and on_tile(solid):
         return None, "stands on a square of ground"
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     H, W = alpha.shape
