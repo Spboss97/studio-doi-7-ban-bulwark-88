@@ -10,8 +10,10 @@ BRIEFS = {
  "cho-ca": {"seed": 31, "text": "A fishing market on the shore of a misty lake. The lake is in the north. One stream leaves the lake and runs south through the right half of the map. The market with its stalls, barrels and crates lies in the left half; a road leads from it over a bridge to the exit at the right edge. Boats and a stilt hut stand in the lake. Autumn trees and willows frame the map.", "needs": {"stall": 3, "boat": 2, "stilt_hut": 1, "campfire": 1, "barrels": 3, "crates": 2, "lantern": 4, "willow": 4, "autumn_tree": 3, "rocks": 3},
   "check": lambda p, x: [("the lake must be in the north", p["water_north"] is not None), ("the stream must run through the right half", x > 0), ("all stalls must stand in the left half (columns 1 to 4)", near(p, "stall", -19.2, 0)), ("barrels and crates belong to the market in the left half", near(p, "barrels", -19.2, 1) and near(p, "crates", -19.2, 1)), ("the market is torn apart: stalls, barrels and crates belong together", tight(p, ("stall", "barrels", "crates"), 7.5))]},
  "lo-ren-hoang": {"seed": 32, "text": "A forsaken forge deep in the swamp wood. There is no lake. One stream runs from north to south a little left of the middle (column 3 or 4). The forge with its anvil and trough stands right of the stream among dead trees and cold ghost lanterns. Two tents of travellers with a campfire stand at the far left, where the hero starts. The road goes over a bridge, past the forge, and through an old broken gate at the right edge.", "needs": {"forge": 1, "anvil": 1, "trough": 1, "tent": 2, "campfire": 1, "gate_tall": 1, "gate_broken": 1, "ghost_lantern": 4, "dead_tree": 7, "willow": 3, "rocks": 5, "stump": 2},
-  "check": lambda p, x: [("there must be no lake", p["water_north"] is None and p["water_south"] is None), ("the stream must run a little left of the middle", -11 < x < 0), ("the forge must stand right of the stream", near(p, "forge", x, 19)), ("the tents must stand at the far left (columns 1 and 2)", near(p, "tent", -19.2, -9.2)), ("the campfire belongs to the tents", tight(p, ("tent", "campfire"), 6)), ("forge, anvil and trough belong together", tight(p, ("forge", "anvil", "trough"), 5)), ("most dead trees belong around the forge, right of the stream", sum(q[1] > x for q in p["things"] if q[0] == "dead_tree") >= 4)]}}
-near = lambda p, k, a, b: all(a <= q[1] <= b for q in p["things"] if q[0] == k)
+  "check": lambda p, x: [("there must be no lake", p["water_north"] is None and p["water_south"] is None), ("the stream must run a little left of the middle", -11 < x < 0), ("the forge must stand right of the stream", near(p, "forge", x, 19)), ("the tents must stand at the far left (columns 1 and 2)", near(p, "tent", -19.2, -9.2)), ("the campfire belongs to the tents", tight(p, ("tent", "campfire"), 6)), ("forge, anvil and trough belong together", tight(p, ("forge", "anvil", "trough"), 5)), ("most dead trees belong around the forge, right of the stream", sum(q[1] > x for q in p["things"] if q[0] == "dead_tree") >= 4)]},
+ "ben-do": {"seed": 33, "text": "A lonely ferry landing in the evening. The lake is in the north, one boat waits in it. A single round tent of the ferryman with a campfire and two benches stands at the right end of the map, right of the stream. The stream runs through the left half. The left part is wild: willows, stumps and a fallen log, no buildings there. Lanterns light the road.", "needs": {"round_tent": 1, "boat": 1, "campfire": 1, "bench": 2, "lantern": 4, "willow": 6, "stump": 2, "fallen_log": 1, "rocks": 4, "crates": 1},
+  "check": lambda p, x: [("the lake must be in the north", p["water_north"] is not None), ("the stream must run through the left half", x < 0), ("the round tent must stand at the right end (columns 7 and 8)", near(p, "round_tent", 9, 19.2)), ("the campfire and the benches belong to the round tent", tight(p, ("round_tent", "campfire", "bench"), 5)), ("no buildings in the left half", not any(q[0] in ("tent", "round_tent", "stall", "forge") and q[1] < 0 for q in p["things"])), ("the willows belong mostly to the left half", sum(q[1] < 0 for q in p["things"] if q[0] == "willow") >= 4)]}}
+near = lambda p, k, a, b: any(q[0] == k for q in p["things"]) and all(a <= q[1] <= b for q in p["things"] if q[0] == k)
 
 
 def tight(p, kinds, r):
@@ -38,6 +40,7 @@ def plan_of(a, name): return do_dac.plan(a, name, BRIEFS[name]["seed"], BRIEFS[n
 def judge(a, name, file):   # the engine's faults, the surveyor's notes and what the brief says about places
     p, notes = plan_of(a, name); g = grade(p, file); wrong = [t for t, ok in BRIEFS[name]["check"](p, p["streams"][0][3][0]) if not ok]
     say = lambda f: re.sub(r"the part x (-?\d+)\S*", lambda m: "the part of the map in columns " + {-19: "1 and 2", -9: "3 and 4", 0: "5 and 6", 9: "7 and 8"}.get(int(m[1]), m[1]), f)
+    have = {q[0] for q in p["things"]}; g["missing"] = [k for k in BRIEFS[name]["needs"] if k not in have]
     g["surveyor"] = [f for f in g["faults"] if re.search(r"stands? in(side)? |middle line|must stand|outside|bridge from|deep water|cannot walk", f)]
     g["faults"] = [say(f) for f in g["faults"]] + wrong + notes; g["score"] = max(0, g["score"] - 8 * len(wrong) - 2 * len(notes)); return g
 
@@ -51,7 +54,7 @@ def grade(plan, file):
 
 
 def ask(msgs):
-    body = {"messages": msgs, "temperature": 0.4, "seed": 7, "max_tokens": 3000, "response_format": {"type": "json_schema", "json_schema": {"name": "plan", "schema": SCHEMA}}, "chat_template_kwargs": {"enable_thinking": False}}
+    body = {"messages": msgs, "temperature": 0.4, "seed": 7 + len(msgs) + int(time.time()) % 1000, "max_tokens": 3000, "response_format": {"type": "json_schema", "json_schema": {"name": "plan", "schema": SCHEMA}}, "chat_template_kwargs": {"enable_thinking": False}}
     q = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}); return json.loads(urllib.request.urlopen(q, timeout=300).read())["choices"][0]["message"]["content"]
 
 
@@ -66,11 +69,11 @@ def exam(who, asker, rounds, briefs):
             print(f"{who} {name} round {i + 1}: {g['score']} walkable={g['walkable']} things={g['things']} faults={len(g['faults'])} {time.time() - t:.0f}s", flush=True)
             for f in g["faults"][:5]: print("   -", f)
             if g.get("surveyor"): print("   ! the surveyor's own faults:", g["surveyor"][:4])
-            if best is None or (g["walkable"], g["score"]) > (best["walkable"], best["score"]): best = {**g, "round": i + 1}
-            if g["score"] >= 95 and g["walkable"]: break
+            if best is None or (g["walkable"], not g.get("missing"), g["score"]) > (best["walkable"], not best.get("missing"), best["score"]): best = {**g, "round": i + 1}
+            if g["score"] >= 95 and g["walkable"] and not g.get("missing"): break
             msgs = msgs[:2] + [{"role": "assistant", "content": text}, {"role": "user", "content": "The engine tested your plan and found these faults:\n- " + "\n- ".join(g["faults"][:24]) + "\nWrite the whole plan again with every fault mended. Keep what was right."}]
         out.append({"brief": name, **best})
-    s = sum(o["score"] for o in out) / len(out); ok = all(o["walkable"] and o["score"] >= 85 for o in out); print(f"RESULT {who}: {s:.0f} {'PASSED' if ok else 'not passed'}"); (HERE / "bai").mkdir(exist_ok=True); (HERE / "bai" / f"KQ-{who}.json").write_text(json.dumps({"who": who, "score": s, "passed": ok, "tasks": out}, indent=1), encoding="utf8")
+    s = sum(o["score"] for o in out) / len(out); ok = all(o["walkable"] and not o.get("missing") and o["score"] >= 85 for o in out); print(f"RESULT {who}: " + ", ".join(str(o["score"]) + (" missing " + "+".join(o["missing"]) if o.get("missing") else "") for o in out) + f" = {s:.0f} {'PASSED' if ok else 'not passed'}"); (HERE / "bai").mkdir(exist_ok=True); (HERE / "bai" / f"KQ-{who}.json").write_text(json.dumps({"who": who, "score": s, "passed": ok, "tasks": out}, indent=1), encoding="utf8")
 
 
 def main(v):

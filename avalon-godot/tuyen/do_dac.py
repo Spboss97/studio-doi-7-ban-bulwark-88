@@ -2,7 +2,7 @@
 The map has 8 columns from left (1) to right (8) and three rows: north, south (of the main road) and lake."""
 import math, random
 R = {"tent": 2.05, "round_tent": 1.72, "stall": 1.6, "forge": 1.2, "anvil": .4, "trough": .6, "campfire": .8, "bench": .8, "crates": 1.0, "barrels": .85, "lantern": .25, "ghost_lantern": .25, "gate_tall": .75, "gate_broken": .75, "sign": .2, "willow": .75, "autumn_tree": .6, "dead_tree": .6, "rocks": .85, "stump": .5, "fallen_log": 1.55, "stilt_hut": 2.5, "boat": 1.4}
-WATER = ("boat", "stilt_hut"); NATURE = ("willow", "autumn_tree", "dead_tree", "rocks", "stump", "fallen_log"); ROW = {"north": -2.6, "middle": 0.3, "south": 3.2}
+WATER = ("boat", "stilt_hut"); NATURE = ("willow", "autumn_tree", "dead_tree", "rocks", "stump", "fallen_log"); ROW = {"north": -0.9, "middle": 0.5, "south": 2.4}   # never so near the lake that a stall has no room behind the road
 col = lambda c: -19.2 + 4.8 * (c - 0.5)
 
 
