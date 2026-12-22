@@ -860,11 +860,35 @@ function ambience(dt, cx, cy) {
   const a = world.map.pack.ambience;
   if (!a) return;
   if (!amb || amb.map !== world.map) {
-    amb = { map: world.map, weather: { name: a.weather === "weather/clouds" ? "weather/fog" : a.weather /* a moon and clouds would lie on the ground */, x: 160, y: 90, ambient: true, once: false }, critters: [0, 1, 2].map((i) => ({ name: a.critter, x: (9 + i * 9) * T, y: (4 + i * 8) * T, ambient: true, once: false })) };
+    amb = { map: world.map, critters: [0, 1, 2].map((i) => ({ name: a.critter, x: (9 + i * 9) * T, y: (4 + i * 8) * T, ambient: true, once: false })) };
   }
   for (const c of amb.critters) if (Math.abs(c.x - cx - 160) < 260 && Math.abs(c.y - cy - 90) < 160) drawFx(c, dt, cx, cy, 0.5);
-  const wf = fxOf(amb.weather);
-  if (wf) { amb.weather.x = cx + wf.origin[0]; amb.weather.y = cy + wf.origin[1]; ctx.globalAlpha = /clouds|storm|shooting|fog|blizzard/.test(a.weather) ? 0.22 : 0.45; drawFx(amb.weather, dt, cx, cy); ctx.globalAlpha = 1; }
+  weather(ctx, a.weather, dt, cx, cy, world.time);
+}
+// The store paints its weather for games seen from the side: each has a floor of its own (a heap of leaves, a snowdrift, a strip of grass)
+// and a dark sky behind. Seen from above only what is in the air is right, so the front layer is used, down to the row where its floor begins.
+const AIR = { "falling-leaves": 158, fireflies: 142, rain: 158, snow: 164, blizzard: 158, storm: 152, aurora: 180, "shooting-stars": 160, "god-rays": 180 }, SKY = {};
+function weather(g, name, dt, cx, cy, t) {
+  const kind = String(name).replace("weather/", ""), W = 320, H = 180; g.save();
+  if (kind === "fog" || kind === "clouds") {   // banks of mist drifting over the ground, fixed to the land and not to the screen
+    for (let i = 0; i < 9; i++) {
+      const r = 60 + (i * 37) % 45, sx = W + 2 * r, sy = H + 2 * r, x = ((((i * 131 + t * (5 + i % 4 * 2) - cx) % sx) + sx) % sx) - r, y = ((((i * 83 + Math.sin(t / 7 + i) * 8 - cy) % sy) + sy) % sy) - r;
+      const m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, "rgba(214,222,232,.17)"); m.addColorStop(0.55, "rgba(214,222,232,.09)"); m.addColorStop(1, "rgba(214,222,232,0)");
+      g.fillStyle = m; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+  }
+  if (kind === "god-rays") {   // soft slanting light, from edge to edge
+    g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 4; i++) { const x = -70 + i * 105 + Math.sin(t / 5 + i * 2) * 10, w = 26 + i % 3 * 12, m = g.createLinearGradient(x, 0, x + w, -w * 0.5); m.addColorStop(0, "rgba(255,226,150,0)"); m.addColorStop(0.5, `rgba(255,226,150,${0.09 + 0.03 * Math.sin(t / 3 + i)})`); m.addColorStop(1, "rgba(255,226,150,0)");
+      g.fillStyle = m; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, -w * 0.5); g.lineTo(x + w + 100, H); g.lineTo(x + 100, H + w * 0.5); g.fill(); }
+    g.globalCompositeOperation = "source-over";
+  }
+  const air = AIR[kind], f = air && fxOf(SKY[kind] = SKY[kind] || { name, x: 160, y: 90, ambient: true, once: false });
+  if (f) {
+    f.inst.update(dt); P.clearFrame(f.frame); f.inst.draw(f.frame, "front"); P.composite(f.frame, f.img.data, null); f.c2.putImageData(f.img, 0, 0);
+    g.globalAlpha = /aurora|shooting|blizzard/.test(kind) ? 0.3 : 0.75; g.drawImage(f.can, 0, 0, f.can.width * air / f.can.height, air, 0, 0, W, H);
+  }
+  g.restore();
 }
 
 // ---------- the words: HUD, dialogue, legend
@@ -967,7 +991,7 @@ function menu() {
   }
   if (!PACKS.length) list.textContent = "Chưa có hồi nào qua nghiệm thu. Chạy Studio 19 (--story) để đội làm map.";
 }
-window.Avalon19View = { start, menu, get world() { return world; }, game };
+window.Avalon19View = { weather, start, menu, get world() { return world; }, game };
 menu();
 // Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24&y=5 opens map 12 (chapter 2, stage 2) with Cai at tile column 24 (row 5; 13 if left out).
 const q = /play=(\d+)(?:&at=(\d+))?(?:&y=(\d+))?/.exec(location.hash);

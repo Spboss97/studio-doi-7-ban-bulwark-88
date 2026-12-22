@@ -57,6 +57,12 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m
     await ev((s) => localStorage.setItem("avalon19-save", s), bad); await first.goto(file); await first.waitForFunction(() => !!window.Avalon19View, null, { timeout: 20000 });
     ok(await ev(() => { const g = Avalon19View.game; return [g.gold, g.level, g.weapon, g.potions, g.chest.gold, g.xp].every(Number.isFinite) && document.querySelectorAll("#maps button:not(:disabled)").length === Math.min(100, g.unlocked) && (g.cleared.length === 3) === (g.level === 3); }), "a damaged save still opens the map list: " + bad);
   }
+  // the weather is seen from above: no floor of its own along the bottom of the screen, and the map keeps its light
+  for (const n of ["falling-leaves", "fireflies", "fog", "clouds", "rain", "god-rays", "snow", "blizzard", "storm", "aurora", "shooting-stars"]) {
+    const [mid, low, all] = await ev((n) => { const c = document.createElement("canvas"); c.width = 320; c.height = 180; const g = c.getContext("2d", { willReadFrequently: true }), row = new Float64Array(180); for (let i = 1; i <= 240; i++) { g.clearRect(0, 0, 320, 180); Avalon19View.weather(g, "weather/" + n, 1 / 20, 0, 0, i / 20); if (i % 12 === 0) { const d = g.getImageData(0, 0, 320, 180).data; for (let k = 3; k < d.length; k += 4) row[(k >> 2) / 320 | 0] += d[k] / 255 / 320 / 20; } }
+      const mean = (a, b) => { let s = 0; for (let y = a; y < b; y++) s += row[y]; return s / (b - a); }; return [mean(40, 140), mean(164, 180), mean(0, 180)]; }, n);
+    ok(low < mid * 2 + 0.02 && all > 0.0005 && all < 0.35, `weather ${n}: even over the screen and light (middle ${mid.toFixed(3)}, bottom ${low.toFixed(3)})`);
+  }
   ok(!/Georgia/.test(await ev(() => getComputedStyle(document.getElementById("legtext")).fontFamily)), "story text uses a font with Vietnamese letters");
   await b.close(); console.log(fails ? fails + " screen check(s) failed" : `UI19 OK ${stages.length} stage changes`); process.exit(fails ? 1 : 0);
 })();

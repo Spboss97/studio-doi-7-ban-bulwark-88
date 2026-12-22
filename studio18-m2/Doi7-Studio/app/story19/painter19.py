@@ -157,7 +157,7 @@ def stage_prompts():
         p = " ".join(m.group(2).split())
         # the painter writes down any figure it reads ("15%" ended up on the walls), so the sizes are said in words
         for a, b in ((r"Create a \d+x\d+ landscape image\.", "A wide landscape picture."), (r"LAYOUT \(important\): ", ""), (r"TOP \d+%", "narrow top strip"), (r"BOTTOM \d+%", "narrow bottom strip"),
-                     (r" \(about \d+%[^)]*\)", ""), (r"\bCENTER\b", "whole centre"), (r"hunting ground \d+ of \d+, ", "a hunting ground "), (r" No characters, [^.]*\.", ""), (r" Unique composition, [^.]*\.", ""), (r": NO large objects, [^.]*\.", "."), (r"\d+(?:\.\d+)?\s?%", "a small part")):
+                     (r" \(about \d+%[^)]*\)", ""), (r"broken walls, a training yard, an armory", "broken walls and torn banners"), (r"\bCENTER\b", "whole centre"), (r"hunting ground \d+ of \d+, ", "a hunting ground "), (r" No characters, [^.]*\.", ""), (r" Unique composition, [^.]*\.", ""), (r": NO large objects, [^.]*\.", "."), (r"\d+(?:\.\d+)?\s?%", "a small part")):
             p = re.sub(a, b, p)
         out[int(m.group(1))] = p
     return out
