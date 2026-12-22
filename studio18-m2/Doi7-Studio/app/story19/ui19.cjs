@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m
   await fresh(); await key("r"); await ev(() => { Avalon19View.game.gold = 100; Avalon19View.world.player.hp = 0; }); await first.waitForTimeout(250);
   ok(await ev(() => Avalon19View.world.scene === "dead"), "an R tapped while alive does not skip the fall");
   await key("Escape"); ok(await gold() === 50, "leaving with Esc after a fall costs the same as R");
-  ok(await ev(() => document.getElementById("top").hidden), "no status bar behind the map list");
+  ok(await ev(() => getComputedStyle(document.getElementById("top")).display === "none"), "no status bar behind the map list");
   await key("Escape"); await key("p"); await fresh(); ok(await ev(() => Avalon19View.world && !Avalon19View.world.paused), "Esc and P tapped in the map list do nothing to the next map");
   await ev(() => { Avalon19View.game.gold = 200; }); await key("1"); await at("market"); await key("e"); ok(await gold() === 200, "a 1 tapped in the field buys nothing at the market");
   await key("1"); ok(await gold() === 185, "1 at the market buys one potion"); await ev(() => { Avalon19View.game.gold = 5; }); await key("1"); ok(/Chưa đủ vàng/.test(await txt("dlgtext")), "the market says when gold is short"); await key("e");
