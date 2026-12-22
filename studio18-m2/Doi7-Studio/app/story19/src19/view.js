@@ -860,7 +860,7 @@ function ambience(dt, cx, cy) {
   const a = world.map.pack.ambience;
   if (!a) return;
   if (!amb || amb.map !== world.map) {
-    amb = { map: world.map, weather: { name: a.weather, x: 160, y: 90, ambient: true, once: false }, critters: [0, 1, 2].map((i) => ({ name: a.critter, x: (9 + i * 9) * T, y: (4 + i * 8) * T, ambient: true, once: false })) };
+    amb = { map: world.map, weather: { name: a.weather === "weather/clouds" ? "weather/fog" : a.weather /* a moon and clouds would lie on the ground */, x: 160, y: 90, ambient: true, once: false }, critters: [0, 1, 2].map((i) => ({ name: a.critter, x: (9 + i * 9) * T, y: (4 + i * 8) * T, ambient: true, once: false })) };
   }
   for (const c of amb.critters) if (Math.abs(c.x - cx - 160) < 260 && Math.abs(c.y - cy - 90) < 160) drawFx(c, dt, cx, cy, 0.5);
   const wf = fxOf(amb.weather);

@@ -195,6 +195,7 @@ def main(argv):
             return 1
     if argv[0] == "bg":
         prompts, outdir, redo = stage_prompts(), HERE / "bg", "--redo" in argv
+        other = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 0   # another picture for the same words
         outdir.mkdir(exist_ok=True)
         done = fail = 0
         for s in stages(argv[1] if len(argv) > 1 else "1-100"):
@@ -203,7 +204,7 @@ def main(argv):
                 continue
             t0 = time.time()
             try:
-                n = paint(prompts[s] + NEGATIVE_HINT, s * 7919 + 17, 1344, 896, out)
+                n = paint(prompts[s] + NEGATIVE_HINT, s * 7919 + 17 + 1000003 * other, 1344, 896, out)
                 done += 1
                 print("painted m%03d.png %d KB %.0fs" % (s, n // 1024, time.time() - t0), flush=True)
             except (RuntimeError, OSError, KeyError) as e:
