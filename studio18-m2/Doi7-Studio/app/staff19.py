@@ -124,8 +124,9 @@ def ask(out,pid,model,key,prompt,schema,system,limit):
  if z['request']!=cfg:raise ValueError('Đề đã đổi '+key)
  return json.loads(z['answer']),None
 
-def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=True):
+def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=True,focus=None):
  """Brief and up to two retakes with lessons; then the profile's assistant helps on the same job."""
+ plain=prompt;full=schema;kept={};banned={}   # answers that passed are locked; a retake asks only what is still wrong
  prompt=prompt+allowed(schema)
  history=[];hints=[];model=PROFILE_MODEL[pid];text=prompt;tries=[(pid,model,k) for k in ['brief']+['retake%d'%i for i in range(1,RETAKES+1)]]
  if assist and model!='assistant':
@@ -134,9 +135,10 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
   sysmsg=system_for(pid,system,job)
   if mdl=='assistant':
    sysmsg=f'You are the assistant of staff member {pid} ({model}). Help with this one task only, in English, and keep to the job as briefed.\n'+sysmsg
-   if step=='assist1' and history and history[-1]['answer'] is not None:
+   if step=='assist1' and not kept and history and history[-1]['answer'] is not None:
     text+='\nThe staff member\'s last draft was:\n'+json.dumps(history[-1]['answer'],ensure_ascii=False)[:900]+'\nFix that draft so it meets every requirement.'
   ans,err=ask(out,who,mdl,key+'-'+step,text,schema,sysmsg,limit)
+  if kept and isinstance(ans,dict):ans={**kept,**{k:v for k,v in ans.items() if k in schema}}
   raw=[(err,'Your reply was not valid JSON in the required shape. Reply with the JSON object only.')] if err else grade(ans)
   problems=[split_problem(p)[0] for p in raw]
   for p in raw:
@@ -149,19 +151,35 @@ def work_item(out,log,pid,job,key,prompt,schema,grade,system,limit=160,assist=Tr
    log.append(row);put(out/'checks'/'story19-work.json',log)
    return ans
   if step=='brief':learn(pid,job,' '.join(split_problem(p)[1] for p in raw)[:600])
+  if err and kept:continue   # an unreadable reply changes nothing: ask the same open questions again
+  open_=failed_fields(full,raw) if isinstance(ans,dict) else None
+  if open_:
+   for k in open_:
+    if isinstance(full[k],list) and ans.get(k) in full[k]:banned.setdefault(k,set()).add(ans[k])
+   kept={k:v for k,v in ans.items() if k in full and k not in open_}
+   schema={k:([v for v in full[k] if v not in banned.get(k,())] or full[k]) if isinstance(full[k],list) else full[k] for k in full if k in open_}
+   text=(focus(list(schema)) if focus else plain)+allowed(schema)
+   if kept and not focus:text+='\nAlready accepted, do not answer these again: '+', '.join(f'{k}={v}' for k,v in kept.items())+'.'
+   text+='\nStill wrong:\n'+'\n'.join('- '+split_problem(p)[1] for p in raw)+'\nAnswer only: '+', '.join(schema)+'.'
+   continue
+  schema=full;kept={}
   # every hint from every earlier attempt, so fixing one problem does not bring back another
-  keep=keep_passed(schema,ans,raw)
-  text=prompt+'\nEarlier answers to this task were rejected. Requirements you missed:\n'+'\n'.join('- '+h for h in hints[-12:])+keep+'\nWrite a new answer that meets all of them. Do not copy these requirement lines into the answer.'
+  text=prompt+'\nEarlier answers to this task were rejected. Requirements you missed:\n'+'\n'.join('- '+h for h in hints[-12:])+'\nWrite a new answer that meets all of them. Do not copy these requirement lines into the answer.'
  row=dict(profile=pid,job=job,key=key,passed=False,by=None,steps=[h['step'] for h in history],history=history)
  log.append(row);put(out/'checks'/'story19-work.json',log)
  return None
 
-def keep_passed(schema,ans,raw):
- """Tell the retake which choice fields already passed, so fixing one field does not break another."""
- if not isinstance(schema,dict) or not isinstance(ans,dict) or schema.get('type')=='object':return ''
- failed=' '.join(split_problem(p)[1] for p in raw)
- good=[f'{f}={ans[f]}' for f,v in schema.items() if isinstance(v,list) and ans.get(f) in v and not re.search(r'(^|\s)'+re.escape(f)+r' \(',failed)]
- return ('\nKeep these answers exactly, they already passed: '+', '.join(good)+'.') if good else ''
+FIELD=re.compile(r'(\w+)(?: \(|:| must | is too | repeats )')
+def failed_fields(schema,raw):
+ """The fields the reviewer rejected, or None when a problem concerns the answer as a whole."""
+ if not isinstance(schema,dict) or schema.get('type')=='object':return None
+ out=[]
+ for p in raw:
+  hit=FIELD.match(split_problem(p)[1])
+  if not hit or hit.group(1) not in schema:return None
+  out.append(hit.group(1))
+ return set(out)
+
 def allowed(schema):
  """Spell out the allowed values: the model does not see the JSON schema, only this text."""
  if not isinstance(schema,dict) or schema.get('type')=='object':return ''
@@ -224,6 +242,7 @@ def text_ok(s,need=(),lo=20,hi=220,field='text'):
  letters=[c for c in s if c.isalpha()]
  if letters and len(VI.findall(s))/len(letters)<.08:bad.append(('phải viết tiếng Việt có dấu',f'{field} must be written in Vietnamese with full diacritics.'))
  if EN.search(s):bad.append((f'không dùng từ tiếng Anh ({EN.search(s).group(0)})',f'{field} must not contain English words such as "{EN.search(s).group(0)}"; use the Vietnamese word.'))
+ if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]',s):bad.append(('lẫn chữ Hán, Nhật hoặc Hàn',f'{field} must contain only Vietnamese letters, no Chinese, Japanese or Korean characters.'))
  if re.search(r'[<>{}\[\]\\`*#_|@]|https?:',s):bad.append(('không dùng ký hiệu đánh dấu hay liên kết',f'{field} must be plain text without markup or links.'))
  if re.search(r'ký tự|độ dài|phải nhắc|trùng câu|characters',s,re.I):bad.append(('chép lại lời nhận xét thay vì viết nội dung',f'{field} repeats the reviewer notes; write story text instead.'))
  for n in need:
@@ -258,7 +277,7 @@ def jobs_for(s,n):
   keyed={'s%d'%i:(x['name'],x['status'],x['skill']) for i,x in enumerate(part,1)}
   lines='\n'.join(f"s{i} = {x['name']}: {x['skill']}" for i,x in enumerate(part,1))
   menu='\n'.join(f'{k}: {v}' for k,v in s['statuses'].items())
-  jobs.append((pid,'status',f'm{n:02d}-status-'+half,brief+' Choose the status effect each monster skill puts on the player. Use none when the skill adds no status.\nStatuses:\n'+menu+'\nMonsters:\n'+lines,fields,choose_grade(keyed,'Trạng thái'),'You are a combat designer. Read each skill and pick its status effect. JSON only.',110))
+  jobs.append((pid,'status',f'm{n:02d}-status-'+half,brief+' Choose the status effect each monster skill puts on the player. Use none when the skill adds no status: a monster that shields itself, hides, teleports, summons or strengthens its friends puts nothing on the player.\nStatuses:\n'+menu+'\nMonsters:\n'+lines,fields,choose_grade(keyed,'Trạng thái'),'You are a combat designer. Read each skill and pick its status effect. JSON only.',110))
  pool=sorted({f for x in mons for f in x['fx']})
  # N11 gets two halves of five (f1-f5, f6-f10) like the mechanic and status jobs, so one slip does not sink ten answers.
  for half,lo in (('a',0),('b',5)):
@@ -326,10 +345,10 @@ def translate(out,log,m):
  vi={}
  for part,src in parts.items():
   rules={f:(needs(t,g),max(8,int(len(t)*.6)),int(len(t)*1.9)+30) for f,t in src.items()}
-  q=('Translate each English line of a fantasy game into natural Vietnamese with full diacritics. Keep the meaning and tone; do not add or drop facts. '
-     'Use exactly these Vietnamese names for the English names:\n'+terms+'\nLines:\n'+json.dumps(src,ensure_ascii=False,indent=0))
+  q=lambda fields,src=src:('Translate each English line of a fantasy game into natural Vietnamese with full diacritics. Keep the meaning and tone; do not add or drop facts. '
+     'Use exactly these Vietnamese names for the English names:\n'+terms+'\nLines:\n'+json.dumps({f:src[f] for f in fields},ensure_ascii=False,indent=0))
   schema={f:{'type':'string','maxLength':hi+20} for f,(_,_,hi) in rules.items()}
-  ans=work_item(out,log,'D13','translate',f"m{m['id']:02d}-vi-{part}",q,schema,texts_grade(rules),'You are a professional English to Vietnamese game translator. Return JSON only.',1100,assist=False)
+  ans=work_item(out,log,'D13','translate',f"m{m['id']:02d}-vi-{part}",q(list(src)),schema,texts_grade(rules),'You are a professional English to Vietnamese game translator. Return JSON only.',1100,assist=False,focus=q)
   if not ans:return None
   vi.update(ans)
  return dict(name=g[m['name']],boss=g[m['boss']],lead=m['vi']['lead'],next=g.get(m['next'],''),lead_lines=dict(l1=vi['l1'],l2=vi['l2'],l3=vi['l3']),folk=dict(v1=vi['v1'],v2=vi['v2'],v3=vi['v3']),
@@ -355,7 +374,7 @@ def review(out,log,pid,checks):
  """QA: vote on the measured facts of the assembled pack."""
  q='Measured results for the story pack: '+json.dumps(checks)+'. If every value is true, verdict pass, otherwise fail.'
  expect='pass' if all(checks.values()) else 'fail'
- ans=work_item(out,log,pid,'review','review-'+'-'.join(sorted(checks)),q,dict(verdict=['pass','fail']),lambda x:[] if x.get('verdict')==expect else ['phiếu sai: kết quả đo là '+json.dumps(checks)],'Verify measured game test results. JSON only.',32)
+ ans=work_item(out,log,pid,'review','review-'+'-'.join(sorted(checks)),q,dict(verdict=['pass','fail']),lambda x:[] if x.get('verdict')==expect else [('phiếu sai: kết quả đo là '+json.dumps(checks),f'verdict (vote): never answer "{x.get("verdict")}" again. Look for a false value: any false means fail, all true means pass.')],'Verify measured game test results. JSON only.',32)
  return ans and ans['verdict']
 def triage(out,log,pid,failures):
  """Leads route each failure to the owner profile."""
@@ -368,7 +387,7 @@ def triage(out,log,pid,failures):
   opts=['lesson','retake','assistant'];want={f't{i}':['lesson','retake','assistant'][min(2,x.get('tries',1)-1)] for i,x in enumerate(items,1)}
  else:
   opts=sorted(set(owners)-IDLE);want={f't{i}':x['profile'] for i,x in enumerate(items,1)}
- ans=work_item(out,log,pid,'triage','triage',q,{k:opts for k in want},lambda x:[f'{k}: {x.get(k)} sai, đúng là {v}' for k,v in want.items() if x.get(k)!=v],'You are the team lead. Route problems correctly. JSON only.',80)
+ ans=work_item(out,log,pid,'triage','triage',q,{k:opts for k in want},lambda x:[(f'{k}: {x.get(k)} sai, đúng là {v}',f'{k} (problem {k[1:]}): never answer "{x.get(k)}" again. '+('Count its attempts: 1 = lesson, 2 = retake, 3 or more = assistant.' if pid=='M09' else 'Read its job and key, then look up that job in the owner list.')) for k,v in want.items() if x.get(k)!=v],'You are the team lead. Route problems correctly. JSON only.',80)
  return ans
 
 # ---------------------------------------------------------------- the run
