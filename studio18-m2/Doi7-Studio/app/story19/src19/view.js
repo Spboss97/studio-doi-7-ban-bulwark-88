@@ -20,12 +20,20 @@ function store() { try { const { packs, ...rest } = game; localStorage.setItem(S
 const ART = window.AVALON_ART, IMG = {}, TILES = {}, KEN = window.AVALON19_KENNEY || null;
 if (KEN) { const i = new Image(); i.onload = () => { IMG.kenney = i; BG = null; }; i.src = KEN.src; }
 // draw a Kenney sprite standing on (x, y) in backdrop pixels, each source pixel px wide, tinted for the chapter
+const KTINT = {};
 function kDraw(g, name, x, y, px, filter, flip) {
   const sp = KEN && IMG.kenney && KEN.sprites[name]; if (!sp) return false;
   const t = KEN.tile, w = sp[0].length * t * px, h = sp.length * t * px;
-  g.save(); g.imageSmoothingEnabled = false; if (filter) g.filter = filter;
+  // tinted once on its own small canvas: a filter on the map-sized canvas costs a map-sized layer for every tile
+  const key = name + "|" + (filter || ""); let own = KTINT[key];
+  if (!own) {
+    own = KTINT[key] = document.createElement("canvas"); own.width = sp[0].length * t; own.height = sp.length * t;
+    const o = own.getContext("2d"); o.imageSmoothingEnabled = false; if (filter) o.filter = filter;
+    sp.forEach((row, r) => row.forEach((i, c) => o.drawImage(IMG.kenney, (i % KEN.cols) * t, Math.floor(i / KEN.cols) * t, t, t, c * t, r * t, t, t)));
+  }
+  g.save(); g.imageSmoothingEnabled = false;
   g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
-  sp.forEach((row, r) => row.forEach((i, c) => g.drawImage(IMG.kenney, (i % KEN.cols) * t, Math.floor(i / KEN.cols) * t, t, t, -w / 2 + c * t * px, -h + r * t * px, t * px, t * px)));
+  g.drawImage(own, -w / 2, -h, w, h);
   g.restore(); return true;
 }
 const TINT = { cracks: "sepia(.45) brightness(.78) saturate(.8)", stream: "", swamp: "saturate(.6) hue-rotate(25deg) brightness(.82)", rails: "sepia(.3) brightness(.86)",
@@ -66,20 +74,23 @@ function oDraw(g, ch, names, x, y, h, flip) {
 function oShade(g, x, y, w) { g.fillStyle = "rgba(4,8,20,.42)"; g.beginPath(); g.ellipse(x + 6, y - 3, w, w * 0.32, 0, 0, 6.29); g.fill(); }
 // each chapter's music, written by the studio composer (story19/music, embedded by game19.py); M turns it off and on
 const MUSIC = window.AVALON19_MUSIC || null, TUNE = { el: null, key: "", off: false };
+// browsers refuse sound before the first key or click: wait for it instead of asking again every frame
+let HEARD = false;
+for (const ev of ["keydown", "pointerdown"]) addEventListener(ev, () => { HEARD = true; if (TN && TN.getContext().state !== "running") TN.start().catch(() => {}); });
 function music(ch, kind) {
-  if (!MUSIC || TUNE.off) return;
+  if (!MUSIC || TUNE.off || !HEARD) return;
   const key = ch + "/" + kind, src = MUSIC.tracks[key] || MUSIC.tracks[ch + "/explore"];
   if (!src || TUNE.key === key) return;
   TUNE.key = key; if (TUNE.el) TUNE.el.pause();
-  TUNE.el = new Audio(src); TUNE.el.loop = true; TUNE.el.volume = 0.45; TUNE.el.play().catch(() => { TUNE.key = ""; });
+  TUNE.el = new Audio(src); TUNE.el.loop = true; TUNE.el.volume = 0.45; TUNE.el.play().catch(() => {});
 }
 addEventListener("keydown", (e) => { if (e.key.toLowerCase() !== "m") return; TUNE.off = !TUNE.off; if (TUNE.off) { if (TUNE.el) TUNE.el.pause(); TUNE.key = ""; SFX.amb.forEach((a) => a.pause()); SFX.ambKey = ""; } });
 // sounds of the place (story19/sound, from the team's moodist store) and effects synthesised with Tone.js
 const SND = window.AVALON19_SOUND || null, TN = window.Tone || null, SFX = { amb: [], ambKey: "", kit: null, at: {}, last: null };
-function ambience(feature) {
-  if (!SND || TUNE.off || SFX.ambKey === feature) return;
+function landSound(feature) {
+  if (!SND || TUNE.off || !HEARD || SFX.ambKey === feature) return;
   SFX.amb.forEach((a) => a.pause()); SFX.ambKey = feature;
-  SFX.amb = (SND.places[feature] || []).map((n, i) => { const a = new Audio(SND.amb[n]); a.loop = true; a.volume = i ? 0.14 : 0.22; a.play().catch(() => { SFX.ambKey = ""; }); return a; });
+  SFX.amb = (SND.places[feature] || []).map((n, i) => { const a = new Audio(SND.amb[n]); a.loop = true; a.volume = i ? 0.14 : 0.22; a.play().catch(() => {}); return a; });
 }
 function kit() {
   if (SFX.kit || !TN) return SFX.kit;
@@ -109,7 +120,6 @@ function sfx(name) {
     else if (name === "dead") ["G4", "D4", "A3", "D3"].forEach((n, i) => k.tone.triggerAttackRelease(n, 0.22, now + i * 0.16));
   } catch (e) {}
 }
-addEventListener("keydown", () => { if (TN && TN.getContext().state !== "running") TN.start().catch(() => {}); });
 function listen(w) {   // compare the world with the last frame and sound what changed
   const p = w.player, g = game, b = w.map.boss, now = { swing: p.swing > 0, dash: p.dash > 0, hp: p.hp, kills: w.map.kills || 0, gold: g.gold, potions: g.potions, level: g.level, phase: b ? b.phase : 0, dead: w.scene === "dead", map: w.map };
   const was = SFX.last; SFX.last = now;
@@ -129,6 +139,7 @@ if (ART) for (const k in ART.png) { const i = new Image(); i.onload = () => { IM
 // Avalon-17's cutout skeleton (rig.js + pose.js): limbs swing, wind up, recoil and fall as in the old game.
 const L17 = window.Legacy17, POSE = new WeakMap();
 const L17E = { age: 0, hero: null, world: { design: window.AVALON19_DESIGN || {} }, s: { kit: { slots: [-1, -1] } } };
+const RIGPAD = [0, 1].map(() => { const c = document.createElement("canvas"); c.width = c.height = 1; return c; });
 function rigged(body, k, x, y, h, dir, filter, opts = {}) {
   if (!L17 || !L17.ready() || k == null || k > 22) return false;
   let st = POSE.get(body);
@@ -144,8 +155,15 @@ function rigged(body, k, x, y, h, dir, filter, opts = {}) {
   const hero = k === 0; if (hero) L17E.hero = st;
   try {
     ctx.save(); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y, h * 0.32, Math.max(1.5, h * 0.07), 0, 0, 7); ctx.fill();
-    if (filter) ctx.filter = filter; L17.setCtx(ctx);
-    L17.articulated(ctx, L17E, st, k, x, y, h, dir);
+    if (filter) {   // the whole body is filtered once, on a canvas of its own size, not limb by limb on the screen
+      const z = 4, half = Math.ceil(h * 1.6), up = Math.ceil(h * 2.1), W = half * 2 * z, H = (up + half) * z;
+      const [a, b] = RIGPAD; for (const c of RIGPAD) { if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); } }
+      const g = a.getContext("2d"), o = b.getContext("2d");
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, a.width, a.height); g.setTransform(z, 0, 0, z, (half - x) * z, (up - y) * z);
+      L17.setCtx(g); try { L17.articulated(g, L17E, st, k, x, y, h, dir); } finally { L17.setCtx(ctx); }
+      o.clearRect(0, 0, b.width, b.height); o.filter = filter; o.drawImage(a, 0, 0, W, H, 0, 0, W, H); o.filter = "none";
+      ctx.drawImage(b, 0, 0, W, H, x - half, y - up, half * 2, up + half);
+    } else { L17.setCtx(ctx); L17.articulated(ctx, L17E, st, k, x, y, h, dir); }
     ctx.restore(); return true;
   } catch (e) { ctx.restore(); console.warn("rig", k, e); return false; }
 }
@@ -257,9 +275,9 @@ function backdrop(map) {
   const QW = MW / 2, QH = MH / 2;
   // the worn road from start to exit
   if (map.keep) {
-    g.save(); g.fillStyle = "rgba(120,96,64,.22)"; g.filter = "blur(10px)";
-    for (let y = 1; y < A.H - 1; y++) for (let x = 1; x < A.W - 1; x++) if (map.keep[y * A.W + x] && !(map.kind === "story" && x <= A.CAMP_W)) g.fillRect(x * T * BS, y * T * BS, T * BS, T * BS);
-    g.restore();
+    const road = document.createElement("canvas"); road.width = A.W; road.height = A.H; const rg = road.getContext("2d"); rg.fillStyle = "rgb(120,96,64)";
+    for (let y = 1; y < A.H - 1; y++) for (let x = 1; x < A.W - 1; x++) if (map.keep[y * A.W + x] && !(map.kind === "story" && x <= A.CAMP_W)) rg.fillRect(x, y, 1, 1);
+    g.save(); g.globalAlpha = 0.22; g.imageSmoothingEnabled = true; g.drawImage(soft(road, 8, "blur(1.25px)", MW, MH), 0, 0, MW, MH); g.restore();
   }
   // rune circles and glow, as on the old courtyards
   for (let q = 0; q < 4; q++) {
@@ -282,12 +300,17 @@ function backdrop(map) {
   paintLight(g, map, ter, R, MW, MH);
   return c;
 }
+// blur on a canvas z times smaller and stretch it back: a soft shape looks the same and costs a fraction
+function soft(src, z, filter, MW, MH) {
+  const c = document.createElement("canvas"); c.width = Math.ceil(MW / z); c.height = Math.ceil(MH / z);
+  const o = c.getContext("2d"); o.imageSmoothingEnabled = true; o.filter = filter; o.drawImage(src, 0, 0, c.width, c.height); return c;
+}
 function maskOf(map, test, MW, MH) {   // a soft-edged mask of the tiles that pass test
   const m = document.createElement("canvas"); m.width = A.W; m.height = A.H; const mg = m.getContext("2d"), im = mg.createImageData(A.W, A.H);
   for (let i = 0; i < A.W * A.H; i++) if (test(map.feat[i])) { im.data[i * 4 + 3] = 255; }
   mg.putImageData(im, 0, 0);
   const big = document.createElement("canvas"); big.width = MW; big.height = MH; const bg = big.getContext("2d");
-  bg.imageSmoothingEnabled = true; bg.filter = "blur(10px)"; bg.drawImage(m, 0, 0, MW, MH);
+  bg.imageSmoothingEnabled = true; bg.drawImage(soft(m, 8, "blur(1.25px)", MW, MH), 0, 0, MW, MH);
   return big;
 }
 function paintFeature(g, map, ter, R, MW, MH, U) {
@@ -296,7 +319,7 @@ function paintFeature(g, map, ter, R, MW, MH, U) {
     const mask = maskOf(map, (v) => v === 1, MW, MH), layer = document.createElement("canvas"); layer.width = MW; layer.height = MH;
     const lg = layer.getContext("2d");
     // shore: a darker rim
-    g.save(); g.globalAlpha = 0.75; g.filter = "blur(6px) brightness(0.35)"; g.drawImage(mask, -6, 8); g.restore();
+    g.save(); g.globalAlpha = 0.75; g.drawImage(soft(mask, 6, "blur(1px) brightness(0.35)", MW, MH), -6, 8, MW, MH); g.restore();
     const grd = lg.createLinearGradient(0, 0, MW * 0.3, MH); grd.addColorStop(0, col[1]); grd.addColorStop(1, col[0]);
     lg.fillStyle = grd; lg.fillRect(0, 0, MW, MH);
     for (let i = 0; i < 900; i++) {   // ripples, crust, scum
@@ -306,7 +329,7 @@ function paintFeature(g, map, ter, R, MW, MH, U) {
       else { lg.strokeStyle = col[2]; lg.lineWidth = 2; lg.beginPath(); lg.moveTo(x, y); lg.quadraticCurveTo(x + 14, y - 4, x + 28 + R() * 20, y); lg.stroke(); }
     }
     lg.globalAlpha = 1; lg.globalCompositeOperation = "destination-in"; lg.drawImage(mask, 0, 0);
-    if (f === "lava") { g.save(); g.globalAlpha = 0.55; g.filter = "blur(26px)"; g.globalCompositeOperation = "lighter"; g.drawImage(layer, 0, 0); g.restore(); }
+    if (f === "lava") { g.save(); g.globalAlpha = 0.55; g.globalCompositeOperation = "lighter"; g.drawImage(soft(layer, 13, "blur(2px)", MW, MH), 0, 0, MW, MH); g.restore(); }
     g.drawImage(layer, 0, 0);
     // bridges where the road crosses
     for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.feat[y * A.W + x] === 2) {
@@ -574,14 +597,15 @@ function paintFrame(g, map, ter, R, MW, MH, U, part) {
   }
   // front: the near side of the field, darker and cut by the screen edge, and the side borders
   const fade = g.createLinearGradient(0, low - U * 0.5, 0, MH); fade.addColorStop(0, gc[0] + "00"); fade.addColorStop(0.35, gc[0] + "cc"); fade.addColorStop(1, "#05070a"); g.fillStyle = fade; g.fillRect(0, low - U * 0.5, MW, MH - low + U * 0.5);
-  g.save(); g.filter = "brightness(.62)";
+  const field = g, near = document.createElement("canvas"); near.width = MW; near.height = MH; g = near.getContext("2d");   // painted apart, darkened once
   let x = U * 0.6, i = Math.floor(R() * 3);
   while (x < MW) { const k = set.low[i++ % set.low.length], s = 0.85 + R() * 0.3; piece(k, x, MH - U * (0.2 + R() * 0.6), s); x += U * (1.4 + R() * 0.9) * s; }
   for (const side of [0, 1]) for (let y = top + U * 0.8; y < low; y += U * (1.3 + R() * 0.5)) {
     const ty = Math.floor(y / U); if (side && map.gate && map.gate.x >= 0 && ty >= map.gate.y0 - 2 && ty <= map.gate.y1 + 1) continue;
     piece(set.side[Math.floor(R() * set.side.length)], side ? MW - U * 0.35 : U * 0.35, y + U * 0.6, 0.6 + R() * 0.15);
   }
-  g.restore();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(0,0,0,.38)"; g.fillRect(0, 0, MW, MH);
+  field.drawImage(near, 0, 0);
 }
 
 // live part of each landmark, drawn every frame in view pixels
@@ -803,7 +827,7 @@ function hud() {
     : step === 3 ? "Lối ra phía đông đã mở: đi tới cổng bên phải."
     : lines[step] || "";
   $("status").textContent = Object.keys(p.statuses).map((k) => STATUS_VI[k] || k).join(" · ");
-  music(pk.map, w.map.kind === "boss" ? "boss" : "explore"); ambience((w.map.terrain || {}).feature || "stream"); listen(w);
+  music(pk.map, w.map.kind === "boss" ? "boss" : "explore"); landSound((w.map.terrain || {}).feature || "stream"); listen(w);
   $("place").textContent = `Hồi ${pk.map} · Ải ${w.map.beat}/10 · ${pk.name}` + (w.map.kind === "boss" ? " · Trận trùm" : w.map.kind === "story" ? " · Làng" : " · Bãi săn");
   const n = w.scene === "play" && !dialog ? A.nearNpc(w) : null;
   $("hint").textContent = n ? `E: ${n.name}` : w.scene === "dead" ? "Cai gục ngã. R: về trại (mất nửa số vàng mang theo)" : w.toast || "";

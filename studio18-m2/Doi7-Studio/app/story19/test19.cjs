@@ -3,6 +3,12 @@
 const path = require("path"), fs = require("fs");
 const A = require("./src19/core.js");
 const packs = process.argv.slice(2).map((f) => require(path.resolve(f)));
+// two top-level functions of one name: the later silently replaces the earlier (this once muted the land sounds)
+for (const file of require("fs").readdirSync(require("path").join(__dirname, "src19")).filter((n) => n.endsWith(".js"))) {
+  const names = [...require("fs").readFileSync(require("path").join(__dirname, "src19", file), "utf8").matchAll(/^(?:async )?function ([\w$]+)/gm)].map((m) => m[1]);
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  if (twice.length) { console.error("DUPLICATE FUNCTION " + file + ": " + twice.join(", ")); process.exit(1); }
+}
 const worldFile = path.join(__dirname, "..", "THE-GIOI.json");
 const WORLD = fs.existsSync(worldFile) ? JSON.parse(fs.readFileSync(worldFile, "utf8")).maps.sort((a, b) => a.id - b.id) : null;
 let fails = 0;
