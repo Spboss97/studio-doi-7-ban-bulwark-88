@@ -261,6 +261,7 @@ def text_ok(s,need=(),lo=20,hi=220,field='text'):
  letters=[c for c in s if c.isalpha()]
  if letters and len(VI.findall(s))/len(letters)<.08:bad.append(('phải viết tiếng Việt có dấu',f'{field} must be written in Vietnamese with full diacritics.'))
  if EN.search(s):bad.append((f'không dùng từ tiếng Anh ({EN.search(s).group(0)})',f'{field} must not contain English words such as "{EN.search(s).group(0)}"; use the Vietnamese word.'))
+ if re.search(r'\b(mày|tao|tớ)\b',s,re.I):bad.append(('xưng hô suồng sã',f'{field} uses rude or childish pronouns: use "bạn" for the player, or "anh" and "em" when Elen speaks to Cai.'))
  if re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]',s):bad.append(('lẫn chữ Hán, Nhật hoặc Hàn',f'{field} must contain only Vietnamese letters, no Chinese, Japanese or Korean characters.'))
  if re.search(r'[<>{}\[\]\\`*#_|@]|https?:',s):bad.append(('không dùng ký hiệu đánh dấu hay liên kết',f'{field} must be plain text without markup or links.'))
  if re.search(r'ký tự|độ dài|phải nhắc|trùng câu|characters',s,re.I):bad.append(('chép lại lời nhận xét thay vì viết nội dung',f'{field} repeats the reviewer notes; write story text instead.'))
@@ -343,6 +344,7 @@ def glossary(m):
  if m['next']:g[m['next']]=next(x['vi']['name'] for x in spec_cache['maps'] if x['name']==m['next'])
  g.update({'Mist Gate':'Cổng Sương','Crow Band':'Đoàn Quạ','Avalon':'Avalon','Cai':'Cai','Elen':'Elen','Varro':'Varro'})
  for x,name in zip(m['monsters'],v['monsters']):g[x['name']]=name
+ for x in spec_cache.get('maps',[]):g.setdefault(x['name'],x['vi']['name'])   # every place of the story keeps one name in all chapters
  return g
 spec_cache={}
 def needs(text,g):
@@ -373,8 +375,8 @@ def translate(out,log,m):
  return dict(name=g[m['name']],boss=g[m['boss']],lead=m['vi']['lead'],next=g.get(m['next'],''),lead_lines=dict(l1=vi['l1'],l2=vi['l2'],l3=vi['l3']),folk=dict(v1=vi['v1'],v2=vi['v2'],v3=vi['v3']),
   legend=vi['legend'],quests=dict(q1=vi['q1'],q2=vi['q2'],q3=vi['q3'],q4=vi['q4']),monsters=[dict(name=g[x['name']],skill=vi['k%d'%i]) for i,x in enumerate(m['monsters'],1)])
 
-GAMEDEV={'G03':('monsterHP','map','Write function monsterHP(map) in JavaScript. map is an integer 1 to 10. Return Math.round(26 * 1.35^(map-1)). Use Math.round and Math.pow only, no loops or variables.',lambda n:round(26*1.35**(n-1))),
- 'S03':('bossHP','map','Write function bossHP(map) in JavaScript. map is an integer 1 to 10. Return Math.round(280 * 1.4^(map-1)). Use Math.round and Math.pow only, no loops or variables.',lambda n:round(280*1.4**(n-1)))}
+GAMEDEV={'G03':('monsterHP','map','Write function monsterHP(map) in JavaScript. map is an integer 1 to 10. Return Math.round(26 * Math.pow(1.35, map - 1)). Use Math.round and Math.pow only, no loops or variables.',lambda n:round(26*1.35**(n-1))),
+ 'S03':('bossHP','map','Write function bossHP(map) in JavaScript. map is an integer 1 to 10. Return Math.round(280 * Math.pow(1.4, map - 1)). Use Math.round and Math.pow only, no loops or variables.',lambda n:round(280*1.4**(n-1)))}
 def inspect19(pid,js):
  name,arg,_,fn=GAMEDEV[pid]
  node=Path(os.environ.get('DOI7_NODE') or shutil.which('node')).absolute()
@@ -400,9 +402,9 @@ def triage(out,log,pid,failures):
  owners=sorted(PROFILE_MODEL)
  if not failures:failures=[dict(profile='N11',job='effects',key='fx',problem='effect does not match the skill')]
  items=failures[:4]
- q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, layout=G06, ambience=S06, boss=B12, service=H10, translate=D13, code=G03/S03, review=G07/S07.'
+ q='Each problem must go back to the profile that made it.\n'+'\n'.join(f"t{i}: job {x['job']} key {x.get('key','')}: {x['problem'][:120]}" for i,x in enumerate(items,1))+'\nJob owners: mechanic key ending -a=G02, mechanic key ending -b=S02, status key ending -a=G01, status key ending -b=S01, effects=N11, scenery=G06, layout=G06, ambience=S06, boss=B12, service=H10, translate=D13, code key monsterHP=G03, code key bossHP=S03, review key with effects=G07, review key with boss=S07.'
  if pid=='M09':
-  q='Choose the remedy for each problem by its number of attempts: 1 attempt = lesson, 2 attempts = retake, 3 or more attempts = assistant (a strong assistant helps the same profile).\n'+'\n'.join(f"t{i}: {x['problem'][:120]} after {x.get('tries',1)} attempts" for i,x in enumerate(items,1))
+  q='Choose the remedy for each problem by its number of attempts: 1 attempt = lesson, 2 attempts = retake, 3 or more attempts = assistant (a strong assistant helps the same profile).\n'+'\n'.join(f"t{i}: job {x['job']}, {x.get('tries',1)} attempt{'s' if x.get('tries',1)>1 else ''}" for i,x in enumerate(items,1))
   opts=['lesson','retake','assistant'];want={f't{i}':['lesson','retake','assistant'][min(2,x.get('tries',1)-1)] for i,x in enumerate(items,1)}
  else:
   opts=sorted(set(owners)-IDLE);want={f't{i}':x['profile'] for i,x in enumerate(items,1)}
@@ -512,14 +514,14 @@ def av_crew(out,n):
  put(out/'checks'/'Hinh-anh-cot-truyen.json',res)
  return res['state']
 
-def translate_pack(out,n):
+def translate_pack(out,n,redo=False):
  """D13 alone: translate an accepted chapter that has no Vietnamese yet. The accepted English pack is only added to,
  and only when every line passed; otherwise it stays exactly as it was."""
  out=Path(out);f=PACKS/('map%02d.json'%n)
  for d in ('run','checks','traces'):(out/d).mkdir(parents=True,exist_ok=True)
  if not f.is_file():return dict(map=n,state='no accepted pack')
  pack=get(f)
- if pack.get('vi') or pack.get('lang')!='en':return dict(map=n,state='already Vietnamese')
+ if (pack.get('vi') and not redo) or pack.get('lang')!='en':return dict(map=n,state='already Vietnamese')
  s=spec();spec_cache.update(s);m=s['maps'][n-1];log=[]
  if pack.get('name')!=m['name'] or pack.get('legend')!=m['script']['legend']:return dict(map=n,state='the pack is not the current script')
  put(out/'run'/f.name,pack)   # the pack as it was

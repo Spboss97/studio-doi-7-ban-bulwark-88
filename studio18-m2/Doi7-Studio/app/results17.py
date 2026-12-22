@@ -70,7 +70,7 @@ def persist(root,source,kind):
         copy(root/'checks/production.json','QA/production.json')
         for p in (root/'sample').glob('*'):
             copy(p,p.name if p.name in ('Kiem-thu-game.json','THE-GIOI.json') else 'QA/'+p.name)
-    elif kind=='Cot-truyen':
+    elif kind in ('Cot-truyen','Ky-thi','Dich'):
         copy(source/'HOAN-TAT.txt','HOAN-TAT.txt')
         if (source/'Avalon-Cot-truyen.html').is_file():
             copy(source/'Avalon-Cot-truyen.html','Avalon-Cot-truyen.html')

@@ -45,10 +45,10 @@
    "A sign shows the thing used there: chest for storage, coin for trade, anvil for forging."
   ],
   "G03": [
-   "Return exactly the formula in the brief, with Math.round and Math.pow, no loops."
+   "Copy the formula of the brief exactly. A power is Math.pow(base, exponent); in JavaScript ^ is not a power."
   ],
   "S03": [
-   "Return exactly the formula in the brief, with Math.round and Math.pow, no loops."
+   "Copy the formula of the brief exactly. A power is Math.pow(base, exponent); in JavaScript ^ is not a power."
   ],
   "G07": [
    "You are a gate. Read every measured value one by one. One false is enough: verdict fail. Pass only when all are true.",
@@ -68,7 +68,10 @@
   "D13": [
    "Translate every line completely; never leave an English line or a foreign character in the answer.",
    "Say it as a Vietnamese player would: short, active, natural. \"In a fan\" is a spread of shots (tỏa hình quạt), not an object.",
-   "Use the fixed names from the glossary exactly."
+   "Use the fixed names from the glossary exactly.",
+   "Villagers call the player \"bạn\"; Elen is Cai's sister and says \"anh\" to him and \"em\" for herself. Never \"mày\" or \"tớ\".",
+   "A chest is a \"rương\", a smith is a \"thợ rèn\". To visit the chest is to open it: \"Mở rương, ghé chợ và lò rèn\".",
+   "A thunder hit that stuns is \"choáng\", not \"tê liệt\". A boss is \"hạ\" or \"đánh bại\", never \"hủy bỏ\". Check every word is spelled as real Vietnamese."
   ]
  }
 }

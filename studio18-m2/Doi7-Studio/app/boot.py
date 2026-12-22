@@ -269,7 +269,7 @@ def story(out,node):
         print('Báo cáo',persist(P,out,'Ky-thi')/'HOAN-TAT.txt')
         return
     if os.environ.get('DOI7_TRANSLATE'):
-        done=[staff19.translate_pack(out/('map%02d'%n),n) for n in staff19.map_list(os.environ['DOI7_TRANSLATE'])]
+        done=[staff19.translate_pack(out/('map%02d'%n),n,redo=os.environ.get('DOI7_REDO')=='1') for n in staff19.map_list(os.environ['DOI7_TRANSLATE'])]
         atomic(out/'HOAN-TAT.txt',json.dumps(dict(version=19,translate=done),ensure_ascii=False,indent=2))
         for x in done:print('DICH',json.dumps(x,ensure_ascii=False),flush=True)
         print('Báo cáo',persist(P,out,'Dich')/'HOAN-TAT.txt')
