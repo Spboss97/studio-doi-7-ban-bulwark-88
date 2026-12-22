@@ -763,7 +763,7 @@ function step(dt) {
   if (w.scene === "play" && !dialog) {
     const input = { x: (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y: (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0),
       attack: [hit("j"), hit(" "), keys.j, keys[" "]].some(Boolean), dash: hit("k") || hit("shift"), potion: hit("q") };
-    A.tick(w, input, dt);
+    A.tick(w, input, dt); if (w.scene !== sceneWas) { sceneWas = w.scene; forget(); }   // at once: a key pressed after the fall is meant for the new screen
     if (hit("e")) { const n = A.nearNpc(w); if (n) openDialog(n); }
   } else if (dialog) {
     if (hit("e") || hit("enter") || hit(" ")) nextLine();

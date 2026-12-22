@@ -15,7 +15,7 @@ async function launch() {
   const exe = PLACES.find((p) => p && fs.existsSync(p)); if (!exe) throw new Error("no Edge or Chrome found");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edge19-")), root = process.platform === "linux" ? ["--no-sandbox"] : [];
   const p = spawn(exe, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + dir, "--no-first-run", "--mute-audio", "--disable-gpu", "--disable-background-timer-throttling",
-    "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", ...root, "about:blank"], { stdio: "ignore" });
+    "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion", ...root, "about:blank"], { stdio: "ignore" });
   const f = path.join(dir, "DevToolsActivePort"); for (let i = 0; i < 100 && !fs.existsSync(f); i++) await sleep(100);
   await sleep(200); const [port, tail] = fs.readFileSync(f, "utf8").trim().split("\n"), main = await wire(`ws://127.0.0.1:${port}${tail}`);
   const newPage = async (view, front) => {
