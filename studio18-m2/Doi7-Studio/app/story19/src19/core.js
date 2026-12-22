@@ -262,7 +262,7 @@ function buildMap(g, pack, stage) {
   const c = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
   const npcs = [];
   if (kind === "story") {
-    npcs.push({ id: "lead", name: pack.lead, ...c(5, 8), lines: lead(pack), hurt: pack.map === 1 },
+    npcs.push({ id: "lead", name: pack.lead, ...c(5, 10), lines: lead(pack), hurt: pack.map === 1 },
       { id: "chest", name: "Rương kho đồ", ...c(2, 12), sign: (pack.signs || {}).chest || "chest", service: "chest" },
       { id: "market", name: "Chợ", ...c(2, 16), sign: (pack.signs || {}).market || "coin", service: "market" },
       { id: "smith", name: "Thợ rèn", ...c(2, 20), sign: (pack.signs || {}).smith || "anvil", service: "smith" });

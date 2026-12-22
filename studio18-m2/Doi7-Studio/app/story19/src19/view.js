@@ -774,7 +774,7 @@ function draw(dt) {
   landmarkFx(map, cx, cy, t);
   if (!bg) for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
   for (const n of map.npcs) {
-    const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [0, 19, `hue-rotate(${(n.id.length * 97) % 360}deg) saturate(.6)`];
+    const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [[0, 19, "hue-rotate(125deg) saturate(.6)"], [0, 17, "hue-rotate(235deg) saturate(.7) brightness(1.1)"], [0, 18, "hue-rotate(25deg) saturate(.45) brightness(.85)"]][+n.id.slice(4) % 3 || 0];
     if (!sprite(art[0], n.x - cx, n.y - cy + 6, art[1], n.x > p.x ? -1 : 1, art[2])) drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
     if (n.sign) { ctx.fillStyle = "#f4dca0"; ctx.font = "8px monospace"; ctx.fillText(ICON[n.sign] || "?", n.x - cx - 3, n.y - cy - 10); }
   }

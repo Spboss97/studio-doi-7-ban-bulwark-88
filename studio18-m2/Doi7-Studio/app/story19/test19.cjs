@@ -56,6 +56,8 @@ for (const pack of packs) {
     if (w.map.kind === "story") {
       ok(["lead", "chest", "market", "smith"].every((id) => w.map.npcs.some((n) => n.id === id)), tag + ": village has lead, chest, market, smith");
       ok(A.questStep(w) === 0, tag + ": quest starts at q1");
+      const boss_ = w.map.npcs.find((n) => n.id === "lead"), up = w.player.y - boss_.y;
+      ok(up < 4.5 * A.TILE, tag + ": the first person to talk to is not hidden behind the top bar (" + Math.round(up / A.TILE) + " tiles up)");
       A.interact(w, w.map.npcs.find((n) => n.id === "lead"));
       ok(A.questStep(w) === 1, tag + ": q2 after talking to the lead");
       for (const id of ["chest", "market", "smith"]) A.interact(w, w.map.npcs.find((n) => n.id === id));
