@@ -191,7 +191,9 @@ def build(n, steps=None, flat=False):
     for _ in range(int(m.get("leaves", 150))):
         x, y = R.uniform(1, W - 1), R.uniform(7, 26); i = int(y * U), int(x * U)
         if deep[i] > 0.7 and not over[i] and low[i] > 0.4: lay("leaves", x, y, R.rand() < 0.5, R.uniform(0.7, 1.1), R.uniform(0, 360))
-    for q in m.get("flat", []): lay(q[0], q[1], q[2], "flip" in q[3:])
+    for q in m.get("flat", []):
+        if q[0] != "stones": lay(q[0], q[1], q[2], "flip" in q[3:]); continue
+        for i in range(5): lay("stones", q[1] + (i - 2) * 0.95 + R.uniform(-0.2, 0.2), q[2] + (0.35 if i % 2 else -0.25) + R.uniform(-0.15, 0.15), R.rand() < 0.5, R.uniform(0.75, 1.15), R.uniform(0, 360))   # a trodden row, no two alike
     # ---- layer 3: water below the land; the land gets a hole with a bank
     lip = nd.binary_dilation(~wet, np.array([[1]] * 13 + [[0]] * 12, bool)) & wet   # the bank one sees: water just below (south of) land
     a = np.asarray(sheet).astype("float32"); rgb = a[..., :3]; depth = np.zeros(wet.shape, "float32")
@@ -224,7 +226,7 @@ def build(n, steps=None, flat=False):
         (ax, ay), (bx, by), w = b["from"], b["to"], b["wide"]; flat_ = ay == by; length = (bx - ax) if flat_ else (by - ay); thick = 0.5; count = round(length / thick)
         plank = piece("board").resize((round((w + 0.25) * U), round(thick * U) + 1), Image.LANCZOS)
         for i in range(count):
-            im = plank.transpose(Image.FLIP_LEFT_RIGHT) if R.rand() < 0.5 else plank; im = Image.merge("RGBA", [c.point(lambda v, f=R.uniform(0.84, 1.06): min(255, int(v * f))) if j < 3 else c for j, c in enumerate(im.split())])
+            im = plank.transpose(Image.FLIP_LEFT_RIGHT) if R.rand() < 0.5 else plank; shade_ = R.uniform(0.82, 1.08); im = Image.merge("RGBA", [c.point(lambda v, f=shade_: min(255, int(v * f))) if j < 3 else c for j, c in enumerate(im.split())])
             im = im.rotate((90 if flat_ else 0) + R.uniform(-1.6, 1.6), Image.BICUBIC, expand=True); off = R.uniform(-0.06, 0.06)
             x, y = (ax + (i + 0.5) * length / count, ay + off) if flat_ else (ax + off, ay + (i + 0.5) * length / count)
             sheet.alpha_composite(im, (round(x * U - im.width / 2), round(y * U - im.height / 2)))
