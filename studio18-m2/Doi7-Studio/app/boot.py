@@ -261,6 +261,13 @@ def story(out,node):
     # teaches and reassigns; accepted packs are kept in story19/packs.
     import staff19
     from build import atomic
+    if os.environ.get('DOI7_TRANSLATE'):
+        done=[staff19.translate_pack(out/('map%02d'%n),n) for n in staff19.map_list(os.environ['DOI7_TRANSLATE'])]
+        atomic(out/'HOAN-TAT.txt',json.dumps(dict(version=19,translate=done),ensure_ascii=False,indent=2))
+        for x in done:print('DICH',json.dumps(x,ensure_ascii=False),flush=True)
+        print('Báo cáo',persist(P,out,'Dich')/'HOAN-TAT.txt')
+        if any(x['state']=='failed' for x in done):raise SystemExit(3)
+        return
     if os.environ.get('DOI7_MAPS'):
         return story_many(out,staff19.map_list(os.environ['DOI7_MAPS']),int(os.environ.get('DOI7_PARALLEL','3')))
     n=staff19.next_map(os.environ.get('DOI7_MAP'))

@@ -472,6 +472,24 @@ def av_crew(out,n):
  put(out/'checks'/'Hinh-anh-cot-truyen.json',res)
  return res['state']
 
+def translate_pack(out,n):
+ """D13 alone: translate an accepted chapter that has no Vietnamese yet. The accepted English pack is only added to,
+ and only when every line passed; otherwise it stays exactly as it was."""
+ out=Path(out);f=PACKS/('map%02d.json'%n)
+ for d in ('run','checks','traces'):(out/d).mkdir(parents=True,exist_ok=True)
+ if not f.is_file():return dict(map=n,state='no accepted pack')
+ pack=get(f)
+ if pack.get('vi') or pack.get('lang')!='en':return dict(map=n,state='already Vietnamese')
+ s=spec();spec_cache.update(s);m=s['maps'][n-1];log=[]
+ if pack.get('name')!=m['name'] or pack.get('legend')!=m['script']['legend']:return dict(map=n,state='the pack is not the current script')
+ put(out/'run'/f.name,pack)   # the pack as it was
+ try:
+  ensure_translator();vi=translate(out,log,m)
+ finally:release()
+ if vi:
+  pack['vi']=vi;put(f,pack)
+ return dict(map=n,state='done' if vi else 'failed',jobs=[dict(key=r['key'],passed=r['passed'],steps=r['steps'],problems=r['history'][-1]['problems'][:4]) for r in log])
+
 def map_list(choice):
  """'3-10' or '3,5,7' -> [3,...]; maps 1-10 only."""
  out=[]
