@@ -9,7 +9,7 @@ uniform float flicker = 0.12;
 varying vec3 lp; varying vec3 wp; varying float stuff; varying vec3 wn;
 void vertex() { lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; stuff = UV2.x; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
-	if (window > 0.0 && before_hero(wp, CAMERA_POSITION_WORLD) * 0.92 > bayer(FRAGCOORD.xy)) discard;
+	if (window > 0.0 && before_hero(wp, CAMERA_POSITION_WORLD) * 1.08 > bayer(FRAGCOORD.xy)) discard;
 	vec3 col = srgb(COLOR.rgb); int s = int(stuff + 0.5); float rough = 0.85, metal = 0.0, spec = 0.3, moss = 0.0;
 	if (s == 0) { float g = fbm(vec2(UV.x * 1.6, UV.y * 26.0)), k = fbm(vec2(UV.x * 0.9 + 9.0, UV.y * 60.0)); col *= 0.62 + 0.62 * g; col *= 1.0 - 0.45 * smoothstep(0.62, 0.74, k); rough = 0.8; moss = 0.25; }
 	else if (s == 1) { float a = fbm(lp.xy * 2.3 + lp.zx * 1.7), b = fbm(lp.xz * 9.0 + lp.y * 7.0); col *= 0.66 + 0.45 * a + 0.28 * b; col *= 1.0 - 0.3 * smoothstep(0.66, 0.72, fbm(lp.xy * 4.0 + lp.z * 3.0)); moss = 0.7; }

@@ -15,7 +15,7 @@ void vertex() {
 	VERTEX.xz += normalize(away + 0.0001) * near * 0.42 * loose; VERTEX.y -= near * 0.28 * loose; wp = VERTEX;
 }
 void fragment() {
-	if (window > 0.0 && before_hero(wp, CAMERA_POSITION_WORLD) * 0.92 > bayer(FRAGCOORD.xy)) discard;
+	if (window > 0.0 && before_hero(wp, CAMERA_POSITION_WORLD) * 1.08 > bayer(FRAGCOORD.xy)) discard;
 	vec3 col = srgb(COLOR.rgb); float tint = hash2(floor(root.xz * 37.0));
 	if (grassy > 0.5) col = mix(grass_low(root.xz) * 0.72, grass_top(root.xz) * (0.8 + 0.45 * tint), smoothstep(0.0, 1.0, COLOR.a)) * mix(vec3(1.0), COLOR.rgb * 2.0, 0.6);
 	else col *= 0.86 + 0.28 * tint;

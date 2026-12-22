@@ -25,5 +25,5 @@ void fragment() {
 	float e = 0.06; float h0 = relief(p, path); vec3 nn = normalize(NORMAL);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz + vec3(h0 - relief(p + vec2(e, 0.0), path), 0.0, h0 - relief(p + vec2(0.0, e), path)) / e * 0.16);
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
-	ALBEDO = col; ROUGHNESS = mix(0.95, 0.38, w * (1.0 - g * 0.6)); SPECULAR = mix(0.25, 0.5, w);
+	ALBEDO = col; ROUGHNESS = mix(0.95, 0.62, w * (1.0 - g * 0.6)); SPECULAR = mix(0.25, 0.32, w);
 }

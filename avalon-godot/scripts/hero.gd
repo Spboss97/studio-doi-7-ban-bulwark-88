@@ -132,6 +132,6 @@ func _scarf(dt: float) -> void:
 func _trail() -> void:   # the pale streak the shard draws through the air behind it
 	var im: ImmediateMesh = trail.mesh; im.clear_surfaces(); var a := smoothstep(0.30, 0.40, strike) * (1.0 - smoothstep(0.46, 0.68, strike))
 	if a < 0.02: return
-	var tip := spear.global_transform * Vector3(0, 1.62, 0); var d := spear_b.y; var c := get_viewport().get_camera_3d(); var wide := d.cross((c.global_position - tip).normalized()).normalized() * 0.075; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in 9: var t := i / 8.0; var w := wide * sin(PI * pow(t, 0.45)); var col := Color(0.55, 0.85, 1.0, a * 0.7 * (1 - t)); var p := tip - d * 1.7 * t; im.surface_set_color(col); im.surface_add_vertex(p + w); im.surface_set_color(col); im.surface_add_vertex(p - w)
+	var tip := spear.global_transform * Vector3(0, 1.62, 0); var d := spear_b.y; var c := get_viewport().get_camera_3d(); var wide := d.cross((c.global_position - tip).normalized()).normalized() * 0.045; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 9: var t := i / 8.0; var w := wide * sin(PI * pow(t, 0.45)); var col := Color(0.55, 0.85, 1.0, a * 0.38 * pow(1 - t, 1.5)); var p := tip - d * 1.7 * t; im.surface_set_color(col); im.surface_add_vertex(p + w); im.surface_set_color(col); im.surface_add_vertex(p - w)
 	im.surface_end()
