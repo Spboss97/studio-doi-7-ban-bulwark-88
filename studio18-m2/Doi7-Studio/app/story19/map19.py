@@ -56,8 +56,9 @@ def fetch(ch):
 
 def stop(ch):
     """Take this builder's own waiting jobs off the painter's list; nobody else's."""
-    mine = set(json.loads((RAW / ("k%02d.json" % ch)).read_text()).values()); wait = [q[1] for q in call("/queue").get("queue_pending", []) if q[1] in mine]
+    book = RAW / ("k%02d.json" % ch); ids = json.loads(book.read_text()); mine = {i for q, i in ids.items() if not (RAW / ("k%02d-%s.png" % (ch, q))).is_file()}; wait = [q[1] for q in call("/queue").get("queue_pending", []) if q[1] in mine]
     if wait: call("/queue", {"delete": wait})
+    book.write_text(json.dumps({q: i for q, i in ids.items() if i not in mine or i in {j[1] for j in call("/queue").get("queue_running", [])}}, indent=0))
     print("taken off the list:", len(wait))
 
 
@@ -152,7 +153,11 @@ def build(n, steps=None, flat=False):
     raw = lambda name: RAW / ("k%02d-%s-%d.png" % (m["kit"], name, pick.get(name, 0)))
     tone = k.get("tone", {})
     def surface(name, wh=size):
-        a = np.asarray(Image.open(raw(name)).convert("RGB").resize(wh, Image.LANCZOS)).astype("float32")
+        im = Image.open(raw(name)).convert("RGB"); cut_ = k.get("crop", {}).get(name)
+        if cut_:   # only the good part of the painting, laid out again and again with every second one mirrored, so there is no seam
+            im = im.crop([round(v * q) for v, q in zip(cut_, (im.width, im.height) * 2)]); a = np.asarray(im); a = np.concatenate([a, a[:, ::-1]], 1); a = np.concatenate([a, a[::-1]], 0)
+            im = Image.fromarray(np.tile(a, (wh[1] // a.shape[0] + 1, wh[0] // a.shape[1] + 1, 1))[:wh[1], :wh[0]])
+        a = np.asarray(im.resize(wh, Image.LANCZOS)).astype("float32")
         small = nd.gaussian_filter(a[::8, ::8], (20, 20, 0)); a = a - np.asarray([np.asarray(Image.fromarray(small[..., c]).resize(wh, Image.BILINEAR)) for c in range(3)]).transpose(1, 2, 0) + a.mean((0, 1))   # an even ground: the painter's own light and dark patches would read as shapes
         return a * np.array(tone.get(name, [1, 1, 1]), "float32")
     stock = {}
