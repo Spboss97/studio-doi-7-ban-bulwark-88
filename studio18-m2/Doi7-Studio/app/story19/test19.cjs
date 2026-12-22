@@ -57,6 +57,9 @@ for (const pack of packs) {
       ok(["lead", "chest", "market", "smith"].every((id) => w.map.npcs.some((n) => n.id === id)), tag + ": village has lead, chest, market, smith");
       ok(A.questStep(w) === 0, tag + ": quest starts at q1");
       const boss_ = w.map.npcs.find((n) => n.id === "lead"), up = w.player.y - boss_.y;
+      { const all = [...w.map.npcs, { ...w.player, id: "Cai" }], near = []; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y) < 26) near.push(all[i].id + "/" + all[j].id);
+        ok(!near.length, tag + ": people in the camp stand apart, E reaches the one meant (" + near + ")");
+        ok(all.every((n) => n.x > A.TILE && n.x < (A.CAMP_W + 1) * A.TILE && n.y > 5 * A.TILE && n.y < (A.H - 5) * A.TILE && !w.map.solid[Math.floor(n.y / A.TILE) * A.W + Math.floor(n.x / A.TILE)]), tag + ": everyone stands on open camp ground"); }
       ok(up < 4.5 * A.TILE, tag + ": the first person to talk to is not hidden behind the top bar (" + Math.round(up / A.TILE) + " tiles up)");
       { const c = A.startMap(game(), w.map.stage); c.player.x = 8.5 * A.TILE; const hp = c.player.hp; c.map.mobs.forEach((m, i) => { m.x = (A.CAMP_W + 2) * A.TILE; m.y = c.player.y + (i % 5 - 2) * 8; });
         for (let i = 0; i < 300; i++) A.tick(c, { x: 0, y: 0 }, 1 / 30);
@@ -165,12 +168,31 @@ for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) f
   ok(A.terrainOf(vi).feature === "lava", "Vietnamese chapter name: terrain still read from the English original");
 }
 if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
+// nobody walks through anything: Cai strolls and dashes at random over every map, his feet never on a closed tile or a painted thing
+{ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let s = 1; s <= 100; s++) if (packs.some((q) => q.map === Math.ceil(s / 10))) {
+    const w = A.startMap(game(), s), m = w.map, p = w.player, room = m.room; let bad = 0, far = 0, mv = { x: 1, y: 0 }; m.boss.alive = false;
+    const spawn = m.mobs.filter((q) => m.shut[Math.floor(q.y / A.TILE) * A.W + Math.floor(q.x / A.TILE)]).length; m.mobs = [];
+    ok(!spawn, `map ${s}: no monster starts inside the scenery (${spawn})`); ok(!A.hits(m, p.x, p.y, 5), `map ${s}: Cai starts on free ground`);
+    ok(m.props.every((q) => !m.shut[q.y * A.W + q.x]), `map ${s}: obstacles stand on open ground`);
+    for (const n of m.npcs) ok(!A.blocked(m, n.x, n.y + A.FEET - 0.5), `map ${s}: ${n.id} stands on free ground`);
+    for (let i = 0; i < 1500; i++) { if (i % 25 === 0) mv = { x: Math.round(rnd() * 2 - 1), y: Math.round(rnd() * 2 - 1) }; p.inv = 9; A.tick(w, { ...mv, dash: rnd() < 0.05 }, 1 / 30); far = Math.max(far, Math.abs(p.x - 100));
+      const x = p.x / A.TILE, y = (p.y + A.FEET) / A.TILE, k = Math.floor(y) * A.W + Math.floor(x); if (A.hits(m, p.x, p.y, 5) || m.solid[k] || (m.kind === "story" && m.walls.some(([a, b, c, d]) => x > a && x < c && y > b && y < d && x < A.CAMP_W + 1))) bad++; }
+    ok(!bad, `map ${s}: Cai never stands in an obstacle (${bad} of 1500 steps)`);
+    // every person in a camp and the exit can be reached on foot, checked every 4 pixels with the body's full width
+    const N = 4, C = A.W * A.TILE / N, R = A.H * A.TILE / N, seen = new Uint8Array(C * R), w2 = A.startMap(game(), s), q = [Math.round(w2.player.x / N) + Math.round(w2.player.y / N) * C]; seen[q[0]] = 1; w2.map.gate.open = true;
+    while (q.length) { const i = q.pop(); for (const j of [i + 1, i - 1, i + C, i - C]) if (j > 0 && j < C * R && !seen[j] && !A.hits(w2.map, (j % C) * N, Math.floor(j / C) * N, 5)) { seen[j] = 1; q.push(j); } }
+    const got = (x, y, r) => { for (let b = -r; b <= r; b += N) for (let a = -r; a <= r; a += N) if (a * a + b * b < r * r && seen[Math.round((x + a) / N) + Math.round((y + b) / N) * C]) return true; return false; };
+    for (const n of m.npcs) ok(got(n.x, n.y, 22), `map ${s}: Cai can walk up to ${n.id}`);
+    if (m.kind === "boss") ok(got(m.boss.x, m.boss.y, 20), `map ${s}: the boss can be reached`); else ok(got((A.W - 1.5) * A.TILE, 14 * A.TILE, 20), `map ${s}: the exit can be reached`);
+    ok(A.startMap(game(), s).map.mobs.every((n) => got(n.x, n.y, 24)), `map ${s}: every monster can be reached`);
+  } }
 // found by the play testers
 { const quiet = (s) => { const w = A.startMap(game(), s); w.map.mobs = []; w.map.gate.open = w.map.kind === "boss"; w.map.boss.cd = 1e9; return w; }, still = { x: 0, y: 0 };
   const last = packs[0].map * 10;
   { const w = quiet(last), b = w.map.boss; b.hp = 0; w.player.hp = 1; b.x = w.player.x + 4; b.y = w.player.y; b.hit = 0; A.tick(w, still, 1 / 60); ok(w.player.dead && w.scene === "legend", "both fall at once: the victory stands"); }
   for (const pk of packs) { const w = quiet(pk.map * 10), m = w.map, b = m.boss, free = new Set(m.props.map((q) => q.y * A.W + q.x)); let ghost = 0;
-    for (let y = A.FRAME_TOP; y < A.H - A.FRAME_BOTTOM; y++) for (let x = 1; x < A.W - 1; x++) { const j = y * A.W + x; if (m.solid[j] && !m.feat[j] && !free.has(j) && !m.corners.some((c) => Math.abs(c.x - x) < 2 && Math.abs(c.y - y) < 2)) ghost++; }
+    for (let y = A.FRAME_TOP; y < A.H - A.FRAME_BOTTOM; y++) for (let x = 1; x < A.W - 1; x++) { const j = y * A.W + x; if (m.solid[j] && !m.shut[j] && !m.feat[j] && !free.has(j) && !m.corners.some((c) => Math.abs(c.x - x) < 2 && Math.abs(c.y - y) < 2)) ghost++; }
     ok(ghost === 0, `map ${pk.map * 10}: no invisible walls (${ghost})`);
     w.player.inv = 1e9; let near = 1e9; for (let t = 0; t < 40 * 30 && near > 24; t++) { A.tick(w, still, 1 / 30); near = Math.hypot(b.x - w.player.x, b.y - w.player.y); } ok(near <= 24, `map ${pk.map * 10}: the boss finds the way to Cai`); }
   const run = (x, y, n, dt, set) => { const w = quiet(last); w.map.boss.alive = false; w.map.solid.fill(0); Object.assign(w.player, { x: 320, y: 220 }, set); for (let i = 0; i < n; i++) A.tick(w, { x, y, dash: i === 0 }, dt); return Math.hypot(w.player.x - 320, w.player.y - 220); };

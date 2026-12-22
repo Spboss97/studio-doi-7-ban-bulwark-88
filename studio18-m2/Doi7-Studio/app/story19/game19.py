@@ -205,6 +205,7 @@ def page(rows):
   '<script>'+script((HERE/'vendor'/'pixelfx19.js').read_text(encoding='utf8'))+'</script>'
   '<script>window.AVALON19_PACKS='+script(data)+';window.AVALON_ART='+script(art() or 'null')+';window.AVALON19_WORLD='+script(world())+';window.AVALON19_DESIGN='+script(design())+';window.AVALON19_TEAM17='+script(team17(rows))+';</script>'+legacy()+
   kenney()+objects()+motion()+music()+sounds()+backgrounds()+rot()+
+  '<script>'+script((src/'room.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'core.js').read_text(encoding='utf8'))+'</script>'
   '<script>'+script((src/'view.js').read_text(encoding='utf8'))+'</script></html>')
 def write(path,rows):

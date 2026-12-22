@@ -3,6 +3,7 @@
 (function (root) {
 "use strict";
 const TILE = 16, W = 40, H = 28, CAMP_W = 11, ARENA_X = 31;
+const ROOMS = (typeof module !== "undefined" && module.exports) ? require("./room.js") : window.Avalon19Room, FEET = 6;   // the soles are 6 px under a body's centre
 const FRAME_TOP = 4, FRAME_BOTTOM = 3;   // the scenery frame round the field (horizon above, parapet below), as in Avalon-17
 const MECH = ["dash","shoot","volley","lob","trail","heal_allies","buff_allies","summon","explode","steal","front_shield","shell","drain","blink","pull","charm","reflect","revive","split","stealth","mark","combo","swarm","burrow"];
 const DOT = { burn: 3, poison: 2, bleed: 2.5 };
@@ -169,6 +170,19 @@ function buildMap(g, pack, stage) {
   const campW = kind === "story" ? CAMP_W : 3;
   for (let y = 1; y < H - 1; y++) for (let x = 1; x <= campW; x++) if (kind === "story" ? y > 4 && y < H - 4 : true) keep[y * W + x] = 1;
   if (kind === "boss") for (let y = 8; y <= 19; y++) for (let x = 29; x <= 38; x++) keep[y * W + x] = 1;   // the boss's clearing
+  // what the picture shows as house, tree, water or wall is closed: nothing walks, stands or grows there
+  const room = ROOMS[stage] || { L: 1, T: FRAME_TOP, R: 1, B: H - FRAME_BOTTOM, cutL: 0, cutR: 0, boxes: [] }, camp = kind === "story" ? CAMP_W + 1 : 0, shut = new Uint8Array(W * H);
+  const walls = [[0, 0, W, room.T], [0, room.B, W, H], [0, 0, room.L, H], [W - room.R, 0, W, H], ...room.boxes];
+  const way = (x, y) => y >= 12 && y <= 15 && ((!camp && x < Math.max(3, room.cutL)) || (gate.x > 0 && x >= W - Math.max(2, room.cutR)));   // the way in and the way out
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (way(x, y)) continue;
+    const part = walls.some(([a, b, c, d]) => Math.max(0, Math.min(x + 1, c) - Math.max(x, a)) * Math.max(0, Math.min(y + 1, d) - Math.max(y, b)) >= (x < camp ? 0.3 : 0.5));
+    if (part) { shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
+  }
+  // the road again where the picture cut it: the shortest way round, three tiles wide where there is room
+  { const from = new Int32Array(W * H).fill(-1), q = [startX + 13 * W], end = kind === "boss" ? 13 * W + ARENA_X : 13 * W + W - 1; from[q[0]] = q[0];
+    for (let i = 0; i < q.length && from[end] < 0; i++) for (const s of [1, -1, W, -W]) { const k = q[i] + s; if (k < 0 || k >= W * H || from[k] >= 0 || (solid[k] && k % W !== gate.x) || shut[k]) continue; from[k] = q[i]; q.push(k); }
+    for (let k = end; from[k] >= 0 && k !== from[k]; k = from[k]) for (const s of [0, 1, -1, W, -W]) if (!solid[k + s]) keep[k + s] = 1; }
   // the chapter's terrain feature (lava rivers, a black river, swamp pools...) grows deeper into the chapter
   const terrain = terrainOf(pack), feat = new Uint8Array(W * H);   // 1 liquid (blocks), 2 bridge, 3 surface mark
   const FR = rng((st.seed || 1) ^ 0x9e3779b9), fx0 = kind === "story" ? CAMP_W + 2 : 4;
@@ -193,7 +207,7 @@ function buildMap(g, pack, stage) {
   if (kind === "boss" && LIQUID[f]) for (let a = 0; a < 6.28; a += 0.05) wet(Math.round(33.5 + Math.cos(a) * 7), Math.round(13.5 + Math.sin(a) * 7.5), 1);   // a moat round the boss
   for (let i = 0; i < W * H; i++) if (feat[i] === 1) solid[i] = 1;
   const props = [], kinds = obstacleKinds(pack), deco = (pack.props || []).filter(Boolean);
-  const put = (x, y, k) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
+  const put = (x, y, k) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || shut[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
   const any = (list) => list[Math.floor(R() * list.length)];
   // the layout the staff chose for this stage (pack.layout s2..s9), shaped with rot.js
   const layout = (pack.layout || {})["s" + beat] || (kind === "hunt" ? LAYOUTS[(beat + pack.map) % 4] : "mixed");
@@ -260,14 +274,14 @@ function buildMap(g, pack, stage) {
   }
   for (let t = 0; props.length < 44 && t < 400; t++) put(x0 + Math.floor(R() * (x1 - x0)), FRAME_TOP + Math.floor(R() * (H - FRAME_TOP - FRAME_BOTTOM)), any(kinds[["rock", "tree", "wall"][t % 3]]));
   const c = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
-  const npcs = [];
+  const npcs = [], spots = SPOTS[pack.map] || SPOTS[2], at = (i) => spot(spots[i]);
   if (kind === "story") {
-    npcs.push({ id: "lead", name: pack.lead, ...c(5, 10), lines: lead(pack), hurt: pack.map === 1 },
-      { id: "chest", name: "Rương kho đồ", ...c(2, 12), sign: (pack.signs || {}).chest || "chest", service: "chest" },
-      { id: "market", name: "Chợ", ...c(2, 16), sign: (pack.signs || {}).market || "coin", service: "market" },
-      { id: "smith", name: "Thợ rèn", ...c(2, 20), sign: (pack.signs || {}).smith || "anvil", service: "smith" });
+    npcs.push({ id: "lead", name: pack.lead, ...at(0), lines: lead(pack), hurt: pack.map === 1 },
+      { id: "chest", name: "Rương kho đồ", ...at(1), sign: (pack.signs || {}).chest || "chest", service: "chest" },
+      { id: "market", name: "Chợ", ...at(2), sign: (pack.signs || {}).market || "coin", service: "market" },
+      { id: "smith", name: "Thợ rèn", ...at(3), sign: (pack.signs || {}).smith || "anvil", service: "smith" });
     const folk = pack.folk ? [pack.folk.v1, pack.folk.v2, pack.folk.v3] : [];
-    folk.forEach((line, i) => npcs.push({ id: "folk" + i, name: "Dân " + (i + 1), ...c(7 + (i % 2) * 2, 11 + i * 4), lines: [line] }));
+    folk.forEach((line, i) => npcs.push({ id: "folk" + i, name: "Dân " + (i + 1), ...at(4 + i), lines: [line] }));
   }
   // tiles Cai can reach from the start; closed pockets left by the layout get no monsters
   const reach = new Uint8Array(W * H), q = [startX + 13 * W]; reach[q[0]] = 1;
@@ -300,7 +314,7 @@ function buildMap(g, pack, stage) {
   const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bossHP(pack), hpMax: bossHP(pack), phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
     damage: (st.damage || 5) * 2, status: [], level: 10, vx: 0, vy: 0, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
-  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
+  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, room, shut, walls: camp ? walls : [], start: kind === "story" && spots[7] ? spot(spots[7]) : null, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
 function spawnMob(pack, m, k, at, R) {
@@ -315,7 +329,7 @@ function spawnMob(pack, m, k, at, R) {
 
 function newPlayer(g, map) {
   const s = playerStats(g);
-  return { x: ((map && map.startX) || 6) * TILE + TILE / 2, y: 13.5 * TILE, hp: s.hpMax, hpMax: s.hpMax, face: { x: 1, y: 0 }, swing: 0, dash: 0, dashCd: 0,
+  return { x: ((map && map.startX) || 6) * TILE + TILE / 2, y: 13.5 * TILE, ...(map && map.start), hp: s.hpMax, hpMax: s.hpMax, face: { x: 1, y: 0 }, swing: 0, dash: 0, dashCd: 0,
     statuses: {}, marked: false, inv: 0, dead: false };
 }
 
@@ -323,11 +337,17 @@ function blocked(map, x, y) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
   if (tx < 0 || ty < 0 || tx >= W || ty >= H) return true;
   if (tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1) return !map.gate.open;
-  return !!map.solid[ty * W + tx];
+  if (map.solid[ty * W + tx]) return true;
+  if (x < (CAMP_W + 1) * TILE) for (const [a, c, d, e] of map.walls) if (x > a * TILE && x < d * TILE && y > c * TILE && y < e * TILE) return true;   // in a camp to the pixel: its lanes are narrow
+  return false;
 }
+// A body is as wide as its feet and stands on them; a single point let half of it sink into trees and walls.
+const hits = (map, x, y, half) => blocked(map, x - half, y + 1) || blocked(map, x + half, y + 1) || blocked(map, x - half, y + FEET) || blocked(map, x + half, y + FEET) || blocked(map, x, y + 1) || blocked(map, x, y + FEET);
 function moveBody(map, b, dx, dy) {
-  if (!blocked(map, b.x + dx, b.y)) b.x += dx;
-  if (!blocked(map, b.x, b.y + dy)) b.y += dy;
+  const half = b.statuses ? 5 : 3, bad = hits(map, b.x, b.y, half) ? (x, y) => blocked(map, x, y) : (x, y) => hits(map, x, y, half);   // pushed into something: it may still walk out
+  const slide = (x, y, d) => { for (let n = 1; n <= 6; n++) for (const s of [n, -n]) if (!bad(x ? b.x + x : b.x + s, y ? b.y + y : b.y + s)) return Math.sign(s) * Math.min(Math.abs(d), n); return 0; };   // round a corner instead of catching on it
+  if (dx) { if (!bad(b.x + dx, b.y)) b.x += dx; else if (Math.abs(dy) < Math.abs(dx) * 0.3) { const s = slide(dx, 0, dx); if (s && !bad(b.x, b.y + s)) b.y += s; } }
+  if (dy) { if (!bad(b.x, b.y + dy)) b.y += dy; else if (Math.abs(dx) < Math.abs(dy) * 0.3) { const s = slide(0, dy, dy); if (s && !bad(b.x + s, b.y)) b.x += s; } }
 }
 function fx(map, name, x, y, extra) { if (name) map.fx.push({ name, x, y, t: 0, ...extra }); }
 
@@ -354,6 +374,21 @@ function wayTo(map, o, p) {
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (f[(y + dy) * W + x + dx] === here - 1) return { x: (x + dx + 0.5) * TILE, y: (y + dy + 0.5) * TILE };
   return p;
 }
+// Where the camp's people stand, one row for each chapter: the feet, in tiles, read off that village's own painting, so that nobody stands on a well,
+// a tent or a tree. Order: lead, chest, market, smith, three villagers, and Cai's own start where the usual one is taken.
+const SPOTS = {
+  1: [[9.4, 14.1], [7.1, 18.1], [10.3, 12.4], [11.6, 15.2], [7.2, 20.4], [10.3, 18.9], [9.4, 22]],
+  2: [[9.3, 11.4], [5, 13.1], [9.7, 9.1], [11.6, 11.8], [5.4, 17.2], [8.6, 16.4], [10.6, 19]],
+  3: [[6, 10.8], [4, 11.35], [9.8, 11.2], [11.4, 12.2], [5.5, 15.7], [5.2, 18], [7.6, 20.2]],
+  4: [[8.6, 16.1], [6.5, 21.2], [6.7, 17.3], [10.6, 15.5], [11.6, 17.1], [8.7, 19], [9.9, 17.6]],
+  5: [[7.4, 12.3], [4, 14.4], [11.5, 12.1], [7.9, 19.2], [10.3, 15.2], [11.2, 17.8], [9.9, 19.2]],
+  6: [[7.4, 10.5], [9.6, 11.1], [11.4, 9.3], [5.2, 12], [8.8, 15.3], [5.6, 17.3], [10.2, 18.7]],
+  7: [[7.9, 11.2], [4.6, 13.2], [9.6, 9.2], [11.2, 11.5], [5.2, 16.8], [8.6, 16], [10.2, 19.4]],
+  8: [[5.6, 9.9], [11.6, 10.6], [3.4, 13], [10.2, 13.1], [4.2, 16.8], [8.2, 16.2], [9.8, 19.4]],
+  9: [[6.9, 11.6], [4.8, 12.4], [9.5, 10.2], [8.9, 12.2], [4.9, 16.6], [8.1, 16.2], [10.2, 19.2]],
+  10: [[9.4, 15.4], [10.9, 12.7], [4.7, 16.7], [10.9, 17.1], [4.9, 20], [7.8, 19.6], [9.8, 20.8], [7.2, 16.6]],
+};
+const spot = ([x, y]) => ({ x: x * TILE, y: y * TILE - FEET });
 const inCamp = (map, o) => map.kind === "story" && o.x < (CAMP_W + 1) * TILE;   // the village camp is a safe place
 function hurtPlayer(world, dmg, src) {
   const p = world.player;
@@ -588,6 +623,6 @@ function startMap(game, n) {
   return { game, map, player: newPlayer(game, map), scene: "play", time: 0 };
 }
 
-const API = { bossHP, TILE, W, H, FRAME_TOP, FRAME_BOTTOM, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, GROUNDS, FEATURES, LIGHTS, terrainOf, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, rosterFor, rosterTop, bossCorners, LANDMARKS, habitatOf, zoneOf, mobCount, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
+const API = { hits, blocked, FEET, bossHP, TILE, W, H, FRAME_TOP, FRAME_BOTTOM, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, GROUNDS, FEATURES, LIGHTS, terrainOf, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, rosterFor, rosterTop, bossCorners, LANDMARKS, habitatOf, zoneOf, mobCount, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.Avalon19 = API;
 })(typeof window !== "undefined" ? window : globalThis);

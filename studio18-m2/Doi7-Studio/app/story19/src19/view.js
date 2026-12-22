@@ -61,11 +61,11 @@ if (OBJ) { const i = new Image(); i.onload = () => { IMG.obj = i; BG = null; }; 
 // the animator's moving objects (art/anim.png): drawn every frame instead of into the still backdrop
 const ANIM = window.AVALON19_ANIM || null; let CURMAP = null;
 if (ANIM) { const i = new Image(); i.onload = () => { IMG.anim = i; BG = null; }; i.src = ANIM.src; }
-function animFx(map, cx, cy, t) {
+function animFx(map, cx, cy, t, a) {
   if (!IMG.anim || !map.anim) return;
-  for (const a of map.anim) {
+  {
     const [sx, sy, w, h, n, gap] = ANIM.clips[a.key], wd = w * a.h / h, X = a.x - cx, Y = a.y - cy;
-    if (X < -wd || X > VW + wd || Y < -10 || Y - a.h > VH + 10) continue;
+    if (X < -wd || X > VW + wd || Y < -10 || Y - a.h > VH + 10) return;
     const k = Math.floor(t * 7 + a.phase) % (2 * n - 2), i = k < n ? k : 2 * n - 2 - k;
     ctx.save(); ctx.translate(Math.round(X), Math.round(Y)); if (a.flip) ctx.scale(-1, 1);
     ctx.drawImage(IMG.anim, sx + i * (w + gap), sy, w, h, -wd / 2, -a.h, wd, a.h); ctx.restore();
@@ -263,7 +263,7 @@ function backdrop(map) {
   lg.putImageData(img, 0, 0);
   g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, MW, MH);
   const art = bgPic(map.stage), painted = art && art.ok;
-  if (painted) { const im = art.img, sc = Math.max(MW / im.width, MH / im.height), w = im.width * sc, h = im.height * sc; g.imageSmoothingEnabled = false; g.drawImage(im, (MW - w) / 2, (MH - h) / 2, w, h); g.imageSmoothingEnabled = true; }
+  if (painted) { const im = art.img, sc = Math.max(MW / im.width, MH / im.height), w = im.width * sc, h = im.height * sc; g.imageSmoothingEnabled = false; g.drawImage(im, (MW - w) / 2, (MH - h) / 2, w, h); g.imageSmoothingEnabled = true; openings(g, map, MW, MH); }
   // 2. Avalon-17's own painting laid softly over grounds it suits
   if (!painted && IMG.fields && FIELD_FOR[ter.ground] != null) {
     const pic = IMG.fields, w = pic.width / 2, h = pic.height / 2, cell = FIELD_FOR[ter.ground], crop = 4 + (beat % 4) * 3;
@@ -315,9 +315,15 @@ function backdrop(map) {
   if (!painted) paintFrame(g, map, ter, R, MW, MH, U, "back");
   // obstacles, back to front
   const order = map.props.concat((map.corners || []).map((c) => ({ ...c, landmark: true }))).sort((a, b) => a.y - b.y || a.x - b.x);
-  for (const pr of order) if (pr.landmark) paintLandmark(g, pr, map, R); else paintProp(g, pr, map, R);
+  const tall = map.tall = [];
+  for (const pr of order) {
+    const n = pr.landmark ? 6 : 4, s = document.createElement("canvas"), X = Math.round((pr.x + 0.5 - n / 2) * U), base = pr.y + (pr.landmark ? 2 : 1), Y = Math.round((base + 0.5 - n) * U), before = (map.anim || []).length; s.width = s.height = n * U;
+    const q = s.getContext("2d"); q.translate(-X, -Y); if (pr.landmark) paintLandmark(q, pr, map, R); else paintProp(q, pr, map, R);
+    g.drawImage(s, X, Y); if ((map.anim || []).length === before) tall.push({ s, X, Y, n, x: (pr.x + 0.5) * T, base: base * T });
+  }
   if (!painted) paintFrame(g, map, ter, R, MW, MH, U, "front");
   paintLight(g, map, ter, R, MW, MH);
+  for (const o of tall) { const q = o.s.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-in"; q.drawImage(c, -o.X, -o.Y); }   // the same light on the cut-outs
   return c;
 }
 // blur on a canvas z times smaller and stretch it back: a soft shape looks the same and costs a fraction
@@ -332,6 +338,28 @@ function maskOf(map, test, MW, MH) {   // a soft-edged mask of the tiles that pa
   const big = document.createElement("canvas"); big.width = MW; big.height = MH; const bg = big.getContext("2d");
   bg.imageSmoothingEnabled = true; bg.drawImage(soft(m, 8, "blur(1.25px)", MW, MH), 0, 0, MW, MH);
   return big;
+}
+// The way in and the way out are cut through the painted border with ground from the same picture, and what is closed lies a little darker: one sees where one can walk.
+function openings(g, map, MW, MH) {
+  const U = T * BS, room = map.room, dark = document.createElement("canvas"); dark.width = A.W; dark.height = A.H; const dg = dark.getContext("2d"); dg.fillStyle = "#05070c";
+  const cut = (n, right) => {
+    if (n < 1) return;
+    const w = (n + 1.5) * U, h = 5 * U, y = 11.5 * U, c = document.createElement("canvas"); c.width = w; c.height = h; const q = c.getContext("2d"), from = (right ? W0(map, 1, n + 2) : W0(map, 0, n + 2)) * U;
+    q.drawImage(g.canvas, from, y, w, h, 0, 0, w, h); q.globalCompositeOperation = "destination-in";
+    const side = q.createLinearGradient(0, 0, w, 0); side.addColorStop(right ? 0 : 1, "#0000"); side.addColorStop(right ? 1.5 * U / w : 1 - 1.5 * U / w, "#000"); side.addColorStop(right ? 1 : 0, "#000"); q.fillStyle = side; q.fillRect(0, 0, w, h);
+    const up = q.createLinearGradient(0, 0, 0, h); up.addColorStop(0, "#0000"); up.addColorStop(0.12, "#000"); up.addColorStop(0.88, "#000"); up.addColorStop(1, "#0000"); q.fillStyle = up; q.fillRect(0, 0, w, h);
+    g.drawImage(c, right ? MW - w : 0, y);
+  };
+  if (map.kind !== "story") cut(room.cutL, false);
+  if (map.gate.x > 0) cut(room.cutR, true);
+  for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.shut[y * A.W + x]) dg.fillRect(x, y, 1, 1);
+  g.save(); g.globalAlpha = 0.3; g.imageSmoothingEnabled = true; g.drawImage(soft(dark, 8, "blur(1px)", MW, MH), 0, 0, MW, MH); g.restore();
+}
+// first column of a stretch of open ground n tiles wide on the rows of the road, nearest that side
+function W0(map, right, n) {
+  const free = (x) => { for (let k = 0; k < n; k++) for (let y = 11; y < 17; y++) if (map.shut[y * A.W + x + k]) return false; return true; };
+  for (let i = map.kind === "story" ? 13 : 4; i < 30; i++) { const x = right ? A.W - i - n : i; if (x > 0 && x + n < A.W && free(x)) return x; }
+  return 15;
 }
 function paintFeature(g, map, ter, R, MW, MH, U) {
   const f = ter.feature, col = LIQUID_COL[f];
@@ -798,23 +826,27 @@ function draw(dt) {
     ctx.globalAlpha = painted ? 0.4 : 1;
   }
   ctx.globalAlpha = 1;
-  animFx(map, cx, cy, t);
-  landmarkFx(map, cx, cy, t);
+  // everything that stands up is drawn from the back to the front, by where it touches the ground
+  const stand = [], add = (y, f) => stand.push({ y, f }), veil = (x, y, w, h) => Math.abs(p.x - x) < w / 2 && p.y + 7 < y && p.y > y - h ? 0.55 : 1;   // what hides Cai is seen through
+  for (const a of map.anim || []) add(a.y - 0.6, () => { ctx.globalAlpha = veil(a.x, a.y, a.h, a.h); animFx(map, cx, cy, t, a); ctx.globalAlpha = 1; });
+  for (const o of (bg && map.tall) || []) if (o.x > cx - 50 && o.x < cx + VW + 50 && o.base > cy - 10 && o.base < cy + VH + 60) add(o.base, () => { ctx.globalAlpha = 1; const v = veil(o.x, o.base, o.n > 4 ? 44 : 20, o.n > 4 ? 50 : 26);
+    if (v < 1) { ctx.globalAlpha = v; } ctx.imageSmoothingEnabled = true; ctx.drawImage(o.s, o.X / BS - cx, o.Y / BS - cy, o.n * T, o.n * T); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; });
   if (!bg) for (const pr of map.props) if (pr.x * T > cx - T && pr.x * T < cx + VW && pr.y * T > cy - T && pr.y * T < cy + VH) drawProp(pr, cx, cy, pal);
-  for (const n of map.npcs) {
+  const names = [];
+  for (const n of map.npcs) add(n.y + 6, () => {
     const art = { lead: [25, 22], chest: [24, 13], market: [3, 20, "hue-rotate(160deg)"], smith: [19, 20] }[n.id] || [[0, 19, "hue-rotate(125deg) saturate(.6)"], [0, 17, "hue-rotate(235deg) saturate(.7) brightness(1.1)"], [0, 18, "hue-rotate(25deg) saturate(.45) brightness(.85)"]][+n.id.slice(4) % 3 || 0];
     if (!painted_(n, map, cx, cy, n.x > p.x) && !sprite(art[0], n.x - cx, n.y - cy + 6, art[1], n.x > p.x ? -1 : 1, art[2])) drawPerson(n, cx, cy, n.service ? "#8a6a3a" : n.id === "lead" ? "#5d3f6e" : "#3f5d4e", t);
-    { const x = Math.max(16, n.x - cx), y = n.y - cy - (n.id === "chest" ? 10 : 20);   // names over the people who matter, so the real market is found among the painted stalls
-      if (n.service || n.id === "lead") { ctx.font = "600 5px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(n.name, x, y); ctx.fillStyle = "#f4dca0"; ctx.fillText(n.name, x, y); ctx.textAlign = "start"; } }
-  }
+    names.push(() => { const x = Math.max(16, n.x - cx), y = n.y - cy - (n.id === "chest" ? 10 : 20);   // names over the people who matter, so the real market is found among the painted stalls
+      if (n.service || n.id === "lead") { ctx.font = "600 5px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(n.name, x, y); ctx.fillStyle = "#f4dca0"; ctx.fillText(n.name, x, y); ctx.textAlign = "start"; } });
+  });
   for (const z of map.hazards) {   // the ring is where it lands, the growing disc is when
     const x = z.x - cx, y = z.y - cy, warn = z.t < z.arm; ctx.fillStyle = warn ? "rgba(255,60,40,.22)" : "rgba(255,150,60,.4)"; ctx.beginPath(); ctx.arc(x, y, z.r, 0, 7); ctx.fill();
     if (warn) { ctx.fillStyle = "rgba(255,60,40,.3)"; ctx.beginPath(); ctx.arc(x, y, z.r * z.t / z.arm, 0, 7); ctx.fill(); }
     ctx.strokeStyle = "rgba(20,0,0,.75)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, z.r, 0, 7); ctx.stroke(); ctx.strokeStyle = warn ? "#ffe08a" : "#ff8a5a"; ctx.lineWidth = 0.8; ctx.stroke(); ctx.lineWidth = 1;
   }
-  for (const m of map.mobs) {
-    if (!m.alive) { fallen(m, (map.pack.monsters[m.kind] || {}).sprite, m.x - cx, m.y - cy + 5 + (m.kind % 4), 17 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, 0.7); continue; }
-    m.seen = t; if (m.flags.under) continue;
+  for (const m of map.mobs) add(m.y + (m.alive ? m.minion ? 4 : 5 + (m.kind % 4) : 0), () => {
+    if (!m.alive) { fallen(m, (map.pack.monsters[m.kind] || {}).sprite, m.x - cx, m.y - cy + 5 + (m.kind % 4), 17 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, 0.7); return; }
+    m.seen = t; if (m.flags.under) return;
     const hue = A.hash(m.name) % 360, r = m.minion ? 4 : 5 + (m.kind % 4);
     if (m.flags.hidden && Math.hypot(m.x - p.x, m.y - p.y) > 40) { ctx.globalAlpha = 0.25; }
     const look = (map.pack.monsters[m.kind] || {}).sprite, bob = Math.sin(t * 6 + m.x) * 0.6;
@@ -824,15 +856,21 @@ function draw(dt) {
     guards(m, m.x - cx, m.y - cy - 2, 11, t);
     if (m.hp < m.hpMax) { ctx.fillStyle = "#300"; ctx.fillRect(m.x - cx - 6, m.y - cy - r - 5, 12, 2); ctx.fillStyle = "#e33"; ctx.fillRect(m.x - cx - 6, m.y - cy - r - 5, 12 * Math.max(0, m.hp / m.hpMax), 2); }
     m.cast = (m.cast || 0) - dt;
-  }
+  });
   const b = map.boss;
+  add(b.y + 12, () => {
   if (!b.alive && map.kind === "boss") fallen(b, map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 42, b.x > p.x ? -1 : 1, 1.3, true);
   if (b.alive) { b.seen = t; if (b.cast > 0) { b.cast -= dt; ctx.fillStyle = "#ffdf6a"; ctx.font = "700 9px system-ui,sans-serif"; ctx.fillText("!", b.x - cx - 1.5, b.y - cy - 35); }
     guards(b, b.x - cx, b.y - cy - 6, 21, t); if (!rigged(b, map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 42, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3})` : "", { boss: true, cast: b.cast > 0 ? b.cast : 0, skill: b.next, swing: b.hit > 0.8 && !(b.wind > 0) }) && !sprite(map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 40, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3}) brightness(${1 + (b.phase - 1) * 0.12})` : "")) drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 32, 12, 3); }
-  for (const s of map.shots) { ctx.fillStyle = "#ffd27a"; ctx.fillRect(s.x - cx - 1, s.y - cy - 1, 3, 3); }
+  });
+  const shots = () => { for (const s of map.shots) { ctx.fillStyle = "#ffd27a"; ctx.fillRect(s.x - cx - 1, s.y - cy - 1, 3, 3); } };
   // Cai
+  add(p.y + 7, () => {
   const blink = p.inv > 0 && !p.dead && Math.floor(t * 20) % 2;
   if (!blink && !rigged(p, 0, p.x - cx, p.y - cy + 7, 22, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "", { swing: p.swing > 0, dash: p.dash > 0 }) && !sprite(0, p.x - cx, p.y - cy + 7, 21, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "")) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
+  });
+  stand.sort((a, b) => a.y - b.y); for (const o of stand) o.f();
+  landmarkFx(map, cx, cy, t); shots(); for (const f of names) f();
   if (p.swing > 0) { ctx.strokeStyle = "#f6f0d8"; ctx.beginPath(); ctx.arc(p.x - cx + p.face.x * 8, p.y - cy + p.face.y * 8, 10, Math.atan2(p.face.y, p.face.x) - 1, Math.atan2(p.face.y, p.face.x) + 1); ctx.stroke(); }
   if (p.marked) { ctx.fillStyle = "#f33"; ctx.fillText("!", p.x - cx - 1, p.y - cy - 12); }
   // effects from the packs
@@ -991,7 +1029,7 @@ function menu() {
   }
   if (!PACKS.length) list.textContent = "Chưa có hồi nào qua nghiệm thu. Chạy Studio 19 (--story) để đội làm map.";
 }
-window.Avalon19View = { weather, start, menu, get world() { return world; }, game };
+window.Avalon19View = { bgPic, weather, start, menu, get world() { return world; }, game };
 menu();
 // Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24&y=5 opens map 12 (chapter 2, stage 2) with Cai at tile column 24 (row 5; 13 if left out).
 const q = /play=(\d+)(?:&at=(\d+))?(?:&y=(\d+))?/.exec(location.hash);

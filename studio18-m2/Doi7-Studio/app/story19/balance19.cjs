@@ -21,7 +21,7 @@ function field(map, tx, ty) {
       const nx = x + dx, ny = y + dy, k = ny * A.W + nx;
       if (nx < 0 || ny < 0 || nx >= A.W || ny >= A.H || f[k] >= 0) continue;
       const gate = nx === map.gate.x && ny >= map.gate.y0 && ny <= map.gate.y1;
-      if (gate ? !map.gate.open : map.solid[k]) continue;
+      if (gate ? !map.gate.open : map.solid[k] || (map.kind === "story" && x <= A.CAMP_W && nx <= A.CAMP_W && map.shut[k] && k !== ty * A.W + tx)) continue;
       f[k] = f[y * A.W + x] + 1; q.push([nx, ny]);
     }
   }
