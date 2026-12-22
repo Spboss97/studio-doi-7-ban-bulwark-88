@@ -219,7 +219,7 @@
    "name": "Silent Abbey",
    "scenery": "a chapel, a small graveyard, a bell tower",
    "feature": "graves",
-   "mood": "old abbey stone, weathered, ivy",
+   "mood": "weathered and old, muted grey tones with a little ivy",
    "kinds": [
     "tree",
     "rock",
@@ -325,7 +325,7 @@
    "name": "Fallen Castle",
    "scenery": "broken walls, a training yard, an armory",
    "feature": "ramparts",
-   "mood": "ruined castle stone, war damage",
+   "mood": "battle-worn, cracked, muted grey and brown tones",
    "kinds": [
     "tree",
     "rock",
