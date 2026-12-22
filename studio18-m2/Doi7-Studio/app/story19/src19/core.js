@@ -181,19 +181,27 @@ function buildMap(g, pack, stage) {
   const share = (a, x, y) => { let n = 0; if (a) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) n += a[(y * N + j) * CW + x * N + i]; return n / N / N; };
   if (bridge) for (let i = 0; i < bridge.length; i++) if (bridge[i]) { const x = (i % CW) / N, y = Math.floor(i / CW) / N; if (x < room.L || y < room.T || x >= W - room.R || y >= room.B) bridge[i] = 0; }   // the far piers of the scenery lead nowhere
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (way(x, y)) { if (water) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) water[(y * N + j) * CW + x * N + i] = 0; continue; }
     if (share(bridge, x, y) > 0) keep[y * W + x] = 1;   // nothing is put down on a bridge
     if (share(bridge, x, y) > 0.7) continue;
-    const part = walls.some(([a, b, c, d]) => Math.max(0, Math.min(x + 1, c) - Math.max(x, a)) * Math.max(0, Math.min(y + 1, d) - Math.max(y, b)) >= (x < camp ? 0.3 : 0.5));
+    const part = !way(x, y) && walls.some(([a, b, c, d]) => Math.max(0, Math.min(x + 1, c) - Math.max(x, a)) * Math.max(0, Math.min(y + 1, d) - Math.max(y, b)) >= (x < camp ? 0.3 : 0.5));
     if (!part && share(water, x, y) > 0.02) { soft[y * W + x] = shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
     if (part) { shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
   }
   // the road again where the picture cut it: the shortest way round, three tiles wide where there is room
-  { const from = new Int32Array(W * H).fill(-1), q = [startX + 13 * W], end = kind === "boss" ? 13 * W + ARENA_X : 13 * W + W - 1; from[q[0]] = q[0];
-    for (let i = 0; i < q.length && from[end] < 0; i++) for (const s of [1, -1, W, -W]) { const k = q[i] + s; if (k < 0 || k >= W * H || from[k] >= 0 || (solid[k] && k % W !== gate.x) || shut[k]) continue; from[k] = q[i]; q.push(k); }
-    for (let k = end; from[k] >= 0 && k !== from[k]; k = from[k]) for (const s of [0, 1, -1, W, -W]) if (!solid[k + s]) keep[k + s] = 1; }
+  const span = [], end = kind === "boss" ? 13 * W + ARENA_X : 13 * W + W - 1, route = (over) => {
+    const from = new Int32Array(W * H).fill(-1), q = [startX + 13 * W]; from[q[0]] = q[0];
+    for (let i = 0; i < q.length && from[end] < 0; i++) for (const s of [1, -1, W, -W]) { const k = q[i] + s; if (k < 0 || k >= W * H || from[k] >= 0 || (!(over && soft[k]) && ((solid[k] && k % W !== gate.x) || shut[k]))) continue; from[k] = q[i]; q.push(k); }
+    const path = []; for (let k = end; from[k] >= 0; k = from[k]) { path.push(k); if (from[k] === k) break; }
+    return path;
+  };
+  if (water && !route(false).length) for (const k of route(true)) for (const s of [0, W]) if (soft[k + s]) {   // a stream cuts the way through: planks are laid over it, two tiles wide
+    const x = (k + s) % W, y = Math.floor((k + s) / W); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) water[(y * N + j) * CW + x * N + i] = 0;
+    soft[k + s] = shut[k + s] = solid[k + s] = 0; keep[k + s] = 1; span.push(k + s);
+  }
+  for (const k of route(false)) for (const s of [0, 1, -1, W, -W]) if (!solid[k + s]) keep[k + s] = 1;
   // the chapter's terrain feature (lava rivers, a black river, swamp pools...) grows deeper into the chapter
   const terrain = terrainOf(pack), feat = new Uint8Array(W * H);   // 1 liquid (blocks), 2 bridge, 3 surface mark
+  for (const k of span) feat[k] = 2;
   const FR = rng((st.seed || 1) ^ 0x9e3779b9), fx0 = kind === "story" ? CAMP_W + 2 : 4;
   const wet = (x, y, v) => { if (x < 1 || y < FRAME_TOP || x >= W - 1 || y >= H - FRAME_BOTTOM || x < fx0) return; const i = y * W + x; if (v === 1 && keep[i]) { feat[i] = 2; return; } if (!feat[i] || v === 1) feat[i] = v; };
   const deep = kind === "boss" ? 1.4 : 0.55 + beat * 0.09;

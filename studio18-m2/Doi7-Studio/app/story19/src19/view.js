@@ -350,6 +350,7 @@ function masksOf(map, art) {
   const W2 = A.W * T * 2, H2 = A.H * T * 2, ter = A.terrainOf ? A.terrainOf(map.pack) : {}, out = {}, make = (test, tiles) => {
     const c = document.createElement("canvas"); c.width = W2; c.height = H2; const g = c.getContext("2d"); let any = false;
     if (codes) { const im = g.createImageData(W2, H2); for (let i = 0; i < codes.length; i += 4) if (test(Math.round(codes[i] / 28))) { im.data[i + 3] = 255; any = true; } g.putImageData(im, 0, 0); }
+    for (let i = 0; i < map.feat.length; i++) if (map.feat[i] === 2) g.clearRect((i % A.W) * T * 2, Math.floor(i / A.W) * T * 2, T * 2, T * 2);   // planks stand still over the stream
     if (tiles) for (let i = 0; i < map.feat.length; i++) if (map.feat[i] === 1 && map.solid[i]) { g.fillStyle = "#000"; g.fillRect((i % A.W) * T * 2, Math.floor(i / A.W) * T * 2, T * 2, T * 2); any = true; }
     return any ? c : null;
   };
@@ -455,14 +456,14 @@ function paintFeature(g, map, ter, R, MW, MH, U) {
     lg.globalAlpha = 1; lg.globalCompositeOperation = "destination-in"; lg.drawImage(mask, 0, 0);
     if (f === "lava") { g.save(); g.globalAlpha = 0.55; g.globalCompositeOperation = "lighter"; g.drawImage(soft(layer, 13, "blur(2px)", MW, MH), 0, 0, MW, MH); g.restore(); }
     g.drawImage(layer, 0, 0);
-    // bridges where the road crosses
+  }
+    // bridges where the road crosses, also over a stream in the picture
     for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.feat[y * A.W + x] === 2) {
       const X = x * U, Y = y * U;
       g.fillStyle = "#00000066"; g.fillRect(X - 4, Y + 6, U + 8, U);
       if (f === "lava") { g.fillStyle = "#4b403b"; g.fillRect(X - 3, Y, U + 6, U); g.fillStyle = "#6e625b"; for (let k = 0; k < 3; k++) g.fillRect(X + k * U / 3, Y + 4, U / 3 - 4, U - 8); }
       else { g.fillStyle = "#5a3d24"; g.fillRect(X - 3, Y, U + 6, U); g.fillStyle = "#7d5733"; for (let k = 0; k < 4; k++) g.fillRect(X - 3, Y + k * U / 4 + 2, U + 6, U / 4 - 5); }
     }
-  }
   const marks = (fn) => { for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.feat[y * A.W + x] === 3) fn(x * U, y * U); };
   if (f === "ice") { const mask = maskOf(map, (v) => v === 3, MW, MH), l = document.createElement("canvas"); l.width = MW; l.height = MH; const lg = l.getContext("2d");
     const grd = lg.createLinearGradient(0, 0, MW, MH); grd.addColorStop(0, "#d8f3ff"); grd.addColorStop(1, "#8fc4e6"); lg.fillStyle = grd; lg.fillRect(0, 0, MW, MH);

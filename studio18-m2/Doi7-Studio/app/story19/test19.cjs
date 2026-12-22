@@ -72,7 +72,7 @@ for (const pack of packs) {
     if (w.map.kind !== "boss") {
       for (const m of w.map.mobs.slice(0, w.map.target)) for (let hit = 0; hit < 3 && m.alive; hit++) A.hitMob(w, m, 1e6, w.player);   // revive monsters get up once
       ok(w.map.gate.open, tag + ": exit opens after " + w.map.target + " kills");
-      w.map.mobs = []; w.player.inv = 99; w.player.x = (A.W - 2.5) * A.TILE; w.player.y = ((w.map.gate.y0 + w.map.gate.y1) / 2 + 0.5) * A.TILE;
+      w.map.mobs = []; w.player.inv = 99; w.player.x = (A.W - 2.5) * A.TILE; { const mid = (w.map.gate.y0 + w.map.gate.y1) / 2, dry = [mid, 13, 14, 12, 15].find((y) => !A.hits(w.map, w.player.x, (y + 0.5) * A.TILE, 5)); w.player.y = ((dry === undefined ? mid : dry) + 0.5) * A.TILE; }   // on the dry part of the way out
       for (let i = 0; i < 60 && w.scene === "play"; i++) A.tick(w, { x: 1 }, 1 / 30);
       ok(w.scene === "cleared" && g.unlocked === s + 1, tag + ": walking out clears the stage and opens the next (" + w.scene + ", " + g.unlocked + ")");
     } else {
