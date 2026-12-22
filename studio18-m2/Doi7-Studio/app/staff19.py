@@ -468,10 +468,12 @@ def evidence19(out,n,log,english_ok=False):
  put(out/'checks'/'Nghiem-thu-cot-truyen.json',receipt)
  if receipt['release']=='allow':
   put(PACKS/('map%02d.json'%n),get(out/'run'/('map%02d.json'%n)))
-  receipt['pictures']=av_crew(out,n)
+  release()   # hand the graphics memory to the picture stage
+  with AV_LOCK:receipt['pictures']=av_crew(out,n)
   put(out/'checks'/'Nghiem-thu-cot-truyen.json',receipt)
  return receipt
 
+AV_LOCK=threading.Lock()   # maps run side by side but share one painter and one atlas
 def av_crew(out,n):
  """The painter (P20) draws the accepted chapter: its ten backgrounds and its objects; the composer (P22) writes its music
  (pairs/roster/av-crew.json).
