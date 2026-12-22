@@ -182,7 +182,7 @@ def build(n, steps=None, flat=False):
     hill = rough(m["seed"] + 2, 2.6) * 0.75 + rough(m["seed"] + 3, 0.8) * 0.35 + rough(m["seed"] + 4, 0.16) * 0.22
     green = step01(hill + 0.45 * np.exp(-np.maximum(deep, 0) / 0.9) - 0.75 * step01(-road, -0.9, 0.35) + 0.12, -0.05, 0.22)
     land = land * (1 - green[..., None]) + surface("grass") * green[..., None]
-    damp = np.exp(-np.maximum(deep, 0) / 0.35) * 0.42; land *= (1 - damp * ~wet)[..., None]   # wet earth is darker
+    damp = np.maximum(np.exp(-np.maximum(deep, 0) / 0.35) * 0.42, np.exp(-np.abs(low) / 0.22) * 0.45); land *= (1 - damp * ~wet)[..., None]   # wet earth is darker
     sheet = Image.fromarray(land.clip(0, 255).astype("uint8")).convert("RGBA"); show("2-co-reu", sheet)
     def lay(name, x, y, flip=False, scale=1.0, turn=0):   # flat on the ground: centred on x, y
         im = piece(name, scale, flip)
@@ -201,7 +201,7 @@ def build(n, steps=None, flat=False):
     for r in range(1, wet.shape[0]): run[r] = np.where(wet[r], run[r - 1] + 1, 0)
     face = lip & (run > 0) & (run < 13); src = np.maximum(0, np.arange(H * U)[:, None] - run.astype(int)); cols = np.arange(W * U)[None, :]
     dark = (0.62 - 0.32 * run / 13)[..., None]; rgb = np.where(face[..., None], rgb[src, np.broadcast_to(cols, src.shape)] * dark, rgb)
-    alpha = np.where(face, 1.0, step01(deep, -0.02, 0.05)); alpha *= 1 - 0.5 * step01(-low, 0, 0.22) * (deep > 0.15)   # a puddle lets half the water through
+    alpha = np.where(face, 1.0, step01(deep, -0.02, 0.05)); alpha *= 1 - 0.8 * step01(-low, 0, 0.16) * (deep > 0.15)   # a puddle lets half the water through
     water = surface("water"); depth = step01(-deep, 0.1, 1.7)[..., None]; water = water * (1.12 - 0.34 * depth)
     far = Image.open(raw("far")).convert("RGB").resize((size[0], round(7.2 * U)), Image.LANCZOS) if m.get("far", True) else None
     if far is not None:
