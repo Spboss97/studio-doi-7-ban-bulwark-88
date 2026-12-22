@@ -9,6 +9,7 @@ Model: checkpoints/sam3.1_multiplex_fp16.safetensors from huggingface.co/Comfy-O
 """
 import io, json, sys, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # ComfyUI's embedded python does not look beside the script
 from painter19 import SERVER, call
 
 HERE = Path(__file__).resolve().parent
