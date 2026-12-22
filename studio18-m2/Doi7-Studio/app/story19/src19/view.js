@@ -731,9 +731,12 @@ function frame(now) {
 }
 function step(dt) {
   const w = world, p = w.player;
+  if (!dialog && w.scene !== "legend" && w.scene !== "cleared" && hit("escape")) { store(); menu(); return; }   // back to the map list: visit a village, choose another stage
+  if (hit("p") && w.scene === "play" && !dialog) { w.paused = !w.paused; w.toast = ""; w.toastAt = 0; }
+  if (w.paused) { w.toast = "Tạm dừng. P: chơi tiếp · Esc: về bản đồ"; hud(); return; }
   if (w.scene === "play" && !dialog) {
     const input = { x: (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y: (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0),
-      attack: hit("j") || hit(" "), dash: hit("k") || hit("shift"), potion: hit("q") };
+      attack: [hit("j"), hit(" "), keys.j, keys[" "]].some(Boolean), dash: hit("k") || hit("shift"), potion: hit("q") };
     A.tick(w, input, dt);
     if (hit("e")) { const n = A.nearNpc(w); if (n) openDialog(n); }
   } else if (dialog) {
@@ -741,8 +744,8 @@ function step(dt) {
     if (hit("escape")) closeDialog();
     if (dialog && dialog.service) { for (const [k, act] of [["1", dialog.a1], ["2", dialog.a2]]) if (act && hit(k)) { A.interact(w, dialog.npc, act); store(); showService(dialog.npc); } }
   } else if (w.scene === "dead" && hit("r")) { A.respawn(w); store(); }
-  else if ((w.scene === "legend" || w.scene === "cleared") && w.time - legendAt > 1 && (hit("enter") || hit("e"))) { goNext(); }
-  if ((w.scene === "legend" || w.scene === "cleared") && !legendAt) { legendAt = w.time; store(); showLegend(); }
+  else if ((w.scene === "legend" || w.scene === "cleared") && performance.now() - legendAt > 700 && (hit("enter") || hit("e"))) { goNext(); if (!world) return; }
+  if ((w.scene === "legend" || w.scene === "cleared") && !legendAt) { legendAt = performance.now(); pressed.enter = pressed.e = false; store(); showLegend(); }
   draw(dt); hud();
 }
 
@@ -864,14 +867,21 @@ function showLegend() {
   const next = PACKS.find((x) => x.map === pk.map + 1);
   $("legtitle").textContent = `Hạ ${pk.boss}. Bên đống lửa, đoàn lữ khách kể:`;
   $("legtext").textContent = pk.legend || "";
+  if (map.stage === A.STAGES * 10) {   // the last bell: the story ends here
+    const g = world.game;
+    $("legtitle").textContent = `Hạ ${pk.boss}. Hồi chuông thứ mười vang lên.`;
+    $("legnext").textContent = `HẾT TRUYỆN. Cai về làng ở cấp ${g.level}, vũ khí +${g.weapon}, qua ${g.cleared.length}/100 map. Enter: về bản đồ, ải nào cũng chơi lại được.`;
+    return;
+  }
   $("legnext").textContent = next ? `Enter: lên đường tới ${next.name}` : `Đường tới ${pk.next || "Avalon"} đang được đội Studio 19 làm. Enter: về bản đồ.`;
 }
 function goNext() {
-  $("legend").hidden = true; legendAt = 0;
+  $("legend").hidden = true; legendAt = 0; pressed.escape = false;
   const n = world.map.stage + 1;
   if (PACKS.find((x) => x.map === A.chapterOf(n))) start(n); else menu();
 }
-function start(n) { closeDialog(); live.clear(); amb = null; world = A.startMap(game, n); $("menu").hidden = true; store(); }
+$("legend").addEventListener("click", () => { if (world && legendAt && performance.now() - legendAt > 700) goNext(); });
+function start(n) { closeDialog(); $("legend").hidden = true; legendAt = 0; live.clear(); amb = null; world = A.startMap(game, n); $("menu").hidden = true; store(); }
 function menu() {
   world = null; $("menu").hidden = false; const list = $("maps"); list.textContent = "";
   for (const pk of PACKS.slice().sort((a, b) => a.map - b.map)) {

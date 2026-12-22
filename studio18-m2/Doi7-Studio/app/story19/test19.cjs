@@ -68,7 +68,7 @@ for (const pack of packs) {
       for (let i = 0; i < 60 && w.scene === "play"; i++) A.tick(w, { x: 1 }, 1 / 30);
       ok(w.scene === "cleared" && g.unlocked === s + 1, tag + ": walking out clears the stage and opens the next (" + w.scene + ", " + g.unlocked + ")");
     } else {
-      ok(kinds.size <= 2 && w.map.boss.alive && w.map.boss.hpMax === (pack.stats.bossHP || 280), tag + ": boss map with the staff's boss HP");
+      ok(kinds.size <= 2 && w.map.boss.alive && w.map.boss.hpMax === A.bossHP(pack) && A.bossHP(pack) > (pack.stats.bossHP || 280), tag + ": boss map with the staff's boss HP plus stamina");
       w.map.mobs = []; w.player.x = w.map.boss.x - 15; w.player.y = w.map.boss.y; w.player.inv = 99;
       A.hitMob(w, w.map.boss, w.map.boss.hpMax * (1 - w.map.boss.second) + 1, w.player); A.tick(w, {}, 0.02);
       ok(w.map.boss.phase === 2, tag + ": boss enters phase two at its threshold");

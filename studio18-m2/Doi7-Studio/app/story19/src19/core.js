@@ -129,6 +129,8 @@ function playerStats(g) {
   const hpMax = 90 + g.level * 12;
   return { hpMax, attack: 8 + g.weapon * 6 + g.level * 2, speed: 78 };
 }
+// The staff's boss HP plus stamina: by each boss the player has a stronger weapon and level, and a fight must last long enough to show every phase.
+function bossHP(pack) { return ((pack.stats || {}).bossHP || 280) + 1500 + 700 * (pack.map - 1); }
 function smithCost(g) { return 30 * g.weapon * g.weapon; }
 const POTION_COST = 15;
 
@@ -243,6 +245,19 @@ function buildMap(g, pack, stage) {
     if (y > FRAME_TOP + 1 && y < H - FRAME_BOTTOM - 2 && x > 3 && x < W - 4 && R() < 0.7) continue;
     if (put(x, y, deco[i % deco.length])) i++;
   }
+  // a crowded field can refuse the one wall it was offered: every group gets a few pieces, on free ground or in place of the commonest one
+  const groupOf = (p) => Object.keys(kinds).find((g) => kinds[g].includes(p.kind)), count = (g) => props.filter((p) => groupOf(p) === g).length;
+  for (const g of ["rock", "wall", "tree"]) {
+    for (let t = 0; count(g) < 4 && t < 200; t++) {
+      const x = x0 + Math.floor(R() * (x1 - x0 - 2)), y = FRAME_TOP + Math.floor(R() * (H - FRAME_TOP - FRAME_BOTTOM)), k = any(kinds[g]);
+      for (let j = 0; j < 3; j++) put(x + j, y, k);
+    }
+    if (count(g) < 4) {
+      const most = ["rock", "wall", "tree"].sort((a, b) => count(b) - count(a))[0], spare = props.filter((p) => groupOf(p) === most && inField(p.x, p.y));
+      if (spare.length > 12) { const i = Math.floor(R() * (spare.length - 5)), k = any(kinds[g]); for (const p of spare.slice(i, i + 5)) p.kind = k; }
+    }
+  }
+  for (let t = 0; props.length < 44 && t < 400; t++) put(x0 + Math.floor(R() * (x1 - x0)), FRAME_TOP + Math.floor(R() * (H - FRAME_TOP - FRAME_BOTTOM)), any(kinds[["rock", "tree", "wall"][t % 3]]));
   const c = (tx, ty) => ({ x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
   const npcs = [];
   if (kind === "story") {
@@ -281,7 +296,7 @@ function buildMap(g, pack, stage) {
   }
   const target = kind === "story" ? Math.min(8, mobs.length) : kind === "hunt" ? Math.ceil(mobs.length * 0.75) : 0;
   const bd = pack.bossDesign || {}, bstats = pack.stats || {};
-  const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bstats.bossHP || 280, hpMax: bstats.bossHP || 280, phase: 1,
+  const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bossHP(pack), hpMax: bossHP(pack), phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
     damage: (st.damage || 5) * 2, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
   return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
@@ -545,6 +560,6 @@ function startMap(game, n) {
   return { game, map, player: newPlayer(game, map), scene: "play", time: 0 };
 }
 
-const API = { TILE, W, H, FRAME_TOP, FRAME_BOTTOM, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, GROUNDS, FEATURES, LIGHTS, terrainOf, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, rosterFor, rosterTop, bossCorners, LANDMARKS, habitatOf, zoneOf, mobCount, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
+const API = { bossHP, TILE, W, H, FRAME_TOP, FRAME_BOTTOM, CAMP_W, ARENA_X, MECH, STAGES, LAYOUTS, GROUNDS, FEATURES, LIGHTS, terrainOf, ROT_READY: !!ROT, chapterOf, beatOf, stageKind, huntKinds, rosterFor, rosterTop, bossCorners, LANDMARKS, habitatOf, zoneOf, mobCount, newGame, startMap, tick, interact, nearNpc, questStep, respawn, playerStats, smithCost, POTION_COST, SKILLS, hitMob, killMob, hash, rng, blocked, applyStatus, spawnMob, obstacleKinds };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.Avalon19 = API;
 })(typeof window !== "undefined" ? window : globalThis);

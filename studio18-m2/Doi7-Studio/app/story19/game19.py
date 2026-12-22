@@ -189,7 +189,7 @@ def page(rows):
   '<div id="dlg" class="box" hidden><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgopts"></div></div>'
   '<div id="legend" class="box" hidden><h2 id="legtitle"></h2><p id="legtext"></p><p id="legnext"></p></div>'
   '<div id="menu" class="box"><h1>Mười hồi chuông Avalon · Cốt truyện</h1><div id="maps"></div>'
-  '<p><small>WASD/mũi tên: đi · J/Space: chém · K/Shift: lướt · Q: uống bình máu · M: tắt/bật âm thanh · E: nói chuyện, dùng rương, chợ, thợ rèn.<br>'
+  '<p><small>WASD/mũi tên: đi · J/Space: chém (giữ để chém liên tục) · K/Shift: lướt · Q: uống bình máu · M: tắt/bật âm thanh · P: tạm dừng · Esc: về bản đồ · E: nói chuyện, dùng rương, chợ, thợ rèn.<br>'
   'Lời thoại, truyền thuyết, nhiệm vụ, kỹ năng quái, cảnh quan và thiết kế trùm do đội 19 hồ sơ của Đội 7 Studio làm và qua nghiệm thu. '
   'Hiệu ứng: pixelfx (MIT, Patch; Hugo Duprez/Sprite Fusion; Hollow Crown). Nền và vật thể: họa sĩ của đội (ComfyUI, Z-Image-Turbo, Apache-2.0). Hoạt ảnh: Wan 2.2 (Apache-2.0). Nhạc: nhạc sĩ của đội (ACE-Step 1.5, Apache-2.0). Âm nền: Moodist (Pixabay/CC0). Tiếng động: Tone.js (MIT). Tranh ô: Kenney (kenney.nl, CC0). Bố cục: rot.js (BSD-3).</small></p></div></div>')
  csp="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data: blob:;media-src data: blob:;worker-src blob:"
