@@ -8,9 +8,10 @@ The moods come from art/plan.json (the same place descriptions the painter uses)
 """
 import json, sys, time
 from pathlib import Path
-import painter19 as P
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))   # the studio's embedded python does not add the script's folder
+import painter19 as P
 MODEL = "ace_step_1.5_turbo_aio.safetensors"
 SECONDS = 48
 STYLE = {   # chapter feature -> instruments, tempo, key
