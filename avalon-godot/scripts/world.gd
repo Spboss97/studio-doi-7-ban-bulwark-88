@@ -7,7 +7,16 @@ var layer: Array[Node3D] = []
 var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := Vector3.ZERO; var free_cam := false
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
-var things := {}
+var things := {}; var plan := {}; var fires := []; var smokes := []
+
+const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
+# kind -> stuff, foot (radius, 0) or (width, depth), middle of the foot, lamps [place, colour, strength, reach, shadow], where: 0 dry land, 1 water
+const KINDS := {
+	"tent": ["clean", Vector2(2.75, 3.1), Vector2.ZERO, [[Vector3(0.2, 0.95, 0.7), Color("ffac55"), 0.9, 3.6, false]], 0], "round_tent": ["clean", Vector2(1.72, 0), Vector2.ZERO, [[Vector3(0.2, 0.9, 0.9), Color("ffa04a"), 0.8, 3.4, false]], 0], "stall": ["clean", Vector2(2.75, 1.5), Vector2(0, 0.05), [], 0], "forge": ["tall", Vector2(1.85, 1.45), Vector2.ZERO, [[Vector3(0.05, 0.95, 0.95), Color("ff7a2c"), 2.2, 5.6, true]], 0],
+	"anvil": ["low", Vector2(0.33, 0), Vector2.ZERO, [], 0], "trough": ["low", Vector2(1.1, 0.5), Vector2.ZERO, [], 0], "campfire": ["low", Vector2(0.74, 0), Vector2.ZERO, [[Vector3(0, 0.85, 0), Color("ff8a35"), 4.2, 8.5, true]], 0], "bench": ["low", Vector2(1.5, 0.42), Vector2.ZERO, [], 0], "crates": ["low", Vector2(1.55, 1.15), Vector2(0, 0.12), [], 0], "barrels": ["low", Vector2(1.3, 1.0), Vector2(0.08, 0.15), [], 0],
+	"lantern": ["tall", Vector2(0.17, 0), Vector2.ZERO, [[Vector3(0.6, 1.93, 0), AMBER, 2.3, 6.2, true]], 0], "ghost_lantern": ["tall", Vector2(0.17, 0), Vector2.ZERO, [[Vector3(0.6, 1.93, 0), GHOST, 2.3, 6.2, true]], 0], "stilt_hut": ["tall", Vector2(3.6, 3.2), Vector2.ZERO, [[Vector3(0.7, 1.75, 2.2), Color("ffb052"), 2.0, 5.5, false]], 1], "boat": ["low", Vector2(2.6, 0.8), Vector2.ZERO, [], 1],
+	"gate_tall": ["old", Vector2(1.05, 1.05), Vector2.ZERO, [], 0], "gate_broken": ["old", Vector2(1.05, 1.05), Vector2.ZERO, [], 0], "sign": ["low", Vector2(0.14, 0), Vector2.ZERO, [], 0], "willow": ["old", Vector2(0.62, 0), Vector2.ZERO, [], 0], "autumn_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0], "dead_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0],
+	"rocks": ["stone", Vector2(0.78, 0), Vector2.ZERO, [], 0], "stump": ["stone", Vector2(0.44, 0), Vector2.ZERO, [], 0], "fallen_log": ["stone", Vector2(3.0, 0.55), Vector2.ZERO, [], 0]}
 
 func sm(file: String, set_ := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file)
@@ -16,16 +25,20 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J]]:
+	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
-	layer[4].add_child(solids); Land.make(); _light(); _land(); _bridges(); _things(); _plants(); _air()
-	hero.build(); layer[5].add_child(hero); hero.place(Vector3(-10.4, 0, 1.0), 0.45)
+	layer[4].add_child(solids)
+	var args := OS.get_cmdline_user_args(); var file := "res://maps/trai-dam-lay.json"
+	for a in args: if a.ends_with(".json"): file = a
+	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make()
+	if args and args[0] == "grade": _grade(); return
+	_light(); _land(); _bridges(); _things(); _plants(); _air()
+	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
 	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    1–7: xem từng lớp"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
-	var args := OS.get_cmdline_user_args()
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
 func show_layers(n: int) -> void:
@@ -75,29 +88,51 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
+func _make(kind: String, i: int) -> Array:   # the bodies of one thing
+	match kind:
+		"tent": return [Props.tent(3 + i, true)]
+		"round_tent": return [Props.yurt(4 + i)]
+		"stall": return [Props.stall(5 + i)]
+		"forge": return [Props.forge(6 + i)]
+		"anvil": return [Props.anvil(7 + i)]
+		"trough": return [Props.trough(8 + i)]
+		"campfire": return [Props.fire(9 + i)]
+		"bench": return [Props.bench(10 + i)]
+		"crates": return [Props.goods(12 + i)]
+		"barrels": return [Props.barrels(13 + i)]
+		"lantern": return [Props.lantern(20 + i, false)]
+		"ghost_lantern": return [Props.lantern(24 + i, true)]
+		"stilt_hut": return [Props.hut(15 + i)]
+		"boat": return [Props.boat(16 + i)]
+		"gate_tall": return [Props.pillar(17 + i, 2.7, 1.0)]
+		"gate_broken": return [Props.pillar(18 + i, 1.6, 0.0)]
+		"sign": return [Props.sign_(19 + i)]
+		"rocks": return [Props.rocks(90 + i)]
+		"stump": return [Props.stump(60 + i)]
+		"fallen_log": return [Props.fallen(71 + i)]
+		"willow": return Props.tree("willow", [41, 45][i])
+		"autumn_tree": return Props.tree("crown", [52, 57][i])
+		_: return Props.tree("snag", [63, 68][i])
+
 func _things() -> void:
-	var low := sm("thing", {"mossy": 0.35}); var tall := sm("thing", {"mossy": 0.30, "window": 1.0}); var old := sm("thing", {"mossy": 1.0, "window": 1.0}); var stone := sm("thing", {"mossy": 1.0}); var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var clean := sm("thing", {"mossy": 0.0, "window": 1.0})
-	put([Props.tent(3, true).mesh(clean)], -15.9, -3.6, 0.42, Vector2(2.75, 3.1)); lamp(Vector3(-15.4, 0.95, -3.0), Color("ffac55"), 0.9, 3.6, false)
-	put([Props.yurt(4).mesh(clean)], -17.0, 2.6, 0.95, Vector2(1.72, 0)); lamp(Vector3(-16.2, 0.9, 3.0), Color("ffa04a"), 0.8, 3.4, false)
-	put([Props.stall(5).mesh(clean)], -11.0, -4.0, 0.04, Vector2(2.75, 1.5), 1.0, INF, Vector2(0, 0.05))
-	put([Props.forge(6).mesh(tall)], -7.5, -3.9, 0.12, Vector2(1.85, 1.45)); lamp(Vector3(-7.35, 0.95, -2.95), Color("ff7a2c"), 2.2, 5.6)
-	put([Props.anvil(7).mesh(low)], -6.8, -2.15, 0.5, Vector2(0.33, 0)); put([Props.trough(8).mesh(low)], -8.9, -2.75, 1.35, Vector2(1.1, 0.5))
-	put([Props.fire(9).mesh(low)], -12.9, -0.9, 0, Vector2(0.74, 0)); lamp(Vector3(-12.9, 0.85, -0.9), Color("ff8a35"), 4.2, 8.5)
-	put([Props.bench(10).mesh(low)], -14.6, -1.05, 1.35, Vector2(1.5, 0.42)); put([Props.bench(11).mesh(low)], -13.2, -2.6, 0.12, Vector2(1.5, 0.42))
-	put([Props.goods(12).mesh(low)], -18.3, -1.5, 0.35, Vector2(1.55, 1.15), 1.0, INF, Vector2(0, 0.12)); put([Props.barrels(13).mesh(low)], -10.2, 2.7, -0.3, Vector2(1.3, 1.0), 1.0, INF, Vector2(0.08, 0.15)); put([Props.goods(14).mesh(low)], -13.1, -4.5, -0.25, Vector2(1.5, 1.1), 0.9, INF, Vector2(0, 0.1))
-	for q in [[-8.9, 1.75, -0.35, false], [-1.7, -1.75, 0.3, false], [-15.9, 4.6, 0.2, false], [-0.9, 8.0, 2.6, true], [7.6, -1.5, 0.2, true], [17.0, 2.35, 2.9, true]]:
-		put([Props.lantern(20 + int(q[0]), q[3]).mesh(tall)], q[0], q[1], q[2], Vector2(0.17, 0)); var o := Vector2(0.6, 0).rotated(-q[2]); lamp(Vector3(q[0] + o.x, Land.h(q[0], q[1]) + 1.93, q[1] + o.y), Color("6fd8c4") if q[3] else Color("ffa24a"), 2.3, 6.2)
-	put([Props.hut(15).mesh(tall)], 9.4, -13.0, -0.22, Vector2.ZERO, 1.15, -0.35); lamp(Vector3(10.0, 1.4, -11.0), Color("ffb052"), 2.0, 5.5, false)
-	put([Props.boat(16).mesh(low)], 3.3, -8.6, 0.5, Vector2(2.6, 0.8), 1.0, -0.36)
-	put([Props.pillar(17, 2.7, 1.0).mesh(old)], 18.1, -2.05, 0, Vector2(1.05, 1.05)); put([Props.pillar(18, 1.6, 0.0).mesh(old)], 18.2, 2.15 + 1.5, 0.05, Vector2(1.05, 1.05)); put([Props.sign_(19).mesh(low)], 15.4, 1.75, -0.12, Vector2(0.14, 0))
-	# trees: seven shapes, turned and sized each time
-	var tr := {}
-	for q in [["w1", "willow", 41], ["w2", "willow", 45], ["c1", "crown", 52], ["c2", "crown", 57], ["s1", "snag", 63], ["s2", "snag", 68]]: var t: Array = Props.tree(q[1], q[2]); tr[q[0]] = [t[0].mesh(old), t[1].mesh(leaves)] if t[1].v.size() else [t[0].mesh(old)]
-	for q in [["w1", -18.5, -6.3, 1.0], ["c1", -13.6, -6.9, 0.95], ["s1", -9.2, -6.9, 0.95], ["w2", 0.6, -6.6, 1.0], ["c2", 5.3, -6.7, 0.95], ["s2", 11.4, -6.3, 1.0], ["w1", 14.6, -6.6, 1.05], ["c1", 18.7, -5.8, 1.0], ["s1", 3.9, 3.4, 0.85], ["w2", 17.6, 6.9, 0.95], ["s1", 7.4, 11.6, 0.8], ["s2", -6.0, 11.2, 0.9], ["w1", 14.6, 11.5, 0.95], ["c1", -18.2, 11.4, 0.9], ["s2", -7.9, 8.1, 0.75]]: put(tr[q[0]], q[1], q[2], rng.randf() * TAU, Vector2(0.62 if q[0][0] == "w" else 0.48, 0), q[3])
-	for q in [["w2", -22.5, -4.0], ["c1", -23.5, 1.0], ["s1", -22, 5.5], ["w1", -25, 10], ["c2", -27.5, -2], ["w2", 23.8, -4.2], ["s2", 22.4, 4.4], ["c2", 25.8, 5.2], ["w1", 24.5, 9.8], ["c1", 28.6, -2.8], ["s1", 29, 3], ["s1", -9.5, -14.5], ["s2", 2.4, -15.6], ["s1", -16.5, -15.5], ["w2", 17.5, -15], ["w1", -22, -13.5], ["s2", 24, -13], ["c1", -4.4, -20], ["w2", 9, -23], ["s1", 17, -22]]: put(tr[q[0]], q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
-	for q in [[2.9, -3.3, 1.0], [10.9, 2.6, 0.9], [-3.6, 5.9, 0.85], [16.8, -3.9, 1.1], [8.2, 8.5, 0.8], [-17.6, 9.9, 0.8], [0.6, 11.3, 1.0]]: put([Props.rocks(int(q[0] * 7) + 90).mesh(stone)], q[0], q[1], rng.randf() * TAU, Vector2(0.78, 0), q[2])
-	for q in [[6.4, 3.5], [-11.7, 7.9 + 3.3], [13.4, -3.6]]: put([Props.stump(int(q[0]) + 60).mesh(stone)], q[0], q[1], rng.randf() * TAU, Vector2(0.44, 0))
-	put([Props.fallen(71).mesh(stone)], 12.8, 9.6, 0.25, Vector2(3.0, 0.55)); put([Props.fallen(72).mesh(stone)], 5.4, -4.4, -0.3, Vector2(3.0, 0.55))
+	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
+	var bodies := func(kind: String) -> Array:   # at most two shapes of a kind are built, then turned and sized
+		var i: int = count.get(kind, 0) % 2; count[kind] = i + 1; var key := kind + str(i)
+		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[KINDS[kind][0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
+		return made[key]
+	for q in plan.things:   # [kind, x, z, turn in degrees, size]
+		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in ["willow", "autumn_tree", "dead_tree", "rocks", "stump"]; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
+		put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2]); var y0: float = Land.h(q[1], q[2]) if y == INF else y
+		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
+		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
+	var out: Array = plan.get("border", [])
+	if out.is_empty():   # what stands beyond the part one can walk in
+		for i in 400:
+			var p := Vector2(rng.randf_range(-31, 31), rng.randf_range(-24, 20)); var e := Land.EDGE.grow(1.6)
+			if e.has_point(p) or p.y > Land.EDGE.end.y + 0.5 or not out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 3.4) or not free_at(p, 1.0): continue
+			var d := Land.depth(p.x, p.y)
+			if d < 0.1 or i % 4 == 0: out.append([["willow", "autumn_tree", "dead_tree"][rng.randi() % 3] if d < 0.1 else "dead_tree", p.x, p.y])
+	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
 
 # ---------------------------------------------------------------- plants
 func free_at(p: Vector2, r := 0.0) -> bool:
@@ -152,12 +187,24 @@ func puffs(p: Vector3, n: int, life: float, size: float, rise: float, col: Color
 	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g)
 
 func _air() -> void:
-	for q in [[Vector3(-12.9, 0.46, -0.9), Vector2(0.95, 1.05), 3], [Vector3(-7.38, 0.80, -3.35), Vector2(0.75, 0.5), 2]]:
-		for i in q[2]: var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = q[1] * (1.0 - 0.18 * i); f.mesh = m; f.material_override = sm("flame", {"seed": i * 3.7 + q[0].x, "power": 2.0}); f.position = q[0] + Vector3((i - 1) * 0.10, 0, 0.05 * i); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(f)
-	puffs(Vector3(-7.5, 3.6, -3.9), 34, 5.5, 1.5, 0.75, Color(0.36, 0.38, 0.40, 0.34)); puffs(Vector3(-12.9, 1.5, -0.9), 16, 3.6, 0.9, 0.65, Color(0.45, 0.45, 0.45, 0.13)); puffs(Vector3(-12.9, 0.6, -0.9), 22, 1.7, 0.045, 1.3, Color(1.0, 0.55, 0.15), true, Vector3(0.25, 0.1, 0.25), 0.3, 0.8, false); puffs(Vector3(-7.35, 0.9, -3.1), 9, 1.1, 0.035, 0.9, Color(1.0, 0.6, 0.2), true, Vector3(0.3, 0.1, 0.1), 0.2, 0.9, false)
-	for q in [Vector3(11.8, 0.5, 6.7), Vector3(-4.5, 0.5, 3.0), Vector3(2, 0.6, -8.2), Vector3(-16, 0.6, 8), Vector3(5, 0.6, 12.5)]: puffs(q, 16, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
+	for f0 in fires:
+		var forge: bool = f0[0] == "forge"; var o := func(v: Vector3) -> Vector3: return f0[1] + v.rotated(Vector3.UP, f0[2])
+		var size := Vector2(0.75, 0.5) if forge else Vector2(0.95, 1.05)
+		for i in 2 if forge else 3: var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = size * (1.0 - 0.18 * i); f.mesh = m; f.material_override = sm("flame", {"seed": i * 3.7 + f0[1].x, "power": 2.0}); f.position = o.call(Vector3((i - 1) * 0.10, 0.74 if forge else 0.42, (0.55 if forge else 0.0) + 0.05 * i)); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(f)
+		if forge: puffs(o.call(Vector3(0, 3.55, 0)), 34, 5.5, 1.5, 0.75, Color(0.36, 0.38, 0.40, 0.34)); puffs(o.call(Vector3(0, 0.85, 0.8)), 9, 1.1, 0.035, 0.9, Color(1.0, 0.6, 0.2), true, Vector3(0.3, 0.1, 0.1), 0.2, 0.9, false)
+		else: puffs(o.call(Vector3(0, 1.45, 0)), 16, 3.6, 0.9, 0.65, Color(0.45, 0.45, 0.45, 0.13)); puffs(o.call(Vector3(0, 0.55, 0)), 22, 1.7, 0.045, 1.3, Color(1.0, 0.55, 0.15), true, Vector3(0.25, 0.1, 0.25), 0.3, 0.8, false)
+	var wet := []
+	for q in Land.PONDS: if q[4] < -0.8: wet.append(Vector3(q[0], 0.5, q[1]))
+	for l in Land.STREAMS: for i in range(1, l.size(), 3): wet.append(Vector3(l[i].x, 0.5, l[i].y))
+	if not is_nan(Land.north): wet.append(Vector3(2, 0.6, Land.north))
+	if not is_nan(Land.south): wet.append(Vector3(5, 0.6, Land.south - 1))
+	for q in wet.slice(0, 8): puffs(q, 16, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
 	var nt := NoiseTexture3D.new(); nt.width = 48; nt.height = 24; nt.depth = 48; nt.seamless = true; var n := FastNoiseLite.new(); n.frequency = 0.05; nt.noise = n
-	for q in [[Vector3(0, -0.1, -15), Vector3(74, 2.8, 17), 0.34], [Vector3(0, -0.2, 18), Vector3(74, 1.7, 9), 0.22], [Vector3(11.8, -0.15, 6.7), Vector3(9, 1.1, 7), 0.24]]: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = Color("c7d6d3"); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
+	var banks := []
+	if not is_nan(Land.north): banks.append([Vector3(0, -0.1, Land.north - 6.5), Vector3(74, 2.8, 17), 0.34])
+	if not is_nan(Land.south): banks.append([Vector3(0, -0.2, Land.south + 4.4), Vector3(74, 1.7, 9), 0.22])
+	for q in Land.PONDS: if q[4] < -0.8: banks.append([Vector3(q[0], -0.15, q[1]), Vector3(q[2] * 3, 1.1, q[3] * 3.6), 0.24])
+	for q in banks: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = Color("c7d6d3"); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
 
 # ---------------------------------------------------------------- every frame
 func _camera(k: float) -> void:
@@ -189,7 +236,7 @@ func _do_layers(dir: String) -> void:
 
 func _do_shots(dir: String) -> void:
 	hint.visible = false
-	var only := OS.get_cmdline_user_args().slice(2)
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a): return not a.ends_with(".json")).slice(2)
 	for q in [["trai", -11.6, 0.9, 0.5, 15.5], ["cau", -5.3, 0.0, 1.4, 14.0], ["bai-dat", 8.5, 0.6, 1.2, 15.5], ["ao", 9.4, 4.0, 2.6, 15.5], ["cong", 16.6, 0.1, 1.57, 15.5], ["ho", 2.0, -5.2, 3.0, 15.5], ["bo-nam", -12.0, 10.0, -1.57, 15.5], ["sau-cay", 14.7, -7.6 + 0.1, 0.3, 15.5], ["nhan-vat", -11.6, 1.1, 0.30, 4.6], ["nhan-vat-lung", -11.6, 1.1, 2.7, 4.6]]:
 		if only and not q[0] in only: continue
 		hero.place(Vector3(q[1], 0, q[2]), q[3]); far = q[4]; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/%s.png" % q[0])
@@ -201,6 +248,14 @@ func _do_shots(dir: String) -> void:
 			hero.velocity = Vector3.ZERO; hero.speed = 0; hero.hit()
 			while hero.strike >= 0 and hero.strike < 0.50: await get_tree().process_frame
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
+	get_tree().quit()
+
+func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
+	hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	for i in 6:
+		var p := a.lerp(b, i / 5.0); var q := p
+		for k in 200: if Hero.dry(q) and free_at(q, 0.2): break; q = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
+		hero.place(Vector3(q.x, 0, q.y), 0.8); far = 19; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/tour-%d.png" % i, 45)
 	get_tree().quit()
 
 func _do_fps(_d: String) -> void:
@@ -226,7 +281,7 @@ func _do_test(_d: String) -> void:
 				if w: print("FAIL ", nm, " ", w); return 1
 				if n > 900: print("FAIL ", nm, " stuck at ", hero.global_position, " on the way to ", q); return 1
 		print("ok   ", nm, " in ", snappedf(steps * dt, 0.1), " s"); return 0
-	bad += walk.call("camp - bridge - gate", [Vector2(-11, 1.2), Vector2(-8.6, 0.1), Vector2(-2.3, 0), Vector2(5, 0.7), Vector2(13, -0.2), Vector2(19.0, 0.2)]); bad += walk.call("gate - bridge - camp", [Vector2(19.0, 0.2), Vector2(13, -0.2), Vector2(5, 0.7), Vector2(-2.3, 0), Vector2(-8.6, 0.1), Vector2(-11, 1.2)]); bad += walk.call("south road and small bridge", [Vector2(1.4, 0.4), Vector2(2.2, 4.2), Vector2(-2.4, 8.7), Vector2(-10.5, 9.9), Vector2(-14.4, 9.9), Vector2(-14.4, 4.6), Vector2(-14.0, 1.2)])
+	if plan.seed == 21: bad += walk.call("camp - bridge - gate", [Vector2(-11, 1.2), Vector2(-8.6, 0.1), Vector2(-2.3, 0), Vector2(5, 0.7), Vector2(13, -0.2), Vector2(19.0, 0.2)]); bad += walk.call("gate - bridge - camp", [Vector2(19.0, 0.2), Vector2(13, -0.2), Vector2(5, 0.7), Vector2(-2.3, 0), Vector2(-8.6, 0.1), Vector2(-11, 1.2)]); bad += walk.call("south road and small bridge", [Vector2(1.4, 0.4), Vector2(2.2, 4.2), Vector2(-2.4, 8.7), Vector2(-10.5, 9.9), Vector2(-14.4, 9.9), Vector2(-14.4, 4.6), Vector2(-14.0, 1.2)])
 	var n := 0; var seen := {}; rng.seed = 5
 	for k in 140:   # wander: thrown in anywhere dry, pushing in changing directions
 		var p := Vector2(rng.randf_range(-19, 19), rng.randf_range(-8, 13)); hero.place(Vector3(p.x, 0, p.y))
@@ -239,7 +294,7 @@ func _do_test(_d: String) -> void:
 			hero.step(d, true, dt); n += 1; var w: String = wrong.call()
 			if w and not seen.has(w.left(40)): seen[w.left(40)] = 1; print("FAIL wander ", w); bad += 1; break
 	print("wandered ", n, " steps"); print("things that stop feet: ", solids.get_child_count())
-	if solids.get_child_count() < 40: print("FAIL too few things"); bad += 1
+	if solids.get_child_count() < 25: print("FAIL too few things"); bad += 1
 	var passed := 0   # walk straight at every thing from the four sides: he must never come out on the other side in a straight line
 	for c in solids.get_children():
 		for a in 4:
@@ -251,5 +306,64 @@ func _do_test(_d: String) -> void:
 			for i in 90: hero.step(d, true, dt); if Vector2(hero.global_position.x, hero.global_position.z).distance_to(o) < 0.12: passed += 1; print("FAIL walked into the middle of ", c.position); break
 	print("walked at every thing, passed through ", passed); bad += passed
 	var slow := 0.0; hero.place(Vector3(8.6, 0, -2.9)); for i in 30: hero.step(Vector2.RIGHT, false, dt)
+	if plan.seed != 21: print("RESULT ", "OK" if bad == 0 else "%d FAULTS" % bad); get_tree().quit(int(bad > 0)); return
 	slow = hero.speed; print("ok   puddle slows him: ", snappedf(slow, 0.01)) if slow < 1.6 and slow > 0.8 else print("FAIL puddle speed ", slow); bad += int(slow >= 1.6 or slow <= 0.8)
 	print("RESULT ", "OK" if bad == 0 else "%d FAULTS" % bad); get_tree().quit(0 if bad == 0 else 1)
+
+# ---------------------------------------------------------------- grading a plan: what a plan does wrong, told so that its maker can mend it
+func _grade() -> void:
+	var f := []; var hard := 0; var th: Array = plan.things; var feet := []; var kinds := {}; var P := func(x, z) -> String: return "(%s, %s)" % [snappedf(x, 0.1), snappedf(z, 0.1)]
+	var add := func(cost: int, text: String) -> void: f.append([cost, text])
+	for q in th:
+		var K: Array = KINDS[q[0]]; var s: Vector2 = K[1]; var c := Vector2(q[1], q[2]); var rad := s.x if s.y == 0 else s.length() / 2; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; kinds[q[0]] = kinds.get(q[0], 0) + 1; var nm: String = "%s at %s" % [q[0], P.call(q[1], q[2])]; feet.append([c, s, turn, nm, rad])
+		if K[4] == 1:
+			if Land.depth(c.x, c.y) < 0.3: add.call(4, nm + " must stand in deep water, but here is land")
+			continue
+		if not Land.EDGE.grow(0.3).has_point(c): add.call(4, nm + " is outside the walkable part x -19..19, z %d..%d" % [Land.EDGE.position.y, Land.EDGE.end.y])
+		for k in 5:
+			var o := Vector2.ZERO if k == 0 else Vector2(s.x / 2 if s.y else s.x, 0 if s.y == 0 else s.y / 2 * (1 if k < 3 else -1)).rotated(k * PI / 2 if s.y == 0 else (PI if k % 2 else 0.0)).rotated(-turn)
+			if Land.depth(c.x + o.x, c.y + o.y) > 0.0 or Land.deck(c.x + o.x, c.y + o.y) > -9: add.call(4, nm + " stands in water or on a bridge; move it to dry land"); break
+	for i in feet.size(): for j in i: if feet[i][0].distance_to(feet[j][0]) < 0.8 * (feet[i][4] + feet[j][4]): add.call(4, "%s and %s stand inside each other" % [feet[i][3], feet[j][3]])
+	var blocked := func(p: Vector2, r: float) -> String:
+		for q in feet:
+			var o: Vector2 = (p - q[0]).rotated(q[2])
+			if q[1].y == 0: if o.length() < q[1].x + r: return q[3]
+			elif absf(o.x) < q[1].x / 2 + r and absf(o.y) < q[1].y / 2 + r: return q[3]
+		return ""
+	var told := {}
+	for l in Land.ROADS:
+		for i in l.size() - 1:
+			for k in 24:
+				var a: Vector3 = l[i]; var p := Vector2(a.x, a.y).lerp(Vector2(l[i + 1].x, l[i + 1].y), k / 24.0)
+				if absf(p.x) > 19.2: continue
+				if Land.depth(p.x, p.y) > Land.DEEP and Land.deck(p.x, p.y) < -9: if not told.has("w%d%d" % [i, l.size()]): told["w%d%d" % [i, l.size()]] = 1; add.call(8, "a road runs through deep water at %s and there is no bridge there" % P.call(p.x, p.y))
+				var b: String = blocked.call(p, 0.1)
+				if b and not told.has(b): told[b] = 1; add.call(4, b + " stands on the middle line of a road; move it aside")
+	for b in Land.BRIDGES:
+		var nm := "bridge from %s to %s" % [P.call(b[0].x, b[0].y), P.call(b[1].x, b[1].y)]; var wet := 0
+		for k in 20: var p: Vector2 = b[0].lerp(b[1], k / 19.0); wet += int(Land.depth(p.x, p.y) > 0.1)
+		for e in [b[0], b[1]]: if Land.depth(e.x, e.y) > 0.0: add.call(8, nm + " ends in water at %s; make it longer" % P.call(e.x, e.y))
+		if wet < 5: add.call(8, nm + " does not cross water")
+		elif wet < 7: add.call(3, nm + " is far too long for the water under it")
+	# can he walk from the start to the exit? a flood over a grid
+	var S := 0.35; var open := func(c: Vector2i) -> bool: var p := Vector2(c) * S; return Hero.dry(p) and blocked.call(p, 0.3) == ""
+	var from := Vector2i((Vector2(plan.start[0], plan.start[1]) / S).round()); var to := Vector2(plan.exit[0], plan.exit[1]); var seen := {from: 1}; var todo := [from]; var best := 99.0; var near := Vector2.ZERO
+	if not open.call(from): add.call(20, "the start %s is in water, outside or inside a thing" % P.call(plan.start[0], plan.start[1])); hard += 1
+	else:
+		while todo:
+			var c: Vector2i = todo.pop_back(); var d := (Vector2(c) * S).distance_to(to)
+			if d < best: best = d; near = Vector2(c) * S
+			for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not seen.has(c + n): seen[c + n] = 1; if open.call(c + n): todo.append(c + n)
+		if best > 1.0: add.call(20, "the hero cannot walk from the start to the exit %s; he gets no nearer than %s" % [P.call(to.x, to.y), P.call(near.x, near.y)]); hard += 1
+	if absf(to.x) < 16.5: add.call(6, "the exit must be at the left or right edge, |x| 17 to 19")
+	if to.distance_to(Vector2(plan.start[0], plan.start[1])) < 18: add.call(6, "the start and the exit are too near each other")
+	if plan.bridges.is_empty(): add.call(10, "no bridge")
+	for k in plan.get("needs", {}): if kinds.get(k, 0) < plan.needs[k]: add.call(5, "the brief asks for %d %s, the plan has %d" % [plan.needs[k], k, kinds.get(k, 0)])
+	if th.size() < 28: add.call(6, "only %d things; the map looks empty, set out at least 28" % th.size())
+	for z in 4:
+		var n := 0; var x0 := -19.2 + z * 9.6
+		for q in th: n += int(q[1] >= x0 and q[1] < x0 + 9.7)
+		if n < 4: add.call(4, "the part x %d..%d is nearly empty (%d things)" % [x0, x0 + 9.6, n])
+	var lost := 0
+	for q in f: lost += q[0]
+	print("GRADE ", JSON.stringify({"score": maxi(0, 100 - lost), "walkable": hard == 0, "things": th.size(), "kinds": kinds.size(), "faults": f.map(func(q): return q[1])})); get_tree().quit()

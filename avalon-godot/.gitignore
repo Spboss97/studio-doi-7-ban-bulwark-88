@@ -2,3 +2,6 @@
 *.import
 anh/
 addons/
+tuyen/bai/
+tuyen/llama.log
+__pycache__/

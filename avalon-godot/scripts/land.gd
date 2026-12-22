@@ -9,14 +9,17 @@ const NX := 241
 const NZ := 195
 const WATER := -0.35
 const DEEP := 0.34                       # deeper than this nobody walks in
-const EDGE := Rect2(-19.2, -8.2, 38.6, 21.4)   # the part of the map the hero may use
-const STREAM := [Vector3(-3.2, -11, 1.9), Vector3(-3.4, -7.5, 1.55), Vector3(-3.9, -4.5, 1.35), Vector3(-5.0, -2.0, 1.25), Vector3(-5.6, 0.5, 1.25), Vector3(-6.7, 3.2, 1.3), Vector3(-9.6, 5.9, 1.3), Vector3(-14.4, 7.2, 1.35), Vector3(-20, 8.0, 1.5), Vector3(-36, 8.6, 2.2)]
-const ROADS := [
-	[Vector3(-17, -0.4, 1.5), Vector3(-10, 0.2, 1.4), Vector3(-2, 0.0, 1.2), Vector3(5, 0.7, 1.4), Vector3(13, -0.2, 1.3), Vector3(24, 0.1, 1.6)],
-	[Vector3(1.4, 0.4, 1.0), Vector3(2.2, 4.2, 0.95), Vector3(-2.4, 8.6, 0.9), Vector3(-10.5, 9.9, 0.8), Vector3(-14.4, 9.9, 0.8)],
-	[Vector3(-14.4, -0.4, 1.0), Vector3(-14.4, 5.4, 0.85)]]
-const PONDS := [[11.8, 6.7, 3.0, 1.9, -1.1], [8.6, -2.9, 2.4, 0.95, -0.49], [-0.5, 6.4, 1.3, 0.7, -0.47], [15.3, 3.1, 1.3, 0.75, -0.48], [4.6, 9.3, 1.5, 0.7, -0.48]]  # x, z, half width, half depth, bed
-const BRIDGES := [[Vector2(-8.3, 0.0), Vector2(-2.6, 0.0), 1.15], [Vector2(-14.4, 4.9), Vector2(-14.4, 9.4), 1.0]]
+# the plan of the map being shown (maps/*.json), in metres: x to the right, z towards the viewer
+static var EDGE := Rect2(-19.2, -12.0, 38.6, 26.0)   # the part of the map the hero may use
+static var STREAMS := []; static var ROADS := []; static var PONDS := []; static var BRIDGES := []; static var north := NAN; static var south := NAN; static var camp := Vector3(0, 0, 0)
+
+static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
+
+static func read(p: Dictionary) -> void:
+	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" else -1.1)])
+	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
+	north = p.water_north if p.get("water_north") != null else NAN; south = p.water_south if p.get("water_south") != null else NAN; var c: Array = p.get("camp", [0, 0, 0]); camp = Vector3(c[0], c[1], c[2])
+	var top := -13.0 if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
 
 static var hs := PackedFloat32Array()
 static var road := PackedFloat32Array()
@@ -38,9 +41,11 @@ static func _shape(x: float, z: float) -> Vector2:
 	var on := smoothstep(0.75, -0.45, r + n2 * 0.5)
 	var h := 0.10 + n * 0.16 + n2 * 0.045 - on * 0.07
 	h += smoothstep(19.5, 27.0, absf(x)) * (0.5 + n * 0.5)
-	h = lerpf(h, -1.35, smoothstep(0.62, -0.95, _line(p, STREAM) + wob * 0.22))
-	h = lerpf(h, -1.9, smoothstep(0.8, -3.2, z + 8.5 + wob * 0.8 - 0.012 * x * x * 0.3))
-	h = lerpf(h, -1.7, smoothstep(0.8, -2.6, 13.6 + wob * 0.7 - z))
+	var st := 99.0
+	for l in STREAMS: st = minf(st, _line(p, l))
+	h = lerpf(h, -1.35, smoothstep(0.62, -0.95, st + wob * 0.22))
+	if not is_nan(north): h = lerpf(h, -1.9, smoothstep(0.8, -3.2, z - north + wob * 0.8 - 0.012 * x * x * 0.3))
+	if not is_nan(south): h = lerpf(h, -1.7, smoothstep(0.8, -2.6, south + wob * 0.7 - z))
 	for q in PONDS:
 		var d := Vector2((x - q[0]) / q[2], (z - q[1]) / q[3]).length() + n2 * 0.18
 		h = lerpf(h, q[4], smoothstep(1.22, 0.62, d))
@@ -76,7 +81,7 @@ static func floor_at(x: float, z: float) -> float: return maxf(h(x, z), deck(x, 
 static func grassiness(x: float, z: float) -> float:
 	var hh := h(x, z); var g := smoothstep(-0.24, -0.02, hh) * (1.0 - smoothstep(0.15, 0.7, trodden(x, z)))
 	g *= smoothstep(-0.30, 0.10, _n.get_noise_2d(x * 1.4 + 200, z * 1.4) + 0.12)
-	return g * (1.0 - 0.75 * smoothstep(5.6, 3.6, Vector2((x + 12.8) * 0.85, z + 1.4).length()))   # the ground of the camp is worn
+	return g * (1.0 - 0.75 * smoothstep(1.0, 0.64, Vector2((x - camp.x) * 0.85, z - camp.y).length() / maxf(camp.z, 0.01)))   # the ground of the camp is worn
 
 static func mesh() -> ArrayMesh:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); v.resize(NX * NZ); n.resize(NX * NZ); c.resize(NX * NZ)
