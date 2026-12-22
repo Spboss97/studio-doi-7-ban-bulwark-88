@@ -21,7 +21,7 @@ function Get-Frame($im) {
       if ($hit) { $d[$s] = $k + 4 } elseif ($k -gt $d[$s] + 4) { break }
     }
   }
-  if (@($d | Where-Object { $_ -gt 0 -and $_ -lt $max }).Count -lt 4) { $d = @(0, 0, 0, 0) }   # a frame goes all the way round; snow or sky along one side is not one
+  if (@($d | Where-Object { $_ -gt 0 -and $_ -lt $max }).Count -lt 3) { $d = @(0, 0, 0, 0) }   # a frame goes round, a tree may cover one side; snow or sky along one or two is not one
   elseif ($name) { "   $name frame cut: $($d -join ' ')" | Out-Host }
   return New-Object System.Drawing.Rectangle $d[2], $d[0], ($im.Width - $d[2] - $d[3]), ($im.Height - $d[0] - $d[1])
 }
