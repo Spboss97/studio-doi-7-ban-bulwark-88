@@ -16,11 +16,11 @@ void fragment() {
 	else if (s == 2) { float a = fbm(UV * 1.4), weave = 0.5 + 0.5 * sin(UV.x * 170.0) * sin(UV.y * 170.0); col *= 0.72 + 0.42 * a + 0.05 * weave; col = mix(col, col * vec3(0.62, 0.56, 0.44), smoothstep(0.55, 0.8, fbm(UV * 2.6 + 5.0)) * 0.55); BACKLIGHT = col * 0.25; rough = 0.95; spec = 0.12; }
 	else if (s == 3) { float a = fbm(lp.xy * 7.0 + lp.z * 5.0); col *= 0.75 + 0.4 * a; metal = 0.75; rough = 0.38 + 0.3 * a; spec = 0.5; }
 	else if (s == 4) { float r = fbm(vec2(UV.x * 1.3, UV.y * 7.0)), k = fbm(vec2(UV.x * 2.6 + 3.0, UV.y * 17.0)); col *= 0.45 + 0.75 * r; col *= 1.0 - 0.5 * smoothstep(0.52, 0.66, k); rough = 0.95; moss = 0.8; }
-	else if (s == 5) { rough = 0.6; BACKLIGHT = vec3(0.10, 0.03, 0.02); }
-	else if (s == 6) { float g = fbm(vec2(UV.x * 1.2, UV.y * 40.0)); col *= 0.5 + 0.85 * g; rough = 1.0; }
+	else if (s == 5) { rough = 0.65; spec = 0.2; EMISSION = col * vec3(0.20, 0.14, 0.11); }
+	else if (s == 6) { float g = fbm(vec2(UV.x * 1.6, UV.y * 75.0)); col *= 0.35 + 1.1 * g; rough = 1.0; }
 	else { float a = fbm(lp.xy * 11.0 + lp.z * 9.0); col *= 0.75 + 0.45 * a; rough = 0.6; }
 	float m = smoothstep(0.25, 0.75, wn.y + (fbm(wp.xz * 2.4 + wp.y) - 0.5) * 1.5 - 0.25) * moss * mossy; col = mix(col, srgb(vec3(0.36, 0.43, 0.17)) * (0.6 + 0.7 * fbm(wp.xz * 12.0)), m); rough = mix(rough, 1.0, m); metal *= 1.0 - m;
 	float foot = grounded * (1.0 - smoothstep(-0.05, 0.55, lp.y)); col *= 1.0 - 0.45 * foot; AO = 1.0 - 0.4 * foot; AO_LIGHT_AFFECT = 0.25;
-	float own = 1.0 - COLOR.a; if (own > 0.01) EMISSION = srgb(COLOR.rgb) * own * 7.0 * (1.0 - flicker + flicker * sin(TIME * 7.0 + wp.x * 3.0) * sin(TIME * 11.3 + wp.z));
+	float own = 1.0 - COLOR.a; if (own > 0.01) EMISSION += srgb(COLOR.rgb) * own * 7.0 * (1.0 - flicker + flicker * sin(TIME * 7.0 + wp.x * 3.0) * sin(TIME * 11.3 + wp.z));
 	ALBEDO = col; ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec;
 }

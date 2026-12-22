@@ -6,9 +6,9 @@ extends CharacterBody3D
 const WALK := 2.6; const RUN := 4.7
 var body := Node3D.new(); var j := {}          # joints by name
 var spear := Node3D.new(); var facing := 0.0; var phase := 0.0; var speed := 0.0; var strike := -1.0; var life := 0.0; var wading := false; var driven := false; var spear_b := Basis.IDENTITY
-var tails := []; var scarf := MeshInstance3D.new(); var trail := MeshInstance3D.new(); var tips := []
+var tails := []; var scarf := MeshInstance3D.new(); var trail := MeshInstance3D.new()
 var mat: ShaderMaterial
-const STEEL := Color("9aa3ad"); const STEELD := Color("5d6670"); const TUNIC := Color("39505f"); const TROUS := Color("4e4238"); const HIDE := Color("6b452b"); const SKINC := Color("e2ab85"); const HAIR := Color("5b3823"); const CRIMSON := Color("b3262b")
+const STEEL := Color("9aa3ad"); const STEELD := Color("5d6670"); const TUNIC := Color("39505f"); const TROUS := Color("4e4238"); const HIDE := Color("6b452b"); const SKINC := Color("e6b08c"); const HAIR := Color("5b3823"); const CRIMSON := Color("8c2226")
 
 func joint(nm: String, parent: Node3D, p: Vector3) -> Node3D: var q := Node3D.new(); q.position = p; parent.add_child(q); j[nm] = q; return q
 func skin(parent: Node3D, m: MB) -> void: var q := MeshInstance3D.new(); q.mesh = m.mesh(mat); parent.add_child(q)
@@ -40,15 +40,15 @@ func build() -> void:
 	var neck := joint("head", chest, Vector3(0, 0.49, 0.0)); m = MB.new(10); m.tube([V.call(0, -0.05, 0), V.call(0, 0.07, 0.006)], [0.055, 0.052], SKINC, MB.SKIN, 10)
 	m.tube([V.call(0, 0.035, 0.050), V.call(0, 0.055, 0.045), V.call(0, 0.10, 0.028), V.call(0, 0.17, 0.014), V.call(0, 0.24, 0.006), V.call(0, 0.30, 0), V.call(0, 0.335, -0.004), V.call(0, 0.345, -0.004)], [Vector2(0.026, 0.02), Vector2(0.066, 0.055), Vector2(0.104, 0.098), Vector2(0.131, 0.128), Vector2(0.134, 0.134), Vector2(0.105, 0.108), Vector2(0.05, 0.05), Vector2(0.01, 0.01)], SKINC, MB.SKIN, 18, 0.0, Vector3.RIGHT)
 	for sg in [-1.0, 1.0]:
-		m.ball(V.call(sg * 0.049, 0.158, 0.126), V.call(0.0215, 0.028, 0.013), Color("f3ece2"), MB.SKIN, 10, 6); m.ball(V.call(sg * 0.048, 0.157, 0.1335), V.call(0.0145, 0.0225, 0.0095), Color("2d4a52"), MB.SKIN, 9, 6); m.ball(V.call(sg * 0.048 + 0.005, 0.166, 0.1425), V.call(0.0045, 0.0055, 0.003), Color(1, 1, 1, 0.75), MB.SKIN, 6, 4)
-		m.tube([V.call(sg * 0.022, 0.196, 0.137), V.call(sg * 0.050, 0.206, 0.131), V.call(sg * 0.080, 0.196, 0.112)], [0.006, 0.0085, 0.003], HAIR.darkened(0.3), MB.STRAW, 5); m.ball(V.call(sg * 0.134, 0.155, -0.002), V.call(0.018, 0.034, 0.023), SKINC.darkened(0.06), MB.SKIN, 8, 5)
+		m.ball(V.call(sg * 0.046, 0.150, 0.1165), V.call(0.0225, 0.0265, 0.0125), Color("e9ded2"), MB.LEATHER, 11, 7); m.ball(V.call(sg * 0.0445, 0.150, 0.1215), V.call(0.0165, 0.0240, 0.0105), Color("33231c"), MB.LEATHER, 11, 7); m.ball(V.call(sg * 0.0445 + 0.005, 0.160, 0.1305), V.call(0.0042, 0.0052, 0.0028), Color(1, 1, 1, 0.8), MB.SKIN, 6, 4); m.tube([V.call(sg * 0.022, 0.170, 0.1295), V.call(sg * 0.046, 0.178, 0.1275), V.call(sg * 0.069, 0.166, 0.1165)], [0.003, 0.0052, 0.003], HAIR.darkened(0.5), MB.LEATHER, 5)
+		m.tube([V.call(sg * 0.020, 0.200, 0.1315), V.call(sg * 0.048, 0.209, 0.126), V.call(sg * 0.076, 0.199, 0.109)], [0.006, 0.0085, 0.003], HAIR.darkened(0.3), MB.STRAW, 5); m.ball(V.call(sg * 0.134, 0.155, -0.002), V.call(0.018, 0.034, 0.023), SKINC.darkened(0.06), MB.SKIN, 8, 5)
 	m.ball(V.call(0, 0.122, 0.137), V.call(0.0125, 0.017, 0.015), SKINC, MB.SKIN, 7, 5); m.tube([V.call(-0.020, 0.082, 0.120), V.call(0, 0.079, 0.125), V.call(0.020, 0.083, 0.120)], [0.003, 0.0048, 0.003], Color("99523f"), MB.SKIN, 5)
-	m.tube([V.call(0, 0.12, -0.055), V.call(0, 0.20, -0.026), V.call(0, 0.27, -0.012), V.call(0, 0.33, -0.004), V.call(0, 0.368, -0.004)], [Vector2(0.118, 0.095), Vector2(0.148, 0.130), Vector2(0.141, 0.136), Vector2(0.095, 0.098), Vector2(0.02, 0.02)], HAIR, MB.STRAW, 16, 0.03, Vector3.RIGHT)
+	m.tube([V.call(0, 0.12, -0.055), V.call(0, 0.20, -0.026), V.call(0, 0.27, -0.012), V.call(0, 0.34, -0.006), V.call(0, 0.378, -0.008), V.call(0, 0.396, -0.008)], [Vector2(0.118, 0.095), Vector2(0.148, 0.130), Vector2(0.143, 0.138), Vector2(0.108, 0.108), Vector2(0.060, 0.060), Vector2(0.005, 0.005)], HAIR, MB.STRAW, 16, 0.03, Vector3.RIGHT)
 	for i in 34:   # locks of hair, combed from the crown outwards
-		var a := TAU * i / 17.0 + (0.18 if i >= 17 else 0.0); var low := i < 17; var d := Vector3(sin(a), 0, cos(a)); var front := maxf(d.z, 0.0); var p := Vector3(0, 0.345 if low else 0.36, -0.004) + d * 0.045; var drop := (0.20 - 0.075 * front) if low else 0.11; var e := Vector3(0, 0.345 - drop, 0) + d * (0.162 if low else 0.158) + Vector3(m.r(-0.02, 0.02), m.r(-0.02, 0.02), 0)
+		var a := TAU * i / 17.0 + (0.18 if i >= 17 else 0.0); var low := i < 17; var d := Vector3(sin(a), 0, cos(a)); var front := maxf(d.z, 0.0); var p := Vector3(0, 0.375 if low else 0.388, -0.008) + d * (0.03 if low else 0.012); var drop := (0.21 - 0.105 * front) if low else 0.105 - 0.02 * front; var e := Vector3(0, 0.345 - drop, 0) + d * (0.162 if low else 0.158) + Vector3(m.r(-0.02, 0.02), m.r(-0.02, 0.02), 0)
 		m.tube([p, p.lerp(e, 0.45) + d * 0.030 + Vector3(0, 0.035, 0), e, e + d * m.r(0.0, 0.03) + Vector3(m.r(-0.015, 0.015), -0.05 + 0.02 * front, 0)], [Vector2(0.026, 0.016), Vector2(0.036, 0.021), Vector2(0.026, 0.015), Vector2(0.003, 0.003)], HAIR.lightened(m.r(0.0, 0.16)), MB.STRAW, 6, 0.0, d.cross(Vector3.UP))
 	skin(neck, m); m = MB.new(11)
-	m.tube([V.call(0, 0.40, 0.005), V.call(0, 0.435, 0.008), V.call(0, 0.48, 0.008), V.call(0, 0.525, 0.006)], [Vector2(0.135, 0.120), Vector2(0.150, 0.138), Vector2(0.128, 0.120), Vector2(0.088, 0.086)], CRIMSON, MB.CLOTH, 16, 0.05); m.tube([V.call(-0.15, 0.40, 0.05), V.call(-0.06, 0.41, 0.155), V.call(0.07, 0.42, 0.155), V.call(0.15, 0.44, 0.04)], [0.03, 0.048, 0.046, 0.03], CRIMSON.lightened(0.05), MB.CLOTH, 8, 0.08); m.ball(V.call(-0.07, 0.445, -0.125), V.call(0.045, 0.04, 0.04), CRIMSON.darkened(0.1), MB.CLOTH, 8, 6); skin(chest, m)
+	m.tube([V.call(0, 0.405, 0.0), V.call(0, 0.435, 0.0), V.call(0, 0.470, 0.002), V.call(0, 0.500, 0.002)], [Vector2(0.115, 0.105), Vector2(0.122, 0.112), Vector2(0.100, 0.096), Vector2(0.070, 0.068)], CRIMSON, MB.CLOTH, 16, 0.05); m.tube([V.call(-0.115, 0.415, 0.02), V.call(-0.055, 0.400, 0.118), V.call(0.05, 0.408, 0.120), V.call(0.115, 0.435, 0.02)], [0.024, 0.036, 0.034, 0.024], CRIMSON.lightened(0.05), MB.CLOTH, 8, 0.08); m.ball(V.call(-0.07, 0.445, -0.125), V.call(0.045, 0.04, 0.04), CRIMSON.darkened(0.1), MB.CLOTH, 8, 6); skin(chest, m)
 	for sg in [-1.0, 1.0]:
 		var S := "L" if sg > 0 else "R"; var ua := joint("arm" + S, chest, Vector3(sg * 0.205, 0.365, 0)); m = MB.new(12)
 		m.tube([V.call(0, 0.03, 0), V.call(sg * 0.012, -0.08, 0), V.call(0, -0.20, 0), V.call(0, -0.28, 0)], [0.066, 0.068, 0.056, 0.052], TUNIC, MB.CLOTH, 10)
@@ -85,7 +85,7 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 
 static func dry(q: Vector2) -> bool: return Land.EDGE.has_point(q) and (Land.depth(q.x, q.y) < Land.DEEP or Land.deck(q.x, q.y) > -9)
 
-func hit() -> void: if strike < 0: strike = 0.0; tips.clear()
+func hit() -> void: if strike < 0: strike = 0.0
 
 func _physics_process(dt: float) -> void:
 	if driven: return
@@ -96,9 +96,9 @@ func _process(dt: float) -> void: animate(minf(dt, 0.05))
 
 func animate(dt: float) -> void:
 	life += dt; var g := clampf(speed / RUN, 0, 1.2); phase += dt * (speed * 2.05 + 0.0001); var s := sin(phase); var c := cos(phase); var amp := smoothstep(0.0, 0.55, g) * lerpf(0.55, 0.98, clampf(g, 0, 1)); var k := 1.0 - exp(-16.0 * dt); body.rotation.y = facing
-	var breath := sin(life * 1.9); var pose := {"hips": Vector3(0.05 * g, 0.10 * s * amp, 0.03 * s * amp), "chest": Vector3(0.05 + 0.17 * g + 0.014 * breath, -0.20 * s * amp + 0.10 * (1 - g), 0), "head": Vector3(-0.06 - 0.12 * g, 0.12 * s * amp + 0.10 * sin(life * 0.5) * (1 - g) - 0.10 * (1 - g), 0),
+	var breath := sin(life * 1.9); var pose := {"hips": Vector3(0.05 * g, 0.10 * s * amp, 0.03 * s * amp), "chest": Vector3(0.05 + 0.17 * g + 0.014 * breath, -0.20 * s * amp + 0.10 * (1 - g), 0), "head": Vector3(-0.24 - 0.10 * g, 0.12 * s * amp + 0.10 * sin(life * 0.5) * (1 - g) - 0.10 * (1 - g), 0),
 		"thighL": Vector3(-s * amp * 0.80 - 0.10 * g, 0, 0.05 * (1 - g)), "thighR": Vector3(s * amp * 0.80 - 0.10 * g, 0, -0.07 * (1 - g)), "shinL": Vector3(maxf(0, c) * amp * 1.25 + 0.10 * g + 0.04, 0, 0), "shinR": Vector3(maxf(0, -c) * amp * 1.25 + 0.10 * g + 0.04, 0, 0), "footL": Vector3(-0.04 - 0.25 * maxf(0, s) * amp + 0.35 * maxf(0, -s) * amp, 0.12, 0), "footR": Vector3(-0.04 - 0.25 * maxf(0, -s) * amp + 0.35 * maxf(0, s) * amp, -0.16, 0),
-		"armL": Vector3(s * amp * 0.75 + 0.05, 0, 0.17 + 0.012 * breath), "foreL": Vector3(-0.28 - 0.95 * g, 0, 0), "armR": Vector3(-0.42 - s * amp * 0.18, 0, -0.26), "foreR": Vector3(-1.18 + 0.25 * g, 0, 0.0)}
+		"armL": Vector3(s * amp * 0.75 + 0.05, 0, 0.17 + 0.012 * breath), "foreL": Vector3(-0.28 - 0.95 * g, 0, 0), "armR": Vector3(-0.30 - s * amp * 0.18, 0, -0.42), "foreR": Vector3(-1.18 + 0.25 * g, 0, 0.0)}
 	var spear_up := Basis(Vector3.UP, facing) * Basis(Vector3.RIGHT, 0.05 + 0.62 * g) * Basis(Vector3.BACK, 0.06); var lunge := 0.0
 	if strike >= 0:
 		strike += dt / 0.56; var a := smoothstep(0.0, 0.28, strike) * (1 - smoothstep(0.28, 0.44, strike)); var b := smoothstep(0.28, 0.44, strike) * (1 - smoothstep(0.68, 1.0, strike)); k = 1.0 - exp(-34.0 * dt); lunge = b * 0.42 - a * 0.10
@@ -129,12 +129,9 @@ func _scarf(dt: float) -> void:
 		var pts: Array = t.p; m.sheet(func(u: float, w: float): var f := w * (N - 1); var i := mini(int(f), N - 2); var p: Vector3 = pts[i].lerp(pts[i + 1], f - i); return p + side * (u - 0.5) * lerpf(0.07, 0.145, w) + fwd * 0.012 * sin(u * 9.0 + w * 7), 4, 16, CRIMSON.darkened(0.06 * ti), MB.CLOTH, Vector2(0.15, 0.8), -fwd)
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = m.v; a[Mesh.ARRAY_NORMAL] = m.n; a[Mesh.ARRAY_COLOR] = m.c; a[Mesh.ARRAY_TEX_UV] = m.uv; a[Mesh.ARRAY_TEX_UV2] = m.uv2; a[Mesh.ARRAY_INDEX] = m.ix; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(0, mat)
 
-func _trail() -> void:   # the pale line the shard leaves in the air
-	var im: ImmediateMesh = trail.mesh; im.clear_surfaces()
-	if strike > 0.22 and strike < 0.62: tips.push_front(spear.global_transform * Vector3(0, 1.46, 0))
-	elif not tips.is_empty(): tips.pop_back()
-	if tips.size() > 14: tips.pop_back()
-	if tips.size() < 3: return
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in tips.size(): var t := float(i) / tips.size(); im.surface_set_color(Color(0.55, 0.85, 1.0, 0.55 * (1 - t))); im.surface_add_vertex(tips[i] + Vector3(0, 0.05 * (1 - t), 0)); im.surface_set_color(Color(0.55, 0.85, 1.0, 0.55 * (1 - t))); im.surface_add_vertex(tips[i] - Vector3(0, 0.05 * (1 - t), 0))
+func _trail() -> void:   # the pale streak the shard draws through the air behind it
+	var im: ImmediateMesh = trail.mesh; im.clear_surfaces(); var a := smoothstep(0.30, 0.40, strike) * (1.0 - smoothstep(0.46, 0.68, strike))
+	if a < 0.02: return
+	var tip := spear.global_transform * Vector3(0, 1.62, 0); var d := spear_b.y; var c := get_viewport().get_camera_3d(); var wide := d.cross((c.global_position - tip).normalized()).normalized() * 0.075; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 9: var t := i / 8.0; var w := wide * sin(PI * pow(t, 0.45)); var col := Color(0.55, 0.85, 1.0, a * 0.7 * (1 - t)); var p := tip - d * 1.7 * t; im.surface_set_color(col); im.surface_add_vertex(p + w); im.surface_set_color(col); im.surface_add_vertex(p - w)
 	im.surface_end()

@@ -65,9 +65,9 @@ func tube(path: Array, radii: Array, col, stuff := WOOD, sides := 8, rough := 0.
 		rings.append(ring)
 		if i > 0: len_ += path[i].distance_to(path[i - 1])
 		lens.append(len_)
-	var k0 := v.size()
+	var k0 := v.size(); var girth := 0.0
+	for rr in radii: girth = maxf(girth, TAU * (maxf(rr.x, rr.y) if rr is Vector2 else rr))
 	for i in m:
-		var rr = radii[i]; var girth: float = TAU * (maxf(rr.x, rr.y) if rr is Vector2 else rr)
 		for s in sides + 1:
 			var q: Vector3 = rings[i][s % sides]; var du: Vector3 = rings[i][(s + 1) % sides] - rings[i][(s - 1 + sides) % sides]; var dv: Vector3 = rings[mini(i + 1, m - 1)][s % sides] - rings[maxi(i - 1, 0)][s % sides]
 			var nn := du.cross(dv).normalized(); var outw: Vector3 = q - path[i]
@@ -139,7 +139,9 @@ func blade(p: Vector3, tall: float, lean: Vector3, wide: float, low: Color, top:
 		else: ix.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
 
 func leaf(p: Vector3, along: Vector3, side: Vector3, col: Color, loose: float, nn: Vector3) -> void:
-	col.a = loose; var k := v.size(); point(p, nn, col, Vector2(0.5, 0), 0); point(p + along * 0.45 + side, nn, col, Vector2(0, 0.5), 0); point(p + along * 0.45 - side, nn, col, Vector2(1, 0.5), 0); point(p + along, nn, col, Vector2(0.5, 1), 0); ix.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+	col.a = loose; var k := v.size(); var pale := col.lightened(0.10); pale.a = loose   # pointed at both ends, widest below the middle, lighter towards the tip
+	point(p, nn, col.darkened(0.15) if loose == 0 else col, Vector2(0.5, 0), 0); point(p + along * 0.30 + side, nn, col, Vector2(0, 0.3), 0); point(p + along * 0.30 - side, nn, col, Vector2(1, 0.3), 0); point(p + along * 0.68 + side * 0.72, nn, pale, Vector2(0.1, 0.7), 0); point(p + along * 0.68 - side * 0.72, nn, pale, Vector2(0.9, 0.7), 0); point(p + along, nn, pale, Vector2(0.5, 1), 0)
+	ix.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4, k + 3, k + 5, k + 4])
 
 func mesh(mat: Material) -> ArrayMesh:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2; a[Mesh.ARRAY_INDEX] = ix

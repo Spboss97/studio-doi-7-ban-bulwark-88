@@ -30,18 +30,18 @@ func _ready() -> void:
 
 func show_layers(n: int) -> void:
 	for i in 7: layer[i].visible = i < n
-	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = 1.9 if n > 6 else 0.55; sun.light_color = Color("ffd2a0") if n > 6 else Color.WHITE
+	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = 2.0 if n > 6 else 0.55; sun.light_color = Color("ffdcb4") if n > 6 else Color.WHITE
 
 # ---------------------------------------------------------------- light
 func _light() -> void:
-	sun.light_color = Color("ffd2a0"); sun.light_energy = 1.9; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3
+	sun.light_color = Color("ffdcb4"); sun.light_energy = 2.0; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3
 	add_child(sun); sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -0.70, -0.30))   # one sun: from the upper left, a little before the picture
 	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
-	env.background_mode = Environment.BG_COLOR; env.background_color = Color("8fa09c"); env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("8fa8b8"); env.ambient_light_energy = 0.55; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.background_mode = Environment.BG_COLOR; env.background_color = Color("8fa09c"); env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("8aa6b6"); env.ambient_light_energy = 0.62; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.12; env.tonemap_white = 5.0; env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.4; env.ssao_power = 1.4; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.05
-	env.fog_enabled = true; env.fog_light_color = Color("93a7a4"); env.fog_light_energy = 0.85; env.fog_density = 0.0; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 17.0; env.fog_depth_end = 46.0; env.fog_depth_curve = 1.25; env.fog_density = 0.9; env.fog_sun_scatter = 0.1
-	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.006; env.volumetric_fog_albedo = Color("c4d2cf"); env.volumetric_fog_length = 46; env.volumetric_fog_anisotropy = 0.25; env.volumetric_fog_ambient_inject = 0.35
+	env.adjustment_enabled = true; env.adjustment_saturation = 0.98; env.adjustment_contrast = 1.06
+	env.fog_enabled = true; env.fog_light_color = Color("9fb3b2"); env.fog_light_energy = 0.95; env.fog_density = 0.0; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 15.0; env.fog_depth_end = 38.0; env.fog_depth_curve = 1.05; env.fog_density = 0.9; env.fog_sun_scatter = 0.1
+	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.010; env.volumetric_fog_albedo = Color("c4d2cf"); env.volumetric_fog_length = 46; env.volumetric_fog_anisotropy = 0.25; env.volumetric_fog_ambient_inject = 0.35
 	plain.background_mode = Environment.BG_COLOR; plain.background_color = Color("b9bfbb"); plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; plain.ambient_light_color = Color.WHITE; plain.ambient_light_energy = 0.75; plain.tonemap_mode = Environment.TONE_MAPPER_FILMIC; plain.sky = sky; plain.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	we.environment = env; add_child(we)
 
@@ -80,7 +80,7 @@ func _things() -> void:
 	put([Props.tent(3, true).mesh(clean)], -15.9, -3.6, 0.42, Vector2(2.75, 3.1)); lamp(Vector3(-15.4, 0.95, -3.0), Color("ffac55"), 0.9, 3.6, false)
 	put([Props.yurt(4).mesh(clean)], -17.0, 2.6, 0.95, Vector2(1.72, 0)); lamp(Vector3(-16.2, 0.9, 3.0), Color("ffa04a"), 0.8, 3.4, false)
 	put([Props.stall(5).mesh(clean)], -11.0, -4.0, 0.04, Vector2(2.75, 1.5), 1.0, INF, Vector2(0, 0.05))
-	put([Props.forge(6).mesh(tall)], -7.5, -3.9, 0.12, Vector2(1.85, 1.45)); lamp(Vector3(-7.35, 0.95, -2.95), Color("ff7a2c"), 3.0, 6.0)
+	put([Props.forge(6).mesh(tall)], -7.5, -3.9, 0.12, Vector2(1.85, 1.45)); lamp(Vector3(-7.35, 0.95, -2.95), Color("ff7a2c"), 2.2, 5.6)
 	put([Props.anvil(7).mesh(low)], -6.8, -2.15, 0.5, Vector2(0.33, 0)); put([Props.trough(8).mesh(low)], -8.9, -2.75, 1.35, Vector2(1.1, 0.5))
 	put([Props.fire(9).mesh(low)], -12.9, -0.9, 0, Vector2(0.74, 0)); lamp(Vector3(-12.9, 0.85, -0.9), Color("ff8a35"), 4.2, 8.5)
 	put([Props.bench(10).mesh(low)], -14.6, -1.05, 1.35, Vector2(1.5, 0.42)); put([Props.bench(11).mesh(low)], -13.2, -2.6, 0.12, Vector2(1.5, 0.42))
@@ -93,7 +93,7 @@ func _things() -> void:
 	# trees: seven shapes, turned and sized each time
 	var tr := {}
 	for q in [["w1", "willow", 41], ["w2", "willow", 45], ["c1", "crown", 52], ["c2", "crown", 57], ["s1", "snag", 63], ["s2", "snag", 68]]: var t: Array = Props.tree(q[1], q[2]); tr[q[0]] = [t[0].mesh(old), t[1].mesh(leaves)] if t[1].v.size() else [t[0].mesh(old)]
-	for q in [["w1", -18.5, -6.3, 1.0], ["c1", -13.6, -6.9, 0.95], ["s1", -9.2, -6.9, 0.95], ["w2", 0.6, -6.6, 1.0], ["c2", 5.3, -6.7, 0.95], ["s2", 11.4, -6.3, 1.0], ["w1", 14.6, -6.6, 1.05], ["c1", 18.7, -5.8, 1.0], ["s1", 3.9, 3.4, 0.85], ["w2", 17.6, 6.9, 0.95], ["c2", 7.8, 10.8, 0.9], ["s2", -6.0, 11.2, 0.9], ["w1", 14.6, 11.5, 0.95], ["c1", -18.2, 11.4, 0.9], ["c2", -7.6, 7.9, 0.8]]: put(tr[q[0]], q[1], q[2], rng.randf() * TAU, Vector2(0.62 if q[0][0] == "w" else 0.48, 0), q[3])
+	for q in [["w1", -18.5, -6.3, 1.0], ["c1", -13.6, -6.9, 0.95], ["s1", -9.2, -6.9, 0.95], ["w2", 0.6, -6.6, 1.0], ["c2", 5.3, -6.7, 0.95], ["s2", 11.4, -6.3, 1.0], ["w1", 14.6, -6.6, 1.05], ["c1", 18.7, -5.8, 1.0], ["s1", 3.9, 3.4, 0.85], ["w2", 17.6, 6.9, 0.95], ["s1", 7.4, 11.6, 0.8], ["s2", -6.0, 11.2, 0.9], ["w1", 14.6, 11.5, 0.95], ["c1", -18.2, 11.4, 0.9], ["s2", -7.9, 8.1, 0.75]]: put(tr[q[0]], q[1], q[2], rng.randf() * TAU, Vector2(0.62 if q[0][0] == "w" else 0.48, 0), q[3])
 	for q in [["w2", -22.5, -4.0], ["c1", -23.5, 1.0], ["s1", -22, 5.5], ["w1", -25, 10], ["c2", -27.5, -2], ["w2", 23.8, -4.2], ["s2", 22.4, 4.4], ["c2", 25.8, 5.2], ["w1", 24.5, 9.8], ["c1", 28.6, -2.8], ["s1", 29, 3], ["s1", -9.5, -14.5], ["s2", 2.4, -15.6], ["s1", -16.5, -15.5], ["w2", 17.5, -15], ["w1", -22, -13.5], ["s2", 24, -13], ["c1", -4.4, -20], ["w2", 9, -23], ["s1", 17, -22]]: put(tr[q[0]], q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
 	for q in [[2.9, -3.3, 1.0], [10.9, 2.6, 0.9], [-3.6, 5.9, 0.85], [16.8, -3.9, 1.1], [8.2, 8.5, 0.8], [-17.6, 9.9, 0.8], [0.6, 11.3, 1.0]]: put([Props.rocks(int(q[0] * 7) + 90).mesh(stone)], q[0], q[1], rng.randf() * TAU, Vector2(0.78, 0), q[2])
 	for q in [[6.4, 3.5], [-11.7, 7.9 + 3.3], [13.4, -3.6]]: put([Props.stump(int(q[0]) + 60).mesh(stone)], q[0], q[1], rng.randf() * TAU, Vector2(0.44, 0))
@@ -157,7 +157,7 @@ func _air() -> void:
 	puffs(Vector3(-7.5, 3.6, -3.9), 34, 5.5, 1.5, 0.75, Color(0.36, 0.38, 0.40, 0.34)); puffs(Vector3(-12.9, 1.5, -0.9), 16, 3.6, 0.9, 0.65, Color(0.45, 0.45, 0.45, 0.13)); puffs(Vector3(-12.9, 0.6, -0.9), 22, 1.7, 0.045, 1.3, Color(1.0, 0.55, 0.15), true, Vector3(0.25, 0.1, 0.25), 0.3, 0.8, false); puffs(Vector3(-7.35, 0.9, -3.1), 9, 1.1, 0.035, 0.9, Color(1.0, 0.6, 0.2), true, Vector3(0.3, 0.1, 0.1), 0.2, 0.9, false)
 	for q in [Vector3(11.8, 0.5, 6.7), Vector3(-4.5, 0.5, 3.0), Vector3(2, 0.6, -8.2), Vector3(-16, 0.6, 8), Vector3(5, 0.6, 12.5)]: puffs(q, 16, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
 	var nt := NoiseTexture3D.new(); nt.width = 48; nt.height = 24; nt.depth = 48; nt.seamless = true; var n := FastNoiseLite.new(); n.frequency = 0.05; nt.noise = n
-	for q in [[Vector3(0, -0.1, -15), Vector3(74, 2.6, 17), 0.16], [Vector3(0, -0.2, 18), Vector3(74, 1.5, 9), 0.10], [Vector3(11.8, -0.15, 6.7), Vector3(8, 1.0, 6), 0.10]]: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[2] == 0.10 and q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = Color("c7d6d3"); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
+	for q in [[Vector3(0, -0.1, -15), Vector3(74, 2.8, 17), 0.34], [Vector3(0, -0.2, 18), Vector3(74, 1.7, 9), 0.22], [Vector3(11.8, -0.15, 6.7), Vector3(9, 1.1, 7), 0.24]]: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = Color("c7d6d3"); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
 
 # ---------------------------------------------------------------- every frame
 func _camera(k: float) -> void:
@@ -190,13 +190,13 @@ func _do_layers(dir: String) -> void:
 func _do_shots(dir: String) -> void:
 	hint.visible = false
 	var only := OS.get_cmdline_user_args().slice(2)
-	for q in [["trai", -11.6, 0.9, 0.5, 15.5], ["cau", -5.3, 0.0, 1.4, 14.0], ["bai-dat", 8.5, 0.6, 1.2, 15.5], ["ao", 9.4, 4.0, 2.6, 15.5], ["cong", 16.6, 0.1, 1.57, 15.5], ["ho", 2.0, -5.2, 3.0, 15.5], ["bo-nam", -12.0, 10.0, -1.57, 15.5], ["sau-cay", 14.7, -7.6 + 0.1, 0.3, 15.5], ["nhan-vat", -11.2, 1.5, 0.35, 4.2], ["nhan-vat-lung", -11.2, 1.5, 2.6, 4.2]]:
+	for q in [["trai", -11.6, 0.9, 0.5, 15.5], ["cau", -5.3, 0.0, 1.4, 14.0], ["bai-dat", 8.5, 0.6, 1.2, 15.5], ["ao", 9.4, 4.0, 2.6, 15.5], ["cong", 16.6, 0.1, 1.57, 15.5], ["ho", 2.0, -5.2, 3.0, 15.5], ["bo-nam", -12.0, 10.0, -1.57, 15.5], ["sau-cay", 14.7, -7.6 + 0.1, 0.3, 15.5], ["nhan-vat", -11.6, 1.1, 0.30, 4.6], ["nhan-vat-lung", -11.6, 1.1, 2.7, 4.6]]:
 		if only and not q[0] in only: continue
 		hero.place(Vector3(q[1], 0, q[2]), q[3]); far = q[4]; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/%s.png" % q[0])
-	for q in [["chay", 4.6], ["dam", 4.6]]:   # moving: he runs, he strikes
+	for q in [["chay", 4.6], ["dam", 6.0]]:   # moving: he runs, he strikes
 		if only and not q[0] in only: continue
-		hero.place(Vector3(-13.0, 0, 1.6), 1.2); hero.driven = true; far = q[1]
-		for i in 34: hero.step(Vector2(0.93, 0.30), true, 1 / 60.0); await get_tree().physics_frame
+		hero.place(Vector3(-14.6, 0, 1.1), 1.4); hero.driven = true; far = q[1]
+		for i in 34: hero.step(Vector2(1.0, 0.08), true, 1 / 60.0); await get_tree().physics_frame
 		if q[0] == "dam":
 			hero.velocity = Vector3.ZERO; hero.speed = 0; hero.hit()
 			while hero.strike >= 0 and hero.strike < 0.50: await get_tree().process_frame
