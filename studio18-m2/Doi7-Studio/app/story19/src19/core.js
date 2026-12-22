@@ -174,18 +174,20 @@ function buildMap(g, pack, stage) {
   for (let y = 1; y < H - 1; y++) for (let x = 1; x <= campW; x++) if (kind === "story" ? y > 4 && y < H - 4 : true) keep[y * W + x] = 1;
   if (kind === "boss") for (let y = 8; y <= 19; y++) for (let x = 29; x <= 38; x++) keep[y * W + x] = 1;   // the boss's clearing
   // what the picture shows as house, tree, water or wall is closed: nothing walks, stands or grows there
-  const room = ROOMS[stage] || { L: 1, T: FRAME_TOP, R: 1, B: H - FRAME_BOTTOM, cutL: 0, cutR: 0, boxes: [] }, camp = kind === "story" ? CAMP_W + 1 : 0, shut = new Uint8Array(W * H);
+  const room = ROOMS[stage] || { L: 1, T: FRAME_TOP, R: 1, B: H - FRAME_BOTTOM, cutL: 0, cutR: 0, boxes: [] }, camp = kind === "story" ? CAMP_W + 1 : 0, shut = new Uint8Array(W * H), thin = new Uint8Array(W * H), open = new Uint8Array(W * H);
+  const painted = !!ROOMS[stage];   // a painted map is complete: what stands in the way is what the picture shows, nothing is strewn, flooded or built over it
   const walls = [[0, 0, W, room.T], [0, room.B, W, H], [0, 0, room.L, H], [W - room.R, 0, W, H], ...room.boxes];
   const way = (x, y) => y >= 12 && y <= 15 && ((!camp && x < Math.max(3, room.cutL)) || (gate.x > 0 && x >= W - Math.max(2, room.cutR)));   // the way in and the way out
   const water = bits((LOP[stage] || {}).wet), bridge = bits((LOP[stage] || {}).bridge), soft = new Uint8Array(W * H), CW = W * TILE / CELL, N = TILE / CELL;   // soft: closed for building and planning because some of it is liquid; a body is stopped at the very edge
   const share = (a, x, y) => { let n = 0; if (a) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) n += a[(y * N + j) * CW + x * N + i]; return n / N / N; };
   if (bridge) for (let i = 0; i < bridge.length; i++) if (bridge[i]) { const x = (i % CW) / N, y = Math.floor(i / CW) / N; if (x < room.L || y < room.T || x >= W - room.R || y >= room.B) bridge[i] = 0; }   // the far piers of the scenery lead nowhere
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (way(x, y)) open[y * W + x] = 1;
     if (share(bridge, x, y) > 0) keep[y * W + x] = 1;   // nothing is put down on a bridge
     if (share(bridge, x, y) > 0.7) continue;
-    const part = !way(x, y) && walls.some(([a, b, c, d]) => Math.max(0, Math.min(x + 1, c) - Math.max(x, a)) * Math.max(0, Math.min(y + 1, d) - Math.max(y, b)) >= (x < camp ? 0.3 : 0.5));
+    const part = !way(x, y) && walls.some(([a, b, c, d]) => Math.max(0, Math.min(x + 1, c) - Math.max(x, a)) * Math.max(0, Math.min(y + 1, d) - Math.max(y, b)) >= (x < camp ? 0.3 : painted ? 0.12 : 0.5));
     if (!part && share(water, x, y) > 0.02) { soft[y * W + x] = shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
-    if (part) { shut[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
+    if (part) { shut[y * W + x] = 1; if (painted) thin[y * W + x] = 1; if (x >= camp) { solid[y * W + x] = 1; keep[y * W + x] = 0; } }
   }
   // the road again where the picture cut it: the shortest way round, three tiles wide where there is room
   const span = [], end = kind === "boss" ? 13 * W + ARENA_X : 13 * W + W - 1, route = (over) => {
@@ -214,7 +216,7 @@ function buildMap(g, pack, stage) {
   };
   const blobs = (n, r, v) => { for (let i = 0; i < n; i++) { const bx = fx0 + 2 + Math.floor(FR() * (W - fx0 - 5)), by = 3 + Math.floor(FR() * (H - 6)), rr = r * (0.6 + FR() * 0.8); for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) if ((x * x) / (rr * rr * 1.6) + (y * y) / (rr * rr) < 1 + FR() * 0.3) wet(bx + x, by + y, v); } };
   const f = terrain.feature;
-  if (kind !== "story" || f === "rails" || f === "graves" || f === "cracks") {
+  if (!painted && (kind !== "story" || f === "rails" || f === "graves" || f === "cracks")) {
     if (f === "lava") { for (let i = 0, n = Math.round(deep * 1.6); i < n; i++) band(2 + (i === 0 && beat > 6 ? 1 : 0)); blobs(Math.round(deep * 3), 2.2, 1); }
     else if (f === "river") { band(3); if (deep > 1) band(2); }
     else if (f === "stream") { band(1); if (deep > 0.9) band(1); }
@@ -224,10 +226,10 @@ function buildMap(g, pack, stage) {
     else if (f === "rails") for (let x = fx0; x < W - 1; x++) for (let y = 1; y < H - 1; y++) if (keep[y * W + x] && !keep[(y - 1) * W + x]) wet(x, y, 3);
     else if (f === "graves" || f === "ramparts") blobs(Math.round(deep * 4), 2.5, 3);
   }
-  if (kind === "boss" && LIQUID[f]) for (let a = 0; a < 6.28; a += 0.05) wet(Math.round(33.5 + Math.cos(a) * 7), Math.round(13.5 + Math.sin(a) * 7.5), 1);   // a moat round the boss
+  if (!painted && kind === "boss" && LIQUID[f]) for (let a = 0; a < 6.28; a += 0.05) wet(Math.round(33.5 + Math.cos(a) * 7), Math.round(13.5 + Math.sin(a) * 7.5), 1);   // a moat round the boss
   for (let i = 0; i < W * H; i++) if (feat[i] === 1) solid[i] = 1;
   const props = [], kinds = obstacleKinds(pack), deco = (pack.props || []).filter(Boolean);
-  const put = (x, y, k) => { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || shut[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
+  const put = (x, y, k) => { if (painted || x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || solid[y * W + x] || shut[y * W + x] || keep[y * W + x]) return false; solid[y * W + x] = 1; props.push({ kind: k, x, y }); return true; };
   const any = (list) => list[Math.floor(R() * list.length)];
   // the layout the staff chose for this stage (pack.layout s2..s9), shaped with rot.js
   const layout = (pack.layout || {})["s" + beat] || (kind === "hunt" ? LAYOUTS[(beat + pack.map) % 4] : "mixed");
@@ -308,7 +310,7 @@ function buildMap(g, pack, stage) {
   while (q.length) { const i = q.pop(), x = i % W, y = (i / W) | 0; for (const j of [i - 1, i + 1, i - W, i + W]) { const jx = j % W; if (j < 0 || j >= W * H || Math.abs(jx - x) > 1 || reach[j] || solid[j]) continue; reach[j] = 1; q.push(j); } }
   const sp = { ...pack, stats: st }, mobs = [], monsters = pack.monsters || [];
   // boss maps: four landmarks tied to the boss stand in the four corners
-  const corners = kind === "boss" ? bossCorners(pack, terrain) : [];
+  const corners = kind === "boss" && !painted ? bossCorners(pack, terrain) : [];
   corners.forEach((k, i) => {
     const cy0 = i < 2 ? FRAME_TOP : H - FRAME_BOTTOM - 3, free = (x0) => { for (let y = cy0; y < cy0 + 3; y++) for (let x = x0; x < x0 + 3; x++) if (keep[y * W + x]) return false; return true; };
     const cx0 = (i % 2 ? [W - 7, W - 10, W - 13, W - 16] : [4, 7, 10, 13]).find(free) ?? (i % 2 ? W - 7 : 4);
@@ -334,7 +336,7 @@ function buildMap(g, pack, stage) {
   const boss = { boss: true, name: pack.boss, ...c(34, 13), hp: bossHP(pack), hpMax: bossHP(pack), phase: 1,
     phases: +bd.phases || 2, second: (+bd.second || 50) / 100, ultimate: bd.ultimate || null, cd: 3, speed: (st.speed || 42) * 0.8,
     damage: (st.damage || 5) * 2, status: [], level: 10, vx: 0, vy: 0, statuses: {}, flags: {}, mechs: monsters.map((m) => [].concat(m.mechanic || [])).filter((x) => x.length), alive: kind === "boss", t: 0 };
-  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, room, shut, soft, wet: water, bridge, walls: camp ? walls : [], start: kind === "story" && spots[7] ? spot(spots[7]) : null, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
+  return { pack, stage, beat, kind, layout, terrain, feat, corners, target, startX, room, painted, shut, soft, thin, open, wet: water, bridge, walls: camp || painted ? walls : [], start: kind === "story" && spots[7] ? spot(spots[7]) : null, solid, keep, props, npcs, mobs, boss, gate, kills: 0, fx: [], shots: [], hazards: [], talked: {}, visited: {}, done: false, legendSeen: false };
 }
 function lead(pack) { const l = pack.lead_lines || {}; return [l.l1, l.l2, l.l3].filter(Boolean); }
 function spawnMob(pack, m, k, at, R) {
@@ -360,8 +362,9 @@ function blocked(map, x, y, flies) {
   const cell = Math.floor(y / CELL) * (W * TILE / CELL) + Math.floor(x / CELL);
   if (map.bridge && map.bridge[cell]) return false;
   if (map.wet && map.wet[cell]) return !flies;   // a bolt crosses the water, a body does not
-  if (map.solid[ty * W + tx] && !map.soft[ty * W + tx]) return true;
-  if (x < (CAMP_W + 1) * TILE) for (const [a, c, d, e] of map.walls) if (x > a * TILE && x < d * TILE && y > c * TILE && y < e * TILE) return true;   // in a camp to the pixel: its lanes are narrow
+  const at = ty * W + tx;
+  if (map.solid[at] && !map.soft[at] && !map.thin[at]) return true;
+  if ((map.painted || x < (CAMP_W + 1) * TILE) && !map.open[at]) for (const [a, c, d, e] of map.walls) if (x > a * TILE && x < d * TILE && y > c * TILE && y < e * TILE) return true;   // to the pixel, as the thing is painted
   return false;
 }
 // A body is as wide as its feet and stands on them; a single point let half of it sink into trees and walls.

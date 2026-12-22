@@ -298,13 +298,13 @@ function backdrop(map) {
   paintFeature(g, map, ter, R, MW, MH, U);
   const QW = MW / 2, QH = MH / 2;
   // the worn road from start to exit
-  if (map.keep) {
+  if (map.keep && !painted) {
     const road = document.createElement("canvas"); road.width = A.W; road.height = A.H; const rg = road.getContext("2d"); rg.fillStyle = "rgb(120,96,64)";
     for (let y = 1; y < A.H - 1; y++) for (let x = 1; x < A.W - 1; x++) if (map.keep[y * A.W + x] && !(map.kind === "story" && x <= A.CAMP_W)) rg.fillRect(x, y, 1, 1);
     g.save(); g.globalAlpha = 0.22; g.imageSmoothingEnabled = true; g.drawImage(soft(road, 8, "blur(1.25px)", MW, MH), 0, 0, MW, MH); g.restore();
   }
   // rune circles and glow, as on the old courtyards
-  for (let q = 0; q < 4; q++) {
+  for (let q = 0; q < (painted ? 0 : 4); q++) {
     const a = (0.2 + R() * 0.6 + (q % 2)) * QW, b = (0.25 + R() * 0.5 + (q >> 1)) * QH, tone = HOUSE[(ch + q + beat) % 11];
     const glow = g.createRadialGradient(a, b, 0, a, b, 520); glow.addColorStop(0, tone + "2a"); glow.addColorStop(1, tone + "00");
     g.fillStyle = glow; g.fillRect(a - 520, b - 520, 1040, 1040);
@@ -314,7 +314,7 @@ function backdrop(map) {
     for (let j = 0; j < 30; j++) { g.rotate(6.2832 / 30); g.fillStyle = tone + "88"; const z = j % 5 === 0 ? 9 : 4; g.beginPath(); g.moveTo(0, 100 - z); g.lineTo(z, 100); g.lineTo(0, 100 + z); g.lineTo(-z, 100); g.fill(); }
     g.restore();
   }
-  for (let i = 0; i < 520; i++) { g.fillStyle = i % 2 ? "#d1e8c62f" : "#020b225b"; g.fillRect(R() * MW, R() * MH, 4 + 10 * R(), 3 + 4 * R()); }
+  for (let i = 0; i < (painted ? 0 : 520); i++) { g.fillStyle = i % 2 ? "#d1e8c62f" : "#020b225b"; g.fillRect(R() * MW, R() * MH, 4 + 10 * R(), 3 + 4 * R()); }
   // the scenery frame: a horizon of houses, gates, trees or peaks above the field, its far side below
   if (!painted) paintFrame(g, map, ter, R, MW, MH, U, "back");
   // obstacles, back to front
@@ -429,7 +429,7 @@ function openings(g, map, MW, MH) {
   };
   if (map.kind !== "story") cut(room.cutL, false);
   if (map.gate.x > 0) cut(room.cutR, true);
-  for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (map.shut[y * A.W + x]) dg.fillRect(x, y, 1, 1);
+  for (let y = 0; y < A.H; y++) for (let x = 0; x < A.W; x++) if (x + 0.5 < room.L || y + 0.5 < room.T || x + 0.5 > A.W - room.R || y + 0.5 > room.B) { if (!map.open[y * A.W + x]) dg.fillRect(x, y, 1, 1); }   // the border only: no shadow patches round the things in the yard
   g.save(); g.globalAlpha = 0.3; g.imageSmoothingEnabled = true; g.drawImage(soft(dark, 8, "blur(1px)", MW, MH), 0, 0, MW, MH); g.restore();
 }
 // first column of a stretch of open ground n tiles wide on the rows of the road, nearest that side
@@ -896,7 +896,7 @@ function draw(dt) {
   ctx.globalAlpha = painted ? 0.4 : 1;
   for (let ty = Math.floor(cy / T); ty <= (cy + VH) / T; ty++) for (let tx = Math.floor(cx / T); tx <= (cx + VW) / T; tx++) {
     const x = tx * T - cx, y = ty * T - cy, h = A.hash(tx + "," + ty);
-    if (map.kind === "story" && tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.globalAlpha = bg ? 0.18 : ctx.globalAlpha; ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
+    if (!bg && map.kind === "story" && tx <= A.CAMP_W && ty > 4 && ty < A.H - 4) { ctx.fillStyle = pal.camp; ctx.fillRect(x, y, T, T); }
     else if (!painted && h % 5 === 0) { ctx.fillStyle = pal.ground2; ctx.fillRect(x + (h % 11), y + (h % 7), 3, 2); }
     ctx.globalAlpha = 1;
     if (!bg && (tx === 0 || ty === 0 || tx === A.W - 1 || ty === A.H - 1) && !(tx === map.gate.x && ty >= map.gate.y0 && ty <= map.gate.y1)) { ctx.fillStyle = pal.wall; ctx.fillRect(x, y, T, T); }
@@ -1107,7 +1107,7 @@ function menu() {
   }
   if (!PACKS.length) list.textContent = "Chưa có hồi nào qua nghiệm thu. Chạy Studio 19 (--story) để đội làm map.";
 }
-window.Avalon19View = { bgPic, weather, start, menu, get world() { return world; }, game };
+window.Avalon19View = { bgPic, backdrop, weather, start, menu, get world() { return world; }, game };
 menu();
 // Preview link for screenshots: Avalon-Cot-truyen.html#play=12&at=24&y=5 opens map 12 (chapter 2, stage 2) with Cai at tile column 24 (row 5; 13 if left out).
 const q = /play=(\d+)(?:&at=(\d+))?(?:&y=(\d+))?/.exec(location.hash);
