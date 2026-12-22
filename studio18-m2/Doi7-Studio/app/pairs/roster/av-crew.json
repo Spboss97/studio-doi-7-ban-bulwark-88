@@ -1,0 +1,61 @@
+{
+ "stage": "av",
+ "label": "Hình ảnh và âm thanh",
+ "order": [
+  "G06 chọn cảnh, vật thể, bố cục",
+  "S06 chọn thời tiết, sinh vật nền, âm nền",
+  "P20 vẽ nền 10 màn + bộ vật thể của chương",
+  "P21 làm chuyển động cho vật thể và cảnh"
+ ],
+ "members": {
+  "P20": {
+   "name": "Họa sĩ",
+   "role": "painter",
+   "tool": "ComfyUI v0.49.0 (Comfy-Org/ComfyUI, GPL-3.0), chạy riêng trên máy, 127.0.0.1:8188",
+   "model": {
+    "repo": "Comfy-Org/z_image_turbo",
+    "license": "apache-2.0",
+    "files": [
+     "z_image_turbo_int8_convrot.safetensors",
+     "qwen_3_4b_fp8_mixed.safetensors",
+     "ae.safetensors"
+    ]
+   },
+   "jobs": {
+    "bg": "story19/painter19.py bg <màn>: nền 1344x896 theo story19/chatgpt/PROMPTS-100-MAP.md -> story19/bg/mNNN.png",
+    "art": "story19/painter19.py art <chương>: vật thể theo story19/art/plan.json + đạo cụ G06 trong pack -> story19/art/raw, cắt nền bằng art/art_pack19.py -> art/atlas.png"
+   },
+   "allowed": "chỉ vẽ đúng danh sách trong plan.json và pack; không người, không quái, không chữ trên nền và vật thể",
+   "pass": [
+    "ảnh > 20 KB",
+    "vật thể cắt được nền (không phủ kín khung)",
+    "sprites.json có đủ vật thể của chương"
+   ],
+   "when": "sau khi map qua nghiệm thu (Nghiem-thu-cot-truyen.json release=allow); lỗi vẽ không giữ map lại, game dùng tranh Kenney thay thế"
+  },
+  "P21": {
+   "name": "Hoạt ảnh",
+   "role": "animator",
+   "tool": "ComfyUI + Wan 2.2 TI2V 5B (Wan-Video/Wan2.2, Apache-2.0) cho vòng lặp hình; chuyển động trong game (rung cây, gió, khói, dung nham, nước, tuyết) chạy bằng engine",
+   "model": {
+    "repo": "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+    "license": "apache-2.0",
+    "files": [
+     "wan2.2_ti2v_5B_fp16.safetensors",
+     "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "wan2.2_vae.safetensors"
+    ]
+   },
+   "jobs": {
+    "loop": "vòng lặp ngắn cho vật thể có lửa, khói, nước (lửa trại, miệng dung nham, ngọn hải đăng...)"
+   },
+   "later": "gắn xương cho quái và nhân vật (Rigby2D hoặc khung xương Avalon-17 rig.js)",
+   "pass": [
+    "vòng lặp khép kín (khung đầu gần khung cuối)",
+    "giữ nguyên hình dạng vật thể",
+    "không người, không chữ"
+   ]
+  }
+ },
+ "audio": "chưa có nhân viên tạo âm thanh; S06 mới chọn lớp không khí. Đề xuất tuyển sau."
+}
