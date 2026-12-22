@@ -32,7 +32,7 @@ function look(to) {
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const b = await chromium.launch(), pg = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(), log = [], down = new Set(), t0 = Date.now();
+  const b = await chromium.launch(), pg = await (await b.newContext({ viewport: { width: 1280, height: 720 }, front: true })).newPage(), log = [], down = new Set(), t0 = Date.now();
   const say = (kind, text) => { const line = `[${((Date.now() - t0) / 1000).toFixed(1)}s] ${kind} ${typeof text === "string" ? text : JSON.stringify(text)}`; log.push(line); console.log(line); };
   pg.on("pageerror", (e) => say("PAGE ERROR", e.message.slice(0, 400)));
   const url = require("url").pathToFileURL(file).href, loaded = async () => { await pg.goto(url); await pg.waitForFunction(() => !!window.Avalon19View, null, { timeout: 30000 }); await wait(1500); };

@@ -18,10 +18,11 @@ async function launch() {
     "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", ...root, "about:blank"], { stdio: "ignore" });
   const f = path.join(dir, "DevToolsActivePort"); for (let i = 0; i < 100 && !fs.existsSync(f); i++) await sleep(100);
   await sleep(200); const [port, tail] = fs.readFileSync(f, "utf8").trim().split("\n"), main = await wire(`ws://127.0.0.1:${port}${tail}`);
-  const newPage = async (view) => {
+  const newPage = async (view, front) => {
     const { targetId } = await main.send("Target.createTarget", { url: "about:blank", newWindow: true, width: view.width, height: view.height });
     const c = await wire(`ws://127.0.0.1:${port}/devtools/page/${targetId}`);
     await c.send("Page.enable"); await c.send("Runtime.enable"); await c.send("Emulation.setDeviceMetricsOverride", { ...view, deviceScaleFactor: 1, mobile: false }); await c.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    if (front) setInterval(() => c.send("Page.bringToFront").catch(() => {}), 1000).unref();   // a page left behind is slowed to one frame a second
     const evaluate = async (fn, arg) => { const r = await c.send("Runtime.evaluate", { expression: `(${fn})(${JSON.stringify(arg)})`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text); return r.result.value; };
     const key = (type, k) => { const [code, name, text] = KEYS[k]; return c.send("Input.dispatchKeyEvent", { type: type === "keyDown" && !text ? "rawKeyDown" : type, key: k, code: name, windowsVirtualKeyCode: code, ...(type === "keyDown" && text ? { text } : {}) }); };
     const mouse = { click: async (x, y) => { for (const type of ["mousePressed", "mouseReleased"]) await c.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); } };
@@ -33,7 +34,7 @@ async function launch() {
       keyboard: { down: (k) => key("keyDown", k), up: (k) => key("keyUp", k), press: async (k) => { await key("keyDown", k); await sleep(40); await key("keyUp", k); } } };
     return pg;
   };
-  return { newContext: async ({ viewport }) => ({ newPage: () => newPage(viewport) }),
+  return { newContext: async ({ viewport, front }) => ({ newPage: () => newPage(viewport, front) }),
     close: async () => { const gone = new Promise((r) => p.on("exit", r)); await main.send("Browser.close").catch(() => {}); await Promise.race([gone, sleep(4000)]); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the browser still holds a file: Windows cleans its temp folder */ } } };
 }
 module.exports = { chromium: { launch } };

@@ -12,6 +12,14 @@ const STATUS_VI = { burn: "Bỏng", poison: "Độc", bleed: "Chảy máu", slow
 const ICON = { chest: "▣", coin: "◉", anvil: "⚒", bell: "🔔", skull: "☠", leaf: "❦" };
 
 let save = null; try { save = JSON.parse(localStorage.getItem(SAVE) || "null"); } catch (e) {}
+// a damaged save must not lock the game: every field is checked, a bad one starts over
+function mended(s) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  const n = (v, d, lo, hi) => typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : d, c = s.chest && typeof s.chest === "object" ? s.chest : {};
+  return { gold: n(s.gold, 20, 0, 1e7), potions: n(s.potions, 1, 0, 9999), weapon: n(s.weapon, 1, 1, 10), level: n(s.level, 1, 1, 200), xp: n(s.xp, 0, 0, 1e5), unlocked: n(s.unlocked, 1, 1, 101), stages: s.stages,
+    chest: { gold: n(c.gold, 0, 0, 1e7), potions: n(c.potions, 0, 0, 9999) }, cleared: Array.isArray(s.cleared) ? s.cleared.filter((k) => Number.isInteger(k) && k >= 1 && k <= 100) : [] };
+}
+save = mended(save);
 const game = A.newGame(PACKS, save && { gold: save.gold, chest: save.chest, potions: save.potions, weapon: save.weapon, level: save.level, xp: save.xp, cleared: save.cleared || [], unlocked: save.unlocked || 1, stages: save.stages }, window.AVALON19_WORLD);
 let world = null, dialog = null, legendAt = 0;
 function store() { try { const { packs, ...rest } = game; localStorage.setItem(SAVE, JSON.stringify(rest)); } catch (e) {} }
@@ -84,7 +92,7 @@ function music(ch, kind) {
   TUNE.key = key; if (TUNE.el) TUNE.el.pause();
   TUNE.el = new Audio(src); TUNE.el.loop = true; TUNE.el.volume = 0.45; TUNE.el.play().catch(() => {});
 }
-addEventListener("keydown", (e) => { if (e.key.toLowerCase() !== "m") return; TUNE.off = !TUNE.off; if (TUNE.off) { if (TUNE.el) TUNE.el.pause(); TUNE.key = ""; SFX.amb.forEach((a) => a.pause()); SFX.ambKey = ""; } });
+addEventListener("keydown", (e) => { if (e.code !== "KeyM" && e.key.toLowerCase() !== "m") return; TUNE.off = !TUNE.off; if (TUNE.off) { if (TUNE.el) TUNE.el.pause(); TUNE.key = ""; SFX.amb.forEach((a) => a.pause()); SFX.ambKey = ""; } });
 // sounds of the place (story19/sound, from the team's moodist store) and effects synthesised with Tone.js
 const SND = window.AVALON19_SOUND || null, TN = window.Tone || null, SFX = { amb: [], ambKey: "", kit: null, at: {}, last: null };
 function landSound(feature) {
@@ -159,7 +167,8 @@ function rigged(body, k, x, y, h, dir, filter, opts = {}) {
   st.footPhase += moved * 6; st.strideWeight += ((moved > 0.05 ? 1 : 0) - st.strideWeight) * 0.2;
   st.kind = Math.max(0, Math.min(11, k - 1)); st.boss = !!opts.boss; st.skill = opts.skill || "attack";
   st.x = body.x; st.y = body.y; st.hp = body.hp > 0 ? body.hp : 0;
-  if (body.hit > 0 && !st.hurt) st.hurtAt = L17E.age; st.hurt = body.hit > 0;
+  if (body.flinch > 0 && !st.hurt) st.hurtAt = L17E.age; st.hurt = body.flinch > 0;
+  if (body.hp > 0 && body.alive !== false) st.deathAge = undefined; else { st.hp = 0; if (st.deathAge === undefined) st.deathAge = L17E.age; }
   if (opts.cast) { st.wind = opts.cast; st.delay = 0.6; } else if (st.wind) { st.wind = 0; st.struck = L17E.age; }
   if (opts.swing) st.swingAt = st.swingAt && L17E.age - st.swingAt < 300 ? st.swingAt : L17E.age;
   if (opts.dash) st.evadeAt = st.evadeAt && L17E.age - st.evadeAt < 300 ? st.evadeAt : L17E.age;
@@ -731,8 +740,10 @@ function drawPerson(n, cx, cy, coat, t) {
 }
 
 let last = 0, keys = {}, pressed = {};
-addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (!keys[k]) pressed[k] = true; keys[k] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); });
-addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+const keyOf = (e) => { const m = /^(?:Key([A-Z])|(?:Digit|Numpad)([0-9]))$/.exec(e.code || ""); return m ? (m[1] || m[2]).toLowerCase() : e.key.toLowerCase(); };   // by place on the keyboard: Telex turns a w into ư
+addEventListener("keydown", (e) => { const k = keyOf(e); if (!keys[k]) pressed[k] = true; keys[k] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); });
+addEventListener("keyup", (e) => { keys[keyOf(e)] = false; });
+addEventListener("blur", () => { keys = {}; });   // the release of a key is never heard from another window
 const forget = () => { for (const k in pressed) delete pressed[k]; };   // a key tapped on one screen must not act on the next
 const hit = (k) => { const v = pressed[k]; pressed[k] = false; return v; };
 
@@ -748,7 +759,7 @@ function step(dt) {
   if (w.scene === "play" && w.time - saveAt > 5 || w.time < saveAt) { saveAt = w.time; store(); }
   if (!dialog && w.scene !== "legend" && w.scene !== "cleared" && hit("escape")) { if (w.scene === "dead") A.respawn(w); store(); menu(); return; }   // back to the map list: visit a village, choose another stage
   if (hit("p") && w.scene === "play" && !dialog) { w.paused = !w.paused; w.toast = ""; w.toastAt = 0; }
-  if (w.paused) { w.toast = "Tạm dừng. P: chơi tiếp · Esc: về bản đồ"; hud(); return; }
+  if (w.paused) { w.toast = "Tạm dừng. P: chơi tiếp · Esc: về bản đồ"; forget(); hud(); return; }
   if (w.scene === "play" && !dialog) {
     const input = { x: (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y: (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0),
       attack: [hit("j"), hit(" "), keys.j, keys[" "]].some(Boolean), dash: hit("k") || hit("shift"), potion: hit("q") };
@@ -759,8 +770,10 @@ function step(dt) {
     if (hit("escape")) closeDialog();
     if (dialog && dialog.service) { for (const [k, act] of [["1", dialog.a1], ["2", dialog.a2]]) if (act && hit(k)) { const was = JSON.stringify([w.game.gold, w.game.potions, w.game.weapon]); A.interact(w, dialog.npc, act); store(); showService(dialog.npc, was === JSON.stringify([w.game.gold, w.game.potions, w.game.weapon])); break; } }
   } else if (w.scene === "dead" && hit("r")) { A.respawn(w); store(); }
-  else if ((w.scene === "legend" || w.scene === "cleared") && performance.now() - legendAt > 700 && (hit("enter") || hit("e"))) { goNext(); return; }   // w is the old map from here on: going on would show its panel again over the new one
-  if ((w.scene === "legend" || w.scene === "cleared") && !legendAt) { legendAt = performance.now(); pressed.enter = pressed.e = false; store(); showLegend(); }
+  else if ((w.scene === "legend" || w.scene === "cleared") && legendAt && performance.now() - legendAt > 700 && (hit("enter") || hit("e"))) { goNext(); return; }   // w is the old map from here on: going on would show its panel again over the new one
+  if (w.scene !== "play" && !dialog) w.time += dt;   // the fall is seen to its end
+  if (w.scene === "legend" && !w.endAt) w.endAt = performance.now();
+  if ((w.scene === "legend" && performance.now() - w.endAt > 1300 || w.scene === "cleared") && !legendAt) { legendAt = performance.now(); pressed.enter = pressed.e = false; store(); showLegend(); }
   draw(dt); hud();
 }
 
@@ -794,32 +807,53 @@ function draw(dt) {
     { const x = Math.max(16, n.x - cx), y = n.y - cy - (n.id === "chest" ? 10 : 20);   // names over the people who matter, so the real market is found among the painted stalls
       if (n.service || n.id === "lead") { ctx.font = "600 5px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(n.name, x, y); ctx.fillStyle = "#f4dca0"; ctx.fillText(n.name, x, y); ctx.textAlign = "start"; } }
   }
-  for (const z of map.hazards) { ctx.fillStyle = z.t < z.arm ? "rgba(255,80,40,.18)" : "rgba(255,120,40,.35)"; ctx.beginPath(); ctx.arc(z.x - cx, z.y - cy, z.r, 0, 7); ctx.fill(); }
+  for (const z of map.hazards) {   // the ring is where it lands, the growing disc is when
+    const x = z.x - cx, y = z.y - cy, warn = z.t < z.arm; ctx.fillStyle = warn ? "rgba(255,60,40,.22)" : "rgba(255,150,60,.4)"; ctx.beginPath(); ctx.arc(x, y, z.r, 0, 7); ctx.fill();
+    if (warn) { ctx.fillStyle = "rgba(255,60,40,.3)"; ctx.beginPath(); ctx.arc(x, y, z.r * z.t / z.arm, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "rgba(20,0,0,.75)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, z.r, 0, 7); ctx.stroke(); ctx.strokeStyle = warn ? "#ffe08a" : "#ff8a5a"; ctx.lineWidth = 0.8; ctx.stroke(); ctx.lineWidth = 1;
+  }
   for (const m of map.mobs) {
-    if (!m.alive || m.flags.under) continue;
+    if (!m.alive) { fallen(m, (map.pack.monsters[m.kind] || {}).sprite, m.x - cx, m.y - cy + 5 + (m.kind % 4), 17 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, 0.7); continue; }
+    m.seen = t; if (m.flags.under) continue;
     const hue = A.hash(m.name) % 360, r = m.minion ? 4 : 5 + (m.kind % 4);
     if (m.flags.hidden && Math.hypot(m.x - p.x, m.y - p.y) > 40) { ctx.globalAlpha = 0.25; }
     const look = (map.pack.monsters[m.kind] || {}).sprite, bob = Math.sin(t * 6 + m.x) * 0.6;
-    if (look == null || !(rigged(m, look, m.x - cx, m.y - cy + r, m.minion ? 13 : 17 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : "", { cast: m.cast > 0 ? m.cast : 0, skill: m.mech[0] }) || sprite(look, m.x - cx, m.y - cy + r + bob, m.minion ? 12 : 15 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : m.cast > 0 ? "brightness(1.6)" : "")))
+    if (look == null || !(rigged(m, look, m.x - cx, m.y - cy + r, m.minion ? 13 : 17 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : "", { cast: m.cast > 0 ? m.cast : 0, skill: m.mech[0], swing: m.hit > 0.85 }) || sprite(look, m.x - cx, m.y - cy + r + bob, m.minion ? 12 : 15 + (m.kind % 4) * 1.5, m.x > p.x ? -1 : 1, m.flags.shell ? "grayscale(1)" : m.cast > 0 ? "brightness(1.6)" : "")))
       drawBody(m, cx, cy, m.flags.shell ? "#9aa" : `hsl(${hue} 45% ${m.cast > 0 ? 70 : 48}%)`, r, t);
     ctx.globalAlpha = 1;
-    if (m.flags.shield) { ctx.strokeStyle = "#cde"; ctx.strokeRect(m.x - cx - r - 2, m.y - cy - r - 2, 2 * r + 4, 2 * r + 4); }
+    guards(m, m.x - cx, m.y - cy - 2, 11, t);
     if (m.hp < m.hpMax) { ctx.fillStyle = "#300"; ctx.fillRect(m.x - cx - 6, m.y - cy - r - 5, 12, 2); ctx.fillStyle = "#e33"; ctx.fillRect(m.x - cx - 6, m.y - cy - r - 5, 12 * Math.max(0, m.hp / m.hpMax), 2); }
     m.cast = (m.cast || 0) - dt;
   }
   const b = map.boss;
-  if (b.alive) { if (!rigged(b, map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 42, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3})` : "", { boss: true, cast: b.cast > 0 ? b.cast : 0 }) && !sprite(map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 40, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3}) brightness(${1 + (b.phase - 1) * 0.12})` : "")) drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 32, 12, 3); }
+  if (!b.alive && map.kind === "boss") fallen(b, map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 42, b.x > p.x ? -1 : 1, 1.3, true);
+  if (b.alive) { b.seen = t; if (b.cast > 0) { b.cast -= dt; ctx.fillStyle = "#ffdf6a"; ctx.font = "700 9px system-ui,sans-serif"; ctx.fillText("!", b.x - cx - 1.5, b.y - cy - 35); }
+    guards(b, b.x - cx, b.y - cy - 6, 21, t); if (!rigged(b, map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 42, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3})` : "", { boss: true, cast: b.cast > 0 ? b.cast : 0, skill: b.next, swing: b.hit > 0.8 && !(b.wind > 0) }) && !sprite(map.pack.bossSprite || 20, b.x - cx, b.y - cy + 12, 40, b.x > p.x ? -1 : 1, b.phase > 1 ? `saturate(${1 + b.phase * 0.3}) brightness(${1 + (b.phase - 1) * 0.12})` : "")) drawBody(b, cx, cy, `hsl(${A.hash(b.name) % 360} 50% ${30 + b.phase * 8}%)`, 11, t); ctx.fillStyle = "#f0c44c"; ctx.fillRect(b.x - cx - 6, b.y - cy - 32, 12, 3); }
   for (const s of map.shots) { ctx.fillStyle = "#ffd27a"; ctx.fillRect(s.x - cx - 1, s.y - cy - 1, 3, 3); }
   // Cai
-  const blink = p.inv > 0 && Math.floor(t * 20) % 2;
+  const blink = p.inv > 0 && !p.dead && Math.floor(t * 20) % 2;
   if (!blink && !rigged(p, 0, p.x - cx, p.y - cy + 7, 22, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "", { swing: p.swing > 0, dash: p.dash > 0 }) && !sprite(0, p.x - cx, p.y - cy + 7, 21, p.face.x < 0 ? -1 : 1, p.statuses.freeze ? "hue-rotate(180deg) brightness(1.3)" : "")) drawPerson(p, cx, cy, p.statuses.freeze ? "#9cd" : "#2f5f9e", t);
   if (p.swing > 0) { ctx.strokeStyle = "#f6f0d8"; ctx.beginPath(); ctx.arc(p.x - cx + p.face.x * 8, p.y - cy + p.face.y * 8, 10, Math.atan2(p.face.y, p.face.x) - 1, Math.atan2(p.face.y, p.face.x) + 1); ctx.stroke(); }
   if (p.marked) { ctx.fillStyle = "#f33"; ctx.fillText("!", p.x - cx - 1, p.y - cy - 12); }
   // effects from the packs
-  for (const f of map.fx) { if (!drawFx(f, dt, cx, cy)) f.t = 9; }
+  for (const f of map.fx) { if (!drawFx(f, dt, cx, cy, /hit-spark/.test(f.name) ? 0.45 : /^ui\//.test(f.name) ? 0.8 : 0.65)) f.t = 9; }   // small enough to see the fighters
   for (const k of live.keys()) if (!map.fx.includes(k) && !k.ambient) live.delete(k);
   ambience(dt, cx, cy);
   if (p.statuses.blind) { const g = ctx.createRadialGradient(p.x - cx, p.y - cy, 20, p.x - cx, p.y - cy, 90); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.95)"); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+}
+// a body that has just died falls and fades instead of vanishing
+function fallen(m, look, x, y, h, dir, secs, boss) {
+  const age = world.time - (m.seen === undefined ? -9 : m.seen); if (look == null || age > secs) return;
+  ctx.globalAlpha = Math.max(0, Math.min(1, (secs - age) / 0.3)); rigged(m, look, x, y, h, dir, "", { boss }); ctx.globalAlpha = 1;
+}
+// what protects a monster or boss right now: a player who sees it can wait or walk round
+function guards(m, x, y, r, t) {
+  const f = m.flags; ctx.save();
+  if (f.shell) { ctx.strokeStyle = "#dfe6ee"; ctx.fillStyle = "rgba(190,205,220,.25)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (f.reflect) { ctx.strokeStyle = "#8ef0ff"; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12 + t * 2, q = r * (i % 2 ? 1.15 : 0.92); ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.stroke(); }
+  if (f.shield) { const a = m.guard < 0 ? Math.PI : 0; for (const [c, w] of [["#1b2a38", 4], ["#bfe0ff", 2.2]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, a - 1, a + 1); ctx.stroke(); } }
+  if (m.fuse !== undefined && m.fuse > 0) { ctx.strokeStyle = Math.floor(t * 14) % 2 ? "#fff0a0" : "#ff4030"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y + 2, 36, 0, 7); ctx.stroke(); }
+  ctx.restore();
 }
 let amb = null;
 function ambience(dt, cx, cy) {
@@ -830,7 +864,7 @@ function ambience(dt, cx, cy) {
   }
   for (const c of amb.critters) if (Math.abs(c.x - cx - 160) < 260 && Math.abs(c.y - cy - 90) < 160) drawFx(c, dt, cx, cy, 0.5);
   const wf = fxOf(amb.weather);
-  if (wf) { amb.weather.x = cx + wf.origin[0]; amb.weather.y = cy + wf.origin[1]; ctx.globalAlpha = 0.5; drawFx(amb.weather, dt, cx, cy); ctx.globalAlpha = 1; }
+  if (wf) { amb.weather.x = cx + wf.origin[0]; amb.weather.y = cy + wf.origin[1]; ctx.globalAlpha = /clouds|storm|shooting|fog|blizzard/.test(a.weather) ? 0.22 : 0.45; drawFx(amb.weather, dt, cx, cy); ctx.globalAlpha = 1; }
 }
 
 // ---------- the words: HUD, dialogue, legend
@@ -908,8 +942,9 @@ function showLegend() {
 function goNext() {
   $("legend").hidden = true; legendAt = 0; pressed.escape = false;
   const n = world.map.stage + 1;
-  if (PACKS.find((x) => x.map === A.chapterOf(n))) start(n); else menu();
+  if (PACKS.find((x) => x.map === A.chapterOf(n))) start(n); else { menu(); menuAt = performance.now(); }   // the second half of a double click must not open a map
 }
+let menuAt = -1e9;
 $("legend").addEventListener("click", () => { if (world && legendAt && performance.now() - legendAt > 700) goNext(); });
 let sure = 0;   // starting over needs a second click within four seconds
 $("again").addEventListener("click", () => {
@@ -926,7 +961,7 @@ function menu() {
     for (let b = 1; b <= A.STAGES; b++) {
       const s = (pk.map - 1) * A.STAGES + b, open = s <= game.unlocked, btn = document.createElement("button");
       btn.textContent = (b === 1 ? "Làng" : b === A.STAGES ? "Trùm" : "Ải " + b) + (game.cleared.includes(s) ? " ✓" : "");
-      btn.title = "Map " + s + "/100"; btn.disabled = !open; btn.onclick = () => start(s); beats.appendChild(btn);
+      btn.title = "Map " + s + "/100"; btn.disabled = !open; btn.onclick = () => { if (performance.now() - menuAt > 500) start(s); }; beats.appendChild(btn);
     }
     row.appendChild(beats); list.appendChild(row);
   }

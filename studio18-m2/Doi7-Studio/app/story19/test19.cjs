@@ -165,6 +165,19 @@ for (const lay of A.LAYOUTS) for (const dens of ["sparse", "normal", "dense"]) f
   ok(A.terrainOf(vi).feature === "lava", "Vietnamese chapter name: terrain still read from the English original");
 }
 if (!A.ROT_READY) ok(false, "rot.js not found in story19/vendor/rot");
+// found by the play testers
+{ const quiet = (s) => { const w = A.startMap(game(), s); w.map.mobs = []; w.map.gate.open = w.map.kind === "boss"; w.map.boss.cd = 1e9; return w; }, still = { x: 0, y: 0 };
+  const last = packs[0].map * 10;
+  { const w = quiet(last), b = w.map.boss; b.hp = 0; w.player.hp = 1; b.x = w.player.x + 4; b.y = w.player.y; b.hit = 0; A.tick(w, still, 1 / 60); ok(w.player.dead && w.scene === "legend", "both fall at once: the victory stands"); }
+  for (const pk of packs) { const w = quiet(pk.map * 10), m = w.map, b = m.boss, free = new Set(m.props.map((q) => q.y * A.W + q.x)); let ghost = 0;
+    for (let y = A.FRAME_TOP; y < A.H - A.FRAME_BOTTOM; y++) for (let x = 1; x < A.W - 1; x++) { const j = y * A.W + x; if (m.solid[j] && !m.feat[j] && !free.has(j) && !m.corners.some((c) => Math.abs(c.x - x) < 2 && Math.abs(c.y - y) < 2)) ghost++; }
+    ok(ghost === 0, `map ${pk.map * 10}: no invisible walls (${ghost})`);
+    w.player.inv = 1e9; let near = 1e9; for (let t = 0; t < 40 * 30 && near > 24; t++) { A.tick(w, still, 1 / 30); near = Math.hypot(b.x - w.player.x, b.y - w.player.y); } ok(near <= 24, `map ${pk.map * 10}: the boss finds the way to Cai`); }
+  const run = (x, y, n, dt, set) => { const w = quiet(last); w.map.boss.alive = false; w.map.solid.fill(0); Object.assign(w.player, { x: 320, y: 220 }, set); for (let i = 0; i < n; i++) A.tick(w, { x, y, dash: i === 0 }, dt); return Math.hypot(w.player.x - 320, w.player.y - 220); };
+  ok(Math.abs(run(1, 0, 10, 1 / 60) - run(1, 1, 10, 1 / 60)) < 1, "a dash is as long slantwise as straight");
+  const push = (hz) => run(0, 0, hz, 1 / hz, { kx: 160, ky: 0, dashCd: 9 }); ok(Math.abs(push(30) - push(240)) < 1, "a push is as far on every screen");
+  { const w = quiet(last), b = w.map.boss; b.hp = 1e6; w.player.x = b.x - 14; w.player.y = b.y; w.player.face = { x: 1, y: 0 }; w.player.inv = 1e9; w.player.statuses.root = 5; const hp = b.hp; for (let i = 0; i < 8; i++) A.tick(w, { x: 0, y: 0, attack: true }, 1 / 60); ok(b.hp < hp, "tied feet do not stop the sword"); }
+}
 const old = A.newGame(packs, { cleared: [1], unlocked: 2 });
 ok(old.unlocked === 11 && old.cleared.length === 10, "old save: chapter 1 cleared becomes stages 1-10");
 console.log(fails ? fails + " checks failed" : "STORY19 OK " + packs.length + " chapter(s), " + packs.length * A.STAGES + " maps");

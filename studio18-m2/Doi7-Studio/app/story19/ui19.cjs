@@ -44,6 +44,19 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + m
   await at("smith"); await key("e"); await key("1"); ok(/Chưa đủ vàng/.test(await txt("dlgtext")), "the smith says when gold is short"); await key("e");
   await key("p"); ok(/Tạm dừng/.test(await txt("hint")), "a pause beside a person says so"); await key("p");
   await ev(() => { Avalon19View.world.map.gate.open = true; }); await first.waitForTimeout(120); ok(/Lối ra/.test(await txt("quest")), "with the exit open the quest points to it, whoever was skipped");
+  await fresh(); await key("p"); await ev(() => { Avalon19View.game.potions = 3; Avalon19View.world.player.hp = 20; }); await key("q"); await key("p"); await first.waitForTimeout(120);
+  ok(await ev(() => Avalon19View.game.potions === 3), "a Q tapped during a pause drinks nothing afterwards");
+  const moved = async (o) => { await fresh(); await ev(() => { Avalon19View.world.map.mobs = []; }); const y = await ev(() => Avalon19View.world.player.y); await ev((k) => dispatchEvent(new KeyboardEvent("keydown", k)), o); await first.waitForTimeout(300); const z = await ev(() => Avalon19View.world.player.y); return y - z; };
+  ok(await moved({ key: "ư", code: "KeyW" }) > 5, "W walks with Vietnamese typing on"); await ev(() => dispatchEvent(new Event("blur"))); await first.waitForTimeout(80);
+  const y1 = await ev(() => Avalon19View.world.player.y); await first.waitForTimeout(200); ok(await ev(() => Avalon19View.world.player.y) === y1, "leaving the window lets go of the keys");
+  if (chapters.includes(10)) {
+    await ev(() => { Avalon19View.start(100); const w = Avalon19View.world; w.map.mobs = []; w.map.gate.open = true; w.map.boss.hp = 0; }); ok(await until(first, () => !document.getElementById("legend").hidden), "the last boss brings the ending"); await first.waitForTimeout(800);
+    await ev(() => { document.getElementById("legend").click(); document.querySelectorAll("#maps button")[11].click(); }); await first.waitForTimeout(150); ok(await ev(() => !Avalon19View.world), "a double click on the ending opens no map");
+  }
+  for (const bad of ["{}", '{"gold":null,"level":null,"stages":2}', '{"cleared":5,"unlocked":-4,"stages":2,"gold":1e400}', '{"gold":5,"level":3,"unlocked":4,"cleared":[1,2,3],"stages":2}', "[1]", "nonsense"]) {
+    await ev((s) => localStorage.setItem("avalon19-save", s), bad); await first.goto(file); await first.waitForFunction(() => !!window.Avalon19View, null, { timeout: 20000 });
+    ok(await ev(() => { const g = Avalon19View.game; return [g.gold, g.level, g.weapon, g.potions, g.chest.gold, g.xp].every(Number.isFinite) && document.querySelectorAll("#maps button:not(:disabled)").length === Math.min(100, g.unlocked) && (g.cleared.length === 3) === (g.level === 3); }), "a damaged save still opens the map list: " + bad);
+  }
   ok(!/Georgia/.test(await ev(() => getComputedStyle(document.getElementById("legtext")).fontFamily)), "story text uses a font with Vietnamese letters");
   await b.close(); console.log(fails ? fails + " screen check(s) failed" : `UI19 OK ${stages.length} stage changes`); process.exit(fails ? 1 : 0);
 })();

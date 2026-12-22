@@ -279,7 +279,7 @@ function buildMap(g, pack, stage) {
     const cy0 = i < 2 ? FRAME_TOP : H - FRAME_BOTTOM - 3, free = (x0) => { for (let y = cy0; y < cy0 + 3; y++) for (let x = x0; x < x0 + 3; x++) if (keep[y * W + x]) return false; return true; };
     const cx0 = (i % 2 ? [W - 7, W - 10, W - 13, W - 16] : [4, 7, 10, 13]).find(free) ?? (i % 2 ? W - 7 : 4);
     for (let y = cy0; y < cy0 + 3; y++) for (let x = cx0; x < cx0 + 3; x++) { const j = y * W + x; if (keep[j]) continue; solid[j] = 1; feat[j] = 0; }
-    for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.x >= cx0 - 1 && q.x <= cx0 + 3 && q.y >= cy0 - 1 && q.y <= cy0 + 3) props.splice(n, 1); }
+    for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (q.x >= cx0 - 1 && q.x <= cx0 + 3 && q.y >= cy0 - 1 && q.y <= cy0 + 3) { props.splice(n, 1); if (q.x < cx0 || q.x > cx0 + 2 || q.y < cy0 || q.y > cy0 + 2) solid[q.y * W + q.x] = 0; } }   // no picture, no wall
     corners[i] = { kind: k, x: cx0 + 1, y: cy0 + 1 };
   });
   const zone = zoneOf(layout, terrain.feature);
@@ -336,7 +336,23 @@ function applyStatus(p, s, src) {
   if (s === "knockback") {
     const d = Math.max(1, dist(p, src)); p.kx = ((p.x - src.x) / d) * 160; p.ky = ((p.y - src.y) / d) * 160; return;
   }
+  if (HOLDS.includes(s) && (p.free > 0 || HOLDS.some((h) => p.statuses[h]))) return;   // one hold at a time, and a breath after it
   p.statuses[s] = STATUS_TIME[s] || 2;
+}
+const HOLDS = ["root", "stun", "sleep", "freeze"], FREE = 1.2;
+// The way round obstacles: steps to Cai from every tile, made again when he enters another tile.
+function wayTo(map, o, p) {
+  const at = Math.floor(p.y / TILE) * W + Math.floor(p.x / TILE);
+  if (!map.way || map.way.at !== at) {
+    const f = new Int16Array(W * H).fill(-1), q = [at]; f[at] = 0;
+    for (let i = 0; i < q.length; i++) for (const s of [1, -1, W, -W]) { const k = q[i] + s; if (k < 0 || k >= W * H || f[k] >= 0 || map.solid[k] || k % W === map.gate.x) continue; f[k] = f[q[i]] + 1; q.push(k); }
+    map.way = { at, f };
+  }
+  const f = map.way.f, x = Math.floor(o.x / TILE), y = Math.floor(o.y / TILE), here = f[y * W + x], n = Math.ceil(dist(o, p) / 6);
+  let clear = true; for (let i = 1; i < n && clear; i++) clear = !blocked(map, o.x + ((p.x - o.x) * i) / n, o.y + ((p.y - o.y) * i) / n);
+  if (clear || here <= 1) return p;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (f[(y + dy) * W + x + dx] === here - 1) return { x: (x + dx + 0.5) * TILE, y: (y + dy + 0.5) * TILE };
+  return p;
 }
 const inCamp = (map, o) => map.kind === "story" && o.x < (CAMP_W + 1) * TILE;   // the village camp is a safe place
 function hurtPlayer(world, dmg, src) {
@@ -344,7 +360,7 @@ function hurtPlayer(world, dmg, src) {
   if (p.inv > 0 || p.dead || inCamp(world.map, p)) return 0;
   let d = dmg * (p.marked ? 2 : 1); p.marked = false;
   if (p.statuses.sleep) delete p.statuses.sleep;
-  p.hp -= d; p.inv = 0.45;
+  p.hp -= d; p.inv = 0.45; p.flinch = 0.2;
   if (src && src.status) for (const s of src.status) if (Math.random() < 0.5 || world.sure) applyStatus(p, s, src);
   if (p.hp <= 0) { p.hp = 0; p.dead = true; }
   return d;
@@ -366,7 +382,7 @@ const SKILLS = {
   },
   explode(w, m, p) { if (dist(m, p) < 30) { m.fuse = 0.6; } },
   steal(w, m, p) { if (dist(m, p) < 24 && w.game.gold > 0) { const t = Math.min(w.game.gold, 5 + m.level); w.game.gold -= t; m.loot = (m.loot || 0) + t; m.flee = 2.5; } },
-  front_shield(w, m) { m.flags.shield = 3; },
+  front_shield(w, m) { m.flags.shield = 3; m.guard = Math.sign(w.player.x - m.x) || 1; },
   shell(w, m) { m.flags.shell = 1.5; },
   drain(w, m, p) { if (dist(m, p) < 26) { const d = hurtPlayer(w, m.damage, m); m.hp = Math.min(m.hpMax, m.hp + d); } },
   blink(w, m, p) { const a = Math.random() * 6.28; const nx = p.x + Math.cos(a) * 28, ny = p.y + Math.sin(a) * 28; if (!blocked(w.map, nx, ny)) { m.x = nx; m.y = ny; } },
@@ -402,13 +418,13 @@ function tickMob(w, m, dt) {
   if (m.flags.under) { if (m.flags.under < 0.1 && m.popAt && inCamp(w.map, m.popAt)) m.popAt = null; if (m.flags.under < 0.1 && m.popAt) { m.x = m.popAt.x; m.y = m.popAt.y; if (dist(m, p) < 18) hurtPlayer(w, m.damage * 1.5, m); m.popAt = null; } return; }
   const d = dist(m, p), aggro = m.flags.hidden ? 40 : 120;
   m.cd -= dt * (m.flags.buff ? 1.6 : 1);
-  if (m.comboLeft > 0) { m.comboT -= dt; if (m.comboT <= 0 && d < 26) { hurtPlayer(w, m.damage * 0.6, m); m.comboLeft--; m.comboT = 0.18; } else if (d >= 26) m.comboLeft = 0; }
+  if (m.comboLeft > 0) { m.comboT -= dt; if (m.comboT <= 0 && d < 26) { hurtPlayer(w, m.damage * 0.6, m); m.comboLeft--; m.comboT = 0.48; } else if (d >= 26) m.comboLeft = 0; }
   if (m.dashT > 0) { m.dashT -= dt; go(m.vx * dt, m.vy * dt); if (d < 16) hurtPlayer(w, m.damage * 1.3, m); return; }
   let tx = m.home.x, ty = m.home.y, sp = m.speed * (m.flags.buff ? 1.4 : 1) * 0.6;
   if (m.flee > 0) { m.flee -= dt; tx = m.x + (m.x - p.x); ty = m.y + (m.y - p.y); sp = m.speed * 1.5; }
-  else if (d < aggro && !p.dead && !inCamp(w.map, p)) { tx = p.x; ty = p.y; sp = m.speed * (m.flags.buff ? 1.4 : 1); if (m.cd <= 0) { useSkill(w, m); m.cd = m.cdMax; } }
+  else if (d < aggro && !p.dead && !inCamp(w.map, p)) { const to = wayTo(w.map, m, p); tx = to.x; ty = to.y; sp = m.speed * (m.flags.buff ? 1.4 : 1); if (m.cd <= 0) { useSkill(w, m); m.cd = m.cdMax; } }
   const dd = Math.hypot(tx - m.x, ty - m.y);
-  if (dd > 14) go(((tx - m.x) / dd) * sp * dt, ((ty - m.y) / dd) * sp * dt);
+  if (dd > (tx === p.x && ty === p.y || !(d < aggro) ? 14 : 1)) go(((tx - m.x) / dd) * sp * dt, ((ty - m.y) / dd) * sp * dt);
   m.hit -= dt;
   if (d < 16 && m.hit <= 0 && !p.dead) { hurtPlayer(w, m.damage, m); m.hit = 1.1; }
 }
@@ -420,7 +436,7 @@ function killMob(w, m, exploded) {
   if (m.minion) return;
   w.map.kills++;
   w.game.gold += 2 + m.level + (m.loot || 0);
-  if (gainXp(w.game, 3 + m.level)) { fx(w.map, "ui/level-up", w.player.x, w.player.y); w.toast = "Lên cấp " + w.game.level; }
+  if (gainXp(w.game, 3 + m.level)) { fx(w.map, "ui/level-up", w.player.x, w.player.y); w.toast = "Lên cấp " + w.game.level; const s = playerStats(w.game); w.player.hp += s.hpMax - w.player.hpMax; w.player.hpMax = s.hpMax; }
   if (!exploded) fx(w.map, "spawn/poof", m.x, m.y);
   if (w.map.kind !== "boss" && w.map.kills >= w.map.target && !w.map.gate.open) { w.map.gate.open = true; w.toast = "Lối ra phía đông đã mở"; }
 }
@@ -430,8 +446,8 @@ function hitMob(w, m, dmg, from) {
   if (!m.alive || m.flags.under) return 0;
   if (m.flags.shell) return 0;
   if (m.flags.reflect) { hurtPlayer(w, dmg * 0.5, m); return 0; }
-  if (m.flags.shield) { const fx_ = w.player.x - m.x, facing = Math.sign(fx_) === Math.sign(m.vx || fx_); if (facing) dmg *= 0.3; }
-  m.hp -= dmg; m.flags.hidden && delete m.flags.hidden;
+  if (m.flags.shield) { if (Math.sign(w.player.x - m.x || m.guard) === m.guard) dmg *= 0.3; }   // held to the side it was raised on: go round it
+  m.hp -= dmg; m.flinch = 0.2; m.flags.hidden && delete m.flags.hidden;
   const d = Math.max(1, dist(m, from)); moveBody(w.map, m, ((m.x - from.x) / d) * 6, ((m.y - from.y) / d) * 6);
   if (m.hp <= 0) { m.boss ? null : killMob(w, m); }
   return dmg;
@@ -442,23 +458,26 @@ function tickBoss(w, b, dt) {
   if (!b.alive || !w.map.gate.open) return;
   const p = w.player, d = dist(b, p);
   for (const k in b.flags) if ((b.flags[k] -= dt) <= 0) delete b.flags[k];   // without this one shell made the boss unbeatable
-  if (b.comboLeft > 0) { b.comboT -= dt; if (b.comboT <= 0 && d < 30) { hurtPlayer(w, b.damage * 0.6, b); b.comboLeft--; b.comboT = 0.18; } else if (d >= 30) b.comboLeft = 0; }
+  if (b.comboLeft > 0) { b.comboT -= dt; if (b.comboT <= 0 && d < 30) { hurtPlayer(w, b.damage * 0.6, b); b.comboLeft--; b.comboT = 0.48; } else if (d >= 30) b.comboLeft = 0; }
   if (b.dashT > 0) { b.dashT -= dt; moveBody(w.map, b, b.vx * dt, b.vy * dt); if (d < 20) hurtPlayer(w, b.damage * 1.3, b); }
   const frac = b.hp / b.hpMax;
   const want = frac <= b.second / 2 && b.phases >= 3 ? 3 : frac <= b.second ? 2 : 1;
   if (want > b.phase) { b.phase = want; w.toast = b.name + " vào giai đoạn " + want; fx(w.map, b.ultimate, b.x, b.y); }
   b.cd -= dt * (1 + 0.35 * (b.phase - 1));
+  if (b.wind > 0) {   // the blow is announced: he stands and gathers it, then lets go
+    b.wind -= dt; b.hit = Math.max(b.hit || 0, b.wind); if (b.hp > 0) { if (b.wind <= 0) SKILLS[b.next](w, b, p); return; }
+  }
   if (d < 170 && b.cd <= 0) {
-    b.cd = 3;
-    if (b.ultimate && (b.t = (b.t || 0) + 1) % 3 === 0) {
+    b.cd = 3; b.casts = (b.casts || 0) + 1;
+    if (b.ultimate && b.casts % 3 === 0) {
       w.map.hazards.push({ x: p.x, y: p.y, r: 34 + 8 * b.phase, t: 0, arm: 1.1, life: 1.4, dmg: b.damage * 1.6, src: b, fxName: b.ultimate });
     } else {
       const mech = b.mechs[(b.t || 0) % Math.max(1, b.mechs.length)], name = mech && (BOSS_SWAP[mech[0]] || mech[0]);
-      if (SKILLS[name]) SKILLS[name](w, b, p);   // the boss itself casts, so a dash moves it and a shell wears off
+      if (SKILLS[name]) { b.next = name; b.wind = b.cast = 0.45; }   // the boss itself casts, so a dash moves it and a shell wears off
       b.t = (b.t || 0) + 1;
     }
   }
-  if (d > 18) moveBody(w.map, b, ((p.x - b.x) / d) * b.speed * dt, ((p.y - b.y) / d) * b.speed * dt);
+  if (d > 18 && !(b.wind > 0)) { const to = wayTo(w.map, b, p), n = dist(b, to) || 1; moveBody(w.map, b, ((to.x - b.x) / n) * b.speed * dt, ((to.y - b.y) / n) * b.speed * dt); }
   b.hit = (b.hit || 0) - dt;
   if (d < 22 && b.hit <= 0) { hurtPlayer(w, b.damage, b); b.hit = 1; }
   if (b.hp <= 0) { b.alive = false; finishMap(w); }
@@ -486,18 +505,19 @@ function tick(w, input, dt) {
   if (p.hp <= 0 && !p.dead) { p.hp = 0; p.dead = true; }
   if (p.dead) { w.scene = "dead"; return; }
   p.inv -= dt; p.swing -= dt; p.dashCd -= dt;
-  const stuck = p.statuses.root || p.statuses.stun || p.statuses.sleep || p.statuses.freeze;
+  const held = p.statuses.stun || p.statuses.sleep || p.statuses.freeze, stuck = p.statuses.root || held;   // tied feet leave the hands free
+  p.free = stuck ? 0 : p.wasStuck ? FREE : (p.free || 0) - dt; p.wasStuck = !!stuck; p.flinch -= dt; map.boss.flinch -= dt; for (const m of map.mobs) m.flinch -= dt;
   let mx = input.x || 0, my = input.y || 0;
   if (p.statuses.confuse) { mx = -mx; my = -my; }
   const len = Math.hypot(mx, my);
   if (len) p.face = { x: mx / len, y: my / len };
   let sp = playerStats(g).speed * (p.statuses.slow ? 0.5 : 1);
   if (p.dash > 0) { p.dash -= dt; sp *= 3.2; mx = p.face.x; my = p.face.y; }
-  if (!stuck && (len || p.dash > 0)) moveBody(map, p, (mx / (len || 1)) * sp * dt, (my / (len || 1)) * sp * dt);
-  if (p.kx || p.ky) { moveBody(map, p, p.kx * dt, p.ky * dt); p.kx *= 0.85; p.ky *= 0.85; if (Math.abs(p.kx) + Math.abs(p.ky) < 4) p.kx = p.ky = 0; }
-  if (input.dash && p.dashCd <= 0 && !stuck && !p.statuses.silence) { p.dash = 0.18; p.dashCd = 0.9; p.inv = 0.25; }
+  if (!stuck && (len || p.dash > 0)) { const n = Math.hypot(mx, my) || 1; moveBody(map, p, (mx / n) * sp * dt, (my / n) * sp * dt); }
+  if (p.kx || p.ky) { const k = Math.pow(0.85, 60 * dt), s = (1 - k) / 9.75; moveBody(map, p, p.kx * s, p.ky * s); p.kx *= k; p.ky *= k; if (Math.abs(p.kx) + Math.abs(p.ky) < 4) p.kx = p.ky = 0; }
+  if (input.dash && p.dashCd <= 0 && !stuck && !p.statuses.silence) { p.dash = 0.18; p.dashCd = 0.9; p.inv = Math.max(p.inv, 0.25); }
   if (input.potion && g.potions > 0 && p.hp < p.hpMax) { g.potions--; p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.45); fx(map, "pickups/potion", p.x, p.y); }
-  if (input.attack && p.swing <= -0.05 && !stuck) {
+  if (input.attack && p.swing <= -0.05 && !held) {
     p.swing = 0.25;
     const ax = p.x + p.face.x * 16, ay = p.y + p.face.y * 16, atk = playerStats(g).attack;
     fx(map, "impacts/hit-spark", ax, ay);
@@ -515,7 +535,7 @@ function tick(w, input, dt) {
   }
   map.hazards = map.hazards.filter((z) => z.t < z.life);
   tickBoss(w, map.boss, dt);
-  if (p.dead) w.scene = "dead";
+  if (p.dead && !map.done) w.scene = "dead";   // both fell at once: the victory stands
   else if (map.kind !== "boss" && map.gate.open && p.x > (W - 1.6) * TILE) finishMap(w);
   for (const f of map.fx) f.t += dt;
   map.fx = map.fx.filter((f) => f.t < 2);

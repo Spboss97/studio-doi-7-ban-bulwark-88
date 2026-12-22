@@ -122,7 +122,7 @@ PEOPLE = {
     (2, "npc_lead"): "a middle-aged hunter in a green hood with a longbow on the back and fur boots",
     (3, "npc_lead"): "an old widow in a black shawl and long dark dress holding a small lantern",
     (4, "npc_lead"): "a sturdy miner with a red beard, a candle helmet and a pickaxe on the shoulder",
-    (5, "npc_lead"): "a silent monk in a plain brown hooded robe holding a small writing slate",
+    (5, "npc_lead"): "a silent monk with a kind round face, brown eyes and a short beard, a plain brown robe with the hood down, holding a small writing slate",
     (6, "npc_lead"): "a young ferry boy in a flat cap, rolled up trousers and a striped shirt holding a wooden oar",
     (7, "npc_lead"): "an old retired soldier with a white moustache, a dented breastplate and a worn red cloak",
     (8, "npc_lead"): "the pale blue ghost of a fallen soldier in torn armour, softly glowing",
@@ -130,7 +130,7 @@ PEOPLE = {
     (10, "npc_lead"): "a teenage village girl with long brown hair, a simple white and green dress and a flower crown",
     (1, "npc_market"): "a cheerful travelling merchant with a big backpack full of bottles and a yellow scarf",
     (1, "npc_smith"): "a strong blacksmith in a leather apron holding a hammer",
-    (1, "npc_folk0"): "a village woman in a headscarf and a long blue apron dress carrying a basket",
+    (1, "npc_folk0"): "a village woman with brown braids, a white headscarf and a long blue apron dress, carrying a bread basket",
     (1, "npc_folk1"): "a farmer in a straw hat and a brown vest holding a hoe",
     (1, "npc_folk2"): "an old village grandmother in a red shawl leaning on a cane",
 }
@@ -154,7 +154,12 @@ def stage_prompts():
     text = (HERE / "chatgpt" / "PROMPTS-100-MAP.md").read_text(encoding="utf8")
     out = {}
     for m in re.finditer(r"^## m(\d{3})\.png.*?```\n(.*?)\n```", text, re.S | re.M):
-        out[int(m.group(1))] = " ".join(m.group(2).split())
+        p = " ".join(m.group(2).split())
+        # the painter writes down any figure it reads ("15%" ended up on the walls), so the sizes are said in words
+        for a, b in ((r"Create a \d+x\d+ landscape image\.", "A wide landscape picture."), (r"LAYOUT \(important\): ", ""), (r"TOP \d+%", "narrow top strip"), (r"BOTTOM \d+%", "narrow bottom strip"),
+                     (r" \(about \d+%[^)]*\)", ""), (r"\bCENTER\b", "whole centre"), (r"hunting ground \d+ of \d+, ", "a hunting ground "), (r"stage seed \d+", "its own place"), (r"\d+(?:\.\d+)?\s?%", "a small part")):
+            p = re.sub(a, b, p)
+        out[int(m.group(1))] = p
     return out
 
 
