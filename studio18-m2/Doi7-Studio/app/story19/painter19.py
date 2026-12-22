@@ -67,7 +67,7 @@ def paint(prompt, seed, w, h, out):
 
 
 LANDMARK = {
-    "tree": "a single leafy tree", "rock": "a cluster of mossy boulders", "wall": "a short broken stone wall segment",
+    "tree": "a single tree that grows in this place", "rock": "a cluster of boulders from this place", "wall": "a short broken wall segment from this place",
     "ruined_house": "a burnt ruined village house with a collapsed roof", "bonfire": "a large crackling bonfire on a ring of stones",
     "war_banner": "two tall tattered war banners on poles", "house": "a small medieval village house with a thatched roof",
     "dead_tree": "a twisted dead leafless tree", "city_gate": "a fortified stone city gate with two towers",
@@ -96,8 +96,9 @@ def art_jobs(chapters):
             what = LANDMARK.get(k, "a " + k.replace("_", " "))
             jobs.append((ch, k, "Single game asset: %s. Look: %s, belonging to %s (%s). 16-bit pixel art RPG sprite, "
                          "3/4 top-down view, crisp pixels, rich shading, centered, the whole object visible with a wide margin, "
-                         "isolated on a plain flat solid pure magenta #FF00FF background. No ground, no cast shadow, no text, "
-                         "no people, no creatures." % (what, c["mood"], c["name"], c["scenery"])))
+                         "isolated on a plain flat solid pure magenta #FF00FF background that fills the whole picture. "
+                         "The object stands on nothing: no base, no platform, no plinth, no floor tile, no ground patch, no cast shadow. "
+                         "No text, no people, no creatures." % (what, c["mood"], c["name"], c["scenery"])))
     return jobs
 
 

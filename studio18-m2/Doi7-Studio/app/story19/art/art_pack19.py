@@ -28,6 +28,9 @@ def cut(path):
     if alpha[:4].mean() > 0.5 or alpha[-4:].mean() > 0.5:
         return None, "background is not flat magenta"
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    H, W = alpha.shape
+    if (x1 - x0) > 0.97 * W and (y1 - y0) > 0.97 * H:
+        return None, "background was not cut away (object fills the whole picture)"
     rgba = np.dstack([np.clip(im, 0, 255), alpha * 255]).astype(np.uint8)[y0:y1, x0:x1]
     return Image.fromarray(rgba, "RGBA"), None
 
