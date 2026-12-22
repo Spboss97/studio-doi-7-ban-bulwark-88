@@ -17,6 +17,7 @@ BG, OUT = HERE / "bg", HERE / "bg" / "lop"
 # kind: (words asked for, most objects of each, threshold, colour on the sheets)
 KINDS = {
     "water": ("water:12, river:8, pond:8", 0.4, (40, 120, 255)),
+    "bridge": ("wooden bridge:8, wooden boardwalk:8, wooden pier:8", 0.4, (255, 200, 120)),   # stands over water: walkable
     "lava": ("lava:16, molten lava river:8", 0.45, (255, 90, 0)),
     "fire": ("fire:16, flame:16", 0.4, (255, 230, 0)),
     "tree": ("tree:40, pine tree:40", 0.4, (0, 220, 60)),
