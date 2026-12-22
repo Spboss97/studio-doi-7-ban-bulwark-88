@@ -467,8 +467,8 @@ def av_crew(out,n):
  if up:
   res=dict(painter='P20',state='waiting: painter server is not running',detail=txt[-200:])
  else:
-  b,bt=run('bg','%d-%d'%(n*10-9,n*10));o,ot=run('art',str(n));c,ct=run('music',str(n),tool=ROOT/'story19'/'composer19.py')
-  res=dict(painter='P20',composer='P22',state='done' if not (b or o or c) else 'problems',backgrounds=bt.strip().splitlines()[-1:],objects=ot.strip().splitlines()[-2:],music=ct.strip().splitlines()[-1:])
+  b,bt=run('bg','%d-%d'%(n*10-9,n*10));o,ot=run('art',str(n));v,vt=run('anim',str(n),tool=ROOT/'story19'/'animator19.py',limit=7200);c,ct=run('music',str(n),tool=ROOT/'story19'/'composer19.py')
+  res=dict(painter='P20',composer='P22',animator='P21',state='done' if not (b or o or v or c) else 'problems',backgrounds=bt.strip().splitlines()[-1:],objects=ot.strip().splitlines()[-2:],motion=vt.strip().splitlines()[-2:],music=ct.strip().splitlines()[-1:])
  put(out/'checks'/'Hinh-anh-cot-truyen.json',res)
  return res['state']
 
