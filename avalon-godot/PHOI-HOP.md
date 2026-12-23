@@ -132,6 +132,14 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Xong việc: rà map tìm chỗ kẹt. Xin gộp commit `ad1e4a1` (nhánh `claude/practical-dirac-od2a8x`).**
+- Bài rà mới: `python tuyen/thu-ket.py` (cả 120 map khoảng 4 phút, hoặc ghi thêm `c05` hay `c05-m03`). Mỗi map: đo khe hẹp nhất trên đường tới cửa, trùm, rương, đồ và người; cho Cai đi thật tới từng nơi rồi ra cửa; rồi cho Cai chạy, lướt, bị hất vào tối đa 160 góc hẹp xem có ra được không. Trước mỗi lần chạy, bài tự dựng bốn bức tường vây Cai để chắc nó bắt được kẹt.
+- **Tìm ra một lỗi thật của game, đã sửa trong `hero.gd` (hàm `step`):** Cai bị kẹp giữa một vật và mép map hoặc bờ nước thì ấn gần hết các hướng đều đứng im. Gặp ở `c02-m10`, sau cái rương sát mép bắc, nhưng map nào có vật sát mép cũng có thể bị.
+- `c06-an2`: người gác đèn đứng chắn lọ thuốc, đã dời lọ thuốc.
+- Sau khi sửa: 119 trên 120 map không còn lỗi. Còn `c06-m05`: một cái chum ở (-17.8, -2.8) đứng trong khe 0,56 m, đúng bằng bề ngang của Cai. Không chặn đường ai nên tôi để nguyên.
+- Đã thử với bản sửa: bài `test` cũ đạt 100 trên 100 map chính thật (không chui vào vật, không xuống nước sâu); `quest` (gear, finds, foes, king, blows, ills, rivals), `grade`, `quai`, `ruong`, `choi`, `ban`, `day`, `dao` trên `c03-m01`, bài âm thanh và `c06-an2`: đạt.
+- **Chưa thử:** người dân đang đi lại có lúc nào bịt lối không (bài rà cho họ đứng yên), quái vây kín Cai, và chơi thật bằng tay. 100 map chính là bản chép từ SPBoss lúc trước, map nào sửa sau lúc chép thì chưa rà.
+
 **Xong việc: âm thanh trong game (`scripts/sound.gd`). Xin gộp commit `6cb5342` (nhánh `claude/practical-dirac-od2a8x`, đã gộp `main` mới nhất).**
 - Đã gắn: chiêu gồng và nổ, đòn và bước chân của Cai theo mặt đất, quái, trùm, trùm phụ, nhặt đồ, rương, menu, túi đồ, sấm, tiếng cảnh theo vùng, giờ và thời tiết, nhạc theo vùng, trận và hồi của trùm. Ba thanh Nhạc, Tiếng, Cảnh nằm ở cột trái của menu, lưu ở `user://am-thanh.cfg`.
 - **Chưa có tệp tiếng nào nên game vẫn im.** Chạy `tuyen/am-thanh.py` trên SPBoss, tệp vào `am/` là game tự dùng, không phải sửa mã. Có tệp nào kêu tệp đó.
@@ -140,7 +148,7 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Hai tên trong danh sách chưa chỗ nào trong game dùng: `canh-thac` và `canh-duoi-nuoc`. Bốn tên có gắn nhưng map thử không tới: `canh-giot`, `canh-thuyen`, `nhac-danh-2`, `nhac-danh-3`.
 - Đã tự chọn: `Sound` không phải autoload mà tự tạo khi cần, vì khỏi sửa `project.godot`. Mười trùm phụ mượn tiếng gầm của trùm chính (bảng `LENT`), vì danh sách không có tiếng riêng cho họ. Thanh âm lượng chỉ có ở menu, chưa có trong lúc chơi.
 - **Chạm vào tệp chung, xin xem lại khi trộn:** `world.gd`, `hero.gd`, `foe.gd`, `king.gd`, `rival.gd`, `beast.gd`, `fx.gd`, `spells.gd`, `feats.gd`, `decree.gd`, `adventure.gd`, `menu.gd`, `bag_ui.gd`.
-- Việc tiếp theo của tôi: rà các map chính tìm chỗ kẹt.
+- Việc rà map đã xong, xem mục trên.
 
 **Xong việc: chỗ đặt lối vào 20 map ẩn. Xin gộp commit `73d4e56` (nhánh `claude/practical-dirac-od2a8x`).**
 - Chương 7: `c07-an1` sang `c07-m06` như Chủ Tọa đề nghị. `c07-an2` tôi đặt ở `c07-m02` Cầu Hào Nước, không phải `c07-m01`: m01 là trại đầu chương, còn m02 có 13 đoạn tường thành và cùng trời sau mưa với khu vườn. Muốn đổi thì sửa `host=` trong `tuyen/map_an_ve.py` rồi chạy `python tuyen/map_an.py`.
