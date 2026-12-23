@@ -113,9 +113,9 @@ def pose_(x=.0, y=.0, z=.0, hip=(0, -.03, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.
 def motion(h, k, sk, M, HANG):
     m = Rower(h, .34); C = Clips(sk)
 
-    def arms(p, v):
+    def arms(p, v, give=0.):       # give: the helping left fist lies aslant on the oar while it is wound far back
         at, u, fr = v[20:23], unit(v[23:26]), v[26:29]; m.oar(p, at, u, fr, v[29], (-.85, -.35, -.55)); b = v[30]; G, q = p.glob('itemR'); hold = (q / k + u * (v[40] + 0.)); goal = hold * (1 - b) + v[31:34] * b
-        if b < .5: m.grip(p, 'L', goal, u, elbow=(.85, -.35, -.40), own=False, flip=True)
+        if b < .5: m.grip(p, 'L', goal + A(-.01, -.01, -.02) * give, u + A(-.20, -.07, .09) * give, elbow=A(.85, -.35, -.40) + A(-.08, .31, -.07) * give, own=False, flip=True)
         else: m.hand(p, 'L', goal, (.85, -.45, -.5), along=v[34:37], palm=v[37:40], curl=v[41])
         c = smooth(.15, .85, b); m.curl(p, 'L', 1.25 * (1 - c) + v[41] * c)
         p.turn('thuyen', v[42], 0, 0); return p
@@ -123,10 +123,10 @@ def motion(h, k, sk, M, HANG):
     def body(v):
         p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], v[8], v[9:12]); m.leg(p, 'L', v[12], v[13], v[14], v[15], .22); m.leg(p, 'R', v[16], v[17], v[18], v[19], .30); return p
 
-    def show(v): p = body(v); arms(p, v); m.skirts(p); return upright(p, HANG)
+    def show(v, give=0.): p = body(v); arms(p, v, give); m.skirts(p); return upright(p, HANG)
 
     def play_(name, secs, keys, marks=None):
-        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; C.bake(name, lambda t: show(kf(t, T, K)), secs, False, marks=marks)
+        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; C.bake(name, lambda t: show(kf(t, T, K), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), secs, False, marks=marks)
     N = pose_()
     def idle(t): b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.02 * b, y=.05 * s_, z=.014 * s_, hip=(.012 * s_, -.03 - .004 * b, 0), head=(-.03 * b, .16 * s_, .05 * wave(t, 1, .45)), at=(-.40, 1.16 + .008 * b, .20), u=(-.05 + .012 * s_, 1, .05), sl=.05 - .008 * b, lh=(.25, 1.04 + .014 * b, .36), curl=.30 + .16 * max(wave(t, 2, .1), 0), boat=.012 * wave(t, 1, -.08)))
     C.bake('idle', idle, 4.2)
