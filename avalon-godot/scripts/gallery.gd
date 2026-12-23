@@ -57,7 +57,7 @@ func _fill() -> void:
 
 func pick(i: int, k := 0) -> void:   # who stands on the stage
 	var keep: String = moves[move] if moves and i == who else "idle"; who = i; kind = k; if body: body.queue_free()
-	var id: String = ids[i]; body = Cast.beast(id, k) if beast(i) else Cast.villager(int(id.right(1)), k + 1) if id.begins_with("dan_") else Actor.make(id); stage.add_child(body); moves = Cast.MOVES.keys().filter(func(m): return body.player.has_animation(m)); wide = maxf(1.75, _reach()); move = maxi(0, moves.find(keep)); go(move)
+	var id: String = ids[i]; body = Cast.beast(id, k) if beast(i) else Cast.villager(int(id.right(1)), k + 1) if id.begins_with("dan_") else Actor.make(id); stage.add_child(body); body.skel.skeleton_updated.connect(_bones); moves = Cast.MOVES.keys().filter(func(m): return body.player.has_animation(m)); wide = maxf(1.75, _reach()); move = maxi(0, moves.find(keep)); go(move)
 
 func _reach() -> float: var a := body.body.mesh.get_aabb(); return maxf(a.end.y, maxf(a.size.x, a.size.z) * 0.62) * body.size
 
@@ -73,12 +73,12 @@ func _process(dt: float) -> void:
 	if body == null: return
 	if queued > 0: queued -= dt; if queued <= 0: go(move)
 	if spin: turn += dt * 0.25
-	_look(1.0 - exp(-6.0 * dt)); _bones()
+	_look(1.0 - exp(-6.0 * dt))
 
 var near := 5.0
 func _look(k: float) -> void: near = lerpf(near, far * wide / 1.75, k); var h := wide * 0.50; cam.look_at_from_position(Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt)) * near + Vector3(0, h, 0), Vector3(0, h, 0)); cam.h_offset = -0.085 * near if ui.visible else 0.0
 
-func _bones() -> void:
+func _bones() -> void:   # called by the skeleton itself, when cloth and hair have found their places
 	var im: ImmediateMesh = bones.mesh; im.clear_surfaces(); body.skin.transparency = 0.0
 	if not show_bones: return
 	var s := body.skel; var t := s.global_transform; im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
