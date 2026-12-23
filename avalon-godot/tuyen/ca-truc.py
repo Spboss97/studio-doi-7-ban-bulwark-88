@@ -213,6 +213,15 @@ def folk_faults(key, d, c):
         if f: out.append(f"\"{t}\": có chữ không phải tiếng Việt: {', '.join(f[:4])}")
     if any(o.get("nghe", "").lower() == d["nghe"].lower() for o in c["old"]): out.append(f"nghề {d['nghe']} đã có trong vùng này")
     if sum(o.get("tuoi") == d["tuoi"] and o.get("phai") == d["phai"] for o in c["old"]) >= 3: out.append("vùng này đã có ba người cùng tuổi cùng phái, chọn khác")
+    n = d["nghe"].split()
+    if len(n) > 7 or n[0].lower() in ("ta", "tôi", "em", "là") or re.search(r"[,.!?]", d["nghe"]): out.append(f"nghe là tên nghề hoặc hoàn cảnh, 2 đến 6 tiếng, ví dụ: người gác giếng, thợ vá lưới. Không phải câu nói: \"{d['nghe']}\"")
+    if "_" in d["can"]["vat"]: out.append("vat phải viết bằng tiếng Việt thường, không gạch dưới: " + d["can"]["vat"])
+    he, she = r"\b(ông|lão|chàng|cậu bé)\b", r"\b(bà|cô|nàng|cô bé|vợ)\b"
+    if re.search(she if d["phai"] == "nam" else he, d["dang"].lower()) and not re.search(he if d["phai"] == "nam" else she, d["dang"].lower()): out.append(f"dang không khớp với phái {d['phai']}")
+    if re.match(r"(ta|tôi|em) ", d["dang"].lower()): out.append("dang tả người ấy từ bên ngoài, không phải lời người ấy nói")
+    if d["can"]["kieu"] == "diet_quai" and d["can"]["so"] < 3: out.append("số quái cần diệt từ 3 đến 10")
+    for w, k in (("búa", "bua"), ("đèn lồng", "den_long"), ("gậy", "gay"), ("giỏ", "gio"), ("mái chèo", "mai_cheo"), ("cuốc", "cuoc"), ("xẻng", "xeng")):
+        if re.search(rf"tay (cầm|ôm|xách|chống)[^,.]*{w}", d["dang"].lower()) and d["cam"] != k: out.append(f"dang nói tay cầm {w} nhưng cam là {d['cam']}")
     return out
 
 # --- ideas for the sculptors: one unlike all others for each chapter, one great one for each family of creatures. Four ideas each, the manager picks
