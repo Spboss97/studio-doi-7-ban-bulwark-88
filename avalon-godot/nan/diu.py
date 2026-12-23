@@ -8,6 +8,7 @@ SIDE = A(.465, 0, .09)      # Mari đứng cách Cai (mét)
 STEP, SECS = .50, 1.75       # một vòng hai bước: mét, giây
 DAY, NGOI = 4.4, 5.2
 SEAT = .44
+BACK = .32      # xoay lưng xong, hai người còn lùi chừng này mới chạm ghế
 KC, KM = 1.76 / 1.78, 1.62 / 1.78      # cỡ người của Cai và Mari
 # thân: gập, xoay, nghiêng | hông x, y, z | hông gập, xoay, nghiêng | đầu gập, xoay, nghiêng | chân trái ra ngoài, trước, cao, gót | chân phải như thế
 LIMP = lambda t: None
@@ -63,18 +64,19 @@ def mari_day(t):
 # ---- đỡ ngồi xuống ghế
 HY = .92
 def seated(t=0.):
-    b = wave(t); return np.array([.34 + .030 * b, -.06, .07, 0, -HY + SEAT / .9888 + .105, -.43, -.02, 0, 0, .34 - .03 * b + .10 * bump(t, .5, .08), -.12 + .05 * wave(t, 1, .3), .10, .07, .20, 0, -.10, .02, -.055, 0, 0])
+    b = wave(t); return np.array([.34 + .030 * b, -.06, .07, 0, -HY + SEAT / .9888 + .105, -.43 - BACK, -.02, 0, 0, .34 - .03 * b + .10 * bump(t, .5, .08), -.12 + .05 * wave(t, 1, .3), .10, .07, .20 - BACK, 0, -.10, .02, -.055 - BACK, 0, 0])
 def cai_ngoi(t):
     """Chạm ghế, tay phải rời sườn chống ra mặt ghế, hạ dần, đoạn cuối buông người, rồi mới thở ra."""
     e = seated(); T = [0, .12, .26, .42, .52, .60, .72, 1]
-    B = [C0[:12], CS[:12], (.58, -.10, -.08, .0, -.12, -.10, .26, 0, 0, .10, -.30, 0), (.78, -.14, -.10, 0, -.26, -.30, .34, 0, .02, -.05, -.20, 0), (.70, -.10, -.06, 0, e[4] + .035, -.42, .24, 0, .02, -.20, -.05, 0), (.42, -.04, .0, 0, e[4] - .008, -.43, .04, 0, 0, .34, 0, .05), (.26, -.04, .06, 0, e[4], -.43, -.06, 0, 0, -.22, .10, .12), e[:12]]
-    b = np.array(kf(t, T, B)); s = smooth(.05, .16, t); q = smooth(.44, .64, t); R = C0[16:] * (1 - s) + e[16:] * s + A(0, 0, .03, 0) * np.sin(PI * s); u = smooth(.17, .26, t); L1 = A(.05, -.02, 0, .10); L = C0[12:16] * (1 - u) + L1 * u; L = L * (1 - q) + e[12:16] * q; L[2] += .012 * np.sin(PI * q); return np.concatenate([b, L, R])
+    back = A(*[0] * 5, 1, *[0] * 6) * BACK; B = [C0[:12], CS[:12] - back * .45, (.58, -.10, -.08, .0, -.12, -.10 - BACK, .26, 0, 0, .10, -.30, 0), (.78, -.14, -.10, 0, -.26, -.30 - BACK, .34, 0, .02, -.05, -.20, 0), (.70, -.10, -.06, 0, e[4] + .035, -.42 - BACK, .24, 0, .02, -.20, -.05, 0), (.42, -.04, .0, 0, e[4] - .008, -.43 - BACK, .04, 0, 0, .34, 0, .05), (.26, -.04, .06, 0, e[4], -.43 - BACK, -.06, 0, 0, -.22, .10, .12), e[:12]]
+    b = np.array(kf(t, T, B)); s = smooth(.05, .16, t); q = smooth(.44, .64, t); R = C0[16:] * (1 - s) + e[16:] * s + A(0, 0, .03, 0) * np.sin(PI * s); u = smooth(.17, .26, t); L1 = A(.05, -.02 - BACK, 0, .10); L = C0[12:16] * (1 - u) + L1 * u; L = L * (1 - q) + e[12:16] * q; L[2] += .012 * np.sin(PI * q); return np.concatenate([b, L, R])
 
 
 def mari_ngoi(t):
     T = [0, .12, .26, .42, .52, .60, .72, .86, 1]
     B = [M0[:12], MS[:12], (.30, -.10, .06, -.01, -.10, -.02, .12, -.05, 0, .06, -.50, .05), (.44, -.18, .06, -.02, -.24, -.08, .22, -.08, 0, .02, -.50, .08), (.52, -.22, .05, -.02, -.31, -.12, .28, -.10, 0, .0, -.50, .10), (.54, -.24, .05, -.02, -.33, -.13, .28, -.10, 0, .02, -.55, .12), (.46, -.26, .02, -.02, -.24, -.10, .22, -.10, 0, .04, -.60, .12), (.22, -.22, .0, 0, -.06, -.02, .10, -.08, 0, .16, -.62, .08), (.05, -.12, 0, .01, -.014, 0, .02, -.04, .02, .16, -.50, .05)]
-    b = np.array(kf(t, T, B)); s = smooth(.03, .15, t); q = smooth(.15, .27, t); L = M0[12:16] * (1 - s) + A(.05, .14, 0, 0) * s + A(0, 0, .035, 0) * np.sin(PI * s); R = M0[16:] * (1 - q) + A(.03, -.12, 0, .10) * q + A(0, 0, .035, 0) * np.sin(PI * q); w = smooth(.80, .92, t); L = L * (1 - w) + A(.02, .05, 0, 0) * w + A(0, 0, .03, 0) * np.sin(PI * w); R[3] *= 1 - w; return np.concatenate([b, L, R])
+    B = [np.array(r, float) - A(*[0] * 5, 1, *[0] * 6) * BACK * n for r, n in zip(B, (0, .5, 1, 1, 1, 1, .95, .35, 0))]
+    b = np.array(kf(t, T, B)); s = smooth(.03, .15, t); q = smooth(.15, .27, t); L = M0[12:16] * (1 - s) + A(.05, .14 - BACK, 0, 0) * s + A(0, 0, .035, 0) * np.sin(PI * s); R = M0[16:] * (1 - q) + A(.03, -.12 - BACK, 0, .10) * q + A(0, 0, .035, 0) * np.sin(PI * q); w = smooth(.80, .92, t); L = L * (1 - w) + A(.02, .05, 0, 0) * w + A(0, 0, .03, 0) * np.sin(PI * w); w2 = smooth(.72, .83, t); R = R * (1 - w2) + A(.02, -.04, 0, 0) * w2 + A(0, 0, .04, 0) * np.sin(PI * w2); return np.concatenate([b, L, R])
 
 
 def alone(t): b = wave(t); v = CS.copy(); v[:12] = (.40 + .03 * b, -.10, .08, -.045, -.065 - .006 * b, -.01, .14, 0, .06, .26 - .04 * b, -.05 + .06 * wave(t, 1, .3), .04); v[12:] = (.05, .06, 0, .22, .02, -.05, 0, 0); return v
@@ -107,7 +109,7 @@ class Pair:
         s.ribs(pc)
         if name != 'diu_di':
             q, ax, pl_ = s.ribs(pc, 0.); g = pulse(t, .20, .34, .58, .74) if name == 'diu_ngoi' else 0.; d = pulse(t, .20, .27, .40, .60) * .0
-            if g: at = A(-.245, (SEAT + .040) / kc, -.36); n = q * (1 - g) + at * g + A(-.10, .02, .0) * 4 * g * (1 - g); c.hand(pc, 'R', n, (-.9, .1, -.6), along=unit(ax * (1 - g) + A(-.25, -.35, .9) * g), palm=unit(pl_ * (1 - g) + A(.1, -1, -.2) * g), curl=.32)
+            if g: at = A(-.245, (SEAT + .040) / kc, -.36 - BACK); n = q * (1 - g) + at * g + A(-.10, .02, .0) * 4 * g * (1 - g); c.hand(pc, 'R', n, (-.9, .1, -.6), along=unit(ax * (1 - g) + A(-.25, -.35, .9) * g), palm=unit(pl_ * (1 - g) + A(.1, -1, -.2) * g), curl=.32)
         # tay phải Mari vòng sau lưng Cai, giữ thắt lưng bên kia
         G, o = pc.glob('spine'); at = o + G @ (A(-.020, .015, -.165) * kc) - SIDE; ax = unit(G @ A(-.93, .02, .28)); pl = unit(G @ A(.25, .05, 1.)); hang = pm.glob('armR')[1] + A(-.115, -.43, .06); w = 1 - let; pm.turn('claviR', 0, .12 * w, 0)
         m.hand(pm, 'R', (at * w + hang * (1 - w) + A(-.02, .02, -.10) * 4 * w * (1 - w)) / km, A(-.1, -.7, -1.), along=unit(ax * w + A(-.05, -1, .15) * (1 - w)), palm=unit(pl * w + A(1, 0, 0) * (1 - w)), curl=.34)
@@ -131,7 +133,7 @@ def pain(p, t, amt):
 
 
 def cai_clips(m, C):
-    d = Pair(cai=m); sh = m.skirts; m.sk.meta['duo'] = [float(x) for x in SIDE]; m.sk.meta['speed']['diu_di'] = STEP / SECS; m.sk.meta['speed']['dau_di'] = STEP * .8 / (SECS * 1.1)
+    d = Pair(cai=m); sh = m.skirts; m.sk.meta['duo'] = [float(x) for x in SIDE]; m.sk.meta['sit']['diu_ngoi'] = m.sk.meta['sit']['dau_ngoi'] = (.43 + BACK) * m.k; m.sk.meta['speed']['diu_di'] = STEP / SECS; m.sk.meta['speed']['dau_di'] = STEP * .8 / (SECS * 1.1)
     HURT = dict(diu_di=lambda t: .35 + .65 * bump(t, .17, .12) + .4 * bump(t, .62, .12), diu_day=lambda t: .4 + .6 * pulse(t, .26, .36, .60, .80), diu_ngoi=lambda t: .4 + .6 * pulse(t, .26, .42, .62, .74))
     for n, (_, _, secs) in d.BODY.items():
         C.bake(n, lambda t, n=n: sh(pain(d.both(n, t)[0], t, HURT[n](t)), sat=(smooth(.30, .56, t) if n == 'diu_ngoi' else 1 - smooth(.28, .74, t) if n == 'diu_day' else 0.), floor=n == 'diu_day'), secs, n == 'diu_di', fps=60 if n == 'diu_di' else 30)

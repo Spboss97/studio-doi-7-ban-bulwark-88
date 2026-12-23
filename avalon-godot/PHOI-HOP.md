@@ -311,7 +311,7 @@ Người dùng nhờ báo Chủ Tọa. cả ba **đã xong**:
 
 - Gọi cả cảnh bằng `scripts/duo.gd`:
   `var d := Duo.new(); add_child(d); d.lead(cai, mari, chỗ_chân_Cai, hướng, {"at": tâm_ghế, "turn": hướng_ghế}, hàm_độ_cao); await d.done`
-- `cai`, `mari` là `Actor`, không ai khác được dời chỗ hai người trong lúc đó. Cai bắt đầu ở thế ngồi bệt và **phải tay không**. `Duo` tự tính đường vòng để cuối cùng Cai quay lưng vào ghế; nó **không tránh vật cản**, nên quãng giữa phải trống.
+- `cai`, `mari` là `Actor`, không ai khác được dời chỗ hai người trong lúc đó. Cai bắt đầu ở thế ngồi bệt và **phải tay không**. `Duo` tự tính đường, đi vòng qua ghế, xoay lưng ở trước ghế rồi lùi vào. Nó chỉ tránh cái ghế, **không tránh vật khác**, nên quanh ghế khoảng 2,5 m phải trống.
 - Các đoạn, cùng tên và cùng độ dài ở hai người: `diu_day` (đứng dậy, khuỵu một lần), `diu_di` (đi lết, lặp, 0,29 m/giây), `diu_ngoi`. Sau đó Cai giữ `dau_ngoi`. `meta.duo` là chỗ đứng của người kia.
 - Cai bị thương một mình: `dau_dung`, `dau_di`.
 - Mari thêm `ngoi_cat` (quỳ ngồi trên cát), `ngoi` (ghế), `che_mieng`. Bà Nesta thêm `ngoi`, `lau` (lau cán thương trên đùi). Động tác ngồi có thêm `_xuong` và `_len`; `lau` cần đặt cây thương theo `meta.thuong` (`at`, `dir`) của thân.
