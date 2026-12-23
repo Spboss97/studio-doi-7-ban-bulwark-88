@@ -4,6 +4,7 @@ Tệp này giữ những món dùng chung (xích, chuông, dây, vải, lông bi
 import os, sys
 from beasts_men import *
 from beasts import _orb
+from people import steps, struck, still
 import clans
 from clans import onto
 from scipy.spatial.transform import Rotation
@@ -121,6 +122,60 @@ def done(name, sk, M, C, fit, own, tall, speed, far=.36, **kw):
 def ashore(p, tips, r=.05):
     """Nâng cả thân lên vừa đủ để không đầu xương nào thụt xuống đất (dùng khi ngã)."""
     low = min((lambda G: (G[1] + G[0] @ A(*off))[1])(p.glob(b)) for b, off in tips); p.move(p.sk.names[0], 0, max(0., r - low), 0); return p
+
+
+# ---------------------------------------------------------------- mắt nhìn từ xa, và phép đo vũ khí có xuyên qua thân không
+def deep_eye(c, look, r, L=.22, glow=.9, sides=8, flat=(1, 1), slot=5, **kw):
+    """Mắt sáng có đuôi dài nằm sâu trong đầu. Lưới nhẹ (xa) xoá những cục nhỏ hơn chừng 12 cm: có cái đuôi này thì mắt không bị xoá."""
+    c, d = A(*c), unit(A(*look)); P = np.stack([c + d * q for q in (r * .75, r * .45, 0, -L * .5, -L)]); w = np.array([.35, .80, 1., .95, .7]) * r; R = frame(d); return tube(P, np.stack([w * flat[0], w * flat[1]], 1), sides, ref=R[:, 0], stuff=GLOW, slot=slot, glow=glow, **kw)
+
+
+BODY = 'hips spine chest neck head thighL thighR shinL shinR'.split()
+
+
+def poke(sk, C, things, body=BODY, slim=.80, skip=()):
+    """Đồ cầm tay ăn sâu vào thân bao nhiêu (xăng-ti-mét) trong mỗi động tác. things: [(tên xương, các điểm lúc dáng gốc)]. Thân là những ống theo xương, bán kính nhân slim."""
+    out = []; I = {n: i for i, n in enumerate(sk.names)}
+    for name, c in C.all.items():
+        if name in skip: continue
+        Q = Rotation.from_quat(c['q'].reshape(-1, 4)).as_matrix().reshape(*c['q'].shape[:2], 3, 3); K = len(Q); G = np.zeros_like(Q); O = np.zeros((K, len(sk.names), 3))
+        for i, pa in enumerate(sk.parent):
+            o = sk.pos[i] - (sk.pos[pa] if pa >= 0 else 0) + c['t'][:, i]; G[:, i] = Q[:, i] if pa < 0 else G[:, pa] @ Q[:, i]; O[:, i] = o if pa < 0 else O[:, pa] + np.einsum('kij,kj->ki', G[:, pa], o)
+        worst = (0, 0, '')
+        for b, pts in things:
+            i = I[b]; W = np.einsum('kij,nj->kni', G[:, i], np.asarray(pts, float) - sk.pos[i]) + O[:, i][:, None]
+            for q in body:
+                if q not in I: continue
+                j = I[q]; a, e, r1, r2 = sk.cap[q]; L = np.einsum('kji,knj->kni', G[:, j], W - O[:, j][:, None]) + sk.pos[j]; d = e - a; t = np.clip((L - a) @ d / max(d @ d, 1e-9), 0, 1); dist = np.linalg.norm(L - a - d * t[..., None], axis=2) - (r1 + (r2 - r1) * t) * slim; k, n = np.unravel_index(dist.argmin(), dist.shape)
+                if -dist[k, n] > worst[0]: worst = (-dist[k, n], k / c['fps'], b + '>' + q)
+        low = min((np.einsum('kij,nj->kni', G[:, I[b]], np.asarray(p, float) - sk.pos[I[b]]) + O[:, I[b]][:, None])[..., 1].min() for b, p in things); out.append('%s %.0f (%.2fs %s) thấp %.2f' % (name, worst[0] * 100, worst[1], worst[2], low))
+    print('  đâm vào thân, cm:', '; '.join(out))
+
+
+def line_pts(a, b, n=14): return A(*a) + (A(*b) - A(*a)) * np.linspace(0, 1, n)[:, None]
+
+
+def collapse(m, C, N, hands, secs=1.9, back=False):
+    """Ngã như fall() nhưng khởi từ đúng thế đứng N của con này (chân dạng rộng) chứ không từ thế đứng thẳng. hands(p, t) đặt tay và đồ cầm."""
+    got = {}
+
+    class Grab:
+        def bake(s, name, fn, *a, **k): got['fn'] = fn
+    fall(m, Grab(), None, secs, back)
+
+    def fn(t):
+        p = got['fn'](t); w = float(smooth(0, .30, t)); v = N; F = got['fn'](t)
+        if w < 1:
+            q = m.pose(); m.trunk(q, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(q, 'L', v[10], v[11], v[12], v[13], .2); m.leg(q, 'R', v[14], v[15], v[16], v[17], .3)
+            for b in set(q.R) | set(p.R): p.R[b] = blend(q.R.get(b, np.eye(3)), p.R.get(b, np.eye(3)), w)
+            for b in set(q.t) | set(p.t): p.t[b] = q.t.get(b, np.zeros(3)) * (1 - w) + p.t.get(b, np.zeros(3)) * w
+        if back: b_ = float(smooth(.40, .86, t)); F.turn('thighL', -.16 * b_); F.turn('thighR', -.40 * b_)      # nằm ngửa thì đùi nhấc lên, bàn chân không cắm xuống đất
+        u = float(smooth(.36, .66, t))      # bàn chân đứng yên chỗ cũ cho tới khi thân đã nằm hẳn xuống
+        if u < 1:
+            lift = .75 * float(smooth(.05, .36, t)) * (not back); m.leg(p, 'L', v[10], v[11], v[12], v[13] * (1 - w) + lift, .2); m.leg(p, 'R', v[14], v[15], v[16], v[17] * (1 - w) + lift, .3)
+            for b in [n + S for n in ('thigh', 'shin', 'foot', 'toe') for S in 'LR']: p.R[b] = blend(p.R.get(b, np.eye(3)), F.R.get(b, np.eye(3)), u)
+        ashore(p, [('toe' + S, A(0, 0, 0)) for S in 'LR'] + [('foot' + S, A(0, 0, -.04)) for S in 'LR'], .024 * m.k); hands(p, t); return m.skirts(p)
+    C.bake('die', fn, secs, False)
 
 
 KIND = 'soi linh_khien cung_gai hon_lanh tu_si_suong qua_sat linh_xuong coc_dam doi_do ky_si dom_lua nhen_dem'.split()

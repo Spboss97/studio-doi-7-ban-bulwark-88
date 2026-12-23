@@ -1,6 +1,6 @@
 """The sculptor: soft bodies made of clay (distance fields), and hard or thin things made of tubes, sheets, boxes.
 Everything becomes a Part: points, faces, normals, a detail colour, the stuff it is made of and its colour slot."""
-import numpy as np
+import os, math, numpy as np
 from scipy import ndimage
 from skimage import measure
 import fast_simplification
@@ -9,8 +9,24 @@ CLOTH, LEATHER, METAL, WOOD, SKIN, HAIR, EYE, BONE, STONE, GLOW, FEATHER, HIDE, 
 A = lambda *q: np.array(q, dtype=np.float64)
 
 
+_cross = np.cross
+
+
+def cross(a, b, **kw):
+    """np.cross, three times as fast for what is asked here most: two arrows, or rows of them."""
+    a, b = np.asarray(a), np.asarray(b)
+    if kw or a.shape[-1:] != (3,) or b.shape[-1:] != (3,): return _cross(a, b, **kw)
+    if a.ndim == b.ndim == 1: (x, y, z), (u, v, w) = a.tolist(), b.tolist(); return np.array([y * w - z * v, z * u - x * w, x * v - y * u])
+    x, y, z = a[..., 0], a[..., 1], a[..., 2]; u, v, w = b[..., 0], b[..., 1], b[..., 2]; return np.stack([y * w - z * v, z * u - x * w, x * v - y * u], -1)
+
+
+np.cross = cross
+
+
 def unit(v, axis=-1):
-    v = np.asarray(v, float); return v / np.maximum(np.linalg.norm(v, axis=axis, keepdims=True), 1e-9)
+    v = np.asarray(v, float)
+    if v.ndim == 1: return v / max(math.sqrt(v @ v), 1e-9)
+    return v / np.maximum(np.linalg.norm(v, axis=axis, keepdims=True), 1e-9)
 
 
 def smooth(a, b, x):
@@ -82,9 +98,12 @@ def normals(v, f):
 
 
 # ---- clay
+ROUGH = float(os.environ.get('THO', '1'))      # THO=2.4: a rough body made quickly, when only its moves are wanted (nan/thay.gd)
+
+
 class Clay:
     def __init__(s, lo, hi, res=.008):
-        s.lo = A(*lo); s.res = res; s.n = np.ceil((A(*hi) - s.lo) / res).astype(int) + 1; s.d = np.full(s.n, .2, np.float32)
+        res = res * ROUGH; s.lo = A(*lo); s.res = res; s.n = np.ceil((A(*hi) - s.lo) / res).astype(int) + 1; s.d = np.full(s.n, .2, np.float32)
         s.ax = [np.float32(s.lo[i] + np.arange(s.n[i]) * res) for i in range(3)]
 
     def _box(s, lo, hi):
@@ -171,6 +190,7 @@ class Clay:
 
     def part(s, tris=6000, **kw):
         d = ndimage.gaussian_filter(s.d, .55); d[[0, -1]] = d[:, [0, -1]] = .1; d[:, :, [0, -1]] = .1
+        if ROUGH > 1 and not d.min() < 0 < d.max(): d[tuple(q // 2 for q in d.shape)] = -.1      # too thin for rough clay: a crumb in its place
         v, f, _, _ = measure.marching_cubes(d, 0.); f = f[:, ::-1]
         if len(f) > tris: v, f = fast_simplification.simplify(np.float32(v), np.int32(f), target_count=int(tris), agg=5)
         v = v * s.res + s.lo; o = s.d; s.d = ndimage.gaussian_filter(s.d, .8); n = s.slope(v); s.d = o
