@@ -1,7 +1,8 @@
 """Tests every map of the game: python thu-tat-ca.py [--chapters 1-10] [--side 8]. Four things for each: the grader's faults, a walk in all directions, a push at every thing from four sides, the places kept for creatures.
 With --quai: 50 and then 100 creatures on every map; they stroll, hunt, strike and fall while the hero crosses it; nobody may stand in a thing, in deep water or in another.
 With --only c02-m07,c10-m04: just these maps.
-With --day: a whole day and all weathers of every map pass instead; the light must never jump, night and morning must come once."""
+With --day: a whole day and all weathers of every map pass instead; the light must never jump, night and morning must come once.
+With --ruong: every chest can be walked to, the way out stays open, three to five are well hidden."""
 import json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -29,13 +30,19 @@ def quai(job):
     m = re.search(r"^QUAI (.*)$", out, re.M); e = re.findall(r"SCRIPT ERROR.*", out); KINDS.update(k for l in re.findall(r"^KINDS (.*)$", out, re.M) for k in l.split(",")); return f"{key} x{n}", bool(m) and m[1].startswith("OK") and not e, (m[1] if m else f"no answer, exit code {r.returncode}, after {time.time() - t:.0f} s, last lines {out.strip().splitlines()[-6:]}") + (f" | {re.findall(r'^FAIL.*', out, re.M)[:4]} {e[:2]}" if e or not m or not m[1].startswith("OK") else "")
 
 
+def ruong(key):
+    r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "--", "ruong", f"res://maps/{key}.json"], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=100); out = r.stdout + r.stderr
+    m = re.search(r"^RUONG (.*)$", out, re.M); e = re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M); return key, bool(m) and m[1].startswith("OK") and not e, (m[1] if m else "no answer") + str(e[:3] or "")
+
+
 KINDS = set()
 if __name__ == "__main__":
     v = sys.argv; lo, hi = (v[v.index("--chapters") + 1].split("-") * 2)[:2] if "--chapters" in v else (1, 10); side = int(v[v.index("--side") + 1]) if "--side" in v else 8; t = time.time(); keys = [b["key"] for b in briefs().values() if int(lo) <= b["land"] <= int(hi)]
     if "--only" in v: keys = v[v.index("--only") + 1].split(",")
-    what = "quai" if "--quai" in v else "day" if "--day" in v else "one"; jobs = [(k, n) for n in (100, 50) for k in keys] if what == "quai" else keys
-    with ThreadPoolExecutor(side) as ex: out = list(ex.map({"quai": quai, "day": day, "one": one}[what], jobs))
+    what = "quai" if "--quai" in v else "day" if "--day" in v else "ruong" if "--ruong" in v else "one"; jobs = [(k, n) for n in (100, 50) for k in keys] if what == "quai" else keys
+    with ThreadPoolExecutor(side) as ex: out = list(ex.map({"quai": quai, "day": day, "ruong": ruong, "one": one}[what], jobs))
     for k, ok, text in out:
         if not ok: print("BAD", k, text)
+    if what == "ruong": print("hidden chests:", sum(int(re.search(r"(\d+) hidden", o[2])[1]) for o in out if "hidden" in o[2]))
     print(f"TESTED {len(out)} {'runs' if what == 'quai' else 'maps'} in {time.time() - t:.0f} s: {sum(o[1] for o in out)} good, {sum(not o[1] for o in out)} with faults"); (ROOT / "anh").mkdir(exist_ok=True); (ROOT / "anh" / f"thu-{dict(day='ngay-', quai='quai-', one='')[what]}{lo}-{hi}.txt").write_text("\n".join(f"{'ok ' if o[1] else 'BAD'} {o[0]} {o[2]}" for o in out), encoding="utf8")
     if KINDS: print(f"of the 132 creatures {len(KINDS)} were met"); (ROOT / "anh" / f"loai-{lo}-{hi}.txt").write_text("\n".join(sorted(KINDS)), encoding="utf8")
