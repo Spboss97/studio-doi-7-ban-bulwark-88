@@ -1,0 +1,74 @@
+{
+ "npc_01": [
+  "Tro nguội rồi mà tay tôi vẫn thấy nóng, lạ thật.",
+  "Chiếc chìa này của nhà bác thợ mộc. Cửa cháy mất rồi, nhưng tôi vẫn giữ.",
+  "Cái ghế trên lưng à? Mẹ tôi ngồi đó mà nhặt đậu. Nó chỉ sém có một chân thôi.",
+  "Sàng ba lượt mới được một cái đinh. Mười cái đinh thì đóng được một cánh cửa.",
+  "Hôm qua tôi nhặt được mảnh chuông to bằng bàn tay. Áp vào tai, nghe như có người gọi.",
+  "Lũ quạ thích đồ sáng. Anh giấu mũi thương đi thì chúng bớt nhòm ngó.",
+  "Người ta bảo tôi điên vì ngồi bới tro. Rồi ai cũng ghé hỏi xem có thấy đồ nhà mình không.",
+  "Có cô bé chạy ngang đây, chân trần, không để lại dấu trên tro. Tôi nhìn kỹ lắm.",
+  "Anh đói thì trong nồi còn ít cháo loãng. Đừng chê mùi khói nhé.",
+  "Bao giờ đủ mười hai chiếc chìa, tôi sẽ dựng lại làng. Nói vậy cho có việc mà làm."
+ ],
+ "npc_02": [
+  "Chúng không đốt đâu, chỉ là hơi tò mò. Mà cũng có con hay cáu.",
+  "Mật năm nay đắng lắm. Ong nói với tôi là hoa trong rừng đang bệnh.",
+  "Anh nghe không? Tổ kêu trầm thế này là sắp có mưa.",
+  "Tôi ngủ ngồi ba năm nay rồi, nằm xuống là đè bẹp cả nhà nó.",
+  "Con hươu trắng từng đứng đúng chỗ anh, cúi đầu ngửi tổ ong rồi đi. Tôi quên cả thở.",
+  "Nhện dệt đêm sợ khói. Gặp chúng thì đốt lá ướt, đừng đốt lá khô.",
+  "Bác Odo bảo tôi nói nhiều quá. Tại bác ấy có nói câu nào đâu.",
+  "Nếm thử một giọt không? Đắng trước, ngọt sau. Đừng nhăn mặt sớm quá.",
+  "Đêm chuông im, cả đàn bay ra ngoài, xếp thành vòng tròn trên trời. Tôi chưa thấy thế bao giờ.",
+  "Nếu anh gặp cánh đồng nào còn hoa, về bảo tôi nhé. Bọn nhỏ đói lắm rồi."
+ ],
+ "npc_03": [
+  "Nước đứng thì đừng tin. Nước chảy còn biết nó đi đâu.",
+  "Lươn đêm nay không vào lờ. Có thứ gì to hơn đang bơi dưới đó.",
+  "Cà kheo này ta đẽo từ mái chèo cũ. Thuyền chìm rồi, giữ mái chèo làm gì.",
+  "Đèn xanh để cá thấy ta, còn ta thấy cá. Đôi bên sòng phẳng.",
+  "Con cóc to phồng cổ là sắp phun đấy. Cậu đếm đến hai rồi nhảy sang bên.",
+  "Ta đứng một chân cho đỡ mỏi. Đám diệc dạy ta, chúng nó không lấy tiền.",
+  "Bà Maud vẫn thắp nến chờ chồng. Ta tìm thấy chiếc ủng của ông ấy, mà chưa dám đưa.",
+  "Sương dày thế này thì đi theo tiếng ếch. Chỗ nào ếch im, chỗ đó đừng bước.",
+  "Có con bé hỏi ta đường ra đảo. Ta chỉ xong, quay lại thì chẳng còn ai.",
+  "Già rồi, chỉ mong mỗi sáng kéo lên được một con lươn, chứ đừng kéo lên một bàn tay."
+ ],
+ "npc_04": [
+  "Đồng xanh là quặng già, đồng đỏ là quặng non. Tay tôi thì xanh cả hai.",
+  "Con chim này tên Hạt Kê. Nó cứu tôi ba lần rồi, mà chỉ đòi ăn kê.",
+  "Anh nghe tiếng gõ dưới hầm không? Ca của tôi về hết rồi đấy.",
+  "Hai thùng phải nặng bằng nhau. Lệch một cục là đau vai cả đêm.",
+  "Nến trên mũ cháy được hai canh giờ. Tắt nến mà chưa thấy cửa hầm thì phiền lắm.",
+  "Đêm chuông im, đất dưới mỏ rung lên một cái. Đúng một cái thôi.",
+  "Bác Gunnar dạy tôi gõ vách trước khi đào. Vách kêu rỗng thì chạy.",
+  "Đừng nhặt cục quặng nào còn ấm. Tôi nói thật.",
+  "Bọn quái không ăn đồng, vậy mà chúng cứ gom về một chỗ. Lạ không?",
+  "Hết mùa này tôi sẽ mua một ô cửa sổ. Nhà có rồi, chỉ thiếu chỗ nhìn ra trời."
+ ],
+ "npc_05": [
+  "(Bà giơ năm ngón tay, rồi chỉ năm ngọn nến. Mỗi ngọn là một người chưa về.)",
+  "(Bà viết) Gió tắt nến thì thắp lại. Người tắt nến thì phải hỏi vì sao.",
+  "(Bà đặt tay lên ngực, cúi đầu chào anh thật chậm.)",
+  "(Bà viết) Tiếng chuông là lời nguyện của chúng tôi. Chuông im, chúng tôi cũng im.",
+  "(Bà chỉ hành lang gãy, lắc đầu, rồi chỉ con đường vòng.)",
+  "(Bà viết) Thầy Anselm câm từ nhỏ. Còn tôi thì tự chọn. Thầy bảo tôi dại.",
+  "(Bà đưa anh một mẩu sáp ấm, khép tay anh lại quanh nó.)",
+  "(Bà viết) Đêm qua có đứa bé vào nhà nguyện. Nến không lay khi nó đi ngang.",
+  "(Bà nghiêng đầu lắng nghe thật lâu, rồi mỉm cười. Anh chẳng nghe thấy gì.)",
+  "(Bà viết) Nếu anh gặp vua của các vị thánh đá, đừng quỳ. Ngài ghét điều đó."
+ ],
+ "npc_06": [
+  "Lưới rách thì vá. Người rách thì uống một ngụm rồi cũng vá.",
+  "Chân gỗ này là gỗ mái chèo cũ. Trời sắp mưa là nó nhức, gỗ mà cũng nhức.",
+  "Lão lái đò không lấy tiền đâu. Lão hỏi tên cậu. Đừng có nói.",
+  "Phao đỏ là chỗ sâu, phao trắng là chỗ ta từng tưởng là nông.",
+  "Ba mươi năm ta chưa thấy nước sông đen thế này. Mà ta thấy nhiều thứ đen rồi.",
+  "Tẩu tắt lâu rồi, ta ngậm cho đỡ nói bậy thôi.",
+  "Tàu ta tên là Cô Em Bướng. Nó chìm vì bướng, chứ không phải tại ta.",
+  "Đêm có đèn trôi ngược dòng thì quay mặt đi. Đừng đếm đèn.",
+  "Một nút thắt sai là mất cả mẻ cá. Cậu nhìn tay ta này, còn đúng bảy nút.",
+  "Bao giờ chuông kêu lại, ta sẽ ra khơi. Một chân cũng đủ đạp bánh lái."
+ ]
+}

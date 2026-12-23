@@ -31,6 +31,18 @@ Nghề: đọc tư liệu của game RPG Avalon, nghĩ ra hình dáng, rồi n�
 6. Dưới 180.000 tam giác ở mức chi tiết cao nhất.
 7. Tất cả tự làm bằng code. Không tải ảnh hay mô hình, không bắt chước nhân vật của game khác.
 
+## Xương và động tác của trùm (yêu cầu của chủ dự án)
+
+1. **Bộ xương đầy đủ.** Cột sống ít nhất 4 đốt, cổ, đầu, hàm; vai, khuỷu, cổ tay, bàn tay có ngón; hông, gối, cổ chân, mũi chân. Thêm xương cho mọi thứ biết cử động riêng: gạc, đuôi, cánh, áo choàng, xích, vũ khí. Rồng và mãng xà: thân và đuôi ít nhất 12 đốt.
+2. **Mỗi tuyệt chiêu một động tác riêng**, không dùng lại của chiêu khác hay của quái thường. Nhìn động tác không có hiệu ứng vẫn đoán ra chiêu gì.
+3. **Mỗi chiêu đủ bốn đoạn:** lấy đà (người chơi kịp thấy và né), ra đòn, theo đà, thu về. Chiêu nhiều nhịp thì mỗi nhịp có một mốc `strike`.
+4. **Cả thân cùng làm:** sức nặng đi từ chân lên hông, vai rồi tới tay và vũ khí. Chân đứng không trượt trên đất. Áo, tóc, xích đi sau một nhịp.
+5. Nộp kèm ảnh 6 khung liên tiếp của mỗi chiêu, để quản lý xem động tác.
+
+## Nhẹ máy
+
+Đọc [BAI-HOC.md](../tuyen/BAI-HOC.md), mục "Hoạ sĩ nhân vật và trùm" và "Người làm hoạt ảnh và bộ kỹ năng". Mỗi trùm phải có lưới nhẹ trong `nhan-vat/xa/`.
+
 ## Nộp bài
 
 - Hình nặn: `nan/bosses.py` (và tệp mới khác nếu cần). Bản đóng gói: `nhan-vat/trum_NN.res`.

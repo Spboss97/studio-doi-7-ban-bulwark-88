@@ -15,6 +15,12 @@ const PEOPLE := {
 	"linh_ma": ["Người lính ma", "Hồi 8 · Băng Nguyên Camlann", "Ngươi thấy được ta sao? Vậy ngươi chính là người mà những hồi chuông đã đánh thức."],
 	"hien_gia": ["Hiền giả mù", "Hồi 9 · Núi Lửa Ngủ", "Ta không thấy cậu, nhưng ta nghe chín hồi chuông trong bước chân cậu."],
 	"elen": ["Elen", "Hồi 10 · Đảo Avalon", "Anh Cai! Anh đến rồi. Em nghe từng hồi chuông ngân lên, và em biết đó là anh."],
+	"npc_01": ["Người sàng tro Wenna", "Hồi 1 · Làng Tro", "Bước nhẹ thôi. Dưới lớp tro này còn chìa khoá của mười hai căn nhà."],
+	"npc_02": ["Người nuôi ong Perrin", "Hồi 2 · Rừng Hươu Trắng", "Đứng yên một chút, ong đang làm quen với mùi của anh đấy."],
+	"npc_03": ["Ông lão thả lờ Hobb", "Hồi 3 · Đầm Sương", "Cậu đi giày mà dám xuống đầm này à? Ta phải đi cà kheo đấy."],
+	"npc_04": ["Thợ mỏ gánh quặng Ebba", "Hồi 4 · Mỏ Đồng Đỏ", "Khẽ thôi, con hoàng yến đang nghe. Nó còn hót thì ta còn thở được."],
+	"npc_05": ["Sơ Odile", "Hồi 5 · Tu Viện Lặng", "(Bà viết lên phiến đá) Tôi đã thề không nói. Nhưng anh cứ hỏi, nến sẽ trả lời thay tôi."],
+	"npc_06": ["Thuyền trưởng Corm", "Hồi 6 · Bến Đò Đen", "Một chân ta gửi dưới sông rồi. Cậu đi cẩn thận, sông chưa trả lại thứ gì bao giờ."],
 	"lai_buon": ["Lái buôn", "Chợ của mọi trại", "Thuốc, bùa, dây thừng, cái gì cũng có. Xem đi, chưa mua cũng được."],
 	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa mũi thương đây. Lửa còn đỏ thì còn mài được."],
 	"dan_0": ["Người đàn bà trong làng", "Dân làng · áo đổi theo 10 hồi", "Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo."],
@@ -28,7 +34,7 @@ const KINDS := {
 	"tu_si_suong": ["Tu sĩ sương", "Chữa đồng đội hoặc rải vùng nguyền."], "qua_sat": ["Quạ mỏ sắt", "Vờn quanh rồi bổ xuống."], "linh_xuong": ["Lính xương", "Tấn công hai nhịp liên tiếp."], "coc_dam": ["Cóc đầm lầy", "Phun đầm độc, chậm nhưng nguy hiểm."],
 	"doi_do": ["Dơi đỏ", "Bám sườn và rút máu."], "ky_si": ["Kỵ sĩ lưu đày", "Phi nước đại dọc đường cảnh báo."], "dom_lua": ["Đốm lửa ma", "Bắn cầu lửa ra nhiều hướng."], "nhen_dem": ["Nhện dệt đêm", "Giăng tơ làm chậm bước chân."]}
 const CLANS := ["Rừng Thẳm", "Thiết Giáp", "Băng Lam", "Tro Đỏ", "Dạ Tinh", "Hoàng Kim", "Huyết Nguyệt", "Gió Lốc", "Độc Nha", "Sấm Tím", "Vương Miện"]
-const MOVES := {"idle": "Đứng", "walk": "Đi", "run": "Chạy", "talk": "Nói", "work": "Làm việc", "attack1": "Đòn 1", "attack2": "Đòn 2", "howl": "Hú", "thrust": "Đâm", "sweep": "Quét", "bell": "Chuông", "dash": "Lướt", "drink": "Uống thuốc", "hit": "Trúng đòn", "die": "Gục"}
+const MOVES := {"idle": "Đứng", "walk": "Đi", "run": "Chạy", "talk": "Nói", "work": "Làm việc", "attack1": "Đòn 1", "attack2": "Đòn 2", "attack3": "Đòn 3", "rise": "Vọt lên", "guard": "Thủ thế", "stun": "Choáng", "howl": "Hú", "thrust": "Đâm", "sweep": "Quét", "bell": "Chuông", "dash": "Lướt", "drink": "Uống thuốc", "hit": "Trúng đòn", "die": "Gục"}
 
 # what the villagers wear in each chapter: linen, shirt, main cloth, trimming, dark cloth
 const WARDROBE := [

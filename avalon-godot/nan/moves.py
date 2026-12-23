@@ -33,27 +33,44 @@ class Mover:
 
     def leg(s, p, side, dx=0., z=0., y=0., pitch=0., yaw=.16, knee=None, toe=None):
         """Foot placed at (dx outward, y up, z ahead) from where it rests. pitch>0 lifts the heel, the ball stays down."""
-        g = 1 if side == 'L' else -1; m = A(g, 1, 1); f = s.foot * m + A(g * dx, y, z) * s.k; R = eul(0, g * yaw, 0) @ eul(pitch, 0, 0); b = (s.J['toe'] - s.foot) * m; Ry = eul(0, g * yaw, 0)
+        g = 1 if side[-1] == 'L' else -1; m = A(g, 1, 1); f = s.foot * m + A(g * dx, y, z) * s.k; R = eul(0, g * yaw, 0) @ eul(pitch, 0, 0); b = (s.J['toe'] - s.foot) * m; Ry = eul(0, g * yaw, 0)
         if pitch > 0: f = f + Ry @ b - R @ b
         p.limb('thigh' + side, 'shin' + side, 'foot' + side, f, knee if knee is not None else (g * (.10 + yaw * .6), 0, 1), (0, 0, 1), R)
         if pitch > 0: p.turn('toe' + side, -pitch * .9 if toe is None else toe)
         return p
 
     def curl(s, p, side, a, b=None, thumb=None):
-        g = 1 if side == 'L' else -1; b = a * 1.1 if b is None else b; ax = A(0, .25 * 0, 1); p.R['fing' + side] = rot((0, .12 * g, 1), -g * a); p.R['fing2' + side] = rot((0, .12 * g, 1), -g * b); p.R['thumb' + side] = eul(0, 0, -g * (a * .35 if thumb is None else thumb)) @ eul(0, -g * (a * .30 if thumb is None else thumb), 0); return p
+        g = 1 if side[-1] == 'L' else -1; b = a * 1.1 if b is None else b; ax = A(0, .25 * 0, 1); p.R['fing' + side] = rot((0, .12 * g, 1), -g * a); p.R['fing2' + side] = rot((0, .12 * g, 1), -g * b); p.R['thumb' + side] = eul(0, 0, -g * (a * .35 if thumb is None else thumb)) @ eul(0, -g * (a * .30 if thumb is None else thumb), 0); return p
 
     def hand(s, p, side, goal, elbow=None, turn=None, curl=.25, palm=None, along=None):
         """A free hand at goal (wrist). palm: where the palm looks, along: where the fingers point."""
-        g = 1 if side == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
+        g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
         if along is not None: p.face('hand' + side, aim(d2, -b, A(*along), A(*(palm if palm is not None else (-g, 0, 0)))))
         elif turn is not None: p.turn('hand' + side, *turn)
+        if s.ease and (along is not None or turn is not None):      # a free wrist gives way too: it never bends more than 32 degrees from the forearm
+            Q = p.R['hand' + side]; v = Q @ d2; b_ = np.arccos(np.clip(unit(v) @ unit(d2), -1, 1)); x_ = np.cross(v, d2)
+            if b_ > 1e-3 and np.linalg.norm(x_) > 1e-6: p.R['hand' + side] = rot(unit(x_), b_ - .56 * np.tanh(b_ / .56)) @ Q
         return s.curl(p, side, curl)
+
+    ease = True       # wrists are spared; False: as everybody was made before 24/12
+    def easy(s, p, side, w, el, u):
+        """The elbow swings round the line from shoulder to wrist until the forearm stands as square to the shaft as it can, without going far from where it was asked to be or into the ribs."""
+        g = 1 if side[-1] == 'L' else -1; a = p.glob('arm' + side)[1]; la, lb = (np.linalg.norm(s.sk.off(n + side)) for n in ('fore', 'hand')); d = A(*w) - a; L = np.clip(np.linalg.norm(d), abs(la - lb) + 1e-3, (la + lb) * .999); d = unit(d); e = unit(A(*el)); h = unit(e - d * (e @ d)); c = (la * la + L * L - lb * lb) / (2 * L); r = np.sqrt(max(la * la - c * c, 0)); best = None
+        for q in np.linspace(-1.3, 1.3, 53):
+            k = rot(d, q) @ h; f = unit(d * L - (d * c + k * r)); bend = np.arcsin(np.clip(abs(f @ u), 0, 1)); cost = max(0., bend - .30) ** 2 + .055 * q * q + .6 * max(0., -.10 - g * k[0]) ** 2 + .5 * max(0., k[1] - .15) ** 2
+            if best is None or cost < best[0]: best = (cost, k)
+        return best[1]
 
     def grip(s, p, side, goal, shaft, front=(0, 0, 1), elbow=None, curl=1.25, own=True, flip=False):
         """A fist round a shaft at goal. own: the thing lies in this hand (else this hand only helps)."""
-        g = 1 if side == 'L' else -1; m = A(g, 1, 1); el = elbow if elbow is not None else (g * .6, -.45, -1.); goal = A(*goal) * s.k; u = unit(A(*shaft)); d2 = s.H.d2 * m; off = s.sk.off('item' + side); w = goal.copy(); ax = A(0, 0, 1) * (-1 if flip else 1); bb = unit(A(.766, .643, 0)); zt = np.cross(bb, s.H.d2); zt = unit(zt if zt[2] > 0 else -zt) * m; zt = zt * (-1 if flip else 1)
-        for _ in range(4):
-            p.limb('arm' + side, 'fore' + side, 'hand' + side, w, el, (0, 0, -1)); G, _q = p.glob('fore' + side); fd = G @ d2; n = fd - u * (fd @ u); n = unit(n) if np.linalg.norm(n) > .15 else unit(A(g * -.2, 0, 1) - u * u[2]); mix = unit(n + 0 * fd); GH = aim(zt, d2, u, mix); w = goal - GH @ off
+        g = 1 if side[-1] == 'L' else -1; m = A(g, 1, 1); el = elbow if elbow is not None else (g * .6, -.45, -1.); goal = A(*goal) * s.k; u = unit(A(*shaft)); d2 = s.H.d2 * m; off = s.sk.off('item' + side); w = goal.copy(); ax = A(0, 0, 1) * (-1 if flip else 1); bb = unit(A(.766, .643, 0)); zt = np.cross(bb, s.H.d2); zt = unit(zt if zt[2] > 0 else -zt) * m; zt = zt * (-1 if flip else 1)
+        for turn_ in range(4):
+            if s.ease and turn_ in (1, 2): el = s.easy(p, side, w, el, u)
+            p.limb('arm' + side, 'fore' + side, 'hand' + side, w, el, (0, 0, -1)); G, _q = p.glob('fore' + side); fd = G @ d2; n = fd - u * (fd @ u); n = unit(n) if np.linalg.norm(n) > .15 else unit(A(g * -.2, 0, 1) - u * u[2]); mix = unit(n + 0 * fd); GH = aim(zt, d2, u, mix)
+            if s.ease:      # a real fist holds a shaft aslant: it gives way to the forearm by up to 28 degrees, so the wrist does not break
+                b_ = np.arccos(np.clip(unit(fd) @ mix, -1, 1)); x_ = np.cross(mix, fd)
+                if b_ > 1e-3 and np.linalg.norm(x_) > 1e-6: GH = rot(unit(x_), .49 * np.tanh(b_ / .49)) @ GH
+            w = goal - GH @ off
         p.face('hand' + side, GH)
         if own: p.face('item' + side, aim((0, 0, 1), (0, -1, 0), u, A(*front)))
         return s.curl(p, side, curl)

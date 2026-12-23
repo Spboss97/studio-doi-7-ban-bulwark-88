@@ -23,7 +23,7 @@ void fragment() {
 	vec3 earth = mix(srgb(earth1), srgb(earth2), n * 0.75 + fine * 0.35);
 	vec3 trod = mix(srgb(trod1), srgb(trod2), n * 0.6 + fine * 0.45);
 	vec3 col = mix(earth, trod, smoothstep(0.25, 0.75, path + (n - 0.5) * 0.7));
-	vec2 pq = p * 4.2 + (vec2(vnoise(p * 9.0), vnoise(p * 9.0 + 31.0)) - 0.5) * 0.42; vec3 peb = cells(pq); float has = step(0.80, peb.y) * smoothstep(0.42, 0.62, fbm(p * 0.7 + 11.0)); float stone = (1.0 - smoothstep(0.72, 1.0, peb.x)) * has * (1.0 - grass * 0.8);
+	vec2 pq = p * 4.2 + (vec2(vnoise(p * 9.0), vnoise(p * 9.0 + 31.0)) - 0.5) * 0.42; float lie = smoothstep(0.42, 0.62, fbm(p * 0.7 + 11.0)); vec3 peb = lie > 0.0 && grass < 1.0 ? cells(pq) : vec3(9.0, 0.0, 0.0); float has = step(0.80, peb.y) * lie; float stone = (1.0 - smoothstep(0.72, 1.0, peb.x)) * has * (1.0 - grass * 0.8);
 	col = mix(col, mix(srgb(rock1), srgb(rock2), fract(peb.y * 37.0)) * (0.75 + 0.5 * fine), stone);
 	col *= 1.0 - 0.35 * (1.0 - smoothstep(1.0, 1.35, peb.x)) * has * (1.0 - stone) * (1.0 - grass);
 	float slab = 0.0;
@@ -31,7 +31,8 @@ void fragment() {
 	float g = smoothstep(0.42, 0.58, grass + (fbm(p * 2.3) - 0.5) * 0.75 + (fine - 0.5) * 0.25);
 	vec3 turf = mix(grass_low(p), grass_top(p), 0.10 + 0.26 * fine); col = mix(col, turf, g);
 	float cliffy = smoothstep(0.20, 0.42, steep + (fine - 0.5) * 0.10);
-	if (cliffy > 0.0) { vec2 q = vec2(wp.x * 0.9 + wp.z * 0.7, wp.y); float bed = fbm(vec2(q.x * 0.55, q.y * 3.2)), crack = fbm(vec2(q.x * 3.0, q.y * 0.9) + 20.0); vec3 rc = mix(srgb(rock1), srgb(rock2), smoothstep(0.25, 0.8, bed * 0.75 + fine * 0.4)); rc *= 1.0 - 0.5 * smoothstep(0.58, 0.70, crack); rc *= 0.7 + 0.35 * smoothstep(0.0, 1.6, wp.y); col = mix(col, rc, cliffy); g *= 1.0 - cliffy; }
+	vec2 cq = vec2(wp.x * 0.9 + wp.z * 0.7, wp.y); float bed = fbm(vec2(cq.x * 0.55, cq.y * 3.2)), crack = fbm(vec2(cq.x * 3.0, cq.y * 0.9) + 20.0);   // looked up outside the branch, or the picture would not know how fine to be
+	if (cliffy > 0.0) { vec3 rc = mix(srgb(rock1), srgb(rock2), smoothstep(0.25, 0.8, bed * 0.75 + fine * 0.4)); rc *= 1.0 - 0.5 * smoothstep(0.58, 0.70, crack); rc *= 0.7 + 0.35 * smoothstep(0.0, 1.6, wp.y); col = mix(col, rc, cliffy); g *= 1.0 - cliffy; }
 	float white = 0.0; vec3 mirror = vec3(0.0); if (g_snow > 0.0) { float s = g_snow * smoothstep(0.30, 0.55, 0.92 - steep * 1.6 - path * 0.62 + (n - 0.5) * 0.7 - (1.0 - g_snow) * 0.35); white = s; vec3 sc = mix(vec3(0.52, 0.63, 0.77), vec3(0.76, 0.81, 0.88), smoothstep(0.3, 0.7, fbm(p * 0.9 + 3.0))) * (0.92 + 0.12 * fine); col = mix(col, sc, s); }
 	float w = smoothstep(0.15, 0.85, wet + (n - 0.5) * 0.25); col *= mix(1.0, 0.50, w);
 	float e = 0.06; float h0 = relief(p, path); vec3 nn = normalize(NORMAL);

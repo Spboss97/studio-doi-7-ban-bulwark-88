@@ -27,3 +27,5 @@ Khung địa hình (15 kiểu, `khung.py`), đề bài (`de_bai.py`), máy đo t
 
 Nói thật: điểm chấm không cho thấy nhân viên hơn bốc thăm bao nhiêu, vì khung và máy đo đã lo phần lớn. Nhân viên chỉ hơn ở cột cuối, và không phải ở mọi chương.
 Bản bố cục nằm ở `tuyen/bo-cuc/`; dựng lại cả 100 map từ đó: `lam-map.ps1 --lay 1-10`.
+
+**Đọc trước khi làm:** [BAI-HOC.md](BAI-HOC.md), phần 1, phần 2 và mục "Nhân viên dựng map". Người viết đề bài đưa các luật đó vào đề.

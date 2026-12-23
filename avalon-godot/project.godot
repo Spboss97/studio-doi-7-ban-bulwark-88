@@ -30,10 +30,15 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/vsync/vsync_mode=2
 
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/beehave/plugin.cfg", "res://addons/dialogic/plugin.cfg", "res://addons/gloot/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
 
 [rendering]
 
@@ -44,6 +49,14 @@ anti_aliasing/quality/screen_space_aa=1
 
 [shader_globals]
 
+g_grain={
+"type": "sampler2D",
+"value": "res://shaders/hat.res"
+}
+g_noise={
+"type": "sampler2D",
+"value": "res://shaders/nhieu.res"
+}
 hero_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
@@ -77,6 +90,10 @@ g_snow={
 "value": 0.0
 }
 g_wind={
+"type": "float",
+"value": 1.0
+}
+g_see={
 "type": "float",
 "value": 1.0
 }

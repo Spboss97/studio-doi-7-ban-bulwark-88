@@ -50,3 +50,7 @@ Trùm muốn gọi bão: `heaven.turn_to("dong", 3.0)` (đổi trong 3 giây).
 
 Giờ bắt đầu, thứ tự thời tiết và ý tưởng của từng map nằm trong `maps/troi.json`, sửa bằng Notepad được. Một ngày đêm trong game dài 12 phút, mỗi kiểu thời tiết kéo dài 100 giây; hai số này ở đầu `scripts/heaven.gd`.
 Khi chơi thử: phím **T** tua 1 giờ, phím **R** đổi sang thời tiết kế tiếp.
+
+## Giữ game nhanh
+
+Đọc [tuyen/BAI-HOC.md](tuyen/BAI-HOC.md), mục "Người làm quái, NPC và nhân vật chính". Yêu cầu: 100 quái trên map, RTX 3060, 1080p, không chỗ nào dưới 60 FPS.

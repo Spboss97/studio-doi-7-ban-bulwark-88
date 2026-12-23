@@ -39,7 +39,7 @@ def look(n):
 
 
 if __name__ == '__main__':
-    L = sys.argv[1:] or sorted(os.path.basename(q)[:-4] for q in glob.glob(D + '*.bin') if not q[-7:-4].startswith('-')); bad = 0
+    L = sys.argv[1:] or sorted(os.path.basename(q)[:-4] for q in glob.glob(D + '*.bin') if not q[-7:-4].startswith('-') and not os.path.basename(q).startswith(('vk-', 'tb-', 'vp-', 'hq-', 'hinh'))); bad = 0
     with ProcessPoolExecutor(4) as ex:
         for n, o in ex.map(look, L):
             print(('torn ' if o else 'ok   ') + n); bad += bool(o)
