@@ -9,6 +9,11 @@ signal stung(who: Beast)
 # kind -> radius, half the length of its back (long bodies are two circles), flies, keeps this far from the hero, blows it bears
 const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, false, 0.0, 5], "cung_gai": [0.42, 0.0, false, 5.0, 3], "hon_lanh": [0.42, 0.0, true, 0.0, 3], "tu_si_suong": [0.46, 0.0, false, 4.4, 4], "qua_sat": [0.62, 0.0, true, 0.0, 2],
 	"linh_xuong": [0.44, 0.0, false, 0.0, 4], "coc_dam": [0.58, 0.0, false, 0.0, 5], "doi_do": [0.55, 0.0, true, 0.0, 2], "ky_si": [0.50, 0.95, false, 0.0, 7], "dom_lua": [0.42, 0.0, true, 4.0, 2], "nhen_dem": [0.72, 0.0, false, 0.0, 4]}
+# the elite of a kind, sculpted by itself (nhan-vat/ta_KIND): how wide, how long. It lives four times as long, strikes harder and has the skill of its kind's elite first.
+const TA := {"soi": [0.60, 0.85]}
+static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
+static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
+var elite := false
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0
@@ -16,15 +21,16 @@ var at := Vector2.ZERO; var v := Vector2.ZERO; var want := Vector2.ZERO; var hom
 var shape := CollisionShape3D.new()
 var life := 50.0; var top := 50.0; var late := 1.0; var harm := 9.0; var skills := []; var turn_ := 0; var spell: Spells; var leapt := []; var stun := 0.0; var slow := 0.0; var plain := false; var tall := 1.4; var bar: MeshInstance3D; static var sheet: QuadMesh
 
-static func make(kind_: String, clan_: int, p: Vector2) -> Beast:
-	var b := Beast.new(); var K: Array = KIN[kind_]; b.kind = kind_; b.clan = clan_; b.body = Cast.beast(kind_, clan_); var s := b.body.size; b.r = K[0] * s; b.long = K[1] * s; b.fly = K[2]; b.away = K[3]; b.wide = b.r + b.long * 0.55; b.walk = b.body.speed_of("walk"); b.run = clampf(b.body.speed_of("run") * 0.75, 1.7, 4.3)
+static func make(kind_: String, clan_: int, p: Vector2, elite_ := false) -> Beast:
+	var b := Beast.new(); var K := measures(kind_, elite_); b.kind = kind_; b.clan = clan_; b.elite = elite_; b.body = Actor.make("ta_" + kind_, clan_) if elite_ else Cast.beast(kind_, clan_); var s := b.body.size; b.r = K[0] * s; b.long = K[1] * s; b.fly = K[2]; b.away = K[3]; b.wide = b.r + b.long * 0.55; b.walk = b.body.speed_of("walk"); b.run = clampf(b.body.speed_of("run") * 0.75, 1.7, 4.3)
 	b.at = p; b.home = p; b.goal = p; b.facing = randf() * TAU; b.face_to = b.facing; b.look = Vector2(sin(b.facing), cos(b.facing)); b.wait = randf_range(0.0, 5.0); b.sync_to_physics = false; b.collision_layer = 2; b.collision_mask = 0; b.name = "%s_%02d" % [kind_, clan_]; b.add_to_group("quai"); b.add_to_group("prey"); b.skills = Spells.skills_of(kind_, clan_); b.top = (26.0 + 3.0 * clan_) * (0.4 + 0.15 * float(K[4])); b.life = b.top; b.harm = 7.0 + clan_ * 0.5; b.tall = float(b.body.body.meta.get("tall", 1.4)) * s; b.add_child(b.body); b.body.steady(); b.body.skin.lod_bias = FINE[kind_]
 	if b.body.kit: b.body.kit.lod_bias = FINE[kind_]
 	if b.long > 0: var bx := BoxShape3D.new(); bx.size = Vector3(b.r * 1.7, 1.8, (b.long + b.r * 0.8) * 2); b.shape.shape = bx; b.shape.rotation.y = b.facing   # as long as it looks: nobody walks through its back
 	else: var cy := CylinderShape3D.new(); cy.radius = b.r; cy.height = 1.8; b.shape.shape = cy
+	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_])
 	b.shape.position.y = 0.9; b.add_child(b.shape); return b
 
-func called() -> String: return Cast.beast_name(kind, clan)
+func called() -> String: return ("Tinh anh · " if elite else "") + Cast.beast_name(kind, clan)
 
 func hurt(blows := 1, from := Vector2.INF) -> void: suffer(top * blows / float(KIN[kind][4]), Vector3(from.x, 0, from.y) if from != Vector2.INF else Vector3.INF)
 
@@ -34,7 +40,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	var p := Vector2(from.x, from.z); var bell: bool = b.get("n", 1.0) > 1.4
 	if from.is_finite():
 		if kind == "linh_khien" and absf(angle_difference(facing, atan2(p.x - at.x, p.y - at.y))) < 0.9: n *= 0.65
-		push += (at - p).normalized() * minf(12.0 * float(b.get("push", 0.25)), 7.0) * (1.0 if long == 0.0 else 0.45)
+		push += (at - p).normalized() * minf(12.0 * float(b.get("push", 0.25)), 7.0) * (1.0 if long == 0.0 else 0.45) * (0.4 if elite else 1.0)
 	life -= n; stung.emit(self); body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
 	if b.get("slow", false): slow = 1.5
 	if bell: stun = 0.5; leapt = []; body.visible = true; forget()
@@ -69,7 +75,7 @@ func reaches() -> float: return maxf(Spells.RANGE.get(skills[turn_ % skills.size
 ## It gathers itself for the skill whose turn it is and strikes at where he stands now.
 func let_go(hero: Hero) -> void:
 	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = [hero]; spell.hurt = harm; spell.add_to_group("evil"); hero.get_parent().add_child(spell)
-	var a := "howl" if s == "howl" and body.player.has_animation("howl") else "attack1" if turn_ % 2 else "attack2"; body.play(a, clampf(body.mark_of(a) / Spells.T, 0.35, 1.8)); face_to = atan2(to.x - at.x, to.z - at.y); leapt = Spells.leap_of(s, global_position, to, spell, wide + 0.45)
+	var a := "howl" if (s == "howl" or elite and s == Spells.ELITE[kind]) and body.player.has_animation("howl") else "attack1" if turn_ % 2 else "attack2"; body.play(a, clampf(body.mark_of(a) / Spells.T, 0.35, 1.8)); face_to = atan2(to.x - at.x, to.z - at.y); leapt = Spells.leap_of(s, global_position, to, spell, wide + 0.45)
 
 ## Some skills carry it to him, away from him, or through the shadow. True: it is on its way, nothing else moves it.
 func leaping(herd: Node) -> bool:
