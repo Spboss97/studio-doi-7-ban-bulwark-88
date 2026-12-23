@@ -1,10 +1,11 @@
 """Hiring a map builder for Godot. A candidate (a local language model) gets a brief and writes a plan; Godot itself grades the plan and
 says what is wrong; the candidate may mend it. python tuyen.py MODEL.gguf NAME [--rounds 3] | --fake (tries the harness without a model)"""
 import json, os, re, subprocess, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); import do_dac, random
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent; WIN = os.name == "nt"
-GODOT = r"E:\AI\Godot\Godot_v4.8-stable_win64_console.exe" if WIN else "/home/user/godot-bin/godot"; PORT = 8123
+GODOT = r"E:\AI\Godot\Godot_v4.8-stable_win64_console.exe" if WIN else "/home/user/godot-bin/godot"; PORT = int(os.environ.get("PORT", 8123))
 KINDS = list(do_dac.R)
 BRIEFS = {
  "cho-ca": {"seed": 31, "text": "A fishing market on the shore of a misty lake. The lake is in the north. One stream leaves the lake and runs south through the right half of the map. The market with its stalls, barrels and crates lies in the left half; a road leads from it over a bridge to the exit at the right edge. Boats and a stilt hut stand in the lake. Autumn trees and willows frame the map.", "needs": {"stall": 3, "boat": 2, "stilt_hut": 1, "campfire": 1, "barrels": 3, "crates": 2, "lantern": 4, "willow": 4, "autumn_tree": 3, "rocks": 3},
@@ -58,22 +59,25 @@ def ask(msgs):
     q = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}); return json.loads(urllib.request.urlopen(q, timeout=300).read())["choices"][0]["message"]["content"]
 
 
-def exam(who, asker, rounds, briefs):
-    out = []
-    for name in briefs:
-        b = BRIEFS[name]; first = f"Brief: {b['text']}\nThings it must have at least: {json.dumps(b['needs'])}\nWrite the plan."; msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]; best = None
-        for i in range(rounds):
-            t = time.time(); text = ""
-            try: text = asker(msgs); a = json.loads(text); g = judge(a, name, HERE / "bai" / f"{who}-{name}-{i + 1}.json")
-            except (json.JSONDecodeError, KeyError, OSError) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole plan: {e!r}"], "things": 0, "kinds": 0}
-            print(f"{who} {name} round {i + 1}: {g['score']} walkable={g['walkable']} things={g['things']} faults={len(g['faults'])} {time.time() - t:.0f}s", flush=True)
-            for f in g["faults"][:5]: print("   -", f)
-            if g.get("surveyor"): print("   ! the surveyor's own faults:", g["surveyor"][:4])
-            if best is None or (g["walkable"], not g.get("missing"), g["score"]) > (best["walkable"], not best.get("missing"), best["score"]): best = {**g, "round": i + 1}
-            if g["score"] >= 95 and g["walkable"] and not g.get("missing"): break
-            msgs = msgs[:2] + [{"role": "assistant", "content": text}, {"role": "user", "content": "The engine tested your plan and found these faults:\n- " + "\n- ".join(g["faults"][:24]) + "\nWrite the whole plan again with every fault mended. Keep what was right."}]
-        out.append({"brief": name, **best})
-    s = sum(o["score"] for o in out) / len(out); ok = all(o["walkable"] and not o.get("missing") and o["score"] >= 85 for o in out); print(f"RESULT {who}: " + ", ".join(str(o["score"]) + (" missing " + "+".join(o["missing"]) if o.get("missing") else "") for o in out) + f" = {s:.0f} {'PASSED' if ok else 'not passed'}"); (HERE / "bai").mkdir(exist_ok=True); (HERE / "bai" / f"KQ-{who}.json").write_text(json.dumps({"who": who, "score": s, "passed": ok, "tasks": out}, indent=1), encoding="utf8")
+def sit(who, asker, rounds, name):   # one brief
+    b = BRIEFS[name]; first = f"Brief: {b['text']}\nThings it must have at least: {json.dumps(b['needs'])}\nWrite the plan."; msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]; best = None; rank = lambda g: (g["walkable"], not g.get("missing"), g["score"])
+    for i in range(rounds):
+        t = time.time(); text = ""
+        try: text = asker(msgs); a = json.loads(text); g = judge(a, name, HERE / "bai" / f"{who}-{name}-{i + 1}.json")
+        except (json.JSONDecodeError, KeyError, OSError) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole plan: {e!r}"], "things": 0, "kinds": 0}
+        out = [f"{who} {name} round {i + 1}: {g['score']} walkable={g['walkable']} things={g['things']} faults={len(g['faults'])} {time.time() - t:.0f}s"] + ["   - " + f for f in g["faults"][:4]]
+        if g.get("surveyor"): out.append(f"   ! the surveyor's own faults: {g['surveyor'][:4]}")
+        print("\n".join(out), flush=True)
+        if best is None or rank(g) > rank(best): best = {**g, "round": i + 1}
+        if g["score"] >= 95 and g["walkable"] and not g.get("missing"): break
+        msgs = msgs[:2] + [{"role": "assistant", "content": text}, {"role": "user", "content": "The engine tested your plan and found these faults:\n- " + "\n- ".join(g["faults"][:24]) + "\nWrite the whole plan again with every fault mended. Keep what was right."}]
+    return {"brief": name, **best}
+
+
+def exam(who, asker, rounds, briefs, side=1):   # `side` briefs at the same time
+    with ThreadPoolExecutor(side) as ex: out = list(ex.map(lambda n: sit(who, asker, rounds, n), briefs))
+    s = sum(o["score"] for o in out) / len(out); ok = all(o["walkable"] and not o.get("missing") and o["score"] >= 85 for o in out); print(f"RESULT {who}: " + ", ".join(str(o["score"]) + (" missing " + "+".join(o["missing"]) if o.get("missing") else "") for o in out) + f" = {s:.0f} {'PASSED' if ok else 'not passed'}", flush=True)
+    (HERE / "bai").mkdir(exist_ok=True); (HERE / "bai" / f"KQ-{who}.json").write_text(json.dumps({"who": who, "score": s, "passed": ok, "tasks": out}, indent=1), encoding="utf8")
 
 
 def main(v):
@@ -87,15 +91,15 @@ def main(v):
             for _ in range(4): gr.append(dict(name="lot", column=g.randint(1, 8), row=g.choice(["north", "south"]), arrangement="scattered", things=[dict(kind=g.choice(do_dac.NATURE), count=3)]))
             return json.dumps(dict(lake_north=g.random() < .5, lake_south=g.random() < .3, stream_columns=[c, c, max(2, c - 1)], road_left=g.choice(list(do_dac.ROW)), road_right=g.choice(list(do_dac.ROW)), side_road=dict(column=g.randint(1, 8), to=g.choice(["north", "south", "none"])), ponds=[dict(column=g.randint(1, 8), side="south")], groups=gr))
         return exam("boc-tham" + (v[1] if len(v) > 1 and v[1].isdigit() else ""), lots, rounds, briefs)
-    exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); log = open(HERE / "llama.log", "w")
-    p = subprocess.Popen([str(exe), "-m", v[0], "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "1"], stdout=log, stderr=log)
+    exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); logf = HERE / "bai" / f"llama-{PORT}.log"; logf.parent.mkdir(exist_ok=True); log = open(logf, "w")
+    p = subprocess.Popen([str(exe), "-m", v[0], "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "3"], stdout=log, stderr=log)
     try:
         for _ in range(90):
             try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2); break
             except Exception:
-                if p.poll() is not None: raise SystemExit("the model server stopped; see llama.log")
+                if p.poll() is not None: raise SystemExit("the model server stopped; see its log in bai")
                 time.sleep(1)
-        if "no usable GPU" in (HERE / "llama.log").read_text(errors="replace"): raise SystemExit("the model server does not use the graphics card; exam not held")
-        exam(v[1], ask, rounds, briefs)
+        if "no usable GPU" in logf.read_text(errors="replace"): raise SystemExit("the model server does not use the graphics card; exam not held")
+        exam(v[1], ask, rounds, briefs, 3)
     finally: p.terminate(); p.wait(20)
 if __name__ == "__main__": main(sys.argv[1:])

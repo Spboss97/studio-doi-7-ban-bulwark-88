@@ -44,7 +44,7 @@ def plan(d, name, seed, needs):
             a, q = i * 2.4, .42 * math.sqrt(i); u, v = x + q * math.cos(a), z + q * math.sin(a)
             if free(k, u, v): placed.append((u, v, R[k])); things.append([k, round(u, 2), round(v, 2), round(turn)]); return True
         return False
-    camp = [0, 0, 0]; todo = []
+    camp = [0, 0, 0]; todo = []; lost = []
     for q in d["groups"]:
         x = col(q["column"]); z = (north or -12) - 4 if q["row"] == "lake" else zr(x) + (-3.7 if q["row"] == "north" else 4.1); items = [t["kind"] for t in q["things"] for _ in range(max(1, min(8, t["count"])))]
         items.sort(key=lambda k: (k in NATURE, k != "campfire", -R[k])); n = len(items)
@@ -59,7 +59,13 @@ def plan(d, name, seed, needs):
             elif k in ("lantern", "ghost_lantern", "sign"): v = zr(u) + (-1.75 if q["row"] == "north" else 1.75); turn = g.uniform(-20, 20)
             elif k in NATURE: turn = g.uniform(0, 360)
             if k in WATER and north is None: notes.append(f"{k} left out: there is no lake in the north"); continue
+            if k in WATER: v = north - 4
             todo.append((k in NATURE, k, u, v, turn, q))
     for _, k, u, v, t, q in sorted(todo, key=lambda a: a[0]):   # what people built first, then trees and stones
-        if not put(k, u, v, t): notes.append(f"no room for {k} in column {q['column']} {q['row']}")
+        if not put(k, u, v, t): lost.append((k, q))
+    said = set()
+    for k, q in lost:
+        if (k, q["column"], q["row"]) in said: continue
+        said.add((k, q["column"], q["row"])); room = [f"column {c} {w}" for c in range(1, 9) for w in ("north", "south") if any(free(k, col(c) + dx, zr(col(c)) + (-3.7 if w == "north" else 4.1) + dz) for dx in (-1.5, 0, 1.5) for dz in (-1.2, 0, 1.2))] if k not in WATER else []
+        notes.append(f"no room for {k} in column {q['column']} {q['row']}: too much stands there" + (f"; there is room in {', '.join(room[:6])}" if room else ""))
     return {"name": name, "seed": seed, "needs": needs, "water_north": north, "water_south": south, "camp": camp, "streams": [st], "roads": roads, "bridges": bridges, "ponds": ponds, "start": [-16.5, zw], "exit": [18.4, ze], "things": things}, notes
