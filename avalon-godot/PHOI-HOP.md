@@ -41,6 +41,10 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 4. Đóng gói lại thân nào thì chạy lại `nan/xa.gd`.
 5. Tốc độ: 1080p, RTX 3060, 100 quái, không chỗ nào dưới 60 FPS. Bài học: `tuyen/BAI-HOC.md`.
 
+## CỐT TRUYỆN SỬA 24/12: Cai mất trí nhớ
+
+Lời người dùng: "Cai bị mất trí nhớ và không biết mình là ai. Hành trình của Cai vừa là cứu rỗi đánh quái vừa là hành trình tìm lại trí nhớ xem mình là ai. Đến chương 9 Cai mới nhớ lại mình là ai và làm gì." Đã sửa trong [COT-TRUYEN-MO-DAU.md](COT-TRUYEN-MO-DAU.md), nhất là mục 2.3, 5 và 6. **Trước chương 9 không lời thoại nào được nói rõ Cai là ai, anh đã chết, Elen là em gái anh, Kỵ Sĩ Quạ là cha anh.** Phim 1 và 2 giữ nguyên lời, vì lúc đó Cai còn nhớ.
+
 ## CHUẨN MỚI 24/12: bộ xương người
 
 Người dùng chốt: mọi nhân vật người dùng bộ xương "Human" của Rigify, 159 xương. Danh sách, tên và luật: [BO-XUONG-NGUOI.md](BO-XUONG-NGUOI.md). Quản lý 2 dựng bộ xương chung trong `nan/human.py`; những người khác đợi bản đó rồi nặn lại, không tự thêm xương riêng.
