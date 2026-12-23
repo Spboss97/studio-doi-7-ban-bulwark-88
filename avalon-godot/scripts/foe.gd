@@ -97,4 +97,10 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 
 func _fall() -> void:
 	hp = 0; dead = true; leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
-	body.die(true); fallen.emit(self)
+	if throne == 8 and not self is Rival: _fly_off()      # the Crow Knight is not to die yet: he keeps his helmet on and is gone (he comes back in chapter 8)
+	else: body.die(true)
+	fallen.emit(self)
+
+func _fly_off() -> void:
+	tag.visible = false; body.play("howl" if body.player.has_animation("howl") else "idle"); var w := create_tween(); var to := global_position + Vector3(5.0, 13.0, -7.0)
+	w.tween_interval(0.9); w.tween_property(self, "global_position", to, 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); w.tween_callback(func(): visible = false)

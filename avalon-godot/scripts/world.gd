@@ -558,6 +558,8 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 			for g in folk: if g != f: g.visible = g.position.distance_to(f.position) > 2.5
 			hero.visible = false; hero.collision_layer = 0; hero.collision_mask = 0; hero.set_physics_process(false); hero.place(Vector3(f.position.x, 0, f.position.z), 0.8); far = float(a[2]); aim = f.position + Vector3(0, 0.95, 0); f.look_at(f.position + Vector3(0.25, 0, 1), Vector3.UP, true); f.set_process(false); f.set_physics_process(false); print("met ", f.id, " at ", f.position, " room ", snappedf(roads.room(Vector2(f.position.x, f.position.z)), 0.01)); await snap(file, 2); get_tree().quit(); return
 		if a[0] == "ai": print("FAIL nobody of that name here"); get_tree().quit(1); return
+	if a[0] == "ky":   # look FILE map.json ky 8: the shard of memory of a chapter
+		var m := Memory.new(); story.add_child(m); m.tell(int(a[1])); await get_tree().create_timer(4.0).timeout; await snap(file, 2); get_tree().quit(); return
 	if a[0] == "phu":   # look FILE map.json phu 2 FAR: beside the side boss
 		Spells.peace = true
 		for f in story.foes: if f is Rival: var q := beside(f.flat(), f.wide + float(a[1])); a[0] = str(q.x); a[1] = str(q.y); print("rival ", f.tag.text, " at ", f.flat(), " room ", snappedf(herd.way.room(f.flat()), 0.01), " off the way %.1f from the start %.1f from the exit %.1f" % [off(f.flat()), f.flat().distance_to(Vector2(plan.start[0], plan.start[1])), f.flat().distance_to(Vector2(plan.exit[0], plan.exit[1]))]); break
