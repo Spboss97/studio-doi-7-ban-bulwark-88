@@ -1,5 +1,6 @@
 """Tests every map of the game: python thu-tat-ca.py [--chapters 1-10] [--side 8]. Four things for each: the grader's faults, a walk in all directions, a push at every thing from four sides, the places kept for creatures.
 With --quai: 50 and then 100 creatures on every map; they stroll, hunt, strike and fall while the hero crosses it; nobody may stand in a thing, in deep water or in another.
+With --only c02-m07,c10-m04: just these maps.
 With --day: a whole day and all weathers of every map pass instead; the light must never jump, night and morning must come once."""
 import json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -31,6 +32,7 @@ def quai(job):
 KINDS = set()
 if __name__ == "__main__":
     v = sys.argv; lo, hi = (v[v.index("--chapters") + 1].split("-") * 2)[:2] if "--chapters" in v else (1, 10); side = int(v[v.index("--side") + 1]) if "--side" in v else 8; t = time.time(); keys = [b["key"] for b in briefs().values() if int(lo) <= b["land"] <= int(hi)]
+    if "--only" in v: keys = v[v.index("--only") + 1].split(",")
     what = "quai" if "--quai" in v else "day" if "--day" in v else "one"; jobs = [(k, n) for n in (100, 50) for k in keys] if what == "quai" else keys
     with ThreadPoolExecutor(side) as ex: out = list(ex.map({"quai": quai, "day": day, "one": one}[what], jobs))
     for k, ok, text in out:

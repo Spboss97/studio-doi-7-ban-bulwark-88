@@ -7,10 +7,10 @@ signal count_changed(n: int)
 const SIGHT := 7.0; const LOSE := 13.0; const CALL := 4.5       # how far they see him; when they let him go; how far they call each other
 var way := Way.new(); var world: Node3D; var hero: Hero; var folk := []; var all: Array[Beast] = []; var tick := 0; var fallen := 0; var blows := 0; var hits := 0; var made := 0; var live := true; var reach: PackedInt32Array
 var maps := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var fresh := [[], [], []]; var job := -1; var turn := 0; var asked := 0.0   # ways to the hero for: small ones, big ones, those who fly
-const NEED := [0.42, 0.60, 0.50]
+const SMALL := 0.50; var need := [0.42, 0.60, 0.50]   # the room their ways keep: as much as the widest of those who use them, or he would be led into a gap he does not fit
 
 func begin(world_: Node3D, solids: Node, folk_: Array) -> void:
-	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); hero.body.struck.connect(_he_strikes); reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
+	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); hero.body.struck.connect(_he_strikes); hero.collision_mask &= ~2; reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
 
 func _homes() -> Array:   # where the people of the camp stand, and the ways they stroll
 	var out := []
@@ -68,7 +68,10 @@ func fill(n: int, places: Array, land: int, stage: int) -> void:
 		if p == Vector2.INF: bad += 1; continue
 		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; b.died.connect(_fell); b.body.struck.connect(_strikes.bind(b))
+	need = [0.42, 0.60, 0.50]; for b in all: var k := _sort(b); need[k] = maxf(need[k], b.r + 0.03)
 	made = all.size(); fallen = 0; count_changed.emit(all.size()); if bad: print("creatures without room: ", bad)
+
+func _sort(b: Beast) -> int: return 2 if b.fly else 1 if b.r > SMALL else 0
 
 func clear_all() -> void:
 	for b in all: b.queue_free()
@@ -99,24 +102,23 @@ func _seek() -> void:
 		if not WorkerThreadPool.is_task_completed(job): return
 		WorkerThreadPool.wait_for_task_completion(job); job = -1; maps[turn] = fresh[turn]; turn = (turn + 1) % 3
 	if asked > 0: return
-	asked = 0.12; var k := turn; var p := here(); job = WorkerThreadPool.add_task(func(): fresh[k] = way.spread(p, NEED[k], k == 2, 60))
+	asked = 0.12; var k := turn; var p := here(); var wide_: float = need[k]; job = WorkerThreadPool.add_task(func(): fresh[k] = way.spread(p, wide_, k == 2, 60))
 
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job)
 
 func _physics_process(dt: float) -> void:
 	if not live or all.is_empty(): return
-	tick += 1; asked -= dt; _seek(); var p := here(); var near := {}; var leaps := hero.dash > 0
+	tick += 1; asked -= dt; _seek(); var p := here(); var near := {}
 	for b in all:
 		var k := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2))
 		if near.has(k): near[k].append(b)
 		else: near[k] = [b]
-		leaps = leaps or (hero.collision_mask & 2 == 0 and spine(b, p).distance_squared_to(p) < (b.r + 0.30) * (b.r + 0.30))
-	hero.collision_mask = 1 | 4 if leaps else 1 | 2 | 4   # leaping he slips between them, so no crowd can hold him for good; it is over when he stands clear of the last one
 	for i in all.size():
 		var b := all[i]
 		if (tick + i) % 6 == 0: _think(b, p, 6 * dt)
-		if (tick + i) % 2 == 0: _apart(b, near, p)
+		if b.crowd or (tick + i) % 3 == 0: _apart(b, near, p)
 		_move(b, dt, p)
+	if hero.dash <= 0: _hold_him(p)
 
 func _think(b: Beast, p: Vector2, dt: float) -> void:
 	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.want = Vector2.ZERO
@@ -131,7 +133,7 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 			else: b.want = g.normalized() * b.walk * 0.9; b.face_to = atan2(g.x, g.y)
 		return
 	if b.mood == "home":
-		var g := b.home - b.at; if g.length() < 1.6 or b.wait < 0: b.mood = "rest"; b.wait = randf_range(1, 4); b.home = b.at if g.length() > 5 else b.home; return
+		var g := b.home - b.at; if g.length() < 1.6 or b.wait < 0 or b.stuck > 0.8: b.stuck = 0.0; b.mood = "rest"; b.wait = randf_range(1, 4); b.home = b.at if g.length() > 5 else b.home; return
 		b.want = g.normalized() * b.run * 0.7; b.face_to = atan2(g.x, g.y); return
 	if d > LOSE: b.mood = "home"; b.wait = 5.0; return
 	if b.body.acting != "": b.face_to = atan2(to.x, to.y) if b.body.act_t < 0.25 else b.face_to; return   # in the middle of a blow it stands
@@ -141,49 +143,85 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 		if b.away > 0 and d < b.away - 1.6 and b.rest > 0.5: b.want = -to / maxf(d, 0.01) * b.run * 0.6   # archers and priests step back
 		elif b.rest < 0 and absf(angle_difference(b.facing, b.face_to)) < 0.7: b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.5, 3.2)
 		return
-	var goal := p; var k := 2 if b.fly else 1 if b.wide > 0.6 else 0
+	var goal := p; var k := _sort(b)
 	if not way.straight(b.at, p, b.r, b.fly): goal = way.lead(b.at, maps[k], b.r + 0.02, b.fly) if maps[k].size() else b.at
 	var g := goal - b.at
-	if g.length() < 0.15:   # no way to him: waits, then goes home
+	if g.length() < 0.15:   # no way to him: out of the corner first, then waits, then goes home
+		if way.room(b.at, b.fly) < need[k] + 0.05: b.want = way.out(b.at, b.fly) * b.walk
 		b.face_to = atan2(to.x, to.y); b.stuck += dt; if b.stuck > 3.0: b.mood = "home"; b.wait = 4.0; b.stuck = 0.0
 		return
 	g = g.normalized(); b.want = g * b.run; b.face_to = atan2(g.x, g.y)
+	if b.stuck > 0.7:   # it does not get on: back to where there is more room, to one side; and after the third time it lets him be for a while
+		b.tries += 1; b.stuck = 0.0; b.free = 0.6; b.side = (way.out(b.at, b.fly) + g.orthogonal() * (1.0 if randf() < 0.5 else -1.0) - g * 0.3).normalized()
+		if b.tries > 3: b.tries = 0; b.mood = "home"; b.wait = 4.0
+	if b.free > 0: b.free -= dt; b.want = b.side * b.walk
+	elif went_on(b): b.tries = 0
 	if d > 5.0: return
 	for o in all:   # someone is already in front: it stands behind, or steps round, instead of pushing
 		if o == b or absf(o.at.x - b.at.x) > 2.4 or absf(o.at.y - b.at.y) > 2.4 or o.at.distance_squared_to(p) > d * d: continue
-		var q := o.at - b.at; var l := q.length()
-		if l < o.wide + b.wide + 0.22 and q.dot(g) > 0.75 * l: b.want = g.orthogonal() * (1.0 if b.get_index() % 2 else -1.0) * b.walk * 0.7 if randf() < 0.3 else Vector2.ZERO; b.face_to = atan2(to.x, to.y); break
+		var q := between(o, b); var l := q.length()
+		if l < o.r + b.r + 0.25 and q.dot(g) > 0.6 * l: b.want = g.orthogonal() * (1.0 if b.get_index() % 2 else -1.0) * b.walk * 0.7 if randf() < 0.3 else Vector2.ZERO; b.face_to = atan2(to.x, to.y); break
 
-func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:   # whoever stands too close is pushed aside, half each
-	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO
+## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
+func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
+	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false
 	for j in range(-1, 2): for i in range(-1, 2):
 		for o: Beast in near.get(c + Vector2i(i, j), []):
 			if o == b: continue
-			var q := between(b, o); var l := q.length(); var need := b.r + o.r + 0.04
-			if l < need:
-				var off := q / l if l > 0.01 else Vector2.RIGHT.rotated(b.get_index()); s += off * (need - l) * (0.45 if l > need * 0.75 else 0.9)
-				var into := -b.want.dot(off); if into > 0 and l < need * 0.9: b.want += off * into   # and it goes no farther into the other
-	var q := spine(b, p) - p; var l := q.length(); var need := b.r + 0.34
-	if l < need + 0.10: s += q / maxf(l, 0.01) * (maxf(need - l, 0.0) * 0.8 + (maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(q) / maxf(l, 0.01)) * 0.022))   # he can press his way through
-	b.push += (s.limit_length(0.34)) * 9.0
+			var q := between(b, o); var l := q.length(); var full := b.r + o.r + 0.04
+			if l > full + 0.12: continue
+			var off := q / l if l > 0.02 else (b.at - o.at).normalized() if b.at.distance_squared_to(o.at) > 0.0001 else Vector2.RIGHT.rotated(b.get_index()); b.crowd = true
+			if l < full: s += off * (full - l) * 0.5
+			var into := -b.want.dot(off); if into > 0: b.want += off * into
+			into = -b.v.dot(off); if into > 0: b.v += off * into
+	if hero.dash <= 0:
+		var q := spine(b, p) - p; var l := q.length(); var full := b.r + 0.34
+		if l < full + 0.10:
+			var off := q / maxf(l, 0.01); s += off * maxf(full - l, 0.0) * 0.6; b.crowd = true; b.push += off * maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(off)) * 0.08   # he can press his way through
+	b.fix = s.limit_length(0.10)
+
+func went_on(b: Beast) -> bool: return b.lazy > b.run * 0.5
+
+func _hold_him(p: Vector2) -> void:   # he does not walk through them; and as no body of theirs pushes him, they cannot press him into a rock
+	var s := Vector2.ZERO
+	for b in all:
+		if absf(b.at.x - p.x) > 2.6 or absf(b.at.y - p.y) > 2.6: continue
+		var q := p - spine(b, p); var l := q.length(); var full := b.r + 0.27; if l < full: s += q / maxf(l, 0.01) * (full - l)
+	if s == Vector2.ZERO: return
+	s = s.limit_length(0.09); var q := p + s
+	if way.room(q) > 0.30 and Hero.dry(q): hero.move_and_collide(Vector3(s.x, 0, s.y))
 
 func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back into a rock: it waits until there is room to turn
 	var t := lerp_angle(b.facing, b.face_to, 1.0 - exp((-9.0 if b.long == 0 else -5.0) * dt))
 	if b.long > 0 and absf(angle_difference(b.facing, t)) > 0.0005:
 		var l := _lack(b.at, t, b.r, b.long, b.fly); if l > 0 and l > _lack(b.at, b.facing, b.r, b.long, b.fly): return
+		if b.crowd:
+			var look := Vector2(sin(t), cos(t)); var was := b.look
+			for o in all:
+				if o == b or absf(o.at.x - b.at.x) > 3.0 or absf(o.at.y - b.at.y) > 3.0: continue
+				var before := between(b, o).length(); b.look = look; var after := between(b, o).length(); b.look = was
+				if after < b.r + o.r and after < before: return
 	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
 	b.v = b.v.move_toward(b.want, 14.0 * dt); _turn(b, dt); b.body.rotation.y = b.facing
-	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004: b.body.pace = 0.0; b.push = Vector2.ZERO; return
-	var old := b.at; var q := b.at + (b.v + b.push) * dt; b.push *= exp(-11.0 * dt); var d := Vector2(sin(b.facing), cos(b.facing)) * b.long
-	for n in 2:   # out of whatever it touches, with its breast and its back
+	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO: b.body.pace = 0.0; b.push = Vector2.ZERO; return
+	var old := b.at; var q := _clear(b, old + (b.v + b.push) * dt + b.fix); b.push *= exp(-11.0 * dt); b.fix = Vector2.ZERO
+	var had := maxf(_lack(old, b.facing, b.r, b.long, b.fly), 0.03)
+	if not _stands(b, q, had):   # along the wall instead of into it; if that does not go either, it stays
+		var n := way.out(old, b.fly); var go := b.v + b.push; q = _clear(b, old + (go - n * minf(go.dot(n), 0.0)) * dt)
+		if not _stands(b, q, had): q = old; b.v *= 0.5
+	b.at = q; var went := (q - old).length() / dt; b.lazy = lerpf(b.lazy, went if b.want != Vector2.ZERO else minf(went, 0.4), 1.0 - exp(-10.0 * dt)); b.body.pace = b.lazy if b.lazy > 0.12 else 0.0
+	if b.want != Vector2.ZERO: b.stuck = b.stuck + dt if went < b.want.length() * 0.15 else maxf(0.0, b.stuck - dt)
+	var y := _floor(b, q); if b.fly: y = maxf(y, _floor(b, q + (q - old) * (0.22 / dt)))   # whoever flies rises before the bank comes
+	b.y = lerpf(b.y, y, 1.0 - exp((-30.0 if y > b.y else -18.0) * dt)); b.global_position = Vector3(q.x, b.y, q.y)
+
+func _clear(b: Beast, q: Vector2) -> Vector2:   # out of whatever it touches, with its breast and its back
+	var d := b.look * b.long
+	for n in 2:
 		for s: float in ([1.0, -1.0] if b.long > 0 else [0.0]):
 			var e := q + d * s; var lack := b.r + 0.04 - way.room(e, b.fly)
 			if lack > 0: q += way.out(e, b.fly) * minf(lack, 0.12)
-	if way.room(q, b.fly) < minf(b.r - 0.06, way.room(old, b.fly)) or not (b.fly or Land.open(q.x, q.y)): q = old; b.v *= 0.5
-	if b.long > 0 and q != old: var l := _lack(q, b.facing, b.r, b.long, b.fly); if l > 0.04 and l > _lack(old, b.facing, b.r, b.long, b.fly): q = old; b.v *= 0.5
-	b.at = q; var went := (q - old).length() / dt; b.lazy = lerpf(b.lazy, went if b.want != Vector2.ZERO else minf(went, 0.4), 1.0 - exp(-10.0 * dt)); b.body.pace = b.lazy if b.lazy > 0.12 else 0.0
-	if b.want != Vector2.ZERO: b.stuck = b.stuck + dt if went < b.want.length() * 0.15 else maxf(0.0, b.stuck - dt)
-	b.y = lerpf(b.y, maxf(_floor(b, q), _floor(b, q + b.v * 0.22)) if b.fly else _floor(b, q), 1.0 - exp(-18.0 * dt));   # whoever flies rises before the bank comes
-	b.global_position = Vector3(q.x, b.y, q.y)
+	return q
+
+func _stands(b: Beast, q: Vector2, had: float) -> bool: return _lack(q, b.facing, b.r, b.long, b.fly) <= had + 0.001 and (b.fly or Land.open(q.x, q.y))
