@@ -251,3 +251,26 @@ Nhánh `claude/vigilant-cray-htdfy7`, gốc `e82acea`. Cả sáu đã có `run`,
 - **Chưa làm:** chưa vào `Ally.ALL`, chưa thử trong trận, chưa có hiệu ứng và tiếng, chưa đo FPS trên máy có card hình. `TEP.txt` chưa làm lại.
 - **Còn sót:** khi Edric quỳ, đầu vỏ gươm lún dưới đất.
 - **Lỗi gặp ở chỗ khác:** ở `559107e`, thử `quest gear` hỏng 4/4 lần: `FAIL tb-phu_oc (Hơi Thở Để Dành) drink: fired 0`. Chưa thử lại ở `e82acea`.
+
+## 24/12: Quản lý 4 sửa tay, xương tay và cách cầm vũ khí (gửi Chủ Tọa)
+
+Người dùng yêu cầu: "kiểm tra chuyển động của xương, cánh tay và cách cầm vật thể vũ khí. Đang bị lỗi rất nhiều, fix lại đi". Việc này chen trước 9 quái tinh anh. Nhánh `claude/vigilant-cray-htdfy7`, đã trộn `claude/fps` tới `04fca01`.
+
+**Đã sửa: 48 thân có tay người** (Cai, 7 đồng đội, NPC, dân, quái, trùm phụ trừ 3 và 9, trùm 2, 3, 5, 6, 7, 8, `ta_linh_xuong`). Không đụng `trum_10` (có bộ giải tay riêng), không đụng `scripts/`, `maps/`.
+
+| Lỗi | Nguyên nhân | Sửa ở |
+|---|---|---|
+| Khuỷu lật ngược, bàn tay vặn tới 180 độ | mỗi khung tự chọn khuỷu, không nhìn cả động tác | `nan/moves.py`, `nan/bones.py`: chọn đường khuỷu và đường xoay tay cho cả động tác, hai đầu khớp dáng đứng |
+| Vũ khí và cẳng tay xuyên người | không ai kiểm tra | cán tự lách khỏi thân; cú bổ của Cai cho cán đi bên hông |
+| Tay đỡ không nằm trên cán | tính theo chỗ định cầm, không theo cán thật | tay đỡ bám cán thật; `trum_02` tính sai chỗ nắm mái chèo từ đầu |
+| Xương đen | mặt lưới của xương ống quay vào trong | `longbone` trong `nan/beasts_men.py`; nặn lại cả lưới `linh_xuong`, `hon_lanh`, `phu_01`, `phu_08` và lưới xa |
+
+- 44 thân còn lại chỉ thay động tác: lưới, màu, lưới xa giữ nguyên. Tên động tác, độ dài và mốc `strike` không đổi.
+- Mắt `linh_xuong` to hơn một chút để thấy từ xa. Chưa đo lại ở 12 m.
+- **Công cụ mới:** `nan/do_tay.gd` (đo tay), `nan/thay.gd` (chỉ thay động tác). Cách dùng trong `nan/DOC-TOI.md`.
+- **Đã đo:** `co_tay.gd` 48/48 đạt. `bo-suu-tap -- test`: 431 động tác, OK. `thu_trum` 6 trùm: OK. Chân không trượt thêm (444 động tác). `soat.py` còn báo rách 9 thân (`phu_02, 04, 05, 06, 08`, `trum_05` đến `08`): bản cũ cũng rách đúng chỗ đó, tôi chưa sửa.
+- **`do_tay.gd`:** thân đạt mọi mục tăng từ 8 lên 32 trên 48. 16 thân còn sót chỗ nhỏ: Cai và `phu_10` (khuỷu giơ cao khi lướt với thương, tay chạm ngực 6 cm lúc bổ), `odo` (khuỷu giơ cao khi rút tên), `phu_02`, `phu_05`, `lunet`, `npc_02`, `npc_06`, `trum_03` (khuỷu hơi xòe), `gunnar` (tay trái cách cán 11 cm một nhịp trong chiêu, cán chạm đùi 6 cm), `npc_09`, `trum_02` (tay đỡ lệch 4 đến 7 cm), `phu_01`, `phu_08`, `pip`, `trum_07` (chạm thân 3 đến 5 cm).
+- **Thử trong trận trên bản đã trộn:** `quest ally` hỏng 5 dòng, `quest king` hỏng 2 dòng (Mãng Xà không ra chiêu lớn ở hiệp hai). Trước khi trộn, thân cũ và thân mới hỏng đúng những dòng đó, nên không do lần sửa này. `quest foes` lúc đạt lúc hỏng ở Lính khiên Vương Miện: thân mới hỏng 3/4 lần, thân cũ 2/4 lần. `quest blows` và `quest rivals` chạy trước khi trộn, cũng hỏng với cả hai bản; `rivals` chưa chạy hết vì quá giờ.
+- **Bộ xương 159 của Rigify:** chưa dùng ở đây, vẫn đợi bản chung của Quản lý 2. Luật tay mới nằm trong `moves.py` nên dùng tiếp được. Ngón tay vẫn là bộ cũ.
+- **Khi trộn:** ai nặn lại trùm 2, 3, 5 đến 8 chỉ cần lấy `moves.py`, `bones.py` mới rồi nặn, tệp `.res` lấy của người đó. `TEP.txt` chưa làm lại.
+- **Chưa thử:** máy có card hình.
