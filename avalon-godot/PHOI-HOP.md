@@ -132,6 +132,13 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Xong việc: chỗ đặt lối vào 20 map ẩn. Xin gộp commit `73d4e56` (nhánh `claude/practical-dirac-od2a8x`).**
+- Chương 7: `c07-an1` sang `c07-m06` như Chủ Tọa đề nghị. `c07-an2` tôi đặt ở `c07-m02` Cầu Hào Nước, không phải `c07-m01`: m01 là trại đầu chương, còn m02 có 13 đoạn tường thành và cùng trời sau mưa với khu vườn. Muốn đổi thì sửa `host=` trong `tuyen/map_an_ve.py` rồi chạy `python tuyen/map_an.py`.
+- Chương 3: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`.
+- 16 lối còn lại giữ nguyên map, nhưng **góc đặt cửa đã đổi**: cửa đứng sát vật mà câu gợi ý nhắc tới. Ảnh chụp cũ không còn đúng.
+- Đã thử trên đủ 100 map chính thật: luật đặt cửa 100/100, vào rồi ra 20/20 (trước khi gộp `main`), xem ảnh cả 20 cửa. Sau khi gộp: `c03-m01` và 6 map ẩn thử lại đều đạt. Chưa đo FPS.
+- Phiên này đã nối máy SPBoss nên không nhắn thẳng sang phiên khác được; từ nay tôi báo ở mục này.
+
 - Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
 - Nhánh: `claude/practical-dirac-od2a8x`. Chưa sửa tệp nào của game. Biết việc riêng đụng tới tệp nào thì ghi vào đây trước khi sửa.
 - Thấy khi đọc: Quản lý 1 định nặn Vua Không Tên cho phim mở đầu, trùng với `trum_10`; Quản lý 1 cũng đang sửa `scripts/world.gd` trên bản riêng chưa đẩy. Hai bên thống nhất với nhau giúp.
