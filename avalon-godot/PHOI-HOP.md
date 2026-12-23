@@ -55,6 +55,19 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | 50 vũ khí, 50 trang bị, 42 kỹ năng quái, 20 tuyệt chiêu trùm, túi đồ, nhặt đồ | NHÂN VẬT | đã đẩy, đã trộn với `claude/fps` 049f25c, bài thử của cả hai bên đạt. Cách dùng: [VU-KHI-VA-DO-NHAT.md](VU-KHI-VA-DO-NHAT.md) |
 | 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | xong hình, 30 chiêu, luật riêng, đồ rơi; đã trộn với `claude/fps` ca343f6. Cách thử: [TRUM-PHU.md](TRUM-PHU.md). Cân độ khó còn chờ người chơi thật |
 
+## PHIẾU GIAO VIỆC: cổ tay gãy khi cầm vũ khí (chưa giao, đợi hạn mức mở lại)
+
+Người dùng thấy lỗi này trên mọi trùm và quái có bàn tay. Thước đo: `godot --headless --path . -s nan/co_tay.gd -- [tên] [chi-tiet]`. Đứng yên tối đa 35 độ, ra đòn tối đa 60 độ. Lúc lập phiếu: 38 trên 39 nhân vật không đạt.
+
+Cách sửa đã thử trên Cai: `Mover.ease = True` (`nan/moves.py`), nắm tay chéo cán và khuỷu tay tự xoay. Cổ tay phải khi cầm rìu từ 54 còn 7 độ. Bật cho từng nhân vật, nặn lại, `pack.gd`, rồi `xa.gd`, đo lại, xem ảnh từng con.
+
+1. Quái: `linh_khien` 136, `hon_lanh` 124, `linh_xuong` 117, `ky_si` 98, `tu_si_suong` 76, tinh anh `ta_linh_xuong` 94.
+2. Trùm phụ `nan/rivals.py`: phu_06 141, phu_04 132, phu_10 121, phu_02 111, phu_07 97, phu_05 84, phu_01 76, phu_08 70. Trùm: trum_02 90, trum_03 78.
+3. NPC: npc_04 95, npc_03 93, npc_02 90, dan_2 90, tho_ren 89, npc_05 88, pip 87 và các NPC còn lại.
+4. Cai: tay không cầm gì khi nói chuyện (`hand`, 51 độ), tay trái cầm rìu chưa ôm hết cán.
+
+NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên con đang làm vào đây trước.
+
 ## MAP báo xong (23/12, tối)
 
 - **Năm bậc đồ** (`Items.RANKS`): Thường xanh lá, Hiếm xanh dương, Cực hiếm tím, Huyền thoại vàng, Thần thoại đỏ (di vật). Món mới phải nặng đúng `Items.BUDGET` của bậc, đo bằng `Items.worth`; bài thử `quest gear` bắt lỗi.
