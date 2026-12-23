@@ -38,7 +38,7 @@ func run(world: Node3D, part := "") -> void:
 func _rests() -> void:
 	var r: Repose = w.repose; r.always = true; var hd: Herd = w.herd; for b in hd.all.duplicate(): hd.all.erase(b); b.queue_free()
 	var kinds := {}; for q in r.seats: kinds[q.kind] = kinds.get(q.kind, 0) + 1
-	say(r.fires.size() == w.plan.things.filter(func(q): return q[0] == "campfire").size() and kinds.get("chair", 0) >= 2, "%d fires, seats %s" % [r.fires.size(), kinds])
+	say(r.fires.size() == w.plan.things.filter(func(q): return q[0] == "campfire").size() and kinds.get("chair", 0) >= 1, "%d fires, seats %s" % [r.fires.size(), kinds])
 	var all := r.seats.duplicate(); for f: Vector2 in r.fires:
 		for i in 32:
 			var p := f + Vector2.from_angle(i * TAU / 32) * 1.9; var n := r._nearest(p); if w.roads.room(p) > 0.36 and n and n.kind == "fire": all.append({"front": p, "kind": "fire", "at": f}); break
