@@ -17,7 +17,7 @@ uniform float ghost = 0.0;             // how much of the whole body is only lig
 uniform float power = 1.0;            // how hard its lights burn
 varying vec3 rp; varying float edge; varying flat float kind; varying flat float slot; varying vec3 wn;
 
-float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(37.0, 17.0); vec2 a = i.xy + o * i.z, b = i.xy + o * (i.z + 1.0); return mix(mix(mix(hash2(a), hash2(a + vec2(1, 0)), f.x), mix(hash2(a + vec2(0, 1)), hash2(a + vec2(1, 1)), f.x), f.y), mix(mix(hash2(b), hash2(b + vec2(1, 0)), f.x), mix(hash2(b + vec2(0, 1)), hash2(b + vec2(1, 1)), f.x), f.y), f.z); }
+float n3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 u = (i.xy + vec2(37.0, 17.0) * i.z + 1.0) / 256.0; vec4 a = textureGather(g_grain, u, 0), b = textureGather(g_grain, u, 1), q = mix(a, b, f.z); return mix(mix(q.w, q.z, f.x), mix(q.x, q.y, f.x), f.y); }
 float f3(vec3 p) { return n3(p) * 0.55 + n3(p * 2.03 + 11.0) * 0.28 + n3(p * 4.1 + 5.0) * 0.17; }
 float cells(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0, e = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + vec2(hash2(i + g), hash2(i + g + 31.7)) - f; float q = dot(r, r); if (q < d) { e = d; d = q; } else if (q < e) e = q; } return sqrt(e) - sqrt(d); }
 

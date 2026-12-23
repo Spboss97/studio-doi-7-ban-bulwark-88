@@ -8,8 +8,10 @@ global uniform vec3 g_sky; global uniform float g_wet; global uniform float g_ra
 
 vec3 srgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
 float hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(vec2(1.6, 1.2), vec2(-1.2, 1.6)) * p + 7.3; a *= 0.5; } return s / 0.9375; }
+// Noise is reckoned once (tuyen/nhieu.gd) and only looked up here: g_grain holds one grain per unit (r: this layer, g: the layer above it), g_noise the sum of four octaves, 64 units wide.
+global uniform sampler2D g_grain : repeat_enable, filter_nearest; global uniform sampler2D g_noise : repeat_enable, filter_linear_mipmap;
+float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec4 q = textureGather(g_grain, (i + 1.0) / 256.0, 0); return mix(mix(q.w, q.z, f.x), mix(q.x, q.y, f.x), f.y); }
+float fbm(vec2 p) { return texture(g_noise, p * 0.015625).r; }
 
 // Shadows of clouds that drift over the land: 1 in the sun, less under a cloud.
 float cloud_shade(vec2 p, float t) { if (g_cloud < 0.01) return 1.0; vec2 q = p * 0.062 - vec2(t * 0.045, t * 0.012) * (0.6 + 0.4 * g_wind); float c = vnoise(q) * 0.62 + vnoise(q * 2.3 + 5.0) * 0.38; return 1.0 - g_cloud * smoothstep(0.44, 0.66, c); }

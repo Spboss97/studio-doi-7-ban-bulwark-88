@@ -44,6 +44,14 @@ anti_aliasing/quality/screen_space_aa=1
 
 [shader_globals]
 
+g_grain={
+"type": "sampler2D",
+"value": "res://shaders/hat.res"
+}
+g_noise={
+"type": "sampler2D",
+"value": "res://shaders/nhieu.res"
+}
 hero_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

@@ -445,11 +445,14 @@ func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map thro
 
 func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for creatures ", get_tree().get_nodes_in_group("cho_quai").size(), ", people ", get_tree().get_nodes_in_group("cho_nguoi").size()); get_tree().quit()   # the menu test ends here
 
-func _do_fps(_d: String) -> void:
+func _do_fps(_d: String) -> void:   # frames a second at four places; also the slowest hundredth of the frames, and what the processor needs beside the picture
 	await get_tree().create_timer(3.0).timeout   # the first seconds build the shaders
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)
 	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]]:
-		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout; var f := Engine.get_frames_drawn(); var t := Time.get_ticks_usec(); await get_tree().create_timer(4).timeout; print("fps ", q[0], " ", heaven.kind, " ", snappedf((Engine.get_frames_drawn() - f) * 1e6 / (Time.get_ticks_usec() - t), 0.1))
+		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout
+		var all := PackedFloat64Array(); var gpu := 0.0; var game := 0.0; var phys := 0.0; var t0 := Time.get_ticks_usec(); var t := t0
+		while t - t0 < 4000000: await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
+		var k := all.size(); all.sort(); print("fps %-8s %-10s %6.1f  slowest hundredth %6.1f  picture %5.2f ms  game %5.2f ms  steps %5.2f ms  near him %d" % [q[0], heaven.kind, k * 1e6 / (t - t0), 1000.0 / all[int(k * 0.99)], gpu / k, game / k, phys / k, herd.all.filter(func(o): return o.body.seen.is_on_screen()).size()])
 	get_tree().quit()
 
 func _do_day(_d: String) -> void:   # one whole day and all weathers of the map pass while the game runs; light must never jump
@@ -465,8 +468,9 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 	await get_tree().create_timer(3.0).timeout; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; heaven.set_process(false)
 	var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true); hero.place(Vector3(-11.6, 0, 0.9)); aim = hero.global_position
 	var lights := lamps.map(func(l): return l[0]).filter(func(l): return l.shadow_enabled); var drops := find_children("*", "GPUParticles3D", true, false); var trees := layer[4].find_children("*", "GeometryInstance3D", true, false); var fogs := layer[6].find_children("*", "FogVolume", true, false)
-	var off := {"nothing": func(_v): pass, "sun shadow": func(v): sun.shadow_enabled = v, "lamp shadows": func(v): for l in lights: l.shadow_enabled = v, "lamps": func(v): for l in lamps: l[0].visible = v, "ssao": func(v): env.ssao_enabled = v, "volumetric": func(v): env.volumetric_fog_enabled = v, "fog volumes": func(v): for q in fogs: q.visible = v, "glow": func(v): env.glow_enabled = v, "particles": func(v): for q in drops: q.visible = v,
-		"msaa": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_DISABLED, "land": func(v): layer[0].visible = v, "low plants": func(v): layer[1].visible = v, "water": func(v): layer[2].visible = v, "things": func(v): for q in trees: q.visible = v}
+	var bodies := herd.all.map(func(o): return o.body); var skins := []; for o in bodies: skins.append(o.skin); if o.kit: skins.append(o.kit)
+	var off := {"nothing": func(_v): pass, "creatures": func(v): herd.visible = v, "their shadows": func(v): for q in skins: q.cast_shadow = int(v), "their moves": func(v): for o in bodies: o.process_mode = Node.PROCESS_MODE_INHERIT if v else Node.PROCESS_MODE_DISABLED, "the herd": func(v): herd.live = v, "sun shadow": func(v): sun.shadow_enabled = v, "lamp shadows": func(v): for l in lights: l.shadow_enabled = v, "lamps": func(v): for l in lamps: l[0].visible = v, "ssao": func(v): env.ssao_enabled = v, "volumetric": func(v): env.volumetric_fog_enabled = v, "fog volumes": func(v): for q in fogs: q.visible = v, "glow": func(v): env.glow_enabled = v, "particles": func(v): for q in drops: q.visible = v,
+		"msaa": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_DISABLED, "msaa 4 (2)": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_2X, "land": func(v): layer[0].visible = v, "low plants": func(v): layer[1].visible = v, "water": func(v): layer[2].visible = v, "things": func(v): for q in trees: q.visible = v}
 	for k in off:
 		off[k].call(false); await get_tree().create_timer(0.5).timeout; var sum := 0.0; var cpu := 0.0; var n := 0; var t := Time.get_ticks_msec(); while Time.get_ticks_msec() - t < 900: await get_tree().process_frame; sum += RenderingServer.viewport_get_measured_render_time_gpu(vp); cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp); n += 1
 		print("why without %-13s gpu %5.2f ms  cpu %5.2f ms  frame %5.2f ms  triangles %d  calls %d" % [k, sum / n, cpu / n, 900.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]); off[k].call(true)
