@@ -86,7 +86,9 @@ def trum_10():
     w_ = M.parts[-1].w; v_ = M.parts[-1].v; mid_ = unit(d + d2)
     for s_, e in (('L', 1), ('R', -1)):      # the sleeve shares itself out over the bones of the elbow and the forearm
         q = v_ * A(e, 1, 1); I = sk.i; both_ = w_[:, I('arm' + s_)] + w_[:, I('fore' + s_)]; x = (q - E) @ mid_ / k; names_ = ['bap', 'arm', 'khuyu1', 'khuyu', 'khuyu2', 'fore', 'cang1', 'cang2']; at_ = [-.235, -.13, -.040, 0, .040, .075, .125, .215]; w_[:, I('arm' + s_)] = 0; w_[:, I('fore' + s_)] = 0
-        for i, n_ in enumerate(names_): w_[:, I(n_ + s_)] = both_ * np.interp(x, at_, np.eye(8)[i])
+        far_ = np.linalg.norm(q - E - ((q - E) @ mid_)[:, None] * mid_, axis=1) / k; near_ = smooth(.125, .085, far_) * smooth(.70, .97, both_ / np.maximum(w_.sum(1) + both_, 1e-9))      # the flank and the armpit only know the arm as a whole
+        for i, n_ in enumerate(names_): w_[:, I(n_ + s_)] = both_ * near_ * np.interp(x, at_, np.eye(8)[i])
+        w_[:, I('arm' + s_)] += both_ * (1 - near_)
     M.parts[-1].w = four(w_)
     for q in M.parts: q.col *= (.8 + .6 * (np.sin(q.v[:, 1] * 150) * np.sin((q.v[:, 0] + q.v[:, 2]) * 130) > 0))[:, None]
     # ---- the breast: steel in twenty combs that run out from a black sun over the heart
@@ -423,11 +425,12 @@ def motion(h, k, sk, M, G_):
     WL, WR = (.09, .22, 0, 0), (.11, -.20, 0, 0); UP = dict(two=1., fr=(0, -.5, .86))
     # ---- spell 1, Phan Quyet Vuong Quyen: the sword goes up to the dead sun, falls point first into the ground, and he turns it twice in the wound: three rings
     dn = lambda s_, tw, by=0.: pose_(.26 + by, tw, 0, (0, -.20 - by * .3, .09), (.06, 0, 0), (.30 - by, -tw, 0), WL, (.11, -.20, 0, .35), at=(-.04, 1.00 - by * .2, .64), u=(.01, -.985, .08), fr=(np.sin(tw * 1.6), .1, np.cos(tw * 1.6)), lh=(.18, 1.25 - by * .3, .52), al=(-.60, .0, .80), pa=(0, -1, .05), curl=.30, sp=.5, sink=s_, ring=RT)
+    UL = dict(fr=(0, -.5, .86), lh=(.58, 1.20, .14), al=(.70, .45, .50), pa=(-.2, .75, .5), curl=.20, sp=.7)
     play_('attack1', 2.7, [(0, N),
-        (.30, pose_(.14, -.26, -.03, (-.02, -.10, -.02), (0, -.12, 0), (.05, .20, 0), WL, (.11, -.16, 0, .1), at=(-.36, .98, .40), u=(-.20, -.24, .95), lh=(.30, 1.02, .46), al=(-.5, 0, .85), pa=(-.5, -.8, 0))),
-        (.62, pose_(-.10, -.14, -.02, (-.02, -.04, -.04), (0, -.08, 0), (-.25, .10, 0), WL, WR, at=(-.14, 1.44, .60), u=(-.02, .94, .32), **UP)),
-        (.86, pose_(-.24, -.03, 0, (0, .01, -.05), (0, 0, 0), (-.45, 0, 0), WL, WR, at=(-.06, 1.78, .46), u=(0, 1., .03), **UP)),      # he shows it to the sun
-        (.95, pose_(-.16, -.02, 0, (0, -.02, -.02), (0, 0, 0), (-.20, 0, 0), WL, WR, at=(-.05, 1.52, .64), u=(0, -.10, .99), two=1., fr=(0, .3, .8), ring=RT * .5)),
+        (.30, pose_(.14, -.26, -.03, (-.02, -.10, -.02), (0, -.12, 0), (.05, .20, 0), WL, (.11, -.16, 0, .1), at=(-.44, 1.04, .44), u=(-.20, .10, .97), lh=(.42, 1.02, .30), al=(-.1, .1, 1.), pa=(-.6, -.6, .1))),
+        (.62, pose_(-.10, -.14, -.02, (-.02, -.04, -.04), (0, -.08, 0), (-.25, .10, 0), WL, WR, at=(-.14, 1.44, .60), u=(-.02, .94, .32), **UL)),
+        (.86, pose_(-.24, -.03, 0, (0, .01, -.05), (0, 0, 0), (-.45, 0, 0), WL, WR, at=(-.06, 1.78, .46), u=(0, 1., .03), **UL)),      # he shows it to the sun
+        (.95, pose_(-.16, -.02, 0, (0, -.02, -.02), (0, 0, 0), (-.20, 0, 0), WL, WR, at=(-.05, 1.52, .64), u=(0, -.10, .99), lh=(.40, 1.22, .40), al=(-.2, .3, .9), pa=(-.3, -.8, .3), curl=.25, sp=.6, fr=(0, .3, .8), ring=RT * .5)),
         (1.05, dn(.36, 0.)), (1.16, dn(.38, .02, .04)), (1.30, dn(.30, -.30, -.06)), (1.43, dn(.40, .26, .03)), (1.52, dn(.40, .28, .04)), (1.70, dn(.26, .30, -.16)), (1.84, dn(.44, -.10, .08)), (2.00, dn(.44, -.10, .09)),
         (2.34, pose_(.12, -.04, 0, (0, -.09, .03), (0, 0, 0), (.05, 0, 0), (.07, .12, 0, 0), (.08, -.14, 0, .1), at=(-.44, 1.00, .44), u=(-.18, -.32, .93), lh=(.34, 1.00, .40), ring=RT)), (2.7, pose_(ring=RT))], dict(strike=1.05, strike2=1.43, strike3=1.84))
     # ---- spell 2, Nhat Thuc Den: he lifts the crown from the dark and holds it before the sun; four times the shadow falls
@@ -450,7 +453,7 @@ def motion(h, k, sk, M, G_):
     play_('howl', 2.8, [(0, N), (.44, pose_(.34, 0, 0, (0, -.14, .02), head=(.40, 0, 0), at=(-.36, .98, .26), lh=(.26, .98, .32), al=(-.4, .3, .8), curl=1.0)), (.92, ro(.12, .10, 1.5)), (1.18, ro(-.06, .16, 2.6)), (1.44, ro(.08, .12, 3.7)), (1.70, ro(-.05, .16, 4.7)), (1.94, ro(.0, .08, 5.5)), (2.24, pose_(.14, 0, 0, (0, -.08, .02), head=(.2, 0, 0), at=(-.44, .98, .24), u=(-.30, -.40, .84), lh=(.42, .90, .22), ring=RT * 6)), (2.8, pose_(ring=RT * 6))])
     play_('hit', .6, [(0, N), (.14, pose_(-.14, .22, .06, (0, -.03, -.05), (-.04, .08, 0), (.16, -.20, .08), (.05, .07, 0, 0), (.07, -.16, 0, .2), at=(-.46, 1.00, .12), u=(-.28, -.42, .84), lh=(.42, .92, .16), crown=(0, .015, -.01))), (.6, N)])
     # ---- for the films: he speaks; he takes the point of the spear in his bare hand, and thrusts the man away
-    def talk(t): b = wave(t); e = wave(t, 2, .2); return show(pose_(eR=eR_, x=-.04 + .02 * b, y=.06 * wave(t, 1, .1), hip=(.01 * b, -.02, 0), head=(.14 + .05 * e, .10 * wave(t, 1, .3), .05 * wave(t, 1, .6)), at=(-.42, .93, .20), lh=(.36 + .03 * e, 1.06 + .05 * b, .36), al=(.15, .35, .90), pa=(-.25, .90, -.2), curl=.40 + .15 * e, ring=RT * t * 2))
+    def talk(t): b = wave(t); e = wave(t, 2, .2); return show(pose_(eR=eR_, x=-.04 + .02 * b, y=.06 * wave(t, 1, .1), hip=(.01 * b, -.02, 0), head=(.14 + .05 * e, .10 * wave(t, 1, .3), .05 * wave(t, 1, .6)), at=(-.42, .87, .07), u=(-.27, -.38, .885), lh=(.36 + .03 * e, 1.06 + .05 * b, .36), al=(.15, .35, .90), pa=(-.25, .90, -.2), curl=.40 + .15 * e, ring=RT * t * 2))
     C.bake('talk', talk, 5.0); cat = lambda b, y_=0.: pose_(.06 + b, .32 + y_, 0, (.01, -.06, .04), (0, .15, 0), (.12, -.30, 0), (.08, .16, 0, 0), (.10, -.18, 0, .1), at=(-.50, .94, .10), u=(-.40, -.40, .82), lh=(.10, 1.20, .62), al=(-.35, .45, .80), pa=(-.75, -.1, .6), curl=1.05)
     play_('catch', 3.0, [(0, N), (.16, cat(0.)), (.30, cat(-.05, .05)), (1.6, cat(-.02, .03)), (2.0, cat(.03, 0.)), (2.6, cat(0., .06)), (3.0, cat(0., .06))], dict(strike=.16))
     play_('blast', 1.9, [(0, cat(0., .06)), (.42, pose_(-.10, .60, 0, (0, -.08, -.05), (0, .20, 0), (.05, -.55, 0), WL, WR, at=(-.40, .96, .30), u=(-.20, -.35, .90), lh=(.38, 1.30, .06), al=(.1, .8, .55), pa=(0, -.2, 1), curl=.55, crown=(0, .03, 0), ring=RT * 2)),
