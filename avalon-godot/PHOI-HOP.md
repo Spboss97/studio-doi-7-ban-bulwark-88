@@ -112,6 +112,23 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+## QUẢN LÝ 3 đã xong: 20 map ẩn (24/12)
+
+Mỗi chương hai map, một có quái, một yên bình; 20 kích thước khác nhau. Danh sách và cách sửa: `MAP-AN.md`. Nhánh `claude/practical-dirac-od2a8x`, chờ Chủ Tọa gộp.
+
+- **Tệp mới, của Quản lý 3:** `maps/cNN-an1.json`, `maps/cNN-an2.json`, `maps/an.json`, `maps/nho/cNN-an*.thumb`, `scripts/hidden.gd`, `tuyen/map_an.py`, `tuyen/map_an_ve.py`, `tuyen/thu-map-an.py`, `MAP-AN.md`.
+- **Đã thêm vài dòng vào tệp của MAP:**
+  - `land.gd`: khoá `vale` và `rim` cho map có viền tuỳ ý (đá, rừng, nước). Map không có `vale` tính y như cũ.
+  - `world.gd`: gọi `hidden.begin`; khoá `quai` (số quái), `hidden` (tên map, không có map kế); hai lệnh thử `an`, `loi-an`.
+  - `herd.gd`: khoá `loai` (loài quái của riêng map). `biome.gd`: khoá `tone` (đổi màu đất, nước của riêng map).
+  - `menu.gd`: hai ô map ẩn cho mỗi chương. `troi.json`: thêm 20 dòng ở cuối.
+- **Thêm sau đó:** mười mẩu chuyện ẩn, mười nhiệm vụ ẩn, mười hiệu ứng map và rương quý. Tệp mới: `maps/ke-an.json`, `scripts/legend.gd`, `scripts/wonder.gd`, `COT-TRUYEN-AN.md`. Lời thoại đã chỉnh theo cốt truyện Cai mất trí nhớ. `maps/loi/cNN-an2.json` không dùng nữa.
+  - `adventure.gd`: map có `hidden` thì `_corner` đặt một rương quý và `_riches` làm rương giàu hơn; map chính giữ nguyên.
+  - `way.gd`, `land.gd`: ở map có `vale`, quái bay không ra ngoài vành núi nữa (trước đó Cai không với tới được). `world.gd`: gọi `legend.begin`, câu mở đầu bằng `Cai: ` hiện tên Cai.
+- **Quản lý 1 xem giúp:** `mo-dau-song-ru.json` báo lỗi ở `world.gd` hàm `_marks` (gán chuỗi vào biến mảng). Lỗi có sẵn trên `main`, Quản lý 3 không đụng tới.
+- **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
+- Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
+
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
 - Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.

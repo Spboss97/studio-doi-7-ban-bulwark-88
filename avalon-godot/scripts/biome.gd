@@ -18,7 +18,7 @@ const LANDS := {
 	11: {"grass": ["1c1a20", "3a3742", "33323e", "4a4048"], "earth": ["2a2830", "474450"], "trod": ["4a4856", "716e80"], "rock": ["38353f", "68646f"], "water": ["26303c", "05080f", "101a28", "8f9ab0"], "moss": "3a3a40", "sun": "d6e0ff", "sun_e": 2.5, "amb": "86909e", "amb_e": 0.66, "fog": "4a3a52", "near": 34.0, "far": 190.0, "bg": "141020", "cinder": 0.0, "green": 0.0, "reed": 0.0, "fern": 0.0, "lily": 0.0, "flower": 0.0, "rubble": 0.0, "litter": ["", ""], "air": {"embers": 90, "ash": 60}, "trees": ["dead_tree"], "vol": 0.006},
 	12: {"grass": ["35401f", "93955a", "6f8250", "c2b67a"], "earth": ["8f7a58", "cdb68a"], "trod": ["9c8562", "d3bd92"], "rock": ["5a5750", "9c968a"], "water": ["8fc4b6", "174a5c", "3b8a94", "f2f6f0"], "moss": "76804a", "sun": "ffd9a8", "sun_e": 2.5, "amb": "a4b4c0", "amb_e": 0.66, "fog": "e2cdb4", "near": 26.0, "far": 62.0, "bg": "d9cbbb", "cinder": 0.0, "surf": 1.0, "green": 0.75, "reed": 0.0, "fern": 0.15, "lily": 0.0, "flower": 0.35, "rubble": 0.12, "litter": ["", ""], "air": {}, "trees": ["pine", "pine", "silver_tree"], "vol": 0.008}}
 static func of(plan: Dictionary) -> Dictionary:   # the hour and the weather are laid over this by heaven.gd
-	var b: Dictionary = LANDS[int(plan.get("biome", plan.get("land", 3)))].duplicate(true)
+	var b: Dictionary = LANDS[int(plan.get("biome", plan.get("land", 3)))].duplicate(true); b.merge(plan.get("tone", {}), true)      # tone: what is different on this one map (hidden maps)
 	for k in ["sun", "amb", "fog", "bg"]: b[k] = Color(b[k])
 	return b
 
