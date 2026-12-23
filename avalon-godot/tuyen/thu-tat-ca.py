@@ -16,7 +16,7 @@ def one(key):
     g = json.loads(re.search(r"^GRADE (.*)$", run("grade").stdout, re.M)[1]); r = run("test"); out = r.stdout + r.stderr; p = json.loads(f.read_text(encoding="utf8")); bad = re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M)
     own = [t for t in g["faults"] if re.search(r"stands? in(side)? |middle line|must stand|outside|bridge from|deep water|cannot walk|rock face|nobody can", t)]
     if len(p.get("spawns", [])) < (4 if p.get("stage") == 10 else 10): own.append(f"only {len(p.get('spawns', []))} places for creatures")
-    ok = "RESULT OK" in out and g["walkable"] and not bad and not own; n = re.search(r"passed through (\d+)", out); return key, ok, f"{g['score']} points, {g['things']} things, passed through {n[1] if n else '?'}" + (f" | {(bad + own)[:3]}" if not ok else "")
+    ok = "RESULT OK" in out and g["walkable"] and not bad and not own; n = re.search(r"passed through (\d+)", out); return key, ok, f"{g['score']} points, {g['things']} things, passed through {n[1] if n else '?'}" + (f" | {(bad + own)[:3]}" if not ok else "") + ("" if "RESULT" in out else f" | no result, exit code {r.returncode}, last lines {out.strip().splitlines()[-6:]}")
 
 
 def day(key):
@@ -26,7 +26,7 @@ def day(key):
 
 def quai(job):
     key, n = job; t = time.time(); r = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", str(ROOT), "--", "quai", f"res://maps/{key}.json", f"quai={n}"], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=200); out = r.stdout + r.stderr
-    m = re.search(r"^QUAI (.*)$", out, re.M); e = re.findall(r"SCRIPT ERROR.*", out); KINDS.update(k for l in re.findall(r"^KINDS (.*)$", out, re.M) for k in l.split(",")); return f"{key} x{n}", bool(m) and m[1].startswith("OK") and not e, (m[1] if m else "no answer") + (f" | {re.findall(r'^FAIL.*', out, re.M)[:4]} {e[:2]}" if e or not m or not m[1].startswith("OK") else "")
+    m = re.search(r"^QUAI (.*)$", out, re.M); e = re.findall(r"SCRIPT ERROR.*", out); KINDS.update(k for l in re.findall(r"^KINDS (.*)$", out, re.M) for k in l.split(",")); return f"{key} x{n}", bool(m) and m[1].startswith("OK") and not e, (m[1] if m else f"no answer, exit code {r.returncode}, after {time.time() - t:.0f} s, last lines {out.strip().splitlines()[-6:]}") + (f" | {re.findall(r'^FAIL.*', out, re.M)[:4]} {e[:2]}" if e or not m or not m[1].startswith("OK") else "")
 
 
 KINDS = set()

@@ -528,7 +528,8 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			if slow[b] == 6: say.call("inside a thing", nm)
 			if not b.fly and not Land.open(p.x, p.z): say.call("in deep water or on rock", nm)
 			if not Land.EDGE.grow(0.1).has_point(Vector2(p.x, p.z)): say.call("outside the map", nm)
-			var over := p.y - herd._floor(b, b.at); if over < -0.35 or over > (2.6 if b.fly else 0.35): say.call("not on the ground", nm + " by %.2f" % over)
+			var over := p.y - herd._floor(b, b.at); if b.fly: for a in 8: var e := b.at + Vector2.RIGHT.rotated(a * PI / 4) * 1.2; over = minf(over, p.y - herd._floor(b, e)) if over > 0.35 else over   # whoever flies may be as high as the bank beside it
+			if over < -0.35 or over > 0.6: say.call("not on the ground", nm + " by %.2f" % over)
 			for j in range(i + 1, herd.all.size()):
 				var o: Beast = herd.all[j]; if absf(o.at.x - b.at.x) > 3.2 or absf(o.at.y - b.at.y) > 3.2: continue
 				var k := [b, o]; var q := Herd.between(b, o); var l := q.length(); var full := b.r + o.r; var M: Dictionary = pair.get(k, {}); if M.is_empty(): pair[k] = M

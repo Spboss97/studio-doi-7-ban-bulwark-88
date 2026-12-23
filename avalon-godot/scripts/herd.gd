@@ -68,6 +68,9 @@ func fill(n: int, places: Array, land: int, stage: int) -> void:
 		if c.size() >= 10: break
 		var p := Vector2(rng.randf_range(-18, 18), rng.randf_range(way.z0 + 1, way.z0 + way.nz * Way.CELL - 1)); if way.room(p) > 0.8 and reach[way.cell(p)] < Way.FAR and p.distance_to(start) > 7 and c.all(func(q): return q.distance_to(p) > 4.2 - k * 0.007): c.append(p)
 	var fam := families(land, stage, c.size()); var bad := 0
+	for a in OS.get_cmdline_user_args():   # for tests: only=ky_si,soi and another lot=7
+		if a.begins_with("only="): var ks := a.substr(5).split(","); fam = range(c.size()).map(func(k): return [ks[k % ks.size()], fam[k][1]])
+		if a.begins_with("lot="): rng.seed = int(a.substr(4))
 	for i in n:
 		var g := i % c.size(); var kind: String = fam[g][0]; var clans: Array = fam[g][1]; var K: Array = Beast.KIN[kind]; var wide: float = K[0] + K[1] * 0.55; var p := Vector2.INF
 		for t in 160:   # near its family first, then farther and farther
@@ -184,14 +187,16 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
 func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
-	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false
+	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false; b.by.clear()
 	for j in range(-1, 2): for i in range(-1, 2):
 		for o: Beast in near.get(c + Vector2i(i, j), []):
 			if o == b: continue
 			var q := between(b, o); var l := q.length(); var full := b.r + o.r + 0.04
+			if b.long > 0 and l < full + 0.6: b.by.append(o)
 			if l > full + 0.12: continue
 			var off := q / l if l > 0.001 else (b.at - o.at).normalized() if b.at.distance_squared_to(o.at) > 0.0001 else Vector2.RIGHT.rotated(b.get_index()); b.crowd = true
 			if l < full: s += off * (full - l) * 0.5
+			if l < full * 0.7 and b.long > 0 and (o.long == 0 or b.at.distance_squared_to(p) >= o.at.distance_squared_to(p)): b.back = 0.35; b.back_to = b.look * (1.0 if (b.at - o.at).dot(b.look) >= 0 else -1.0)
 			var into := -b.want.dot(off); if into > 0: b.want += off * into
 			into = -b.v.dot(off); if into > 0: b.v += off * into
 	if hero.dash <= 0:
@@ -215,16 +220,18 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 	var t := lerp_angle(b.facing, b.face_to, 1.0 - exp((-9.0 if b.long == 0 else -5.0) * dt))
 	if b.long > 0 and absf(angle_difference(b.facing, t)) > 0.0005:
 		var l := _lack(b.at, t, b.r, b.long, b.fly); if l > 0 and l > _lack(b.at, b.facing, b.r, b.long, b.fly): return
-		if b.crowd:
+		if b.by:
 			var look := Vector2(sin(t), cos(t)); var was := b.look
-			for o in all:
-				if o == b or absf(o.at.x - b.at.x) > 3.0 or absf(o.at.y - b.at.y) > 3.0: continue
+			for o in b.by:
+				if not is_instance_valid(o): continue
 				var before := between(b, o).length(); b.look = look; var after := between(b, o).length(); b.look = was
 				if after < b.r + o.r and after < before: return
 	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
-	b.v = b.v.move_toward(b.want, 14.0 * dt); _turn(b, dt); b.body.rotation.y = b.facing
+	if b.back > 0: b.back -= dt; b.want = b.back_to * 2.2; b.v = b.want   # two long ones lie across each other: this one draws itself out lengthwise, the way that is always open
+	else: b.v = b.v.move_toward(b.want, 14.0 * dt); _turn(b, dt)
+	b.body.rotation.y = b.facing
 	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO: b.body.pace = 0.0; b.push = Vector2.ZERO; return
 	var old := b.at; var q := _clear(b, old + (b.v + b.push) * dt + b.fix); b.push *= exp(-11.0 * dt); b.fix = Vector2.ZERO
 	var had := maxf(_lack(old, b.facing, b.r, b.long, b.fly), 0.03)
