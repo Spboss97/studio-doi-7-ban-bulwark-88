@@ -187,8 +187,9 @@ func _things() -> void:
 
 # ---------------------------------------------------------------- the people of the camp
 const OF_LAND := ["bram", "odo", "maud", "gunnar", "anselm", "pip", "edric", "linh_ma", "hien_gia", "elen"]
+var roads: Way; var trail := []; var walked := PackedInt32Array()      # walked: how far every spot is from the way out; FAR: nobody gets there
 func _trail() -> Array:   # the shortest way through the map, from where he comes in to where he leaves: nobody is to stand on it
-	var w := Way.new().build(solids); var goal := Vector2(plan.exit[0], plan.exit[1]); var far := w.spread(goal, 0.34); var p := Vector2(plan.start[0], plan.start[1]); var out := [p]
+	roads = Way.new().build(solids); var w := roads; var goal := Vector2(plan.exit[0], plan.exit[1]); var far := w.spread(goal, 0.34); walked = w.spread(goal, Folk.ROOM); var p := Vector2(plan.start[0], plan.start[1]); var out := [p]
 	for i in 400:
 		var q := w.lead(p, far, 0.34); if q == p: break
 		for k in 4: out.append(p.lerp(q, (k + 1) / 4.0))
@@ -196,9 +197,9 @@ func _trail() -> Array:   # the shortest way through the map, from where he come
 	return out
 
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
-	if plan.has("folk"): return plan.folk
-	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1)); var trail := _trail()
-	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3) and trail.all(func(q): return p.distance_to(q) > 1.1)
+	if plan.has("folk"): _trail(); return plan.folk
+	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1)); trail = _trail()
+	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3) and roads.room(p) > 0.5 and walked[roads.cell(p)] < Way.FAR and trail.all(func(q): return p.distance_to(q) > 1.1)
 	for q in plan.get("people", []):
 		var who := "lai_buon" if q[2] == "stall" else "tho_ren" if q[2] == "forge" else ""
 		if who == "": who = "dan_%d" % (vil % 3) if main else OF_LAND[n - 1]; vil += int(main); main = true
@@ -229,6 +230,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small
 		if small and who not in OF_LAND: f.lines = []      # only the one of this land has a tale to tell first
 		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
+		if vil: f.roam_on(roads, folk, trail, herd)      # the villagers go where they like; the others stay where he can find them
 
 func _talk_ui(ui: CanvasLayer) -> void:
 	for l in [ask, speaker, says]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
@@ -476,6 +478,35 @@ func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talk
 		for k: float in [0.7, 0.0, -0.7, 1.4, -1.4, 2.4, -2.4]: if d == Vector2.ZERO and Hero.dry(at + Vector2(sin(f.home + k), cos(f.home + k)) * 1.25): d = Vector2(sin(f.home + k), cos(f.home + k)) * 1.25
 		hero.place(f.global_position + Vector3(d.x, 0, d.y), f.home + PI); await get_tree().physics_frame; near_one = f; talk(); close = 1.0; aim = hero.global_position.lerp(f.global_position, 0.55) + Vector3(0, 0.9, 0); await snap(dir + "/noi-chuyen-%d.png" % i, 45); f.hush(); partner = null
 	get_tree().quit()
+
+## Everybody goes about: n villagers for a number of minutes, and nobody may get caught, stand in a thing, in deep water or in another. dao [MINUTES] [PEOPLE] map.json [quai=N]
+func _do_dao(_dir := "") -> void:
+	var w := words(); seed(5 + hash(w[-1])); var mins := float(w[1]) if w.size() > 1 else 4.0; var n := int(w[2]) if w.size() > 2 else 8; var bad := {}; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.height = 1.2; cy.radius = 0.22; probe.shape = cy; probe.collision_mask = 1
+	var free_: Array = folk.filter(func(f): return f.roads); var from := Vector2(plan.start[0], plan.start[1]); var reach := walked; hero.driven = true; hero.visible = false; hero.collision_layer = 0; hero.place(Vector3(from.x, 0, from.y), 0.0); Spells.peace = true
+	for k in 4000:
+		if free_.size() >= n: break
+		var p := Vector2(randf_range(Land.EDGE.position.x, Land.EDGE.end.x), randf_range(Land.EDGE.position.y, Land.EDGE.end.y)); if roads.room(p) < 0.6 or reach[roads.cell(p)] == Way.FAR or folk.any(func(f): return Vector2(f.position.x, f.position.z).distance_to(p) < 1.2): continue
+		var f := Folk.make(Cast.villager(free_.size() % 3, int(plan.get("land", plan.get("chapter", 1)))), "Người %d" % free_.size(), [], p, randf() * TAU, Land.floor_at); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.roam_on(roads, folk, trail, herd); free_.append(f)
+	var say := func(what: String, where: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] <= 3: print("FAIL ", what, " ", where)
+	var slow := {}; var pair := {}; var y := {}; var seen := {}; var open_ := 0
+	for k in reach.size(): open_ += int(reach[k] < Way.FAR)
+	for i in int(mins * 3600):
+		await get_tree().physics_frame
+		if i % 6: continue
+		for a in free_.size():
+			var f: Folk = free_[a]; var p := f.global_position; var v := Vector2(p.x, p.z); var nm := "%s at %.2f %.2f" % [f.who, v.x, v.y]; seen[Vector2i(v / 2.0)] = 1
+			probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.0, 0)); slow[f] = slow.get(f, 0) + 1 if space.intersect_shape(probe, 1) else 0; if slow[f] == 5: say.call("inside a thing", nm)
+			if not Land.open(v.x, v.y): say.call("in deep water or on rock", nm)
+			if absf(p.y - Land.floor_at(v.x, v.y)) > 0.05: say.call("not on the ground", nm)
+			if y.has(f) and absf(p.y - y[f]) > 0.45: say.call("a jump in height", nm + " by %.2f" % (p.y - y[f]))
+			y[f] = p.y
+			for o in folk:
+				if o == f: continue
+				var d := Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length(); var key_ := [f, o]; pair[key_] = pair.get(key_, 0) + 1 if d < 0.40 else 0; if pair[key_] == 5: say.call("one inside another", nm + " and " + o.who)
+			for b in herd.all: var d := Herd.spine(b, v).distance_to(v); var key_ := [f, b]; pair[key_] = pair.get(key_, 0) + 1 if d < b.r + 0.12 else 0; if pair[key_] == 5: say.call("inside a creature", nm + " and " + b.name)
+	var trips := 0; var gone := 0.0; var up := 0; var least := 9999
+	for f: Folk in free_: trips += f.trips; gone += f.gone; up += f.given_up; least = mini(least, f.trips); if f.trips == 0 and f.gone < 15.0: say.call("got nowhere", "%s at %.2f %.2f, gone %.1f m" % [f.who, f.position.x, f.position.z, f.gone])
+	print("DAO %s: %d people, %.0f minutes, %d places reached (the least %d), %.0f m walked, %d times given up, %d patches of 2 m seen of about %d%s" % ["OK" if bad.is_empty() else "BAD", free_.size(), mins, trips, least, gone, up, seen.size(), open_ * 0.09 / 4.0, "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
 
 func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 	hint.visible = false; story.hud.hide_ = true; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])

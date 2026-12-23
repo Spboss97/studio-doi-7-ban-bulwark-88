@@ -30,10 +30,62 @@ func hush() -> void:
 	if not talking: return
 	talking = false; body.hold(chore); wait = 1.5
 
+## Free to go: whoever has roads goes about the whole map. A place is chosen, the way there is looked for beside the game (Way.spread), and is_open says whether a spot can be stood on.
+var roads: Way; var others := []; var shun := []; var herd: Herd; var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var aim := Vector2.INF; var lost := 0.0; var gone := 0.0; var trips := 0; var given_up := 0; var aside := Vector2.ZERO; var afraid := false
+const ROOM := 0.44
+func roam_on(roads_: Way, others_: Array, shun_: Array, herd_: Herd) -> void: roads = roads_; others = others_; shun = shun_; herd = herd_; wait = randf_range(0.5, 4.0)
+
+func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
+
+func _choose(me: Vector2) -> void:   # somewhere on the map with room about it, and not on the way of the hero
+	for k in 60:
+		var p := Vector2(randf_range(roads.x0 + 1.5, roads.x0 + roads.nx * Way.CELL - 2.0), randf_range(roads.z0 + 1.5, roads.z0 + roads.nz * Way.CELL - 2.0))
+		if roads.room(p) < 0.6 or not Land.open(p.x, p.y) or p.distance_to(me) < 4.0 or shun.any(func(q): return q.distance_squared_to(p) < 1.2): continue
+		aim = p; job = WorkerThreadPool.add_task(func(): fresh = roads.spread(p, ROOM)); return
+	wait = 2.0
+
+func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.36, roads.room(me) + 0.0005)
+
+func _roam(dt: float, me: Vector2) -> Vector2:   # where he wants to go now, with what speed
+	wait -= dt
+	if job >= 0:
+		if not WorkerThreadPool.is_task_completed(job): return Vector2.ZERO
+		WorkerThreadPool.wait_for_task_completion(job); job = -1; far = fresh
+		if far[roads.cell(me)] == Way.FAR and roads.lead(me, far, ROOM) == me: aim = Vector2.INF; wait = 0.2; return Vector2.ZERO      # no way there: somewhere else
+	if aim == Vector2.INF:
+		if wait < 0: _choose(me)
+		return Vector2.ZERO
+	afraid = herd != null and herd.all.any(func(b): return b.mood == "hunt" and b.at.distance_squared_to(me) < 16.0)
+	if afraid: return Vector2.ZERO      # he keeps still until they are gone
+	if me.distance_to(aim) < 0.4: aim = Vector2.INF; wait = randf_range(3.0, 9.0); home = facing; trips += 1; lost = 0.0; return Vector2.ZERO
+	var q := roads.lead(me, far, ROOM); if q == me: q = aim if roads.straight(me, aim, 0.3) else me
+	var d := (q - me).normalized(); var side := Vector2.ZERO
+	for o in others + (herd.all if herd else []):   # round whoever is in front, always to the right; so two who meet do not dance
+		if o == self: continue
+		var at_: Vector2 = o.at if o is Beast else Vector2(o.global_position.x, o.global_position.z); var to := at_ - me; var full: float = (o.wide if o is Beast else 0.3) + 0.75
+		if absf(to.x) < full + 0.3 and absf(to.y) < full + 0.3 and to.length() < full and to.dot(d) > -0.1: side += d.orthogonal() * -1.0 - to.normalized() * 0.6 * (full - to.length()) / full
+	if side != Vector2.ZERO: d = (d + side * 1.2).normalized()
+	return d
+
 func _physics_process(dt: float) -> void:
 	var near := distance() < NEAR; var want := home; var pace := 0.0; var me := Vector2(global_position.x, global_position.z)
 	if near != near_was: near_was = near; if not talking: body.look_to((hero.body if hero is Hero else hero) if near else null, 0.8)
 	if talking: want = atan2(hero.global_position.x - me.x, hero.global_position.z - me.y)
+	elif roads:
+		var d := _roam(dt, me); var top := body.speed_of("walk"); var close := distance()
+		if close < 0.95 and hero is Hero and Vector2(hero.velocity.x, hero.velocity.z).length() > 0.5:   # he wants to pass: a step to the side
+			var h := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var off := me - Vector2(hero.global_position.x, hero.global_position.z); aside = h.orthogonal() * (1.0 if h.orthogonal().dot(off) >= 0 else -1.0)
+			if not _goes(me + aside * 0.3, me): aside = -aside if _goes(me - aside * 0.3, me) else h
+			d = aside
+		elif close < 1.3 and hero.visible: d = Vector2.ZERO
+		if d != Vector2.ZERO:
+			want = atan2(d.x, d.y); pace = top * maxf(0.0, cos(angle_difference(facing, want))) if close > 0.95 or not hero.visible else top; var step := (Vector2(sin(facing), cos(facing)) if close > 0.95 or not hero.visible else d) * pace * dt; var q := me + step
+			if not _goes(q, me): var n := roads.out(me); q = me + step - n * minf(step.dot(n), 0.0) + n * 0.004      # along the wall
+			if _goes(q, me): global_position = Vector3(q.x, floor_.call(q.x, q.y), q.y)
+			else: q = me
+			var went := q.distance_to(me); gone += went; lost = lost + dt if went < top * dt * 0.2 else maxf(0.0, lost - dt * 2.0)
+			if lost > 4.0: lost = 0.0; aim = Vector2.INF; wait = 0.0; given_up += 1      # it does not go on here: somewhere else
+		else: want = facing
 	elif beat and not (distance() < 1.3):
 		wait -= dt
 		if wait < 0:
@@ -41,5 +93,15 @@ func _physics_process(dt: float) -> void:
 			if d.length() < 0.15: goal = (goal + 1) % beat.size(); wait = 3.0 + 3.0 * absf(sin(global_position.x * 7.0 + goal)); home = facing
 			else:
 				want = atan2(d.x, d.y); pace = body.speed_of("walk") * clampf(d.length() * 2.0, 0.35, 1.0) * maxf(0.0, cos(angle_difference(facing, want))); var q := me + Vector2(sin(facing), cos(facing)) * pace * dt; global_position = Vector3(q.x, floor_.call(q.x, q.y), q.y)
+	if roads and not talking: _make_room()
 	facing = lerp_angle(facing, want, 1.0 - exp(-4.5 * dt)); body.rotation.y = facing; body.pace = pace
+
+func _make_room() -> void:   # nobody stands in another: whoever is free to go gives way
+	var me := Vector2(global_position.x, global_position.z); var s := Vector2.ZERO
+	for o: Folk in others:
+		if o == self or absf(o.global_position.x - me.x) > 0.7 or absf(o.global_position.z - me.y) > 0.7: continue
+		var d := me - Vector2(o.global_position.x, o.global_position.z); var l := d.length(); if l < 0.62: s += (d / l if l > 0.01 else Vector2.RIGHT.rotated(get_index())) * (0.62 - l) * 0.5
+	if s == Vector2.ZERO: return
+	s = s.limit_length(0.04)
+	for q: Vector2 in [me + s, me + s.rotated(1.2), me + s.rotated(-1.2)]: if _goes(q, me): global_position = Vector3(q.x, floor_.call(q.x, q.y), q.y); return
 var near_was := false

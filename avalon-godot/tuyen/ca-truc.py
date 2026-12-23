@@ -271,12 +271,12 @@ def tests(jobs):      # rounds of ever new lots: first every map once, then agai
     for r in range(1, 1 + max([j.get("vong", 1) for j in jobs] or [0])):
         for j in jobs:
             if r <= j.get("vong", 1):
-                for k in KEYS: yield from ([("thu-di", k, 0, r)] if j["viec"] == "thu-di" else [("thu-quai", k, n, r) for n in (100, 50)])
+                for k in KEYS: yield from ([(j["viec"], k, 0, r)] if j["viec"] in ("thu-di", "thu-dao") else [("thu-quai", k, n, r) for n in (100, 50)])
 def test(q, v):
-    job, key, n, lot = q; f = f"res://maps/{key}.json"; t = time.time(); extra = ["test", f, f"seed={lot * 1000 + 7}"] if job == "thu-di" else ["quai", f, f"quai={n}", f"lot={lot * 1000 + n}"]
+    job, key, n, lot = q; f = f"res://maps/{key}.json"; t = time.time(); extra = ["test", f, f"seed={lot * 1000 + 7}"] if job == "thu-di" else ["dao", "2", "6", f, f"lot={lot}"] if job == "thu-dao" else ["quai", f, f"quai={n}", f"lot={lot * 1000 + n}"]
     try: r = subprocess.run([GODOT, "--headless"] + ([] if job == "thu-di" else ["--fixed-fps", "60"]) + ["--path", str(ROOT), "--"] + extra, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=240, **LOW); out = r.stdout + r.stderr; code = r.returncode
     except subprocess.TimeoutExpired: out = ""; code = "quá giờ"
-    good = "RESULT OK" in out if job == "thu-di" else "QUAI OK" in out; bad = [l[:200] for l in re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M)]
+    good = {"thu-di": "RESULT OK", "thu-dao": "DAO OK"}.get(job, "QUAI OK") in out; bad = [l[:200] for l in re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M)]
     if version() != v or hold() == "dừng": return      # the game changed under its feet: this look counts for nothing
     with lock:
         s = book["tests"].setdefault(v, {}); s["/".join(map(str, q))] = int(good and not bad)
@@ -309,7 +309,7 @@ def report():
     v = version(); s = book["tests"].get(v, {}); n = lambda j: [x for k, x in s.items() if k.startswith(j + "/")]; have = lambda j: len(list((CA / j).glob("*.json"))); f = [q for q in book["faults"] if q["v"] == v]; g = [min(x[0] for x in q) for q in book["fps"].get(v, {}).values() if q]; jobs = [j["viec"] for j in read(LIST, [])]
     t = [f"# Ca trực", "", f"Cập nhật {time.strftime('%H:%M ngày %d/%m')}. Ca trực đã làm {book['hours']:.1f} giờ từ {book['since']}. Bản game {v}.", "", "Lúc này: " + (f"tạm nghỉ vì {now['hold']}" if now["hold"] else "; ".join([f"người viết đang làm {now['writer']}"] * bool(now["writer"]) + [f"{now['tests']} người thử đang chạy"] * bool(now["tests"])) or "đã hết việc, chờ giao thêm"), "",
          "| Nhân viên | Việc | Đã xong | Ghi chú |", "|---|---|---|---|", f"| Người viết | 10 câu thoại cho từng NPC trên từng map | {have('loi-thoai')} / {len(talks())} | chưa đạt: {have('loi-thoai/chua-dat')} |", f"| Người viết | Chiêu riêng cho từng loài quái | {have('chieu')} / 132 | chưa đạt: {have('chieu/chua-dat')} |", f"| Người viết | Nhân vật mới cho từng map | {have('npc')} / 100 | chưa đạt: {have('npc/chua-dat')} |", f"| Người viết | Ý tưởng cho hoạ sĩ: NPC từng chương, quái tinh anh | {have('y-tuong')} / {len(IDEA)} | chưa đạt: {have('y-tuong/chua-dat')} |",
-         f"| Người thử | Đi khắp map, đẩy vào từng vật | {len(n('thu-di'))} lượt | lỗi: {n('thu-di').count(0)} |", f"| Người thử | 50 và 100 quái trên mỗi map | {len(n('thu-quai'))} lượt | lỗi: {n('thu-quai').count(0)} |", f"| Người đo | Tốc độ, chỉ đo khi không ai ngồi máy | {len(g)} map | " + (f"thấp nhất {min(g):.0f} FPS" if g else "chưa đo") + " |", ""]
+         f"| Người thử | Đi khắp map, đẩy vào từng vật | {len(n('thu-di'))} lượt | lỗi: {n('thu-di').count(0)} |", f"| Người thử | 6 người dân tự đi khắp map | {len(n('thu-dao'))} lượt | lỗi: {n('thu-dao').count(0)} |", f"| Người thử | 50 và 100 quái trên mỗi map | {len(n('thu-quai'))} lượt | lỗi: {n('thu-quai').count(0)} |", f"| Người đo | Tốc độ, chỉ đo khi không ai ngồi máy | {len(g)} map | " + (f"thấp nhất {min(g):.0f} FPS" if g else "chưa đo") + " |", ""]
     if f: t += ["## Lỗi tìm được ở bản này", ""] + [f"- {q['map']}" + (f", {q['so']} quái" if q["so"] else "") + f", lượt {q['luot']}: {q['loi'][0]}" for q in f[-40:]]
     t += ["", "Bài viết chỉ vào game sau khi quản lý đọc duyệt. Muốn dừng: bấm đúp `Dung-ca-truc.bat`."]; tmp = CA / "BAO-CAO.tam"; tmp.write_text("\n".join(t), encoding="utf8"); os.replace(tmp, CA / "BAO-CAO.md"); (CA / "loi.txt").write_text("\n".join(json.dumps(q, ensure_ascii=False) for q in f), encoding="utf8")
     with lock: book["tests"] = {k: x for k, x in book["tests"].items() if k == v}; save(BOOK, book)
