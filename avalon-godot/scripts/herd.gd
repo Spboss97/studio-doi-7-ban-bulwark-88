@@ -76,6 +76,12 @@ static func families(land: int, stage: int, places: int) -> Array:
 		else: out.append([q.loai[(i + stage + i / 5) % q.loai.size()], [q.toc[0], q.toc[0], q.toc[1], (stage + land + i) % 11]])
 	return out
 
+## A hidden map may name its own kinds ("loai"): a den of wolves holds wolves.
+func _kin(land: int, stage_: int, places: int) -> Array:
+	var out := families(land, stage_, places); var own: Array = world.plan.get("loai", [])
+	if own: for i in out.size(): out[i] = [own[i % own.size()], out[i][1]]
+	return out
+
 ## As it is played: packs of one kind each, away from where he comes in, and the elites beside what is worth guarding. n < 0: as many as quai.json says.
 func people_it(n: int, places: Array, land: int, stage_: int) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).choi; play = d.chuong[str(clampi(land, 1, 10))].duplicate(); play.loai = d.loai; ring = int(play.cung_luc) - 1
@@ -99,7 +105,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 	for k in 400:   # a boss map keeps four places only: more are looked for, far from each other
 		if c.size() >= 10: break
 		var p := Vector2(rng.randf_range(-18, 18), rng.randf_range(way.z0 + 1, way.z0 + way.nz * Way.CELL - 1)); if way.room(p) > 0.8 and reach[way.cell(p)] < Way.FAR and p.distance_to(start) > 7 and c.all(func(q): return q.distance_to(p) > 4.2 - k * 0.007): c.append(p)
-	var fam := families(land, stage, c.size()); var bad := 0
+	var fam := _kin(land, stage, c.size()); var bad := 0
 	for a in OS.get_cmdline_user_args():   # for tests: only=ky_si,soi and another lot=7
 		if a.begins_with("only="): var ks := a.substr(5).split(","); fam = range(c.size()).map(func(k): return [ks[k % ks.size()], fam[k][1]])
 		if a.begins_with("lot="): rng.seed = int(a.substr(4))
@@ -116,7 +122,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 				var off := 12.0; for o in chosen + bar: off = minf(off, q.distance_to(o))
 				off += rng.randf() + (1.5 if t < free.size() else 0.0); if off > most: most = off; best = q
 			if best != Vector2.INF: chosen.append(best)
-		if chosen: c = chosen; fam = families(land, stage, 10); fam = range(c.size()).map(func(k): return fam[k % 10])
+		if chosen: c = chosen; fam = _kin(land, stage, 10); fam = range(c.size()).map(func(k): return fam[k % 10])
 		n += guards.size()
 	var chiefs := [] if play else range(c.size()).filter(func(k): return Beast.has_elite(fam[k][0])).slice(0, 1 if stage < 6 else 2)   # one elite on a map, two on the later ones, each at the head of its family
 	for i in n:

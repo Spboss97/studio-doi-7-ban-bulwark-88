@@ -91,13 +91,18 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
-## QUẢN LÝ 3 đang làm: 20 map ẩn (24/12)
+## QUẢN LÝ 3 đã xong: 20 map ẩn (24/12)
 
-Chủ dự án giao: 20 map ẩn, mỗi chương hai map (một có quái, một không), kích thước khác nhau. Nhánh `claude/practical-dirac-od2a8x`.
+Mỗi chương hai map, một có quái, một yên bình; 20 kích thước khác nhau. Danh sách và cách sửa: `MAP-AN.md`. Nhánh `claude/practical-dirac-od2a8x`, chờ Chủ Tọa gộp.
 
-- **Tệp mới, của Quản lý 3:** `maps/cNN-an1.json`, `maps/cNN-an2.json`, `maps/an.json`, `maps/loi/cNN-an*.json`, `scripts/hidden.gd`, `tuyen/map_an.py`, `tuyen/thu-map-an.py`.
-- **Tệp của MAP phải thêm vài dòng:** `scripts/world.gd` (gọi `Hidden`, tên map, số quái của map), `land.gd` (map có viền đá, rừng hoặc nước, nhỏ hơn 38 m), `biome.gd`, `herd.gd` (loài quái riêng của map), `menu.gd` (ô map ẩn), `maps/troi.json` (thêm 20 dòng). Map chính không đổi hình. Xong sẽ ghi rõ từng chỗ ở đây.
-- Lối vào nằm trong 20 map chính, chỗ đặt tính lúc nạp map theo cùng cách với rương ẩn, vì repo không có 98 map kia.
+- **Tệp mới, của Quản lý 3:** `maps/cNN-an1.json`, `maps/cNN-an2.json`, `maps/an.json`, `maps/loi/cNN-an2.json`, `maps/nho/cNN-an*.thumb`, `scripts/hidden.gd`, `tuyen/map_an.py`, `tuyen/map_an_ve.py`, `tuyen/thu-map-an.py`, `MAP-AN.md`.
+- **Đã thêm vài dòng vào tệp của MAP:**
+  - `land.gd`: khoá `vale` và `rim` cho map có viền tuỳ ý (đá, rừng, nước). Map không có `vale` tính y như cũ.
+  - `world.gd`: gọi `hidden.begin`; khoá `quai` (số quái), `hidden` (tên map, không có map kế); hai lệnh thử `an`, `loi-an`.
+  - `herd.gd`: khoá `loai` (loài quái của riêng map). `biome.gd`: khoá `tone` (đổi màu đất, nước của riêng map).
+  - `menu.gd`: hai ô map ẩn cho mỗi chương. `troi.json`: thêm 20 dòng ở cuối.
+- **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
+- Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
 
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
