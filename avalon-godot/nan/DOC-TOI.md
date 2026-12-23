@@ -57,3 +57,13 @@ a.pace = a.speed_of("run")      # tự chuyển giữa đứng, đi, chạy
 a.play("attack1")               # tín hiệu struck báo đúng lúc đòn chạm
 a.die()
 ```
+
+## Lưới nhẹ cho tầm nhìn xa
+
+Sau khi đóng gói thân nào, làm lại lưới nhẹ của thân đó:
+
+```bash
+godot --headless --path . -s nan/xa.gd
+```
+
+Vì sao, và các bài học khác: [BAI-HOC.md](../tuyen/BAI-HOC.md).

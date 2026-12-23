@@ -3,7 +3,8 @@ extends RefCounted
 ## Every made thing and every tree of the camp, built from boards, tubes, stones and cloth. Each stands on its own foot at (0,0,0).
 
 const OAK := Color("8a6844"); const OLD := Color("75614a"); const DARKW := Color("54412f"); const GREY := Color("7f7d78"); const DARKS := Color("5c5b5c")
-const CANVAS := Color("cdb88e"); const CANVAS2 := Color("93765a"); const IRON := Color("55585e"); const ROPE := Color("b09a6c"); const BARKC := Color("6b5746"); const RED := Color("9c3a2c")
+const CANVAS := Color("cdb88e"); const CANVAS2 := Color("93765a"); const IRON := Color("55585e"); const ROPE := Color("b09a6c"); const RED := Color("9c3a2c")
+static var BARKC := Color("6b5746"); static var PAL := [Color("4a3a22"), Color("a07a3a"), Color("8f4a2c"), Color("66703a")]   # leaves: dark side, light side, warm turn, green turn
 static func glow(c: Color, k: float) -> Color: c.a = 1.0 - k; return c
 static func T(p: Vector3, e := Vector3.ZERO) -> Transform3D: return Transform3D(Basis.from_euler(e), p)
 
@@ -25,16 +26,16 @@ static func _limb(m: MB, l: MB, p: Vector3, d: Vector3, rad: float, len_: float,
 		_limb(m, l, path[j], nd, rr[j] * 0.78, len_ * m.r(0.58, 0.8), deep - 1, kind)
 
 static func _strand(l: MB, p: Vector3, tall: float) -> void:   # a hanging twig with narrow leaves
-	var q := p; var k := int(tall / 0.085); var drift := Vector3(l.r(-0.25, 0.25), 0, l.r(-0.25, 0.25)); var hue := l.r(0, 1)
+	var q := p; var k := int(tall / 0.12); var drift := Vector3(l.r(-0.25, 0.25), 0, l.r(-0.25, 0.25)); var hue := l.r(0, 1)
 	for i in k:
-		var t := float(i) / k; q += Vector3(0, -0.085, 0) + drift * 0.05 * (1 - t); var s := 1.0 if i % 2 else -1.0; var col := Color("3f5033").lerp(Color("7d8b50"), clampf(t * 0.8 + hue * 0.35, 0, 1))
-		l.leaf(q, Vector3(s * l.r(0.04, 0.10), -0.15, l.r(-0.08, 0.08)), Vector3(0.022, 0, 0.022 * s), l.shade(col), 0.25 + 0.75 * t, (Vector3(p.x, 0, p.z).normalized() * 0.7 + Vector3(0, 0.7, 0)).normalized())
+		var t := float(i) / k; q += Vector3(0, -0.12, 0) + drift * 0.07 * (1 - t); var s := 1.0 if i % 2 else -1.0; var col := Color("3f5033").lerp(Color("7d8b50"), clampf(t * 0.8 + hue * 0.35, 0, 1))
+		l.leaf(q, Vector3(s * l.r(0.04, 0.10), -0.15, l.r(-0.08, 0.08)), Vector3(0.031, 0, 0.031 * s), l.shade(col), 0.25 + 0.75 * t, (Vector3(p.x, 0, p.z).normalized() * 0.7 + Vector3(0, 0.7, 0)).normalized())
 
 static func _clump(l: MB, p: Vector3, s: float, k: int) -> void:   # a cushion of leaves; their light follows the cushion, so it reads as one soft mass
 	var warm := l.r(0, 1)
 	for i in k:
 		var d := Vector3(l.r(-1, 1), l.r(-0.7, 1), l.r(-1, 1)).normalized(); var q := p + d * Vector3(s, s * 0.66, s) * l.r(0.55, 1.05); var t := clampf(d.y * 0.5 + 0.5, 0, 1); var a := Vector3(l.r(-1, 1), l.r(-0.5, 0.4), l.r(-1, 1)).normalized() * l.r(0.12, 0.19)
-		var col := Color("4a3a22").lerp(Color("a07a3a"), t).lerp(Color("8f4a2c"), warm * 0.5).lerp(Color("66703a"), 0.35 * (1 - warm)); l.leaf(q, a, a.cross(d).normalized() * 0.042, l.shade(col, 0.18), 0.35, (d + Vector3.UP * 0.35).normalized())
+		var col: Color = PAL[0].lerp(PAL[1], t).lerp(PAL[2], warm * 0.5).lerp(PAL[3], 0.35 * (1 - warm)); l.leaf(q, a, a.cross(d).normalized() * 0.042, l.shade(col, 0.18), 0.35, (d + Vector3.UP * 0.35).normalized())
 
 static func tree(kind: String, s: int) -> Array:
 	var m := MB.new(s); var l := MB.new(s + 7); var tall := 2.7 if kind != "snag" else 3.4; var lean := Vector3(m.r(-0.3, 0.3), 0, m.r(-0.2, 0.2)); var rad := 0.40 if kind == "willow" else 0.30 if kind == "crown" else 0.27
@@ -250,5 +251,5 @@ static func lily(s: int) -> MB:
 		for ring in 2:
 			for i in 7: var a := TAU * i / 7 + ring * 0.4; var d := Vector3(cos(a), 0, sin(a)); m.leaf(Vector3(0.05, 0.03 + ring * 0.02, 0.05), d * (0.13 - ring * 0.04) + Vector3(0, 0.06 + ring * 0.05, 0), d.cross(Vector3.UP) * 0.035, Color("e9d3d6").lerp(Color("d98fa6"), ring * 0.5), 0.0, (d * 0.5 + Vector3.UP).normalized())
 	return m
-static func litter(s: int) -> MB:   # one fallen leaf
-	var m := MB.new(s); m.leaf(Vector3(0, 0.012, 0), Vector3(0.10, 0.02, 0), Vector3(0, 0.012, 0.028), Color("7d4f2a") if s % 2 else Color("5f4a2a"), 0.0, Vector3.UP); return m
+static func litter(s: int, col := ["", ""]) -> MB:   # one fallen leaf
+	var m := MB.new(s); m.leaf(Vector3(0, 0.012, 0), Vector3(0.10, 0.02, 0), Vector3(0, 0.012, 0.028), Color(col[s % 2]) if col[0] else Color("7d4f2a") if s % 2 else Color("5f4a2a"), 0.0, Vector3.UP); return m

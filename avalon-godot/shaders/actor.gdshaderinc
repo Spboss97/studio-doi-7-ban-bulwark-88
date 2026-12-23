@@ -18,7 +18,7 @@ uniform float power = 1.0;            // how hard its lights burn
 uniform int hide = 0;                 // groups that are taken off, one bit each: 1 hair, 2 coat, 4 shoulders, 8 bracers, 16 boots, 32 cloak, 64 gloves
 varying vec3 rp; varying float edge; varying flat float kind; varying flat float slot; varying vec3 wn;
 
-float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(37.0, 17.0); vec2 a = i.xy + o * i.z, b = i.xy + o * (i.z + 1.0); return mix(mix(mix(hash2(a), hash2(a + vec2(1, 0)), f.x), mix(hash2(a + vec2(0, 1)), hash2(a + vec2(1, 1)), f.x), f.y), mix(mix(hash2(b), hash2(b + vec2(1, 0)), f.x), mix(hash2(b + vec2(0, 1)), hash2(b + vec2(1, 1)), f.x), f.y), f.z); }
+float n3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 u = (i.xy + vec2(37.0, 17.0) * i.z + 1.0) / 256.0; vec4 a = textureGather(g_grain, u, 0), b = textureGather(g_grain, u, 1), q = mix(a, b, f.z); return mix(mix(q.w, q.z, f.x), mix(q.x, q.y, f.x), f.y); }
 float f3(vec3 p) { return n3(p) * 0.55 + n3(p * 2.03 + 11.0) * 0.28 + n3(p * 4.1 + 5.0) * 0.17; }
 float cells(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0, e = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + vec2(hash2(i + g), hash2(i + g + 31.7)) - f; float q = dot(r, r); if (q < d) { e = d; d = q; } else if (q < e) e = q; } return sqrt(e) - sqrt(d); }
 
@@ -44,7 +44,10 @@ void fragment() {
 	} else if (s == 3) {   // wood
 		float g = fbm(vec2(UV.x * 7.0, UV.y * 95.0)); float k = fbm(vec2(UV.x * 3.0 + 9.0, UV.y * 210.0)); h = g * 0.0016 * mid; col *= 0.55 + 0.75 * g; col *= 1.0 - 0.35 * smoothstep(0.58, 0.72, k); col = mix(col, col * 1.45, edge * 0.7); col *= 1.0 - 0.4 * dirt; rough = 0.68; spec = 0.3;
 	} else if (s == 4) {   // skin
-		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; SSS_STRENGTH = 0.22; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
+		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
+#ifdef NEAR_BY
+			SSS_STRENGTH = 0.22;   // light under the skin: only up close, for one such face makes the card draw the whole picture in two parts
+#endif
 	} else if (s == 5) {   // hair and fur
 		float fw = fwidth(UV.y), k1 = 1.0 - smoothstep(0.0003, 0.0009, fw), k2 = 1.0 - smoothstep(0.0009, 0.0026, fw); float st = mix(0.5, n3(vec3(UV.y * 1300.0, UV.x * 14.0, 3.0)), k1), st2 = mix(0.5, n3(vec3(UV.y * 420.0, UV.x * 8.0, 9.0)), k2); h = st * 0.00022 * k1 + st2 * 0.0007 * k2; col *= 0.58 + 0.40 * st + 0.44 * st2; rough = 0.50 + 0.20 * st2; spec = 0.35; ao = max(ao, 0.34); col *= 1.0 - 0.5 * dirt; col += col * pow(1.0 - face, 2.0) * 0.5; BACKLIGHT = col * 0.25;
 	} else if (s == 6) {   // eye: UV is the angle from its axis
@@ -79,7 +82,9 @@ void fragment() {
 	rough = mix(rough, rough * 0.45, wet); if (own > 0.0) glow += col * own * 5.0 * power;
 	if (mid > 0.0) n = bumped(VERTEX, n, h);
 	float r = pow(1.0 - face, 3.2); glow += srgb(rim_col) * r * rim * ao * (0.35 + 0.65 * smoothstep(-0.5, 0.8, wn.y)) * (0.25 + col) * (s == 10 ? 0.35 : 1.0);
+#ifdef BURNS
 	if (gone > 0.0) { float w = f3(rp * 11.0) * 0.8 + 0.2 * small; float e = w - gone * 1.15 + 0.08; if (e < 0.0) discard; glow += srgb(gone_col) * 9.0 * (1.0 - smoothstep(0.0, 0.07, e)); }
+#endif
 	glow += (vec3(0.9, 0.55, 0.45) * (0.35 + 0.8 * pow(1.0 - face, 1.5))) * hurt;
 	NORMAL = n; ALBEDO = col; ROUGHNESS = clamp(rough, 0.05, 1.0); METALLIC = clamp(metal, 0.0, 1.0); SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.45; EMISSION = glow;
 #ifdef SHEER

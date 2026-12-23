@@ -1,10 +1,3 @@
 @echo off
-rem Mo ban thu "Trai ben dam lay"
-setlocal
-set "G=%~dp0..\Godot\Godot_v4.8-stable_win64.exe"
-rem Tep moi tai ve: Godot phai nap du an mot lan thi moi biet cac nhan vat moi
-findstr /c:"Folk" "%~dp0.godot\global_script_class_cache.cfg" >nul 2>nul && goto mo
-echo Lan dau mo ban nay: dang nap nhan vat, doi mot chut...
-start "" /wait "%G%" --headless --path "%~dp0." --import
-:mo
-start "" "%G%" --path "%~dp0."
+rem Mo game Avalon: menu 100 map
+if exist "%~dp0ban-choi\Avalon.exe" (start "" "%~dp0ban-choi\Avalon.exe") else (start "" "%~dp0..\Godot\Godot_v4.8-stable_win64.exe" --path "%~dp0.")

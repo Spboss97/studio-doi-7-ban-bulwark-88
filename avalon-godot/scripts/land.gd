@@ -8,18 +8,21 @@ const STEP := 0.3
 const NX := 241
 const NZ := 195
 const WATER := -0.35
-const DEEP := 0.34                       # deeper than this nobody walks in
+static var DEEP := 0.34                  # deeper than this nobody walks in; into lava nobody goes at all
+const STEEP := 0.75                      # higher than this is rock: nobody climbs it
 # the plan of the map being shown (maps/*.json), in metres: x to the right, z towards the viewer
 static var EDGE := Rect2(-19.2, -12.0, 38.6, 26.0)   # the part of the map the hero may use
-static var STREAMS := []; static var ROADS := []; static var PONDS := []; static var BRIDGES := []; static var north := NAN; static var south := NAN; static var camp := Vector3(0, 0, 0)
+static var STREAMS := []; static var ROADS := []; static var PONDS := []; static var BRIDGES := []; static var MOUNDS := []; static var cliff := NAN; static var stone_bridges := false; static var north := NAN; static var south := NAN; static var camp := Vector3(0, 0, 0)
 
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
 static func read(p: Dictionary) -> void:
-	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" else -1.1)])
+	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" and int(p.get("land", 3)) != 9 else -1.1)])   # lava pools are never shallow
 	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
+	shift = int(p.seed) if p.has("land") else 0; DEEP = -0.02 if int(p.get("land", 3)) == 9 else 0.34; stone_bridges = int(p.get("land", 3)) in [5, 7, 8, 9, 10]
+	MOUNDS = p.get("mounds", []); cliff = p.cliff if p.get("cliff") != null else NAN
 	north = p.water_north if p.get("water_north") != null else NAN; south = p.water_south if p.get("water_south") != null else NAN; var c: Array = p.get("camp", [0, 0, 0]); camp = Vector3(c[0], c[1], c[2])
-	var top := -13.0 if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
+	var top := (-13.0 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
 
 static var hs := PackedFloat32Array()
 static var road := PackedFloat32Array()
@@ -41,6 +44,8 @@ static func _shape(x: float, z: float) -> Vector2:
 	var on := smoothstep(0.75, -0.45, r + n2 * 0.5)
 	var h := 0.10 + n * 0.16 + n2 * 0.045 - on * 0.07
 	h += smoothstep(19.5, 27.0, absf(x)) * (0.5 + n * 0.5)
+	if not is_nan(cliff):   # a wall of rock behind the map and at its sides, open where the roads go out
+		var c := smoothstep(0.2, -1.9, z - cliff + wob * 0.7); c = maxf(c, smoothstep(19.9, 22.4, absf(x) + wob * 0.6) * smoothstep(1.2, 3.4, r) * smoothstep(9.0, 3.0, z)); h = lerpf(h, 3.9 + n * 2.4 + n2 * 0.9, c)
 	var st := 99.0
 	for l in STREAMS: st = minf(st, _line(p, l))
 	h = lerpf(h, -1.35, smoothstep(0.62, -0.95, st + wob * 0.22))
@@ -49,10 +54,15 @@ static func _shape(x: float, z: float) -> Vector2:
 	for q in PONDS:
 		var d := Vector2((x - q[0]) / q[2], (z - q[1]) / q[3]).length() + n2 * 0.18
 		h = lerpf(h, q[4], smoothstep(1.22, 0.62, d))
+	for q in MOUNDS:
+		var d := Vector2((x - q[0]) / q[2], (z - q[1]) / q[3]).length() + n2 * 0.22
+		h = lerpf(h, q[4] + n2 * 0.7, smoothstep(1.14, 0.80, d))
 	return Vector2(h, on)
 
+static var shift := 0
+static var file := ""   # the map that was chosen in the menu
 static func make() -> void:
-	_n = FastNoiseLite.new(); _n.seed = 21; _n.frequency = 0.11; _n.fractal_octaves = 2
+	_n = FastNoiseLite.new(); _n.seed = 21 + shift; _n.frequency = 0.11; _n.fractal_octaves = 2
 	hs.resize(NX * NZ); road.resize(NX * NZ)
 	for j in NZ:
 		for i in NX:
@@ -78,8 +88,12 @@ static func deck_at(t: float) -> float: return 0.14 + 0.34 * sin(clampf(t, 0, 1)
 
 static func floor_at(x: float, z: float) -> float: return maxf(h(x, z), deck(x, z))
 
+## May one stand here?
+static func open(x: float, z: float) -> bool: return EDGE.has_point(Vector2(x, z)) and (deck(x, z) > -9 or (depth(x, z) < DEEP and h(x, z) < STEEP))
+
 static func grassiness(x: float, z: float) -> float:
 	var hh := h(x, z); var g := smoothstep(-0.24, -0.02, hh) * (1.0 - smoothstep(0.15, 0.7, trodden(x, z)))
+	g *= smoothstep(1.3, 0.5, absf(h(x + 0.3, z) - h(x - 0.3, z)) + absf(h(x, z + 0.3) - h(x, z - 0.3)))   # none on a rock face
 	g *= smoothstep(-0.30, 0.10, _n.get_noise_2d(x * 1.4 + 200, z * 1.4) + 0.12)
 	return g * (1.0 - 0.75 * smoothstep(1.0, 0.64, Vector2((x - camp.x) * 0.85, z - camp.y).length() / maxf(camp.z, 0.01)))   # the ground of the camp is worn
 

@@ -2,7 +2,7 @@
 The map has 8 columns from left (1) to right (8) and three rows: north, south (of the main road) and lake."""
 import math, random
 R = {"tent": 2.05, "round_tent": 1.72, "stall": 1.6, "forge": 1.2, "anvil": .4, "trough": .6, "campfire": .8, "bench": .8, "crates": 1.0, "barrels": .85, "lantern": .25, "ghost_lantern": .25, "gate_tall": .75, "gate_broken": .75, "sign": .2, "willow": .75, "autumn_tree": .6, "dead_tree": .6, "rocks": .85, "stump": .5, "fallen_log": 1.55, "stilt_hut": 2.5, "boat": 1.4}
-WATER = ("boat", "stilt_hut"); NATURE = ("willow", "autumn_tree", "dead_tree", "rocks", "stump", "fallen_log"); ROW = {"north": -0.9, "middle": 0.5, "south": 2.4}   # never so near the lake that a stall has no room behind the road
+TALL = ("willow", "autumn_tree", "dead_tree"); LAMPS = ("lantern", "ghost_lantern"); WATER = ("boat", "stilt_hut"); NATURE = ("willow", "autumn_tree", "dead_tree", "rocks", "stump", "fallen_log"); ROW = {"north": -0.9, "middle": 0.5, "south": 2.4}   # never so near the lake that a stall has no room behind the road
 col = lambda c: -19.2 + 4.8 * (c - 0.5)
 
 
@@ -37,6 +37,8 @@ def plan(d, name, seed, needs):
         if any(seg(p, a, b) < 2.35 + r for a, b in zip(st, st[1:])): return False
         if any(math.hypot((x - q[0]) / (q[2] + 1.0 + r), (z - q[1]) / (q[3] + 1.0 + r)) < 1 for q in ponds): return False
         if any(seg(p, a, b) < a[2] + .15 + r for rd in roads for a, b in zip(rd, rd[1:])): return False
+        if k in TALL and z > zr(x) and any(seg(p, a, b) < a[2] + 2.9 + r for rd in roads[:1] for a, b in zip(rd, rd[1:])): return False   # its crown would hide the road and the bridge
+        if k in LAMPS and any(t[0] in LAMPS and math.hypot(x - t[1], z - t[2]) < 3.6 for t in things): return False   # lamps light the way, they do not stand in a bunch
         return all(math.hypot(x - q[0], z - q[1]) > r + q[2] + (.35 if k not in NATURE else .55) for q in placed)
 
     def put(k, x, z, turn):

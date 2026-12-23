@@ -1,13 +1,14 @@
 extends Node3D
 ## The swamp camp, put together layer by layer: 1 land, 2 low plants, 3 water, 4 bridges, 5 standing things, 6 hero, 7 light and mist.
-## Keys 1 to 7 in the game show the picture up to that layer. After "--": test | quest [part] | shots DIR | layers DIR | play DIR | bag DIR | fps
+## Keys 1 to 7 in the game show the picture up to that layer. After "--": test | quai | quest [part] | play DIR | bag DIR | shots DIR | layers DIR | fps ...; quai=100 sets out that many creatures.
 
 const LAYERS := ["1-nen-dat", "2-co-va-cay-thap", "3-nuoc", "4-cau", "5-cay-va-do-vat", "6-nhan-vat", "7-anh-sang-va-suong"]
 var layer: Array[Node3D] = []
 var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := Vector3.ZERO; var free_cam := false
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
-var things := {}; var plan := {}; var fires := []; var smokes := []
+var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
+var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
 var folk: Array[Folk] = []; var partner: Folk; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
 var story := Adventure.new()                   # monsters, chests, the bag (scripts/adventure.gd)
 
@@ -18,58 +19,98 @@ const KINDS := {
 	"anvil": ["low", Vector2(0.33, 0), Vector2.ZERO, [], 0], "trough": ["low", Vector2(1.1, 0.5), Vector2.ZERO, [], 0], "campfire": ["low", Vector2(0.74, 0), Vector2.ZERO, [[Vector3(0, 0.85, 0), Color("ff8a35"), 4.2, 8.5, true]], 0], "bench": ["low", Vector2(1.5, 0.42), Vector2.ZERO, [], 0], "crates": ["low", Vector2(1.55, 1.15), Vector2(0, 0.12), [], 0], "barrels": ["low", Vector2(1.3, 1.0), Vector2(0.08, 0.15), [], 0],
 	"lantern": ["tall", Vector2(0.17, 0), Vector2.ZERO, [[Vector3(0.6, 1.93, 0), AMBER, 2.3, 6.2, true]], 0], "ghost_lantern": ["tall", Vector2(0.17, 0), Vector2.ZERO, [[Vector3(0.6, 1.93, 0), GHOST, 2.3, 6.2, true]], 0], "stilt_hut": ["tall", Vector2(3.6, 3.2), Vector2.ZERO, [[Vector3(0.7, 1.75, 2.2), Color("ffb052"), 2.0, 5.5, false]], 1], "boat": ["low", Vector2(2.6, 0.8), Vector2.ZERO, [], 1],
 	"gate_tall": ["old", Vector2(1.05, 1.05), Vector2.ZERO, [], 0], "gate_broken": ["old", Vector2(1.05, 1.05), Vector2.ZERO, [], 0], "sign": ["low", Vector2(0.14, 0), Vector2.ZERO, [], 0], "willow": ["old", Vector2(0.62, 0), Vector2.ZERO, [], 0], "autumn_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0], "dead_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0],
-	"rocks": ["stone", Vector2(0.78, 0), Vector2.ZERO, [], 0], "stump": ["stone", Vector2(0.44, 0), Vector2.ZERO, [], 0], "fallen_log": ["stone", Vector2(3.0, 0.55), Vector2.ZERO, [], 0]}
+	"rocks": ["stone", Vector2(0.78, 0), Vector2.ZERO, [], 0], "stump": ["stone", Vector2(0.44, 0), Vector2.ZERO, [], 0], "fallen_log": ["stone", Vector2(3.0, 0.55), Vector2.ZERO, [], 0],
+	# the other lands (props2.gd)
+	"house": ["tall", Vector2(3.5, 2.9), Vector2.ZERO, [[Vector3(1.0, 1.1, 1.9), Color("ffb658"), 1.3, 4.5, false]], 0], "burnt_house": ["tall", Vector2(3.4, 2.8), Vector2.ZERO, [[Vector3(0.1, 0.6, 0.8), Color("ff6a2a"), 1.6, 4.6, false]], 0], "well": ["tall", Vector2(0.86, 0), Vector2.ZERO, [], 0], "windmill": ["tall", Vector2(1.45, 0), Vector2.ZERO, [], 0], "haystack": ["low", Vector2(1.02, 0), Vector2.ZERO, [], 0], "scarecrow": ["low", Vector2(0.16, 0), Vector2.ZERO, [], 0], "fence": ["low", Vector2(2.95, 0.3), Vector2.ZERO, [], 0], "cart": ["low", Vector2(2.1, 1.35), Vector2(0.1, 0), [], 0],
+	"grave": ["stone", Vector2(0.66, 0.34), Vector2.ZERO, [], 0], "chest": ["clean", Vector2(0.9, 0.62), Vector2.ZERO, [], 0], "banner": ["clean", Vector2(0.14, 0), Vector2.ZERO, [], 0], "standing_stone": ["old", Vector2(0.52, 0), Vector2.ZERO, [], 0], "mushrooms": ["clean", Vector2(0.4, 0), Vector2.ZERO, [], 0], "altar": ["low", Vector2(2.0, 1.25), Vector2.ZERO, [[Vector3(0, 1.5, 0.3), Color("ffc070"), 1.5, 4.5, false]], 0], "skull_pile": ["clean", Vector2(0.52, 0), Vector2.ZERO, [], 0], "net_rack": ["low", Vector2(2.2, 0.25), Vector2.ZERO, [], 0],
+	"mine_gate": ["tall", Vector2(3.7, 1.7), Vector2(0, -0.4), [[Vector3(0.62, 2.0, 0.6), Color("ffb04e"), 2.2, 6.0, true]], 0], "mine_cart": ["low", Vector2(1.3, 0.85), Vector2.ZERO, [], 0], "rail": ["low", Vector2.ZERO, Vector2.ZERO, [], 0], "ore": ["clean", Vector2(0.85, 0), Vector2.ZERO, [], 0], "crystal": ["clean", Vector2(0.66, 0), Vector2.ZERO, [[Vector3(0, 0.9, 0.5), Color("ffa070"), 1.0, 3.6, false]], 0], "crane": ["tall", Vector2(1.55, 1.4), Vector2.ZERO, [], 0],
+	"statue": ["old", Vector2(0.98, 0.98), Vector2.ZERO, [], 0], "swan": ["stone", Vector2(1.2, 1.2), Vector2.ZERO, [], 0], "candles": ["clean", Vector2(0.5, 0), Vector2.ZERO, [[Vector3(0, 0.8, 0), Color("ffc060"), 1.8, 4.6, false]], 0], "chapel": ["tall", Vector2(3.6, 3.2), Vector2.ZERO, [[Vector3(0, 1.35, 1.9), Color("ffc873"), 1.6, 5.0, false]], 0], "bell_tower": ["tall", Vector2(2.35, 2.35), Vector2.ZERO, [], 0], "abbey_wall": ["old", Vector2(3.5, 0.6), Vector2.ZERO, [], 0], "crypt": ["old", Vector2(2.6, 2.6), Vector2(0, 0.1), [], 0],
+	"castle_wall": ["old", Vector2(3.5, 1.0), Vector2.ZERO, [], 0], "tower": ["old", Vector2(1.62, 0), Vector2.ZERO, [], 0], "white_tower": ["tall", Vector2(1.4, 0), Vector2.ZERO, [[Vector3(0, 2.3, 1.7), Color("ffe2a0"), 1.2, 4.5, false]], 0], "lighthouse": ["tall", Vector2(1.4, 0), Vector2.ZERO, [[Vector3(0, 5.5, 1.3), Color("ffd27a"), 5.0, 12.0, false]], 0], "column": ["old", Vector2(0.98, 0.98), Vector2.ZERO, [], 0], "dummy": ["low", Vector2(0.3, 0), Vector2.ZERO, [], 0], "weapon_rack": ["low", Vector2(2.0, 0.6), Vector2.ZERO, [], 0],
+	"sword_grave": ["clean", Vector2(0.6, 0), Vector2.ZERO, [], 0], "horse_bones": ["low", Vector2(2.2, 0.75), Vector2(0.2, 0), [], 0], "ice_spikes": ["clean", Vector2(0.78, 0), Vector2.ZERO, [], 0], "obsidian": ["clean", Vector2(0.82, 0), Vector2.ZERO, [[Vector3(0, 0.6, 0.7), Color("ff5a1c"), 1.0, 3.4, false]], 0], "cairn": ["stone", Vector2(0.58, 0), Vector2.ZERO, [], 0], "basalt": ["clean", Vector2(1.45, 0), Vector2.ZERO, [], 0], "dragon_bones": ["low", Vector2(4.7, 1.8), Vector2(0.4, 0), [], 0], "vent": ["clean", Vector2(0.86, 0), Vector2.ZERO, [[Vector3(0, 0.8, 0), Color("ff6a1e"), 2.6, 5.5, false]], 0],
+	"arch": ["old", Vector2(3.3, 0.85), Vector2.ZERO, [[Vector3(0, 1.4, 0.9), Color("bfe8ea"), 1.4, 5.0, false]], 0], "throne": ["low", Vector2(2.4, 2.0), Vector2.ZERO, [], 0], "dock": ["low", Vector2.ZERO, Vector2.ZERO, [], 1], "wreck": ["low", Vector2(1.9, 0), Vector2.ZERO, [], 1], "ship": ["tall", Vector2(5.4, 1.9), Vector2.ZERO, [[Vector3(2.4, 1.75, 0.3), GHOST, 2.0, 6.0, false]], 1],
+	"oak": ["old", Vector2(0.52, 0), Vector2.ZERO, [], 0], "hollow_oak": ["old", Vector2(0.92, 0), Vector2.ZERO, [], 0], "apple_tree": ["old", Vector2(0.5, 0), Vector2.ZERO, [], 0], "silver_tree": ["old", Vector2(0.5, 0), Vector2.ZERO, [], 0], "pine": ["old", Vector2(0.34, 0), Vector2.ZERO, [], 0], "yew": ["old", Vector2(0.34, 0), Vector2.ZERO, [], 0], "ash_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0]}
+const TREES := ["willow", "autumn_tree", "dead_tree", "oak", "hollow_oak", "apple_tree", "silver_tree", "pine", "yew", "ash_tree"]; const TURNED := ["rocks", "stump", "ore", "crystal", "basalt", "ice_spikes", "obsidian", "vent", "mushrooms", "skull_pile", "sword_grave"]
+
+static func words() -> Array: return Array(OS.get_cmdline_user_args()).filter(func(a): return not a.ends_with(".json") and not a.begins_with("quai="))   # what is asked for after "--", without the map and the number of creatures
 
 func sm(file: String, set_ := {}) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file)
+	var tall: bool = set_.get("window", 0.0) > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s%s.gdshader" % [file, "_window" if tall else ""]); set_.erase("window")   # window: may stand before the hero
 	for k in set_: m.set_shader_parameter(k, set_[k])
 	return m
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_F], ["drink", KEY_R, KEY_H], ["bag", KEY_I, KEY_B], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
-		if InputMap.has_action(a[0]): continue   # already there when he comes back from the gallery
+	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_E], ["drink", KEY_H, KEY_X], ["bag", KEY_I, KEY_B], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+		if InputMap.has_action(a[0]): continue   # the second map of a game, or back from the gallery
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
 	layer[4].add_child(solids)
-	var args := OS.get_cmdline_user_args(); var file := "res://maps/trai-dam-lay.json"
+	var args := OS.get_cmdline_user_args(); var file := Land.file if Land.file else "res://maps/trai-dam-lay.json"
+	if args and args[0] == "album" and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
 	for a in args: if a.ends_with(".json"): file = a
-	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make()
+	args = PackedStringArray(words()); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
-	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
-	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0); layer[5].add_child(story); story.begin(self, hero, plan, args.is_empty() or args[0] in ["play", "quest"])
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    R: uống    E: nhặt, mở, nói chuyện    I: túi đồ    G: bộ sưu tập    Lăn chuột: phóng to    1–7: từng lớp"; hint.position = Vector2(24, 872); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
+	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   H: uống   E: nhặt, mở, nói chuyện   I: túi đồ   P: số quái   T: tua 1 giờ   R: đổi thời tiết   F: FPS   G: bộ sưu tập   1–7: từng lớp   Esc: chọn map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
+	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_marks(); _title(ui); _herd(ui)
+	smooth(DisplayServer.screen_get_refresh_rate() > 75.0)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
+## The game itself goes on in sixty steps a second. A screen that shows more pictures sees everybody glide between two steps; the land, the plants and the parts of a body are left out of that reckoning.
+func smooth(on: bool) -> void:
+	get_tree().physics_interpolation = on; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; hero.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; hero.body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # his body turns in every picture anyway
+	for o in herd.all + folk: _glide(o)
+
+func _glide(o: Node3D) -> void:
+	o.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	for q in o.body.get_children(): q.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	o.reset_physics_interpolation()
+
+func him() -> Vector3: return hero.get_global_transform_interpolated().origin if get_tree().physics_interpolation else hero.global_position   # where he is seen
+
+# F: how many pictures a second; again: at most 60, at most 120, as many as the card can draw, as the screen shows them
+const PACES := [["theo màn hình", 0, DisplayServer.VSYNC_ADAPTIVE], ["tối đa 60", 60, DisplayServer.VSYNC_DISABLED], ["tối đa 120", 120, DisplayServer.VSYNC_DISABLED], ["không giới hạn", 0, DisplayServer.VSYNC_DISABLED]]
+static var pace := -1
+func _pace() -> void: pace = (pace + 1) % PACES.size(); Engine.max_fps = PACES[pace][1]; DisplayServer.window_set_vsync_mode(PACES[pace][2])
+
+func _who_casts() -> void:   # the land and all leaves stand in the sun's shadows only (visual layer 2); lamps throw shadows of made things, trunks and people
+	for n in layer[0].find_children("*", "GeometryInstance3D", true, false) + layer[1].find_children("*", "GeometryInstance3D", true, false): n.layers = 2
+	for n in layer[4].find_children("*", "MeshInstance3D", true, false):
+		var m: Material = n.material_override if n.material_override else n.mesh.surface_get_material(0)
+		if m is ShaderMaterial and m.shader.resource_path.contains("/plant"): n.layers = 2
+
 func show_layers(n: int) -> void:
 	for i in 7: layer[i].visible = i < n
-	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = 2.0 if n > 6 else 0.55; sun.light_color = Color("ffdcb4") if n > 6 else Color.WHITE
+	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = 0.55; sun.light_color = Color.WHITE; heaven.viewed = n > 6; if n > 6: heaven.apply()
 
 # ---------------------------------------------------------------- light
 func _light() -> void:
-	sun.light_color = Color("ffdcb4"); sun.light_energy = 2.0; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3
-	add_child(sun); sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -0.70, -0.30))   # one sun: from the upper left, a little before the picture
-	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
-	env.background_mode = Environment.BG_COLOR; env.background_color = Color("8fa09c"); env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("8aa6b6"); env.ambient_light_energy = 0.62; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_fade_start = 0.96; sun.light_angular_distance = 0.0; sun.light_volumetric_fog_energy = 1.3; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(sun)   # one light that is the sun by day and the moon by night; heaven.gd moves it. Its one shadow picture reaches just as far as the camera sees (_camera): finer than two that reach too far, and half the work
+	var sky := Sky.new(); sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL; sky.radiance_size = Sky.RADIANCE_SIZE_128; pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
+	env.background_mode = Environment.BG_COLOR; env.background_color = B.bg; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = B.amb; env.ambient_light_energy = B.amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.12; env.tonemap_white = 5.0; env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.4; env.ssao_power = 1.4; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.adjustment_enabled = true; env.adjustment_saturation = 0.98; env.adjustment_contrast = 1.06
-	env.fog_enabled = true; env.fog_light_color = Color("9fb3b2"); env.fog_light_energy = 0.95; env.fog_density = 0.0; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 16.5; env.fog_depth_end = 43.0; env.fog_depth_curve = 1.05; env.fog_density = 0.9; env.fog_sun_scatter = 0.1
-	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.010; env.volumetric_fog_albedo = Color("c4d2cf"); env.volumetric_fog_length = 46; env.volumetric_fog_anisotropy = 0.25; env.volumetric_fog_ambient_inject = 0.35
+	env.adjustment_enabled = true; env.adjustment_saturation = 1.06; env.adjustment_contrast = 1.10
+	env.fog_enabled = true; env.fog_light_color = B.fog; env.fog_light_energy = 0.95; env.fog_density = 0.0; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = B.near; env.fog_depth_end = B.far; env.fog_depth_curve = 1.05; env.fog_density = 0.82; env.fog_sun_scatter = 0.1
+	env.volumetric_fog_enabled = true; env.volumetric_fog_density = B.vol; env.volumetric_fog_albedo = B.fog.lightened(0.35); env.volumetric_fog_length = 46; env.volumetric_fog_anisotropy = 0.25; env.volumetric_fog_ambient_inject = 0.35
 	plain.background_mode = Environment.BG_COLOR; plain.background_color = Color("b9bfbb"); plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; plain.ambient_light_color = Color.WHITE; plain.ambient_light_energy = 0.75; plain.tonemap_mode = Environment.TONE_MAPPER_FILMIC; plain.sky = sky; plain.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	we.environment = env; add_child(we)
 
 func lamp(p: Vector3, col: Color, energy: float, reach: float, shadow := true) -> void:
-	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
+	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.0; l.shadow_caster_mask = 1; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
 
 # ---------------------------------------------------------------- land, water, bridges
 func _land() -> void:
-	ground_mat = sm("ground"); var g := MeshInstance3D.new(); var m := Land.mesh(); m.surface_set_material(0, ground_mat); g.mesh = m; layer[0].add_child(g)
+	ground_mat = sm("ground", Biome.ground(B) if plan.has("land") else {}); var g := MeshInstance3D.new(); var m := Land.mesh(); m.surface_set_material(0, ground_mat); g.mesh = m; layer[0].add_child(g)
 	var w := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2((Land.NX - 1) * Land.STEP, (Land.NZ - 1) * Land.STEP); w.mesh = pl; w.position = Vector3(Land.X0 + pl.size.x / 2, Land.WATER, Land.Z0 + pl.size.y / 2); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	w.material_override = sm("water", {"land": Land.picture(), "area": Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, Land.NX * Land.STEP, Land.NZ * Land.STEP), "level": Land.WATER}); layer[2].add_child(w)
+	var wm: Dictionary = Biome.water(B) if plan.has("land") else {}; wm.merge({"land": Land.picture(), "area": Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, Land.NX * Land.STEP, Land.NZ * Land.STEP), "level": Land.WATER}); w.material_override = sm("water", wm); layer[2].add_child(w)
 
 func solid(p: Vector3, turn: float, size: Vector2) -> void:   # what stops feet: a round foot (size.y = 0) or a square one
 	var c := CollisionShape3D.new()
@@ -80,7 +121,7 @@ func solid(p: Vector3, turn: float, size: Vector2) -> void:   # what stops feet:
 func _bridges() -> void:
 	var mt := sm("thing", {"mossy": 0.45, "grounded": 0.0})
 	for b in Land.BRIDGES:
-		var a: Vector2 = b[0]; var e: Vector2 = b[1]; var q := MeshInstance3D.new(); var turn := atan2(e.x - a.x, e.y - a.y); q.mesh = Props.bridge(31 + int(a.x), a.distance_to(e), b[2]).mesh(mt); q.position = Vector3(a.x, 0, a.y); q.rotation.y = turn; layer[3].add_child(q)
+		var a: Vector2 = b[0]; var e: Vector2 = b[1]; var q := MeshInstance3D.new(); var turn := atan2(e.x - a.x, e.y - a.y); q.mesh = (Props2.bridge(31 + int(a.x), a.distance_to(e), b[2], Color(B.rock[1])) if Land.stone_bridges else Props.bridge(31 + int(a.x), a.distance_to(e), b[2])).mesh(mt); q.position = Vector3(a.x, 0, a.y); q.rotation.y = turn; layer[3].add_child(q)
 		var d := (e - a).normalized(); var mid := (a + e) / 2
 		for sg in [-1.0, 1.0]: var o: Vector2 = mid + d.orthogonal() * sg * (b[2] + 0.02); solid(Vector3(o.x, 0, o.y), turn, Vector2(0.16, a.distance_to(e) - 0.1))
 		for i in 6: taken.append([a.lerp(e, i / 5.0), b[2] + 0.35])
@@ -116,7 +157,8 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"fallen_log": return [Props.fallen(71 + i)]
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
-		_: return Props.tree("snag", [63, 68][i])
+		"dead_tree": return Props.tree("snag", [63, 68][i])
+		_: return Props2.make(kind, i)
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
@@ -125,8 +167,10 @@ func _things() -> void:
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[KINDS[kind][0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
-		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in ["willow", "autumn_tree", "dead_tree", "rocks", "stump"]; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
-		put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2]); var y0: float = Land.h(q[1], q[2]) if y == INF else y
+		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in TREES or kind in TURNED; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
+		var thing := put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2])
+		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
+		var y0: float = Land.h(q[1], q[2]) if y == INF else y
 		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
 		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
 	var out: Array = plan.get("border", [])
@@ -135,15 +179,37 @@ func _things() -> void:
 			var p := Vector2(rng.randf_range(-31, 31), rng.randf_range(-24, 20)); var e := Land.EDGE.grow(1.6)
 			if e.has_point(p) or p.y > Land.EDGE.end.y + 0.5 or not out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 3.4) or not free_at(p, 1.0): continue
 			var d := Land.depth(p.x, p.y)
-			if d < 0.1 or i % 4 == 0: out.append([["willow", "autumn_tree", "dead_tree"][rng.randi() % 3] if d < 0.1 else "dead_tree", p.x, p.y])
+			if d < 0.1: out.append([B.trees[rng.randi() % B.trees.size()], p.x, p.y])
+			elif i % 4 == 0 and int(plan.get("land", 3)) in [3, 6]: out.append(["dead_tree", p.x, p.y])
 	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
 
 # ---------------------------------------------------------------- the people of the camp
-func _folk() -> void:   # plan.folk: [who, x, z, turn in degrees, what they do, places to stroll between]
-	for q in plan.get("folk", []):
+const OF_LAND := ["bram", "odo", "maud", "gunnar", "anselm", "pip", "edric", "linh_ma", "hien_gia", "elen"]
+func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
+	if plan.has("folk"): return plan.folk
+	var n := clampi(int(plan.get("land", 1)), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n
+	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3)
+	for q in plan.get("people", []):
+		var who := "lai_buon" if q[2] == "stall" else "tho_ren" if q[2] == "forge" else ""
+		if who == "": who = "dan_%d" % (vil % 3) if main else OF_LAND[n - 1]; vil += int(main); main = true
+		var best := Vector2(0, 1); var least := 99.0
+		for l in Land.ROADS: for a in l: if Vector2(a.x - q[0], a.y - q[1]).length() < least: least = Vector2(a.x - q[0], a.y - q[1]).length(); best = Vector2(a.x - q[0], a.y - q[1])
+		out.append([who, q[0], q[1], rad_to_deg(atan2(best.x, best.y)), "work" if who == "tho_ren" else ""])
+	if out.is_empty(): return out
+	for k in 300:   # three more, each with a straight free way of a few steps
+		if vil >= 3: break
+		var o: Array = out[0]; var a := Vector2(o[1], o[2]) + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.0, 7.5); var b := a + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 4.0); var ok := true
+		for i in 13: ok = ok and clear.call(a.lerp(b, i / 12.0), 0.42)
+		if not ok or a.distance_to(Vector2(plan.start[0], plan.start[1])) < 1.5: continue
+		if not main: out.append([OF_LAND[n - 1], a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y))]); main = true
+		else: out.append(["dan_%d" % maxi(vil, 0), a.x, a.y, r.randf() * 360.0, "", [[a.x, a.y], [b.x, b.y]]]); vil += 1
+	return out
+
+func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
+	for q in _dwellers():
 		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("chapter", 1))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
-		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; layer[5].add_child(f); folk.append(f)
+		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f)
 		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
 
 func _talk_ui(ui: CanvasLayer) -> void:
@@ -190,39 +256,46 @@ func _plants() -> void:
 	var gm := sm("plant", {"grassy": 1.0, "sway": 0.13, "lucent": 0.35}); var rm := sm("plant", {"sway": 0.34, "lucent": 0.4}); var fm := sm("plant", {"sway": 0.12, "lucent": 0.35}); var lm := sm("plant", {"sway": 0.0, "push": 0.0, "lucent": 0.1})
 	var sets := {"g": {}, "r": {}, "f": {}, "l": {}, "d": {}}
 	var add := func(s: String, k: int, x: float, z: float, y: float, sc: float) -> void:
-		var ch := Vector2i(floori(x / 9.0), floori(z / 9.0))
+		var side := 4.5 if s == "g" else 9.0; var ch := Vector2i(floori(x / side), floori(z / side))   # grass lies in small squares, so that little of it is reckoned outside the picture
 		if not sets[s].has(ch): sets[s][ch] = []
 		sets[s][ch].append([k, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.2), sc)), Vector3(x, y, z))])
-	for i in 78000:
-		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-10, 17); var g := Land.grassiness(x, z)
+	var few := int(104000 * B.green)
+	for i in few:
+		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-19, 17); var g := Land.grassiness(x, z)
 		if g * 1.15 - 0.12 > rng.randf() and free_at(Vector2(x, z)): add.call("g", rng.randi() % 4, x, z, Land.h(x, z), rng.randf_range(0.75, 1.25) * (0.7 + 0.45 * g))
-	for i in 7000:   # reeds stand along the banks, in groups
+	for i in int(7000 * B.reed):   # reeds stand along the banks, in groups
 		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-12.5, 18); var d := Land.depth(x, z); var gr := Land._n.get_noise_2d(x * 2.2 + 90, z * 2.2)
 		if d > -0.13 and d < 0.42 and gr > 0.05 and rng.randf() < 0.62 and Land.trodden(x, z) < 0.1 and free_at(Vector2(x, z), 0.15): add.call("r", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.65, 1.05))
-	for i in 1500:
-		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-8, 14)
+	for i in int(1900 * B.fern):
+		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-14, 14)
 		if Land.grassiness(x, z) > 0.55 and Land._n.get_noise_2d(x * 1.7 - 70, z * 1.7) > 0.12 and rng.randf() < 0.5 and free_at(Vector2(x, z), 0.05): add.call("f", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.6, 1.1))
 	var pads := []
-	for i in 5000:
+	for i in int(5000 * minf(B.lily, 1.0)):
 		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-19, 19); var d := Land.depth(x, z)
 		if d > 0.45 and Land._n.get_noise_2d(x * 1.5 + 300, z * 1.5) > 0.16 and Land.deck(x, z) < -9 and pads.all(func(q): return q.distance_to(Vector2(x, z)) > 0.85) and pads.size() < 130: pads.append(Vector2(x, z)); add.call("l", rng.randi() % 4, x, z, Land.WATER + 0.005, rng.randf_range(0.8, 1.25))
-	for i in 5200:
+	for i in 5200 if B.litter[0] or int(plan.get("land", 3)) == 3 else 0:
 		var x := rng.randf_range(-24, 24); var z := rng.randf_range(-9, 15)
 		if Land.depth(x, z) < 0 and Land.deck(x, z) < -9 and Land._n.get_noise_2d(x * 1.2 + 30, z * 1.2) > -0.05: add.call("d", rng.randi() % 2, x, z, Land.h(x, z), rng.randf_range(0.7, 1.3))
-	scatter([1, 2, 3, 4].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i).mesh(lm)), sets.d, layer[1], false)
+	sets.w = {}; sets.s = {}
+	for i in int(2600 * B.flower):   # flowers stand in drifts
+		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-10, 15); if Land.grassiness(x, z) > 0.45 and Land._n.get_noise_2d(x * 1.9 + 500, z * 1.9) > 0.02 and free_at(Vector2(x, z), 0.05): add.call("w", (rng.randi() % 2) + (2 if Land._n.get_noise_2d(x + 900, z) > 0.1 else 0), x, z, Land.h(x, z), rng.randf_range(0.8, 1.3))
+	for i in int(1500 * B.rubble):
+		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-12, 15); if Land.depth(x, z) < 0.1 and Land.deck(x, z) < -9 and rng.randf() > Land.trodden(x, z) * 0.8 and Land._n.get_noise_2d(x * 1.6 + 700, z * 1.6) > -0.1: add.call("s", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.7, 1.8))
+	scatter([1, 2, 3, 4].map(func(i): return Props2.flower(i).mesh(fm)), sets.w, layer[1], false); scatter([1, 2, 3].map(func(i): return Props2.rubble(i, Color(B.rock[1])).mesh(sm("thing", {"mossy": 0.5, "grounded": 0.0}))), sets.s, layer[1], true)
+	scatter([1, 2, 3, 4].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i, B.litter).mesh(lm)), sets.d, layer[1], false)
 	for s in sets: var n := 0; for ch in sets[s]: n += sets[s][ch].size(); things[s] = n
 	print("plants ", things)
 
 # ---------------------------------------------------------------- fire, smoke, sparks, mist
 func _soft(c: Color) -> GradientTexture2D: var g := Gradient.new(); g.colors = PackedColorArray([c, Color(c, c.a * 0.45), Color(c, 0)]); g.offsets = PackedFloat32Array([0, 0.45, 1]); var t := GradientTexture2D.new(); t.gradient = g; t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5); return t
 
-func puffs(p: Vector3, n: int, life: float, size: float, rise: float, col: Color, add_ := false, box := Vector3(0.08, 0.02, 0.08), wind := 0.45, turb := 0.0, grow := true) -> void:
+func puffs(p: Vector3, n: int, life: float, size: float, rise: float, col: Color, add_ := false, box := Vector3(0.08, 0.02, 0.08), wind := 0.45, turb := 0.0, grow := true) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.position = p; g.amount = n; g.lifetime = life; g.preprocess = life; g.visibility_aabb = AABB(Vector3(-9, -3, -9), Vector3(18, 14, 18)); var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = box; m.direction = Vector3.UP; m.spread = 12; m.initial_velocity_min = rise * 0.7; m.initial_velocity_max = rise; m.gravity = Vector3(wind, 0, wind * 0.25); m.angle_min = 0; m.angle_max = 360; m.scale_min = 0.7; m.scale_max = 1.3
 	if grow: var c := Curve.new(); c.add_point(Vector2(0, 0.25)); c.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = c; m.scale_curve = ct
 	var gr := Gradient.new(); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); gr.offsets = PackedFloat32Array([0, 0.18, 1]); var gt := GradientTexture1D.new(); gt.gradient = gr; m.color_ramp = gt
 	if turb > 0: m.turbulence_enabled = true; m.turbulence_noise_strength = turb; m.turbulence_noise_scale = 2.5
 	var q := QuadMesh.new(); q.size = Vector2.ONE * size; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_texture = _soft(Color.WHITE); mt.albedo_color = col; mt.vertex_color_use_as_albedo = true; mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add_ else BaseMaterial3D.BLEND_MODE_MIX
-	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g)
+	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g); return g
 
 func _air() -> void:
 	for f0 in fires:
@@ -236,27 +309,52 @@ func _air() -> void:
 	for l in Land.STREAMS: for i in range(1, l.size(), 3): wet.append(Vector3(l[i].x, 0.5, l[i].y))
 	if not is_nan(Land.north): wet.append(Vector3(2, 0.6, Land.north))
 	if not is_nan(Land.south): wet.append(Vector3(5, 0.6, Land.south - 1))
-	for q in wet.slice(0, 8): puffs(q, 16, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
+	if true:   # they fly in the night only
+		for z in [-7, 1, 8]: for x in [-14, -5, 5, 14]: wet.append(Vector3(x + z * 0.3, 0.7, z))
+		var many: int = B.air.get("fireflies", 80); for q in wet.slice(-12): heaven.glow.append(puffs(q, many / 2, 7.0, 0.15, 0.12, Color(1.9, 2.5, 0.8) if int(plan.get("land", 3)) != 10 else Color(1.4, 1.9, 2.6), true, Vector3(4.6, 0.6, 3.6), 0.0, 0.35, false))
+	if B.get("lava", 0.0) > 0: for q in wet.slice(0, 9): lamp(Vector3(q.x, 0.7, q.z), Color("ff6a1e"), 1.7, 6.5, false)
 	var nt := NoiseTexture3D.new(); nt.width = 48; nt.height = 24; nt.depth = 48; nt.seamless = true; var n := FastNoiseLite.new(); n.frequency = 0.05; nt.noise = n
 	var banks := []
 	if not is_nan(Land.north): banks.append([Vector3(0, -0.1, Land.north - 6.5), Vector3(74, 2.8, 17), 0.34])
 	if not is_nan(Land.south): banks.append([Vector3(0, -0.2, Land.south + 4.4), Vector3(74, 1.7, 9), 0.22])
 	for q in Land.PONDS: if q[4] < -0.8: banks.append([Vector3(q[0], -0.15, q[1]), Vector3(q[2] * 3, 1.1, q[3] * 3.6), 0.24])
-	for q in banks: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = Color("c7d6d3"); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
+	for q in banks: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = B.fog.lightened(0.4); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
+
+## What falls or drifts through the whole map: ash, leaves, embers, dust, snow, rain, petals.
+func weather(kind: String, n: int) -> Array:   # the particles, their stuff, whether the light of the hour falls on them, their colour
+	var F: Array = {"ash": [8.0, 0.055, Vector3(0.35, -0.75, 0.1), 0.5, Color(0.62, 0.60, 0.58, 0.8), false], "leaves": [9.0, 0.15, Vector3(0.8, -0.85, 0.2), 1.1, Color(B.litter[0] if B.litter[0] else "8a5a2c").lightened(0.15), false], "embers": [5.0, 0.05, Vector3(0.4, 0.85, 0.0), 0.9, Color(1.0, 0.45, 0.12), true], "dust": [9.0, 0.05, Vector3(0.3, -0.04, 0.05), 0.35, Color(B.fog.lightened(0.4), 0.5), true], "snow": [7.0, 0.09, Vector3(0.75, -1.25, 0.15), 0.45, Color(0.97, 0.98, 1.0, 0.95), false], "rain": [0.8, 0.02, Vector3(1.6, -13.0, 0.4), 0.0, Color(0.70, 0.80, 0.92, 0.34), false], "petals": [9.0, 0.10, Vector3(0.6, -0.7, 0.15), 0.9, Color(0.96, 0.90, 0.96), false], "blizzard": [3.2, 0.07, Vector3(8.5, -1.9, 0.8), 0.0, Color(1.0, 1.0, 1.0, 0.80), false], "drift": [5.0, 5.0, Vector3(7.0, 0.05, 0.5), 0.3, Color(0.93, 0.96, 1.0, 0.20), false], "sand": [6.0, 3.6, Vector3(5.0, 0.05, 0.4), 0.3, Color(Color(B.earth[1]).lightened(0.45), 0.10), false], "steam": [6.0, 3.0, Vector3(0.4, 0.5, 0.1), 0.4, Color(0.86, 0.86, 0.90, 0.10), false]}[kind]
+	var g := GPUParticles3D.new(); g.amount = maxi(1, n); g.lifetime = F[0]; g.preprocess = F[0]; g.visibility_aabb = AABB(Vector3(-32, -12, -26), Vector3(64, 26, 52)); g.fixed_fps = 0 if kind == "rain" else 30; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; var up: float = -F[2].y * F[0]; var high := clampf(up * 0.5, 0.6, 4.6)
+	m.emission_box_extents = Vector3(25, high, 17); g.position = Vector3(-F[2].x * F[0] * 0.5, high + (0.4 if up > 0 else 0.0) + (up * 0.42 if up > 0 else 0.0), 0); m.direction = F[2].normalized(); m.spread = 4 if kind == "rain" else 7 if kind == "blizzard" else 14; var sp: float = F[2].length(); m.initial_velocity_min = sp * 0.75; m.initial_velocity_max = sp * 1.25; m.gravity = Vector3.ZERO; m.scale_min = 0.6; m.scale_max = 1.4
+	if F[3] > 0: m.turbulence_enabled = true; m.turbulence_noise_strength = F[3]; m.turbulence_noise_scale = 3.0; m.turbulence_influence_min = 0.04; m.turbulence_influence_max = 0.12
+	var gr := Gradient.new(); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); gr.offsets = PackedFloat32Array([0, 0.12, 0.85, 1]); var gt := GradientTexture1D.new(); gt.gradient = gr; m.color_ramp = gt
+	var q := QuadMesh.new(); q.size = Vector2.ONE * F[1]; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_color = F[4]; mt.vertex_color_use_as_albedo = true; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if F[5] else BaseMaterial3D.BLEND_MODE_MIX; mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if kind == "rain": q.size = Vector2(0.018, 0.75); g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	elif kind in ["leaves", "petals"]: q.size = Vector2(F[1], F[1] * 0.6); m.particle_flag_rotate_y = true; m.angle_min = 0; m.angle_max = 360; m.angular_velocity_min = -160; m.angular_velocity_max = 160; q.orientation = PlaneMesh.FACE_Y; mt.albedo_texture = _leaf_picture()
+	else: mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.albedo_texture = _soft(Color.WHITE)
+	if kind == "blizzard": q.size = Vector2(0.05, 0.42); mt.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED; g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	if kind in ["rain", "snow", "blizzard"]: mt.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; mt.distance_fade_min_distance = 3.5; mt.distance_fade_max_distance = 11.0   # no thick bars before the lens
+	if F[5]: mt.albedo_color = F[4] * (2.4 if kind == "embers" else 1.0)
+	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g); return [g, mt, not F[5], mt.albedo_color]
+func _leaf_picture() -> ImageTexture:
+	var im := Image.create_empty(24, 16, false, Image.FORMAT_RGBA8)
+	for y in 16: for x in 24: var u := (x + 0.5) / 24.0; var w := absf((y + 0.5) / 8.0 - 1.0); var a := 1.0 if w < sin(PI * u) * 0.95 else 0.0; im.set_pixel(x, y, Color(1, 1, 1, a) * (0.8 if w < 0.12 else 1.0))
+	im.fix_alpha_edges(); return ImageTexture.create_from_image(im)
 
 # ---------------------------------------------------------------- every frame
 func _camera(k: float) -> void:
-	var to := hero.global_position + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
+	var h := him(); var to := h + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
 	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
-	cam.global_position = aim + Vector3(0, sin(up), cos(up)) * lerpf(far, minf(far, 6.2), close); cam.look_at(aim)
+	var away := lerpf(far, minf(far, 6.2), close); cam.global_position = aim + Vector3(0, sin(up), cos(up)) * away; cam.look_at(aim)
 	if Fx.shake > 0.01: var t := Time.get_ticks_msec() * 0.001; cam.h_offset = sin(t * 71.0) * Fx.shake * 0.10; cam.v_offset = sin(t * 83.0 + 1.0) * Fx.shake * 0.10
 	else: cam.h_offset = 0.0; cam.v_offset = 0.0
-	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
+	sun.directional_shadow_max_distance = clampf((away * sin(up) + 1.2) / sin(up - deg_to_rad(cam.fov / 2)) * 1.04, 10, 60)   # as far as the upper edge of the picture sees the ground
+	RenderingServer.global_shader_parameter_set("hero_pos", h); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * (1 + 0.10 * w); l[0].position = l[3] + Vector3(w * 0.012, 0, sin(t * 7 + o) * 0.012)
+	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
+	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words() + ("" if pace < 0 else "\n%d FPS, %s" % [Engine.get_frames_per_second(), PACES[pace][0]]); tally.position.y = tall_ + (0 if pace < 0 else 28); RenderingServer.global_shader_parameter_set("g_time", t)
+	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_company(dt); _camera(1 - exp(-7.0 * dt))
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -264,8 +362,44 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: far = maxf(4.0, far * 0.92)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: far = minf(24.0, far * 1.08)
 		if e.button_index == MOUSE_BUTTON_LEFT: hero.hit()
+	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: get_tree().change_scene_to_file("res://menu.tscn")
+	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
+	if e is InputEventKey and e.pressed and e.keycode == KEY_T: heaven.skip += 1.0
+	if e is InputEventKey and e.pressed and e.keycode == KEY_P: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: _pace()
+	if e is InputEventKey and e.pressed and e.keycode == KEY_R: heaven.turn_next(3.0)
 	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
 	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
+
+# ---------------------------------------------------------------- creatures
+var many := 0
+func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
+	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
+	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many > 0
+	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else "")); creatures(many)
+
+func creatures(n: int) -> void:
+	many = n; tally.visible = n > 0; herd.fill(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1)))
+	for o in herd.all: _glide(o)
+
+# ---------------------------------------------------------------- places for those who live here; the way on
+var after := ""; var at_exit: Label
+func _marks() -> void:   # empty places for creatures, people and the boss: whoever makes them finds these by group and puts his scenes there
+	for q in [["cho_quai", plan.get("spawns", [])], ["cho_nguoi", plan.get("people", [])], ["cho_trum", [plan.boss] if plan.get("boss") else []], ["cho_vao", [plan.start]], ["cho_ra", [plan.exit]]]:
+		for i in q[1].size():
+			var p: Array = q[1][i]; var m := Marker3D.new(); m.name = "%s_%d" % [q[0], i + 1]; m.position = Vector3(p[0], Land.floor_at(p[0], p[1]), p[1]); m.add_to_group(q[0]); add_child(m)
+			if p.size() > 2 and p[2] is String: m.set_meta("canh", p[2])   # the thing this person belongs to
+
+func _title(ui: CanvasLayer) -> void:
+	if not plan.has("stage"): return
+	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.stage); var next := [n, s + 1] if s < 10 else [n + 1, 1]; if next[0] <= 10: after = "res://maps/c%02d-m%02d.json" % next
+	if after and not FileAccess.file_exists(after): after = ""
+	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
+	if words().size() > 1: return
+	var t := Label.new(); t.text = "Chương %d · màn %d\n%s" % [n, s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
+	if heaven.idea: var y := Label.new(); y.text = heaven.idea; y.add_theme_font_size_override("font_size", 21); y.add_theme_color_override("font_color", Color("efe9da")); y.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; y.custom_minimum_size = Vector2(860, 0); t.add_child(y); y.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); y.position.y += 64
+	var w := create_tween(); w.tween_interval(4.6); w.tween_property(t, "modulate:a", 0.0, 1.2); w.tween_callback(t.queue_free)
 
 # ---------------------------------------------------------------- pictures and tests
 func snap(file: String, frames := 40) -> void:
@@ -278,8 +412,8 @@ func _do_layers(dir: String) -> void:
 	get_tree().quit()
 
 func _do_shots(dir: String) -> void:
-	hint.visible = false; story.hud.hide_ = true
-	var only := Array(OS.get_cmdline_user_args()).filter(func(a): return not a.ends_with(".json")).slice(2)
+	hint.visible = false
+	var only := words().slice(2)
 	for q in [["trai", -11.6, 0.9, 0.5, 15.5], ["cau", -5.3, 0.0, 1.4, 14.0], ["bai-dat", 8.5, 0.6, 1.2, 15.5], ["ao", 9.4, 4.0, 2.6, 15.5], ["cong", 16.6, 0.1, 1.57, 15.5], ["ho", 2.0, -5.2, 3.0, 15.5], ["bo-nam", -12.0, 10.0, -1.57, 15.5], ["sau-cay", 14.7, -7.6 + 0.1, 0.3, 15.5], ["nhan-vat", -11.6, 1.1, 0.30, 4.6], ["nhan-vat-lung", -11.6, 1.1, 2.7, 4.6]]:
 		if only and not q[0] in only: continue
 		hero.place(Vector3(q[1], 0, q[2]), q[3]); far = q[4]; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/%s.png" % q[0])
@@ -293,8 +427,24 @@ func _do_shots(dir: String) -> void:
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
 	get_tree().quit()
 
+func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
+	hint.visible = false; var a := words().slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
+
+func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
+	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	for q in [["-1", 0.16], ["-2", 0.5], ["-3", 0.84]]:
+		var p := a.lerp(b, q[1]); var o := p
+		if q[1] == 0.5 and plan.get("boss"): p = Vector2(plan.boss[0], plan.boss[1]); o = p
+		for k in 200: if Hero.dry(o) and free_at(o, 0.2): break; o = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
+		hero.place(Vector3(o.x, 0, o.y), 0.8); far = 25; free_cam = true; aim = Vector3(p.x, 0.5, 0.2); _camera(1.0)
+		for i in 30: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.save_jpg(dir + "/" + key + q[0] + ".jpg", 0.9)
+		if q[0] == "-2": im.resize(400, 225, Image.INTERPOLATE_LANCZOS); var f := FileAccess.open("res://maps/nho/%s.thumb" % key, FileAccess.WRITE); f.store_buffer(im.save_jpg_to_buffer(0.86)); f.close()
+	print("album ", key); var n := keys.find(key) + 1
+	if n >= keys.size(): get_tree().quit()
+	else: Land.file = "res://maps/%s.json" % keys[n]; get_tree().change_scene_to_file("res://main.tscn")
 func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talks
-	hint.visible = false; story.hud.hide_ = true; hero.driven = true; var only := Array(OS.get_cmdline_user_args()).slice(2)
+	hint.visible = false; hero.driven = true; var only := words().slice(2)
 	for i in folk.size():
 		if only and not str(i) in only: continue
 		var f := folk[i]; var at := Vector2(f.global_position.x, f.global_position.z); var d := Vector2.ZERO
@@ -330,17 +480,141 @@ func _do_play(dir: String) -> void:   # he plays by himself: opens the chest, pi
 			await get_tree().process_frame; Input.action_press(a); await get_tree().process_frame; await get_tree().process_frame; Input.action_release(a); await _wait(0.75 if a == "talk" else hero.body.mark_of(hero.move) + 0.02 - 0.1 if hero.strike >= 0 else 0.3); n += 1; get_viewport().disable_3d = false; await snap(dir + "/choi-%s-%d.png" % [q[0], n], 1); get_viewport().disable_3d = true; await _wait(0.4 if a == "talk" else 0.12); hero.hp = maxf(hero.hp, 40.0)
 	print("bag ", story.bag.things.map(func(t): return t.id), " ", story.bag.goods, " hp ", hero.hp, " foes ", story.foes.map(func(f): return roundi(f.hp))); get_viewport().disable_3d = false; get_tree().quit()
 
-func _do_fps(_d: String) -> void:
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
-	for q in [["trai", -11.6, 0.9], ["cau", -5.3, 0.0], ["bai-dat", 8.5, 0.6], ["ho", 2.0, -5.2]]:
-		hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout; var f := Engine.get_frames_drawn(); var t := Time.get_ticks_usec(); await get_tree().create_timer(4).timeout; print("fps ", q[0], " ", snappedf((Engine.get_frames_drawn() - f) * 1e6 / (Time.get_ticks_usec() - t), 0.1))
+func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map through one day, then in its weathers (or in those named)
+	hint.visible = false; clock.position.y += 0; var only := words().slice(2); var p := Vector2(plan.start[0], plan.start[1]).lerp(Vector2(plan.exit[0], plan.exit[1]), 0.36); var o := p; var n := 0
+	for k in 200: if Hero.dry(o) and free_at(o, 0.2): break; o = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
+	hero.place(Vector3(o.x, 0, o.y), 0.8); far = 19; aim = hero.global_position + Vector3(0, 0.7, 0); var h0: float = heaven.hour; var jobs := []
+	if only.is_empty(): for h in [6.2, 9.0, 12.5, 16.5, 18.3, 19.2, 22.0, 5.0]: jobs.append([h, "quang"])
+	for k in only if only else heaven.list: jobs.append([h0 if not "@" in k else float(k.split("@")[1]), k.split("@")[0]])
+	for j in jobs:
+		for a in Heaven.KINDS[j[1]].get("air", {}): heaven.need(a)
+		heaven.set_now(j[0], j[1]); heaven.flash = 0.0
+		for i in 50: await get_tree().process_frame
+		if Heaven.KINDS[j[1]].has("bolts"): heaven.thunderbolt(Vector3(o.x + 4, 0, -10)); heaven.flash = 1.0
+		await get_tree().process_frame; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(dir + "/sky-%02d.jpg" % n, 0.9); print("sky %02d %.1f %s" % [n, j[0], j[1]]); n += 1
 	get_tree().quit()
 
+func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for creatures ", get_tree().get_nodes_in_group("cho_quai").size(), ", people ", get_tree().get_nodes_in_group("cho_nguoi").size()); get_tree().quit()   # the menu test ends here
+
+func _do_fps(_d: String) -> void:   # frames a second at four places; also the slowest hundredth of the frames, and what the processor needs beside the picture
+	var quick := "nhanh" in OS.get_cmdline_user_args(); await get_tree().create_timer(2.0 if quick else 3.0).timeout   # the first seconds build the shaders; nhanh: two places, two seconds each
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)
+	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]].slice(2 if quick else 0):
+		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.0 if quick else 1.5).timeout
+		var all := PackedFloat64Array(); var gpu := 0.0; var game := 0.0; var phys := 0.0; var t0 := Time.get_ticks_usec(); var t := t0
+		while t - t0 < (2000000 if quick else 4000000): await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
+		var k := all.size(); all.sort(); print("fps %-8s %-10s %6.1f  slowest hundredth %6.1f  picture %5.2f ms  game %5.2f ms  steps %5.2f ms  near him %d" % [q[0], heaven.kind, k * 1e6 / (t - t0), 1000.0 / all[int(k * 0.99)], gpu / k, game / k, phys / k, herd.all.filter(func(o): return o.body.seen.is_on_screen()).size()])
+	get_tree().quit()
+
+func _do_smooth(_d: String) -> void:   # run with --fixed-fps 120: whoever walks must go equally far from each picture to the next
+	smooth(true); hero.driven = true; var out := []
+	for on: bool in [false, true]:
+		get_tree().physics_interpolation = on; hero.place(Vector3(plan.start[0], 0, plan.start[1])); var was := him(); var least := 9.0; var most := 0.0; var a := Vector2(plan.start[0], plan.start[1]).direction_to(Vector2(plan.exit[0], plan.exit[1]))
+		var go := func() -> void: hero.step(a, false, 1 / 60.0)
+		get_tree().physics_frame.connect(go)
+		for i in 80: await get_tree().process_frame; var p := him(); var l := Vector2(p.x - was.x, p.z - was.z).length(); was = p; if i > 40: least = minf(least, l); most = maxf(most, l)
+		get_tree().physics_frame.disconnect(go); out.append([least, most])
+	print("SMOOTH %s: way between two pictures without gliding %.4f to %.4f m, with it %.4f to %.4f m" % ["OK" if out[1][0] > 0.7 * out[1][1] and out[1][1] > 0.01 else "BAD", out[0][0], out[0][1], out[1][0], out[1][1]]); get_tree().quit()
+
+func _do_day(_d: String) -> void:   # one whole day and all weathers of the map pass while the game runs; light must never jump
+	var seen := {}; var n := [0, 0]; var worst := 0.0; var at_h := 0.0; heaven.night_came.connect(func(): n[0] += 1); heaven.day_came.connect(func(): n[1] += 1); heaven.weather_changed.connect(func(k): seen[k] = 1); seen[heaven.kind] = 1; await get_tree().create_timer(0.5).timeout
+	heaven.set_process(false); var step := 1.0 / 30.0; var old := -1.0; var dark := 9.0; var t := 0.0; heaven.left = 20.0
+	while t < 720.0:   # twelve minutes of play, reckoned in steps of a thirtieth of a second
+		heaven._process(step); t += step; var lum: float = sun.light_energy * sun.light_color.get_luminance() * 0.55 + (env.ambient_light_energy - heaven.flash * 0.5) * env.ambient_light_color.get_luminance()
+		if old >= 0 and absf(lum - old) > worst: worst = absf(lum - old); at_h = heaven.hour
+		old = lum; dark = minf(dark, lum); if int(t * 30) % 900 == 0: await get_tree().process_frame
+	print("DAY %s: nights %d, mornings %d, weathers %s, darkest %.2f, greatest jump of light in one step %.4f at %.2f h" % ["OK" if n[0] == 1 and n[1] == 1 and seen.size() >= heaven.list.reduce(func(a, k): a[k] = 1; return a, {}).size() and worst < 0.03 else "BAD", n[0], n[1], ",".join(seen.keys()), dark, worst, at_h]); get_tree().quit()
+
+func _do_why(_d: String) -> void:   # what costs the time: the picture is measured with one thing after the other switched off
+	await get_tree().create_timer(3.0).timeout; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; heaven.set_process(false)
+	var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true); hero.place(Vector3(-11.6, 0, 0.9)); aim = hero.global_position
+	var lights := lamps.map(func(l): return l[0]).filter(func(l): return l.shadow_enabled); var drops := find_children("*", "GPUParticles3D", true, false); var trees := layer[4].find_children("*", "GeometryInstance3D", true, false); var fogs := layer[6].find_children("*", "FogVolume", true, false)
+	var bodies := herd.all.map(func(o): return o.body); var skins := []; for o in bodies: skins.append(o.skin); if o.kit: skins.append(o.kit)
+	var off := {"nothing": func(_v): pass, "creatures": func(v): herd.visible = v, "their shadows": func(v): for q in skins: q.cast_shadow = int(v), "their moves": func(v): for o in bodies: o.process_mode = Node.PROCESS_MODE_INHERIT if v else Node.PROCESS_MODE_DISABLED, "the herd": func(v): herd.live = v, "sun shadow": func(v): sun.shadow_enabled = v, "lamp shadows": func(v): for l in lights: l.shadow_enabled = v, "lamps": func(v): for l in lamps: l[0].visible = v, "ssao": func(v): env.ssao_enabled = v, "volumetric": func(v): env.volumetric_fog_enabled = v, "fog volumes": func(v): for q in fogs: q.visible = v, "glow": func(v): env.glow_enabled = v, "particles": func(v): for q in drops: q.visible = v,
+		"msaa": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_DISABLED, "msaa 4 (2)": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_2X, "land": func(v): layer[0].visible = v, "low plants": func(v): layer[1].visible = v, "water": func(v): layer[2].visible = v, "things": func(v): for q in trees: q.visible = v}
+	var soft := func(q: int) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(q)
+	off.merge({"filter 3 (2)": func(v): soft.call(3 if v else 2), "filter 3 (1)": func(v): soft.call(3 if v else 1), "leaves' shadows": func(v): for q in layer[1].find_children("*", "GeometryInstance3D", true, false): if q.has_meta("casts") or q.cast_shadow: q.set_meta("casts", 1); q.cast_shadow = int(v), "fine meshes (lod 3)": func(v): get_viewport().mesh_lod_threshold = 1.0 if v else 3.0})
+	var chosen := ",".join(words().slice(1)).split(",", false)   # why map.json "msaa,sun shadow": only these
+	var heap := "heap" in chosen; if heap: hero.place(Vector3(2.0, 0, -5.2)); aim = hero.global_position   # why map.json "heap,...": at the pond, and what is switched off stays off
+	for k in chosen if heap else off.keys():
+		if k == "heap" or not chosen.is_empty() and not k in chosen: continue
+		off[k].call(false); await get_tree().create_timer(0.5).timeout; var sum := 0.0; var cpu := 0.0; var n := 0; var t := Time.get_ticks_msec(); while Time.get_ticks_msec() - t < 900: await get_tree().process_frame; sum += RenderingServer.viewport_get_measured_render_time_gpu(vp); cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp); n += 1
+		print("why without %-13s gpu %5.2f ms  cpu %5.2f ms  frame %5.2f ms  triangles %d  calls %d" % [k, sum / n, cpu / n, 900.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		if not heap: off[k].call(true)
+	get_tree().quit()
+
+func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless --fixed-fps 60: creatures stroll, hunt, strike and fall while the hero crosses the map; everything is checked by feeling for it, not by what the herd believes
+	var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; var bad := {}; var done := {"frames": 0, "looks": 0, "spent": 0}; var laps := {}; var pair := {}; var still := {}; var slow := {}; var worst := {}; var asked := many; var way := herd.way   # done: a dictionary, for a number would be copied anew into every call of the small functions below
+	var say := func(what: String, where: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] <= 2: print("FAIL ", what, " ", where)
+	var look := func() -> void:   # one look at everybody
+		var h := herd.here()
+		for i in herd.all.size():
+			var b: Beast = herd.all[i]; var p := b.global_position; var nm := "%s at %.2f %.2f" % [b.name, p.x, p.z]
+			if not p.is_finite(): say.call("nowhere", nm); continue
+			var touch := false
+			for s: float in ([1.0, -1.0] if b.long > 0 else [0.0]): cy.radius = b.r * 0.86; probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(sin(b.facing) * b.long * s, 1.0, cos(b.facing) * b.long * s)); touch = touch or space.intersect_shape(probe, 1).size() > 0
+			slow[b] = slow.get(b, 0) + 1 if touch else 0
+			if slow[b] == 6: say.call("inside a thing", nm)
+			if not b.fly and not Land.open(p.x, p.z): say.call("in deep water or on rock", nm)
+			if not Land.EDGE.grow(0.1).has_point(Vector2(p.x, p.z)): say.call("outside the map", nm)
+			var over := p.y - herd._floor(b, b.at); if over < -0.35 or over > (2.6 if b.fly else 0.35): say.call("not on the ground", nm + " by %.2f" % over)
+			for j in range(i + 1, herd.all.size()):
+				var o: Beast = herd.all[j]; if absf(o.at.x - b.at.x) > 3.2 or absf(o.at.y - b.at.y) > 3.2: continue
+				var k := [b, o]; var q := Herd.between(b, o); var l := q.length(); var full := b.r + o.r; var M: Dictionary = pair.get(k, {}); if M.is_empty(): pair[k] = M
+				if l > full: M.erase("from"); M.low = 9.0
+				elif not M.has("from"): M["from"] = o.at.direction_to(b.at); M.low = l / full
+				M.low = minf(M.get("low", 9.0), l / full); if M.low < 0.6 and M.has("from") and o.at.direction_to(b.at).dot(M["from"]) < -0.6: M["from"] = -M["from"]; say.call("one goes through another", nm + " and " + o.name)
+				M.deep = M.get("deep", 0) + 1 if l < full * 0.65 else 0; if M.deep == 8: say.call("one inside another", nm + " and " + o.name)   # for two thirds of a second on end
+				M.held = M.get("held", 0) + 1 if l < full * 1.02 and b.stuck > 0.5 and o.stuck > 0.5 and b.at.distance_to(h) > 3.5 else 0; if M.held == 48: say.call("two hold each other fast", nm + " and " + o.name)   # four seconds, and not because they crowd round him
+			still[b] = still.get(b, 0) + 1 if b.stuck > 0.3 and b.want.length() > 0.5 and b.at.distance_to(b.get_meta("was", Vector2.INF)) < 0.02 and b.at.distance_to(h) > 3.5 else 0; b.set_meta("was", b.at); if still[b] == 60: say.call("caught on the map", nm + " wants to go %.1f %.1f" % [b.want.x, b.want.y])   # five seconds on one spot though it wants to go
+			var H: Dictionary = pair.get([b, hero], {}); if H.is_empty(): pair[[b, hero]] = H
+			var hl := Herd.spine(b, h).distance_to(h); var hf := b.r + 0.27
+			if hl > hf or hero.dash > 0: H.erase("from"); H.low = 9.0
+			elif not H.has("from"): H["from"] = b.at.direction_to(h); H.low = hl / hf
+			H.low = minf(H.get("low", 9.0), hl / hf); if H.has("from") and H.low < 0.6 and b.at.direction_to(h).dot(H["from"]) < -0.5: H["from"] = -H["from"]; say.call("the hero goes through a creature", nm)
+			var kh := [b, hero]; var near_h := Herd.spine(b, h).distance_to(h); laps[kh] = laps.get(kh, 0) + 1 if near_h < b.r + 0.08 else 0; if laps[kh] == 8: say.call("inside the hero", nm)
+			for f in folk: if Herd.spine(b, Vector2(f.position.x, f.position.z)).distance_to(Vector2(f.position.x, f.position.z)) < b.r + 0.2: say.call("inside a villager", nm)
+		cy.radius = 0.22; probe.transform = Transform3D(Basis.IDENTITY, hero.global_position + Vector3(0, 1, 0)); if space.intersect_shape(probe, 1): say.call("hero inside a thing", str(hero.global_position))
+		if not Hero.dry(h): say.call("hero in deep water", str(h))
+	var step := func(d: Vector2) -> void:
+		hero.step(d, true, dt); var t := Time.get_ticks_usec(); await get_tree().physics_frame; done.spent += Time.get_ticks_usec() - t; done.frames += 1; if done.frames % 5 == 0: done.looks += 1; look.call()
+	hero.driven = true; for i in 3: await get_tree().physics_frame
+	if herd.made < asked: say.call("creatures without room", "%d of %d" % [asked - herd.made, asked])
+	var kinds := {}; for b in herd.all: kinds["%s-%02d" % [b.kind, b.clan]] = 1
+	var from := {}; for b in herd.all: from[b] = b.at
+	for i in 600: await step.call(Vector2.ZERO)   # ten quiet seconds: they stroll
+	var strolled := 0; for b in from: strolled += int(is_instance_valid(b) and b.at.distance_to(from[b]) > 0.5)
+	if asked and strolled < herd.made / 4: say.call("they do not stroll", "%d of %d" % [strolled, herd.made])
+	var goal := Vector2(plan.exit[0], plan.exit[1]); var far := way.spread(goal, 0.34); var n := 0; var held := 0; var dashes := 0; var most := 0
+	while herd.here().distance_to(goal) > 0.8 and n < 3600:   # he runs through all of them to the exit, and only dashes when they hold him
+		var q := way.lead(herd.here(), far, 0.34); var was := herd.here(); if q == was: q = goal
+		await step.call((q - herd.here()).normalized()); n += 1; held = held + 1 if herd.here().distance_to(was) < 0.012 else maxi(0, held - 2); most = maxi(most, herd.all.filter(func(b): return b.mood == "hunt").size())
+		if held > 20: hero.facing = atan2(q.x - was.x, q.y - was.y); hero.leap(); dashes += 1; held = 0
+	if n >= 3600: say.call("hero does not get to the exit", "%s near %s" % [herd.here(), folk.map(func(f): return [f.who, snappedf(f.distance(), 0.1)]).filter(func(q): return q[1] < 1.5) + herd.all.filter(func(b): return b.at.distance_to(herd.here()) < b.wide + 0.8).map(func(b): return b.name)])
+	var took := n * dt
+	for i in 480: await step.call(Vector2.ZERO)   # eight seconds in the middle of them
+	var stuck := herd.all.filter(func(b): return b.mood == "hunt" and b.stuck > 2.5).size(); var hurt := herd.blows
+	if asked and hurt == 0: say.call("nobody strikes him", "")
+	for i in 1500:   # he fights: goes to the nearest and strikes
+		var near: Beast = null; for b in herd.all: if near == null or b.at.distance_to(herd.here()) < near.at.distance_to(herd.here()): near = b
+		if near == null: break
+		var d := near.at - herd.here(); var in_reach := d.length() < near.wide + 1.2; if in_reach: hero.facing = atan2(d.x, d.y)
+		if in_reach and i % 240 > 200: hero.bell()
+		elif in_reach: hero.hit()
+		var go := d.normalized() if way.straight(herd.here(), near.at, 0.3) else Vector2.ZERO; await step.call(Vector2.ZERO if in_reach else go)
+	var fell := herd.fallen; if asked and fell == 0: say.call("nobody falls", "%d hits" % herd.hits)
+	for b in herd.all.duplicate(): b.hurt(99, herd.here())
+	for i in 330: await step.call(Vector2.ZERO)
+	var left := herd.get_child_count(); if left or not herd.all.is_empty() or get_tree().get_nodes_in_group("quai").size(): say.call("fallen ones stay", str(left))
+	if done.looks < 400: say.call("nobody was looked at", str(done))
+	print("KINDS ", ",".join(kinds.keys())); print("QUAI %s: %d of %d set out, %d kinds, %d strolled, crossing %.1f s with %d dashes, at most %d hunted him, %d stuck, %d blows on him, he felled %d with %d hits, step %.1f ms, people %d, everybody looked at %d times%s" % ["OK" if bad.is_empty() else "BAD", herd.made, asked, kinds.size(), strolled, took, dashes, most, stuck, hurt, fell, herd.hits, done.spent / 1000.0 / maxi(done.frames, 1), folk.size(), done.looks, "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
+
 func _do_test(_d: String) -> void:
-	hero.driven = true; await get_tree().physics_frame; await get_tree().physics_frame; var bad := 0; var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.22; cy.height = 1.2; probe.shape = cy; probe.exclude = [hero.get_rid()]
+	hero.driven = true; hero.collision_mask = 1; await get_tree().physics_frame; await get_tree().physics_frame; var bad := 0; var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.22; cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; probe.exclude = [hero.get_rid()]
 	var wrong := func() -> String:
 		var p := hero.global_position; probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.0, 0))
-		if space.intersect_shape(probe, 1): return "inside a thing at %s" % p
+		var hit := space.intersect_shape(probe, 1)
+		if hit: var c := solids.shape_owner_get_owner(solids.shape_find_owner(hit[0].shape)) as CollisionShape3D; return "inside a thing at %s: the one at %s, %s" % [p, c.position, c.shape.size if c.shape is BoxShape3D else c.shape.radius]
 		if not Hero.dry(Vector2(p.x, p.z)): return "in deep water at %s" % p
 		return ""
 	var walk := func(nm: String, pts: Array) -> int:   # follows a road; every stretch must be done in time
@@ -403,12 +677,14 @@ func _grade() -> void:
 	for q in th:
 		var K: Array = KINDS[q[0]]; var s: Vector2 = K[1]; var c := Vector2(q[1], q[2]); var rad := s.x if s.y == 0 else s.length() / 2; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; kinds[q[0]] = kinds.get(q[0], 0) + 1; var nm: String = "%s at %s" % [q[0], P.call(q[1], q[2])]; feet.append([c, s, turn, nm, rad])
 		if K[4] == 1:
-			if Land.depth(c.x, c.y) < 0.3: add.call(4, nm + " must stand in deep water, but here is land")
+			if Land.depth(c.x, c.y) < 0.3 and q[0] != "dock": add.call(4, nm + " must stand in deep water, but here is land")
 			continue
 		if not Land.EDGE.grow(0.3).has_point(c): add.call(4, nm + " is outside the walkable part x -19..19, z %d..%d" % [Land.EDGE.position.y, Land.EDGE.end.y])
 		for k in 5:
 			var o := Vector2.ZERO if k == 0 else Vector2(s.x / 2 if s.y else s.x, 0 if s.y == 0 else s.y / 2 * (1 if k < 3 else -1)).rotated(k * PI / 2 if s.y == 0 else (PI if k % 2 else 0.0)).rotated(-turn)
 			if Land.depth(c.x + o.x, c.y + o.y) > 0.0 or Land.deck(c.x + o.x, c.y + o.y) > -9: add.call(4, nm + " stands in water or on a bridge; move it to dry land"); break
+			if Land.h(c.x + o.x, c.y + o.y) > 0.6 and q[0] != "mine_gate": add.call(4, nm + " stands on a rock face; move it to level ground"); break
+	feet = feet.filter(func(q): return q[1] != Vector2.ZERO)
 	for i in feet.size(): for j in i: if feet[i][0].distance_to(feet[j][0]) < 0.8 * (feet[i][4] + feet[j][4]): add.call(4, "%s and %s stand inside each other" % [feet[i][3], feet[j][3]])
 	var blocked := func(p: Vector2, r: float) -> String:
 		for q in feet:
@@ -442,15 +718,18 @@ func _grade() -> void:
 			if d < best: best = d; near = Vector2(c) * S
 			for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not seen.has(c + n): seen[c + n] = 1; if open.call(c + n): todo.append(c + n)
 		if best > 1.0: add.call(20, "the hero cannot walk from the start to the exit %s; he gets no nearer than %s" % [P.call(to.x, to.y), P.call(near.x, near.y)]); hard += 1
-	if absf(to.x) < 16.5: add.call(6, "the exit must be at the left or right edge, |x| 17 to 19")
 	if to.distance_to(Vector2(plan.start[0], plan.start[1])) < 18: add.call(6, "the start and the exit are too near each other")
-	if plan.bridges.is_empty(): add.call(10, "no bridge")
+	for q in plan.get("spawns", []):
+		var c := Vector2i((Vector2(q[0], q[1]) / S).round()); var there := false
+		for a in range(-1, 2): for b in range(-1, 2): if seen.has(c + Vector2i(a, b)) and open.call(c + Vector2i(a, b)): there = true
+		if not there: add.call(3, "nobody can walk to the place %s kept free for a creature" % P.call(q[0], q[1]))
 	for k in plan.get("needs", {}): if kinds.get(k, 0) < plan.needs[k]: add.call(5, "the brief asks for %d %s, the plan has %d" % [plan.needs[k], k, kinds.get(k, 0)])
-	if th.size() < 28: add.call(6, "only %d things; the map looks empty, set out at least 28" % th.size())
+	var least: int = plan.get("least", 28)
+	if th.size() < least: add.call(6, "only %d things; the map looks empty, set out at least %d" % [th.size(), least])
 	for z in 4:
 		var n := 0; var x0 := -19.2 + z * 9.6
 		for q in th: n += int(q[1] >= x0 and q[1] < x0 + 9.7)
-		if n < 4: add.call(4, "the part x %d..%d is nearly empty (%d things)" % [x0, x0 + 9.6, n])
+		if n < (4 if least >= 28 else 2): add.call(4, "the part x %d..%d is nearly empty (%d things)" % [x0, x0 + 9.6, n])
 	var lost := 0
 	for q in f: lost += q[0]
 	print("GRADE ", JSON.stringify({"score": maxi(0, 100 - lost), "walkable": hard == 0, "things": th.size(), "kinds": kinds.size(), "faults": f.map(func(q): return q[1])})); get_tree().quit()

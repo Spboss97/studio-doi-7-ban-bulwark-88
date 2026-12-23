@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Avalon - Trai ben dam lay"
-run/main_scene="res://main.tscn"
+config/name="Avalon"
+run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
@@ -30,6 +30,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/vsync/vsync_mode=2
 
 [editor_plugins]
 
@@ -38,13 +39,20 @@ enabled=PackedStringArray("res://addons/beehave/plugin.cfg", "res://addons/dialo
 [rendering]
 
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
-lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.2, 0.25, 0.27, 1)
 anti_aliasing/quality/screen_space_aa=1
 
 [shader_globals]
 
+g_grain={
+"type": "sampler2D",
+"value": "res://shaders/hat.res"
+}
+g_noise={
+"type": "sampler2D",
+"value": "res://shaders/nhieu.res"
+}
 hero_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
@@ -52,4 +60,60 @@ hero_pos={
 cam_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
+}
+g_dark={
+"type": "vec3",
+"value": Vector3(0.17, 0.22, 0.15)
+}
+g_mid={
+"type": "vec3",
+"value": Vector3(0.42, 0.49, 0.27)
+}
+g_cool={
+"type": "vec3",
+"value": Vector3(0.29, 0.42, 0.33)
+}
+g_dry={
+"type": "vec3",
+"value": Vector3(0.58, 0.53, 0.33)
+}
+g_moss={
+"type": "vec3",
+"value": Vector3(0.36, 0.43, 0.17)
+}
+g_snow={
+"type": "float",
+"value": 0.0
+}
+g_wind={
+"type": "float",
+"value": 1.0
+}
+g_wet={
+"type": "float",
+"value": 0.0
+}
+g_rain={
+"type": "float",
+"value": 0.0
+}
+g_cloud={
+"type": "float",
+"value": 0.0
+}
+g_stars={
+"type": "float",
+"value": 0.0
+}
+g_aurora={
+"type": "float",
+"value": 0.0
+}
+g_sky={
+"type": "vec3",
+"value": Vector3(0.6, 0.7, 0.8)
+}
+g_time={
+"type": "float",
+"value": 0.0
 }
