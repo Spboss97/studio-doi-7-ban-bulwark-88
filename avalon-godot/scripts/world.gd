@@ -197,7 +197,7 @@ func _trail() -> Array:   # the shortest way through the map, from where he come
 	return out
 
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
-	if plan.has("folk"): _trail(); return plan.folk
+	if plan.has("folk"): trail = _trail(); return plan.folk
 	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1)); trail = _trail()
 	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3) and roads.room(p) > 0.5 and walked[roads.cell(p)] < Way.FAR and trail.all(func(q): return p.distance_to(q) > 1.1)
 	for q in plan.get("people", []):
@@ -395,13 +395,22 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai"] or "phu" in words(), words().is_empty()); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi"] or "phu" in words(), words().is_empty()); many = 0 if words() else -1
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
-	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many > 0
-	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else "")); creatures(many)
+	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
+	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else ""))
+	if many < 0: creatures(-1, true)
+	else: creatures(many)
 
-func creatures(n: int) -> void:
-	many = n; tally.visible = n > 0; herd.fill(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1)))
+func off(p: Vector2) -> float:   # how far from the way through the map
+	var d := 99.0
+	for q in trail: d = minf(d, p.distance_to(q))
+	return d
+
+func creatures(n: int, play := false) -> void:   # play: packs, elites and senses as quai.json has them for this chapter; else a crowd of n
+	if play: herd.people_it(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1))); many = herd.made
+	else: herd.play = {}; herd.ring = Herd.RING; many = n; herd.fill(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1)))
+	tally.visible = many > 0
 	for o in herd.all: _glide(o)
 
 # ---------------------------------------------------------------- places for those who live here; the way on
@@ -461,7 +470,7 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 			a[0] = str(q.x); a[1] = str(q.y); print("elite ", b.called(), " life ", b.life, " skills ", b.skills); break
 	if a[0] == "phu":   # look FILE map.json phu 2 FAR: beside the side boss
 		Spells.peace = true
-		for f in story.foes: if f is Rival: var q := beside(f.flat(), f.wide + float(a[1])); a[0] = str(q.x); a[1] = str(q.y); print("rival ", f.tag.text, " at ", f.flat(), " room ", snappedf(herd.way.room(f.flat()), 0.01), " from the start %.1f from the exit %.1f" % [f.flat().distance_to(Vector2(plan.start[0], plan.start[1])), f.flat().distance_to(Vector2(plan.exit[0], plan.exit[1]))]); break
+		for f in story.foes: if f is Rival: var q := beside(f.flat(), f.wide + float(a[1])); a[0] = str(q.x); a[1] = str(q.y); print("rival ", f.tag.text, " at ", f.flat(), " room ", snappedf(herd.way.room(f.flat()), 0.01), " off the way %.1f from the start %.1f from the exit %.1f" % [off(f.flat()), f.flat().distance_to(Vector2(plan.start[0], plan.start[1])), f.flat().distance_to(Vector2(plan.exit[0], plan.exit[1]))]); break
 	hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
@@ -675,6 +684,44 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 	var left := herd.get_child_count(); if left or not herd.all.is_empty() or get_tree().get_nodes_in_group("quai").size(): say.call("fallen ones stay", str(left))
 	if done.looks < 400: say.call("nobody was looked at", str(done))
 	print("KINDS ", ",".join(kinds.keys())); print("QUAI %s: %d of %d set out, %d kinds, %d strolled, crossing %.1f s with %d dashes, at most %d hunted him, %d stuck, %d blows on him, he felled %d with %d hits, step %.1f ms, people %d, everybody looked at %d times%s" % ["OK" if bad.is_empty() else "BAD", herd.made, asked, kinds.size(), strolled, took, dashes, most, stuck, hurt, fell, herd.hits, done.spent / 1000.0 / maxi(done.frames, 1), folk.size(), done.looks, "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
+
+## A middling player clears the map: choi map.json [con=N] [lot=K] [phu=5]: goes to the nearest creature, strikes, steps aside from every other skill, drinks when he is low. As strong as one is by that chapter (Adventure._ready_for), with three flasks. The king and the side boss are away: they have their own trials.
+func _do_choi(_d: String) -> void:
+	var dt := 1 / 60.0; var n := -1; var lot := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("con="): n = int(a.substr(4))
+		if a.begins_with("lot="): lot = int(a.substr(4))
+		if a.begins_with("chuong="): plan["land"] = int(a.substr(7))      # as if the map lay in that chapter, or were that stage of it
+		if a.begins_with("man="): plan["stage"] = int(a.substr(4))
+	var land := int(plan.get("land", plan.get("chapter", 3)))
+	seed(lot); var rng := RandomNumberGenerator.new(); rng.seed = lot; story.hud.king = null; creatures(n, true); for f in story.foes: herd.big.erase(f); f.queue_free()
+	story.foes.clear(); story._ready_for(land); hero.bag.goods["vp-thuoc_mau"] = 3; hero.wear(); hero.hp = hero.top; hero.set_physics_process(false); hero.place(Vector3(plan.start[0], 0, plan.start[1])); await get_tree().physics_frame
+	var made := herd.made; var elites := herd.all.filter(func(b): return b.elite).map(func(b): return [b.kind, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1), snappedf(off(b.at), 0.1)]); var t := 0; var lost := 0.0; var was := hero.hp; var drunk := 0; var most := 0; var met := {}; var goal: Beast = null; var far: PackedInt32Array; var asked := 0; var chased := 0; var first := -1.0
+	while not hero.down and herd.all.size() and t < 60 * 240:
+		var p := herd.here(); var hunt := herd.all.filter(func(b): return b.mood == "hunt" and b.at.distance_to(p) < 9.0); most = maxi(most, hunt.size()); if hunt and first < 0: first = t * dt
+		var foe: Beast = null; for b in (hunt if hunt else herd.all): if foe == null or Herd.spine(b, p).distance_to(p) < Herd.spine(foe, p).distance_to(p) - (0.0 if b != goal else 1.5): foe = b
+		for b in hunt:   # a skill is on its way: every other time he sees it early enough
+			if b.gathers() and not met.has(b.spell) and b.at.distance_to(p) < b.reaches() + 0.6: met[b.spell] = rng.randf() < 0.5
+			if b.gathers() and met.get(b.spell, false) and b.spell.age > 0.35 and hero.wait.dash <= 0:
+				met[b.spell] = false; var side: Vector2 = (p - b.at).orthogonal().normalized() * (1.0 if rng.randf() < 0.5 else -1.0)
+				if not Hero.dry(p + side * 2.0) or way_blocked(p, p + side * 2.0): side = -side
+				hero.facing = atan2(side.x, side.y); hero.leap()
+		if hero.hp < hero.top * 0.4 and hero.bag.count("vp-thuoc_mau") > 0 and hero.wait.drink <= 0 and hero.strike < 0: hero.drink(); drunk += 1
+		var dir := Vector2.ZERO; var q := Herd.spine(foe, p); var d := q.distance_to(p); var sees := herd.way.straight(p, foe.at, 0.3); var reach_: float = foe.r + 1.0 + (3.5 if hero.kind in ["cung", "gay"] else 0.0)
+		if sees and d < reach_:
+			hero.facing = lerp_angle(hero.facing, atan2(q.x - p.x, q.y - p.y), 0.3)
+			if hunt.filter(func(b): return b.at.distance_to(p) < 3.0).size() >= 3 and hero.wait.bell <= 0: hero.bell()
+			elif t % 9 == 0: hero.hit()
+		elif sees: dir = (q - p).normalized()
+		else:
+			if goal != foe or asked <= 0 and far.size(): far = herd.way.spread(foe.at, 0.34); asked = 60
+			asked -= 1; goal = foe; var l := herd.way.lead(p, far, 0.34); dir = (l - p).normalized() if l != p else Vector2.ZERO
+		hero.step(dir, true, dt); await get_tree().physics_frame; t += 1; if hero.hp < was: lost += was - hero.hp
+		was = hero.hp
+	var end := "THUA" if hero.down else "THANG" if herd.all.is_empty() else "HETGIO"
+	print("CHOI ", JSON.stringify({"kq": end, "con": made, "ha": herd.fallen, "giay": snappedf(t * dt, 1), "mat": snappedf(lost / hero.top, 0.01), "binh": drunk, "dong": most, "gap": snappedf(first, 0.1), "tinh_anh": elites, "cap": hero.bag.level, "con_lai": herd.all.slice(0, 3).map(func(b): return [String(b.name), b.mood, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1)]), "cai": [snappedf(herd.here().x, 0.1), snappedf(herd.here().y, 0.1)], "vk": hero.bag.weapon()})); get_tree().quit()
+
+func way_blocked(a: Vector2, b: Vector2) -> bool: return not herd.way.straight(a, b, 0.3)
 
 func _do_test(_d: String) -> void:
 	hero.driven = true; hero.collision_mask = 1; await get_tree().physics_frame; await get_tree().physics_frame; var bad := 0; var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.22; cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; probe.exclude = [hero.get_rid()]

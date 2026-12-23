@@ -13,7 +13,7 @@ const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, fals
 const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80]}
 static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
 static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
-var elite := false; var jam := 0.0   # jam: how long it has tried to draw back in vain
+var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var jam := 0.0   # jam: how long it has tried to draw back in vain
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0
@@ -68,6 +68,12 @@ func _fall() -> void:
 ## The place on its back that is nearest to p, a little towards him: where a blow finds it.
 func near_to(p: Vector3) -> Vector3:
 	var q := Vector2(p.x, p.z); var s := at if long == 0.0 else at + look * clampf((q - at).dot(look), -long, long); s += (q - s).limit_length(r * 0.5); return Vector3(s.x, global_position.y, s.y)
+
+## It has become aware of him: a mark over its head for a moment.
+func alarm() -> void:
+	if sees == 0.0: return      # one of a crowd set out for a test
+	var l := Label3D.new(); l.text = "!"; l.font_size = 110; l.pixel_size = 0.0055; l.outline_size = 22; l.modulate = Color("ffc23a"); l.outline_modulate = Color(0.12, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = tall + 0.45; add_child(l)
+	var t := l.create_tween(); t.tween_property(l, "position:y", tall + 0.75, 0.18).set_trans(Tween.TRANS_BACK); t.tween_interval(0.55); t.tween_property(l, "modulate:a", 0.0, 0.25); t.tween_callback(l.queue_free)
 
 ## From how far it can use the skill whose turn it is.
 func reaches() -> float: return maxf(Spells.RANGE.get(skills[turn_ % skills.size()], 6.2), wide + 0.95)

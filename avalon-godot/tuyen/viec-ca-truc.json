@@ -2,6 +2,7 @@
  {"viec": "npc"},
  {"viec": "loi-thoai"},
  {"viec": "chieu"},
+ {"viec": "thu-choi"},
  {"viec": "thu-dao", "vong": 2},
  {"viec": "thu-di", "vong": 3},
  {"viec": "thu-quai", "vong": 6},

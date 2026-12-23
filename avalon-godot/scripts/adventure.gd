@@ -38,7 +38,7 @@ func _den(plan: Dictionary, close := 0.0) -> Vector2:
 	var r := RandomNumberGenerator.new(); r.seed = hash(key + "phu"); var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1]); var best := a.lerp(b, 0.5); var most := -INF
 	for k in 1500:
 		var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); var room := way.room(p); if room < 0.9 or world.herd.reach[way.cell(p)] == Way.FAR or Land.deck(p.x, p.y) > -9 or not Hero.dry(p): continue
-		var worth := minf(room, 3.0) * 3.0 + (minf(p.distance_to(a), 14.0) + minf(p.distance_to(b), 7.0) * 0.6 if close == 0.0 else -2.0 * absf(p.distance_to(a) - close)); if foes.any(func(f): return f.home.distance_to(p) < 9.0): worth -= 20.0
+		var worth := minf(room, 3.0) * 3.0 + (minf(p.distance_to(a), 14.0) + minf(p.distance_to(b), 7.0) * 0.6 + minf(world.off(p), 7.0) * 1.6 if close == 0.0 else -2.0 * absf(p.distance_to(a) - close)); if foes.any(func(f): return f.home.distance_to(p) < 9.0): worth -= 20.0
 		if worth > most: most = worth; best = p
 	return best
 
