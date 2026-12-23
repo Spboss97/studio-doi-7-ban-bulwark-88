@@ -32,6 +32,25 @@ Chủ dự án: "giao đều công việc cho tất cả quản lý… nâng c�
 
 **FPS:** máy chủ dự án cần 60, máy mạnh cần 120. Không ai đo được trên máy đám mây, nên ghi số tam giác trước và sau; Chủ Tọa đo khi chủ dự án có mặt. Đồ vật lặp nhiều thì chi tiết nên nằm trong shader hơn là trong lưới.
 
+## Chủ Tọa đã xem ảnh trong game: chỗ yếu cần sửa trước
+
+Xem ở `c03-m01` (buổi sáng, sương) và `c10-an1` (hoàng hôn), đúng góc máy chơi.
+
+| Chỗ yếu | Người sửa |
+|---|---|
+| Vũng nước là mảng trắng phẳng, viền gắt. Cần thấy đáy, viền đất ướt sẫm, phản chiếu trời nhẹ, gợn khi mưa | Quản lý 3 |
+| Đường đất một màu, ít chi tiết. Cần vết bánh xe, dấu chân, sỏi, đất khô nứt và chỗ ẩm | Quản lý 3 |
+| Đường lát đá: mạch đen đều như nét vẽ, mặt đá phẳng. Cần cạnh mòn, viên lún viên nhô, rêu và cỏ mọc trong mạch, mép đường lẫn vào đất | Quản lý 3 |
+| Tảng đá nhẵn, ít góc. Cần mặt vỡ, vết nứt, địa y, đá con quanh chân | Quản lý 3 |
+| Cỏ là từng mảng dừng đột ngột ở mép đất. Cần thưa dần và có bụi lẻ | Quản lý 3 |
+| Trụ đá là ống trơn. Cần rãnh dọc, đầu trụ, mảng vỡ, dây leo | Quản lý 4 |
+| Cờ: rách theo răng cưa đều, hình thêu mờ | Quản lý 4 |
+| Lò rèn: gạch đều tăm tắp, thiếu muội than quanh miệng lò | Quản lý 1 |
+| Bậc và lan can đá quá vuông, không sứt | Quản lý 1 |
+| Cầu gỗ đã khá. Thêm ván vỡ, đinh, rêu phía sát nước | Quản lý 2 |
+
+Cây, cầu gỗ, đèn treo và hoa đang đẹp: giữ phong cách đó làm chuẩn cho phần còn lại.
+
 ## Dò lỗi chuyển động (Quản lý 3 dò, chủ của thân đó sửa)
 
 Chạy trên mọi thân, mọi động tác, ghi kết quả thành bảng `nan/LOI-CHUYEN-DONG.md`: thân, động tác, giây, lỗi, nặng hay nhẹ. Dùng lại `do_tay.gd`, `co_tay.gd`, `soat.py`, `thu_trum.gd`.
