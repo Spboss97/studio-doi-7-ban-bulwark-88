@@ -10,7 +10,7 @@ Bản này nối tiếp `KICH-BAN-MO-DAU.md` (nhánh `claude/loving-goodall-lk81
 ## 1. Cả câu chuyện trong tám câu
 
 1. Mười năm trước, Cai chết khi giữ cánh cửa tu viện cho lũ trẻ chạy khỏi đám cháy. Em gái anh, Elen, ở lại để học cách gọi anh về.
-2. Đêm nay Elen kéo chuông trên lâu đài của Vua Không Tên. **Mỗi hồi chuông trả cho Cai một phần sức mạnh, và lấy của Elen một năm đời.**
+2. Đêm nay Elen kéo chuông trên lâu đài của Vua Không Tên. **Hồi đầu gọi Cai về. Mỗi hồi sau trả cho anh một phần sức mạnh, và lấy của Elen một năm đời.**
 3. Hồi thứ nhất dựng Cai dậy trước lâu đài. Qua chín hồi, anh mạnh nhất trần đời, và đánh nhà vua mất hai phần ba máu.
 4. Trước hồi thứ mười, nhà vua tắt mũi thương, đập vỡ bộ giáp và hất Cai xuống biển.
 5. Ba ngày sau, Elen giật được dây chuông. Hồi thứ mười vang lên, và Cai mở mắt trên bãi cát làng chài Sóng Ru, trước mặt cô gái tên Mari.
@@ -111,7 +111,7 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 ### Trận đánh **[chủ]**
 
 - Cai mặc giáp và cầm vũ khí tốt nhất game. Trùm siêu khó.
-- **[mới] Chuông đếm máu trùm.** Mỗi lần trùm mất khoảng 1/13 máu, một hồi chuông ngân và một phần giáp sáng lên. Hồi thứ chín vang đúng lúc trùm mất 2/3 máu.
+- **[mới] Chuông đếm máu trùm.** Hai hồi đầu đã ngân trong Phim 1. Trong trận còn bảy hồi: mỗi lần trùm mất gần 1/10 máu thì một hồi ngân và một phần giáp sáng lên. Hồi thứ chín vang đúng lúc trùm mất 2/3 máu.
 - **[mới]** Nếu Cai cạn máu trước thì cũng sang Phim 2, dùng cảnh mở khác (ở dưới). Người mới chơi không bị kẹt ở màn đầu tiên.
 - Đồ và cấp của trận này không vào túi thật.
 
@@ -200,7 +200,7 @@ Thứ tự trùm dưới đây lấy theo game Godot (`BY_LAND` trong `scripts/f
 | 5 Tu Viện Lặng | Viện Trưởng Đỏ | Đêm cháy, và Cai đã chết. Danh sách trẻ thoát được có tên **Mari** | "Trên tháp có một bóng áo trắng." |
 | 6 Bến Đò Đen | Lão Lái Đò | Ai đổi lộ trình thuyền, và chiếc thuyền vỡ năm ấy trôi về đâu | "Nước khép lại trên đầu ta." |
 | 7 Lâu Đài Đổ | Hiệp Sĩ Đá | Lời thề giữ cổng, và chiếc ghế thứ mười | "Ghế ấy vẫn trống." |
-| 8 Camlann | Nữ Vương Sương | Mỗi hồi chuông là một năm của Elen. Kỵ Sĩ Quạ trở lại và tháo mũ: ông là cha | "Mỗi lần chuông ngân, giáp ta lại sáng." |
+| 8 Camlann | Nữ Vương Sương | Mỗi hồi chuông sau hồi đầu là một năm của Elen. Kỵ Sĩ Quạ trở lại và tháo mũ: ông là cha | "Mỗi lần chuông ngân, giáp ta lại sáng." |
 | 9 Núi Lửa Ngủ | Rồng Tro | Arthur thật chỉ xin được già đi. Chín nhịp, và nhịp thứ mười là khoảng lặng | "Dưới vương miện không có ai." |
 | 10 Avalon | Vua Không Tên | Trở lại mảnh sân ấy | Mục 7 |
 
