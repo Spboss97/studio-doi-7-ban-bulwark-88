@@ -649,7 +649,8 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			elif not H.has("from"): H["from"] = b.at.direction_to(h); H.low = hl / hf
 			H.low = minf(H.get("low", 9.0), hl / hf); if H.has("from") and H.low < 0.6 and b.at.direction_to(h).dot(H["from"]) < -0.5: H["from"] = -H["from"]; say.call("the hero goes through a creature", nm)
 			var kh := [b, hero]; var near_h := Herd.spine(b, h).distance_to(h); laps[kh] = laps.get(kh, 0) + 1 if near_h < b.r + 0.08 else 0; if laps[kh] == 8: say.call("inside the hero", nm)
-			for f in folk: if Herd.spine(b, Vector2(f.position.x, f.position.z)).distance_to(Vector2(f.position.x, f.position.z)) < b.r + 0.2: say.call("inside a villager", nm)
+			for f in folk:
+				var kf := [b, f]; laps[kf] = laps.get(kf, 0) + 1 if Herd.spine(b, Vector2(f.position.x, f.position.z)).distance_to(Vector2(f.position.x, f.position.z)) < b.r + 0.2 else 0; if laps[kf] == 3: say.call("inside a villager", nm + " and " + f.who)   # a quarter of a second on end
 		cy.radius = 0.22; probe.transform = Transform3D(Basis.IDENTITY, hero.global_position + Vector3(0, 1, 0)); if space.intersect_shape(probe, 1): say.call("hero inside a thing", str(hero.global_position))
 		if not Hero.dry(h): say.call("hero in deep water", str(h))
 	var step := func(d: Vector2) -> void:
@@ -696,10 +697,12 @@ func _do_choi(_d: String) -> void:
 	var land := int(plan.get("land", plan.get("chapter", 3)))
 	seed(lot); var rng := RandomNumberGenerator.new(); rng.seed = lot; story.hud.king = null; creatures(n, true); for f in story.foes: herd.big.erase(f); f.queue_free()
 	story.foes.clear(); story._ready_for(land); hero.bag.goods["vp-thuoc_mau"] = 3; hero.wear(); hero.hp = hero.top; hero.set_physics_process(false); hero.place(Vector3(plan.start[0], 0, plan.start[1])); await get_tree().physics_frame
-	var made := herd.made; var elites := herd.all.filter(func(b): return b.elite).map(func(b): return [b.kind, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1), snappedf(off(b.at), 0.1)]); var t := 0; var lost := 0.0; var was := hero.hp; var drunk := 0; var most := 0; var met := {}; var goal: Beast = null; var far: PackedInt32Array; var asked := 0; var chased := 0; var first := -1.0
+	var made := herd.made; var elites := herd.all.filter(func(b): return b.elite).map(func(b): return [b.kind, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1), snappedf(off(b.at), 0.1)]); var t := 0; var lost := 0.0; var was := hero.hp; var drunk := 0; var most := 0; var met := {}; var goal: Beast = null; var far: PackedInt32Array; var asked := 0; var first := -1.0; var before := Vector2.INF; var held := 0; var turns := 0; var aside := 0; var way_ := Vector2.ZERO
 	while not hero.down and herd.all.size() and t < 60 * 240:
 		var p := herd.here(); var hunt := herd.all.filter(func(b): return b.mood == "hunt" and b.at.distance_to(p) < 9.0); most = maxi(most, hunt.size()); if hunt and first < 0: first = t * dt
-		var foe: Beast = null; for b in (hunt if hunt else herd.all): if foe == null or Herd.spine(b, p).distance_to(p) < Herd.spine(foe, p).distance_to(p) - (0.0 if b != goal else 1.5): foe = b
+		var foe: Beast = null
+		for b in (hunt if hunt else herd.all):
+			if foe == null or Herd.spine(b, p).distance_to(p) - (1.5 if b == goal else 0.0) < Herd.spine(foe, p).distance_to(p) - (1.5 if foe == goal else 0.0): foe = b
 		for b in hunt:   # a skill is on its way: every other time he sees it early enough
 			if b.gathers() and not met.has(b.spell) and b.at.distance_to(p) < b.reaches() + 0.6: met[b.spell] = rng.randf() < 0.5
 			if b.gathers() and met.get(b.spell, false) and b.spell.age > 0.35 and hero.wait.dash <= 0:
@@ -716,6 +719,12 @@ func _do_choi(_d: String) -> void:
 		else:
 			if goal != foe or asked <= 0 and far.size(): far = herd.way.spread(foe.at, 0.34); asked = 60
 			asked -= 1; goal = foe; var l := herd.way.lead(p, far, 0.34); dir = (l - p).normalized() if l != p else Vector2.ZERO
+		if dir != Vector2.ZERO and p.distance_to(before) < 0.012: held += 1
+		else: held = maxi(0, held - 2)
+		before = p
+		if held > 25:   # somebody stands in his way: round him, now to one side, now to the other
+			held = 0; turns += 1; aside = 24; way_ = dir.rotated(1.3 if turns % 2 else -1.3); if turns % 3 == 0: hero.facing = atan2(dir.x, dir.y); hero.leap()
+		if aside > 0: aside -= 1; dir = way_
 		hero.step(dir, true, dt); await get_tree().physics_frame; t += 1; if hero.hp < was: lost += was - hero.hp
 		was = hero.hp
 	var end := "THUA" if hero.down else "THANG" if herd.all.is_empty() else "HETGIO"

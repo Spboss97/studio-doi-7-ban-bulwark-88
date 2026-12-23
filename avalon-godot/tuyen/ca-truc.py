@@ -276,7 +276,7 @@ def balance(v):      # per chapter: won of tried for each number, on the first m
         for name, stages in (("đầu", (1, 2)), ("cuối", (8, 9))):
             cells = []; best = None; sound = True
             for n in COUNTS:
-                q = [x for k, x in d.items() if int(k.split("/")[1][1:3]) == c and int(k.split("/")[1][-2:]) in stages and int(k.split("/")[2]) == n]
+                q = [x for k, x in d.items() if int(k.split("/")[1][1:3]) == c and int(k.split("/")[1][-2:]) in stages and int(k.split("/")[2]) == n and x["kq"] != "HETGIO"]
                 if len(q) < 4: cells.append("…"); sound = False; continue
                 won = 100 * sum(x["kq"] == "THANG" for x in q) / len(q); cells.append(f"{won:.0f}%")
                 if sound and won >= WANT(c, stages[0]): best = n

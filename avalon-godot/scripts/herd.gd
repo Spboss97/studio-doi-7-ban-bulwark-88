@@ -276,9 +276,10 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 		var q := spine(b, p) - p; var l := q.length(); var full := b.r + 0.34
 		if l < full + 0.10:
 			var off := q / maxf(l, 0.01); s += off * maxf(full - l, 0.0) * 0.6; b.crowd = true; b.push += off * maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(off)) * 0.08   # he can press his way through
-	for f: Folk in folk:   # people who go about: a creature makes room for them, slowly
-		if not f.roads or absf(f.global_position.x - b.at.x) > 2.5 or absf(f.global_position.z - b.at.y) > 2.5: continue
-		var v := Vector2(f.global_position.x, f.global_position.z); var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42; if l < full: s += q / maxf(l, 0.01) * (full - l) * 0.6; b.crowd = true
+	for f: Folk in folk:   # nobody is trodden on: a creature makes room for the people, whether they go about or stand
+		if absf(f.global_position.x - b.at.x) > 2.5 or absf(f.global_position.z - b.at.y) > 2.5: continue
+		var v := Vector2(f.global_position.x, f.global_position.z); var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42
+		if l < full: var off := q / maxf(l, 0.01); s += off * (full - l); b.crowd = true; b.want += off * maxf(0.0, -b.want.dot(off)); b.v += off * maxf(0.0, -b.v.dot(off)); b.push += off * maxf(0.0, -b.push.dot(off))
 	for o in big:   # a king makes room for himself
 		if o.dead: continue
 		var q: Vector2 = spine(b, o.flat()) - o.flat(); var l: float = q.length(); var full: float = b.r + o.wide; if l < full: s += q / maxf(l, 0.01) * (full - l) * 0.6; b.crowd = true

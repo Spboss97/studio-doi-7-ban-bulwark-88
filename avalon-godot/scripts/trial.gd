@@ -151,6 +151,9 @@ func _rule_of(n: int, r: Rival) -> void:
 		2: r.hp = r.top * 0.5; r.quiet = 5.0; r.cool = 99.0; await wait(1.5); var up := r.hp / r.top; _cut(r); say(up > 0.52 and not r.rooted, "roots: healed to %.0f %%, a blow cuts them" % (up * 100))
 		3:
 			var a := _cut(r); r.facing = r.to_him() + PI; r.body.rotation.y = r.facing; var b := _cut(r); say(is_equal_approx(a, 4.0) and is_equal_approx(b, 10.0), "shell: %.1f from before, %.1f from behind" % [a, b])
+			for i in 24:      # somewhere with nothing between them, or he rightly thinks better of running
+				var q := r.flat() + Vector2.from_angle(i * TAU / 24) * (r.wide + 1.4); if not s.fits(q): continue
+				h.place(Vector3(q.x, 0, q.y)); if r._room_to_run(clampf(r.gap() + 2.8, 5.0, 7.5)) > 3.0: break
 			await _still(r); await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
 		4:
 			await _await(r, 0); var hid := false; var hurt := 0.0
