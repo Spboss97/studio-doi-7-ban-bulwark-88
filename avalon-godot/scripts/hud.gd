@@ -7,15 +7,22 @@ class Panel_ extends Control:
 	func _draw() -> void: hud.paint(self)
 
 const SLOT := 62.0
-var hero: Hero; var face := Panel_.new(); var news := VBoxContainer.new(); var font: Font; var shown := 120.0; var pics := {}; var king: Foe; var big := Label.new(); var soft := StyleBoxFlat.new(); var hide_ := false
+var hero: Hero; var face := Panel_.new(); var news := VBoxContainer.new(); var font: Font; var shown := 120.0; var pics := {}; var king: Foe; var big := Label.new(); var soft := StyleBoxFlat.new(); var hide_ := false; var lack := 0.0; var was := {}; var ready_ := {}; var strength := 100.0
 
 func _init() -> void: layer = 2
 func begin(h: Hero) -> Hud:
 	hero = h; font = ThemeDB.fallback_font; face.hud = self; face.mouse_filter = Control.MOUSE_FILTER_IGNORE; face.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(face); news.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT); news.offset_left = -380; news.offset_right = -24; news.offset_top = -220; news.offset_bottom = 200; news.alignment = BoxContainer.ALIGNMENT_END; news.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(news)
 	big.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); big.offset_left = -500; big.offset_right = 500; big.offset_top = 150; big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_theme_font_size_override("font_size", 40); big.add_theme_color_override("font_color", Color("f2d8a0")); big.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); big.add_theme_constant_override("shadow_offset_y", 3); big.modulate.a = 0; big.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(big)
-	soft.bg_color = Color(0.05, 0.055, 0.065, 0.80); soft.set_corner_radius_all(6); soft.content_margin_left = 8; soft.content_margin_right = 14; soft.content_margin_top = 5; soft.content_margin_bottom = 5; hero.told.connect(tell); return self
+	soft.bg_color = Color(0.05, 0.055, 0.065, 0.80); soft.set_corner_radius_all(6); soft.content_margin_left = 8; soft.content_margin_right = 14; soft.content_margin_top = 5; soft.content_margin_bottom = 5; hero.told.connect(tell); hero.lacking.connect(func(): lack = 0.6); hero.ills.new.connect(_first); return self
 
-func _process(dt: float) -> void: shown = lerpf(shown, hero.hp, 1.0 - exp(-8.0 * dt)); face.queue_redraw(); visible = not hide_
+func _first(id: String) -> void:      # the first time something befalls him, it is explained
+	if Ills.ALL[id][4] == "" or hero.known.has(id): return
+	hero.known[id] = 1; tell(Ills.ALL[id][4])
+
+func _process(dt: float) -> void:
+	lack = maxf(0.0, lack - dt); strength = lerpf(strength, hero.vigor, 1.0 - exp(-10.0 * dt))
+	for k in ready_: ready_[k] = maxf(0.0, ready_[k] - dt)
+	shown = lerpf(shown, hero.hp, 1.0 - exp(-8.0 * dt)); face.queue_redraw(); visible = not hide_
 
 func pic(id: String) -> Texture2D:
 	if not pics.has(id): pics[id] = Items.picture(id)
@@ -26,16 +33,53 @@ func _text(c: Control, at: Vector2, t: String, size := 16, col := Color.WHITE, w
 func paint(c: Control) -> void:
 	var H := c.size.y; var o := Vector2(26, H - 104); var w := 330.0
 	c.draw_rect(Rect2(o - Vector2(2, 2), Vector2(w + 4, 22)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o, Vector2(w, 18)), Color("2a1212")); var k := clampf(hero.hp / hero.top, 0, 1); var s := clampf(shown / hero.top, 0, 1); c.draw_rect(Rect2(o, Vector2(w * maxf(s, k), 18)), Color("e8c48a")); c.draw_rect(Rect2(o, Vector2(w * k, 18)), Color("b3261e") if k > 0.3 else Color("e0402a")); c.draw_rect(Rect2(o, Vector2(w * k, 7)), Color(1, 1, 1, 0.16)); _text(c, o + Vector2(0, 15), "%d / %d" % [roundi(hero.hp), roundi(hero.top)], 14, Color("fff1dc"), w, HORIZONTAL_ALIGNMENT_CENTER)
-	var b := hero.bag; c.draw_rect(Rect2(o + Vector2(0, 21), Vector2(w, 4)), Color(0, 0, 0, 0.7)); c.draw_rect(Rect2(o + Vector2(0, 21), Vector2(w * float(b.xp) / b.need(), 4)), Color("62b8ff")); _text(c, o + Vector2(0, -8), "Cai · Cấp %d" % b.level, 19, Color("f0dcb4"))
+	var b := hero.bag; _vigor(c, o + Vector2(0, 22), w); c.draw_rect(Rect2(o + Vector2(0, 38), Vector2(w, 4)), Color(0, 0, 0, 0.7)); c.draw_rect(Rect2(o + Vector2(0, 38), Vector2(w * float(b.xp) / b.need(), 4)), Color("d8b45a")); var on_ := hero.ills.on.duplicate(); if hero.link: on_["vang"] = {left = 1.0, whole = 99.0}
+	_signs(c, o + Vector2(0, -72), w, on_); _text(c, o + Vector2(0, -8), "Cai · Cấp %d" % b.level, 19, Color("f0dcb4"))
 	if hero.link: _text(c, o + Vector2(0, -8), "Cộng hưởng %d" % hero.link, 15, Color("ffc864"), w, HORIZONTAL_ALIGNMENT_RIGHT)
 	var potion := "vp-thuoc_mau" if b.count("vp-thuoc_mau") > 0 or b.count("vp-thuoc_lon") == 0 else "vp-thuoc_lon"; var p := Vector2(o.x + w + 26, H - 122)
 	for q in [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]:
 		var r := Rect2(p, Vector2(SLOT, SLOT)); c.draw_rect(r.grow(2), Color(0, 0, 0, 0.7)); c.draw_rect(r, Color(0.11, 0.12, 0.14, 0.92)); var t := pic(q[0]) if q[0] else null; if t: c.draw_texture_rect(t, r.grow(-3), false)
-		if q[2] > 0: var x: float = q[2] / q[3]; c.draw_rect(Rect2(p + Vector2(0, SLOT * (1.0 - x)), Vector2(SLOT, SLOT * x)), Color(0.02, 0.03, 0.05, 0.72)); _text(c, p + Vector2(0, 38), "%.1f" % q[2], 19, Color.WHITE, SLOT, HORIZONTAL_ALIGNMENT_CENTER)
+		var cost: float = {"Q": Hero.COST.bell, "C": Hero.COST.dash}.get(q[1], 0.0); var poor: bool = cost > hero.vigor
+		if poor: c.draw_rect(r.grow(-1), Color(0.03, 0.10, 0.26, 0.62))
+		if q[2] > 0: _pie(c, r, q[2] / q[3], Color(0.02, 0.03, 0.05, 0.74)); _text(c, p + Vector2(0, 40), "%.1f" % q[2] if q[2] < 3 else str(ceili(q[2])), 22, Color.WHITE, SLOT, HORIZONTAL_ALIGNMENT_CENTER)
+		elif was.get(q[1], 0.0) > 0: ready_[q[1]] = 0.45
+		was[q[1]] = q[2]; if ready_.get(q[1], 0.0) > 0: c.draw_rect(r.grow(3.0 * ready_[q[1]] / 0.45), Color(1.0, 0.9, 0.55, ready_[q[1]] / 0.45), false, 4.0)      # it can be used again: a flash round it
+		if cost > 0: _text(c, p + Vector2(5, SLOT - 5), str(int(cost)), 14, Color("ff8a70") if poor else Color("8fd0ff"))
 		c.draw_rect(r, Color("b08a48") if q[2] <= 0 else Color(0.35, 0.35, 0.36), false, 1.6); _text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
 		p.x += SLOT + 12
 	if is_instance_valid(king) and king.awake and not king.dead:
 		var W_ := 620.0; var a := Vector2(c.size.x / 2 - W_ / 2, 58); _text(c, a + Vector2(0, -10), king.tag.text, 22, Color("f2d8a0"), W_, HORIZONTAL_ALIGNMENT_CENTER); c.draw_rect(Rect2(a - Vector2(2, 2), Vector2(W_ + 4, 16)), Color(0, 0, 0, 0.8)); c.draw_rect(Rect2(a, Vector2(W_ * king.late, 12)), Color("e8c48a")); c.draw_rect(Rect2(a, Vector2(W_ * king.hp / king.top, 12)), Color("a8201c"))
+		var on := {}; if king.stun > 0: on["choang"] = {left = king.stun, whole = maxf(king.stun, 99.0)}
+		if king.slow > 0: on["cham"] = {left = 1.0, whole = 99.0}
+		if king.rage > 0 or king is Rival and (king.haste > 1.05 or king.burning): on["no"] = {left = 1.0, whole = 99.0}
+		if king is Rival and king.weak > 1.0: on["giap"] = {left = 1.0, whole = 99.0}
+		if king is Rival and king.guard > 0: on["khien"] = {left = 1.0, whole = 99.0}
+		_signs(c, a + Vector2(0, 20), W_, on, 32.0, true)
+
+## His strength: the bell and the dash take of it. It turns red for a moment when it is not enough.
+func _vigor(c: Control, o: Vector2, w: float) -> void:
+	var k := clampf(strength / hero.full, 0, 1); var red := lack > 0 and fmod(lack, 0.2) > 0.1
+	c.draw_rect(Rect2(o - Vector2(2, 1), Vector2(w + 4, 14)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o, Vector2(w, 12)), Color("5a1616") if red else Color("0e1a2c")); c.draw_rect(Rect2(o, Vector2(w * k, 12)), Color("e0503a") if red else Color("7a8a98") if hero.ills.has("te") else Color("2f8fe0")); c.draw_rect(Rect2(o, Vector2(w * k, 4)), Color(1, 1, 1, 0.18))
+	for k2: String in ["dash", "bell"]: var x: float = w * Hero.COST[k2] / hero.full; c.draw_rect(Rect2(o + Vector2(x, 0), Vector2(1.5, 12)), Color(1, 1, 1, 0.35))      # so much one dash takes, so much the bell
+	_text(c, o + Vector2(0, 11), "%d / %d" % [roundi(hero.vigor), roundi(hero.full)], 12, Color("e4f2ff"), w, HORIZONTAL_ALIGNMENT_CENTER)
+
+## What clings to somebody: the bad from the left with a red edge, the good after it with a green one; a shade sinks over each as its time runs out.
+func _signs(c: Control, o: Vector2, w: float, on: Dictionary, size := 36.0, middle := false) -> void:
+	var ids := on.keys(); ids.sort_custom(func(a, b): return int(Ills.ALL[a][1]) < int(Ills.ALL[b][1])); ids = ids.slice(0, int(w / (size + 6)))
+	var p := o + Vector2((w - ids.size() * (size + 6) + 6) * 0.5 if middle else 0.0, 0)
+	for id in ids:
+		var q: Dictionary = on[id]; var r := Rect2(p, Vector2(size, size)); var blink := 0.55 if q.left < 1.0 and fmod(q.left, 0.3) > 0.15 and q.whole > 1.5 else 1.0; c.draw_texture_rect(Ills.icon(id), r, false, Color(1, 1, 1, blink))
+		if q.whole < 90.0:
+			_pie(c, r.grow(-2), 1.0 - clampf(q.left / q.whole, 0, 1), Color(0.01, 0.02, 0.03, 0.62)); if q.whole > 1.5: _text(c, p + Vector2(0, size - 3), "%d" % ceili(q.left), 14, Color.WHITE, size - 3, HORIZONTAL_ALIGNMENT_RIGHT)
+		p.x += size + 6
+
+func _pie(c: Control, r: Rect2, k: float, col: Color) -> void:      # the part k of a square, turning from the top like the hand of a clock
+	if k <= 0.004: return
+	if k >= 0.996: c.draw_rect(r, col); return
+	var m := r.get_center(); var h := r.size * 0.5; var pts := PackedVector2Array([m]); var last := k * TAU
+	var at := func(a: float) -> Vector2: var d := Vector2(sin(a), -cos(a)); return m + d * minf(h.x / maxf(absf(d.x), 0.0001), h.y / maxf(absf(d.y), 0.0001))
+	for a in [0.0, PI / 4, PI * 3 / 4, PI * 5 / 4, PI * 7 / 4]: if a < last: pts.append(at.call(a))
+	pts.append(at.call(last)); c.draw_colored_polygon(pts, col)
 
 func tell(text: String, id := "") -> void:      # a line at the side, gone after a while
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", soft); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.size_flags_horizontal = Control.SIZE_SHRINK_END; var h := HBoxContainer.new(); p.add_child(h); h.add_theme_constant_override("separation", 10)

@@ -80,13 +80,13 @@ func strike_down(at: Vector3, a: float, el := "set", w := 1.0) -> void:      # l
 
 # ---------------------------------------------------------------- warnings with their blows
 func ring(el: String, q: Vector3, r: float, a: float, wait: float, o := {}) -> void:      # r in pixels; the ground fills up for wait seconds, then it strikes
-	var R := r * PX; ground(0, q, R, a, wait, {el = o.get("mark", el), env = Vector2(0.12, 0.05)}); blow("ring", down(q), R, a + wait, o)
+	var R := r * PX; ground(0, q, R, a, wait, {el = o.get("mark", el), env = Vector2(0.12, 0.05)}); blow("ring", down(q), R, a + wait, o.merged({el = el}))
 	if not o.get("bare", false): impact(el, q, R, a + wait, o.get("big", false))
 func lane(el: String, q: Vector3, b: float, half: float, long: float, a: float, wait: float, o := {}) -> void:      # q: its middle; long: half its length
-	var s := Vector2(half, long) * PX; ground(1, q, s, a, wait, {el = el, turn = turn_of(b), env = Vector2(0.10, 0.05)}); blow("lane", down(q), s.x, a + wait, {turn = turn_of(b), long = s.y, n = o.get("n", 1.0), slow = o.get("slow", false)})
+	var s := Vector2(half, long) * PX; ground(1, q, s, a, wait, {el = el, turn = turn_of(b), env = Vector2(0.10, 0.05)}); blow("lane", down(q), s.x, a + wait, {el = el, turn = turn_of(b), long = s.y, n = o.get("n", 1.0), slow = o.get("slow", false)})
 	if o.get("bare", false): return
 	ground(14, q, s * Vector2(1.5, 1.0), a + wait, 0.7, {el = el, turn = turn_of(b)}); jolt(a + wait, 0.25)
-func wedge(el: String, r: float, half: float, a: float, wait: float, o := {}) -> void: ground(2, m, r * PX, a, wait, {el = el, turn = turn_of(aim), arg = half, env = Vector2(0.12, 0.05)}); blow("cone", m, r * PX, a + wait, {turn = turn_of(aim), arg = half, n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0)})
+func wedge(el: String, r: float, half: float, a: float, wait: float, o := {}) -> void: ground(2, m, r * PX, a, wait, {el = el, turn = turn_of(aim), arg = half, env = Vector2(0.12, 0.05)}); blow("cone", m, r * PX, a + wait, {el = el, turn = turn_of(aim), arg = half, n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0)})
 
 func volley(kind: String, n: int, fan: float, a: float, o := {}) -> void:      # fan TAU: all round
 	var from: Vector3 = o.get("from", m + DIN); var el: String = o.get("el", "")

@@ -22,6 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
+	if part in ["", "ills"]: await _ills()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
 	if part in ["", "king"]: await _king()
@@ -83,7 +84,7 @@ func _blows(f: Beast) -> void:
 	# --- the bell throws back and stuns; with every resonance
 	for c in 11:
 		h.bag.worn.erase("phu"); if c > 0: own("vk-" + String(Items.RES[c - 1][1])); own("tb-" + String(Items.RES[c - 1][0]))
-		h.wait.bell = 0; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 30.0)
+		h.wait.bell = 0; h.vigor = h.full; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 30.0)
 		if h.link != c or least >= 54.0 or stun < 0.2: say(false, "bell with resonance %d: link %d, monster %.0f, stun %.2f" % [c, h.link, least, stun])
 	say(true, "the bell and ten resonances")
 
@@ -128,7 +129,7 @@ func _rivals(which: String) -> void:
 		say(used.size() == 3 and cost.size() == 3, "%s: life lost by a Cai who only stands: %s" % [r.tag.text, ", ".join(l)])
 		h.safe = 99.0; r._drop(); r.stun = 0.0; r.cool = 99.0; await wait(0.2); var far_ := 0.0; var p := Vector2.ZERO      # he comes after a Cai who stands farther off
 		for k in 16: var q: Vector2 = r.flat() + Vector2.from_angle(k * TAU / 16) * 7.0; if s.fits(q) and w.herd.way.room(q) > far_ and w.herd.way.straight(r.flat(), q, 0.9): far_ = w.herd.way.room(q); p = q
-		if far_ > 0: h.place(Vector3(p.x, 0, p.y)); r.awake = true; r.cool = 99.0; var d0 := r.gap(); await wait(2.5); h.safe = 99.0; say(r.gap() < d0 - 2.0, "he comes nearer: %.1f m, then %.1f m" % [d0, r.gap()]); h.safe = 0.0
+		if far_ > 0: h.place(Vector3(p.x, 0, p.y)); r.awake = true; r.cool = 99.0; var d0 := r.gap(); await wait(2.5); h.safe = 99.0; say(r.gap() < d0 - 2.0, "he comes nearer: %.1f m, then %.1f m%s" % [d0, r.gap(), "" if r.gap() < d0 - 2.0 else "; at %s, busy %.1f, dazed %.1f, awake %s, home %.1f m off, room %.2f of %.2f" % [r.flat(), r.busy, r.stun, r.awake, r.flat().distance_to(r.home), w.herd.way.room(r.flat()), r.wide]]); h.safe = 0.0
 		await _rule_of(n, r)
 		Spells.peace = true; r.calm(); await wait(0.2); say(r.hp == r.top and not r.awake and r.later.is_empty() and r.haste == 1.0 and r.crew.is_empty() and r.body.visible, "he lets go and is whole again"); s.bag.done.erase("phu_%02d" % n)
 		for q in w.get_tree().get_nodes_in_group("loot"): q.queue_free()
@@ -151,15 +152,14 @@ func _rule_of(n: int, r: Rival) -> void:
 		2: r.hp = r.top * 0.5; r.quiet = 5.0; r.cool = 99.0; await wait(1.5); var up := r.hp / r.top; _cut(r); say(up > 0.52 and not r.rooted, "roots: healed to %.0f %%, a blow cuts them" % (up * 100))
 		3:
 			var a := _cut(r); r.facing = r.to_him() + PI; r.body.rotation.y = r.facing; var b := _cut(r); say(is_equal_approx(a, 4.0) and is_equal_approx(b, 10.0), "shell: %.1f from before, %.1f from behind" % [a, b])
-			for i in 24:      # somewhere with nothing between them, or he rightly thinks better of running
-				var q := r.flat() + Vector2.from_angle(i * TAU / 24) * (r.wide + 1.4); if not s.fits(q): continue
-				h.place(Vector3(q.x, 0, q.y)); if r._room_to_run(clampf(r.gap() + 2.8, 5.0, 7.5)) > 3.0: break
-			await _still(r); await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
+			await _still(r)
+			for k in 32: var q: Vector2 = r.flat() + Vector2.from_angle(k * TAU / 32) * 3.4; h.place(Vector3(q.x, 0, q.y)); if s.fits(q) and r._room_to_run(6.0) >= 5.5: break      # somewhere it has room to run
+			await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
 		4:
 			await _await(r, 0); var hid := false; var hurt := 0.0
 			for f in 260: await w.get_tree().process_frame; if r.under: hid = true; hurt += _cut(r); h.safe = 99.0
 			say(hid and hurt == 0.0 and not r.under and r.stun > 0 and is_equal_approx(_cut(r), 15.0), "below ground nothing touches it; missed three times it is dazed and bare")
-		5: await _await(r, 0); await wait(0.3); h.place(r.global_position + Vector3(sin(r.facing), 0, cos(r.facing)) * 2.4); h.strike = -1.0; h.wait.bell = 0.0; h.bell(); await wait(0.8); say(r.stun > 1.0 and r.later.is_empty(), "the bell breaks his skill: dazed %.1f s more" % r.stun)
+		5: await _await(r, 0); await wait(0.3); h.place(r.global_position + Vector3(sin(r.facing), 0, cos(r.facing)) * 2.4); h.strike = -1.0; h.wait.bell = 0.0; h.vigor = h.full; h.bell(); await wait(0.8); say(r.stun > 1.0 and r.later.is_empty(), "the bell breaks his skill: dazed %.1f s more" % r.stun)
 		6: r.suffer(r.hp - r.top * 0.59, h.global_position); await wait(0.1); var c := r.crew.size(); var a := _cut(r); for b in r.crew.duplicate(): b.suffer(9999, h.global_position)
 		7: r.suffer(r.hp - r.top * 0.24, h.global_position); await wait(0.8); var left := w.get_tree().get_nodes_in_group("loot").filter(func(q): return q.id in Rival.ARMS).size(); say(r.lost == 3 and r.haste > 1.35 and left == 3, "three arms lie there, he is %.2f times as quick" % r.haste)
 		8: await _await(r, 0); await wait(r.busy); say(r.stun > 0.2, "all four beats missed: dazed"); await _still(r); await _await(r, 0); for f in 110: h.safe = 0.0; h.hp = h.top; await w.get_tree().process_frame
@@ -174,3 +174,16 @@ func _photo(which: String) -> void:      # quest photo-3:1@1.2 DIR: a picture of
 	while age < t: await w.get_tree().process_frame; age += w.get_process_delta_time()
 	w.get_tree().paused = true; RenderingServer.render_loop_enabled = true; for i in 3: await RenderingServer.frame_post_draw
 	w.get_viewport().get_texture().get_image().save_png("%s/tran-%02d.png" % [Array(OS.get_cmdline_user_args()).back(), n]); w.get_tree().quit()
+
+func _ills() -> void:      # his strength, and what clings to him and to the creatures
+	w.herd.clear_all(); Spells.peace = true; h.hp = h.top; h.vigor = h.full; h.ills.clear(); h.wait.bell = 0.0; h.wait.dash = 0.0; await wait(0.2)
+	var a := h.vigor; h.bell(); say(h.vigor < a - 30.0 and h.ills.has("chuong"), "the bell takes %.0f of his strength and shelters him" % (a - h.vigor)); await wait(1.5)
+	h.vigor = 10.0; h.wait.bell = 0.0; h.wait.dash = 0.0; h.strike = -1.0; h.move = ""; h.bell(); h.leap(); say(h.strike < 0 and h.dash <= 0, "without strength neither bell nor dash")
+	h.vigor = 20.0; await wait(1.0); var back := h.vigor - 20.0; h.vigor = 20.0; h.ills.put("te"); await wait(1.0); say(back > 6.0 and h.vigor - 20.0 < 0.5, "it comes back %.1f a second, not at all while numbed" % back)
+	for q in [["lua", "chay"], ["doc", "doc"], ["mau", "mau"], ["set", "te"], ["bong", "yeu"], ["da", "giap"]]:
+		h.ills.clear(); for k in 40: h.safe = 0.0; h.hp = h.top; h.suffer(5.0, h.global_position, {el = q[0]})
+		var hp0 := h.hp; await wait(0.8); say(h.ills.has(q[1]) and (h.hp < hp0 - 0.3) == Ills.COSTS.has(q[1]), "%s leaves %s, life %.1f less after a while" % [q[0], q[1], hp0 - h.hp])
+	h.ills.clear(); h.hp = 1.5; h.ills.put("chay", 3.0, 20.0); await wait(1.0); say(h.hp > 0.0 and not h.down, "burning alone does not kill him"); h.ills.clear(); h.hp = h.top; var p0 := h.power(); h.ills.put("yeu"); var p1 := h.power(); h.ills.clear(); h.ills.put("manh"); say(p1 < p0 and h.power() > p0, "weak %.1f, usual %.1f, eager %.1f" % [p1, p0, h.power()])
+	h.ills.clear(); var b: Beast = w.herd.add("linh_khien", 1, Vector2(h.global_position.x, h.global_position.z) + Vector2(2, 0)); for k in 30: b.life = b.top; b.suffer(1.0, h.global_position, {el = "lua"})
+	b.life = 0.5; b.ills.put("chay", 3.0, 5.0); await wait(0.6); say(not is_instance_valid(b) or b.mood == "dead", "a creature may burn to death"); await wait(0.3); w.herd.clear_all(); Spells.peace = false
+	for id in Ills.ALL: say(Ills.icon(id).get_width() > 60, "picture of " + id)

@@ -57,6 +57,10 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 
 ## MAP báo xong (23/12, tối)
 
+- **Năng lượng** (`Hero.vigor`, tối đa `full`): chuông 35, lướt 15 (`Hero.COST`), hồi 9 mỗi giây, mỗi đòn trúng thêm 3. Kỹ năng mới của Cai thì thêm giá vào `COST` và gọi `_pay`.
+- **Hiệu ứng** (`scripts/ills.gd`, `Hero.ills`, `Beast.ills`): đòn mang `el` thì có thể để lại bỏng, độc, chảy máu, tê điện, suy yếu, vỡ giáp (bảng `Ills.BY`). Thêm hiệu ứng: một dòng `ALL`, một hình `DRAW`. Trùm chỉ hiện dấu dưới thanh máu, chưa bị dính. Bài thử: `quest ills`, ảnh: `-- hud TEP.png map.json X Z`.
+- **Số quái khi chơi**, tầm nhìn, chỗ tinh anh: `maps/quai.json` mục `choi`; bài đánh thử: `-- choi map.json [con=N] [lot=K]`.
+
 - Dân làng (`dan_*`) giờ tự đi khắp map (`folk.gd`: `roam_on`), nhường đường cho Cai, đứng im khi có quái đang săn gần đó. NPC có tên vẫn đứng một chỗ. Bài thử: `-- dao PHÚT NGƯỜI map.json [quai=N]`; ca trực chạy trên cả 100 map.
 - Trong game: trùm chính 1, 2, 3; tinh anh sói, lính xương, nhện đêm; NPC chương 1 đến 6.
 - Rương phải báo cho cả `world.roads`, không chỉ `herd.way`.
@@ -64,6 +68,8 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 ## NHÂN VẬT báo xong: 10 trùm phụ (23/12)
 
 **MAP đã trộn tới 51660a6.** `quest rivals` có lúc báo 1 lỗi (cua chạy ngang 0,0 m rồi choáng), chạy lại thì đạt; nhờ NHÂN VẬT xem khi rảnh.
+
+**NHÂN VẬT trả lời:** đã sửa, có hai nguyên nhân. Bài thử bắt cua lao vào hướng có vật cản nên nó đổi chiêu. Và có một lỗi thật: trùm to có lúc kẹt ở mép vật cản khi đuổi theo Cai. Giờ `Foe._shift` cho trượt dọc mép, `Rival.girth` tìm đường đúng cỡ đường đã dò. Chạy lại 40 lần đều đạt.
 
 - **Đã làm:** 10 thân có xương và động tác, 30 chiêu (`scripts/feats.gd`), máu, luật riêng và đồ rơi (`scripts/rival.gd`), mục trong phòng trưng bày và kho kỹ năng, `Dau-trum-phu.bat`.
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
@@ -73,6 +79,9 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 
 | Từ | Nhờ | Việc | Xong |
 |---|---|---|---|
+| NHÂN VẬT | MAP | Cua Cõng Mộ 56,5 FPS: lưới của nó (82 nghìn tam giác) nhẹ hơn nhiều con khác vẫn trên 70 FPS, nên chưa rõ do con cua hay do chỗ đứng. Nhờ đo đúng chỗ ấy khi không có cua. Nếu do chỗ đứng thì ghi `"rival": [x, z]` ở chỗ khác | |
+| NHÂN VẬT | MAP | Đặt `"rival": [x, z]` cho c07-m05 (tường che) và c05-m06 (cây che) | |
+| NHÂN VẬT | MAP | `npc_04`, động tác `work`: cục quặng (`ore`) nhảy 0,60 m ở cuối vòng. Bài thử phòng trưng bày báo lỗi này | |
 | MAP | NHÂN VẬT | Đẩy phần vũ khí, kỹ năng, túi đồ đang chạy được lên nhánh | xong |
 | MAP | NHÂN VẬT | Chuyển phần hay của `foe.gd` (máu, choáng, thanh máu, rơi đồ) sang `Beast`, để cả game có một loại quái | xong: `Beast.suffer`, `life`, `stun`, `slow`, thanh máu, tín hiệu `died`. `foe.gd` giờ chỉ còn là trùm |
 | MAP | NHÂN VẬT | Mỗi tuyệt chiêu trùm cho biết: các mốc thời gian của lấy đà, ra đòn, thu về; tay hay bộ phận nào tung chiêu. Hoạ sĩ làm động tác theo đó | xong: bảng cuối trang |

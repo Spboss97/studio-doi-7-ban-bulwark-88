@@ -117,7 +117,7 @@ func scatter(ids: Array, at: Vector3, brief := false) -> void:      # brief: wha
 		var l := Loot.drop(ids[i], at + Vector3(0, 0.6, 0), p); if brief and not l.gear(): l.stays = 75.0
 		add_child(l)
 
-func _xp(n: int) -> void: if bag.gain(n): hud.shout("Cấp %d" % bag.level, 1.6); hero.heal(hero.top); hero.cast(Spells.shine(hero.global_position, Color("ffd070"), 1.2))
+func _xp(n: int) -> void: if bag.gain(n): hud.shout("Cấp %d" % bag.level, 1.6); hero.heal(hero.top); hero.vigor = hero.full; hero.ills.put("manh"); hero.cast(Spells.shine(hero.global_position, Color("ffd070"), 1.2))
 
 func _open(b: Loot) -> void:
 	for l in b.open(): add_child(l)
@@ -145,8 +145,8 @@ func _have(id: String) -> void:
 		"vp-dong_vang": var n := rng.randi_range(3, 8); bag.goods[id] = bag.count(id) + n; hud.tell("%d đồng vàng" % n, id); bag.changed.emit()
 		"vp-tui_vang": var n := rng.randi_range(25, 45); bag.goods["vp-dong_vang"] = bag.count("vp-dong_vang") + n; hud.tell("Túi vàng: %d đồng" % n, id); bag.changed.emit()
 		"vp-nam_dem": hero.heal(10); hud.tell("Nấm đêm: hồi 10 máu", id)
-		"vp-thuoc_giai": hero.slow = 0; hero.heal(20); hud.tell("Thuốc giải: hết chậm, hồi 20 máu", id)
-		"vp-thuoc_xanh": hero.wait.bell = 0.0; hero.wait.dash = 0.0; hud.tell("Bình sương: chuông và lướt đã sẵn sàng", id)
+		"vp-thuoc_giai": hero.slow = 0; hero.ills.cure(); hero.heal(20); hud.tell("Thuốc giải: hết hiệu ứng xấu, hồi 20 máu", id)
+		"vp-thuoc_xanh": hero.wait.bell = 0.0; hero.wait.dash = 0.0; hero.vigor = hero.full; hero.ills.put("nhanh"); hud.tell("Bình sương: đầy năng lượng, chạy nhanh", id)
 		"vp-da_kinh": hud.tell("Đá kinh nghiệm: +60", id); _xp(60)
 		"vp-cuon_giay": hud.tell(Items.LETTERS[rng.randi() % Items.LETTERS.size()], id)
 		_: bag.add(id); hud.tell("Nhặt được: %s (%d)" % [Items.name_of(id), bag.count(id)] if bag.count(id) else "Đủ ba bó thảo dược: sắc được một bình máu", id)

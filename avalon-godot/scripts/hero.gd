@@ -5,6 +5,10 @@ extends CharacterBody3D
 
 signal told(text: String, id: String)         # something to read at the side of the screen
 signal fallen
+signal lacking                                # he wants to do something and has not the strength for it
+const COST := {"bell": 35.0, "dash": 15.0}      # what the bell and the dash take from his strength; a blow of the weapon costs nothing and gives a little back
+const BACK := 9.0; const PER_HIT := 3.0
+var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var known := {}
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
 const FORCE := {"thuong": 1.0, "kiem": 0.95, "nang": 1.65, "dao": 0.62, "cung": 0.95, "gay": 0.95, "tay": 0.55}
@@ -45,7 +49,7 @@ func place(p: Vector3, turn := 0.0) -> void:
 ## Moves by one step. dir: where to on the ground (length up to 1). Deep water and the edge of the map stop him; a bridge carries him.
 func step(dir: Vector2, run: bool, dt: float) -> void:
 	var dep := Land.depth(global_position.x, global_position.z); var deck := Land.deck(global_position.x, global_position.z); wading = dep > 0.03 and deck < -9
-	var top_ := (RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
+	var top_ := (RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
 	if dash > 0: dash -= dt; v = Vector2(sin(facing), cos(facing)) * DASH * (0.5 if wading else 1.0) * smoothstep(0.0, 0.10, dash)
 	else: v = v.move_toward(want, 24.0 * dt)
 	shoved = shove; v += shoved; shove *= exp(-5.0 * dt); if shove.length() < 0.2: shove = Vector2.ZERO
@@ -80,25 +84,31 @@ func _aim() -> void:   # he turns to the nearest enemy that stands roughly befor
 
 func bell() -> void:
 	if down or (strike >= 0 and move != "pick") or wait.bell > 0: return
-	wait.bell = whole.bell; _do("bell"); if not kind in ["thuong", "gay"]: Gear.lend(body, "vp-chuong_tay")
+	if not _pay("bell"): return
+	wait.bell = whole.bell; ills.put("chuong"); _do("bell"); if not kind in ["thuong", "gay"]: Gear.lend(body, "vp-chuong_tay")
+
+func _pay(what: String) -> bool:
+	if vigor < COST[what]: lacking.emit(); return false
+	vigor -= COST[what]; return true
 
 func leap() -> void:
 	if down or wait.dash > 0 or (strike >= 0 and strike <= 0.55 and move != "pick"): return
+	if not _pay("dash"): return
 	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; cast(Spells.dash(global_position, facing, "gio"))
 
 func drink() -> void:
 	var id := "vp-thuoc_lon" if top - hp > 60 and bag.count("vp-thuoc_lon") > 0 else "vp-thuoc_mau" if bag.count("vp-thuoc_mau") > 0 else "vp-thuoc_lon" if bag.count("vp-thuoc_lon") > 0 else ""
 	if down or strike >= 0 or wait.drink > 0 or hp >= top - 0.5: return
 	if id == "": told.emit("Hết bình máu", "vp-thuoc_mau"); return
-	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip))
+	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"))
 
 func pick_up() -> void: if strike < 0: _do("pick")
-func heal(n: float) -> void: hp = minf(top, hp + n)
+func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
 func _do(m: String) -> void: _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
 func _put_back() -> void: if body.hung.has("bell"): Gear.lend(body, "")
 func _done(m: String) -> void: if m == move: move = ""; strike = -1.0; _put_back()
 
-func power() -> float: return 15.0 * (1.0 + give.cong / 100.0)
+func power() -> float: return 15.0 * (1.0 + give.cong / 100.0) * (0.8 if ills.has("yeu") else 1.0) * (1.15 if ills.has("manh") else 1.0)
 func cast(s: Spells, strength := 0.0) -> Spells: s.prey = get_tree().get_nodes_in_group("prey"); s.hurt = strength; get_parent().add_child(s); return s
 
 ## The moment a blow lands (Actor calls it at every mark in the move).
@@ -116,13 +126,15 @@ func _land(m: String) -> void:
 		var three := m == "volley"; cast(Spells.bolt("arrow", el, global_position + ahead * 0.5 + Vector3(0, 1.25, 0), facing, 3 if three else 1, 0.35), force * (0.8 if three else 1.0)); cast(Spells.finish("cung", el, global_position, facing, forge)); return
 	if m == "cast": cast(Spells.bolt(ORB.get(el, "star"), el, global_position + ahead * 0.6 + Vector3(0, 1.35, 0), facing), force); return
 	var heavy: bool = m in HEAVY or m == "raise"; var r: float = 1.25 if heavy else REACH[kind]; var at := global_position + ahead * (3.0 if m == "raise" else 1.6) if heavy else global_position
-	var b := {"kind": "ring" if heavy else "cone", "at": at, "r": r, "turn": facing, "arg": 0.42 if m in NARROW else 1.35, "long": 0.0, "n": 1.0, "push": 0.55 if end else 0.25, "slow": el == "bang", "from": global_position}
+	var b := {"kind": "ring" if heavy else "cone", "at": at, "r": r, "turn": facing, "arg": 0.42 if m in NARROW else 1.35, "long": 0.0, "n": 1.0, "push": 0.55 if end else 0.25, "slow": el == "bang", "from": global_position, "el": el}
 	if end or heavy: cast(Spells.finish(kind, el, global_position, facing, forge))
 	for f in get_tree().get_nodes_in_group("prey"):
 		if not Fx.inside(b, Fx.spot(f, global_position if not heavy else at)): continue
 		var crit: bool = rng.randf() * 100.0 < give.chi; var n: float = force * (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0); f.suffer(n, global_position, b); cast(Spells.spark(f.global_position + Vector3(0, 0.85, 0) - ahead * 0.2, el, end or crit))
+		_gain(PER_HIT)
 		if give.hut > 0: heal(n * give.hut / 100.0)
 
+func _gain(n: float) -> void: vigor = minf(full, vigor + n)
 func _marks(m: String) -> int: var an := body.player.get_animation(body.clip(m)); return 2 if an.has_marker("strike2") else 1
 
 ## Something has hit him.
@@ -131,12 +143,13 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	n *= 1.0 - minf(give.thu, 60.0) / 100.0
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
+	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
 	hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
-	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3
+	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
-	if hp <= 0: hp = 0; down = true; strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
+	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
 
-func rise(at: Vector3) -> void: down = false; hp = top; slow = 0; body.rise(); place(at)
+func rise(at: Vector3) -> void: down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
 
 func _physics_process(dt: float) -> void:
 	if driven: return
@@ -152,6 +165,11 @@ func _process(dt: float) -> void: animate(minf(dt, 0.05))
 func animate(dt: float) -> void:
 	for k in wait: wait[k] = maxf(0.0, wait[k] - dt)
 	safe = maxf(0.0, safe - dt); slow = maxf(0.0, slow - dt)
+	if not down:
+		var n := ills.step(dt); if n > 0 and not busy: hp = maxf(minf(hp, 1.0), hp - n)      # what burns in him never kills him, only the next blow does
+		if ills.has("hoi"): heal(2.0 * dt)
+		if slow > 0 and not ills.has("cham"): ills.put("cham", slow)
+		full = 99.0 + bag.level; if not ills.has("te"): _gain(BACK * (1.6 if ills.has("nhanh") else 1.0) * dt)
 	if strike >= 0:
 		strike += dt / body.length_of(move)
 		if asked and strike > 0.72: _blow()

@@ -13,7 +13,7 @@ const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, fals
 const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80]}
 static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
 static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
-var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var jam := 0.0   # jam: how long it has tried to draw back in vain
+var ills := Ills.new(); var marks: Array[Sprite3D] = []; var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var jam := 0.0   # jam: how long it has tried to draw back in vain
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0
@@ -41,9 +41,11 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if from.is_finite():
 		if kind == "linh_khien" and absf(angle_difference(facing, atan2(p.x - at.x, p.y - at.y))) < 0.9: n *= 0.65
 		push += (at - p).normalized() * minf(12.0 * float(b.get("push", 0.25)), 7.0) * (1.0 if long == 0.0 else 0.45) * (0.4 if elite else 1.0)
+	if ills.has("giap"): n *= 1.15
+	ills.after(b, n, 0.3)
 	life -= n; stung.emit(self); body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
-	if b.get("slow", false): slow = 1.5
-	if bell: stun = 0.5; leapt = []; body.visible = true; forget()
+	if b.get("slow", false): slow = 1.5; ills.put("cham", 1.5)
+	if bell: stun = 0.5; ills.put("choang", 0.5); leapt = []; body.visible = true; forget()
 	if life <= 0: _fall(); return
 	if not Spells.peace: mood = "hunt"
 	if not gathers(): body.play("hit")
@@ -58,10 +60,21 @@ func _bar() -> void:   # how much life it has left: shown from its first wound o
 
 func _process(dt: float) -> void:
 	if bar == null: return
+	if mood != "dead":
+		life -= ills.step(dt)
+		if life <= 0: _fall(); return
+	_mark()
 	late = move_toward(late, life / top, dt * 0.5); bar.material_override.set_shader_parameter("share", life / top); bar.material_override.set_shader_parameter("late", late)
 
+func _mark() -> void:   # small signs above its life: what clings to it
+	var ids: Array = ills.on.keys().slice(0, 4) if mood != "dead" else []
+	while marks.size() < ids.size(): var m := Sprite3D.new(); m.pixel_size = 0.0029; m.billboard = BaseMaterial3D.BILLBOARD_ENABLED; m.no_depth_test = true; m.render_priority = 41; m.shaded = false; m.visibility_range_end = 22.0; add_child(m); marks.append(m)
+	for i in marks.size():
+		marks[i].visible = i < ids.size(); if not marks[i].visible: continue
+		marks[i].texture = Ills.icon(ids[i]); marks[i].offset = Vector2((i - (ids.size() - 1) * 0.5) * 104.0, 0); marks[i].position = Vector3(0, tall + 0.62, 0)
+
 func _fall() -> void:
-	mood = "dead"; want = Vector2.ZERO; leapt = []; body.visible = true; forget(); if bar: bar.visible = false
+	mood = "dead"; ills.clear(); _mark(); want = Vector2.ZERO; leapt = []; body.visible = true; forget(); if bar: bar.visible = false
 	shape.set_deferred("disabled", true); remove_from_group("quai"); remove_from_group("prey"); body.die(); died.emit(self)
 	await get_tree().create_timer(body.player.get_animation("die").length + 2.1).timeout; queue_free()
 

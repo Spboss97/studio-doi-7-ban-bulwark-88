@@ -395,7 +395,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi"] or "phu" in words(), words().is_empty()); many = 0 if words() else -1
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud"] or "phu" in words(), words().is_empty()); many = 0 if words() else -1
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else ""))
@@ -456,6 +456,12 @@ func _do_shots(dir: String) -> void:
 			while hero.strike >= 0 and hero.strike < 0.50: await get_tree().process_frame
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
 	get_tree().quit()
+
+func _do_hud(file: String) -> void:   # hud FILE map.json X Z: the screen with everything on it: strength, waiting, good and bad things, on him and on creatures
+	hint.visible = false; var a := words().slice(2); Spells.peace = true; hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = 11.0; aim = hero.global_position + Vector3(0, 0.7, 0); var p := herd.here(); hero.vigor = 30.0; hero.hp = hero.top * 0.62; hero.wait.bell = 2.3; hero.wait.dash = 0.5
+	for q in [["chay", 3.0], ["doc", 5.0], ["yeu", 2.5], ["cham", 1.2], ["hoi", 5.0], ["manh", 11.0]]: hero.ills.put(q[0], float(Ills.ALL[q[0]][2])); hero.ills.on[q[0]].left = q[1]
+	for i in 3: var q := beside(p, 2.0 + i * 0.7) if i == 0 else p + Vector2(-2.2 + 4.4 * (i - 1), -1.4); var b := herd.add(["linh_khien", "soi", "linh_xuong"][i], i * 3, q); _glide(b); b.suffer(6.0, hero.global_position); b.ills.put("chay", 9.0); b.ills.put(["giap", "cham", "doc"][i], 9.0)
+	hero.set_process(false); await snap(file, 12); get_tree().quit()
 
 func beside(p: Vector2, off: float) -> Vector2:   # a free spot beside this one, first towards the camera
 	for k in 16: var q := p + Vector2(0, 1).rotated((k + 1) / 2 * (1 if k % 2 else -1) * TAU / 16) * off; if Hero.dry(q) and herd.way.room(q) > 0.3: return q

@@ -53,17 +53,22 @@ func _hunt(d: float, dt: float) -> float:
 	if d < reach and cool <= 0: _let_go(s); return 0.0
 	var near := minf(reach * 0.8, 5.0) if cool < 0.8 else (wide + 0.9 if far(s) < 3.0 else 3.6)
 	if d > near:
-		var to := h; if not herd.way.straight(flat(), h, wide * 0.8) and herd.maps[1].size(): to = herd.way.lead(flat(), herd.maps[1], wide * 0.8); if to == flat(): to = h
+		var to := h; if not herd.way.straight(flat(), h, girth()) and herd.maps[1].size(): to = herd.way.lead(flat(), herd.maps[1], girth()); if to == flat(): to = h
 		return _go(to, body.speed_of("run" if d > 3.5 and body.player.has_animation("run") else "walk") * (0.7 if slow > 0 else 1.0), dt)
 	if d < near * 0.5 and near > 3.0: return _go(flat() + (flat() - h).normalized() * 2.0, body.speed_of("walk"), dt)
 	facing = lerp_angle(facing, atan2(h.x - global_position.x, h.y - global_position.z), 1.0 - exp(-6.0 * dt)); return 0.0
+
+func girth() -> float: return wide * 0.8      # how much room he looks for on his way
 
 func _go(to: Vector2, v: float, dt: float) -> float:      # round what stands in the way
 	var d := (to - flat()).normalized()
 	for k: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]:
 		var e := d.rotated(k); if fits(flat() + e * 0.3): facing = lerp_angle(facing, atan2(e.x, e.y), 1.0 - exp(-8.0 * dt)); _shift(Vector2(sin(facing), cos(facing)) * v * dt * maxf(0.2, cos(angle_difference(facing, atan2(e.x, e.y))))); return v
 	return 0.0
-func _shift(by: Vector2) -> void: var q := flat() + by; if fits(q): global_position.x = q.x; global_position.z = q.y
+func _shift(by: Vector2) -> void:      # what he brushes against he slides along, he does not stand still before it
+	var q := flat() + by
+	if not fits(q): q += herd.way.out(flat()) * by.length() * 1.2
+	if fits(q): global_position.x = q.x; global_position.z = q.y
 
 func _let_go(s: String) -> void:      # he gathers himself and strikes at where Cai stands now
 	turn_ += 1; var great := turn_ % 3 == 0; var which := (turn_ / 3) % 2; cool = rng.randf_range(2.2, 3.4) + (1.2 if great else 0.0); var at := hero.global_position
