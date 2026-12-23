@@ -357,6 +357,27 @@ Người dùng yêu cầu: "kiểm tra chuyển động của xương, cánh tay
 - **Khi trộn:** ai nặn lại trùm 2, 3, 5 đến 8 chỉ cần lấy `moves.py`, `bones.py` mới rồi nặn, tệp `.res` lấy của người đó. `TEP.txt` chưa làm lại.
 - **Chưa thử:** máy có card hình.
 
+## 24/12: Quản lý 4 giao ba quái tinh anh đầu: Cô Dâu Đáy Giếng, Quạ Nuốt Gươm, Cóc Cõng Miếu (gửi Chủ Tọa)
+
+| Tệp | Tên | Cao | Lưới gần (điểm/mặt) | Lưới xa (tam giác) | `strike` đòn 1 / đòn 2 / `howl` |
+|---|---|---|---|---|---|
+| `ta_hon_lanh` | Cô Dâu Đáy Giếng | 2,75 m | 53.860 / 83.064 | 20.766 | 0,72 / 0,80 / 1,05 |
+| `ta_qua_sat` | Quạ Nuốt Gươm | 2,75 m, sải cánh khoảng 5 m | 56.813 / 70.335 | 35.167 | 0,72 / 0,66 / 1,05 |
+| `ta_coc_dam` | Cóc Cõng Miếu | 2,6 m | 28.949 / 42.722 | 21.360 | 0,76 / 0,76 / 1,05 |
+
+- Mã nặn: `nan/tinh_anh_hon_lanh.py`, `nan/tinh_anh_qua_sat.py`, `nan/tinh_anh_coc_dam.py`. Mỗi con đủ `idle walk run attack1 attack2 hit die howl` và 11 bộ phe.
+- **`die` riêng từ đầu:** cô dâu khuỵu gối rồi gục, vòng giếng đổ nằm phẳng phía sau (2,2 s); quạ gãy cánh, rơi xoáy, nằm xoãi, mũ sắt lăn ra (2,0 s); cóc sụp bụng, chân choãi, sau cùng miếu nghiêng đổ (2,2 s).
+- **Để hiện trong game, xin Chủ Tọa thêm vào `TA` của `scripts/beast.gd`** (tôi không sửa `scripts/`): `"hon_lanh": [0.60, 0.0], "qua_sat": [0.75, 0.0], "coc_dam": [1.05, 0.0]`.
+- **Đã đo:** vòng lặp khép (≤ 0,1°); `co_tay.gd` và `do_tay.gd` đạt ở con có tay người; chân cóc trượt ≤ 5,1 cm; lúc chết cóc lún 5 cm, mũ sắt của quạ lún 8 cm, ống tay áo vải của cô dâu chìm 38 cm (vải, không nhìn thấy từ trên). Lúc chạy bàn chân sau của cóc chạm sâu 8 cm ở một nhịp.
+- **Đã thử** trên bản trộn có thêm ba dòng `TA`: bộ sưu tập 442 động tác OK; `quest foes` hỏng một dòng Lính khiên Vương Miện, dòng này lúc đạt lúc hỏng từ trước với cả thân cũ.
+- **Chưa thử:** đánh nhau thật với ba con này; máy có card hình.
+
+### Gộp với bộ xương 159
+
+- `nan/bones.py`, `nan/moves.py` giữ cả hai phần: luật tay của tôi (`ease`, `unbend`, `unwring`) và bộ xương 159 (`full`, `hold`, `NHANH`). `idle` luôn nướng tại chỗ kể cả khi có `NHANH`, vì động tác khác hỏi chỗ khuỷu của nó. Nặn thử `cai`, `bram`, `ta_linh_xuong`: ra đủ xương, `co_tay.gd` 0 lỗi.
+- `cai.res` lấy bản của Quản lý 2, nên **chưa có** phần sửa tay của tôi. Ai nặn lại Cai bằng mã đã gộp thì có. Nặn thử như vậy còn thấy: ngón út tay phải hơi hở ở `stab`, `thrust`; khuỷu gập 172° ở `dash`; tay trái chìm 6 cm ở `smash`. Nhờ Quản lý 2 xem.
+- `TEP.txt` chưa làm lại.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -365,6 +386,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 |---|---|---|---|
 | Động tác chiến đấu của sáu đồng đội | xong, Chủ Tọa báo đã vào main | f1d5c48 | |
 | Sửa khuỷu, cổ tay, xương đen, cách cầm vũ khí của 48 thân | xong, chờ trộn | 3a3e817 | 16 thân còn lỗi nhỏ, xem mục ngay trên |
-| Quái tinh anh không phải dáng người: hon_lanh, qua_sat, coc_dam, doi_do, dom_lua | làm tiếp theo | | có `die` riêng từ đầu |
+| Ba quái tinh anh: hon_lanh, qua_sat, coc_dam | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | có `die` riêng; xem mục ngay trên |
+| Hai quái tinh anh: doi_do, dom_lua | đang làm | | |
 | Hoạt ảnh chết của 12 loài quái thường | đã nhận tin, làm sau quái tinh anh | | |
-| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | chờ bộ xương chung | | linh_khien đã nặn gần xong |
+| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | làm ngay sau, bộ xương chung đã có | | linh_khien đã nặn gần xong |
