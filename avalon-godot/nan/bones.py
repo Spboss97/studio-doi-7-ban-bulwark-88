@@ -198,8 +198,10 @@ def save(path, sk, whole=None, clips=None, ao=None, extra=None):
     def put(a, kind): b = np.ascontiguousarray(a, dtype=kind).tobytes(); buf.append(b); r = [at[0], len(b)]; at[0] += len(b); return r
     head['bones'] = [[n, p, (sk.pos[i] - (sk.pos[p] if p >= 0 else 0)).round(6).tolist()] for i, (n, p) in enumerate(zip(sk.names, sk.parent))]; head['springs'] = sk.springs; head['shields'] = sk.shields; head['meta'] = sk.meta
     if whole is not None:
-        p = whole; W = p.w; o = np.argsort(-W, axis=1)[:, :4]; w = np.round(np.take_along_axis(W, o, 1) * 128 / np.maximum(np.take_along_axis(W, o, 1).sum(1, keepdims=True), 1e-9)); w /= w.sum(1, keepdims=True); c = np.column_stack([np.clip(p.col * .5, 0, 1), ao if ao is not None else np.ones(len(p.v))])
-        head['mesh'] = dict(n=len(p.v), v=put(q_(p.v, 8192), 'f4'), nn=put(q_(p.n, 1024), 'f4'), c=put(c, 'f4'), uv=put(q_(np.where((p.stuff == 6)[:, None], p.uv, p.uv % 64), 8192), 'f4'), uv2=put(q_(np.column_stack([p.stuff + p.slot * 32, p.glow]), 256), 'f4'), rest=put(np.column_stack([p.v, p.edge]), 'f2'), b=put(o, 'i4'), w=put(w, 'f4'), ix=put(p.f, 'i4'))
+        p = whole; W = p.w
+        if W is not None: o = np.argsort(-W, axis=1)[:, :4]; w = np.round(np.take_along_axis(W, o, 1) * 128 / np.maximum(np.take_along_axis(W, o, 1).sum(1, keepdims=True), 1e-9)); w /= w.sum(1, keepdims=True)
+        c = np.column_stack([np.clip(p.col * .5, 0, 1), ao if ao is not None else np.ones(len(p.v))])
+        head['mesh'] = dict(n=len(p.v), v=put(q_(p.v, 8192), 'f4'), nn=put(q_(p.n, 1024), 'f4'), c=put(c, 'f4'), uv=put(q_(np.where((p.stuff == 6)[:, None], p.uv, p.uv % 64), 8192), 'f4'), uv2=put(q_(np.column_stack([p.stuff + p.slot * 32 + p.group * 512, p.glow]), 256), 'f4'), rest=put(np.column_stack([p.v, p.edge]), 'f2'), ix=put(p.f, 'i4'), **(dict(b=put(o, 'i4'), w=put(w, 'f4')) if W is not None else {}))
     head['clips'] = {}
     for n, c in (clips.all if clips else {}).items():
         tr = []

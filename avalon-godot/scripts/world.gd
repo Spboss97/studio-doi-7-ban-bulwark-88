@@ -1,6 +1,6 @@
 extends Node3D
 ## The swamp camp, put together layer by layer: 1 land, 2 low plants, 3 water, 4 bridges, 5 standing things, 6 hero, 7 light and mist.
-## Keys 1 to 7 in the game show the picture up to that layer. After "--": test | shots DIR | layers DIR | fps
+## Keys 1 to 7 in the game show the picture up to that layer. After "--": test | quest [part] | shots DIR | layers DIR | play DIR | bag DIR | fps
 
 const LAYERS := ["1-nen-dat", "2-co-va-cay-thap", "3-nuoc", "4-cau", "5-cay-va-do-vat", "6-nhan-vat", "7-anh-sang-va-suong"]
 var layer: Array[Node3D] = []
@@ -9,6 +9,7 @@ var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := 
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var things := {}; var plan := {}; var fires := []; var smokes := []
 var folk: Array[Folk] = []; var partner: Folk; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
+var story := Adventure.new()                   # monsters, chests, the bag (scripts/adventure.gd)
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
 # kind -> stuff, foot (radius, 0) or (width, depth), middle of the foot, lamps [place, colour, strength, reach, shadow], where: 0 dry land, 1 water
@@ -26,7 +27,7 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_F], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_F], ["drink", KEY_R, KEY_H], ["bag", KEY_I, KEY_B], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
 		if InputMap.has_action(a[0]): continue   # already there when he comes back from the gallery
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
@@ -38,9 +39,10 @@ func _ready() -> void:
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
-	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    E: nói chuyện    G: bộ sưu tập    Lăn chuột: phóng to    1–7: từng lớp"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0); layer[5].add_child(story); story.begin(self, hero, plan, args.is_empty() or args[0] in ["play", "quest"])
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    R: uống    E: nhặt, mở, nói chuyện    I: túi đồ    G: bộ sưu tập    Lăn chuột: phóng to    1–7: từng lớp"; hint.position = Vector2(24, 872); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
+	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
 func show_layers(n: int) -> void:
@@ -160,10 +162,15 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
 	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
+	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
 	if partner and partner.distance() > 3.6: partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
 	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
-	if Input.is_action_just_pressed("talk"): talk()
+	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
+	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near.gear() else Color("ffe0a8"))
+	if Input.is_action_just_pressed("talk") and not hero.down:
+		if partner or near_one or not story.act(): talk()
+	if Input.is_action_just_pressed("bag"): story.bag_()
 
 # ---------------------------------------------------------------- plants
 func free_at(p: Vector2, r := 0.0) -> bool:
@@ -243,6 +250,8 @@ func _camera(k: float) -> void:
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
 	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
 	cam.global_position = aim + Vector3(0, sin(up), cos(up)) * lerpf(far, minf(far, 6.2), close); cam.look_at(aim)
+	if Fx.shake > 0.01: var t := Time.get_ticks_msec() * 0.001; cam.h_offset = sin(t * 71.0) * Fx.shake * 0.10; cam.v_offset = sin(t * 83.0 + 1.0) * Fx.shake * 0.10
+	else: cam.h_offset = 0.0; cam.v_offset = 0.0
 	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
@@ -264,12 +273,12 @@ func snap(file: String, frames := 40) -> void:
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(file); print("shot ", file.get_file())
 
 func _do_layers(dir: String) -> void:
-	hint.visible = false; hero.place(Vector3(-5.2, 0, 0.1), 0.9); far = 21; aim = hero.global_position
+	hint.visible = false; story.hud.hide_ = true; hero.place(Vector3(-5.2, 0, 0.1), 0.9); far = 21; aim = hero.global_position
 	for i in 7: show_layers(i + 1); await snap(dir + "/lop-%s.png" % LAYERS[i], 60 if i == 6 else 12)
 	get_tree().quit()
 
 func _do_shots(dir: String) -> void:
-	hint.visible = false
+	hint.visible = false; story.hud.hide_ = true
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a): return not a.ends_with(".json")).slice(2)
 	for q in [["trai", -11.6, 0.9, 0.5, 15.5], ["cau", -5.3, 0.0, 1.4, 14.0], ["bai-dat", 8.5, 0.6, 1.2, 15.5], ["ao", 9.4, 4.0, 2.6, 15.5], ["cong", 16.6, 0.1, 1.57, 15.5], ["ho", 2.0, -5.2, 3.0, 15.5], ["bo-nam", -12.0, 10.0, -1.57, 15.5], ["sau-cay", 14.7, -7.6 + 0.1, 0.3, 15.5], ["nhan-vat", -11.6, 1.1, 0.30, 4.6], ["nhan-vat-lung", -11.6, 1.1, 2.7, 4.6]]:
 		if only and not q[0] in only: continue
@@ -285,7 +294,7 @@ func _do_shots(dir: String) -> void:
 	get_tree().quit()
 
 func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talks
-	hint.visible = false; hero.driven = true; var only := Array(OS.get_cmdline_user_args()).slice(2)
+	hint.visible = false; story.hud.hide_ = true; hero.driven = true; var only := Array(OS.get_cmdline_user_args()).slice(2)
 	for i in folk.size():
 		if only and not str(i) in only: continue
 		var f := folk[i]; var at := Vector2(f.global_position.x, f.global_position.z); var d := Vector2.ZERO
@@ -294,12 +303,32 @@ func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talk
 	get_tree().quit()
 
 func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
-	hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	hint.visible = false; story.hud.hide_ = true; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	for i in 6:
 		var p := a.lerp(b, i / 5.0); var q := p
 		for k in 200: if Hero.dry(q) and free_at(q, 0.2): break; q = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
 		hero.place(Vector3(q.x, 0, q.y), 0.8); far = 19; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/tour-%d.png" % i, 45)
 	get_tree().quit()
+
+func _wait(s: float) -> void: await get_tree().create_timer(s).timeout
+
+func _do_bag(dir: String) -> void:   # the bag, with many things in it
+	hint.visible = false; var b := story.bag; var i := 0
+	for id in Items.ALL:
+		i += 1; if i % 3 == 0 or Items.rank(id) == 4: b.add(id, false)
+	for id in ["vk-sao_bang", "tb-phu_hong", "tb-mu_gac", "tb-giap_bang", "tb-gang_bang", "tb-ung_gio", "tb-khien_trang", "tb-choang_sao"]: b.add(id); b.wear(b.things.size() - 1)
+	for g in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang", "vp-thao_duoc", "vp-chia_khoa"]: b.goods[g] = 60
+	b.forge(b.worn.vk); hero.place(Vector3(-11.6, 0, 1.1), 0.3); await _wait(0.5); story.pack.open(); await snap(dir + "/tui-1.png", 14); b.wear(range(b.things.size()).filter(func(k): return b.things[k].id == "vk-riu_rong")[0]); story.pack.choose(b.worn.vk); await snap(dir + "/tui-2.png", 14); get_tree().quit()
+
+func _do_play(dir: String) -> void:   # he plays by himself: opens the chest, picks up, fights with every kind of weapon; pictures now and then, nothing is drawn in between
+	story.bag.silent = true; var only := Array(OS.get_cmdline_user_args()).slice(2)
+	for q in [["ruong", "", Vector3(-9.0, 0, -0.35), ["talk", "talk", "talk"]], ["thuong", "vk-gac_ngoc", Vector3(2.4, 0, 1.0), ["hit", "hit", "hit", "bell"]], ["kiem", "vk-kiem_mau", Vector3(8.2, 0, -4.0), ["hit", "hit", "hit", "bell"]], ["dai", "vk-dai_lua", Vector3(6.4, 0, 0.7), ["hit", "hit", "hit", "dash"]], ["dao", "vk-dao_doc", Vector3(9.8, 0, 8.6), ["hit", "hit", "hit", "hit"]], ["cung", "vk-cung_trang", Vector3(9.6, 0, -2.0), ["hit", "hit", "hit", "drink"]], ["gay", "vk-gay_bang", Vector3(0.6, 0, 2.4), ["hit", "hit", "hit", "bell"]], ["vua", "vk-vo_danh", Vector3(13.8, 0, 0.3), ["hit", "bell", "hit", "hit", "hit", "dash"]]]:
+		if only and not q[0] in only: continue
+		if q[1]: story.bag.add(q[1]); story.bag.wear(story.bag.things.size() - 1)
+		get_viewport().disable_3d = true; hero.hp = hero.top; hero.place(q[2], PI if q[0] == "ruong" else 1.4); far = 9.5; aim = hero.global_position; await _wait(0.8); var n := 0
+		for a in q[3]:
+			await get_tree().process_frame; Input.action_press(a); await get_tree().process_frame; await get_tree().process_frame; Input.action_release(a); await _wait(0.75 if a == "talk" else hero.body.mark_of(hero.move) + 0.02 - 0.1 if hero.strike >= 0 else 0.3); n += 1; get_viewport().disable_3d = false; await snap(dir + "/choi-%s-%d.png" % [q[0], n], 1); get_viewport().disable_3d = true; await _wait(0.4 if a == "talk" else 0.12); hero.hp = maxf(hero.hp, 40.0)
+	print("bag ", story.bag.things.map(func(t): return t.id), " ", story.bag.goods, " hp ", hero.hp, " foes ", story.foes.map(func(f): return roundi(f.hp))); get_viewport().disable_3d = false; get_tree().quit()
 
 func _do_fps(_d: String) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
@@ -348,6 +377,20 @@ func _do_test(_d: String) -> void:
 			hero.place(Vector3(from.x, 0, from.y))
 			for i in 90: hero.step(d, true, dt); if Vector2(hero.global_position.x, hero.global_position.z).distance_to(o) < 0.12: passed += 1; print("FAIL walked into the middle of ", c.position); break
 	print("walked at every thing, passed through ", passed); bad += passed
+	# every monster, chest and lost thing stands where he can come to it
+	var S := 0.3; var seen2 := {}; var todo := [Vector2i((Vector2(plan.start[0], plan.start[1]) / S).round())]
+	while todo:
+		var c: Vector2i = todo.pop_back()
+		for e in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if seen2.has(c + e) or not Hero.dry(Vector2(c + e) * S): continue
+			probe.transform = Transform3D(Basis.IDENTITY, Vector3(c.x + e.x, 1.0 / S, c.y + e.y) * S); cy.radius = 0.3; seen2[c + e] = space.intersect_shape(probe, 1).is_empty(); if seen2[c + e]: todo.append(c + e)
+	cy.radius = 0.22; var lost := 0
+	for q in plan.get("foes", []).map(func(q): return [q[0], q[2], q[3], 0.45]) + plan.get("loot", []).map(func(q): return [q[0], q[1], q[2], 1.1 if q[0].contains("ruong") else 0.5]):
+		var p := Vector2(q[1], q[2]); var good := false; var close_ := Vector2(99, 99)
+		for c in seen2: if seen2[c]: if (Vector2(c) * S).distance_to(p) < p.distance_to(close_): close_ = Vector2(c) * S
+		good = close_.distance_to(p) < q[3] and Hero.dry(p)
+		if not good: lost += 1; print("FAIL cannot come to ", q[0], " at ", p, ", nearest ", close_)
+	print("ok   monsters and finds within reach" if lost == 0 else "FAIL %d out of reach" % lost); bad += lost
 	var slow := 0.0; hero.place(Vector3(8.6, 0, -2.9)); for i in 30: hero.step(Vector2.RIGHT, false, dt)
 	if plan.seed != 21: print("RESULT ", "OK" if bad == 0 else "%d FAULTS" % bad); get_tree().quit(int(bad > 0)); return
 	slow = hero.speed; print("ok   puddle slows him: ", snappedf(slow, 0.01)) if slow < 1.6 and slow > 0.8 else print("FAIL puddle speed ", slow); bad += int(slow >= 1.6 or slow <= 0.8)
@@ -370,7 +413,8 @@ func _grade() -> void:
 	var blocked := func(p: Vector2, r: float) -> String:
 		for q in feet:
 			var o: Vector2 = (p - q[0]).rotated(q[2])
-			if q[1].y == 0: if o.length() < q[1].x + r: return q[3]
+			if q[1].y == 0:
+				if o.length() < q[1].x + r: return q[3]
 			elif absf(o.x) < q[1].x / 2 + r and absf(o.y) < q[1].y / 2 + r: return q[3]
 		return ""
 	var told := {}
