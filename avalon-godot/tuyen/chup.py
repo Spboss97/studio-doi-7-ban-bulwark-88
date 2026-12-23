@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT
 from de_bai import briefs
 v = sys.argv; lo, hi = (next((a for a in v[1:] if re.fullmatch(r"\d+(-\d+)?", a)), "1-10").split("-") * 2)[:2]; side = int(v[v.index("--side") + 1]) if "--side" in v else 3; t = time.time(); out = ROOT / "anh" / "100"; out.mkdir(parents=True, exist_ok=True); (ROOT / "maps" / "nho").mkdir(exist_ok=True)
-B = [b for b in briefs().values() if int(lo) <= b["land"] <= int(hi) and (ROOT / "maps" / f"{b['key']}.json").exists()]; keys = [b["key"] for b in B]
+B = [b for b in briefs().values() if int(lo) <= b["land"] <= int(hi) and (ROOT / "maps" / f"{b['key']}.json").exists()]; B = [b for b in B if "--only" not in v or b["key"] in v[v.index("--only") + 1].split(",")]; keys = [b["key"] for b in B]
 if "--sheets" not in v:
     run = [subprocess.Popen([GODOT.replace("_console", "_console"), "--path", str(ROOT), "--resolution", "1600x900", "--", "album", out.as_posix(), *keys[i::side]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace") for i in range(side) if keys[i::side]]; text = [p.communicate(timeout=520)[0] for p in run]
     for q in text:
