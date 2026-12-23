@@ -52,12 +52,15 @@ func paint(c: Control) -> void:
 		p.x += SLOT + 12
 	if is_instance_valid(king) and king.awake and not king.dead:
 		var W_ := 620.0; var a := Vector2(c.size.x / 2 - W_ / 2, 58); _text(c, a + Vector2(0, -10), king.tag.text, 22, Color("f2d8a0"), W_, HORIZONTAL_ALIGNMENT_CENTER); c.draw_rect(Rect2(a - Vector2(2, 2), Vector2(W_ + 4, 16)), Color(0, 0, 0, 0.8)); c.draw_rect(Rect2(a, Vector2(W_ * king.late, 12)), Color("e8c48a")); c.draw_rect(Rect2(a, Vector2(W_ * king.hp / king.top, 12)), Color("a8201c"))
+		if king is King:      # two lives: a stone for each, and under the bar what he does now
+			for i in 2: var q := a + Vector2(W_ + 18 + i * 22, 6); c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -9), q + Vector2(8, 0), q + Vector2(0, 9), q + Vector2(-8, 0)]), Color("d8541c") if king.stage <= 2 - i else Color(0.12, 0.10, 0.10, 0.9))
+			if king.said > 0: _text(c, a + Vector2(0, 34), Decree.CALLED.get(king.doing, ""), 20, Color(1.0, 0.72, 0.42, minf(1.0, king.said)), W_, HORIZONTAL_ALIGNMENT_CENTER)
 		var on := {}; if king.stun > 0: on["choang"] = {left = king.stun, whole = maxf(king.stun, 99.0)}
 		if king.slow > 0: on["cham"] = {left = 1.0, whole = 99.0}
 		if king.rage > 0 or king is Rival and (king.haste > 1.05 or king.burning): on["no"] = {left = 1.0, whole = 99.0}
 		if king is Rival and king.weak > 1.0: on["giap"] = {left = 1.0, whole = 99.0}
 		if king is Rival and king.guard > 0: on["khien"] = {left = 1.0, whole = 99.0}
-		_signs(c, a + Vector2(0, 20), W_, on, 32.0, true)
+		_signs(c, a + Vector2(0, 44 if king is King else 20), W_, on, 32.0, true)
 
 ## The friend beside him: name, how close they are, life.
 func _friend(c: Control, o: Vector2, a: Ally) -> void:

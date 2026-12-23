@@ -14,9 +14,15 @@ func _go() -> void:
 			var c := int(n[1]); var act := "attack%d" % (int(n[2]) + 1); var r := Actor.make("phu_%02d" % c); r.name = "phu"; add_child(r); from = Vector3(-2.6, 0, 0.4); to = Vector3(1.6, 0, -0.2); hero.position = to; r.position = from; r.rotation.y = Fx.yaw(to - from) + (PI / 2 if c == 3 and n[2] == "2" else 0.0); var wn: float = Rival.WHO[c - 1][3]; var rate := clampf(r.mark_of(act) / wn, 0.45, 2.2); wn = r.mark_of(act) / rate; var bs := []; var an := r.player.get_animation(act)
 			for z in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(z): bs.append(an.get_marker_time(z) / rate)
 			more = Feats.whole(c, int(n[2]), from, to, wn, bs); s = more.pop_front()[1]; r.set_process(false); r.tree.active = false; r.player.play(act); r.player.seek(minf(float(q[1]) * rate, an.length - 0.02), true); r.player.pause()
+		if n[0] == "vua":      # vua:decree[:rage] of the Nameless King
+			var act: String = King.MOVE.get(n[1], n[1]); var r := Actor.make("trum_10"); r.name = "phu"; add_child(r); from = Vector3(-3.0, 0, 0.6); to = Vector3(1.6, 0, -0.3); if n[1] in ["vanh", "dam", "tuoc", "goi", "luong"]: from.x = -4.6; to.x = 1.0
+			hero.position = to; r.position = from; r.rotation.y = Fx.yaw(to - from); if n[1] == "roi": var kk := King.new(); kk.sky = float(q[1]); r.position.y = kk.height(); kk.free()
+			var bs := []; var an := r.player.get_animation(act)
+			for z in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(z): bs.append(an.get_marker_time(z))
+			more = Decree.all_of(n[1], from, to, bs, int(n[2]) if n.size() > 2 else 0); s = Spells.new(); r.set_process(false); r.tree.active = false; r.player.play(act); r.player.seek(minf(float(q[1]), an.length - 0.02), true); r.player.pause()
 		for z in more: z[1].stay = true; add_child(z[1]); z[1].scrub(float(q[1]) - float(z[0])); z[1].set_process(false)
 		match n[0]:
-			"phu": pass
+			"phu", "vua": pass
 			"mob": s = Spells.mob(n[1], from, to, Color(Spells.CLANS[int(n[2])]) if n.size() > 2 else Color.WHITE)
 			"king": s = Spells.king(n[1], from - Vector3(1.5, 0, 0), to)
 			"counter": s = Spells.counter(int(n[1]), from, to)

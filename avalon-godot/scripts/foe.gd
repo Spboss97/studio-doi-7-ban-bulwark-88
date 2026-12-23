@@ -12,7 +12,7 @@ var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero
 
 ## chapter: that of the maps. It says who he is (BY_LAND) and how strong.
 static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
-	var f := Foe.new(); f.throne = BY_LAND[clampi(chapter, 1, 10) - 1]; f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_%02d" % f.throne; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
+	var seat: int = BY_LAND[clampi(chapter, 1, 10) - 1]; var f: Foe = King.new() if seat == 10 and ResourceLoader.exists(Actor.DIR + "trum_10.res") else Foe.new(); f.throne = seat; f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_%02d" % f.throne; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
 	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * clampf(2.8 / (float(f.body.body.meta.get("tall", 1.4)) * f.body.size), 1.15, 1.9)
 	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); f.top = 260.0 + 40.0 * chapter; f.hp = f.top; f.strength = 11.0 + 0.9 * chapter
 	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
@@ -93,7 +93,9 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if b.get("slow", false): slow = 1.5
 	if hp <= 0: _fall()
 	elif hp / top < [0.66, 0.33, -1.0][rage]:
-		rage += 1; cool = maxf(cool, 1.6); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
+		rage += 1; _answer()
+
+func _answer() -> void: cool = maxf(cool, 1.6); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
 
 func _fall() -> void:
 	hp = 0; dead = true; leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
