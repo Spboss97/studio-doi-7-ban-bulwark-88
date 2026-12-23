@@ -81,7 +81,7 @@ func _light() -> void:
 	we.environment = env; add_child(we)
 
 func lamp(p: Vector3, col: Color, energy: float, reach: float, shadow := true) -> void:
-	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.shadow_caster_mask = 1; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
+	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.0; l.shadow_caster_mask = 1; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
 
 # ---------------------------------------------------------------- land, water, bridges
 func _land() -> void:

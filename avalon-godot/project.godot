@@ -38,7 +38,7 @@ enabled=PackedStringArray("res://addons/beehave/plugin.cfg", "res://addons/dialo
 [rendering]
 
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
-lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.2, 0.25, 0.27, 1)
 anti_aliasing/quality/screen_space_aa=1
