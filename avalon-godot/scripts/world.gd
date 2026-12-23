@@ -547,6 +547,12 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 			if not b.elite: continue
 			var q: Vector2 = b.at + b.look.rotated(0.5) * (b.wide + float(a[1])); if not free_at(q, 0.3): q = b.at + b.look.rotated(-0.5) * (b.wide + float(a[1]))
 			a[0] = str(q.x); a[1] = str(q.y); print("elite ", b.called(), " life ", b.life, " skills ", b.skills); break
+	if a[0] == "ai":   # look FILE map.json ai npc_07 FAR: in front of one of the people here
+		Spells.peace = true
+		for f in folk:
+			if f.id != str(a[1]): continue
+			var q := beside(Vector2(f.position.x, f.position.z), 1.7); a[0] = str(q.x); a[1] = str(q.y); print("met ", f.id, " at ", f.position, " room ", snappedf(roads.room(Vector2(f.position.x, f.position.z)), 0.01))
+		if a[0] == "ai": print("FAIL nobody of that name here"); get_tree().quit(1); return
 	if a[0] == "phu":   # look FILE map.json phu 2 FAR: beside the side boss
 		Spells.peace = true
 		for f in story.foes: if f is Rival: var q := beside(f.flat(), f.wide + float(a[1])); a[0] = str(q.x); a[1] = str(q.y); print("rival ", f.tag.text, " at ", f.flat(), " room ", snappedf(herd.way.room(f.flat()), 0.01), " off the way %.1f from the start %.1f from the exit %.1f" % [off(f.flat()), f.flat().distance_to(Vector2(plan.start[0], plan.start[1])), f.flat().distance_to(Vector2(plan.exit[0], plan.exit[1]))]); break
