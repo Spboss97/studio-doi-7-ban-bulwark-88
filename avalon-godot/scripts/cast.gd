@@ -21,6 +21,7 @@ const PEOPLE := {
 	"npc_04": ["Thợ mỏ gánh quặng Ebba", "Hồi 4 · Mỏ Đồng Đỏ", "Khẽ thôi, con hoàng yến đang nghe. Nó còn hót thì ta còn thở được."],
 	"npc_05": ["Sơ Odile", "Hồi 5 · Tu Viện Lặng", "(Bà viết lên phiến đá) Tôi đã thề không nói. Nhưng anh cứ hỏi, nến sẽ trả lời thay tôi."],
 	"npc_06": ["Thuyền trưởng Corm", "Hồi 6 · Bến Đò Đen", "Một chân ta gửi dưới sông rồi. Cậu đi cẩn thận, sông chưa trả lại thứ gì bao giờ."],
+	"lunet": ["Người giữ bướm đêm Lunet", "Hồi 3 · Đầm Sương", "Đừng xua chúng. Mỗi con bướm này từng là một người lạc trong sương, và chiếc đèn là đường về của họ."],
 	"lai_buon": ["Lái buôn", "Chợ của mọi trại", "Thuốc, bùa, dây thừng, cái gì cũng có. Xem đi, chưa mua cũng được."],
 	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa mũi thương đây. Lửa còn đỏ thì còn mài được."],
 	"dan_0": ["Người đàn bà trong làng", "Dân làng · áo đổi theo 10 hồi", "Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo."],

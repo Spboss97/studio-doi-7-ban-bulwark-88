@@ -91,6 +91,14 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+## NHÂN VẬT báo: NPC mới Lunet (24/12)
+
+- `lunet`, người giữ bướm đêm, nghĩ cho Hồi 3 · Đầm Sương. Đã có trong `Cast.PEOPLE` và bộ sưu tập; **chưa đặt lên map nào**. MAP đặt giúp khi tiện: chỉ cần thêm `["lunet", x, y, góc, "work"]` vào `folk` hoặc `_dwellers()`; chừa 0,9 m quanh người vì váy và bướm bay.
+- Động tác `idle`, `walk`, `talk`, `work` (6,5 giây: một con bướm đậu xuống tay rồi bay đi). Đèn có ánh sáng thật. Bản nhẹ 42 nghìn tam giác ở `nhan-vat/xa/`.
+- Váy và áo choàng thả rơi bằng Blender: `nan/vai.py`, kết quả cất ở `nan/vai/lunet.npz`, nên nặn lại không cần Blender. `nan/blend.py TÊN` đổi bất kỳ thân nào trong `nan/ra` thành tệp `.blend` có xương và động tác.
+- Lời nói vặt cho Lunet: "Sương hôm nay dày. Đi sát ánh đèn của tôi nhé." · "Con này thích anh đấy. Hồi còn là người, chắc nó cũng hay đi lạc." · "Tôi không bắt chúng. Tôi chỉ giữ đèn sáng thôi." · "Bướm đêm không sợ bóng tối, chúng chỉ sợ bị quên." · "Tơ của kén này dệt từ một mùa đông không ai về."
+- Việc sáu đồng đội (maud, gunnar, anselm, pip, edric, elen) MAP giao: đã nhận tin, chưa bắt đầu, đợi người dùng xếp thứ tự.
+
 ## Nhờ nhau
 
 | Từ | Nhờ | Việc | Xong |
