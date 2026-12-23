@@ -262,3 +262,14 @@ Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm x�
 - Răng và lưỡi nằm khuất sau môi, chỉ có hình đơn giản.
 
 **Chưa xong:** mới áp cho Cai. Dựng thử các người và trùm hình người khác đều ra thân có xương, nhưng nhiều xương mặt không có da để kéo ở người đội mũ hay mang mặt nạ, phải xem từng người. Mari và Nesta còn dùng xương riêng (`full=False`). `slash2` gập cổ tay 60,3 độ (mức 60), có từ trước.
+
+## 23/12: việc người dùng mới giao cho NHÂN VẬT (báo Chủ Tọa)
+
+Người dùng nhờ báo Chủ Tọa. Các việc dưới đây đang làm, chưa xong:
+
+1. Cai đi khom (phím Z) và ngồi ghế (phím V khi đứng gần ghế).
+2. Cai ngồi bệt bên bếp lửa trại, hơ tay, đứng dậy (cũng phím V).
+3. Ở làng chài: Mari dìu Cai đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Bà Nesta có động tác riêng.
+4. Rà lỗi di chuyển của Cai: bàn chân lê đất khi đánh, chân tay lún đất khi ngã.
+
+**Cần MAP và Quản lý 1 khi các việc trên xong:** ghế và bếp lửa trong map cần một `Node3D` thuộc nhóm `ghe`: gốc nằm trên mặt đất, dưới giữa mặt ghế; +z là hướng người ngồi nhìn. Ghế gỗ ở làng chài cao bao nhiêu, đặt ở đâu và có lưng tựa không, xin ghi vào đây.
