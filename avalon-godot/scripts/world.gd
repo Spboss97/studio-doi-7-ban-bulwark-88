@@ -569,7 +569,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			for j in range(i + 1, herd.all.size()):
 				var o: Beast = herd.all[j]; if absf(o.at.x - b.at.x) > 3.2 or absf(o.at.y - b.at.y) > 3.2: continue
 				var k := [b, o]; var q := Herd.between(b, o); var l := q.length(); var full := b.r + o.r; var M: Dictionary = pair.get(k, {}); if M.is_empty(): pair[k] = M
-				if l > full: M.erase("from"); M.low = 9.0
+				if l > full or [b, o].any(func(u): return u.leapt and (float(u.leapt[4]) > 0.5 or float(u.leapt[3]) < 0.05)): M.erase("from"); M.low = 9.0; M.deep = 0; if l <= full: continue   # one of them leaps over the other, or steps through the shadow
 				elif not M.has("from"): M["from"] = o.at.direction_to(b.at); M.low = l / full
 				M.low = minf(M.get("low", 9.0), l / full); if M.low < 0.6 and M.has("from") and o.at.direction_to(b.at).dot(M["from"]) < -0.6: M["from"] = -M["from"]; say.call("one goes through another", nm + " and " + o.name)
 				M.deep = M.get("deep", 0) + 1 if l < full * 0.65 else 0; if M.deep == 8: say.call("one inside another", nm + " and " + o.name)   # for two thirds of a second on end

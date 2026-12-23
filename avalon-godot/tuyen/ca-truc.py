@@ -5,8 +5,8 @@ What comes out: ca-truc/BAO-CAO.md (for people), ca-truc/loi-thoai, ca-truc/chie
 import ctypes, difflib, hashlib, json, os, random, re, socket, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT, MODEL, WIN; from de_bai import briefs
-CA = ROOT / "ca-truc"; BOOK = CA / "so.json"; REST = CA / "NGHI"; STOP = CA / "DUNG"; LIST = Path(__file__).resolve().parent / "viec-ca-truc.json"; PORT = 8124; lock = threading.RLock()
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT, WIN; from de_bai import briefs
+CA = ROOT / "ca-truc"; BOOK = CA / "so.json"; REST = CA / "NGHI"; STOP = CA / "DUNG"; LIST = Path(__file__).resolve().parent / "viec-ca-truc.json"; PORT = 8124; MODEL = r"C:\Users\PC\Doi7-Studio-19\models\Qwen3.5-9B-Q4_K_M.gguf"; lock = threading.RLock()
 LOW = dict(creationflags=0x4000 | 0x08000000) if WIN else {}      # below normal, no window: whoever sits at the PC comes first
 B = briefs(); KEYS = [b["key"] for b in B.values()]; now = {"writer": "", "tests": 0, "hold": ""}
 
@@ -80,7 +80,7 @@ MAIN = [("bram", "Trưởng làng Bram, già, thương Cai như cháu", "ta", "c
  ("pip", "Cậu bé lái đò Pip, lanh lợi, sợ bóng tối", "em", "anh", "anh", "em"), ("edric", "Lão binh Edric, giữ lời thề", "ta", "ngươi", "tôi", "ông"), ("linh_ma", "Người lính ma, buồn, nhớ trận cũ", "ta", "ngươi", "tôi", "ông"), ("hien_gia", "Hiền giả mù, nói ít mà sâu", "ta", "cậu", "tôi", "ngài"), ("elen", "Elen, em gái của Cai", "em", "anh", "anh", "em")]
 SIDE = dict(lai_buon=("Lái buôn, dẻo miệng, tốt bụng", "tôi", "cậu", "tôi", "bác"), tho_ren=("Thợ rèn, bận tay, nói cộc", "tôi", "cậu", "tôi", "bác"), dan_0=("Người đàn bà trong làng, mất chồng", "tôi", "cậu", "tôi", "chị"), dan_1=("Người nông dân, mất hết của", "tôi", "cậu", "tôi", "bác"), dan_2=("Bà cụ, thấy nhiều chuyện", "ta", "cháu", "cháu", "bà"))
 AGES = dict(gia=("ta", "cháu", "cháu", dict(nam="ông", nu="bà")), tre_con=("em", "anh", "anh", dict(nam="em", nu="em")), trung_nien=("tôi", "cậu", "tôi", dict(nam="bác", nu="bác")), thanh_nien=("tôi", "cậu", "tôi", dict(nam="anh", nu="chị")))
-ABOUT = ["một chuyện vừa xảy ra ở đây đêm qua", "một con quái đã hại người quen của họ và cách tránh nó", "một vật trên map và chuyện đằng sau nó", "người thân họ đang chờ", "điều họ nghe thấy trong đêm", "con đường phía trước", "Elen: có người đã thấy cô đi qua", "hồi chuông và ngày nó im", "miếng ăn, cái lạnh, công việc hằng ngày", "điều họ hối hận", "một lời đồn mà họ không tin", "một món đồ cũ họ giữ bên mình"]
+ABOUT = ["một chuyện mình thấy đêm qua ở đây", "một người quen bị quái hại", "một vật ở đây", "người thân mình đang chờ", "tiếng động mình nghe trong đêm", "con đường phía trước, chỗ nào nguy hiểm", "mình đã thấy Elen đi qua: lúc nào, dáng vẻ ra sao", "ngày hồi chuông im, mình đang làm gì", "miếng ăn và cái lạnh hôm nay", "việc mình hối hận nhất", "một lời đồn quanh đây mà mình không tin", "một món đồ cũ mình giữ bên người", "việc mình làm mỗi sáng", "một lời khuyên về cách đánh hoặc cách chạy"]
 
 def cast_of(key):      # who can be spoken to on this map: the one of the land, the merchant, the smith, villagers, and the new one made for this map
     b = next(q for q in B.values() if q["key"] == key); p = read(ROOT / "maps" / f"{key}.json", {}); m = MAIN[b["land"] - 1]; stands = {t[2] for t in p.get("people", [])}; r = {m[0]: m[1:]}
@@ -108,7 +108,7 @@ Câu dở, đừng viết kiểu này:
 Cây chết giữ tay người đi qua bằng nỗi đau của bóng tối."""
     text = f"Nơi này: {b['name']}, thuộc {LAND[b['land'] - 1]}.\nCảnh: {sky.get('y', '')}\n" + ("Trùm của vùng đang chờ ngay phía trước.\n" if b["stage"] == 10 else "") + f"Người nói: {a[0]}.\nĐề tài của 10 câu:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(about))
     schema = obj(loi={"type": "array", "minItems": 10, "maxItems": 10, "items": words_(18, 150)}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(a=a, name=a[0].split(",")[0].split()[-1].lower(), about=about, who=a[0])
-MODERN = re.compile(r"điện thoại|máy tính|năng lượng|hệ thống|nhiệm vụ|kỹ năng|cấp độ|trò chơi|người chơi|\bphút\b|ki-lô|công nghệ|nền tảng|\bmap\b|nhân vật|\bnpc\b", re.I)
+MODERN = re.compile(r"điện thoại|máy tính|năng lượng|hệ thống|nhiệm vụ|kỹ năng|cấp độ|trò chơi|người chơi|\bphút\b|ki-lô|công nghệ|nền tảng|còi xe|nắp chai|bê tông|\bmap\b|nhân vật|\bnpc\b", re.I)
 said = {}      # every line that is kept, so that no two people say the same
 def line_fault(t, c, near):      # what is wrong with one line, "" when nothing
     me, you = c["a"][1:3]; k = len(t.split()); f = [w for w in foreign(t) if w != c["name"]]; low = t.lower()
@@ -129,10 +129,26 @@ def lines_faults(key, d, c):
     head = [" ".join(t.lower().split()[:2]) for t in d["loi"]]; twice = {h for h in head if head.count(h) > 2}
     if twice: out.append("quá nhiều câu mở đầu giống nhau: " + ", ".join(twice)); return out
     return out
-def edit(d, c):      # a second pair of eyes: gives marks, the weak lines are written anew
-    sys_ = """Bạn là biên tập viên tiếng Việt khó tính của một tựa game. Đọc từng câu thoại và cho điểm 1 đến 10: nghĩa có rõ không, người Việt có nói như vậy không, có hình ảnh cụ thể không. Câu nào vô nghĩa, sượng như văn dịch hay chung chung thì dưới 6. Với mỗi câu, viết thêm một bản hay hơn, cùng ý, gọn hơn, tự nhiên hơn, giữ đúng cách xưng hô."""
-    r = ask([{"role": "system", "content": sys_}, {"role": "user", "content": f"Người nói: {c['who']}. Tự xưng \"{c['a'][1]}\", gọi Cai là \"{c['a'][2]}\".\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(d["loi"]))}], obj(cau={"type": "array", "minItems": 10, "maxItems": 10, "items": obj(diem={"type": "integer", "minimum": 1, "maximum": 10}, moi=words_(18, 150))}), random.randrange(1 << 30), .4)["cau"]
-    return r
+def marks(l, c):      # a second pair of eyes: marks for every line
+    sys_ = """Bạn là biên tập viên tiếng Việt rất khó tính của một tựa game. Cho điểm từng câu thoại, 1 đến 10.
+9-10: nghĩa rõ, có hình ảnh riêng, đọc lên đúng như người Việt nói. 7-8: tốt, còn hơi thường. 5-6: hiểu được nhưng sượng hoặc chung chung. 1-4: vô nghĩa, sai lẽ thường, như văn dịch, lẫn người nói với người nghe.
+Phần lớn câu chỉ đáng 4 đến 7. Đừng nương tay."""
+    r = ask([{"role": "system", "content": sys_}, {"role": "user", "content": f"Người nói: {c['who']}. Tự xưng \"{c['a'][1]}\", gọi người nghe là \"{c['a'][2]}\".\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(l))}], obj(diem={"type": "array", "minItems": len(l), "maxItems": len(l), "items": {"type": "integer", "minimum": 1, "maximum": 10}}), 5, .1)["diem"]; return r
+def write_lines(key):      # several drafts; for each subject the line with the highest mark stays
+    msgs, schema, c = lines_task(key); best = [None] * 10
+    for i in range(5):
+        if hold(): return None
+        try: d = ask(msgs, schema, random.randrange(1 << 30), .7 + .06 * i)["loi"]; near = [q for f, ls in list(said.items()) if f != key for q in ls] + [(b[1], set(re.findall(r"\w+", b[1].lower()))) for b in best if b]; m = marks(d, c)
+        except (OSError, ValueError, KeyError) as e: note(f"loi-thoai {key}: {e!r}"); return None
+        for k, t in enumerate(d):
+            others = near + [(o, set(re.findall(r"\w+", o.lower()))) for q, o in enumerate(d) if q < k]
+            if best[k]: others = [o for o in others if o[0] != best[k][1]]
+            if (best[k] is None or m[k] > best[k][0]) and not line_fault(t, c, others): best[k] = (m[k], t)
+        if i >= 2 and all(b and b[0] >= 7 for b in best): break
+    with lock: book["tried"][f"loi-thoai/{key}"] = book["tried"].get(f"loi-thoai/{key}", 0) + 1
+    good = [b for b in best if b and b[0] >= 5]; heads = {}
+    if len(good) < 8: save(CA / "loi-thoai" / "chua-dat" / f"{key}.json", {"loi": [b[1] if b else "" for b in best], "diem": [b[0] if b else 0 for b in best]}); return False
+    save(CA / "loi-thoai" / f"{key}.json", {"loi": [b[1] for b in good], "diem": [b[0] for b in good], "nguoi": c["who"], "vong": i + 1, "duyet": ""}); keep("loi-thoai", key); return True
 
 # --- a skill of its own for each of the 132 creatures, put together from what the game can already show
 HOW = dict(rush="lao thẳng", rend="cào xé trước mặt", leap="nhảy bổ", shield="húc khiên", charge="xông tới theo đường thẳng", bash="nện đất gần", double="hai mũi tên", kite="lùi lại rồi bắn", pierce="mũi tên xuyên", blink="biến ra sau lưng", drain="hút máu gần", chill="vòng băng làm chậm", mend="hồi máu cho bạn", curse="vùng nguyền", thorns="gai mọc dưới chân", swoop="bổ nhào từ trên", talons="ba nhát vuốt", twice="hai nhát chém", cleave="chém rộng", venom="vũng độc", spit="phun độc xa", mire="bùn làm chậm", sonic="tiếng thét hình quạt", lance="đâm thương dài",
@@ -210,7 +226,9 @@ def idea_faults(key, d, c):
 WRITE = {"y-tuong": (lambda: list(IDEA), idea_task, idea_faults, lambda d: d), "npc": (lambda: KEYS, folk_task, folk_faults, lambda d: d), "loi-thoai": (talks, lines_task, lines_faults, lambda d: d), "chieu": (lambda: SKILLS_, skill_task, skill_faults, lambda d: d)}
 def keep(job, key):
     if job == "loi-thoai": said[key] = [(q, set(re.findall(r"\w+", q.lower()))) for q in read(CA / job / f"{key}.json", {}).get("loi", [])]
-def write(job, key, tries=5):      # asks, looks, sends it back with the faults; keeps the best
+def write(job, key, tries=5):
+    if job == "loi-thoai": return write_lines(key)
+    # asks, looks, sends it back with the faults; keeps the best
     msgs, schema, c = WRITE[job][1](key); best = None; first = msgs; r = book["tried"].get(f"{job}/{key}", 0)
     for i in range(tries):
         try: d = ask(msgs, schema, random.randrange(1 << 30), .7 + .05 * i)
@@ -219,12 +237,6 @@ def write(job, key, tries=5):      # asks, looks, sends it back with the faults;
         if best is None or len(f) < len(best[1]): best = (d, f)
         if not f: break
         msgs = first + [{"role": "assistant", "content": json.dumps(d, ensure_ascii=False)}, {"role": "user", "content": "Người kiểm tra thấy các lỗi sau:\n- " + "\n- ".join(f[:8]) + "\nViết lại toàn bộ, sửa hết lỗi, giữ nguyên những gì đã tốt."}]
-    if best and not best[1] and job == "loi-thoai":
-        try:
-            marks = edit(best[0], c); near = [q for f_, ls in list(said.items()) if f_ != key for q in ls]; best[0]["goc"] = list(best[0]["loi"]); best[0]["diem"] = [m["diem"] for m in marks]
-            for n, m in enumerate(marks):
-                if m["diem"] < 8 and not line_fault(m["moi"], c, near + [(o, set(re.findall(r"\w+", o.lower()))) for q_, o in enumerate(best[0]["loi"]) if q_ != n]): best[0]["loi"][n] = m["moi"]
-        except (OSError, ValueError, KeyError) as e: note(f"biên tập {key}: {e!r}")
     with lock: book["tried"][f"{job}/{key}"] = r + 1
     if best and not best[1]: save(CA / job / f"{key}.json", {**({"ten": c["name"]} if job == "npc" else {}), **WRITE[job][3](best[0]), "vong": i + 1, "duyet": ""}); keep(job, key); return True
     save(CA / job / "chua-dat" / f"{key}.json", {"bai": best[0], "loi": best[1]}); return False
