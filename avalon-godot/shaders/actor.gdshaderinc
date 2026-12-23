@@ -43,7 +43,10 @@ void fragment() {
 	} else if (s == 3) {   // wood
 		float g = fbm(vec2(UV.x * 7.0, UV.y * 95.0)); float k = fbm(vec2(UV.x * 3.0 + 9.0, UV.y * 210.0)); h = g * 0.0016 * mid; col *= 0.55 + 0.75 * g; col *= 1.0 - 0.35 * smoothstep(0.58, 0.72, k); col = mix(col, col * 1.45, edge * 0.7); col *= 1.0 - 0.4 * dirt; rough = 0.68; spec = 0.3;
 	} else if (s == 4) {   // skin
-		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; SSS_STRENGTH = 0.22; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
+		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
+#ifdef NEAR_BY
+			SSS_STRENGTH = 0.22;   // light under the skin: only up close, for one such face makes the card draw the whole picture in two parts
+#endif
 	} else if (s == 5) {   // hair and fur
 		float fw = fwidth(UV.y), k1 = 1.0 - smoothstep(0.0003, 0.0009, fw), k2 = 1.0 - smoothstep(0.0009, 0.0026, fw); float st = mix(0.5, n3(vec3(UV.y * 1300.0, UV.x * 14.0, 3.0)), k1), st2 = mix(0.5, n3(vec3(UV.y * 420.0, UV.x * 8.0, 9.0)), k2); h = st * 0.00022 * k1 + st2 * 0.0007 * k2; col *= 0.58 + 0.40 * st + 0.44 * st2; rough = 0.50 + 0.20 * st2; spec = 0.35; ao = max(ao, 0.34); col *= 1.0 - 0.5 * dirt; col += col * pow(1.0 - face, 2.0) * 0.5; BACKLIGHT = col * 0.25;
 	} else if (s == 6) {   // eye: UV is the angle from its axis

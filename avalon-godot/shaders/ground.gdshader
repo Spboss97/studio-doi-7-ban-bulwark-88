@@ -23,7 +23,7 @@ void fragment() {
 	vec3 earth = mix(srgb(earth1), srgb(earth2), n * 0.75 + fine * 0.35);
 	vec3 trod = mix(srgb(trod1), srgb(trod2), n * 0.6 + fine * 0.45);
 	vec3 col = mix(earth, trod, smoothstep(0.25, 0.75, path + (n - 0.5) * 0.7));
-	vec2 pq = p * 4.2 + (vec2(vnoise(p * 9.0), vnoise(p * 9.0 + 31.0)) - 0.5) * 0.42; vec3 peb = cells(pq); float has = step(0.80, peb.y) * smoothstep(0.42, 0.62, fbm(p * 0.7 + 11.0)); float stone = (1.0 - smoothstep(0.72, 1.0, peb.x)) * has * (1.0 - grass * 0.8);
+	vec2 pq = p * 4.2 + (vec2(vnoise(p * 9.0), vnoise(p * 9.0 + 31.0)) - 0.5) * 0.42; float lie = smoothstep(0.42, 0.62, fbm(p * 0.7 + 11.0)); vec3 peb = lie > 0.0 && grass < 1.0 ? cells(pq) : vec3(9.0, 0.0, 0.0); float has = step(0.80, peb.y) * lie; float stone = (1.0 - smoothstep(0.72, 1.0, peb.x)) * has * (1.0 - grass * 0.8);
 	col = mix(col, mix(srgb(rock1), srgb(rock2), fract(peb.y * 37.0)) * (0.75 + 0.5 * fine), stone);
 	col *= 1.0 - 0.35 * (1.0 - smoothstep(1.0, 1.35, peb.x)) * has * (1.0 - stone) * (1.0 - grass);
 	float slab = 0.0;

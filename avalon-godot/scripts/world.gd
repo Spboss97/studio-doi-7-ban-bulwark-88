@@ -231,7 +231,7 @@ func _plants() -> void:
 	var gm := sm("plant", {"grassy": 1.0, "sway": 0.13, "lucent": 0.35}); var rm := sm("plant", {"sway": 0.34, "lucent": 0.4}); var fm := sm("plant", {"sway": 0.12, "lucent": 0.35}); var lm := sm("plant", {"sway": 0.0, "push": 0.0, "lucent": 0.1})
 	var sets := {"g": {}, "r": {}, "f": {}, "l": {}, "d": {}}
 	var add := func(s: String, k: int, x: float, z: float, y: float, sc: float) -> void:
-		var ch := Vector2i(floori(x / 9.0), floori(z / 9.0))
+		var side := 4.5 if s == "g" else 9.0; var ch := Vector2i(floori(x / side), floori(z / side))   # grass lies in small squares, so that little of it is reckoned outside the picture
 		if not sets[s].has(ch): sets[s][ch] = []
 		sets[s][ch].append([k, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.2), sc)), Vector3(x, y, z))])
 	var few := int(104000 * B.green)

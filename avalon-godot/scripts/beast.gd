@@ -15,7 +15,7 @@ var shape := CollisionShape3D.new()
 
 static func make(kind_: String, clan_: int, p: Vector2) -> Beast:
 	var b := Beast.new(); var K: Array = KIN[kind_]; b.kind = kind_; b.clan = clan_; b.body = Cast.beast(kind_, clan_); var s := b.body.size; b.r = K[0] * s; b.long = K[1] * s; b.fly = K[2]; b.away = K[3]; b.hp = K[4]; b.wide = b.r + b.long * 0.55; b.walk = b.body.speed_of("walk"); b.run = clampf(b.body.speed_of("run") * 0.75, 1.7, 4.3)
-	b.at = p; b.home = p; b.goal = p; b.facing = randf() * TAU; b.face_to = b.facing; b.wait = randf_range(0.0, 5.0); b.sync_to_physics = false; b.collision_layer = 2; b.collision_mask = 0; b.name = "%s_%02d" % [kind_, clan_]; b.add_to_group("quai"); b.add_child(b.body); b.body.skin.lod_bias = FINE[kind_]
+	b.at = p; b.home = p; b.goal = p; b.facing = randf() * TAU; b.face_to = b.facing; b.wait = randf_range(0.0, 5.0); b.sync_to_physics = false; b.collision_layer = 2; b.collision_mask = 0; b.name = "%s_%02d" % [kind_, clan_]; b.add_to_group("quai"); b.add_child(b.body); b.body.steady(); b.body.skin.lod_bias = FINE[kind_]
 	if b.body.kit: b.body.kit.lod_bias = FINE[kind_]
 	var cy := CylinderShape3D.new(); cy.radius = b.r; cy.height = 1.8; b.shape.shape = cy; b.shape.position.y = 0.9; b.add_child(b.shape); return b
 
