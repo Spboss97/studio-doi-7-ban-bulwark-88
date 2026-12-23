@@ -2,26 +2,34 @@
 from clay import *
 from bones import *
 import head as H
+import nguoi159
 
 GOLD = hexc('c99a45'); STEEL = hexc('a9b0b8'); IRON = hexc('6b7077'); BRASS = hexc('b58a4a')
 SQ = lambda a: 1 / (abs(np.cos(a)) ** 6 + abs(np.sin(a)) ** 6) ** (1 / 6)          # a tube with a nearly square section
 
 
 class Human:
-    def __init__(s, tall=1.78, fem=0., wide=1., belly=0., limb=1., headk=1.13, leg=1., child=0., bust=0., seed=1, arm=1.):
+    def __init__(s, tall=1.78, fem=0., wide=1., belly=0., limb=1., headk=1.13, leg=1., child=0., bust=0., seed=1, arm=1., full=True):
         s.k = k = tall / 1.78; s.fem, s.belly, s.limb, s.seed = fem, belly, limb, seed; s.hk = headk * (.94 + .06 * k) * (1 - .035 * fem) * (1 + .05 * child); L = leg * k; s.wide = wide * (1 - .10 * fem) * (1 - .06 * child)
         hy = .93 * L; up = lambda y: hy + (y - .93) * k; s.up = up; w = s.wide * k; J = s.J = {}
         J['hips'] = A(0, hy, 0); J['spine'] = A(0, up(1.06), .0); J['chest'] = A(0, up(1.21), .0); J['neck'] = A(0, up(1.465), -.022 * k); J['head'] = A(0, up(1.546), .006 * k)
         d = A(.643, -.766, 0); d2 = unit(A(.60, -.78, .20))
         J['clavi'] = A(.030 * w, up(1.432), .0); J['arm'] = A(.174 * w, up(1.412), -.012 * k); J['fore'] = J['arm'] + d * .275 * k * arm; J['hand'] = J['fore'] + d2 * .245 * k * arm; s.d, s.d2 = d, d2
         J['thigh'] = A(.092 * k * (1 + .05 * fem), hy - .035 * k, 0); J['shin'] = A(.098 * k, .50 * L, .006); J['foot'] = A(.102 * k, .088 * k, -.018 * k); J['toe'] = A(.108 * k, .024 * k, .105 * k); s.nk = 1.0
-        sk = s.sk = Skel(); b = s.belly; z = k * limb
-        sk.add('root', None, (0, 0, 0)); sk.add('hips', 'root', J['hips'], (0, up(.98), 0), .13 * k); sk.add('spine', 'hips', J['spine'], (0, up(1.14), 0), (.115 + .05 * b) * k); sk.add('chest', 'spine', J['chest'], (0, up(1.36), 0), .125 * k); sk.add('neck', 'chest', J['neck'], J['head'], .05 * k); hd = J['head']; hk = s.hk
-        sk.add('head', 'neck', hd, hd + A(0, .15, 0) * hk, .08 * hk); sk.add('jaw', 'head', hd + A(0, .062, .012) * hk)
+        sk = s.sk = Skel(); b = s.belly; z = k * limb; new = nguoi159.Full(s) if full else None; F = new.fingers() if full else {}      # full: the 159 bones of BO-XUONG-NGUOI.md, the old ones under their old names
+        sk.add('root', None, (0, 0, 0)); sk.add('hips', 'root', J['hips'], (0, up(.98), 0), .13 * k); sk.add('spine', 'hips', J['spine'], (0, up(1.14), 0), (.115 + .05 * b) * k); full and sk.add('spine_002', 'spine', (0, up(1.135), 0), J['chest'], .12 * k); sk.add('chest', 'spine_002' if full else 'spine', J['chest'], (0, up(1.36), 0), .125 * k); sk.add('neck', 'chest', J['neck'], J['head'], .05 * k); hd = J['head']; hk = s.hk
+        full and sk.add('spine_005', 'neck', (J['neck'] + hd) / 2, hd, .05 * k); sk.add('head', 'spine_005' if full else 'neck', hd, hd + A(0, .15, 0) * hk, .08 * hk); full and sk.add('face', 'head', hd + A(0, .040, .020) * hk); FC = 'face' if full else 'head'; sk.add('jaw', FC, hd + A(0, .062, .012) * hk)
         for S, g in (('L', 1), ('R', -1)):
-            m = A(g, 1, 1); e = hd + H.EY * m * hk; sk.add('lid' + S, 'head', e); sk.add('eye' + S, 'head', e); sk.add('clavi' + S, 'chest', J['clavi'] * m, J['arm'] * m * .8 + J['clavi'] * m * .2, .05 * k); sk.add('arm' + S, 'clavi' + S, J['arm'] * m, J['fore'] * m, .048 * z, .042 * z); sk.add('fore' + S, 'arm' + S, J['fore'] * m, J['hand'] * m, .040 * z, .028 * z); h = J['hand']; bn = A(.766, .643, 0)
-            sk.add('hand' + S, 'fore' + S, h * m, (h + d2 * .06 * k) * m, .026 * z); sk.add('fing' + S, 'hand' + S, (h + d2 * .086 * k) * m, (h + d2 * .12 * k) * m, .016 * z); sk.add('fing2' + S, 'fing' + S, (h + d2 * .124 * k) * m, (h + d2 * .175 * k) * m, .013 * z); sk.add('thumb' + S, 'hand' + S, (h + d2 * .035 * k + A(0, 0, .024 * k)) * m, (h + d2 * .075 * k + A(-.01, 0, .058 * k)) * m, .012 * z); s.grip = h + d2 * .082 * k - bn * .024 * k; sk.add('item' + S, 'hand' + S, s.grip * m)
+            m = A(g, 1, 1); e = hd + H.EY * m * hk; sk.add('lid' + S, FC, e); sk.add('eye' + S, FC, e); sk.add('clavi' + S, 'chest', J['clavi'] * m, J['arm'] * m * .8 + J['clavi'] * m * .2, .05 * k); sk.add('arm' + S, 'clavi' + S, J['arm'] * m, J['fore'] * m, .048 * z, .042 * z); sk.add('fore' + S, 'arm' + S, J['fore'] * m, J['hand'] * m, .040 * z, .028 * z); h = J['hand']; bn = A(.766, .643, 0)
+            sk.add('hand' + S, 'fore' + S, h * m, (h + d2 * .06 * k) * m, .026 * z); 
+            if full:      # the middle finger and the thumb keep their old names; the other bones come after
+                for q, pa in (('palm_01_', 'hand'), ('palm_02_', 'hand')): a_, b_, r1, r2 = F[q]; sk.add(q + S, pa + S, a_ * m, b_ * m, r1, r2)
+                for n_, q, pa in (('fing', 'f_middle_01_', 'palm_02_'), ('fing2', 'f_middle_02_', 'fing'), ('thumb', 'thumb_01_', 'palm_01_')): a_, b_, r1, r2 = F[q]; sk.add(n_ + S, pa + S, a_ * m, b_ * m, r1, r2)
+                old = lambda n_, a_, b_, r1: sk.old.__setitem__(n_, (a_, b_, r1, r1)); old('fing' + S, (h + d2 * .086 * k) * m, (h + d2 * .12 * k) * m, .016 * z); old('fing2' + S, (h + d2 * .124 * k) * m, (h + d2 * .175 * k) * m, .013 * z); old('thumb' + S, (h + d2 * .035 * k + A(0, 0, .024 * k)) * m, (h + d2 * .075 * k + A(-.01, 0, .058 * k)) * m, .012 * z)
+            else: sk.add('fing' + S, 'hand' + S, (h + d2 * .086 * k) * m, (h + d2 * .12 * k) * m, .016 * z); sk.add('fing2' + S, 'fing' + S, (h + d2 * .124 * k) * m, (h + d2 * .175 * k) * m, .013 * z); sk.add('thumb' + S, 'hand' + S, (h + d2 * .035 * k + A(0, 0, .024 * k)) * m, (h + d2 * .075 * k + A(-.01, 0, .058 * k)) * m, .012 * z)
+            s.grip = h + d2 * .082 * k - bn * .024 * k; sk.add('item' + S, 'hand' + S, s.grip * m)
             sk.add('thigh' + S, 'hips', J['thigh'] * m, J['shin'] * m, .078 * z, .056 * z); sk.add('shin' + S, 'thigh' + S, J['shin'] * m, J['foot'] * m, .054 * z, .040 * z); sk.add('foot' + S, 'shin' + S, J['foot'] * m, J['toe'] * m, .040 * z, .034 * z); sk.add('toe' + S, 'foot' + S, J['toe'] * m, (J['toe'] + A(0, 0, .06 * k)) * m, .028 * z)
+        if full: new.add(); sk.full = new
         s.M = Model(sk); s.TR = ['hips', 'spine', 'chest']; s.ARML = ['chest', 'claviL', 'armL', 'foreL']; s.build_trunk(bust)
         sk.meta = dict(tall=tall, hips=hy, k=k)
         sk.shield('chest', J['chest'] + A(0, .02, -.01) * k, (0, up(1.34), -.015 * k), .125 * k); sk.shield('hips', J['hips'] + A(0, .04, 0), J['hips'] - A(0, .03, 0), .135 * k)
@@ -190,7 +198,11 @@ class Human:
             s.M.add(p, w=along(sk, p, ch, np.r_[TT, TT[rim], TT[rim]], 'chest'))
             fr = locks(G[-1].repeat(3, 0) + g.normal(size=(27, 3)) * .004, np.tile(A(0, -1, 0), (27, 1)), .035 * k, .0035, .8, 3, 4, seed=q, col=hexc(ends or col), stuff=CLOTH); s.M.add(fr, ch[-1])
 
-    def head(s, o, skin, detail=9000): s.skin = skin; s.h = H.head(s.sk, s.M, o, s.J['head'], s.hk, skin, detail); return s.h
+    def head(s, o, skin, detail=9000):
+        n = len(s.M.parts); s.skin = skin; s.h = H.head(s.sk, s.M, o, s.J['head'], s.hk, skin, detail)
+        for q in s.M.parts[n:]: q.flesh = True
+        if s.sk.full: s.sk.full.seat_face(s.h['clay'], s.h['e'], s.h['q']); H.mouth(s.sk, s.M, s.h, s.J['head'], s.hk)
+        return s.h
     def onhead(s, p, bind='head', w=None): s.M.add(p.map(None, s.J['head'], s.hk), bind, w=w, soft=0); return p
 
     def held(s, p, side='R', tilt=0.):

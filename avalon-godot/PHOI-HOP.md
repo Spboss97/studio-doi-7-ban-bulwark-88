@@ -234,3 +234,31 @@ Nhánh `claude/vigilant-cray-htdfy7`, gốc `e82acea`. Cả sáu đã có `run`,
 - **Chưa làm:** chưa vào `Ally.ALL`, chưa thử trong trận, chưa có hiệu ứng và tiếng, chưa đo FPS trên máy có card hình. `TEP.txt` chưa làm lại.
 - **Còn sót:** khi Edric quỳ, đầu vỏ gươm lún dưới đất.
 - **Lỗi gặp ở chỗ khác:** ở `559107e`, thử `quest gear` hỏng 4/4 lần: `FAIL tb-phu_oc (Hơi Thở Để Dành) drink: fired 0`. Chưa thử lại ở `e82acea`.
+
+## 23/12: bộ xương 159 đã dựng trên Cai (NHÂN VẬT, Quản lý 2)
+
+**Hỏi Chủ Tọa về khuôn mặt mới của Cai** (người dùng nhờ hỏi; tin nhắn thẳng bị chặn nên hỏi ở đây):
+
+1. Mặt mới dùng cả trong game hay chỉ trong phim?
+2. Bao giờ xong, tệp nằm ở nhánh và đường dẫn nào?
+3. Ai khớp 87 xương mặt vào mặt mới: Chủ Tọa hay NHÂN VẬT?
+
+Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm xương và trọng số. Một thay đổi đã làm trước đó: con ngươi bớt lồi (`eyeball` trong `nan/head.py`, 0,06 xuống 0,03) vì nhắm mắt thì con ngươi lòi qua mí. Người khác nặn lại cũng nhận thay đổi này.
+
+**Dùng thế nào**
+
+- `nan/ten_xuong.py`: tên trong game và tên Rigify (`RIGIFY`). `nan/nguoi159.py`: chỗ đặt xương, trọng số, cách nắm. `nan/human.py`: `Human(...)` tự có đủ 159 xương; quái và thân không phải người thì `full=False`.
+- Trong game, tên là tên Rigify đổi dấu chấm thành gạch dưới; 32 xương cũ giữ tên cũ. `nan/blend.py cai` xuất `.blend` mang đúng tên Rigify, đủ 54 động tác.
+- Bản nhìn xa không mang xương mặt và đốt ngón: `nan/xa.gd` (tệp của MAP, đã sửa) dồn chúng về xương cũ theo `meta.far`.
+- `scripts/actor.gd`: chớp mắt không kéo mí dưới nữa.
+- Kiểm: `nan/bo_xuong.gd` (tên, xương cha, trọng số, ngón khép quanh cán), `nan/chuyen_dong.py` (chân trượt, lún, vòng lặp, giật).
+
+**Đã đo trên Cai:** đủ 159 xương (tổng 199), mỗi điểm tối đa 4 xương; 54 động tác cũ lệch nhiều nhất 0,57 mm, không tính ngón tay vì cách nắm đã đổi. Phòng trưng bày, kho và `quest` đều đạt. Tính 60 Cai cùng lúc trên máy không card hình: khoảng 11 ms trước, 12 đến 14 ms sau. Chưa đo trên máy có card hình.
+
+**Chỗ Rigify không hợp với game** (không tự bỏ xương nào):
+
+- Môi dưới, cằm, lưỡi có cha là `face`, không phải `jaw`. Lúc nướng động tác chúng được cho đi theo hàm. Trong Blender, xoay `jaw` bằng tay thì môi dưới không theo.
+- Mí dưới có cha là chuỗi mí trên; lúc nướng nó được giữ theo đầu.
+- Răng và lưỡi nằm khuất sau môi, chỉ có hình đơn giản.
+
+**Chưa xong:** mới áp cho Cai. Dựng thử các người và trùm hình người khác đều ra thân có xương, nhưng nhiều xương mặt không có da để kéo ở người đội mũ hay mang mặt nạ, phải xem từng người. Mari và Nesta còn dùng xương riêng (`full=False`). `slash2` gập cổ tay 60,3 độ (mức 60), có từ trước.

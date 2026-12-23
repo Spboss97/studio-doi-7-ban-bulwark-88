@@ -16,7 +16,7 @@ const NEAR := 9.5                # metres from the camera: nearer than this it w
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var worn := {}; var hung := {}; var stance := ""; var goers: Array[AnimationNodeAnimation] = []
 var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
-var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
+var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
 
 static func read(name_: String) -> Body:
 	if not store.has(name_): store[name_] = load(DIR + name_ + ".res")
@@ -31,6 +31,10 @@ func _bones() -> void:
 	skel.reset_bone_poses(); face.position.y = float(body.meta.get("tall", 1.6)) * 0.92; add_child(face)
 	for n in ["lidL", "lidR"]: lids.append(skel.find_bone(n))
 	for n in ["eyeL", "eyeR"]: eyes.append(skel.find_bone(n))
+	for i in 2:   # the lower lid hangs on the upper one, as in Rigify; it must not blink with it. under: bone, way from the middle of the eye, way from its parent
+		var b := skel.find_bone(["lid_B_L", "lid_B_R"][i]); var d := Vector3.ZERO; var q := b
+		while q >= 0 and q != lids[i]: d += body.offsets[q]; q = skel.get_bone_parent(q)
+		under.append([b, d, body.offsets[b]] if b >= 0 and q >= 0 else [])
 	orbit = skel.find_bone("orbit")
 
 func _skin(looks: Dictionary) -> void:
@@ -208,5 +212,7 @@ func _small(dt: float) -> void:   # what turns around it, lids and eyes
 	if next_gaze < 0: gaze_to = Vector2(rng.randf_range(-0.20, 0.20), rng.randf_range(-0.07, 0.09)) if rng.randf() < 0.6 else Vector2.ZERO; next_gaze = rng.randf_range(0.5, 2.6)
 	blink = maxf(0, blink - dt * 5.5); gaze = gaze.lerp(gaze_to, 1.0 - exp(-22.0 * dt)); var shut := 1.0 if dead else sin(PI * blink)
 	for i in 2:
-		if lids[i] >= 0: skel.set_bone_pose_rotation(lids[i], Quaternion(Vector3.RIGHT, shut * 0.62 + gaze.y * 0.5))
+		if lids[i] >= 0:
+			var turn := Quaternion(Vector3.RIGHT, shut * 0.62 + gaze.y * 0.5); skel.set_bone_pose_rotation(lids[i], turn)
+			if under[i]: var u: Array = under[i]; skel.set_bone_pose_rotation(u[0], turn.inverse()); skel.set_bone_pose_position(u[0], turn.inverse() * u[1] - (u[1] - u[2]))
 		if eyes[i] >= 0: skel.set_bone_pose_rotation(eyes[i], Quaternion.from_euler(Vector3(gaze.y, gaze.x, 0)))

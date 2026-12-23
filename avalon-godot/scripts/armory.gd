@@ -84,7 +84,7 @@ func once() -> void:      # the skill, or the next blow of the weapon
 	match e[0]:
 		"vk", "end": hero.hit(); again = 0.12
 		"tb", "vp": again = 9.0
-		"bell": hero.wait.bell = 0.0; hero.bell(); again = 2.8
+		"bell": hero.wait.bell = 0.0; hero.vigor = maxf(hero.vigor, Hero.COST.bell); hero.bell(); again = 2.8      # the showroom never leaves him too tired to ring
 		_:
 			var from := foe.position; var to := hero.position; var s: Spells
 			if e[0] == "phu":
