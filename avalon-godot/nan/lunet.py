@@ -51,11 +51,11 @@ def cocoon():
     c = np.linspace(-2.2, 2.2, 15); q.append(tube(np.stack([np.sin(c) * .040, -.062 + np.cos(c) * -.034, 0 * c], 1), np.stack([.0065 * np.cos(c / 2.2 * 1.45) + .0008] * 2, 1), 6, stuff=METAL, col=hexc('e9e4d6') * 1.0)); return join(q)      # trăng lưỡi liềm
 
 
-def braid(P, r=.021, turns=9.):
+def braid(P, r=.021, turns=9., lo='37213a', hi='8f5f92'):
     """Bím ba lọn chạy theo đường P."""
     n = len(P); t = np.linspace(0, 1, n); T = unit(np.gradient(P, axis=0)); f = unit(A(.25, 0, 1.) - T * (T @ A(.25, 0, 1.))[:, None]); s = np.cross(T, f); w = r * (1.06 - .50 * t ** 1.4) * smooth(-.12, .10, t) ; q = []
     for j in range(3):
-        a = t * turns * TAU + j * TAU / 3; C = P + s * (np.sin(a) * w * .92)[:, None] + f * (np.sin(2 * a) * w * .50)[:, None]; c = tube(C, np.stack([w * .62, w * .80], 1), 7, ref=f, stuff=HAIR); k = np.repeat(t, 8)[:, None] if len(c.v) >= n * 8 else None; b = np.clip((P[0, 1] - c.v[:, 1]) / (P[0, 1] - P[-1, 1]), 0, 1)[:, None]; c.col = mix(hexc('37213a'), hexc('8f5f92'), b ** 1.3) * (.90 + .10 * j); q.append(c)
+        a = t * turns * TAU + j * TAU / 3; C = P + s * (np.sin(a) * w * .92)[:, None] + f * (np.sin(2 * a) * w * .50)[:, None]; c = tube(C, np.stack([w * .62, w * .80], 1), 7, ref=f, stuff=HAIR); k = np.repeat(t, 8)[:, None] if len(c.v) >= n * 8 else None; b = np.clip((P[0, 1] - c.v[:, 1]) / (P[0, 1] - P[-1, 1]), 0, 1)[:, None]; c.col = mix(hexc(lo), hexc(hi), b ** 1.3) * (.90 + .10 * j); q.append(c)
     return join(q)
 
 

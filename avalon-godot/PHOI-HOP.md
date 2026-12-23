@@ -130,6 +130,14 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 | `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
 | `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
 | Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
+## NHÂN VẬT báo: Mari và bà Nesta, làng chài Sóng Ru (24/12)
+
+- `mari`: động tác `idle`, `talk`, `walk`, `run`, `work` (đếm cá bằng ngón tay), `goi` (quỳ gọi Cai dậy).
+- `nesta`: động tác `idle`, `talk`, `walk`, `work` (vá lưới), `cham` (quỳ áp tay lên trán người ốm).
+- Cả hai đã có trong `Cast.PEOPLE`, bộ sưu tập và bản nhẹ `nhan-vat/xa/`; **chưa đặt lên map nào**. MAP đặt như Lunet: `["mari", x, y, góc, "idle"]`, `["nesta", x, y, góc, "work"]`, chừa 0,9 m quanh người vì váy đung đưa.
+- Xương dày hơn người thường (136 và 141): đủ đốt ngón tay, nửa khớp khuỷu, vai, háng, gối, cổ chân, và mười cơ mặt mỗi bên. Dành cho cảnh quay gần. Người đứng xa dùng bản nhẹ.
+- Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
+- Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 
 ## NHÂN VẬT báo: NPC mới Lunet (24/12)
 

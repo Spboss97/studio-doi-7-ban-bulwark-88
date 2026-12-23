@@ -200,4 +200,4 @@ class Human:
     def finish(s, path, clips=None, extra=None, rays=40):
         n = len(s.sk.names)
         for q in s.M.parts: q.w = np.pad(q.w, ((0, 0), (0, n - q.w.shape[1])))
-        p = s.M.whole(); ao = shade(p, rays); save(path, s.sk, p, clips, ao ** 1.1, extra); print(path.split('/')[-1], 'points', len(p.v), 'faces', len(p.f), 'bones', n); return p
+        p = s.M.whole(); ao = shade(p, rays); ao = s.softly(p, ao) if hasattr(s, 'softly') else ao; save(path, s.sk, p, clips, ao ** 1.1, extra); print(path.split('/')[-1], 'points', len(p.v), 'faces', len(p.f), 'bones', n); return p
