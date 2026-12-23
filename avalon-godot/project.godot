@@ -93,6 +93,10 @@ g_wind={
 "type": "float",
 "value": 1.0
 }
+g_see={
+"type": "float",
+"value": 1.0
+}
 g_wet={
 "type": "float",
 "value": 0.0

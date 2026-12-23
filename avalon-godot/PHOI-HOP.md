@@ -99,6 +99,12 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - Lời nói vặt cho Lunet: "Sương hôm nay dày. Đi sát ánh đèn của tôi nhé." · "Con này thích anh đấy. Hồi còn là người, chắc nó cũng hay đi lạc." · "Tôi không bắt chúng. Tôi chỉ giữ đèn sáng thôi." · "Bướm đêm không sợ bóng tối, chúng chỉ sợ bị quên." · "Tơ của kén này dệt từ một mùa đông không ai về."
 - Việc sáu đồng đội (maud, gunnar, anselm, pip, edric, elen) MAP giao: đã nhận tin, chưa bắt đầu, đợi người dùng xếp thứ tự.
 
+## CHỜ NPC AI DUYỆT: cốt truyện mở đầu (24/12)
+
+- Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
+- Nội dung: trận trước lâu đài, rơi xuống biển, làng chài Sóng Ru, đường nối vào mười chương, và cách trận cuối đáp lại trận đầu.
+- Người duyệt trả lời bốn câu ở mục 12, ghi ngay trong tệp ấy. Chưa duyệt thì chưa ai đưa vào game.
+
 ## Nhờ nhau
 
 | Từ | Nhờ | Việc | Xong |
@@ -144,3 +150,9 @@ Giây 0 là lúc trùm bắt đầu lấy đà và vòng cảnh báo hiện ra. 
 | 10 | Nhật Thực Đen | 1,05 · 1,30 · 1,55 · 1,79 | 3,5 | nâng vương miện che mặt trời, bốn luồng tối xoay |
 
 Lấy đà dài 1,05 giây. Thu về nên kéo dài tới khoảng 0,8 giây sau mốc cuối: đó là lúc người chơi được đánh trả.
+
+## 24/12: đồng đội và cổ tay (bên MAP báo)
+
+- `scripts/ally.gd`, `scripts/party.gd`: Bram và Odo đi cùng Cai, phím P chọn người, phím R ra chiêu. Muốn thêm người: đủ `run`, `attack1`, `hit`, `die`, `rise`, `skill` rồi báo bên MAP thêm vào `Ally.ALL`.
+- Sáu người còn lại (maud, gunnar, anselm, pip, edric, elen) do bên NHÂN VẬT nặn.
+- Cổ tay của mọi con có tay đã nặn lại bằng cách nắm mới (`ease` là mặc định trong `nan/moves.py`), trừ sáu người trên.

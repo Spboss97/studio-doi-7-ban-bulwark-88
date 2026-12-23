@@ -6,24 +6,24 @@ extends Node3D
 const ALL := {
 	"bram": {name = "Bram", land = 1, role = "Đỡ đòn", does = "Cầm khiên đứng chắn, đánh con quái gần Cai nhất.", skill = "Khiên Thề", tells = "4 giây: quái quanh 6 m quay sang đánh Bram, ông chỉ chịu 40% sát thương.", cool = 24.0, life = 1.1, harm = 0.90, every = 2.1, pic = "tb-khien_go"},
 	"odo": {name = "Odo", land = 2, role = "Bắn xa", does = "Bắn cung từ xa, lùi lại khi quái áp sát.", skill = "Tiễn Vũ", tells = "Ba mũi tên liền nhau, mỗi mũi xuyên qua cả hàng quái.", cool = 16.0, life = 0.8, harm = 0.78, every = 1.9, pic = "vk-cung_san"}}
-const COMING := {"gunnar": ["Gunnar", 4], "maud": ["Maud", 3], "anselm": ["Anselm", 5], "pip": ["Pip", 6], "edric": ["Edric", 7], "elen": ["Elen", 10]}      # drawn up, not made yet
+const COMING := {"maud": ["Maud", 3], "gunnar": ["Gunnar", 4], "anselm": ["Anselm", 5], "pip": ["Pip", 6], "edric": ["Edric", 7], "elen": ["Elen", 10]}      # drawn up, not made yet
 const SAYS := {
 	"bram": {come = ["Đi nào, cháu. Khiên này còn chắn được.", "Có ta đi trước, cháu cứ yên tâm."], fall = ["Hự... cho ta thở một chút, cháu."], rise = ["Ta còn đứng được. Đi tiếp thôi.", "Cảm ơn cháu. Xương già mà vẫn cứng lắm."], skill = ["Lại đây! Đánh vào khiên này!", "Lời thề Làng Tro vẫn còn!"], calm = ["Ngày trước cả làng nghe chuông mà dậy. Giờ ta nghe tiếng chân cháu.", "Bước chậm thôi, cháu. Tro che mất nhiều thứ lắm."], low = ["Cháu bị thương rồi, lùi ra sau ta!"]},
 	"odo": {come = ["Khẽ thôi. Tôi đi sau, mắt tôi đi trước.", "Cung lên dây rồi. Đi thôi, cậu."], fall = ["Chúng áp sát quá... tôi cần một lúc."], rise = ["Tay còn kéo được dây. Đi tiếp.", "Tôi nợ cậu một mũi tên."], skill = ["Cúi đầu xuống, cậu!", "Đứng yên cho tôi ngắm!"], calm = ["Gió đổi chiều rồi. Có thứ gì đó vừa đi qua đây.", "Dấu chân này còn mới. Cậu nhìn xem."], low = ["Máu cậu thấp rồi, uống thuốc đi!"]}}
 const STEPS := [30, 120, 300, 600, 1000]      # so many fallen together make them closer by one
-const ROOM := 0.36; const LEASH := 9.0; const FAR := 14.0
+const ROOM := 0.32; const LEASH := 9.0; const FAR := 14.0
 
 var who := ""; var body: Actor; var world: Node3D; var hero: Hero; var roads: Way; var herd: Herd; var bag: Bag
 var facing := 0.0; var hp := 90.0; var top := 90.0; var down := false; var lying := 0.0; var help := 0.0; var safe := 0.0; var guard := 0.0; var wait := 0.0; var rest := 0.0; var quiet := 0.0
 var foe: Node3D; var look_in := 0.0; var coming := false; var lost := 0.0; var leaps := 0; var hits := 0; var dealt := 0.0; var calm := 25.0; var warned := 0.0
-var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var sign_ := Label3D.new(); var shot := 0
+var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var sign_ := Label3D.new(); var tight := 0.0      # tight: he squeezes himself out of a nook
 
 static func level(n: int) -> int: return STEPS.filter(func(s): return n >= s).size()
 static func can_come(id: String, b: Bag) -> bool: return ALL.has(id) and b.friends.has(id)
 
 static func make(id: String, w: Node3D, at: Vector2, turn := 0.0) -> Ally:
 	var a := Ally.new(); a.who = id; a.world = w; a.hero = w.hero; a.roads = w.roads; a.herd = w.herd; a.bag = w.story.bag; a.name = "dong_doi_" + id; a.add_to_group("ban"); a.body = Actor.make(id); a.add_child(a.body); a.body.steady(); a.body.struck.connect(a._strikes); a.facing = turn; a.body.rotation.y = turn; a.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); a._grow(); a.hp = a.top
-	var l := a.sign_; l.font_size = 40; l.pixel_size = 0.0036; l.outline_size = 12; l.modulate = Color("f6e8c8"); l.outline_modulate = Color(0.05, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = float(a.body.body.meta.get("tall", 1.7)) + 0.35; l.visible = false; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.width = 620.0; a.add_child(l); return a
+	var l := a.sign_; l.font_size = 40; l.pixel_size = 0.0036; l.outline_size = 12; l.modulate = Color("f6e8c8"); l.outline_modulate = Color(0.05, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = float(a.body.body.meta.get("tall", 1.7)) + 0.35; l.visible = false; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.width = 900.0; a.add_child(l); return a
 
 func called() -> String: return ALL[who].name
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
@@ -35,7 +35,7 @@ func say(what: String) -> void: var l: Array = SAYS[who][what]; sign_.text = l[r
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
 
 # ---------------------------------------------------------------- where he can stand, and how he gets there
-func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.32, roads.room(me) + 0.0005)
+func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.16 if tight > 0 or lost > 0.4 else 0.26, roads.room(me) + 0.0005)
 func _put(q: Vector2) -> void: global_position = Vector3(q.x, lerpf(global_position.y, Land.floor_at(q.x, q.y), 0.35), q.y)
 
 ## A free spot beside Cai, behind him if there is one.
@@ -60,7 +60,11 @@ func _toward(to: Vector2, me: Vector2, dt: float) -> Vector2:
 	if roads.straight(me, to, 0.31): return (to - me).normalized()
 	_seek(to, dt)
 	if far.is_empty(): return Vector2.ZERO
-	var q := roads.lead(me, far, ROOM); return (q - me).normalized() if q != me else Vector2.ZERO
+	var q := roads.lead(me, far, ROOM); if q != me: return (q - me).normalized()
+	var k := roads.cell(me); var i := k % roads.nx; var j := k / roads.nx; var best := INF      # he stands closer to a thing than any way leads: to the nearest place that has one
+	for z in range(maxi(j - 5, 0), mini(j + 6, roads.nz)): for x in range(maxi(i - 5, 0), mini(i + 6, roads.nx)):
+		var c := z * roads.nx + x; var at_ := roads.spot(c); var l := at_.distance_to(me); if far[c] != Way.FAR and l > 0.05 and l < best and roads.straight(me, at_, 0.15): best = l; q = at_
+	tight = 0.3; return (q - me).normalized() if q != me else roads.out(me)
 
 func _walk(d: Vector2, pace: float, me: Vector2, dt: float) -> float:      # one step, round those who stand there and along what is in the way; how far he came
 	var side := Vector2.ZERO
@@ -104,7 +108,7 @@ func _choose() -> void:
 		if worth < best: best = worth; foe = f
 
 func _physics_process(dt: float) -> void:
-	safe = maxf(0.0, safe - dt); guard = maxf(0.0, guard - dt); wait = maxf(0.0, wait - dt); rest = maxf(0.0, rest - dt); warned = maxf(0.0, warned - dt)
+	safe = maxf(0.0, safe - dt); tight = maxf(0.0, tight - dt); guard = maxf(0.0, guard - dt); wait = maxf(0.0, wait - dt); rest = maxf(0.0, rest - dt); warned = maxf(0.0, warned - dt)
 	if quiet > 0: quiet -= dt; if quiet <= 0: sign_.visible = false
 	_grow(); if down: _kneel(dt); return
 	var me := flat(); var h := Vector2(hero.global_position.x, hero.global_position.z); var gap := me.distance_to(h); var want := facing; var pace := 0.0; look_in -= dt
@@ -149,7 +153,7 @@ func _away(p: Vector2, me: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 # ---------------------------------------------------------------- what he does
-func _begin(m: String) -> void: shot = 0; body.play(m); rest = body.length_of(m) + (ALL[who].every - body.length_of("attack1") if m == "attack1" else 0.4)
+func _begin(m: String) -> void: body.play(m); rest = body.length_of(m) + (ALL[who].every - body.length_of("attack1") if m == "attack1" else 0.4)
 
 ## R: what he does only when he is asked. Returns why not, "" when he does it.
 func use() -> String:
@@ -165,7 +169,7 @@ func _strikes(m: String) -> void:
 	if down or not is_inside_tree(): return
 	if who == "bram":
 		if m == "skill":
-			guard = 4.0; hero.cast(Spells.shine(global_position, Color("ffcf70"), 2.2)); Fx.shake = maxf(Fx.shake, 0.2)
+			guard = 4.0; hero.cast(Spells.shine(global_position, Color("ffcf70"), 0.8)); Fx.shake = maxf(Fx.shake, 0.2)
 			for b in herd.all: if b.at.distance_to(flat()) < 6.0 and not Spells.peace: b.taunt = 4.0; b.mood = "hunt"; b.wait = 0.0
 			return
 		var c := {"kind": "cone", "at": global_position, "r": 1.75, "turn": facing, "arg": 1.1, "long": 0.0, "n": 1.0, "push": 0.35, "slow": false, "from": global_position, "el": ""}; _hit(c, strength(), 3)
@@ -182,7 +186,7 @@ func _hit(b: Dictionary, n: float, most: int) -> void:
 
 func suffer(n: float, _from: Vector3, _b := {}) -> void:
 	if down or safe > 0 or hero.down: return
-	safe = 0.2; n *= 0.4 if guard > 0 else 0.7; hp -= n; body.flash = 1.0
+	safe = 0.2; n *= 0.4 if guard > 0 else 0.35; hp -= n; body.flash = 1.0
 	if hp <= 0: hp = 0.0; down = true; lying = 0.0; help = 0.0; guard = 0.0; foe = null; body.pace = 0.0; body.die(false); say("fall"); world.story.hud.tell("%s quỵ xuống. Đứng cạnh và giữ E để đỡ dậy." % called(), ALL[who].pic); return
 	if body.acting == "": body.play("hit")
 

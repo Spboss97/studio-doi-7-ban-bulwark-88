@@ -56,9 +56,15 @@ func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float, me: B
 ## Whom their blows can reach: Cai, and the friend who goes with him as long as he stands.
 func friend() -> Ally: return world.ally if is_instance_valid(world.ally) and world.ally.up() else null
 func marks() -> Array: var a := friend(); return [hero, a] if a else [hero]
-func _aims(b: Beast, d: float) -> Node3D:      # the friend draws those he called, and those who stand much nearer to him than to Cai
-	var a := friend(); if a == null: return hero
-	var e := b.at.distance_to(a.flat()); return a if (b.taunt > 0 and e < 9.0 or e < d * 0.6 and e < 3.5) and way.straight(b.at, a.flat(), 0.12, b.fly) else hero
+var bold: Beast; var bold_in := 6.0      # now and then one of them, never more, turns on the friend for a moment
+func _picks(dt: float) -> void:
+	bold_in -= dt; if bold_in > 0: return
+	var a := friend(); if is_instance_valid(bold) or a == null: bold = null; bold_in = randf_range(5.0, 9.0); return
+	for b in all: if b.mood == "hunt" and b.at.distance_to(a.flat()) < 2.6 and (bold == null or b.at.distance_to(a.flat()) < bold.at.distance_to(a.flat())): bold = b
+	bold_in = 2.0
+func _aims(b: Beast, _d: float) -> Node3D:      # they want Cai; the friend draws those he called, and the bold one
+	var a := friend(); if a == null or b.taunt <= 0 and b != bold: return hero
+	return a if b.at.distance_to(a.flat()) < (9.0 if b.taunt > 0 else 3.5) and way.straight(b.at, a.flat(), 0.12, b.fly) else hero
 
 func here() -> Vector2: return Vector2(hero.global_position.x, hero.global_position.z)
 
@@ -179,7 +185,7 @@ func _attack(b: Beast, d: float, who: Node3D = hero) -> bool:
 	if not _may(b): return false
 	var busy := 0
 	for o in all: busy += int(o.gathers())
-	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks()); b.rest = randf_range(2.6, 4.4); blows += 1
+	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks() if who is Ally else [hero]); b.rest = randf_range(2.6, 4.4); blows += 1
 	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4)
 	else: return false
 	calm = lerpf(0.75, 0.45, (stage - 1) / 9.0); return true
@@ -196,7 +202,7 @@ func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completio
 
 func _physics_process(dt: float) -> void:
 	if not live or all.is_empty() and big.is_empty(): return
-	tick += 1; asked -= dt; calm -= dt; _seek(); var p := here(); var near := {}
+	tick += 1; asked -= dt; calm -= dt; _picks(dt); _seek(); var p := here(); var near := {}
 	for b in all:
 		var k := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2))
 		if near.has(k): near[k].append(b)
