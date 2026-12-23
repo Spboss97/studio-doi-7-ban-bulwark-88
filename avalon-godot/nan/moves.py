@@ -33,25 +33,25 @@ class Mover:
 
     def leg(s, p, side, dx=0., z=0., y=0., pitch=0., yaw=.16, knee=None, toe=None):
         """Foot placed at (dx outward, y up, z ahead) from where it rests. pitch>0 lifts the heel, the ball stays down."""
-        g = 1 if side == 'L' else -1; m = A(g, 1, 1); f = s.foot * m + A(g * dx, y, z) * s.k; R = eul(0, g * yaw, 0) @ eul(pitch, 0, 0); b = (s.J['toe'] - s.foot) * m; Ry = eul(0, g * yaw, 0)
+        g = 1 if side[-1] == 'L' else -1; m = A(g, 1, 1); f = s.foot * m + A(g * dx, y, z) * s.k; R = eul(0, g * yaw, 0) @ eul(pitch, 0, 0); b = (s.J['toe'] - s.foot) * m; Ry = eul(0, g * yaw, 0)
         if pitch > 0: f = f + Ry @ b - R @ b
         p.limb('thigh' + side, 'shin' + side, 'foot' + side, f, knee if knee is not None else (g * (.10 + yaw * .6), 0, 1), (0, 0, 1), R)
         if pitch > 0: p.turn('toe' + side, -pitch * .9 if toe is None else toe)
         return p
 
     def curl(s, p, side, a, b=None, thumb=None):
-        g = 1 if side == 'L' else -1; b = a * 1.1 if b is None else b; ax = A(0, .25 * 0, 1); p.R['fing' + side] = rot((0, .12 * g, 1), -g * a); p.R['fing2' + side] = rot((0, .12 * g, 1), -g * b); p.R['thumb' + side] = eul(0, 0, -g * (a * .35 if thumb is None else thumb)) @ eul(0, -g * (a * .30 if thumb is None else thumb), 0); return p
+        g = 1 if side[-1] == 'L' else -1; b = a * 1.1 if b is None else b; ax = A(0, .25 * 0, 1); p.R['fing' + side] = rot((0, .12 * g, 1), -g * a); p.R['fing2' + side] = rot((0, .12 * g, 1), -g * b); p.R['thumb' + side] = eul(0, 0, -g * (a * .35 if thumb is None else thumb)) @ eul(0, -g * (a * .30 if thumb is None else thumb), 0); return p
 
     def hand(s, p, side, goal, elbow=None, turn=None, curl=.25, palm=None, along=None):
         """A free hand at goal (wrist). palm: where the palm looks, along: where the fingers point."""
-        g = 1 if side == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
+        g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
         if along is not None: p.face('hand' + side, aim(d2, -b, A(*along), A(*(palm if palm is not None else (-g, 0, 0)))))
         elif turn is not None: p.turn('hand' + side, *turn)
         return s.curl(p, side, curl)
 
     def grip(s, p, side, goal, shaft, front=(0, 0, 1), elbow=None, curl=1.25, own=True, flip=False):
         """A fist round a shaft at goal. own: the thing lies in this hand (else this hand only helps)."""
-        g = 1 if side == 'L' else -1; m = A(g, 1, 1); el = elbow if elbow is not None else (g * .6, -.45, -1.); goal = A(*goal) * s.k; u = unit(A(*shaft)); d2 = s.H.d2 * m; off = s.sk.off('item' + side); w = goal.copy(); ax = A(0, 0, 1) * (-1 if flip else 1); bb = unit(A(.766, .643, 0)); zt = np.cross(bb, s.H.d2); zt = unit(zt if zt[2] > 0 else -zt) * m; zt = zt * (-1 if flip else 1)
+        g = 1 if side[-1] == 'L' else -1; m = A(g, 1, 1); el = elbow if elbow is not None else (g * .6, -.45, -1.); goal = A(*goal) * s.k; u = unit(A(*shaft)); d2 = s.H.d2 * m; off = s.sk.off('item' + side); w = goal.copy(); ax = A(0, 0, 1) * (-1 if flip else 1); bb = unit(A(.766, .643, 0)); zt = np.cross(bb, s.H.d2); zt = unit(zt if zt[2] > 0 else -zt) * m; zt = zt * (-1 if flip else 1)
         for _ in range(4):
             p.limb('arm' + side, 'fore' + side, 'hand' + side, w, el, (0, 0, -1)); G, _q = p.glob('fore' + side); fd = G @ d2; n = fd - u * (fd @ u); n = unit(n) if np.linalg.norm(n) > .15 else unit(A(g * -.2, 0, 1) - u * u[2]); mix = unit(n + 0 * fd); GH = aim(zt, d2, u, mix); w = goal - GH @ off
         p.face('hand' + side, GH)

@@ -77,9 +77,9 @@ def cai_shape():
     group('cloak'); h.coat, h.G, h.capew, h.capet, h.capeu = coat, G, W, T, U; return h
 
 
-@person
-def cai():
-    h = cai_shape(); k = h.k
+def cai_moves(h):
+    """How Cai stands, goes and fights with every kind of weapon; his mirror moves the same way."""
+    k = h.k
     m = Mover(h, style=dict(turn=-.10, hipy=-.12, looky=.10, feet=((.03, .10), (.02, -.09)), shift=.02)); C = Clips(h.sk)
 
     def arms(p, t, mode):
@@ -107,7 +107,11 @@ def cai():
     T_ = [0, .25, .4, .72, 1]
     act(m, C, 'drink', 1.3, T_, [N0, (-.02, 0, 0, .02, -.01, 0, 0, -.05, -.15, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.42, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.46, .05) + N0[10:], N0], lambda p, t: (m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6)), m.hand(p, 'L', kf(t, T_, [(.27, .98, .06), (.17, 1.30, .26), (.10, 1.54, .22), (.10, 1.56, .22), (.27, .98, .06)]), (.8, -.7, -.1), curl=1.0)))
     flinch(m, C, arms); fall(m, C, lambda p, t: p.face('itemR', aim((0, 0, 1), (0, -1, 0), unit(A(-.02, 1, .03) * (1 - smooth(.2, .8, t)) + A(-.9, .02, .5) * smooth(.2, .8, t)), (0, .2, 1)) if t > .02 else np.eye(3)))
-    from fight import fights; fights(m, C); h.finish(OUT + '/cai.bin', C)
+    from fight import fights; fights(m, C); return m, C, arms
+
+
+@person
+def cai(): h = cai_shape(); _, C, _ = cai_moves(h); h.finish(OUT + '/cai.bin', C)
 
 
 # ---- shared by the villagers

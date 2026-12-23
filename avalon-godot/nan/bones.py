@@ -166,7 +166,7 @@ class Clips:
         G = np.zeros_like(Q)
         for i, pa in enumerate(sk.parent): G[:, i] = Q[:, i] if pa < 0 else G[:, pa] @ Q[:, i]
         for i, b in enumerate(sk.names):      # fists, feet and what they hold turn no faster than a wrist can
-            if re.match(r'(q_)?(hand|item|shield|arrow|foot|paw|hpaw|slate)[LR]?$', b) and (b in used or sk.names[sk.parent[i]] in used):
+            if re.match(r'(q_)?(hand|item|shield|arrow|foot|paw|hpaw|slate)x?[LR]?$', b) and (b in used or sk.names[sk.parent[i]] in used):
                 x = calm(Rotation.from_matrix(G[:, i]).as_quat(), loop)
                 if x is not None: G[:, i] = Rotation.from_quat(x).as_matrix(); used.add(b)
                 Q[:, i] = np.swapaxes(G[:, sk.parent[i]], 1, 2) @ G[:, i]
