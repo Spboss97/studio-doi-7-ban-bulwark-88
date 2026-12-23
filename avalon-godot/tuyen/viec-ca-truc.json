@@ -1,0 +1,9 @@
+[
+ {"viec": "y-tuong"},
+ {"viec": "npc"},
+ {"viec": "loi-thoai"},
+ {"viec": "chieu"},
+ {"viec": "thu-di", "vong": 3},
+ {"viec": "thu-quai", "vong": 6},
+ {"viec": "do-toc-do"}
+]

@@ -14,11 +14,17 @@ static func make(actor: Actor, name_: String, lines_: Array, p: Vector2, turn: f
 
 func distance() -> float: return Vector2(hero.global_position.x - global_position.x, hero.global_position.z - global_position.z).length() if hero else 99.0
 
-func talk() -> String:   # the next thing said; "" when there is no more
-	if not talking: talking = true; at = 0; body.hold("talk"); body.look_to(hero.body if hero is Hero else hero, 0.9)
-	else: at += 1
-	if at >= lines.size(): hush(); return ""
-	return lines[at]
+## Every press of E is another line. lines: what belongs to the story, told once and in order (telling is true meanwhile); small: small talk, drawn like cards:
+## all of them come before one comes again, and never the same twice running.
+var small := []; var deck := []; var said := ""; var telling := false
+func talk() -> String:
+	if not talking: talking = true; body.hold("talk"); body.look_to(hero.body if hero is Hero else hero, 0.9)
+	if at < lines.size(): telling = true; at += 1; said = lines[at - 1]; return said
+	if telling and small.is_empty(): telling = false; at = 0; hush(); return ""      # who knows nothing else begins again next time
+	telling = false
+	if small.is_empty(): hush(); return ""
+	if deck.is_empty(): deck = small.duplicate(); deck.shuffle(); if deck.size() > 1 and deck[-1] == said: deck.push_front(deck.pop_back())
+	said = deck.pop_back(); return said
 
 func hush() -> void:
 	if not talking: return

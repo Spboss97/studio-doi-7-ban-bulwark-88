@@ -78,7 +78,7 @@ func leaping(herd: Node) -> bool:
 	var t: float = spell.age - leapt[2]; body.visible = not (leapt[3] < 0.05 and absf(t) < 0.10)
 	if t < 0: return false
 	var x := clampf(t / float(leapt[3]), 0, 1); var q3: Vector3 = (leapt[0] as Vector3).lerp(leapt[1], x); var q := Vector2(q3.x, q3.z)
-	if herd._stands(self, q, 0.03): at = q
+	if herd._stands(self, q, 0.03) and (float(leapt[4]) > 0.5 or float(leapt[3]) < 0.05 or herd.clear_of_others(self, q)): at = q   # through the air over the others, on the ground only as far as nobody stands in the way
 	y = herd._floor(self, at); global_position = Vector3(at.x, y + float(leapt[4]) * sin(PI * x), at.y); v = Vector2.ZERO; push = Vector2.ZERO; fix = Vector2.ZERO
 	if x >= 1.0 and t > 0.1: leapt = []; body.visible = true
 	return true

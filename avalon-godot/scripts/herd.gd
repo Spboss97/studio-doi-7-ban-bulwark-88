@@ -201,6 +201,15 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 		var q := between(o, b); var l := q.length()
 		if l < o.r + b.r + 0.25 and q.dot(g) > 0.6 * l: b.want = g.orthogonal() * (1.0 if b.get_index() % 2 else -1.0) * b.walk * 0.7 if randf() < 0.3 else Vector2.ZERO; b.face_to = atan2(to.x, to.y); break
 
+## Would b, standing at q, come deeper into anybody than it is now?
+func clear_of_others(b: Beast, q: Vector2) -> bool:
+	var was := b.at
+	for o in all:
+		if o == b or absf(o.at.x - q.x) > 3.0 or absf(o.at.y - q.y) > 3.0: continue
+		var full := (b.r + o.r) * 0.85; b.at = was; var before: float = between(b, o).length(); b.at = q; var then: float = between(b, o).length(); b.at = was
+		if then < full and then < before: return false
+	return true
+
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
 func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false; b.by.clear()
