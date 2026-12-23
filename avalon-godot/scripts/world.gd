@@ -577,7 +577,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			still[b] = still.get(b, 0) + 1 if b.stuck > 0.3 and b.want.length() > 0.5 and b.at.distance_to(b.get_meta("was", Vector2.INF)) < 0.02 and b.at.distance_to(h) > 3.5 else 0; b.set_meta("was", b.at); if still[b] == 60: say.call("caught on the map", nm + " wants to go %.1f %.1f" % [b.want.x, b.want.y])   # five seconds on one spot though it wants to go
 			var H: Dictionary = pair.get([b, hero], {}); if H.is_empty(): pair[[b, hero]] = H
 			var hl := Herd.spine(b, h).distance_to(h); var hf := b.r + 0.27
-			if hl > hf or hero.dash > 0: H.erase("from"); H.low = 9.0
+			if hl > hf or hero.dash > 0 or (b.leapt and (float(b.leapt[4]) > 0.5 or float(b.leapt[3]) < 0.05)): H.erase("from"); H.low = 9.0
 			elif not H.has("from"): H["from"] = b.at.direction_to(h); H.low = hl / hf
 			H.low = minf(H.get("low", 9.0), hl / hf); if H.has("from") and H.low < 0.6 and b.at.direction_to(h).dot(H["from"]) < -0.5: H["from"] = -H["from"]; say.call("the hero goes through a creature", nm)
 			var kh := [b, hero]; var near_h := Herd.spine(b, h).distance_to(h); laps[kh] = laps.get(kh, 0) + 1 if near_h < b.r + 0.08 else 0; if laps[kh] == 8: say.call("inside the hero", nm)

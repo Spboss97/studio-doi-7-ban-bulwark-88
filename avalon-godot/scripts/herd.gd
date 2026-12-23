@@ -208,6 +208,9 @@ func clear_of_others(b: Beast, q: Vector2) -> bool:
 		if o == b or absf(o.at.x - q.x) > 3.0 or absf(o.at.y - q.y) > 3.0: continue
 		var full := (b.r + o.r) * 0.85; b.at = was; var before: float = between(b, o).length(); b.at = q; var then: float = between(b, o).length(); b.at = was
 		if then < full and then < before: return false
+	if hero and hero.dash <= 0:   # nor through him
+		var h := Vector2(hero.global_position.x, hero.global_position.z); b.at = was; var before := spine(b, h).distance_to(h); b.at = q; var then := spine(b, h).distance_to(h); b.at = was
+		if then < (b.r + 0.34) * 0.85 and then < before: return false
 	return true
 
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
@@ -273,7 +276,8 @@ func _move(b: Beast, dt: float, _p: Vector2) -> void:
 	b.at = q; var went := (q - old).length() / dt; b.lazy = lerpf(b.lazy, went if b.want != Vector2.ZERO else minf(went, 0.4), 1.0 - exp(-10.0 * dt)); b.body.pace = b.lazy if b.lazy > 0.12 else 0.0
 	if b.want != Vector2.ZERO: b.stuck = b.stuck + dt if went < b.want.length() * 0.15 else maxf(0.0, b.stuck - dt)
 	var y := _floor(b, q); if b.fly: y = maxf(y, _floor(b, q + (q - old) * (0.22 / dt)))   # whoever flies rises before the bank comes
-	b.y = lerpf(b.y, y, 1.0 - exp((-30.0 if y > b.y else -18.0) * dt)); b.global_position = Vector3(q.x, b.y, q.y)
+	b.y = lerpf(b.y, y, 1.0 - exp((-30.0 if y > b.y else -18.0) * dt)); if b.fly: b.y = maxf(b.y, _floor(b, q) - 0.12)   # thrown against a bank, it goes up with the bank and not into it
+	b.global_position = Vector3(q.x, b.y, q.y)
 
 func _clear(b: Beast, q: Vector2) -> Vector2:   # out of whatever it touches, with its breast and its back
 	var d := b.look * b.long
