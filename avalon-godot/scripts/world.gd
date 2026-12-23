@@ -136,6 +136,8 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
+static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Shore.KINDS[kind]
+
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
 		"tent": return [Props.tent(3 + i, true)]
@@ -161,17 +163,17 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return Props2.make(kind, i)
+		_: return Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
 	var bodies := func(kind: String) -> Array:   # at most two shapes of a kind are built, then turned and sized
 		var i: int = count.get(kind, 0) % 2; count[kind] = i + 1; var key := kind + str(i)
-		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[KINDS[kind][0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
+		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
 		if q[0] == "chest": continue   # adventure.gd sets it down: it can be opened
-		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in TREES or kind in TURNED; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
+		var kind: String = q[0]; var K: Array = known(kind); var tree := kind in TREES or kind in TURNED; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
 		var thing := put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2])
 		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
 		var y0: float = Land.h(q[1], q[2]) if y == INF else y
@@ -236,7 +238,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 	var talks := "res://maps/loi/%s.json" % key; var chat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(talks)) if FileAccess.file_exists(talks) else {}      # who -> ten lines of small talk
 	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	for q in _dwellers():
-		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("land", plan.get("chapter", 1)))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
+		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
 		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small; f.id = who
 		if small and who not in OF_LAND: f.lines = []      # only the one of this land has a tale to tell first
@@ -904,7 +906,7 @@ func _grade() -> void:
 	var f := []; var hard := 0; var th: Array = plan.things; var feet := []; var kinds := {}; var P := func(x, z) -> String: return "(%s, %s)" % [snappedf(x, 0.1), snappedf(z, 0.1)]
 	var add := func(cost: int, text: String) -> void: f.append([cost, text])
 	for q in th:
-		var K: Array = KINDS[q[0]]; var s: Vector2 = K[1]; var c := Vector2(q[1], q[2]); var rad := s.x if s.y == 0 else s.length() / 2; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; kinds[q[0]] = kinds.get(q[0], 0) + 1; var nm: String = "%s at %s" % [q[0], P.call(q[1], q[2])]; feet.append([c, s, turn, nm, rad])
+		var K: Array = known(q[0]); var s: Vector2 = K[1]; var c := Vector2(q[1], q[2]); var rad := s.x if s.y == 0 else s.length() / 2; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; kinds[q[0]] = kinds.get(q[0], 0) + 1; var nm: String = "%s at %s" % [q[0], P.call(q[1], q[2])]; feet.append([c, s, turn, nm, rad])
 		if K[4] == 1:
 			if Land.depth(c.x, c.y) < 0.3 and q[0] != "dock": add.call(4, nm + " must stand in deep water, but here is land")
 			continue
