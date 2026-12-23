@@ -37,6 +37,6 @@ void fragment() {
 	float e = 0.06; float h0 = relief(p, path); vec3 nn = normalize(NORMAL);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz + vec3(h0 - relief(p + vec2(e, 0.0), path), 0.0, h0 - relief(p + vec2(0.0, e), path)) / e * 0.16);
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
-	if (cinder > 0.0) { float cr = abs(fbm(p * 0.75 + 30.0) - 0.5), patch_ = smoothstep(0.46, 0.62, fbm(p * 0.21 + 80.0) + 0.10 * cinder); float hot = (1.0 - smoothstep(0.004, 0.020, cr)) * patch_ * (1.0 - g) * (1.0 - slab) * (0.55 + 0.45 * sin(TIME * 0.9 + p.x * 0.7 + p.y)); EMISSION = (vec3(1.0, 0.20, 0.03) * hot + vec3(1.0, 0.6, 0.2) * hot * hot * 0.6) * cinder * 2.4; col *= 1.0 - 0.55 * (1.0 - smoothstep(0.01, 0.05, cr)) * patch_; }
+	if (cinder > 0.0) { float cr = abs(fbm(p * 0.75 + 30.0) - 0.5), patch_ = smoothstep(0.52, 0.66, fbm(p * 0.21 + 80.0) + 0.13 * cinder); float hot = (1.0 - smoothstep(0.004, 0.020, cr)) * patch_ * (1.0 - g) * (1.0 - slab) * (0.55 + 0.45 * sin(TIME * 0.9 + p.x * 0.7 + p.y)); EMISSION = (vec3(1.0, 0.20, 0.03) * hot + vec3(1.0, 0.6, 0.2) * hot * hot * 0.6) * (0.35 + 0.65 * cinder) * 2.4; col *= 1.0 - 0.55 * (1.0 - smoothstep(0.01, 0.05, cr)) * patch_; }
 	ALBEDO = col; ROUGHNESS = mix(0.95, 0.62, w * (1.0 - g * 0.6)); SPECULAR = mix(0.25, 0.32, w);
 }

@@ -58,6 +58,10 @@ def survey(d, b):   # design -> plan in metres and what did not fit
         x += 3.15 * math.cos(t)
     want = dict(b["needs"]); most = 40 if b["stage"] == 10 else 50; first, rest = [], []
     for t in sorted((t for t in todo if t[1] != "rail"), key=lambda a: a[0]): (first if want.get(t[1], 0) > 0 else rest).append(t); want[t[1]] = want.get(t[1], 0) - 1
+    for k, n in want.items():   # what the design forgot stands beside what it belongs to, or in the emptiest zone
+        if n > 0:
+            mate = next((t[5]["zone"] for t in todo if k in b["together"] and t[1] in b["together"]), None); busy = [t[5]["zone"] for t in todo]; o = Z[mate] if mate else min(Z.values(), key=lambda o: (busy.count(o["id"]), -o["r"])); notes.append(f"the design forgot {n} {k}")
+            for _ in range(n): first.append((1, k, o["x"] + g.uniform(-2, 2), o["z"] + g.uniform(-2, 2), g.uniform(-14, 14), {"zone": o["id"]}))
     moved = {}
     for _, k, u, v, t, q in first:
         if put(k, u, v, t): continue
@@ -67,6 +71,12 @@ def survey(d, b):   # design -> plan in metres and what did not fit
         else: lost.append((k, q["zone"]))
     for _, k, u, v, t, q in rest:
         if len(things) < most: put(k, u, v, t, 60)
+    few, wild = (3 if b["stage"] == 10 else 5), [k for k in b["nature"] if k not in ("hollow_oak", "basalt")]; quarter = lambda x: max(0, min(3, int((x + 19.2) // 9.6))); fill = 0   # empty quarters get trees and stones
+    for i in range(60):
+        n = [sum(quarter(t[1]) == j for t in things) for j in range(4)]; j = n.index(min(n))
+        if min(n) >= few and len(things) >= (25 if b["stage"] == 10 else 34): break
+        o = g.choice([o for o in Z.values() if quarter(o["x"]) == j] or list(Z.values())); fill += put(g.choice(wild), o["x"] + g.uniform(-3, 3), o["z"] + g.uniform(-3, 3), g.uniform(0, 360), 90)
+    survey.filled = fill
     notes += [f"{k} found no room in zone {z} and was moved to {o}" for (k, z), o in moved.items()] + [f"no room for {k} in zone {z}" for k, z in sorted(set(lost))]
     # places kept for those who live here: 10 for creatures (4 round the boss), 3 for people; far from the start, apart from each other
     def clear(x, z, r=1.0): return abs(x) < 18 and f.top + 1 < z < low - .8 and all(line((x, z), l) > .8 + r * .4 for l in f.streams) and all((math.hypot((x - q[0]) / q[2], (z - q[1]) / q[3]) - 1.2) * min(q[2:4]) > r * .4 for q in f.ponds + f.mounds) and all(math.hypot(x - q[0], z - q[1]) > q[2] + r for q in placed)
@@ -82,6 +92,13 @@ def survey(d, b):   # design -> plan in metres and what did not fit
                 if s: folk.append([round(s[0], 1), round(s[1], 1), t[0]])
     r2 = lambda l: [[round(v, 2) if isinstance(v, float) else v for v in q] for q in l]
     return dict(name=b["name"], land=b["land"], stage=b["stage"], light=b["light"], seed=b["seed"], needs=b["needs"], least=22 if b["stage"] == 10 else 30, water_north=f.north, water_south=f.south, cliff=f.cliff, camp=camp, streams=[r2(l) for l in f.streams], roads=[r2(l) for l in f.roads], bridges=r2(f.bridges), ponds=r2(f.ponds), mounds=r2(f.mounds), start=f.start, exit=f.exit, things=things, spawns=sp, people=folk, boss=boss), notes, Z
+
+
+# what makes sense side by side: the measure of a design that luck does not reach
+_sets = ["tent round_tent campfire bench", "stall crates barrels cart", "forge anvil trough", "house burnt_house well fence cart haystack crates", "windmill haystack cart fence scarecrow", "grave crypt candles statue skull_pile", "mine_gate mine_cart ore crane", "chapel altar candles statue bench", "bell_tower abbey_wall candles", "column statue altar candles swan bench", "net_rack barrels crates boat house", "castle_wall tower weapon_rack", "dummy weapon_rack bench", "sword_grave grave horse_bones cairn", "standing_stone altar", "dragon_bones skull_pile", "white_tower column statue", "throne column candles statue", "lighthouse crates barrels"]
+PAIRS = {}
+for q in _sets:
+    for k in q.split(): PAIRS.setdefault(k, set()).update(q.split())
 
 
 def grade(plan, file):
@@ -100,7 +117,8 @@ def judge(d, b, file):
         if at([k]) and all(t[1] > -6 for t in at([k])): wrong.append(f"{k} must stand near the start")
     used = {q["zone"] for q in d["groups"]}
     if len(used) < 8: wrong.append(f"only {len(used)} zones are used; use at least 9 of the {len(Z)}")
-    have = {q[0] for q in p["things"]}; g["missing"] = [k for k in b["needs"] if k not in have]; mine = [f for f in g["faults"] if re.search(r"stands? in(side)? |middle line|must stand|outside|bridge from|deep water|cannot walk|rock face|nobody can", f)]
+    have = {q[0] for q in p["things"]}; built = [t for t in p["things"] if t[0] not in NATURE + ["lantern", "ghost_lantern", "rail", "sign", "banner"]]; g["sense"] = round(100 * sum(sum(math.hypot(t[1] - o[1], t[2] - o[2]) < 5.5 and o[0] in PAIRS.get(t[0], ()) for o in built if o is not t) > 0 for t in built if t[0] in PAIRS) / max(1, sum(t[0] in PAIRS for t in built)))
+    g["missing"] = [k for k in b["needs"] if k not in have]; mine = [f for f in g["faults"] if re.search(r"stands? in(side)? |middle line|must stand|outside|bridge from|deep water|cannot walk|rock face|nobody can", f)]
     say = lambda t: re.sub(r"the part x (-?\d+)\S*", lambda m: "of the map from left to right the " + {-19: "first", -9: "second", 0: "third", 9: "last"}.get(int(m[1]), m[1]) + " quarter", t)
     g["own"] = mine; g["faults"] = [say(t) for t in g["faults"]] + wrong + notes; g["score"] = max(0, g["score"] - 8 * len(wrong) - 2 * len(notes)); return g
 
@@ -111,7 +129,7 @@ Rules:
 - Give every thing the brief asks for, in at least that number. Then add trees, rocks and small things that suit the place until there are {least} things, never more than {most}: people must be able to walk and fight.
 - Use at least 9 different zones, so that no part of the map is empty. One zone may hold two groups.
 - A small zone takes 2 to 3 things, a medium zone 3 to 5, a large zone 4 to 8. Buildings, tents, towers and dragon_bones need a large or medium zone.
-- Things that belong together go into the same zone or into zones side by side. Trees and rocks frame the others.
+- Things that belong together go into the same zone or into zones side by side: benches round a campfire by the tents, crates and barrels by the stall, candles by graves, dummies by the weapon rack. Never one lonely bench or crate. Trees and rocks frame the others.
 - Make this map differ from others: choose a clear main place and let it stand out."""
 obj = lambda **p: {"type": "object", "properties": p, "required": list(p), "additionalProperties": False}
 
@@ -143,13 +161,13 @@ def make(b, asker, rounds, who):
         try: text = asker(msgs, schema, b["seed"] * 10 + i); d = plain(json.loads(text)); g = judge(d, b, BAI / f"{who}-{b['key']}.json"); g["plan"] = (BAI / f"{who}-{b['key']}.json").read_text(encoding="utf8")
         except (json.JSONDecodeError, KeyError, OSError, subprocess.TimeoutExpired) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole design: {e!r}"], "things": 0}; d = None
         log.append(f"{g['score']}/{time.time() - t:.0f}s")
-        if best is None or rank(g) > rank(best): best = {**g, "design": d, "round": i + 1}
+        if best is None or rank(g) > rank(best): best = {**g, "design": d, "round": i + 1, "filled": getattr(survey, "filled", 0)}
         if g["score"] >= 94 and g["walkable"] and not g.get("missing"): break
         msgs = msgs[:2] + [{"role": "assistant", "content": text}, {"role": "user", "content": "The engine tested your design and found:\n- " + "\n- ".join(g["faults"][:20]) + "\nWrite the whole design again with every fault mended. Keep what was right."}]
     ok = best["walkable"] and not best.get("missing") and best["score"] >= 85
     if ok and who == "tho":
         BC.mkdir(exist_ok=True); (ROOT / "maps" / f"{b['key']}.json").write_text(best["plan"], encoding="utf8"); (BC / f"{b['key']}.json").write_text(json.dumps({"score": best["score"], "round": best["round"], **best["design"]}, ensure_ascii=False), encoding="utf8")
-    print(f"{b['key']} {'ok ' if ok else 'BAD'} {best['score']:3} things={best['things']:2} [{' '.join(log)}]" + (f" missing {best['missing']}" if best.get("missing") else "") + (f" | {best['faults'][:3]}" if not ok or best.get("own") else ""), flush=True); return ok, best["score"]
+    print(f"{b['key']} {'ok ' if ok else 'BAD'} {best['score']:3} things={best['things']:2} sense={best.get('sense', 0):3} [{' '.join(log)}]" + (f" missing {best['missing']}" if best.get("missing") else "") + (f" | {best['faults'][:3]}" if not ok or best.get("own") else ""), flush=True); return ok, best["score"], best.get("sense", 0)
 
 
 def main(v):
@@ -158,7 +176,7 @@ def main(v):
     if "--rest" in v: todo = [b for b in todo if not (ROOT / "maps" / f"{b['key']}.json").exists()]
     def run(asker, who, side):
         with ThreadPoolExecutor(side) as ex: out = list(ex.map(lambda b: make(b, asker, rounds, who), todo))
-        print(f"RESULT {who}: {sum(o[0] for o in out)} of {len(out)} maps passed, average {sum(o[1] for o in out) / max(1, len(out)):.1f}", flush=True)
+        print(f"RESULT {who}: {sum(o[0] for o in out)} of {len(out)} maps passed, average {sum(o[1] for o in out) / max(1, len(out)):.1f}, sense {sum(o[2] for o in out) / max(1, len(out)):.0f} of 100", flush=True)
     if "--fake" in v: return run(lots, "boc-tham", os.cpu_count() or 4)
     if "--lay" in v:
         for b in todo:
