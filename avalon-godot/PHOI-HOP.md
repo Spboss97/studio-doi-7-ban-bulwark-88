@@ -126,8 +126,8 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
   - `adventure.gd`: map có `hidden` thì `_corner` đặt một rương quý và `_riches` làm rương giàu hơn; map chính giữ nguyên.
   - `way.gd`, `land.gd`: ở map có `vale`, quái bay không ra ngoài vành núi nữa (trước đó Cai không với tới được). `world.gd`: gọi `legend.begin`, câu mở đầu bằng `Cai: ` hiện tên Cai.
 - **Quản lý 1 xem giúp:** `mo-dau-song-ru.json` báo lỗi ở `world.gd` hàm `_marks` (gán chuỗi vào biến mảng). Lỗi có sẵn trên `main`, Quản lý 3 không đụng tới.
-- **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
-- **Đã soát chỗ đặt lối vào** bằng cách đọc cảnh vật của 99 map trên SPBoss (chỉ đọc). Bốn lối đổi map: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`, `c07-an2` sang `c07-m02`, `c07-an1` sang `c07-m06`. Cửa giờ nằm sát vật mà câu gợi ý nhắc tới (`by` trong `maps/an.json`). Cả 20 map chính được chọn đều có vật ấy và còn chỗ trống bên cạnh; luật thật trong Godot thì chưa chạy trên 98 map ấy.
+- **Còn cần đo trên SPBoss:** FPS của các map ẩn.
+- **Đã soát chỗ đặt lối vào** bằng cách đọc cảnh vật của 99 map trên SPBoss (chỉ đọc). Bốn lối đổi map: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`, `c07-an2` sang `c07-m02`, `c07-an1` sang `c07-m06`. Cửa giờ nằm sát vật mà câu gợi ý nhắc tới (`by` trong `maps/an.json`). Đã chạy luật thật trong Godot trên đủ 100 map chính chép từ SPBoss: 100/100 có chỗ, cả 20 cửa cách vật ấy không quá 2,9 m, và đi vào rồi trở ra qua cửa đạt 20/20 (`loi-an <map ẩn>`).
 - Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
 
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)

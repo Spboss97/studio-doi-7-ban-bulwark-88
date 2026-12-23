@@ -64,10 +64,10 @@
   "host": "c04-m04",
   "door": "ham",
   "by": [
-   "mine_gate"
+   "ore"
   ],
   "quai": true,
-  "hint": "Thợ mỏ đếm hầm từ số một. Hỏi hầm số không thì họ im."
+  "hint": "Thợ mỏ đếm hầm từ số một. Hỏi hầm số không thì họ im, mắt liếc về đống quặng."
  },
  "c04-an2": {
   "name": "Bọng Đá Tinh Thể",
@@ -114,10 +114,10 @@
   "host": "c06-m04",
   "door": "ham",
   "by": [
-   "lighthouse"
+   "net_rack"
   ],
   "quai": false,
-  "hint": "Dưới chân hải đăng thoảng mùi cháo cá, mà chẳng thấy người gác đèn đâu."
+  "hint": "Bên giàn phơi lưới gần hải đăng thoảng mùi cháo cá, mà chẳng thấy người gác đèn đâu."
  },
  "c07-an1": {
   "name": "Đấu Trường Dưới Hào",

@@ -74,9 +74,9 @@ Chọn map chính theo bốn điều: cảnh vật hợp với map ẩn, ngườ
 | `c01-an1` | nhà cháy | `c01-an2` | cây táo |
 | `c02-an1` | tảng đá | `c02-an2` | sồi rỗng |
 | `c03-an1` | gốc liễu | `c03-an2` | đèn ma |
-| `c04-an1` | cửa hầm mỏ | `c04-an2` | tinh thể |
+| `c04-an1` | đống quặng | `c04-an2` | tinh thể |
 | `c05-an1` | hầm mộ | `c05-an2` | hàng rào |
-| `c06-an1` | xác tàu | `c06-an2` | hải đăng |
+| `c06-an1` | xác tàu | `c06-an2` | giàn phơi lưới |
 | `c07-an1` | tường thành, tháp | `c07-an2` | tường thành |
 | `c08-an1` | cột băng | `c08-an2` | cột băng |
 | `c09-an1` | xương rồng | `c09-an2` | cây tro |

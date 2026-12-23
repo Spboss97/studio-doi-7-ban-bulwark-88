@@ -122,16 +122,19 @@ func _check(what: String) -> void:
 		if world.story.foes.size(): bad.append("a king is here")
 		print("AN %s: %.1f x %.1f m, %d m2 he can reach, %d creatures %s (%d of them elites), %d people, %d finds, rich chest %s" % ["OK" if bad.is_empty() else "BAD %s" % [bad], Land.EDGE.size.x - 1.0, Land.EDGE.size.y - 1.0, roundi(spots * Way.CELL * Way.CELL), n, sorts, chiefs, world.folk.size(), world.story.laid.size(), rich.map(func(q): return q.snapped(Vector2.ONE * 0.1))])
 	else:      # an main-map.json: does the rule find a place for each of the twenty ways in?
-		var r: Way = world.roads; var way: Way = world.herd.way; var l1 := r.land.duplicate(); var a1 := r.air.duplicate(); var l2 := way.land.duplicate(); var a2 := way.air.duplicate(); doors.clear(); var got := []
+		var r: Way = world.roads; var way: Way = world.herd.way; var l1 := r.land.duplicate(); var a1 := r.air.duplicate(); var l2 := way.land.duplicate(); var a2 := way.air.duplicate(); var real := doors.duplicate(); doors.clear(); var got := []      # real: the way in that is on this map already; it stands in the best place, so the rule is not asked again for it
 		for k in all():
-			r.land = l1.duplicate(); r.air = a1.duplicate(); way.land = l2.duplicate(); way.air = a2.duplicate(); var t := Time.get_ticks_msec(); var at := _place(k); t = Time.get_ticks_msec() - t
+			r.land = l1.duplicate(); r.air = a1.duplicate(); way.land = l2.duplicate(); way.air = a2.duplicate(); var t := Time.get_ticks_msec(); var own: Array = real.filter(func(d): return d.key == k); var at := [own[0].at, own[0].turn] if own else _place(k); t = Time.get_ticks_msec() - t
 			if at.is_empty(): bad.append("no room for " + k)
 			else: got.append([k, snappedf(at[0].x, 0.1), snappedf(at[0].y, 0.1), roundi(rad_to_deg(at[1])), snappedf(world.off(at[0]), 0.1), t, snappedf(_gap(at[0], landmarks(k)), 0.1) if landmarks(k) else -1.0])
 		print("AN %s: %s" % ["OK" if bad.is_empty() else "BAD %s" % [bad], got])
 	get_tree().quit(int(not bad.is_empty()))
 
-func _walk(bad: Array) -> void:      # loi-an: from a main map into each hidden map of the list and back, through the doors, with the keys a player presses. The one main map kept with the code is c03-m01, so for this walk the way in is there.
-	if trip.is_empty(): all()["c03-an2"].host = "c03-m01"; trip = ["res://maps/c03-m01.json", "res://maps/c03-an2.json", "res://maps/c03-m01.json"]; Land.file = trip[0]; get_tree().change_scene_to_file("res://main.tscn"); return
+func _walk(bad: Array) -> void:      # loi-an: from a main map into each hidden map of the list and back, through the doors, with the keys a player presses. loi-an c04-an1: into this one, from its own main map. The one main map kept with the code is c03-m01: with no name the way in is put there.
+	if trip.is_empty():
+		var k: String = world.words()[1] if world.words().size() > 1 else "c03-an2"
+		if world.words().size() < 2: all()[k].host = "c03-m01"
+		trip = ["res://maps/%s.json" % all()[k].host, "res://maps/%s.json" % k, "res://maps/%s.json" % all()[k].host]; Land.file = trip[0]; get_tree().change_scene_to_file("res://main.tscn"); return
 	if world.key != trip[0].get_file().get_basename(): bad.append("came to %s, not to %s" % [world.key, trip[0]])
 	var h: Vector2 = world.herd.here(); print("in ", world.key, " at ", h, ", ways: ", doors.map(func(d): return [d.at, d.to.get_file()]))
 	if trip.size() == 1 and (doors.is_empty() or h.distance_to(doors[0].front) > 0.5): bad.append("does not stand before the way in again")
