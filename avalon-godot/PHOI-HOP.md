@@ -394,15 +394,37 @@ Người dùng yêu cầu: "kiểm tra chuyển động của xương, cánh tay
 - Mã nặn: `nan/tinh_anh_hon_lanh.py`, `nan/tinh_anh_qua_sat.py`, `nan/tinh_anh_coc_dam.py`. Mỗi con đủ `idle walk run attack1 attack2 hit die howl` và 11 bộ phe.
 - **`die` riêng từ đầu:** cô dâu khuỵu gối rồi gục, vòng giếng đổ nằm phẳng phía sau (2,2 s); quạ gãy cánh, rơi xoáy, nằm xoãi, mũ sắt lăn ra (2,0 s); cóc sụp bụng, chân choãi, sau cùng miếu nghiêng đổ (2,2 s).
 - **Để hiện trong game, xin Chủ Tọa thêm vào `TA` của `scripts/beast.gd`** (tôi không sửa `scripts/`): `"hon_lanh": [0.60, 0.0], "qua_sat": [0.75, 0.0], "coc_dam": [1.05, 0.0]`.
-- **Đã đo:** vòng lặp khép (≤ 0,1°); `co_tay.gd` và `do_tay.gd` đạt ở con có tay người; chân cóc trượt ≤ 5,1 cm; lúc chết cóc lún 5 cm, mũ sắt của quạ lún 8 cm, ống tay áo vải của cô dâu chìm 38 cm (vải, không nhìn thấy từ trên). Lúc chạy bàn chân sau của cóc chạm sâu 8 cm ở một nhịp.
-- **Đã thử** trên bản trộn có thêm ba dòng `TA`: bộ sưu tập 442 động tác OK; `quest foes` hỏng một dòng Lính khiên Vương Miện, dòng này lúc đạt lúc hỏng từ trước với cả thân cũ.
-- **Chưa thử:** đánh nhau thật với ba con này; máy có card hình.
+- **Đã đo:** vòng lặp khép (≤ 0,1°); `co_tay.gd` và `do_tay.gd` đạt ở con có tay người; chân cóc trượt ≤ 5,1 cm; lúc chết cóc lún 5 cm, mũ sắt của quạ lún 8 cm, ống tay áo của cô dâu lúc đầu chìm 38 cm, đã nặn lại: nay sâu nhất là 19 cm, ở sợi dây gàu. Lúc chạy bàn chân sau của cóc chạm sâu 8 cm ở một nhịp.
+- **Đính chính:** bản trước của mục này ghi bộ sưu tập và `quest foes` ở phần "đã thử". Hai bài đó **không** dùng tới thân tinh anh, chỉ cho biết phần còn lại của game không hỏng. Bài thử thật cho tinh anh ở mục ngay dưới.
+- **Chưa thử:** máy có card hình.
 
 ### Gộp với bộ xương 159
 
 - `nan/bones.py`, `nan/moves.py` giữ cả hai phần: luật tay của tôi (`ease`, `unbend`, `unwring`) và bộ xương 159 (`full`, `hold`, `NHANH`). `idle` luôn nướng tại chỗ kể cả khi có `NHANH`, vì động tác khác hỏi chỗ khuỷu của nó. Nặn thử `cai`, `bram`, `ta_linh_xuong`: ra đủ xương, `co_tay.gd` 0 lỗi.
 - `cai.res` lấy bản của Quản lý 2, nên **chưa có** phần sửa tay của tôi. Ai nặn lại Cai bằng mã đã gộp thì có. Nặn thử như vậy còn thấy: ngón út tay phải hơi hở ở `stab`, `thrust`; khuỷu gập 172° ở `dash`; tay trái chìm 6 cm ở `smash`. Nhờ Quản lý 2 xem.
 - `TEP.txt` chưa làm lại.
+
+## 24/12: Quản lý 4 giao thêm hai quái tinh anh: Dơi Bụng Đèn, Lò Ba Đầu Lâu (gửi Chủ Tọa)
+
+| Tệp | Tên | Điểm / mặt | Lưới xa (mặt) | Mốc đánh: attack1 / attack2 / howl (giây) |
+|---|---|---|---|---|
+| `ta_doi_do` | Dơi Bụng Đèn | 57.365 / 73.338 | 36.500 | 0,68 / 0,70 / 1,05 |
+| `ta_dom_lua` | Lò Ba Đầu Lâu | 41.534 / 59.403 | 14.849 | 0,72 / 0,76 / 1,05 |
+
+- Mã nặn: `nan/tinh_anh_doi_do.py`, `nan/tinh_anh_dom_lua.py`. Đủ tám động tác và 11 bộ phe.
+- **Dơi:** bụng máu phát sáng nổi gân, cánh rách khâu chỉ, còng và xích ở cánh. `howl`: lộn ngược, cánh quấn kín thành kén rồi bung ra. `die` 2,1 s: rơi nảy trên cái bụng rồi lăn nghiêng.
+- **Lò:** giỏ sắt đầy than, sọ người đội mũ lửa, sọ dê, sọ hươu, tay lửa cầm kẹp than, ấm treo dưới xích. `howl`: ba hàm cùng há, giỏ xoay. `die` 2,2 s: lửa tắt, giỏ rơi đổ nghiêng, ba sọ lăn ra.
+- **Nặn lại ba con đợt trước** (`hon_lanh`, `qua_sat`, `coc_dam`): cô dâu nằm sát đất hơn khi chết; và ở cả năm con, động tác nào cũng có đủ đường cho mọi xương, để thân dùng lại sau khi chết không còn mũ hay sọ nằm sai chỗ (`nan/tinh_anh.py`, hàm `done`). `ta_soi`, `ta_linh_xuong`, `ta_nhen_dem` chưa nặn lại theo luật này.
+- **Xin Chủ Tọa đặt `TA` trong `scripts/beast.gd` thành** (tôi không sửa `scripts/`; đã tự chọn bề rộng 0,70 và 0,65 vì sát thân, không tính cánh và tay):
+
+```gdscript
+const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80], "hon_lanh": [0.60, 0.0], "qua_sat": [0.75, 0.0], "coc_dam": [1.05, 0.0], "doi_do": [0.70, 0.0], "dom_lua": [0.65, 0.0]}
+```
+
+- **Đã thử trong game** ở bản riêng có dòng `TA` trên: tám tinh anh đang có, mỗi con một phe, đánh Cai đứng yên. Con nào cũng dùng đủ chiêu, có đòn trúng, rồi chết đúng động tác và biến mất. Bài thử viết theo `_foes` của `scripts/trial.gd`, chỉ nằm ở bản riêng, chưa đưa vào kho. `quest foes` và bộ sưu tập (442 động tác) cũng đạt.
+- **Đã đo:** vòng lặp khép (≤ 0,1°). Lúc chết: bụng dơi lún 2 cm; đuôi lửa của lò chìm 17 cm (lửa, đã co lại).
+- **Để ý:** lưới xa của dơi còn 36.500 mặt, nặng nhất trong các con mới, vì lông và màng rách; nhiều dơi tinh anh cùng lúc thì nên đo khung hình.
+- **Chưa thử:** máy có card hình; ảnh trong bản đồ thật.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -413,7 +435,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Động tác chiến đấu của sáu đồng đội | xong, Chủ Tọa báo đã vào main | f1d5c48 | |
 | Sửa khuỷu, cổ tay, xương đen, cách cầm vũ khí của 48 thân | xong, chờ trộn | 3a3e817 | 16 thân còn lỗi nhỏ, xem mục ngay trên |
 | Ba quái tinh anh: hon_lanh, qua_sat, coc_dam | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | có `die` riêng; xem mục ngay trên |
-| Hai quái tinh anh: doi_do, dom_lua | đang làm | | |
+| Hai quái tinh anh: doi_do, dom_lua | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 5/9 con; nặn lại cả ba con trước |
 | Hoạt ảnh chết của 12 loài quái thường | đã nhận tin, làm sau quái tinh anh | | |
 | Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | làm ngay sau, bộ xương chung đã có | | linh_khien đã nặn gần xong |
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
@@ -439,3 +461,4 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 7. **Làng Sóng Ru:** bãi cát Cai mở mắt ở (−10,6; −3,6), trống từ x −12 đến −9. Biển ở phía −z. Map dùng ánh sáng `sang`.
 
 Đã tự chọn: bệ ngồi là ngai vỡ thay vì ngồi thẳng lên bậc, vì bậc chỉ cao 0,16. Ngồi ghế: khi `cai.res` có `sit_seat` thì game tự dùng, chưa có thì dùng tư thế trong `seated.gd`.
+| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |
