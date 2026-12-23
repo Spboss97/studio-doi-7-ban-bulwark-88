@@ -186,7 +186,7 @@ func _hit(b: Dictionary, n: float, most: int) -> void:
 
 func suffer(n: float, _from: Vector3, _b := {}) -> void:
 	if down or safe > 0 or hero.down: return
-	safe = 0.2; n *= 0.4 if guard > 0 else 0.7; hp -= n; body.flash = 1.0
+	safe = 0.2; n *= 0.4 if guard > 0 else 0.35; hp -= n; body.flash = 1.0
 	if hp <= 0: hp = 0.0; down = true; lying = 0.0; help = 0.0; guard = 0.0; foe = null; body.pace = 0.0; body.die(false); say("fall"); world.story.hud.tell("%s quỵ xuống. Đứng cạnh và giữ E để đỡ dậy." % called(), ALL[who].pic); return
 	if body.acting == "": body.play("hit")
 

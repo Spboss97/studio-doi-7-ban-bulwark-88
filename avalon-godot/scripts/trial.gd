@@ -85,6 +85,11 @@ func _ally() -> void:
 	# --- creatures go for him when he calls them, and hurt him
 	s.invite("bram"); var a: Ally = w.ally; h.place(Vector3(w.plan.start[0], 0, w.plan.start[1])); a.home(); Spells.peace = false; var b := lone("linh_xuong", 2); facing(b, 3.0); b.top = 9999.0; b.life = b.top; b.mood = "hunt"; var hurt := 0; for k in 900: b.taunt = 4.0; h.hp = h.top; h.ills.clear(); a.safe = minf(a.safe, 0.2); var hp := a.hp; await w.get_tree().physics_frame; hurt += int(a.hp < hp - 0.5); a.hp = maxf(a.hp, a.top * 0.5)
 	say(hurt > 0, "whom he calls strikes him: %d times" % hurt); Spells.peace = true; w.herd.clear_all()
+	# --- a pack that nobody called goes for Cai
+	w.herd.clear_all(); Spells.peace = false; h.place(Vector3(w.plan.start[0], 0, w.plan.start[1])); a.home(); a.guard = 0.0; var him_ := 0; var pal := 0; for k in 6: var q: Beast = w.herd.add(["linh_xuong", "soi", "coc_dam"][k % 3], 2, Vector2(w.plan.start[0], w.plan.start[1]) + Vector2(3.0, 0).rotated(k)); q.top = 9999.0; q.life = q.top; q.mood = "hunt"
+	var aimed := 0; var all_ := 0
+	for k in 1500: h.hp = h.top; h.ills.clear(); var x := h.hp; var y := a.hp; await w.get_tree().physics_frame; him_ += int(h.hp < x - 0.5); pal += int(a.hp < y - 0.5); a.hp = maxf(a.hp, a.top * 0.5); for q in w.herd.all: all_ += 1; aimed += int(w.herd._aims(q, 1.0) == a)
+	say(him_ > 0 and pal * 4 <= him_ and aimed < all_ * 0.12, "a pack goes for Cai: %d blows on him, %d on the friend, %.0f%% of the time one aims at the friend" % [him_, pal, 100.0 * aimed / maxi(all_, 1)]); Spells.peace = true; w.herd.clear_all()
 	# --- kept and read again
 	s.bag.friends.bram = 130; var file := "user://thu-ban.json"; var quiet_ := s.bag.silent; s.bag.silent = false; s.bag.save(file); s.bag.silent = quiet_; var c := Bag.load_(file); say(c.ally == "bram" and int(c.friends.bram) == 130 and a.bond() == 2 and a.whole() < 22.0, "who goes with him is kept"); DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	s.party.open(); await w.get_tree().process_frame; say(s.party.visible and h.busy, "the window opens"); s.party.close(); s.invite(""); say(w.ally == null and s.bag.ally == "", "and he can go alone")
