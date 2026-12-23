@@ -80,7 +80,7 @@ def npc_03():
         """Sào chống ở g_ (mét, trên đất), nghiêng theo d."""
         d = unit(A(*d)); m.grip(p, 'R', (A(*g_) + d * POLE) / k, d, (-.35, 0, 1), elbow=(-.8, -.9, -.35))
 
-    def net(p, at_, swing=0., side=0.): m.grip(p, 'L', A(*at_) / k, (0, .05, 1), (0, 1, 0), elbow=(.75, -.7, -.6)); p.face('trap', eul(swing, 0, side))
+    def net(p, at_, swing=0., side=0.): m.grip(p, 'L', A(*at_) / k, (-.11, .48, 1.03), (0, 1, 0), elbow=(.67, -.76, -.75)); p.face('trap', eul(swing, 0, side))
 
     def arms(p, t, mode):
         b = .005 * wave(t, 1)
