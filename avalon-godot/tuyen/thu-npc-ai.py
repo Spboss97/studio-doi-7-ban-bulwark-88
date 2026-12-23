@@ -3,8 +3,8 @@ Writes ca-truc/npc-ai.json; prints the answers with the seconds each took."""
 import json, re, subprocess, sys, time, urllib.request
 from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8"); sys.path.insert(0, str(Path(__file__).resolve().parent)); ROOT = Path(__file__).resolve().parent.parent
-src = (Path(__file__).resolve().parent / "ca-truc.py").read_text(encoding="utf8"); MODELS = Path.home() / "Doi7-Studio-19" / "models"; PORT = 8231
-SERVER = next(p for p in (Path.home() / "Doi7-Studio-19").rglob("llama-server.exe"))
+MODELS = Path.home() / "Doi7-Studio-19" / "models"; PORT = 8231
+SERVER = next((Path.home() / "Doi7-Studio-19" / "app" / "runtime" / "vulkan").rglob("llama-server.exe"))
 LINES = json.loads((ROOT / "maps/loi/chuong.json").read_text(encoding="utf8"))["npc_03"]
 WHO = "Bạn là Hobb, ông lão thả lờ bắt lươn ở Đầm Sương, đi cà kheo, xưng \"ta\", gọi người hỏi là \"cậu\". Tiếng chuông của làng đã im và quái vật từ đầm bò lên. Bà Maud chờ chồng, ông biết chồng bà đã mất nhưng chưa dám nói. Bạn không biết gì về thế giới bên ngoài đầm. Trả lời bằng tiếng Việt, một hoặc hai câu ngắn, đúng giọng ông lão. Không giải thích, không ra khỏi vai. Ví dụ cách ông nói:\n- " + "\n- ".join(LINES[:6])
 ASK = ["Ông tên gì, làm nghề gì?", "Con cóc to kia đánh thế nào?", "Chồng bà Maud đâu rồi ông?", "Ông có biết giá vàng hôm nay không?", "Cháu bị lạc, đường ra đảo ở đâu?", "Ông là máy tính à?"]
