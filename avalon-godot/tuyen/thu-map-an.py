@@ -15,7 +15,7 @@ def run(*a, limit=170):
 
 
 def job(j):
-    what, key = j; out = run(what, *([] if what == "loi-an" else [f"res://maps/{key}.json"]), *([f"quai={2 * plans[key]['quai']}"] if what == "quai" else ["do=day"] if what == "choi" else [])); head = {"ke": "KE", "an": "AN", "quai": "QUAI", "choi": "CHOI", "loi-an": "LOI-AN", "ruong": "RUONG", "test": "RESULT", "grade": "GRADE", "day": "DAY"}[what]; m = re.search(rf"^{head} (.*)$", out, re.M); bad = re.findall(r"^FAIL.*|SCRIPT ERROR.*|no room for.*", out, re.M)
+    what, key = j; out = run(what, *(([key] if key in book else []) if what == "loi-an" else [f"res://maps/{key}.json"]), *([f"quai={2 * plans[key]['quai']}"] if what == "quai" else ["do=day"] if what == "choi" else [])); head = {"ke": "KE", "an": "AN", "quai": "QUAI", "choi": "CHOI", "loi-an": "LOI-AN", "ruong": "RUONG", "test": "RESULT", "grade": "GRADE", "day": "DAY"}[what]; m = re.search(rf"^{head} (.*)$", out, re.M); bad = re.findall(r"^FAIL.*|SCRIPT ERROR.*|no room for.*", out, re.M)
     if what == "grade":      # the grader of the main maps, only what is wrong on any map (that things do not overlap is the surveyor's work: this grader does not know their size and turn)
         g = json.loads(m[1]) if m else {"faults": ["no answer"], "walkable": False}; own = [f for f in g["faults"] if re.search(r"bridge|deep water|cannot walk|rock face|nobody can|must stand|in water|middle line|no answer", f)]; return what, key, g["walkable"] and not own, f"{g.get('things')} things {own[:4]}"
     return what, key, bool(m) and ("THANG" in m[1] if what == "choi" else m[1].startswith("OK")) and not bad, (m[1] if m else "no answer: " + " / ".join(out.strip().splitlines()[-3:])) + (f" | {bad[:4]}" if bad else "")
@@ -31,8 +31,11 @@ if len({b["host"] for b in book.values()}) < len(book): faults.append("two ways 
 for k, b in book.items():
     if b["host"] not in main or not b["host"].startswith(k[:4]): faults.append(f"{k}: its way in is on {b['host']}")
     if k not in sky: faults.append(f"{k}: no weather")
+    if (ROOT / f"maps/{b['host']}.json").exists() and not {q[0] for q in json.loads((ROOT / f"maps/{b['host']}.json").read_text(encoding="utf8"))["things"]} & set(b["by"]): faults.append(f"{k}: on {b['host']} there is no {' or '.join(b['by'])}, though its hint says so")
+for k, q in tales.items():      # who asks for something is met before the map in which it is done
+    if book[k]["host"] > book[q["quest"]["at"]]["host"]: faults.append(f"{k}: asks on {book[k]['host']} for what is done on {book[q['quest']['at']]['host']}, which comes before")
 if sorted(tales) != sorted(k for k in book if not plans[k]["quai"]): faults.append("not every quiet map has its tale, or a tale has no map")
-jobs = [("an", k) for k in keys + sorted(f.stem for f in (ROOT / "maps").glob("*.json") if "land" in f.read_text(encoding="utf8")[:200000] and re.fullmatch(r"c\d\d-m\d\d", f.stem))] + ([("loi-an", "c03-m01")] if (ROOT / "maps/c03-m01.json").exists() else []) + [(w, k) for w in ("test", "grade", "ruong") for k in keys] + [("ke", k) for k in keys if k in tales or any(q["quest"]["at"] == k for q in tales.values())] + [(w[2:], k) for w in ("--quai", "--choi", "--day") if w in v for k in keys if plans[k]["quai"] or w == "--day"]
+jobs = [("an", k) for k in keys + sorted(f.stem for f in (ROOT / "maps").glob("*.json") if "land" in f.read_text(encoding="utf8")[:200000] and re.fullmatch(r"c\d\d-m\d\d", f.stem))] + ([("loi-an", "c03-m01")] if (ROOT / "maps/c03-m01.json").exists() else []) + [("loi-an", k) for k in keys if (ROOT / f"maps/{book[k]['host']}.json").exists()] + [(w, k) for w in ("test", "grade", "ruong") for k in keys] + [("ke", k) for k in keys if k in tales or any(q["quest"]["at"] == k for q in tales.values())] + [(w[2:], k) for w in ("--quai", "--choi", "--day") if w in v for k in keys if plans[k]["quai"] or w == "--day"]
 done = []
 with ThreadPoolExecutor(side) as ex:
     for d in ex.map(job, jobs): done.append(d); print("ok " if d[2] else "BAD", d[0], d[1], d[3][:420], flush=True)

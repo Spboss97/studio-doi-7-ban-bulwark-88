@@ -148,12 +148,13 @@ func _school(b: Beast) -> void:   # how far it sees and hears, how much it bears
 	if play.is_empty(): return
 	var q: Array = play.loai[b.kind]; var k: float = play.tam * (1.2 if b.elite else 1.0); b.sees = q[0] * k; b.hears = q[1] * k; b.top *= float(play.mau); b.life = b.top; b.harm *= float(play.don)
 
+## When he goes bent low it hears him only close by, sees him half as far, and needs longer to be sure: he can creep past behind its back.
 ## Has it noticed him? It sees far before itself, and hears a little all around, half as far when he walks; and it needs a moment to be sure.
 func _notices(b: Beast, p: Vector2, d: float, dt: float) -> bool:
 	if hero.down or Spells.peace: b.seen = 0.0; return false
-	if play.is_empty(): return d < SIGHT and way.room(p, true) > -0.5 and (d < 3.0 or way.straight(b.at, p, 0.1, true))
-	var aware := d < b.hears * (1.0 if hero.speed > 3.2 or hero.strike >= 0 else 0.5) or d < b.sees and absf(angle_difference(b.facing, atan2(p.x - b.at.x, p.y - b.at.y))) < 1.15
-	aware = aware and (d < 2.0 or way.straight(b.at, p, 0.1, true)); b.seen = b.seen + dt if aware else maxf(0.0, b.seen - dt * 0.5); return b.seen > 0.4
+	if play.is_empty(): return d < SIGHT * (0.5 if hero.low else 1.0) and way.room(p, true) > -0.5 and (d < 3.0 or way.straight(b.at, p, 0.1, true))
+	var aware := d < b.hears * (1.0 if hero.speed > 3.2 or hero.strike >= 0 else 0.15 if hero.low else 0.5) or d < b.sees * (0.5 if hero.low else 1.0) and absf(angle_difference(b.facing, atan2(p.x - b.at.x, p.y - b.at.y))) < 1.15
+	aware = aware and (d < 2.0 or way.straight(b.at, p, 0.1, true)); b.seen = b.seen + dt if aware else maxf(0.0, b.seen - dt * 0.5); return b.seen > (0.4 if not hero.low or d < 1.6 else 1.0)
 
 func _own(b: Beast) -> void: b.died.connect(_fell); b.stung.connect(_stung); b.body.struck.connect(_strikes.bind(b))
 
@@ -218,7 +219,7 @@ func _physics_process(dt: float) -> void:
 		if (tick + i) % 6 == 0: _think(b, p, 6 * dt)
 		if b.crowd or (tick + i) % 3 == 0: _apart(b, near, p)
 		_move(b, dt, p)
-	if hero.dash <= 0: _hold_him(p)
+	if hero.dash <= 0 and not hero.sits: _hold_him(p)
 
 func _think(b: Beast, p: Vector2, dt: float) -> void:
 	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return

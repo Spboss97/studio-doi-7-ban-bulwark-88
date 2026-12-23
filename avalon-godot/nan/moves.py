@@ -99,7 +99,7 @@ class Mover:
 
     def hand(s, p, side, goal, elbow=None, turn=None, curl=.25, palm=None, along=None):
         """A free hand at goal (wrist). palm: where the palm looks, along: where the fingers point."""
-        g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); w = A(*goal) * s.k; d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0); Q = aim(d2, -b, A(*along), A(*(palm if palm is not None else (-g, 0, 0)))) if along is not None else None; s.shoulder(p, side, w); w = s.reach(p, side, w)
+        p.hold.pop(side, None); g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); w = A(*goal) * s.k; d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0); Q = aim(d2, -b, A(*along), A(*(palm if palm is not None else (-g, 0, 0)))) if along is not None else None; s.shoulder(p, side, w); w = s.reach(p, side, w)
         if s.ease: el = s.easy(p, side, w, el, Q=Q)
         p.limb('arm' + side, 'fore' + side, 'hand' + side, w, el, (0, 0, -1))
         if along is not None: p.face('hand' + side, Q)
@@ -164,6 +164,7 @@ class Mover:
             if own: p.held = getattr(p, 'held', {}); p.held[side] = (g0, u0, u, p.glob('item' + side)[1])
         if own: p.face('item' + side, aim((0, 0, 1), (0, -1, 0), u, front))
         elif getattr(p, 'held', None): q = min((np.linalg.norm(np.cross(p.glob('item' + side)[1] - h[3], h[2])) for h in p.held.values())) / s.k; s.sk.short = max(getattr(s.sk, 'short', (0., 0)), (q, s.sk.frame or 0))
+        q = GH.T @ u; q = q * (1 if q @ zt > 0 else -1); p.hold[side] = float((q @ d2) / max(q @ zt, .5))      # all three joints of every finger close on it (nguoi159.py)
         return s.curl(p, side, curl)
 
     def skirts(s, p, extra=0.):

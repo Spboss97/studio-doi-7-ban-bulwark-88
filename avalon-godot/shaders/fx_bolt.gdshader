@@ -27,7 +27,7 @@ void vertex() {
 void fragment() {
 	float v = abs(UV.y * 2.0 - 1.0), u = UV.x; vec3 glow = vec3(0.0); float cover = 0.0; vec3 ink = c2;
 	if (what == 0) { float on = step(0.12, hash2(vec2(floor(t * 26.0), seed))); glow = (vec3(1.0) * pow(sat(1.0 - v * 3.2), 1.5) * 3.0 + c1 * pow(sat(1.0 - v), 2.0) * 1.5) * (0.35 + 0.65 * on) * smoothstep(0.0, 0.02, u); }
-	else if (what == 1) { float n = fbm(vec2(u * 14.0 - t * 9.0, v * 2.0 + seed)); glow = vec3(1.0) * pow(sat(1.0 - v * 2.4), 2.0) * 2.2 + mix(c2, c1, n) * pow(sat(1.0 - v), 1.6) * (0.6 + 1.6 * n); glow *= smoothstep(0.0, 0.03, u) * step(u, sat(k * 6.0)); }
+	else if (what == 1) { float tip = sat((min(k * 7.0, 1.0) - u) / 0.22); v = min(v / max(sqrt(tip), 0.02), 1.0); float n = fbm(vec2(u * 14.0 - t * 9.0, v * 2.0 + seed)); glow = vec3(1.0) * pow(sat(1.0 - v * 2.4), 2.0) * 2.2 + mix(c2, c1, n) * pow(sat(1.0 - v), 1.6) * (0.6 + 1.6 * n); glow *= smoothstep(0.0, 0.05, u) * smoothstep(0.0, 0.25, tip); }
 	else if (what == 2) { float w = fract(u * 5.0 + t * 2.4); float bead = pow(sin(3.14159 * w), 3.0); glow = c1 * (pow(sat(1.0 - v), 2.0) * 0.5 + bead * pow(sat(1.0 - v * 1.3), 1.5) * 2.2) * step(1.0 - u, sat(k * 4.0)); }
 	else if (what == 3) { float l = 1.0 - smoothstep(0.20, 0.5, v); cover = l * 0.85 * step(u, sat(k * 5.0)); glow = c1 * cover * 0.35; ink = c1 * 0.7; }
 	else { float n = fbm(vec2(u * 6.0, UV.y * 7.0 + seed)); float w = UV.y; float old = u * u; float edge = smoothstep(0.62, 0.99, w); glow = (mix(c2, c1, w) * smoothstep(0.0, 1.0, w + (n - 0.5) * 0.6) * 0.8 + c1 * edge * 0.9 + vec3(1.0) * pow(edge, 4.0) * 0.8) * old; cover = old * w * 0.14; }

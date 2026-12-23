@@ -16,7 +16,7 @@ const NEAR := 9.5                # metres from the camera: nearer than this it w
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var worn := {}; var hung := {}; var stance := ""; var goers: Array[AnimationNodeAnimation] = []
 var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
-var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
+var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
 
 static func read(name_: String) -> Body:
 	if not store.has(name_): store[name_] = load(DIR + name_ + ".res")
@@ -31,6 +31,10 @@ func _bones() -> void:
 	skel.reset_bone_poses(); face.position.y = float(body.meta.get("tall", 1.6)) * 0.92; add_child(face)
 	for n in ["lidL", "lidR"]: lids.append(skel.find_bone(n))
 	for n in ["eyeL", "eyeR"]: eyes.append(skel.find_bone(n))
+	for i in 2:   # the lower lid hangs on the upper one, as in Rigify; it must not blink with it. under: bone, way from the middle of the eye, way from its parent
+		var b := skel.find_bone(["lid_B_L", "lid_B_R"][i]); var d := Vector3.ZERO; var q := b
+		while q >= 0 and q != lids[i]: d += body.offsets[q]; q = skel.get_bone_parent(q)
+		under.append([b, d, body.offsets[b]] if b >= 0 and q >= 0 else [])
 	orbit = skel.find_bone("orbit")
 
 func _skin(looks: Dictionary) -> void:
@@ -43,6 +47,7 @@ func _skin(looks: Dictionary) -> void:
 	var v := PackedVector3Array(); for c in pal: v.append(Vector3(c.r, c.g, c.b))
 	mat.set_shader_parameter("pal", v)
 	for k in all: if k != "pal": mat.set_shader_parameter(k, Vector3(Color(all[k]).r, Color(all[k]).g, Color(all[k]).b) if all[k] is String else all[k])
+	if body.meta.has("face_map"): mat.set_shader_parameter("face_map", load(DIR + String(body.meta.face_map))); mat.set_shader_parameter("face_on", 1.0)
 	light = _light_mesh(); close = light == null; if close and mat.shader == skin_shader: mat.shader = near_shader
 	_wear(skin, light if light else body.mesh)
 	if clan: kit = MeshInstance3D.new(); _wear(kit, clan.mesh)
@@ -107,9 +112,13 @@ func clip(n: String) -> String: var m := n + "_" + stance; return m if stance !=
 func length_of(n: String) -> float: return player.get_animation(clip(n)).length
 func mark_of(n: String, m := "strike") -> float: var an := player.get_animation(clip(n)); return an.get_marker_time(m) if an.has_marker(m) else an.length * 0.4
 
+## Bent low: another way to stand and to walk, if this body has them.
+var low := false
+func bend(on: bool) -> void: low = on and player.has_animation("sneak"); take_stance(stance)
+func walk_() -> String: return "sneak" if low else "walk"
 func take_stance(s: String) -> void:
 	stance = s
-	for i in 3: goers[i].animation = clip(["idle", "walk", "run"][i])
+	for i in 3: goers[i].animation = clip([("crouch" if player.has_animation("crouch") else "sneak") if low else "idle", walk_(), "run"][i])
 	if held != "": tree.tree_root.get_node("still").animation = clip(held)
 
 func speed_of(n: String) -> float: return float(body.meta.get("speed", {}).get(n, 1.3)) * size
@@ -121,6 +130,9 @@ func play(n: String, rate := 1.0) -> void:   # a blow, a gesture: once, over wha
 	var an := player.get_animation(clip(n)); acting = n; act_left = an.length / rate; act_t = 0.0; act_rate = rate; marks.clear()
 	for q in ["strike", "strike2", "strike3", "strike4"]:
 		if an.has_marker(q): marks.append(an.get_marker_time(q))
+
+## Takes up a move in the middle, as another body has left it. Call it once he stands in the world.
+func play_from(n: String, t: float, rate := 1.0) -> void: play(n, rate); if acting == n and t > 0.0: tree.advance(t / rate); act_t = t; act_left = maxf(act_left - t / rate, 0.0); marks = marks.filter(func(m): return m > t)
 
 func hold(n: String, fade := 0.3) -> void:   # a state that lasts: "talk", "work"; "" goes back
 	if dead: return
@@ -191,7 +203,7 @@ func _process(dt: float) -> void:
 	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
 
 func live(dt: float) -> void:
-	var w := speed_of("walk"); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo if gait < 0.15 else clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt
@@ -207,5 +219,7 @@ func _small(dt: float) -> void:   # what turns around it, lids and eyes
 	if next_gaze < 0: gaze_to = Vector2(rng.randf_range(-0.20, 0.20), rng.randf_range(-0.07, 0.09)) if rng.randf() < 0.6 else Vector2.ZERO; next_gaze = rng.randf_range(0.5, 2.6)
 	blink = maxf(0, blink - dt * 5.5); gaze = gaze.lerp(gaze_to, 1.0 - exp(-22.0 * dt)); var shut := 1.0 if dead else sin(PI * blink)
 	for i in 2:
-		if lids[i] >= 0: skel.set_bone_pose_rotation(lids[i], Quaternion(Vector3.RIGHT, shut * 0.62 + gaze.y * 0.5))
+		if lids[i] >= 0:
+			var turn := Quaternion(Vector3.RIGHT, shut * 0.62 + gaze.y * 0.5); skel.set_bone_pose_rotation(lids[i], turn)
+			if under[i]: var u: Array = under[i]; skel.set_bone_pose_rotation(u[0], turn.inverse()); skel.set_bone_pose_position(u[0], turn.inverse() * u[1] - (u[1] - u[2]))
 		if eyes[i] >= 0: skel.set_bone_pose_rotation(eyes[i], Quaternion.from_euler(Vector3(gaze.y, gaze.x, 0)))

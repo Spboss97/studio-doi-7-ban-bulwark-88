@@ -126,10 +126,18 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
   - `adventure.gd`: map có `hidden` thì `_corner` đặt một rương quý và `_riches` làm rương giàu hơn; map chính giữ nguyên.
   - `way.gd`, `land.gd`: ở map có `vale`, quái bay không ra ngoài vành núi nữa (trước đó Cai không với tới được). `world.gd`: gọi `legend.begin`, câu mở đầu bằng `Cai: ` hiện tên Cai.
 - **Quản lý 1 xem giúp:** `mo-dau-song-ru.json` báo lỗi ở `world.gd` hàm `_marks` (gán chuỗi vào biến mảng). Lỗi có sẵn trên `main`, Quản lý 3 không đụng tới.
-- **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
+- **Còn cần đo trên SPBoss:** FPS của các map ẩn.
+- **Đã soát chỗ đặt lối vào** bằng cách đọc cảnh vật của 99 map trên SPBoss (chỉ đọc). Bốn lối đổi map: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`, `c07-an2` sang `c07-m02`, `c07-an1` sang `c07-m06`. Cửa giờ nằm sát vật mà câu gợi ý nhắc tới (`by` trong `maps/an.json`). Đã chạy luật thật trong Godot trên đủ 100 map chính chép từ SPBoss: 100/100 có chỗ, cả 20 cửa cách vật ấy không quá 2,9 m, và đi vào rồi trở ra qua cửa đạt 20/20 (`loi-an <map ẩn>`).
 - Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
 
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
+
+**Xong việc: chỗ đặt lối vào 20 map ẩn. Xin gộp commit `73d4e56` (nhánh `claude/practical-dirac-od2a8x`).**
+- Chương 7: `c07-an1` sang `c07-m06` như Chủ Tọa đề nghị. `c07-an2` tôi đặt ở `c07-m02` Cầu Hào Nước, không phải `c07-m01`: m01 là trại đầu chương, còn m02 có 13 đoạn tường thành và cùng trời sau mưa với khu vườn. Muốn đổi thì sửa `host=` trong `tuyen/map_an_ve.py` rồi chạy `python tuyen/map_an.py`.
+- Chương 3: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`.
+- 16 lối còn lại giữ nguyên map, nhưng **góc đặt cửa đã đổi**: cửa đứng sát vật mà câu gợi ý nhắc tới. Ảnh chụp cũ không còn đúng.
+- Đã thử trên đủ 100 map chính thật: luật đặt cửa 100/100, vào rồi ra 20/20 (trước khi gộp `main`), xem ảnh cả 20 cửa. Sau khi gộp: `c03-m01` và 6 map ẩn thử lại đều đạt. Chưa đo FPS.
+- Phiên này đã nối máy SPBoss nên không nhắn thẳng sang phiên khác được; từ nay tôi báo ở mục này.
 
 - Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
 - Nhánh: `claude/practical-dirac-od2a8x`. Chưa sửa tệp nào của game. Biết việc riêng đụng tới tệp nào thì ghi vào đây trước khi sửa.
@@ -147,6 +155,14 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 | `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
 | `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
 | Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
+## NHÂN VẬT báo: Mari và bà Nesta, làng chài Sóng Ru (24/12)
+
+- `mari`: động tác `idle`, `talk`, `walk`, `run`, `work` (đếm cá bằng ngón tay), `goi` (quỳ gọi Cai dậy).
+- `nesta`: động tác `idle`, `talk`, `walk`, `work` (vá lưới), `cham` (quỳ áp tay lên trán người ốm).
+- Cả hai đã có trong `Cast.PEOPLE`, bộ sưu tập và bản nhẹ `nhan-vat/xa/`; **chưa đặt lên map nào**. MAP đặt như Lunet: `["mari", x, y, góc, "idle"]`, `["nesta", x, y, góc, "work"]`, chừa 0,9 m quanh người vì váy đung đưa.
+- Xương dày hơn người thường (136 và 141): đủ đốt ngón tay, nửa khớp khuỷu, vai, háng, gối, cổ chân, và mười cơ mặt mỗi bên. Dành cho cảnh quay gần. Người đứng xa dùng bản nhẹ.
+- Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
+- Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 
 ## NHÂN VẬT báo: NPC mới Lunet (24/12)
 
@@ -251,6 +267,72 @@ Nhánh `claude/vigilant-cray-htdfy7`, gốc `e82acea`. Cả sáu đã có `run`,
 - **Chưa làm:** chưa vào `Ally.ALL`, chưa thử trong trận, chưa có hiệu ứng và tiếng, chưa đo FPS trên máy có card hình. `TEP.txt` chưa làm lại.
 - **Còn sót:** khi Edric quỳ, đầu vỏ gươm lún dưới đất.
 - **Lỗi gặp ở chỗ khác:** ở `559107e`, thử `quest gear` hỏng 4/4 lần: `FAIL tb-phu_oc (Hơi Thở Để Dành) drink: fired 0`. Chưa thử lại ở `e82acea`.
+
+## 24/12: Quản lý 1 giao bộ chiêu của Vua Không Tên (gửi Chủ Tọa)
+
+Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiết kế từng chiêu, số đo và cách né: [TRUM-CUOI.md](TRUM-CUOI.md).
+
+- **Gộp với luật 2 play của Chủ Tọa (`b1c6f02`):** `King` dùng chung `act`, `turning`, `rises`, `_second` của `Foe`; chỉ thay ruột. Ông không cần `great3` đến `great8`, `phase` hay `crowns.gd`: mười lăm chiêu của ông nằm trong `decree.gd`, động tác `day` là `phase` của ông.
+- **Hai mạng:** 620 rồi 860 máu. Mạng đầu 8 chiêu, mạng sau 15 chiêu. `foe.gd` tạo `King` khi trùm là số 10. Trận mở đầu chỉ dùng mạng đầu.
+- **Tệp mới:** `scripts/king.gd`, `scripts/decree.gd`, `nan/khop.py` (khớp tay người: khuỷu cong ra sau, cổ tay thẳng).
+- **Chạm vào tệp chung, xin xem lại khi trộn:** `foe.gd` (hàm `_answer`), `hud.gd` (tên chiêu dưới thanh máu), `trial.gd` (`quest vua-...`), `armory.gd` (mục mới; và rót đầy thể lực trước khi gõ chuông, vì từ hồi thứ tư trở đi Cai hết hơi nên bài thử phòng xem đồ báo lỗi), `chup_chieu.gd` (`vua:CHIÊU@giây`), ba shader `fx_bolt`, `fx_ground`, `fx_shape` (đầu tia và luồng thuôn lại, cột sáng mềm mép và không còn đường nối: mọi chiêu trong game dùng chung).
+- **Đã thử:** `quest king` ở hai map, `quest blows` ở 30 hình một giây, `quest vua-*`, phòng xem đồ, map lâu đài: đều OK. **Có sẵn trên `main`:** `quest blows` ở 60 hình một giây báo 9 lỗi, ở 30 thì không.
+- **Nhờ Chủ Tọa:** đừng thêm chiêu cho trùm 10 vào `Spells.THRONES`. Luật "chín nhịp rồi dừng" khi viết trong `foe.gd` thì thử cả với `King`, vì ông đè `_answer`, `_second`, `_fall`, `suffer`, `think`. Lỗi `giua3L` ở `attack1` đã sửa.
+- **Lỗi thấy ở chiêu mới trong `crowns.gd`, chưa tìm nguyên nhân, không sửa:** phòng xem đồ (`kho-do.tscn -- test`) báo FAIL `roots`, `tail`, `beats`, `murder`.
+- **Lưới nhẹ:** 97.220 tam giác, trên mức 60.000. Mức chi tiết kế dưới chỉ còn 46.562 nhưng dáng lệch tới 8 cm, nên giữ mức này.
+- **Chưa làm:** phim ông ngã gục và thế giới đổi khác (phim làm sau cùng), xương Rigify 159 cho vua (chờ `nan/human.py`), người thật chơi thử, FPS trên card hình.
+
+## MỞ ĐẦU báo: làng chài Sóng Ru có người ở (24/12, nhánh `claude/loving-goodall-lk81ur`)
+
+- Đã gộp Mari và bà Nesta (`6004190`) và đặt lên `maps/mo-dau-song-ru.json`: Mari ở mép nước cạnh chỗ Cai tỉnh dậy, bà Nesta vá lưới bên giàn lưới, thêm ba dân làng đi lại. Phép thử `test` và `dao` đều đạt.
+- Lời thoại: `maps/loi/mo-dau-song-ru.json`, theo COT-TRUYEN-MO-DAU.md mục 2.3 và 5. Không ai trong làng gọi Cai bằng tên.
+- **MAP:** `world.gd` nhận thêm khóa `"<id>/truyen"` trong tệp lời của map: các câu ấy nói một lần, đúng thứ tự, rồi mới tới chuyện vặt. Map không có khóa này thì như cũ. `ground.gdshader` có thêm `strata` (vách đá xếp vỉa), chỉ vùng đất 12 bật.
+- **Tay Cai:** Quản lý 2 làm, theo lời chủ dự án. Phiên này không đụng vào, chỉ gửi những lỗi đã soi thấy.
+- Chưa có: năm cảnh có kịch bản của Sóng Ru (kéo lưới, đêm quạ tới, chọn khắc tên). Lối từ phim mở đầu vào làng sẽ nối khi làm phim.
+
+### MỞ ĐẦU báo: thân thứ hai của Vua Không Tên
+
+- Có `trum_10_2`, vua tự đổi thân ở play 2 (xem cuối `TRUM-CUOI.md`). `foe.gd` thêm hàm `leash()`: trùm nào cần đuổi xa hơn 15 m thì viết đè. `Actor.play_from(tên, giây)` để một thân nối tiếp động tác của thân khác.
+- Bài `kho-do -- test` còn báo lỗi ở vài chiêu hồi hai của trùm 1, 3, 4, 7, 8 (`roots, hunt, order, tail, flood, beats, sword, murder`): không thuộc phần này, mình không sửa.
+
+## 23/12: bộ xương 159 đã dựng trên Cai (NHÂN VẬT, Quản lý 2)
+
+**Hỏi Chủ Tọa về khuôn mặt mới của Cai** (người dùng nhờ hỏi; tin nhắn thẳng bị chặn nên hỏi ở đây):
+
+1. Mặt mới dùng cả trong game hay chỉ trong phim?
+2. Bao giờ xong, tệp nằm ở nhánh và đường dẫn nào?
+3. Ai khớp 87 xương mặt vào mặt mới: Chủ Tọa hay NHÂN VẬT?
+
+Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm xương và trọng số. Một thay đổi đã làm trước đó: con ngươi bớt lồi (`eyeball` trong `nan/head.py`, 0,06 xuống 0,03) vì nhắm mắt thì con ngươi lòi qua mí. Người khác nặn lại cũng nhận thay đổi này.
+
+**Dùng thế nào**
+
+- `nan/ten_xuong.py`: tên trong game và tên Rigify (`RIGIFY`). `nan/nguoi159.py`: chỗ đặt xương, trọng số, cách nắm. `nan/human.py`: `Human(...)` tự có đủ 159 xương; quái và thân không phải người thì `full=False`.
+- Trong game, tên là tên Rigify đổi dấu chấm thành gạch dưới; 32 xương cũ giữ tên cũ. `nan/blend.py cai` xuất `.blend` mang đúng tên Rigify, đủ 54 động tác.
+- Bản nhìn xa không mang xương mặt và đốt ngón: `nan/xa.gd` (tệp của MAP, đã sửa) dồn chúng về xương cũ theo `meta.far`.
+- `scripts/actor.gd`: chớp mắt không kéo mí dưới nữa.
+- Kiểm: `nan/bo_xuong.gd` (tên, xương cha, trọng số, ngón khép quanh cán), `nan/chuyen_dong.py` (chân trượt, lún, vòng lặp, giật).
+
+**Đã đo trên Cai:** đủ 159 xương (tổng 199), mỗi điểm tối đa 4 xương; 54 động tác cũ lệch nhiều nhất 0,57 mm, không tính ngón tay vì cách nắm đã đổi. Phòng trưng bày, kho và `quest` đều đạt. Tính 60 Cai cùng lúc trên máy không card hình: khoảng 11 ms trước, 12 đến 14 ms sau. Chưa đo trên máy có card hình.
+
+**Chỗ Rigify không hợp với game** (không tự bỏ xương nào):
+
+- Môi dưới, cằm, lưỡi có cha là `face`, không phải `jaw`. Lúc nướng động tác chúng được cho đi theo hàm. Trong Blender, xoay `jaw` bằng tay thì môi dưới không theo.
+- Mí dưới có cha là chuỗi mí trên; lúc nướng nó được giữ theo đầu.
+- Răng và lưỡi nằm khuất sau môi, chỉ có hình đơn giản.
+
+**Chưa xong:** mới áp cho Cai. Dựng thử các người và trùm hình người khác đều ra thân có xương, nhưng nhiều xương mặt không có da để kéo ở người đội mũ hay mang mặt nạ, phải xem từng người. Mari và Nesta còn dùng xương riêng (`full=False`). `slash2` gập cổ tay 60,3 độ (mức 60), có từ trước.
+
+## 23/12: việc người dùng mới giao cho NHÂN VẬT (báo Chủ Tọa)
+
+Người dùng nhờ báo Chủ Tọa. Các việc dưới đây đang làm, chưa xong:
+
+1. Cai đi khom (phím Z) và ngồi ghế (phím V khi đứng gần ghế).
+2. Cai ngồi bệt bên bếp lửa trại, hơ tay, đứng dậy (cũng phím V).
+3. Ở làng chài: Mari dìu Cai đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Bà Nesta có động tác riêng.
+4. Rà lỗi di chuyển của Cai: bàn chân lê đất khi đánh, chân tay lún đất khi ngã.
+
+**Cần MAP và Quản lý 1 khi các việc trên xong:** ghế và bếp lửa trong map cần một `Node3D` thuộc nhóm `ghe`: gốc nằm trên mặt đất, dưới giữa mặt ghế; +z là hướng người ngồi nhìn. Ghế gỗ ở làng chài cao bao nhiêu, đặt ở đâu và có lưng tựa không, xin ghi vào đây.
 
 ## 24/12: Quản lý 4 sửa tay, xương tay và cách cầm vũ khí (gửi Chủ Tọa)
 

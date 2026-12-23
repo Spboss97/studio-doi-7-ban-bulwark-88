@@ -1,7 +1,7 @@
 class_name Hidden
 extends Node3D
 ## The twenty hidden maps, two to a chapter: one full of creatures, one quiet. maps/an.json names each of them and the map in which its way in is hidden.
-## The way in is set down by the same rule on every map: off the way, with its back to something, never where it would shut a way. A map may say it itself: "loi_an": [x, z, turn in degrees].
+## The way in is set down by the same rule on every map: off the way, with its back to something, beside a thing its hint speaks of ("by" in maps/an.json: the burnt houses, the lighthouse ...), never where it would shut a way. A map may say it itself: "loi_an": [x, z, turn in degrees].
 ## A hidden map (maps/cNN-an1.json, cNN-an2.json; made by tuyen/map_an.py) has two mouths; both lead back to where he crept in.
 
 const LIST := "res://maps/an.json"; const REACH := 1.75; const FOOT := 0.8; const CLEAR := 2.5      # CLEAR: no chest and no find so near to the place before a mouth, or it would take the key E for itself
@@ -52,6 +52,7 @@ func _place(key: String) -> Array:
 	if plan.get("loi_an"): var p := Vector2(plan.loi_an[0], plan.loi_an[1]); way.block(p, FOOT); world.roads.block(p, FOOT); return [p, deg_to_rad(plan.loi_an[2])]
 	var busy: Array = world.story.boxes.filter(func(q): return not q.breaks()).map(func(q): return [Vector2(q.to.x, q.to.z), 3.0]) + world.story.foes.map(func(f): return [f.home, 6.0]) + world.folk.map(func(f): return [Vector2(f.position.x, f.position.z), 2.4]) + world.story.laid.map(func(q): return [Vector2(q[1], q[2]), 1.9]) + doors.map(func(d): return [d.at, 6.0]); var spots := []
 	var goods: Array = world.story.laid.map(func(q): return Vector2(q[1], q[2])) + world.story.boxes.map(func(q): return Vector2(q.to.x, q.to.z))
+	var by := landmarks(key)
 	for k in 6000:
 		var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); var room := way.room(p); var off: float = world.off(p)
 		if room < FOOT + 0.1 or world.walked[way.cell(p)] == Way.FAR or p.distance_to(a) < 6.0 or p.distance_to(b) < 4.0 or off < 1.9 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > -0.05 or absf(Land.h(p.x + 0.7, p.y) - Land.h(p.x - 0.7, p.y)) > 0.3 or busy.any(func(q): return p.distance_to(q[0]) < q[1]): continue
@@ -60,10 +61,14 @@ func _place(key: String) -> Array:
 		if best < -1.0: continue
 		var front := p + Vector2(sin(turn), cos(turn)) * (FOOT + 0.65); if goods.any(func(q): return front.distance_to(q) < CLEAR): continue
 		var back := 0; for i in 9: if way.room(p + Vector2.from_angle(-PI / 2 + (i - 4) * 0.3) * 1.9) < 0.35: back += 1
-		spots.append([minf(off, 8.0) / 8.0 * 0.5 + back / 9.0 * 0.4 + best - maxf(room - 1.2, 0.0) * 0.3, p, turn])
+		spots.append([minf(off, 8.0) / 8.0 * 0.5 + back / 9.0 * 0.4 + best - maxf(room - 1.2, 0.0) * 0.3 + (clampf((5.5 - _gap(p, by)) / 4.0, 0.0, 1.0) if by else 0.0), p, turn])
 	spots.sort_custom(func(x, y): return x[0] > y[0])
 	for s in spots.slice(0, 60): if _leaves_open(s[1], s[2]): return [s[1], s[2]]
 	return []
+
+## The things its hint speaks of, on this map: [place, how far it reaches].
+func landmarks(key: String) -> Array: return world.plan.things.filter(func(q): return q[0] in all()[key].get("by", [])).map(func(q): var f: Vector2 = world.KINDS[q[0]][1]; return [Vector2(q[1], q[2]), (maxf(f.x, f.y) / 2 if f.y else f.x) * (float(q[4]) if q.size() > 4 and q[4] != null else 1.0)])
+func _gap(p: Vector2, by: Array) -> float: return by.map(func(q): return p.distance_to(q[0]) - q[1]).min()
 
 func _leaves_open(p: Vector2, turn: float) -> bool:      # the way out, every chest and the place before the door itself can still be walked to; then both grids know of it
 	var r: Way = world.roads; var way: Way = world.herd.way; var land := r.land.duplicate(); var air := r.air.duplicate(); r.block(p, FOOT); var far := r.spread(Vector2(world.plan.start[0], world.plan.start[1]), 0.34); var ok := far[r.cell(Vector2(world.plan.exit[0], world.plan.exit[1]))] != Way.FAR and far[r.cell(p + Vector2(sin(turn), cos(turn)) * (FOOT + 0.65))] != Way.FAR
@@ -117,16 +122,19 @@ func _check(what: String) -> void:
 		if world.story.foes.size(): bad.append("a king is here")
 		print("AN %s: %.1f x %.1f m, %d m2 he can reach, %d creatures %s (%d of them elites), %d people, %d finds, rich chest %s" % ["OK" if bad.is_empty() else "BAD %s" % [bad], Land.EDGE.size.x - 1.0, Land.EDGE.size.y - 1.0, roundi(spots * Way.CELL * Way.CELL), n, sorts, chiefs, world.folk.size(), world.story.laid.size(), rich.map(func(q): return q.snapped(Vector2.ONE * 0.1))])
 	else:      # an main-map.json: does the rule find a place for each of the twenty ways in?
-		var r: Way = world.roads; var way: Way = world.herd.way; var l1 := r.land.duplicate(); var a1 := r.air.duplicate(); var l2 := way.land.duplicate(); var a2 := way.air.duplicate(); doors.clear(); var got := []
+		var r: Way = world.roads; var way: Way = world.herd.way; var l1 := r.land.duplicate(); var a1 := r.air.duplicate(); var l2 := way.land.duplicate(); var a2 := way.air.duplicate(); var real := doors.duplicate(); doors.clear(); var got := []      # real: the way in that is on this map already; it stands in the best place, so the rule is not asked again for it
 		for k in all():
-			r.land = l1.duplicate(); r.air = a1.duplicate(); way.land = l2.duplicate(); way.air = a2.duplicate(); var t := Time.get_ticks_msec(); var at := _place(k); t = Time.get_ticks_msec() - t
+			r.land = l1.duplicate(); r.air = a1.duplicate(); way.land = l2.duplicate(); way.air = a2.duplicate(); var t := Time.get_ticks_msec(); var own: Array = real.filter(func(d): return d.key == k); var at := [own[0].at, own[0].turn] if own else _place(k); t = Time.get_ticks_msec() - t
 			if at.is_empty(): bad.append("no room for " + k)
-			else: got.append([k, snappedf(at[0].x, 0.1), snappedf(at[0].y, 0.1), roundi(rad_to_deg(at[1])), snappedf(world.off(at[0]), 0.1), t])
+			else: got.append([k, snappedf(at[0].x, 0.1), snappedf(at[0].y, 0.1), roundi(rad_to_deg(at[1])), snappedf(world.off(at[0]), 0.1), t, snappedf(_gap(at[0], landmarks(k)), 0.1) if landmarks(k) else -1.0])
 		print("AN %s: %s" % ["OK" if bad.is_empty() else "BAD %s" % [bad], got])
 	get_tree().quit(int(not bad.is_empty()))
 
-func _walk(bad: Array) -> void:      # loi-an: from a main map into each hidden map of the list and back, through the doors, with the keys a player presses
-	if trip.is_empty(): trip = ["res://maps/c03-m01.json", "res://maps/c03-an2.json", "res://maps/c03-m01.json"]; Land.file = trip[0]; get_tree().change_scene_to_file("res://main.tscn"); return
+func _walk(bad: Array) -> void:      # loi-an: from a main map into each hidden map of the list and back, through the doors, with the keys a player presses. loi-an c04-an1: into this one, from its own main map. The one main map kept with the code is c03-m01: with no name the way in is put there.
+	if trip.is_empty():
+		var k: String = world.words()[1] if world.words().size() > 1 else "c03-an2"
+		if world.words().size() < 2: all()[k].host = "c03-m01"
+		trip = ["res://maps/%s.json" % all()[k].host, "res://maps/%s.json" % k, "res://maps/%s.json" % all()[k].host]; Land.file = trip[0]; get_tree().change_scene_to_file("res://main.tscn"); return
 	if world.key != trip[0].get_file().get_basename(): bad.append("came to %s, not to %s" % [world.key, trip[0]])
 	var h: Vector2 = world.herd.here(); print("in ", world.key, " at ", h, ", ways: ", doors.map(func(d): return [d.at, d.to.get_file()]))
 	if trip.size() == 1 and (doors.is_empty() or h.distance_to(doors[0].front) > 0.5): bad.append("does not stand before the way in again")

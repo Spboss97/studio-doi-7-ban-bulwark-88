@@ -79,13 +79,13 @@ def lashes(e, q):
     w, h = .0153 * q['eye'], .0056 * q['eye'] * q['open'] * (1 + .10 * q['fem'] + .12 * q['young']); out = []; sl = .06 + q['slant']; R = ER * q['eye'] + .0024
     for up in (1, 0):
         x = np.linspace(-w * .98, w * 1.03, 13); t = np.clip(x / w, -1, 1); y = (h * 1.0 * (1 - np.abs(t) ** 2.3) * (1 - .1 * t) if up else -h * .74 * (1 - np.abs(t) ** 2) * (1 + .2 * t)) + x * sl; z = np.sqrt(np.maximum(R * R - x * x - y * y, 1e-6)); P = np.stack([x, y, z], 1) * 1.012 + e
-        r = (.00115 if up else .00055) * (1 + .5 * q['fem']) * np.sin(np.pi * np.linspace(.08, .97, 13)) ** .4; k = tube(P, np.stack([r, r * .8], 1), 5, ref=(0, 0, 1), col=(.10, .07, .06) if up else (.34, .20, .17), stuff=HAIR); out.append((k, up))
+        r = (.00115 if up else .00055) * (1 + .5 * q['fem']) * q.get('lash', 1.) * np.sin(np.pi * np.linspace(.08, .97, 13)) ** .4; k = tube(P, np.stack([r, r * .8], 1), 5, ref=(0, 0, 1), col=(.10, .07, .06) if up else (.34, .20, .17), stuff=HAIR); out.append((k, up))
     return out
 
 
 def eyeball(e, q, iris, blind=False):
     """uv holds the place on the eye, measured from its axis; the shader draws iris, pupil and shine."""
-    r = ER * q['eye']; n = 12; a = np.arange(21) / 20 * 2 * np.pi; ph = np.linspace(0, 1.75, n); s = np.sin(ph); v = np.stack([s[:, None] * np.cos(a), s[:, None] * np.sin(a), np.broadcast_to(np.cos(ph)[:, None], (n, 21))], -1); bul = 1 + .06 * np.exp(-(ph / .42) ** 4)[:, None, None]; i, j = np.meshgrid(np.arange(n - 1), np.arange(20), indexing='ij'); k = (i * 21 + j).ravel(); f = np.concatenate([np.stack([k, k + 1, k + 21], 1), np.stack([k + 1, k + 22, k + 21], 1)])
+    r = ER * q['eye']; n = 12; a = np.arange(21) / 20 * 2 * np.pi; ph = np.linspace(0, 1.75, n); s = np.sin(ph); v = np.stack([s[:, None] * np.cos(a), s[:, None] * np.sin(a), np.broadcast_to(np.cos(ph)[:, None], (n, 21))], -1); bul = 1 + .03 * np.exp(-(ph / .42) ** 4)[:, None, None]; i, j = np.meshgrid(np.arange(n - 1), np.arange(20), indexing='ij'); k = (i * 21 + j).ravel(); f = np.concatenate([np.stack([k, k + 1, k + 21], 1), np.stack([k + 1, k + 22, k + 21], 1)])
     uv = np.stack([ph[:, None] * np.cos(a), ph[:, None] * np.sin(a)], -1).reshape(-1, 2); return wind(Part((v * bul * r).reshape(-1, 3) + e, f, v.reshape(-1, 3), uv=uv, stuff=EYE, col=hexc(iris), glow=0))
 
 
@@ -96,7 +96,7 @@ def head(sk, M, o, at, k=1., skin='d9a27c', detail=9000):
     # jaw and upper lids move with their own bones
     W = np.zeros((len(p.v), len(sk.names))); v = p.v; ax = np.abs(v[:, 0]); my = .0375 - .006 * (q['long'] - 1); up = (v[:, 1] - my + .0002); jaw = smooth(.0016, -.0016, up) * smooth(.030, .070, v[:, 2]) * smooth(-.045, -.02, v[:, 1]) * 1.; jaw = np.maximum(jaw, smooth(.03, -.005, v[:, 1]) * smooth(.02, .06, v[:, 2]) * smooth(-.045, -.015, v[:, 1])); jaw *= smooth(.052, .030, ax); nk = smooth(-.010, -.085, v[:, 1] - .25 * v[:, 2]); hd = 1 - nk; jaw = np.minimum(jaw, hd); W[:, sk.i('neck')] = nk; W[:, sk.i('jaw')] = jaw
     for S1, sg in (('L', 1), ('R', -1)):
-        d = v - e * A(sg, 1, 1); R = np.linalg.norm(d, axis=1); lid = smooth(ER * q['eye'] + .0062, ER * q['eye'] + .0030, R) * smooth(-.0006, .0016, d[:, 1] - sg * d[:, 0] * .06) * smooth(.0165, .0085, d[:, 1]) * (d[:, 2] > .001); W[:, sk.i('lid' + S1)] = lid * hd; hd = hd * (1 - lid)
+        d = v - e * A(sg, 1, 1); R = np.linalg.norm(d, axis=1); far, top_ = (.0200, (.0190, .0035)) if q.get('softlid') else (.0062, (.0165, .0085)); lid = smooth(ER * q['eye'] + far, ER * q['eye'] + (.0060 if q.get('softlid') else .0030), R) * smooth(-.0006, .0016, d[:, 1] - sg * d[:, 0] * .06) * smooth(*top_, d[:, 1]) * (d[:, 2] > .001); W[:, sk.i('lid' + S1)] = lid * hd; hd = hd * (1 - lid)
     W[:, sk.i('head')] = np.maximum(hd - jaw, 0); W /= W.sum(1, keepdims=True); M.add(S(p), w=W)
     for sg, B in ((1, 'L'), (-1, 'R')):
         y = eyeball(e, q, o.get('iris', '5a3d26')); 
@@ -106,6 +106,15 @@ def head(sk, M, o, at, k=1., skin='d9a27c', detail=9000):
         for l, u in lashes(e, q): l = l if sg > 0 else wind(l.flip()); M.add(S(l), 'lid' + B if u else 'head')
     if o.get('brows', True): M.add(S(brows(bald, e, q, hexc(o.get('browcol', o.get('haircol', '4a2f1e'))), o)), 'head')
     return out
+
+
+
+def mouth(sk, M, h, at, k):
+    """Teeth and a tongue behind the closed lips, so that their bones have something to carry when a mouth opens."""
+    q = h['q']; y = .0375 - .006 * (q['long'] - 1); w = .0205 * q['mouthw']
+    def arc(y0, y1, z): t = np.linspace(-1.15, 1.15, 13); P = np.stack([w * np.sin(t), 0 * t + (y0 + y1) / 2, z - w * .95 * (1 - np.cos(t))], 1); return tube(P, np.tile([abs(y1 - y0) / 2, .0018], (13, 1)), 6, ref=np.tile(A(0, 0, 1), (13, 1)) * 1., shape=None, stuff=BONE, col=hexc('d9cdb6'))
+    for n, a, b, z in (('teeth_T', y + .0005, y + .0085, .0690), ('teeth_B', y - .0005, y - .0075, .0670)): p = arc(a, b, z).map(None, at, k); p.mouth = n; M.add(p, 'head' if n == 'teeth_T' else 'jaw', soft=0)
+    t = np.linspace(0, 1, 7)[:, None]; p = tube(A(0, y - .004, .056) * (1 - t) + A(0, y - .007, .022) * t, np.array([(.004, .002), (.010, .0035), (.012, .004), (.012, .0045), (.012, .005), (.011, .005), (.008, .004)]), 8, ref=np.tile(A(1, 0, 0), (7, 1)) * 1., stuff=SKIN, col=hexc('a5524c')).map(None, at, k); p.mouth = 'tongue'; M.add(p, 'jaw', soft=0)
 
 
 # ---- hair
