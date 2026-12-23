@@ -26,7 +26,7 @@ Trong truyện gốc, Cai đã chết mười năm trước ở tu viện, và E
 
 ## Phim 1: Trước lâu đài (khoảng 40 giây)
 
-Bối cảnh: lâu đài nguyên vẹn, tường trắng, cờ vàng, dựng trên vách đá nhìn ra biển. Mặt trời đang bị nhật thực che dần.
+Bối cảnh: tòa lâu đài **hắc ám** mà tráng lệ [chủ], nguyên vẹn, đá đen, cờ đỏ thêu vương miện vàng, tháp chính đội một chiếc vương miện mười ngọn, dựng trên vách đá nhìn ra biển. Nhật thực treo ngay sau vương miện ấy. Map: `maps/mo-dau-hac-thanh.json`, hình nặn `scripts/castle.gd`.
 
 | Máy quay | Hình | Lời |
 |---|---|---|

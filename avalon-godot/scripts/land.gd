@@ -16,6 +16,7 @@ static var STREAMS := []; static var ROADS := []; static var PONDS := []; static
 
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
+static var ISLE := PackedVector2Array(); static var FLATS := []; static var sea := NAN   # a map on a cliff: its outline, outside of which the land falls to the sea; [x, z, width, depth, height]: ground made level by people
 static func read(p: Dictionary) -> void:
 	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" and int(p.get("land", 3)) != 9 else -1.1)])   # lava pools are never shallow
 	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
@@ -23,6 +24,8 @@ static func read(p: Dictionary) -> void:
 	MOUNDS = p.get("mounds", []); cliff = p.cliff if p.get("cliff") != null else NAN
 	north = p.water_north if p.get("water_north") != null else NAN; south = p.water_south if p.get("water_south") != null else NAN; var c: Array = p.get("camp", [0, 0, 0]); camp = Vector3(c[0], c[1], c[2])
 	var top := (-13.0 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
+	ISLE = PackedVector2Array(p.get("isle", []).map(func(q): return Vector2(q[0], q[1]))); FLATS = p.get("flat", []); sea = p.sea if p.has("sea") else NAN
+	if p.has("edge"): EDGE = Rect2(p.edge[0], p.edge[1], p.edge[2], p.edge[3])
 
 static var hs := PackedFloat32Array()
 static var road := PackedFloat32Array()
@@ -57,6 +60,8 @@ static func _shape(x: float, z: float) -> Vector2:
 	for q in MOUNDS:
 		var d := Vector2((x - q[0]) / q[2], (z - q[1]) / q[3]).length() + n2 * 0.22
 		h = lerpf(h, q[4] + n2 * 0.7, smoothstep(1.14, 0.80, d))
+	for q in FLATS: h = lerpf(h, q[4], smoothstep(1.2, 0.0, maxf(absf(x - q[0]) - q[2] / 2, absf(z - q[1]) - q[3] / 2)))
+	if ISLE.size() and not Geometry2D.is_point_in_polygon(p, ISLE): h = -24.0
 	return Vector2(h, on)
 
 static var shift := 0
