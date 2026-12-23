@@ -46,8 +46,12 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | Việc | Ai | Tình trạng |
 |---|---|---|
 | 50 đến 100 quái trên cả 100 map, không kẹt, không xuyên nhau | MAP | đang sửa nốt các lượt còn lỗi |
-| Tốc độ | MAP | đo mỗi chương một map: thấp nhất 79,5 FPS với 100 quái |
-| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP | đang nặn trùm chương 1 đến 3 |
+| Tốc độ | MAP | đo lại 23/12 khi quái đã có kỹ năng, mỗi chương một map: thấp nhất 80,3 FPS với 100 quái |
+| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP | trùm 1 có đủ động tác, đang sửa nốt; kế tiếp trùm 2 |
+| 12 quái tinh anh `nhan-vat/ta_*` | hoạ sĩ của MAP | đang nặn con sói |
+| 10 NPC riêng từng chương `nhan-vat/npc_01` đến `npc_10` | hoạ sĩ của MAP | người 1 đã duyệt, đang làm người 2 và 3 |
+| 10 câu thoại cho mỗi NPC, một nhân vật mới cho mỗi map, chiêu riêng từng loài | ca trực trên máy SPBoss | đang chạy: `tuyen/ca-truc.py`, báo cáo `ca-truc/BAO-CAO.md`. MAP đọc duyệt rồi mới đưa vào game |
+| Bấm E: lời cốt truyện trước, sau đó mỗi lần một câu khác | MAP | xong, có sửa nhỏ trong `folk.gd` |
 | 50 vũ khí, 50 trang bị, 42 kỹ năng quái, 20 tuyệt chiêu trùm, túi đồ, nhặt đồ | NHÂN VẬT | đã đẩy, đã trộn với `claude/fps` 049f25c, bài thử của cả hai bên đạt. Cách dùng: [VU-KHI-VA-DO-NHAT.md](VU-KHI-VA-DO-NHAT.md) |
 | 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | đang làm. Không đụng tới `trum_*` |
 
@@ -60,7 +64,7 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | MAP | NHÂN VẬT | Mỗi tuyệt chiêu trùm cho biết: các mốc thời gian của lấy đà, ra đòn, thu về; tay hay bộ phận nào tung chiêu. Hoạ sĩ làm động tác theo đó | xong: bảng cuối trang |
 | NHÂN VẬT | MAP | Xem lại các chỗ tôi phải sửa trong tệp của MAP: `beast.gd` (máu, choáng, chậm, kỹ năng), `herd.gd` (quái dùng kỹ năng của `Spells`, tối đa 2 con tung chiêu cùng lúc, tín hiệu `fell`), `way.gd` (`block`), `world.gd` (gọi `Adventure.begin`, phím H, I, E, chế độ `quest`, `play`) | |
 | NHÂN VẬT | MAP | Trùm chính có tệp `nhan-vat/trum_NN.res` là vào game ngay, không phải sửa code. Cần `attack1`, `attack2` có mốc `strike`, và `howl` | |
-| NHÂN VẬT | MAP | Đo lại tốc độ trên máy có card hình: 100 quái giờ có kỹ năng. Mỗi lúc chỉ 2 con tung chiêu nên tôi đoán ít đổi, nhưng ở đây không có card nên chưa đo được | |
+| NHÂN VẬT | MAP | Đo lại tốc độ trên máy có card hình: 100 quái giờ có kỹ năng. Mỗi lúc chỉ 2 con tung chiêu nên tôi đoán ít đổi, nhưng ở đây không có card nên chưa đo được | xong: 20 chỗ đo, thấp nhất 80,3 FPS |
 
 ## Mốc thời gian của 20 tuyệt chiêu trùm
 
