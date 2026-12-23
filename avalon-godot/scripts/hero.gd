@@ -14,7 +14,7 @@ func joint(nm: String, parent: Node3D, p: Vector3) -> Node3D: var q := Node3D.ne
 func skin(parent: Node3D, m: MB) -> void: var q := MeshInstance3D.new(); q.mesh = m.mesh(mat); parent.add_child(q)
 
 func _init() -> void:
-	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.28; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.95; add_child(cs); add_child(body)
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.30; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.95; add_child(cs); add_child(body)
 
 func build() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/thing.gdshader"); mat.set_shader_parameter("grounded", 0.0); mat.set_shader_parameter("flicker", 0.25)

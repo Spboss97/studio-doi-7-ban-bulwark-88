@@ -1,0 +1,43 @@
+extends Control
+## The first screen: ten lands on the left, the ten maps of the chosen land on the right, each with its small picture.
+const GOLD := Color("e3c27a"); const DARK := Color("12171a")
+static var land := 0
+var list := []; var grid := GridContainer.new(); var head := Label.new(); var tabs := []
+
+func _ready() -> void:
+	var args := Array(OS.get_cmdline_user_args())
+	if args: get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return   # tests and pictures go straight to a map
+	list = JSON.parse_string(FileAccess.get_file_as_string("res://maps/danh-sach.json")); set_anchors_preset(PRESET_FULL_RECT)
+	var bg := ColorRect.new(); bg.color = DARK; bg.set_anchors_preset(PRESET_FULL_RECT); add_child(bg)
+	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
+	add_child(out); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); out.add_child(row)
+	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 8); row.add_child(left)
+	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 100 map"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
+	for i in list.size():
+		var b := Button.new(); b.text = "%d.  %s" % [i + 1, list[i].name]; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.toggle_mode = true; b.custom_minimum_size.y = 50; b.add_theme_font_size_override("font_size", 21); _dress(b, Color(1, 1, 1, 0.03)); b.pressed.connect(show_land.bind(i)); left.add_child(b); tabs.append(b)
+	var fill := Control.new(); fill.size_flags_vertical = SIZE_EXPAND_FILL; left.add_child(fill); var q := Button.new(); q.text = "Thoát"; q.add_theme_font_size_override("font_size", 19); q.custom_minimum_size.y = 44; _dress(q, Color(1, 1, 1, 0.03)); q.pressed.connect(func(): get_tree().quit()); left.add_child(q)
+	var right := VBoxContainer.new(); right.size_flags_horizontal = SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 18); row.add_child(right); head.add_theme_font_size_override("font_size", 32); right.add_child(head)
+	var sc := ScrollContainer.new(); sc.size_flags_vertical = SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; right.add_child(sc); grid.columns = 4; grid.size_flags_horizontal = SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation", 16); grid.add_theme_constant_override("v_separation", 16); sc.add_child(grid)
+	show_land(land)
+
+func _dress(b: Button, col: Color) -> void:
+	for st in [["normal", col, Color(1, 1, 1, 0.10)], ["hover", Color(GOLD, 0.14), GOLD], ["pressed", Color(GOLD, 0.22), GOLD], ["hover_pressed", Color(GOLD, 0.26), GOLD], ["focus", Color(0, 0, 0, 0), GOLD]]:
+		var s := StyleBoxFlat.new(); s.bg_color = st[1]; s.border_color = st[2]; s.set_border_width_all(1); s.set_corner_radius_all(6); s.set_content_margin_all(10); b.add_theme_stylebox_override(st[0], s)
+
+func show_land(i: int) -> void:
+	land = i; head.text = "Chương %d · %s" % [i + 1, list[i].name]
+	for k in tabs.size(): tabs[k].set_pressed_no_signal(k == i)
+	for c in grid.get_children(): c.queue_free()
+	for k in list[i].maps.size():
+		var m: Dictionary = list[i].maps[k]; var b := Button.new(); b.custom_minimum_size = Vector2(0, 208); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.clip_contents = true; _dress(b, Color(1, 1, 1, 0.04)); b.pressed.connect(play.bind(m.key)); grid.add_child(b)
+		var box := VBoxContainer.new(); box.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 8); box.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(box)
+		var pic := TextureRect.new(); pic.texture = small(m.key); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.size_flags_vertical = SIZE_EXPAND_FILL; pic.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(pic)
+		var t := Label.new(); t.text = "%d. %s" % [k + 1, m.name]; t.add_theme_font_size_override("font_size", 18); t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; t.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(t)
+		var kind := Label.new(); kind.text = ["Trại, có người ở", "Sân trùm"][int(k == 9)] if k in [0, 9] else "Bãi săn · " + {"sang": "ban ngày", "chieu": "chiều", "dem": "đêm", "bao": "dông"}[m.light]; kind.add_theme_font_size_override("font_size", 14); kind.modulate = GOLD if k in [0, 9] else Color(1, 1, 1, 0.55); kind.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(kind)
+
+static func small(key: String) -> Texture2D:   # the pictures are kept as plain files, so that the export takes them as they are
+	var f := "res://maps/nho/%s.thumb" % key
+	if not FileAccess.file_exists(f): return null
+	var im := Image.new(); return ImageTexture.create_from_image(im) if im.load_jpg_from_buffer(FileAccess.get_file_as_bytes(f)) == OK else null
+
+func play(key: String) -> void: Land.file = "res://maps/%s.json" % key; get_tree().change_scene_to_file("res://main.tscn")

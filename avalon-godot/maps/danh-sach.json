@@ -1,0 +1,552 @@
+[
+{
+"name": "Làng Tro",
+"maps": [
+{
+"key": "c01-m01",
+"name": "Sân Giếng Làng Tro",
+"light": "chieu"
+},
+{
+"key": "c01-m02",
+"name": "Vườn Táo Cháy",
+"light": "chieu"
+},
+{
+"key": "c01-m03",
+"name": "Ngã Ba Cối Xay",
+"light": "chieu"
+},
+{
+"key": "c01-m04",
+"name": "Xóm Nhà Cháy",
+"light": "chieu"
+},
+{
+"key": "c01-m05",
+"name": "Cầu Ván Khói",
+"light": "bao"
+},
+{
+"key": "c01-m06",
+"name": "Nghĩa Địa Ngoài Làng",
+"light": "dem"
+},
+{
+"key": "c01-m07",
+"name": "Đồng Rơm Đêm",
+"light": "dem"
+},
+{
+"key": "c01-m08",
+"name": "Trại Kẻ Cướp",
+"light": "dem"
+},
+{
+"key": "c01-m09",
+"name": "Lối Tro Than",
+"light": "bao"
+},
+{
+"key": "c01-m10",
+"name": "Tòa Thị Chính Cháy",
+"light": "bao"
+}
+]
+},
+{
+"name": "Rừng Hươu Trắng",
+"maps": [
+{
+"key": "c02-m01",
+"name": "Trại Thợ Săn",
+"light": "sang"
+},
+{
+"key": "c02-m02",
+"name": "Lối Mòn Lá Vàng",
+"light": "sang"
+},
+{
+"key": "c02-m03",
+"name": "Suối Hổ Phách",
+"light": "sang"
+},
+{
+"key": "c02-m04",
+"name": "Hồ Mắt Hươu",
+"light": "sang"
+},
+{
+"key": "c02-m05",
+"name": "Vòng Đá Cổ",
+"light": "chieu"
+},
+{
+"key": "c02-m06",
+"name": "Đảo Sồi Rỗng",
+"light": "chieu"
+},
+{
+"key": "c02-m07",
+"name": "Sườn Đồi Nấm",
+"light": "chieu"
+},
+{
+"key": "c02-m08",
+"name": "Trại Bẫy Bỏ Hoang",
+"light": "dem"
+},
+{
+"key": "c02-m09",
+"name": "Rừng Đom Đóm",
+"light": "dem"
+},
+{
+"key": "c02-m10",
+"name": "Thánh Địa Hươu Trắng",
+"light": "chieu"
+}
+]
+},
+{
+"name": "Đầm Sương",
+"maps": [
+{
+"key": "c03-m01",
+"name": "Trại Đầm Lầy",
+"light": "sang"
+},
+{
+"key": "c03-m02",
+"name": "Chợ Cá Bên Đầm",
+"light": "sang"
+},
+{
+"key": "c03-m03",
+"name": "Lò Rèn Hoang",
+"light": "sang"
+},
+{
+"key": "c03-m04",
+"name": "Lối Liễu Rũ",
+"light": "chieu"
+},
+{
+"key": "c03-m05",
+"name": "Bến Thuyền Mục",
+"light": "chieu"
+},
+{
+"key": "c03-m06",
+"name": "Vũng Nước Lặng",
+"light": "chieu"
+},
+{
+"key": "c03-m07",
+"name": "Mộ Chìm",
+"light": "dem"
+},
+{
+"key": "c03-m08",
+"name": "Trại Người Lạc",
+"light": "dem"
+},
+{
+"key": "c03-m09",
+"name": "Bàn Thờ Rêu",
+"light": "bao"
+},
+{
+"key": "c03-m10",
+"name": "Ổ Rắn Độc",
+"light": "bao"
+}
+]
+},
+{
+"name": "Mỏ Đồng Đỏ",
+"maps": [
+{
+"key": "c04-m01",
+"name": "Trại Thợ Mỏ",
+"light": "sang"
+},
+{
+"key": "c04-m02",
+"name": "Đường Ray Cũ",
+"light": "sang"
+},
+{
+"key": "c04-m03",
+"name": "Bến Rửa Quặng",
+"light": "sang"
+},
+{
+"key": "c04-m04",
+"name": "Cửa Hầm Sập",
+"light": "chieu"
+},
+{
+"key": "c04-m05",
+"name": "Lò Nấu Đồng",
+"light": "chieu"
+},
+{
+"key": "c04-m06",
+"name": "Hai Khe Nước Đồng",
+"light": "chieu"
+},
+{
+"key": "c04-m07",
+"name": "Hẻm Tinh Thể",
+"light": "dem"
+},
+{
+"key": "c04-m08",
+"name": "Bãi Thải Đá",
+"light": "dem"
+},
+{
+"key": "c04-m09",
+"name": "Hầm Sâu Số Chín",
+"light": "bao"
+},
+{
+"key": "c04-m10",
+"name": "Lòng Núi Đồng",
+"light": "bao"
+}
+]
+},
+{
+"name": "Tu Viện Câm",
+"maps": [
+{
+"key": "c05-m01",
+"name": "Sân Tu Viện",
+"light": "sang"
+},
+{
+"key": "c05-m02",
+"name": "Cổng Hành Hương",
+"light": "sang"
+},
+{
+"key": "c05-m03",
+"name": "Vườn Thuốc Câm",
+"light": "sang"
+},
+{
+"key": "c05-m04",
+"name": "Nghĩa Địa Tu Sĩ",
+"light": "chieu"
+},
+{
+"key": "c05-m05",
+"name": "Hành Lang Gãy",
+"light": "chieu"
+},
+{
+"key": "c05-m06",
+"name": "Tháp Chuông Không Lưỡi",
+"light": "chieu"
+},
+{
+"key": "c05-m07",
+"name": "Hồ Nến",
+"light": "dem"
+},
+{
+"key": "c05-m08",
+"name": "Khu Hầm Mộ",
+"light": "dem"
+},
+{
+"key": "c05-m09",
+"name": "Vách Kinh Khắc",
+"light": "bao"
+},
+{
+"key": "c05-m10",
+"name": "Chính Điện Mất Mái",
+"light": "bao"
+}
+]
+},
+{
+"name": "Bến Đò Đen",
+"maps": [
+{
+"key": "c06-m01",
+"name": "Bến Đò Lữ Khách",
+"light": "chieu"
+},
+{
+"key": "c06-m02",
+"name": "Xóm Chài",
+"light": "dem"
+},
+{
+"key": "c06-m03",
+"name": "Bãi Lưới Rách",
+"light": "dem"
+},
+{
+"key": "c06-m04",
+"name": "Ngọn Hải Đăng Cũ",
+"light": "dem"
+},
+{
+"key": "c06-m05",
+"name": "Kho Hàng Ướt",
+"light": "dem"
+},
+{
+"key": "c06-m06",
+"name": "Đường Đèn Ma",
+"light": "dem"
+},
+{
+"key": "c06-m07",
+"name": "Trại Buôn Lậu",
+"light": "bao"
+},
+{
+"key": "c06-m08",
+"name": "Nghĩa Địa Tàu",
+"light": "bao"
+},
+{
+"key": "c06-m09",
+"name": "Vũng Xoáy Đen",
+"light": "bao"
+},
+{
+"key": "c06-m10",
+"name": "Bến Cuối Cùng",
+"light": "bao"
+}
+]
+},
+{
+"name": "Thành Đổ",
+"maps": [
+{
+"key": "c07-m01",
+"name": "Sân Trong Còn Đứng",
+"light": "sang"
+},
+{
+"key": "c07-m02",
+"name": "Cầu Hào Nước",
+"light": "sang"
+},
+{
+"key": "c07-m03",
+"name": "Bãi Tập Lính Mới",
+"light": "sang"
+},
+{
+"key": "c07-m04",
+"name": "Phố Dưới Thành",
+"light": "chieu"
+},
+{
+"key": "c07-m05",
+"name": "Kho Vũ Khí Đổ",
+"light": "chieu"
+},
+{
+"key": "c07-m06",
+"name": "Hai Tầng Hào",
+"light": "chieu"
+},
+{
+"key": "c07-m07",
+"name": "Chân Thành Bắc",
+"light": "dem"
+},
+{
+"key": "c07-m08",
+"name": "Doanh Trại Bỏ Trống",
+"light": "dem"
+},
+{
+"key": "c07-m09",
+"name": "Khe Tường Vỡ",
+"light": "bao"
+},
+{
+"key": "c07-m10",
+"name": "Sân Đấu Khiên Gãy",
+"light": "bao"
+}
+]
+},
+{
+"name": "Đồng Băng Camlann",
+"maps": [
+{
+"key": "c08-m01",
+"name": "Trại Lữ Đoàn Băng",
+"light": "sang"
+},
+{
+"key": "c08-m02",
+"name": "Rừng Thông Trắng",
+"light": "sang"
+},
+{
+"key": "c08-m03",
+"name": "Đồi Cờ Rách",
+"light": "sang"
+},
+{
+"key": "c08-m04",
+"name": "Hai Dòng Băng Trôi",
+"light": "chieu"
+},
+{
+"key": "c08-m05",
+"name": "Vách Băng Xanh",
+"light": "chieu"
+},
+{
+"key": "c08-m06",
+"name": "Hồ Gương Đông Cứng",
+"light": "chieu"
+},
+{
+"key": "c08-m07",
+"name": "Mồ Tập Thể",
+"light": "dem"
+},
+{
+"key": "c08-m08",
+"name": "Ngã Ba Gió Hú",
+"light": "dem"
+},
+{
+"key": "c08-m09",
+"name": "Khe Răng Băng",
+"light": "bao"
+},
+{
+"key": "c08-m10",
+"name": "Ngai Băng Camlann",
+"light": "bao"
+}
+]
+},
+{
+"name": "Núi Lửa Ngủ",
+"maps": [
+{
+"key": "c09-m01",
+"name": "Trại Săn Rồng",
+"light": "sang"
+},
+{
+"key": "c09-m02",
+"name": "Cầu Đá Đầu Tiên",
+"light": "sang"
+},
+{
+"key": "c09-m03",
+"name": "Hẻm Hắc Diện Thạch",
+"light": "sang"
+},
+{
+"key": "c09-m04",
+"name": "Rừng Cây Tro",
+"light": "chieu"
+},
+{
+"key": "c09-m05",
+"name": "Hai Dòng Dung Nham",
+"light": "chieu"
+},
+{
+"key": "c09-m06",
+"name": "Đền Thờ Lửa",
+"light": "chieu"
+},
+{
+"key": "c09-m07",
+"name": "Miệng Phun Nhỏ",
+"light": "dem"
+},
+{
+"key": "c09-m08",
+"name": "Nghĩa Địa Rồng",
+"light": "dem"
+},
+{
+"key": "c09-m09",
+"name": "Lối Lên Miệng Núi",
+"light": "bao"
+},
+{
+"key": "c09-m10",
+"name": "Tổ Rồng Lửa",
+"light": "bao"
+}
+]
+},
+{
+"name": "Đảo Avalon",
+"maps": [
+{
+"key": "c10-m01",
+"name": "Bến Bờ Bạc",
+"light": "sang"
+},
+{
+"key": "c10-m02",
+"name": "Vườn Táo Bạc",
+"light": "sang"
+},
+{
+"key": "c10-m03",
+"name": "Hồ Gương",
+"light": "sang"
+},
+{
+"key": "c10-m04",
+"name": "Ngã Ba Tháp Trắng",
+"light": "sang"
+},
+{
+"key": "c10-m05",
+"name": "Hai Suối Trăng",
+"light": "chieu"
+},
+{
+"key": "c10-m06",
+"name": "Đồi Đá Dựng",
+"light": "chieu"
+},
+{
+"key": "c10-m07",
+"name": "Quảng Trường Các Vua",
+"light": "chieu"
+},
+{
+"key": "c10-m08",
+"name": "Lăng Mộ Hoàng Gia",
+"light": "dem"
+},
+{
+"key": "c10-m09",
+"name": "Cổng Sương",
+"light": "dem"
+},
+{
+"key": "c10-m10",
+"name": "Ngai Vua Cuối Cùng",
+"light": "bao"
+}
+]
+}
+]

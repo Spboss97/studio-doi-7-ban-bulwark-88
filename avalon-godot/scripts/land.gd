@@ -60,6 +60,7 @@ static func _shape(x: float, z: float) -> Vector2:
 	return Vector2(h, on)
 
 static var shift := 0
+static var file := ""   # the map that was chosen in the menu
 static func make() -> void:
 	_n = FastNoiseLite.new(); _n.seed = 21 + shift; _n.frequency = 0.11; _n.fractal_octaves = 2
 	hs.resize(NX * NZ); road.resize(NX * NZ)

@@ -36,18 +36,21 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
 	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+		if InputMap.has_action(a[0]): continue   # the second map of a game
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
 	layer[4].add_child(solids)
-	var args := OS.get_cmdline_user_args(); var file := "res://maps/trai-dam-lay.json"
+	var args := OS.get_cmdline_user_args(); var file := Land.file if Land.file else "res://maps/trai-dam-lay.json"
+	if args and args[0] == "album" and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
 	for a in args: if a.ends_with(".json"): file = a
 	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _plants(); _air()
 	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    1–7: xem từng lớp"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    1–7: xem từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
+	_marks(); _title(ui)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
@@ -254,6 +257,7 @@ func _camera(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
+	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
 	var t := Time.get_ticks_msec() / 1000.0
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * (1 + 0.10 * w); l[0].position = l[3] + Vector3(w * 0.012, 0, sin(t * 7 + o) * 0.012)
 	_camera(1 - exp(-7.0 * dt))
@@ -263,7 +267,26 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: far = maxf(4.0, far * 0.92)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: far = minf(24.0, far * 1.08)
 		if e.button_index == MOUSE_BUTTON_LEFT: hero.hit()
+	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: get_tree().change_scene_to_file("res://menu.tscn")
+	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
 	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
+
+# ---------------------------------------------------------------- places for those who live here; the way on
+var after := ""; var at_exit: Label
+func _marks() -> void:   # empty places for creatures, people and the boss: whoever makes them finds these by group and puts his scenes there
+	for q in [["cho_quai", plan.get("spawns", [])], ["cho_nguoi", plan.get("people", [])], ["cho_trum", [plan.boss] if plan.get("boss") else []], ["cho_vao", [plan.start]], ["cho_ra", [plan.exit]]]:
+		for i in q[1].size():
+			var p: Array = q[1][i]; var m := Marker3D.new(); m.name = "%s_%d" % [q[0], i + 1]; m.position = Vector3(p[0], Land.floor_at(p[0], p[1]), p[1]); m.add_to_group(q[0]); add_child(m)
+			if p.size() > 2 and p[2] is String: m.set_meta("canh", p[2])   # the thing this person belongs to
+
+func _title(ui: CanvasLayer) -> void:
+	if not plan.has("stage"): return
+	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.stage); var next := [n, s + 1] if s < 10 else [n + 1, 1]; if next[0] <= 10: after = "res://maps/c%02d-m%02d.json" % next
+	if after and not FileAccess.file_exists(after): after = ""
+	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
+	if OS.get_cmdline_user_args().size() > 1: return
+	var t := Label.new(); t.text = "Chương %d · màn %d\n%s" % [n, s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
+	var w := create_tween(); w.tween_interval(2.6); w.tween_property(t, "modulate:a", 0.0, 1.2); w.tween_callback(t.queue_free)
 
 # ---------------------------------------------------------------- pictures and tests
 func snap(file: String, frames := 40) -> void:
@@ -294,6 +317,20 @@ func _do_shots(dir: String) -> void:
 func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 	hint.visible = false; var a := Array(OS.get_cmdline_user_args()).filter(func(q): return not q.ends_with(".json")).slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
+func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
+	var keys := Array(OS.get_cmdline_user_args()).slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	for q in [["-1", 0.16], ["-2", 0.5], ["-3", 0.84]]:
+		var p := a.lerp(b, q[1]); var o := p
+		if q[1] == 0.5 and plan.get("boss"): p = Vector2(plan.boss[0], plan.boss[1]); o = p
+		for k in 200: if Hero.dry(o) and free_at(o, 0.2): break; o = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
+		hero.place(Vector3(o.x, 0, o.y), 0.8); far = 25; free_cam = true; aim = Vector3(p.x, 0.5, 0.2); _camera(1.0)
+		for i in 30: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.save_jpg(dir + "/" + key + q[0] + ".jpg", 0.9)
+		if q[0] == "-2": im.resize(400, 225, Image.INTERPOLATE_LANCZOS); var f := FileAccess.open("res://maps/nho/%s.thumb" % key, FileAccess.WRITE); f.store_buffer(im.save_jpg_to_buffer(0.86)); f.close()
+	print("album ", key); var n := keys.find(key) + 1
+	if n >= keys.size(): get_tree().quit()
+	else: Land.file = "res://maps/%s.json" % keys[n]; get_tree().change_scene_to_file("res://main.tscn")
+
 func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 	hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	for i in 6:
@@ -312,7 +349,8 @@ func _do_test(_d: String) -> void:
 	hero.driven = true; await get_tree().physics_frame; await get_tree().physics_frame; var bad := 0; var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.22; cy.height = 1.2; probe.shape = cy; probe.exclude = [hero.get_rid()]
 	var wrong := func() -> String:
 		var p := hero.global_position; probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.0, 0))
-		if space.intersect_shape(probe, 1): return "inside a thing at %s" % p
+		var hit := space.intersect_shape(probe, 1)
+		if hit: var c := solids.shape_owner_get_owner(solids.shape_find_owner(hit[0].shape)) as CollisionShape3D; return "inside a thing at %s: the one at %s, %s" % [p, c.position, c.shape.size if c.shape is BoxShape3D else c.shape.radius]
 		if not Hero.dry(Vector2(p.x, p.z)): return "in deep water at %s" % p
 		return ""
 	var walk := func(nm: String, pts: Array) -> int:   # follows a road; every stretch must be done in time
