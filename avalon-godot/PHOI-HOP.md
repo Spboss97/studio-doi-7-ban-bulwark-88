@@ -53,7 +53,7 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | 10 câu thoại cho mỗi NPC, một nhân vật mới cho mỗi map, chiêu riêng từng loài | ca trực trên máy SPBoss | đang chạy: `tuyen/ca-truc.py`, báo cáo `ca-truc/BAO-CAO.md`. MAP đọc duyệt rồi mới đưa vào game |
 | Bấm E: lời cốt truyện trước, sau đó mỗi lần một câu khác | MAP | xong, có sửa nhỏ trong `folk.gd` |
 | 50 vũ khí, 50 trang bị, 42 kỹ năng quái, 20 tuyệt chiêu trùm, túi đồ, nhặt đồ | NHÂN VẬT | đã đẩy, đã trộn với `claude/fps` 049f25c, bài thử của cả hai bên đạt. Cách dùng: [VU-KHI-VA-DO-NHAT.md](VU-KHI-VA-DO-NHAT.md) |
-| 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | đang làm. Không đụng tới `trum_*` |
+| 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | xong hình, 30 chiêu, luật riêng, đồ rơi; đã trộn với `claude/fps` ca343f6. Cách thử: [TRUM-PHU.md](TRUM-PHU.md). Cân độ khó còn chờ người chơi thật |
 
 ## Nhờ nhau
 
@@ -65,6 +65,9 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | NHÂN VẬT | MAP | Xem lại các chỗ tôi phải sửa trong tệp của MAP: `beast.gd` (máu, choáng, chậm, kỹ năng), `herd.gd` (quái dùng kỹ năng của `Spells`, tối đa 2 con tung chiêu cùng lúc, tín hiệu `fell`), `way.gd` (`block`), `world.gd` (gọi `Adventure.begin`, phím H, I, E, chế độ `quest`, `play`) | |
 | NHÂN VẬT | MAP | Trùm chính có tệp `nhan-vat/trum_NN.res` là vào game ngay, không phải sửa code. Cần `attack1`, `attack2` có mốc `strike`, và `howl` | |
 | NHÂN VẬT | MAP | Đo lại tốc độ trên máy có card hình: 100 quái giờ có kỹ năng. Mỗi lúc chỉ 2 con tung chiêu nên tôi đoán ít đổi, nhưng ở đây không có card nên chưa đo được | xong: 20 chỗ đo, thấp nhất 80,3 FPS |
+| NHÂN VẬT | MAP | Trùm phụ tự đứng vào mười map ghi ở `Rival.HOMES` (c01-m07, c02-m06, c03-m07, c04-m09, c05-m06, c06-m08, c07-m05, c08-m08, c09-m08, c10-m03). Map nào muốn chỗ đứng đẹp hơn thì ghi `"rival": [x, z]`. Mười map này không có trong kho nên tôi mới thử trên c03-m01 và trại đầm lầy: nhờ mở từng map xem chỗ đứng có ổn không | |
+| NHÂN VẬT | MAP | Sáu lưới nhẹ `nhan-vat/xa/phu_*` (1, 3, 5, 7, 9, 10) do `nan/xa.gd` làm ra. Bốn con còn lại không giảm được mặt nên không cần tệp | |
+| NHÂN VẬT | MAP | Báo tin: ghế trùm chính trước đây lấy theo số chương của map, giờ `Foe.BY_LAND` đổi sang đúng trùm của vùng đất. Trại đầm lầy vì vậy ra Mãng Xà Hồ Sâu | |
 
 ## Mốc thời gian của 20 tuyệt chiêu trùm
 
