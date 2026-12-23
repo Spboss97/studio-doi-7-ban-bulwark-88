@@ -189,7 +189,7 @@ func _things() -> void:
 const OF_LAND := ["bram", "odo", "maud", "gunnar", "anselm", "pip", "edric", "linh_ma", "hien_gia", "elen"]
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
 	if plan.has("folk"): return plan.folk
-	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n
+	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1))
 	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3)
 	for q in plan.get("people", []):
 		var who := "lai_buon" if q[2] == "stall" else "tho_ren" if q[2] == "forge" else ""
@@ -197,10 +197,10 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 		var best := Vector2(0, 1); var least := 99.0
 		for l in Land.ROADS: for a in l: if Vector2(a.x - q[0], a.y - q[1]).length() < least: least = Vector2(a.x - q[0], a.y - q[1]).length(); best = Vector2(a.x - q[0], a.y - q[1])
 		out.append([who, q[0], q[1], rad_to_deg(atan2(best.x, best.y)), "work" if who == "tho_ren" else ""])
-	if out.is_empty(): return out
+	var hub := Vector2(out[0][1], out[0][2]) if out else Vector2(plan.start[0], plan.start[1])   # a map without a camp: they are met near the place where he comes in
 	for k in 300:   # three more, each with a straight free way of a few steps
 		if vil >= 3: break
-		var o: Array = out[0]; var a := Vector2(o[1], o[2]) + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.0, 7.5); var b := a + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 4.0); var ok := true
+		var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.0, 7.5); var b := a + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 4.0); var ok := true
 		for i in 13: ok = ok and clear.call(a.lerp(b, i / 12.0), 0.42)
 		if not ok or a.distance_to(Vector2(plan.start[0], plan.start[1])) < 1.5: continue
 		if not main: out.append([OF_LAND[n - 1], a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y))]); main = true
@@ -208,7 +208,7 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 	var own := "npc_%02d" % n
 	if Cast.PEOPLE.has(own) and ResourceLoader.exists("res://nhan-vat/%s.res" % own):   # the one found in this chapter only, busy with a trade of their own near the camp
 		for k in 400:
-			var o: Array = out[0]; var a := Vector2(o[1], o[2]) + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.0 + k * 0.02)
+			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.0 + k * 0.02)
 			if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.5: out.append([own, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
 	return out
 
@@ -227,7 +227,7 @@ func _talk_ui(ui: CanvasLayer) -> void:
 	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffe0a8")); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ui.add_child(ask); ask.visible = false
 	var st := StyleBoxFlat.new(); st.bg_color = Color(0.07, 0.075, 0.08, 0.86); st.border_color = Color("b08a48"); st.set_border_width_all(2); st.set_corner_radius_all(6); st.content_margin_left = 28; st.content_margin_right = 28; st.content_margin_top = 16; st.content_margin_bottom = 18; st.shadow_color = Color(0, 0, 0, 0.45); st.shadow_size = 12; box.add_theme_stylebox_override("panel", st)
 	var v := VBoxContainer.new(); box.add_child(v); speaker.add_theme_font_size_override("font_size", 22); speaker.add_theme_color_override("font_color", Color("e8b860")); says.add_theme_font_size_override("font_size", 24); says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; says.custom_minimum_size = Vector2(900, 66); v.add_child(speaker); v.add_child(says)
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -56; box.visible = false; ui.add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -142; box.visible = false; ui.add_child(box)
 
 func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
