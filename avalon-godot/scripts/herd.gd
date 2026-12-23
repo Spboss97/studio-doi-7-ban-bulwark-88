@@ -30,9 +30,14 @@ static func between(b: Beast, o: Beast) -> Vector2:   # from the nearest point o
 	if b.long == 0.0 and o.long == 0.0: return b.at - o.at
 	var x := spine(b, o.at); var y := spine(o, x); return spine(b, y) - y
 
-func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float) -> float:   # a direction in which a long body fits here; INF: none
-	for i in 12: var t := first + i * PI / 12.0; if _lack(p, t, r, long, fly) < 0.0: return t
-	return INF
+func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float, me: Beast = null) -> float:   # a direction in which a long body fits here, if it can be without touching another; INF: none
+	var good := INF
+	for i in 12:
+		var t := first + i * PI / 12.0; if _lack(p, t, r, long, fly) >= 0.0: continue
+		if me == null or long == 0.0: return t
+		me.look = Vector2(sin(t), cos(t)); good = t if good == INF else good
+		if all.all(func(o: Beast): return o == me or absf(o.at.x - p.x) > 3.2 or between(me, o).length() > r + o.r + 0.06): return t
+	return good
 
 func here() -> Vector2: return Vector2(hero.global_position.x, hero.global_position.z)
 
@@ -66,7 +71,7 @@ func fill(n: int, places: Array, land: int, stage: int) -> void:
 					var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
 					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > b.wide + wide + 0.12) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
-		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
+		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; b.died.connect(_fell); b.body.struck.connect(_strikes.bind(b))
 	need = [0.42, 0.60, 0.50]; for b in all: var k := _sort(b); need[k] = maxf(need[k], b.r + 0.03)
 	made = all.size(); fallen = 0; count_changed.emit(all.size()); if bad: print("creatures without room: ", bad)
@@ -210,6 +215,7 @@ func _move(b: Beast, dt: float, _p: Vector2) -> void:
 	var had := maxf(_lack(old, b.facing, b.r, b.long, b.fly), 0.03)
 	if not _stands(b, q, had):   # along the wall instead of into it; if that does not go either, it stays
 		var n := way.out(old, b.fly); var go := b.v + b.push; q = _clear(b, old + (go - n * minf(go.dot(n), 0.0)) * dt)
+		if not _stands(b, q, had) and b.long > 0 and b.crowd: q = _clear(b, old + b.look * (0.05 if (go + b.push).dot(b.look) >= 0 else -0.05))   # between a wall and another it can still go forwards or back
 		if not _stands(b, q, had): q = old; b.v *= 0.5
 	b.at = q; var went := (q - old).length() / dt; b.lazy = lerpf(b.lazy, went if b.want != Vector2.ZERO else minf(went, 0.4), 1.0 - exp(-10.0 * dt)); b.body.pace = b.lazy if b.lazy > 0.12 else 0.0
 	if b.want != Vector2.ZERO: b.stuck = b.stuck + dt if went < b.want.length() * 0.15 else maxf(0.0, b.stuck - dt)
@@ -224,4 +230,4 @@ func _clear(b: Beast, q: Vector2) -> Vector2:   # out of whatever it touches, wi
 			if lack > 0: q += way.out(e, b.fly) * minf(lack, 0.12)
 	return q
 
-func _stands(b: Beast, q: Vector2, had: float) -> bool: return _lack(q, b.facing, b.r, b.long, b.fly) <= had + 0.001 and (b.fly or Land.open(q.x, q.y))
+func _stands(b: Beast, q: Vector2, had: float) -> bool: return _lack(q, b.facing, b.r, b.long, b.fly) <= had + 0.00001 and (b.fly or Land.open(q.x, q.y))

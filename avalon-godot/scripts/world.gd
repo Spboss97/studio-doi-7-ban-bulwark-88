@@ -537,7 +537,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 				M.low = minf(M.get("low", 9.0), l / full); if M.low < 0.6 and M.has("from") and o.at.direction_to(b.at).dot(M["from"]) < -0.6: M["from"] = -M["from"]; say.call("one goes through another", nm + " and " + o.name)
 				M.deep = M.get("deep", 0) + 1 if l < full * 0.65 else 0; if M.deep == 8: say.call("one inside another", nm + " and " + o.name)   # for two thirds of a second on end
 				M.held = M.get("held", 0) + 1 if l < full * 1.02 and b.stuck > 0.5 and o.stuck > 0.5 and b.at.distance_to(h) > 3.5 else 0; if M.held == 48: say.call("two hold each other fast", nm + " and " + o.name)   # four seconds, and not because they crowd round him
-			still[b] = still.get(b, 0) + 1 if b.stuck > 0.3 and b.want != Vector2.ZERO and b.at.distance_to(b.get_meta("was", Vector2.INF)) < 0.02 and b.at.distance_to(h) > 3.5 else 0; b.set_meta("was", b.at); if still[b] == 60: say.call("caught on the map", nm + " wants to go %.1f %.1f" % [b.want.x, b.want.y])   # five seconds on one spot though it wants to go
+			still[b] = still.get(b, 0) + 1 if b.stuck > 0.3 and b.want.length() > 0.5 and b.at.distance_to(b.get_meta("was", Vector2.INF)) < 0.02 and b.at.distance_to(h) > 3.5 else 0; b.set_meta("was", b.at); if still[b] == 60: say.call("caught on the map", nm + " wants to go %.1f %.1f" % [b.want.x, b.want.y])   # five seconds on one spot though it wants to go
 			var H: Dictionary = pair.get([b, hero], {}); if H.is_empty(): pair[[b, hero]] = H
 			var hl := Herd.spine(b, h).distance_to(h); var hf := b.r + 0.27
 			if hl > hf or hero.dash > 0: H.erase("from"); H.low = 9.0
