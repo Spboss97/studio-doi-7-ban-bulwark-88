@@ -42,7 +42,7 @@ def bucket(r=.17):
 
 @ta
 def hon_lanh():
-    h = Human(2.86, wide=.92, limb=.74, headk=1.42, fem=1., seed=52); k, up, J, M, sk, hk = h.k, h.up, h.J, h.M, h.sk, h.hk; g = np.random.default_rng(17); H_ = J['head']; V = lambda x, y, z: A(x * k, up(y), z * k); K = lambda *v: A(*v) * k
+    h = Human(2.86, wide=.92, limb=.74, headk=1.42, fem=1., seed=52, full=False); k, up, J, M, sk, hk = h.k, h.up, h.J, h.M, h.sk, h.hk; g = np.random.default_rng(17); H_ = J['head']; V = lambda x, y, z: A(x * k, up(y), z * k); K = lambda *v: A(*v) * k
     # ---- xương thêm: hai tay nhỏ, vòng giếng
     a0, e0, h0 = V(.115, 1.27, .070), V(.215, 1.17, .110), V(.235, 1.09, .245); dl = unit(h0 - e0)
     for S, s in (('L', 1), ('R', -1)): m_ = A(s, 1, 1); sk.add('ax' + S, 'chest', a0 * m_, e0 * m_, .03 * k); sk.add('bx' + S, 'ax' + S, e0 * m_, h0 * m_, .024 * k); sk.add('cx' + S, 'bx' + S, h0 * m_, (h0 + dl * .10 * k) * m_, .02 * k)
@@ -148,8 +148,8 @@ def hon_lanh():
         for b in [n for n in sk.names if n.endswith('_1') and n[:3] in ('voa', 'lot')]: p.face(b, blend(p.glob(b)[0], rot(X, 1.43), f * d))
         for b in [n for n in sk.names if n[:3] == 'tay']: p.face(b, blend(p.glob(b)[0], rot(X, 1.60), float(smooth(.34, .70, t))))
         p.face('gau1', blend(p.glob('gau1')[0], rot(Z, 1.48) @ rot(Y, .4), u if u < 1 else 1.))
-        p.turn('jaw', .5 * a + .2 * d); R, q = p.glob('chest'); air = lambda s: (q + R @ ((A(s * (.31 + .22 * a), 1.04 + .45 * a, .28 - .15 * a)) * k - A(0, up(1.21), 0))) / k; e = float(smooth(.34, .70, t))
-        for S, s in (('L', 1), ('R', -1)): gd = A(s * (.33 - .04 * (s < 0)), .075, .74 + .08 * (s > 0)); w_ = air(s) * (1 - e) + gd * e; w_[1] = max(w_[1], .075); m.hand(p, S, w_, (s * .9, -.25, -.3), curl=.30, along=unit((R @ unit(A(s * .1, -.6, 1))) * (1 - e) + A(s * .25, .12, 1) * e), palm=unit((R @ A(-s * .2, -1, -.3)) * (1 - e) + A(0, -1, 0) * e))
+        p.turn('jaw', .5 * a + .2 * d); R, q = p.glob('chest'); air = lambda s: (q + R @ ((A(s * (.31 + .22 * a), 1.04 + .45 * a, .28 - .15 * a)) * k - A(0, up(1.21), 0))) / k; e = float(smooth(.24, .52, t))
+        for S, s in (('L', 1), ('R', -1)): gd = A(s * (.33 - .04 * (s < 0)), .125, .74 + .08 * (s > 0)); w_ = air(s) * (1 - e) + gd * e; w_[1] = max(w_[1], .125 * e + .075 * (1 - e)); m.hand(p, S, w_, (s * .9, -.25 - 1.2 * e, -.3 * (1 - e)), curl=.30 - .18 * e, along=unit((R @ unit(A(s * .1, -.6, 1))) * (1 - e) + A(s * .25, .12, 1) * e), palm=unit((R @ A(-s * .2, -1, -.3)) * (1 - e) + A(0, -1, 0) * e))
         return small(p, .25 * a, 0.)
     C.bake('die', die, 2.2, False)
     fit = manfit(h, .262, .108, .118, .060, 1.45, .085, .060, 'jaw', (.150, .130), (.60, 1.05), 1.10, low=False, forearm=.042)
