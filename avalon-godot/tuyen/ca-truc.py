@@ -90,40 +90,49 @@ def cast_of(key):      # who can be spoken to on this map: the one of the land, 
 def talks(): return [f"{k}.{w}" for k in KEYS if (ROOT / "maps" / f"{k}.json").exists() for w in list(cast_of(k)[2]) + ([] if (CA / "npc" / f"{k}.json").exists() else ["moi"])]
 def lines_task(key):
     k, who = key.split("."); b, p, cast = cast_of(k); a = cast[who]; sky = read(ROOT / "maps" / "troi.json", {}).get(k, {}); q = read(ROOT / "maps" / "quai.json", {})["vung"][str(b["land"])]; r = random.Random(key)
-    seen = [THING[t] for t in dict.fromkeys(t[0] for t in p.get("things", [])) if t in THING]; r.shuffle(seen); seen = seen[:5]; foes = [FAM[f] for f in q["loai"]]; r.shuffle(foes); foes = foes[:2]; about = r.sample(ABOUT, 3)
-    sys_ = f"""Bạn viết đối thoại tiếng Việt cho game nhập vai trung cổ, buồn, đẹp và kiệm lời. Cai là chuông sư mang thương, đi tìm em gái Elen. Mười hồi chuông đã im, quái vật tràn ra.
-Viết một cuộc trò chuyện đúng 10 câu giữa một người ở đây và Cai. ai: "ho" là người ở đây, "cai" là Cai. Người ở đây mở lời và nói 6 hoặc 7 câu, Cai đáp 3 hoặc 4 câu ngắn.
-- Người ở đây tự xưng "{a[1]}", gọi Cai là "{a[2]}". Cai tự xưng "{a[3]}", gọi người ấy là "{a[4]}". Không lẫn.
-- Hai người trả lời đúng ý nhau, chuyện đi từ gặp gỡ, tới một điều thật cụ thể, rồi một lời dặn có ích và lời chia tay.
-- Mỗi câu 5 đến 24 tiếng, tự nhiên như người thật nói. Chỉ tiếng Việt đúng chính tả. Không từ hiện đại, không ngoặc kép, không tên mới, không giảng đạo lý, không nói chung chung.
-Giọng văn mẫu, không chép lại:
-"Qua cầu cẩn thận, con ạ. Đầm Sương đã nuốt những đôi ủng tốt hơn đôi của con nhiều."
-"Thuyền của tôi chìm rồi, cả lưới cũng mất."
-"Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo."
-"Bầy sói chỉ sợ tiếng chuông. Cậu rung một hồi rồi hãy chạy.\""""
-    text = f"Nơi này: {b['name']}, thuộc {LAND[b['land'] - 1]}.\nCảnh: {sky.get('y', '')}\nGần đó có: {', '.join(seen)}.\nQuái quanh đây: {', '.join(foes)}.\n" + (f"Trùm của vùng đang chờ ngay phía trước.\n" if b["stage"] == 10 else "") + f"Người nói: {a[0]}.\nCâu chuyện xoay quanh: {'; '.join(about)}."
-    schema = obj(loi={"type": "array", "minItems": 10, "maxItems": 10, "items": obj(ai={"enum": ["ho", "cai"]}, cau=words_(12, 150))}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(a=a, seen=seen, foes=foes, name=a[0].split(",")[0].split()[-1].lower())
+    seen = [THING[t] for t in dict.fromkeys(t[0] for t in p.get("things", [])) if t in THING]; r.shuffle(seen); foes = [FAM[f] for f in q["loai"]]; r.shuffle(foes); seen = (seen + ["con đường", "ngọn đèn", "mái nhà"])[:3]
+    about = [f"{foes[0]}: nó hại người thế nào, tránh ra sao", f"{foes[1]}: nghe hay thấy gì thì biết nó tới gần", *[f"{t}: chuyện gắn với nó" for t in seen], *r.sample(ABOUT[3:], 5)]; r.shuffle(about)
+    sys_ = f"""Bạn viết lời thoại tiếng Việt cho game nhập vai trung cổ, buồn, đẹp và kiệm lời. Cai là chuông sư trẻ mang thương, đi tìm em gái Elen. Mười hồi chuông đã im, quái vật tràn ra.
+Mỗi lần Cai lại gần, người ở đây nói đúng một câu. Viết 10 câu như vậy cho một người, mỗi câu theo một đề tài đã cho, đúng thứ tự.
+- Người nói tự xưng "{a[1]}", gọi Cai là "{a[2]}". Không câu nào là lời của Cai.
+- Mỗi câu đứng một mình vẫn hiểu được, nói một điều cụ thể: ai, vật gì, lúc nào, làm gì. Đọc lên phải giống người Việt nói chuyện thật, không giống văn dịch.
+- 8 đến 22 tiếng một câu. Không từ hiện đại, không ngoặc kép, không tên mới, không nói chung chung, không mở đầu các câu giống nhau.
+Câu hay:
+Qua cầu cẩn thận, con ạ. Đầm Sương đã nuốt những đôi ủng tốt hơn đôi của con nhiều.
+Thuyền của tôi chìm rồi, cả lưới cũng mất.
+Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo.
+Giếng này còn nước, nhưng múc lên toàn mùi khói.
+Nhện dệt đêm chỉ bắt kẻ đứng yên. Cứ bước đều, đừng ngoái lại.
+Câu dở, đừng viết kiểu này:
+Đừng nhìn vào đèn lồng, nó làm cho mồ hôi lạnh.
+Cây chết giữ tay người đi qua bằng nỗi đau của bóng tối."""
+    text = f"Nơi này: {b['name']}, thuộc {LAND[b['land'] - 1]}.\nCảnh: {sky.get('y', '')}\n" + ("Trùm của vùng đang chờ ngay phía trước.\n" if b["stage"] == 10 else "") + f"Người nói: {a[0]}.\nĐề tài của 10 câu:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(about))
+    schema = obj(loi={"type": "array", "minItems": 10, "maxItems": 10, "items": words_(18, 150)}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(a=a, name=a[0].split(",")[0].split()[-1].lower(), about=about, who=a[0])
 MODERN = re.compile(r"điện thoại|máy tính|năng lượng|hệ thống|nhiệm vụ|kỹ năng|cấp độ|trò chơi|người chơi|\bphút\b|ki-lô|công nghệ|nền tảng|\bmap\b|nhân vật|\bnpc\b", re.I)
 said = {}      # every line that is kept, so that no two people say the same
+def line_fault(t, c, near):      # what is wrong with one line, "" when nothing
+    me, you = c["a"][1:3]; k = len(t.split()); f = [w for w in foreign(t) if w != c["name"]]; low = t.lower()
+    if f: return "có chữ không phải tiếng Việt: " + ", ".join(f[:4])
+    if k < 6 or k > 26: return f"{k} tiếng, cần 8 đến 22"
+    if MODERN.search(t): return "có từ hiện đại hoặc từ của trò chơi: " + MODERN.search(t)[0]
+    if not re.search(r"[.!?…]$", t.strip()): return "thiếu dấu câu ở cuối"
+    if re.search(r"[\"“”\[\]{}<>*#_/:]", t): return "có ký hiệu lạ"
+    if me != you and re.match(rf"{you} (nghe|thấy|nhớ|từng|mất|sợ) ", low) and "?" not in t and not re.search(r"\b(không|chưa|chứ|à|nhé|thì)\b", low): return f"người nói tự xưng \"{me}\", còn \"{you}\" là Cai"
+    hit = [w for w in {"cậu", "cháu", "ngươi", "tôi", "em", "anh"} - {me, you} if re.search(rf"(?:^|[.,!?] ){w}[ ,.!?]", low)]
+    if hit and not re.search(rf"\b({me}|{you})\b", low): return f"xưng hô sai \"{hit[0]}\": người nói xưng \"{me}\", gọi \"{you}\""
+    w = set(re.findall(r"\w+", low)); a = alike(t, [o for o, ow in near if len(w & ow) > .45 * min(len(w), len(ow))]); return f"gần giống câu đã có \"{a}\"" if a else ""
 def lines_faults(key, d, c):
-    out = []; l = d["loi"]; me, you, cme, cyou = c["a"][1:]; ho = [q for q in l if q["ai"] == "ho"]
-    if l[0]["ai"] != "ho": out.append("người ở đây phải mở lời")
-    if not 6 <= len(ho) <= 7: out.append(f"người ở đây nói {len(ho)} câu, cần 6 hoặc 7; Cai 3 hoặc 4")
-    if any(l[i]["ai"] == l[i + 1]["ai"] == l[i + 2]["ai"] for i in range(8)): out.append("một người nói ba câu liền: xen câu của người kia vào")
-    for i, q in enumerate(l):
-        t = q["cau"]; k = len(t.split()); f = [w for w in foreign(t) if w != c["name"]]; s_, y_ = (me, you) if q["ai"] == "ho" else (cme, cyou); low = t.lower()
-        if f: out.append(f"\"{t}\": có chữ không phải tiếng Việt: {', '.join(f[:4])}")
-        if k < 4 or k > 28: out.append(f"\"{t}\": {k} tiếng, cần 5 đến 24")
-        if MODERN.search(t): out.append(f"\"{t}\": có từ hiện đại hoặc từ của trò chơi: {MODERN.search(t)[0]}")
-        if not re.search(r"[.!?…]$", t.strip()): out.append(f"\"{t}\": thiếu dấu câu ở cuối")
-        if re.search(r"[\"“”\[\]{}<>*#_/:]", t): out.append(f"\"{t}\": có ký hiệu lạ")
-        if s_ != y_ and re.match(rf"{y_} (nghe|thấy|nhớ|từng|mất|sợ) ", low) and "?" not in t and not re.search(r"\b(không|chưa|chứ|à|nhé)\b", low): out.append(f"\"{t}\": người nói câu này tự xưng \"{s_}\", không phải \"{y_}\"")
-        wrong = {"cậu", "cháu", "con", "ngươi", "tôi", "ta", "em"} - {s_, y_, "ta", "con"}; hit = [w for w in wrong if re.search(rf"(?:^|[.,!?] ){w} ", low)]
-        if hit and not re.search(rf"\b({s_}|{y_})\b", low): out.append(f"\"{t}\": xưng hô sai \"{hit[0]}\"; người nói câu này xưng \"{s_}\", gọi \"{y_}\"")
-        w = set(re.findall(r"\w+", low)); near = [o for f_, ls in list(said.items()) if f_ != key for o, ow in ls if len(w & ow) > .45 * min(len(w), len(ow))] + [x["cau"] for x in l[:i]]; a = alike(t, near)
-        if a: out.append(f"\"{t}\" gần giống câu đã có \"{a}\": viết ý khác")
-    if sum(any(s.split()[-1] in q["cau"].lower() for s in c["seen"] + c["foes"]) for q in l) < 2: out.append("ít nhất 2 câu phải nhắc tới một vật hay một loài quái ở đây: " + ", ".join(c["seen"] + c["foes"]))
+    out = []; near = [q for f, ls in list(said.items()) if f != key for q in ls]
+    for i, t in enumerate(d["loi"]):
+        e = line_fault(t, c, near + [(o, set(re.findall(r"\w+", o.lower()))) for o in d["loi"][:i]])
+        if e: out.append(f"Câu {i + 1} \"{t}\": {e}. Đề tài: {c['about'][i]}")
+    head = [" ".join(t.lower().split()[:2]) for t in d["loi"]]; twice = {h for h in head if head.count(h) > 2}
+    if twice: out.append("quá nhiều câu mở đầu giống nhau: " + ", ".join(twice)); return out
     return out
+def edit(d, c):      # a second pair of eyes: gives marks, the weak lines are written anew
+    sys_ = """Bạn là biên tập viên tiếng Việt khó tính của một tựa game. Đọc từng câu thoại và cho điểm 1 đến 10: nghĩa có rõ không, người Việt có nói như vậy không, có hình ảnh cụ thể không. Câu nào vô nghĩa, sượng như văn dịch hay chung chung thì dưới 6. Với mỗi câu, viết thêm một bản hay hơn, cùng ý, gọn hơn, tự nhiên hơn, giữ đúng cách xưng hô."""
+    r = ask([{"role": "system", "content": sys_}, {"role": "user", "content": f"Người nói: {c['who']}. Tự xưng \"{c['a'][1]}\", gọi Cai là \"{c['a'][2]}\".\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(d["loi"]))}], obj(cau={"type": "array", "minItems": 10, "maxItems": 10, "items": obj(diem={"type": "integer", "minimum": 1, "maximum": 10}, moi=words_(18, 150))}), random.randrange(1 << 30), .4)["cau"]
+    return r
 
 # --- a skill of its own for each of the 132 creatures, put together from what the game can already show
 HOW = dict(rush="lao thẳng", rend="cào xé trước mặt", leap="nhảy bổ", shield="húc khiên", charge="xông tới theo đường thẳng", bash="nện đất gần", double="hai mũi tên", kite="lùi lại rồi bắn", pierce="mũi tên xuyên", blink="biến ra sau lưng", drain="hút máu gần", chill="vòng băng làm chậm", mend="hồi máu cho bạn", curse="vùng nguyền", thorns="gai mọc dưới chân", swoop="bổ nhào từ trên", talons="ba nhát vuốt", twice="hai nhát chém", cleave="chém rộng", venom="vũng độc", spit="phun độc xa", mire="bùn làm chậm", sonic="tiếng thét hình quạt", lance="đâm thương dài",
@@ -200,7 +209,7 @@ def idea_faults(key, d, c):
 
 WRITE = {"y-tuong": (lambda: list(IDEA), idea_task, idea_faults, lambda d: d), "npc": (lambda: KEYS, folk_task, folk_faults, lambda d: d), "loi-thoai": (talks, lines_task, lines_faults, lambda d: d), "chieu": (lambda: SKILLS_, skill_task, skill_faults, lambda d: d)}
 def keep(job, key):
-    if job == "loi-thoai": said[key] = [(q["cau"], set(re.findall(r"\w+", q["cau"].lower()))) for q in read(CA / job / f"{key}.json", {}).get("loi", [])]
+    if job == "loi-thoai": said[key] = [(q, set(re.findall(r"\w+", q.lower()))) for q in read(CA / job / f"{key}.json", {}).get("loi", [])]
 def write(job, key, tries=5):      # asks, looks, sends it back with the faults; keeps the best
     msgs, schema, c = WRITE[job][1](key); best = None; first = msgs; r = book["tried"].get(f"{job}/{key}", 0)
     for i in range(tries):
@@ -210,6 +219,12 @@ def write(job, key, tries=5):      # asks, looks, sends it back with the faults;
         if best is None or len(f) < len(best[1]): best = (d, f)
         if not f: break
         msgs = first + [{"role": "assistant", "content": json.dumps(d, ensure_ascii=False)}, {"role": "user", "content": "Người kiểm tra thấy các lỗi sau:\n- " + "\n- ".join(f[:8]) + "\nViết lại toàn bộ, sửa hết lỗi, giữ nguyên những gì đã tốt."}]
+    if best and not best[1] and job == "loi-thoai":
+        try:
+            marks = edit(best[0], c); near = [q for f_, ls in list(said.items()) if f_ != key for q in ls]; best[0]["goc"] = list(best[0]["loi"]); best[0]["diem"] = [m["diem"] for m in marks]
+            for n, m in enumerate(marks):
+                if m["diem"] < 8 and not line_fault(m["moi"], c, near + [(o, set(re.findall(r"\w+", o.lower()))) for q_, o in enumerate(best[0]["loi"]) if q_ != n]): best[0]["loi"][n] = m["moi"]
+        except (OSError, ValueError, KeyError) as e: note(f"biên tập {key}: {e!r}")
     with lock: book["tried"][f"{job}/{key}"] = r + 1
     if best and not best[1]: save(CA / job / f"{key}.json", {**({"ten": c["name"]} if job == "npc" else {}), **WRITE[job][3](best[0]), "vong": i + 1, "duyet": ""}); keep(job, key); return True
     save(CA / job / "chua-dat" / f"{key}.json", {"bai": best[0], "loi": best[1]}); return False
@@ -268,7 +283,7 @@ def speed():      # frames a second, only when nobody sits there: it needs the w
 def report():
     v = version(); s = book["tests"].get(v, {}); n = lambda j: [x for k, x in s.items() if k.startswith(j + "/")]; have = lambda j: len(list((CA / j).glob("*.json"))); f = [q for q in book["faults"] if q["v"] == v]; g = [min(x[0] for x in q) for q in book["fps"].get(v, {}).values() if q]; jobs = [j["viec"] for j in read(LIST, [])]
     t = [f"# Ca trực", "", f"Cập nhật {time.strftime('%H:%M ngày %d/%m')}. Ca trực đã làm {book['hours']:.1f} giờ từ {book['since']}. Bản game {v}.", "", "Lúc này: " + (f"tạm nghỉ vì {now['hold']}" if now["hold"] else "; ".join([f"người viết đang làm {now['writer']}"] * bool(now["writer"]) + [f"{now['tests']} người thử đang chạy"] * bool(now["tests"])) or "đã hết việc, chờ giao thêm"), "",
-         "| Nhân viên | Việc | Đã xong | Ghi chú |", "|---|---|---|---|", f"| Người viết | Trò chuyện 10 câu cho từng NPC trên từng map | {have('loi-thoai')} / {len(talks())} | chưa đạt: {have('loi-thoai/chua-dat')} |", f"| Người viết | Chiêu riêng cho từng loài quái | {have('chieu')} / 132 | chưa đạt: {have('chieu/chua-dat')} |", f"| Người viết | Nhân vật mới cho từng map | {have('npc')} / 100 | chưa đạt: {have('npc/chua-dat')} |", f"| Người viết | Ý tưởng cho hoạ sĩ: NPC từng chương, quái tinh anh | {have('y-tuong')} / {len(IDEA)} | chưa đạt: {have('y-tuong/chua-dat')} |",
+         "| Nhân viên | Việc | Đã xong | Ghi chú |", "|---|---|---|---|", f"| Người viết | 10 câu thoại cho từng NPC trên từng map | {have('loi-thoai')} / {len(talks())} | chưa đạt: {have('loi-thoai/chua-dat')} |", f"| Người viết | Chiêu riêng cho từng loài quái | {have('chieu')} / 132 | chưa đạt: {have('chieu/chua-dat')} |", f"| Người viết | Nhân vật mới cho từng map | {have('npc')} / 100 | chưa đạt: {have('npc/chua-dat')} |", f"| Người viết | Ý tưởng cho hoạ sĩ: NPC từng chương, quái tinh anh | {have('y-tuong')} / {len(IDEA)} | chưa đạt: {have('y-tuong/chua-dat')} |",
          f"| Người thử | Đi khắp map, đẩy vào từng vật | {len(n('thu-di'))} lượt | lỗi: {n('thu-di').count(0)} |", f"| Người thử | 50 và 100 quái trên mỗi map | {len(n('thu-quai'))} lượt | lỗi: {n('thu-quai').count(0)} |", f"| Người đo | Tốc độ, chỉ đo khi không ai ngồi máy | {len(g)} map | " + (f"thấp nhất {min(g):.0f} FPS" if g else "chưa đo") + " |", ""]
     if f: t += ["## Lỗi tìm được ở bản này", ""] + [f"- {q['map']}" + (f", {q['so']} quái" if q["so"] else "") + f", lượt {q['luot']}: {q['loi'][0]}" for q in f[-40:]]
     t += ["", "Bài viết chỉ vào game sau khi quản lý đọc duyệt. Muốn dừng: bấm đúp `Dung-ca-truc.bat`."]; tmp = CA / "BAO-CAO.tam"; tmp.write_text("\n".join(t), encoding="utf8"); os.replace(tmp, CA / "BAO-CAO.md"); (CA / "loi.txt").write_text("\n".join(json.dumps(q, ensure_ascii=False) for q in f), encoding="utf8")

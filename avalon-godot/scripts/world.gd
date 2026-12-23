@@ -9,7 +9,7 @@ var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := 
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
 var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
-var folk: Array[Folk] = []; var partner: Folk; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
+var folk: Array[Folk] = []; var partner: Folk; var quiet := 0.0; var key := ""; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
 var story := Adventure.new()                   # monsters, chests, the bag (scripts/adventure.gd)
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
@@ -49,6 +49,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args(); var file := Land.file if Land.file else "res://maps/trai-dam-lay.json"
 	if args and args[0] == "album" and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
 	for a in args: if a.ends_with(".json"): file = a
+	key = file.get_file().get_basename()
 	args = PackedStringArray(words()); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
@@ -207,10 +208,12 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 	return out
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
+	var talks := "res://maps/loi/%s.json" % key; var chat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(talks)) if FileAccess.file_exists(talks) else {}      # who -> ten lines of small talk
 	for q in _dwellers():
-		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("chapter", 1))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []
+		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("chapter", 1))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
-		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f)
+		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small
+		if small and who not in OF_LAND: f.lines = []      # only the one of this land has a tale to tell first
 		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
 
 func _talk_ui(ui: CanvasLayer) -> void:
@@ -223,14 +226,15 @@ func _talk_ui(ui: CanvasLayer) -> void:
 func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
-	var s := f.talk(); partner = f if s else null; hero.busy = s != ""; box.visible = s != ""; hero.body.look_to(f.body if s else null)
+	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
 	if s: speaker.text = f.who; says.text = s; hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
 	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
 	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
-	if partner and partner.distance() > 3.6: partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
+	quiet -= dt
+	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
 	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
 	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
