@@ -81,7 +81,7 @@ def npc_05():
         row = [c * k + A(x, H_ + .030, z) for x, z, H_ in CAND]; T_ = [0]; V = [A(-.245, 1.41, .30)]
         for a, q in zip(ts, row): q = q / k; T_ += [a - .045, a - .012, a + .018]; V += [q + A(-.02, .055, -.01), q, q + A(0, .012, 0)]
         T_ += [.70, 1.]; V += [A(-.245, 1.41, .30)] * 2; tip = kf(t, T_, np.array(V)); look = (tip[0] - .03) * 1.4 * busy
-        p = m.pose(); m.trunk(p, .05 * busy + .10 * bow + .13 * blow, .05 * busy + look * .25, 0, (0, -.006 - .006 * bow, 0), .01, 0, 0, (.20 * busy + .38 * bow + .22 * blow, look, .03 * wave(t, 1))); m.leg(p, 'L', -.02, .03); m.leg(p, 'R', -.015, -.02); tray(p, c, lit, t); rod(p, tip, unit(mix(A(-.10, .97, .22), A(.62, -.10, .74), busy)))
+        p = m.pose(); m.trunk(p, .05 * busy + .10 * bow + .13 * blow, .05 * busy + look * .25, 0, (0, -.006 - .006 * bow, 0), .01, 0, 0, (.20 * busy + .38 * bow + .22 * blow, look, .03 * wave(t, 1))); m.leg(p, 'L', -.02, .03); m.leg(p, 'R', -.015, -.02); tray(p, c, lit, t); rod(p, tip, unit(mix(A(-.10, .97, .22), A(.75, -.20, .22), busy)))
         if blow > 0: p.turn('jaw', .05 * blow)
         return m.skirts(p)
     C.bake('work', work, 9.0); finish(h, 'npc_05', C)

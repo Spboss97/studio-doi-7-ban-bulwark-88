@@ -89,7 +89,7 @@ def npc_02():
 
     def arms(p, t, mode):
         b = .004 * wave(t, 2 if mode == 'walk' else 1); b_ = p.glob('armL')[1] / k; q = -np.cos(TAU * t)
-        if mode == 'walk': pot(p, b_ + A(.13, -.43 + b, .13 + .10 * q), .22 * np.cos(TAU * t - .9), .06); bR = p.glob('armR')[1] / k; m.grip(p, 'R', bR + A(-.11, -.45, .07 - .17 * q), (-.10, -.55, .85), elbow=(-.6, -.2, -1))
+        if mode == 'walk': pot(p, b_ + A(.13, -.43 + b, .13 + .10 * q), .22 * np.cos(TAU * t - .9), .06); bR = p.glob('armR')[1] / k; m.grip(p, 'R', bR + A(-.11, -.45, .07 - .17 * q), (-.10, -.32, .92), elbow=(-.6, -.2, -1))
         else:
             pot(p, (.300, 1.00 + b, .205), .07 * wave(t, 1), .06 * wave(t, 1, .2))
             if mode == 'talk': w = wave(t, 1) * .5 + .5; m.grip(p, 'R', (-.28 - .05 * wave(t, 2), 1.10 + .12 * w, .27 + .02 * wave(t, 3)), (-.35 + .2 * wave(t, 2), .85, .45), (0, 0, 1), elbow=(-.7, -.8, -.5))
