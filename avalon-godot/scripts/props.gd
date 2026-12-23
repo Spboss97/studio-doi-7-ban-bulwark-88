@@ -135,6 +135,16 @@ static func bench(s: int) -> MB:
 	for x in [-0.76, 0.76]: m.tube([Vector3(x * 0.99, 0.24, 0), Vector3(x, 0.24, 0)], [0.17, 0.165], Color("a98a5f"), MB.WOOD, 10)
 	for x in [-0.5, 0.5]: m.stone(Vector3(x, 0.02, 0), Vector3(0.2, 0.12, 0.3), DARKS, 6)
 	return m
+static func chair(s: int) -> MB:      # of split oak, a little crooked, its seat 0.44 high; he sits looking to +z
+	var m := MB.new(s); var c := OAK.lerp(OLD, m.r(0.0, 0.8))
+	for x in [-0.19, 0.19]:
+		m.tube([Vector3(x * 1.08, -0.04, 0.19), Vector3(x, 0.42, 0.17)], [0.026, 0.030], c.darkened(0.12), MB.WOOD, 7, 0.06)
+		m.tube([Vector3(x * 1.08, -0.04, -0.21), Vector3(x, 0.42, -0.17), Vector3(x * 0.98, 0.74, -0.21), Vector3(x * 0.96, 1.0, -0.27)], [0.026, 0.032, 0.026, 0.020], c.darkened(0.12), MB.WOOD, 7, 0.06)
+		m.tube([Vector3(x, 0.17, -0.19), Vector3(x, 0.16, 0.18)], [0.015, 0.015], c.darkened(0.2), MB.WOOD, 6)
+	m.tube([Vector3(-0.19, 0.24, 0.18), Vector3(0.19, 0.23, 0.18)], [0.016, 0.016], c.darkened(0.2), MB.WOOD, 6)
+	for i in 3: var x := (i - 1) * 0.142; m.box(T(Vector3(x, 0.425, 0.0), Vector3(m.r(-0.01, 0.01), m.r(-0.015, 0.015), 0)), Vector3(0.138, 0.032, 0.43 + m.r(-0.012, 0.012)), m.shade(c, 0.10), MB.WOOD, 0.008)
+	for y in [0.62, 0.78, 0.92]: m.box(T(Vector3(0, y, -0.19 - (y - 0.6) * 0.16), Vector3(-0.14, 0, m.r(-0.02, 0.02))), Vector3(0.40, 0.075 if y < 0.9 else 0.10, 0.020), m.shade(c, 0.10), MB.WOOD, 0.008)
+	return m
 static func crate(m: MB, p: Vector3, s: float, turn: float) -> void:
 	var b := Transform3D(Basis(Vector3.UP, turn), p); var h := s / 2; m.box(b * T(Vector3(0, h, 0)), Vector3(s * 0.92, s * 0.94, s * 0.92), OAK.darkened(0.45))
 	for side in 4:

@@ -22,16 +22,45 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
+	if part in ["", "rests"]: await _rests()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
 	if part in ["", "king"]: await _king()
+	if part.begins_with("vua"): await _vua(part.get_slice("-", 1) if "-" in part else "")
 	if part == "" or part.begins_with("thrones"): _thrones(part.trim_prefix("thrones").trim_prefix("-"))
 	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
+
+## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
+func _rests() -> void:
+	var r: Repose = w.repose; r.always = true; var hd: Herd = w.herd; for b in hd.all.duplicate(): hd.all.erase(b); b.queue_free()
+	var kinds := {}; for q in r.seats: kinds[q.kind] = kinds.get(q.kind, 0) + 1
+	say(r.fires.size() == w.plan.things.filter(func(q): return q[0] == "campfire").size() and kinds.get("chair", 0) >= 1, "%d fires, seats %s" % [r.fires.size(), kinds])
+	var all := r.seats.duplicate(); for f: Vector2 in r.fires:
+		for i in 32:
+			var p := f + Vector2.from_angle(i * TAU / 32) * 1.9; var n := r._nearest(p); if w.roads.room(p) > 0.36 and n and n.kind == "fire": all.append({"front": p, "kind": "fire", "at": f}); break
+	for q in all:
+		h.place(Vector3(q.front.x, 0, q.front.y)); await wait(0.15); if r.near.is_empty(): say(false, "nothing is offered at the %s %s" % [q.kind, q.front]); continue
+		r.use(); await wait(0.6); var there: Vector2 = hd.here(); if h.sits.is_empty() or h.sits.kind != q.kind or q.kind != "fire" and there.distance_to(h.sits.at) > 0.05: say(false, "he does not sit on the %s: %s" % [q.kind, h.sits])
+		var before := there; Input.action_press("down"); await wait(0.9); Input.action_release("down"); var now: Vector2 = hd.here(); await wait(0.1)
+		if h.sits or now.distance_to(before) < 0.3 or not Hero.dry(now): say(false, "walking does not take him off the %s at %s" % [q.kind, q.at])
+	say(all.size() == r.seats.size() + r.fires.size(), "he has sat on all %d places, a fire among them" % all.size()); h.place(Vector3(all[0].front.x, 0, all[0].front.y)); await wait(0.15); r.use(); await wait(0.3); h.safe = 0; h.suffer(5.0, h.global_position + Vector3(1, 0, 0)); say(h.sits.is_empty(), "a blow takes him off his seat")
+	h.bend(true); var a := hd.here(); Input.action_press("down"); await wait(0.7); say(h.low and h.speed > 0.3 and h.speed < Hero.SNEAK * 1.6 or h.speed < 0.3, "bent low he goes %.2f m/s" % h.speed); Input.action_press("run"); await wait(0.2); Input.action_release("run"); Input.action_release("down"); say(not h.low, "running, he stands up")
+	var b := Beast.new(); b.sees = 8.0; b.hears = 4.0; hd.play = hd.play if hd.play else {"x": 1}; var spot := hd.here(); var out := []; for k in 4000:      # with nothing between for six metres
+		var p := Vector2(randf_range(-15, 15), randf_range(-10, 4)); if hd.way.room(p) > 0.5 and hd.way.straight(p + Vector2(0, 6), p, 0.2, true) and hd.way.straight(p - Vector2(0, 2), p, 0.2, true): spot = p; break
+	var calm_ := Spells.peace; Spells.peace = false
+	for low in [false, true]:
+		h.low = low; h.speed = 2.0; var l := []
+		for q in [[0.0, 3.0], [0.0, 6.0], [PI, 1.7], [PI, 1.0]]:      # before its eyes and behind its back
+			b.at = spot + Vector2(sin(q[0]), cos(q[0])) * float(q[1]); b.facing = PI; b.seen = 0.0; var t := 0.0
+			while t < 3.0 and not hd._notices(b, spot, q[1], 0.05): t += 0.05
+			l.append(snappedf(t, 0.01))
+		out.append(l)
+	b.free(); h.low = false; Spells.peace = calm_; say(out[0][2] < 1.0 and out[1][2] >= 3.0 and out[1][1] >= 3.0 and out[1][0] > out[0][0] and out[1][0] < 3.0, "seconds until a creature is sure of him, 3 and 6 m before it, 1.7 and 1 m behind it: upright %s, bent low %s" % out)
 
 func _finds() -> void:
 	# --- the first chest
@@ -171,11 +200,14 @@ func _king() -> void:
 		if is_instance_valid(k0.spell) and k0.spell != last: last = k0.spell; great += int(k0.spell.great)
 		if k % 200 == 100: k0.suffer(k0.top * 0.2, h.global_position)
 	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt])
-	k0.calm(); k0.awake = true; var one := k0.top; k0.suffer(9999, h.global_position); say(not k0.dead and k0.act == 2 and k0.hp > one, "his second bar: %.0f after %.0f" % [k0.hp, one]); k0.suffer(9999, h.global_position); say(k0.hp == k0.top, "nothing hurts him while he rises"); await wait(2.6)
-	for k in 500:
-		h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame
-		if k == 200: k0.suffer(k0.top * 0.55, h.global_position)
-	say(k0.act == 2 and k0.greats > 4, "%d great spells in the second act, he knows %d" % [k0.greats - 4, k0.knows()]); k0.suffer(9999, h.global_position)
+	if k0 is King: k0._drop(); if k0.act == 1: k0.suffer(9999, h.global_position)
+	if k0 is King: await wait(0.2); say(not k0.dead and k0.act == 2, "his first life is spent and he rises again"); await wait(King.RISING + 0.3); k0._drop(); k0.suffer(9999, h.global_position)
+	else:
+		k0.calm(); k0.awake = true; var one := k0.top; k0.suffer(9999, h.global_position); say(not k0.dead and k0.act == 2 and k0.hp > one, "his second bar: %.0f after %.0f" % [k0.hp, one]); k0.suffer(9999, h.global_position); say(k0.hp == k0.top, "nothing hurts him while he rises"); await wait(2.6)
+		for k in 500:
+			h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame
+			if k == 200: k0.suffer(k0.top * 0.55, h.global_position)
+		say(k0.act == 2 and k0.greats > 4, "%d great spells in the second act, he knows %d" % [k0.greats - 4, k0.knows()]); k0.suffer(9999, h.global_position)
 	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
 	await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
 
@@ -293,3 +325,52 @@ func _gear() -> void:      # every thing is worth what its rank may be, every gi
 		if "freeze" in acts: ok = ok and l.any(func(b): return b.ills.has("bang") or b.stun > 0)
 		say(ok, "%s (%s) %s: fired %s, gathered %s, lost %.0f, frozen %s, at %s" % [id, g[0], g[1], h.gifts.fired.get(id, 0), h.gifts.count.get(id, 0), sum - left, l.map(func(b): return b.ills.on.keys()), l.map(func(b): return snappedf(b.at.distance_to(p), 0.1))])
 	w.herd.clear_all(); var bag := Bag.fresh(); bag.silent = true; bag.add("tb-mu_da"); bag.add("vk-kich"); bag.add("tb-giap_da"); var got := bag.melt(2); say(got == 3 and bag.at("giap").id == "tb-giap_da" and bag.at("mu").id == "tb-mu_da" and bag.count("vp-quang_sao") == 3 and bag.melt(0) == 0, "melting gives %d and he keeps what he wears" % got); Spells.peace = false
+
+func _vua(which: String) -> void:
+	# --- the Nameless King: every decree reaches a Cai who stands still, leaves alone one who gets out in time, ends when it should; then both his lives
+	var k: King = s.foes[0]; var all_: Array = King.DECREES.keys(); if which.begins_with("ne"): await _dodge(k, which); return
+	if which != "" and which != "tran": all_ = Array(which.split("+"))
+	if which != "tran":
+		w.herd.clear_all(); Spells.peace = false; k.awake = true
+		for n: String in all_:
+			var span: Array = King.DECREES[n]; var d := clampf(3.0, float(span[0]) + 0.3, float(span[1]) - 0.4); k._drop(); k.act = 2; k.hp = k.top; k.cool = 99.0; k.stun = 0.0; k.owed = false; k.global_position = Vector3(k.home.x, k.global_position.y, k.home.y); h.place(k.global_position + Vector3(0.3, 0, d)); h.hp = h.top; await wait(0.2); k.facing = k.to_him()
+			var cost := 0.0; var hits := 0; var beats := []; k._let_go(n); k.next = ""; k.cool = 99.0; var long := k.busy; var t := 0.0
+			while t < long + 1.2: h.hp = h.top; h.safe = 0.0; h.down = false; h.slow = 0.0; await w.get_tree().physics_frame; t += 1 / 60.0; if h.hp < h.top: cost += h.top - h.hp; hits += 1; beats.append(snappedf(t, 0.01))
+			say(hits > 0 and k.busy <= 0 and k.body.visible, "%s from %.1f m: %d hits, %.0f of %d life, at %s, %.1f s; he stands %.1f m from where he began" % [Decree.CALLED[n], d, hits, cost, h.top, beats.slice(0, 9), long, k.flat().distance_to(k.home)])
+			for q in w.get_tree().get_nodes_in_group("evil"): q.queue_free()
+	if which == "" or which == "tran":
+		k._drop(); k.act = 1; k.rage = 0; k.top = King.LIFE[0]; k.hp = k.top; k.cool = 0.5; k.before = []; h.place(k.global_position + Vector3(0, 0, 5)); k.awake = true; Spells.peace = false; var used := [{}, {}]; var last := 0; var took := 0.0; var t := 0.0; var turned := -1.0; var bars := []; var moved := -1
+		while t < 200.0 and not k.dead:
+			if h.hp < h.top: took += h.top - h.hp
+			h.hp = h.top; h.down = false; await w.get_tree().physics_frame; t += 1 / 60.0
+			if k.turn_ != last: last = k.turn_; used[k.act - 1][k.doing] = int(used[k.act - 1].get(k.doing, 0)) + 1
+			if k.turning <= 0 and not k.gone: k.suffer(k.top / 60.0 / 60.0, h.global_position)      # each life lasts a minute and more
+			if k.act == 2 and turned < 0: turned = t; bars.append(k.tag.text)
+			if k.busy <= 0 and k.turn_ != moved: moved = k.turn_; var q := k.flat() + Vector2.from_angle(k.rng.randf() * TAU) * k.rng.randf_range(2.0, 9.0); if s.fits(q): h.place(Vector3(q.x, 0, q.y))      # he runs about
+		say(turned > 0 and k.dead, "first life spent after %.0f s, he rises as %s and falls after %.0f s" % [turned, bars, t]); say(used[0].size() >= 7 and used[1].size() >= 10, "first life: %s; second life: %s" % [used[0], used[1]]); print("  he cost a Cai who never dodged %.0f life, %.0f a second" % [took, took / t])
+
+## Can one live through it? A Cai who only runs, and never leaps, looks half a second ahead: how often does each decree still catch him?
+func _dodge(k: King, which: String) -> void:
+	w.herd.clear_all(); Spells.peace = false; k.awake = true; var second := which == "ne2"; var tries := 4; var rows := []
+	for n: String in King.DECREES:
+		if (int(King.DECREES[n][3]) == 2) != second: continue
+		var hits := 0; var cost := 0.0
+		for i in tries:
+			var span: Array = King.DECREES[n]; k._drop(); k.act = 2 if second else 1; k.hp = k.top; k.cool = 99.0; k.stun = 0.0; k.owed = false; k.global_position = Vector3(k.home.x, k.global_position.y, k.home.y + 3.0); var d := lerpf(maxf(2.2, span[0]), minf(8.0, span[1]) - 0.3, i / (tries - 1.0)); var p := k.flat() + Vector2(0.2 - 0.1 * i, 1.0).normalized() * d; if not s.fits(p): p = k.flat() + Vector2(1, 0.2) * d
+			h.place(Vector3(p.x, 0, p.y)); h.hp = h.top; h.safe = 0.0; h.ills.clear(); h.slow = 0.0; await wait(0.15); k._let_go(n); k.next = ""; k.cool = 99.0; var t := 0.0; var long := k.busy
+			while t < long + 1.0:
+				h.hp = h.top; h.safe = 0.0; h.down = false; h.ills.clear(); await w.get_tree().physics_frame; t += 1 / 60.0; if h.hp < h.top: hits += 1; cost += h.top - h.hp
+				var me := h.global_position; var best := me; var least := _risk(me, 0.0)
+				if least > 0.0:
+					for r: float in [0.6, 1.2, 1.9, 2.7, 3.6]: for j in 16: var q := me + Vector3(cos(j * TAU / 16), 0, sin(j * TAU / 16)) * r; var x := _risk(q, r) if s.fits(Vector2(q.x, q.z)) else INF; if x < least: least = x; best = q
+					var go := (best - me).limit_length((2.6 if h.slow > 0 else 4.3) / 60.0); if s.fits(Vector2(me.x + go.x, me.z + go.z)): h.global_position += go
+			for q in w.get_tree().get_nodes_in_group("evil"): q.free()
+		rows.append([n, hits, cost]); say(cost / tries < h.top * 0.25, "%s: %.1f hits a time, %.0f life of %d" % [Decree.CALLED[n], hits / float(tries), cost / tries, h.top])
+
+func _risk(q: Vector3, way: float) -> float:
+	var x := way * 0.02
+	for f in w.get_tree().get_nodes_in_group("evil"):
+		var e := f as Fx; if e == null: continue
+		for b in e.blows: var left: float = b.a - e.age; if not b.done and b.n > 0 and left > -0.02 and left < 1.0 and Fx.inside(b, q): x += b.n * (1.3 - left) * (1.0 if left > way / 4.3 - 0.05 else 0.6)
+		for z in e.shots: if not z.done and e.age < z.a + z.d: for m in 5: var u: float = e.age - z.a + 0.12 * m; if u >= 0 and u < z.d and e._shot_at(z, u).distance_to(Vector3(q.x, e._shot_at(z, u).y, q.z)) < 0.7: x += 0.5
+	return x

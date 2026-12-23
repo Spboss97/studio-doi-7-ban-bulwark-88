@@ -81,7 +81,7 @@ def sickle(k):
 
 @ta
 def linh_xuong():
-    h = Human(2.80, wide=1.22, limb=1.05, headk=1.62, leg=.98, seed=71); k, up, J, M, sk, hk = h.k, h.up, h.J, h.M, h.sk, h.hk; g = np.random.default_rng(3); B = lambda c=1.: dict(stuff=BONE, slot=6, col=(c, c, c)); q_ = 1.28; ww = h.wide
+    h = Human(2.80, wide=1.22, limb=1.05, headk=1.62, leg=.98, seed=71, full=False); k, up, J, M, sk, hk = h.k, h.up, h.J, h.M, h.sk, h.hk; g = np.random.default_rng(3); B = lambda c=1.: dict(stuff=BONE, slot=6, col=(c, c, c)); q_ = 1.28; ww = h.wide
     # ---- xương thêm: hai tay phụ
     ld = unit(A(.66, -.75, 0)); a0 = A(.135 * ww * k, up(1.215), .010 * k); e0 = a0 + ld * .235 * k; h0 = e0 + ld * .225 * k; g0 = h0 + ld * .105 * k * .80
     for S, s in (('L', 1), ('R', -1)):
