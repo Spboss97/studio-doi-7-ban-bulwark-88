@@ -1,0 +1,313 @@
+# Cốt truyện mở đầu: Hồi chuông thứ mười
+
+**Tình trạng: bản thảo 1, chờ phiên "NPC AI của Antigravity" duyệt, rồi chủ dự án chốt. Chưa đưa gì vào game.**
+
+Dấu ở đầu ý: **[chủ]** lời chủ dự án, giữ nguyên · **[cũ]** đã có trong truyện mười chương · **[mới]** viết thêm ở đây, được sửa hoặc bỏ.
+Bản này nối tiếp `KICH-BAN-MO-DAU.md` (nhánh `claude/loving-goodall-lk81ur`). Chỗ nào hai bản khác nhau thì ghi ở mục 9.
+
+---
+
+## 1. Cả câu chuyện trong tám câu
+
+1. Mười năm trước, Cai chết khi giữ cánh cửa tu viện cho lũ trẻ chạy khỏi đám cháy. Em gái anh, Elen, ở lại để học cách gọi anh về.
+2. Đêm nay Elen kéo chuông trên lâu đài của Vua Không Tên. **Hồi đầu gọi Cai về. Mỗi hồi sau trả cho anh một phần sức mạnh, và lấy của Elen một năm đời.**
+3. Hồi thứ nhất dựng Cai dậy trước lâu đài. Qua chín hồi, anh mạnh nhất trần đời, và đánh nhà vua mất hai phần ba máu.
+4. Trước hồi thứ mười, nhà vua tắt mũi thương, đập vỡ bộ giáp và hất Cai xuống biển.
+5. Ba ngày sau, Elen giật được dây chuông. Hồi thứ mười vang lên, và Cai mở mắt trên bãi cát làng chài Sóng Ru, trước mặt cô gái tên Mari.
+6. Mari chính là một trong những đứa trẻ anh đã chết để cứu. Cả hai đều không biết.
+7. Cai đi qua mười vùng đất, nhặt lại từng mảnh sức mạnh và ký ức đã vỡ, rồi hiểu ra vì sao mình thua.
+8. Anh trở lại đúng mảnh sân ấy. Nhà vua lặp lại đúng câu nói ấy. Lần này, việc mũi thương tắt tiếng chính là thứ đánh bại ông ta.
+
+## 2. Năm câu hỏi khó và câu trả lời
+
+### 2.1. Vua tạo ra cây thương, mà nó lại là thương của cha?
+
+Cả hai đều đúng, vì cây thương có hai phần.
+
+- **Cán** là gỗ tần bì của cha Cai. **[cũ]**
+- **Mũi** có mảnh cuối của thanh kiếm nhà vua, gãy ở Camlann rồi bị nấu chảy. **[cũ]** Thợ Rèn Sấm nhận lệnh nấu kiếm, giấu lại một mảnh và gắn vào thương của Cai. **[mới]**
+
+Nên nhà vua nói thật một nửa. Ông ra lệnh được cho thép, không ra lệnh được cho gỗ. **Đó là lý do mọi thứ trên người Cai vỡ tan mà tay anh vẫn nắm được cây thương.** Cảnh chủ dự án yêu cầu trở thành manh mối đầu tiên của cả game.
+
+### 2.2. Trận lâu đài xảy ra lúc nào?
+
+Trong lúc mười hồi chuông đang ngân, giữa hồi thứ nhất và hồi thứ mười. Chỉ có **một** lần gọi hồn, không có "lần đi trước".
+
+Nhờ vậy những chỗ sau đây của truyện cũ vẫn đúng, không phải sửa:
+
+- Cai nói mình "chỉ vừa tỉnh lại". **[cũ]**
+- "Hồi chuông đầu đã đưa bạn về. Mỗi hồi tiếp theo lấy mất một năm đời em." **[cũ]**
+- Elen đếm đến chín rồi ngừng bặt. **[cũ]**
+- Ở cuối truyện Cai nhớ mình từng nghe mọi chuyện "trong tiếng chuông". **[cũ]**
+
+### 2.3. Vì sao Cai mất sức mạnh, và quên những gì?
+
+Sức mạnh ấy là đồ vay. Chín hồi chuông dệt thành bộ giáp, trong đó có cả ký ức của anh. Giáp vỡ thì cả hai cùng rơi xuống mười vùng đất.
+
+- **Còn nhớ:** tên Elen, tuổi thơ, trận Camlann. Anh tưởng Camlann mới xảy ra ba ngày trước.
+- **Quên:** đêm tu viện cháy, việc mình đã chết, và toàn bộ trận đánh ở lâu đài.
+
+Người chơi biết trận đánh ấy mà Cai thì không. Cai chỉ nhớ lại từng mảnh (mục 6).
+
+### 2.4. Vì sao nhà vua không giết hẳn?
+
+- **Không giết được.** Cai đã chết rồi.
+- **Không muốn giết.** Bàn tròn còn một ghế trống mang tên Cai. **[cũ]** Vua Không Tên sống nhờ nỗi sợ và lời hứa của người khác, nên ông cần một người **tự nguyện** ngồi vào. Ông đập vỡ vinh quang của Cai để anh thấy mình chẳng là gì nếu thiếu ngai.
+
+Câu cuối ông nói trước khi Cai rơi: *"Ghế thứ mười vẫn trống. Khi nào nhớ ra mình là ai, hãy quay lại."*
+
+### 2.5. Vì sao đi từ Sóng Ru sang Làng Tro?
+
+Có ba lý do, cái nào cũng thấy được bằng mắt:
+
+1. **Dấu vết.** Bà Nesta nhận ra gỗ tần bì chỉ mọc ở Làng Tro. Trên cán có một hàng vạch, mỗi vạch một tuổi, vạch cuối khắc dở.
+2. **Nguy hiểm.** Đàn quạ sắt tìm đến vì mảnh kiếm trong mũi thương. Cai còn ở lại thì làng còn bị tìm.
+3. **Tiếng gọi.** Trong đêm quạ đến, quả chuông ở Làng Tro im bặt và chân trời phía ấy đỏ rực.
+
+## 3. Dòng thời gian
+
+| Khi nào | Chuyện gì |
+|---|---|
+| Mười năm trước, ngày 1 | Trận Camlann. Kiếm vua gãy. Lời hứa "nhà vua sẽ trở lại" đội vương miện và thành Vua Không Tên |
+| Mười năm trước, ba ngày sau | Kiếm bị nấu chảy, Thợ Rèn giấu một mảnh vào thương của Cai. Đêm đó tu viện cháy. Cai giữ cửa và chết |
+| Cùng đêm ấy | Một chiếc thuyền chở lũ trẻ bị đổi lộ trình và vỡ. Mari, chừng tám tuổi, trôi vào Sóng Ru |
+| Mười năm qua | Chuông các xứ lần lượt im. Mỗi năm một làng bị đem đổi lấy bình yên cho kinh đô. Kỵ Sĩ Quạ lặng lẽ xóa tên con trai trên mọi tấm bia |
+| Đêm nhật thực | Elen kéo chín hồi chuông. Trận trước lâu đài. Cai rơi xuống biển |
+| Ba ngày sau, lúc sáng | Hồi thứ mười. Cai mở mắt ở Sóng Ru |
+| Tối hôm đó | Chuông Làng Tro im. Quạ sắt đến Sóng Ru, Làng Tro bốc cháy |
+| Vài ngày sau | Cai tới Làng Tro, tro đã nguội. Chương 1 bắt đầu |
+
+## 4. Nhân vật
+
+| Người | Muốn gì | Giấu gì |
+|---|---|---|
+| **Cai** | Đưa Elen về nhà | Không giấu, anh thật sự không nhớ |
+| **Vua Không Tên** | Có người tự nguyện ngồi ghế thứ mười | Ông không phải Arthur. Dưới vương miện không có ai |
+| **Elen** | Gọi anh trai về, dù chỉ gặp một lần | Mỗi hồi chuông mất một năm đời. Cô tự xin ở lại, không ai khóa cô |
+| **Mari**, chừng 18 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
+| **Bà Nesta**, vá lưới, chữa bệnh | Giữ Mari và làng được yên | Lúc vớt lên, Cai không có hơi thở. Bà cũng biết Mari đến từ chiếc thuyền tu viện |
+| **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai |
+
+Mari và Cai là tình anh em. Không viết thành chuyện yêu đương: Mari là đứa trẻ anh từng cứu.
+
+## 5. Kịch bản
+
+### Phim 1: Trước lâu đài (khoảng 40 giây)
+
+Lâu đài hắc ám hoàn toàn mới, tráng lệ và uy nghiêm, trên vách đá nhìn ra biển. **[chủ]** Mặt trăng đang che dần mặt trời.
+
+| Hình | Lời |
+|---|---|
+| Từ mặt biển bay lên qua mép vách, lâu đài choán hết khung hình | Chuông: hồi thứ nhất |
+| Trên tháp cao nhất có một bóng áo trắng rất nhỏ đang kéo dây chuông. Máy lướt qua, không dừng | |
+| Đá sân đấu sáng lên, Cai đứng dậy giữa sân. Giáp khép vào người từng mảnh | |
+| Vua ngồi trên bậc thềm. Dưới vương miện chỉ có bóng tối | VUA: "Mười năm. Ngươi đến muộn quá, Người Giữ Cổng." |
+| Cai giơ thương, mũi thương bừng sáng | CAI: "Thả Elen ra." |
+| Vua đứng dậy, bóng ông trùm kín sân | VUA: "Ta chưa từng khóa con bé." |
+| Hai người lao vào nhau, vũ khí chạm nhau, màn hình trắng **[chủ]** | Chuông: hồi thứ hai |
+
+Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tên anh sẽ là trưởng làng Bram: *"Cai... cháu về rồi."* **[cũ]**
+
+### Trận đánh **[chủ]**
+
+- Cai mặc giáp và cầm vũ khí tốt nhất game. Trùm siêu khó.
+- **[mới] Chuông đếm máu trùm.** Hai hồi đầu đã ngân trong Phim 1. Trong trận còn bảy hồi: mỗi lần trùm mất gần 1/10 máu thì một hồi ngân và một phần giáp sáng lên. Hồi thứ chín vang đúng lúc trùm mất 2/3 máu.
+- **[mới]** Nếu Cai cạn máu trước thì cũng sang Phim 2, dùng cảnh mở khác (ở dưới). Người mới chơi không bị kẹt ở màn đầu tiên.
+- Đồ và cấp của trận này không vào túi thật.
+
+### Phim 2: Cây thương (khoảng 35 giây)
+
+| Hình | Lời |
+|---|---|
+| Hồi thứ chín. Trên tháp, sợi dây chuông căng ra rồi đứng khựng | Giọng Elen, rất xa: "...chín..." |
+| Cai đâm thẳng vào ngực vua. Ông bắt mũi thương bằng hai ngón tay | |
+| Vua nghiêng đầu nhìn cây thương **[chủ]** | VUA: "Haha, cây thương của ngươi tốt thật đấy. Nhưng tiếc thay, nó là do ta tạo ra." |
+| Ánh sáng rút khỏi mũi thương. Cán gỗ vẫn nguyên | CAI: "Đây là thương của cha ta." |
+| Vua cúi xuống sát mặt anh | VUA: "Cái cán thì phải." |
+| Nhật thực kín. Vua ra chiêu mạnh. Mũ, giáp vai, giáp ngực, khiên vỡ lần lượt **[chủ]** | |
+| Mảnh vỡ bay qua biển như sao rơi, mỗi mảnh về một vùng đất | |
+| Cai văng khỏi vách đá, tay vẫn nắm cây thương **[chủ]** | VUA: "Ghế thứ mười vẫn trống. Khi nào nhớ ra mình là ai, hãy quay lại." |
+| Mặt nước khép lại. Màn hình đen | Tiếng sóng. Không có tiếng chuông |
+
+**Khi Cai cạn máu trước:** Cai quỵ xuống, chống thương mà đứng lên. Vua đưa hai ngón tay kẹp lấy mũi thương, rồi nói nguyên câu của chủ dự án. Phần sau giống hệt.
+
+### Phim 3: Bãi cát (khoảng 25 giây)
+
+| Hình | Lời |
+|---|---|
+| Màn hình đen. Chữ: "Ba ngày sau" | Chuông: một hồi duy nhất, ở rất xa |
+| Vẫn đen | MARI: "...tám... chín..." |
+| Cai mở mắt. Mari ngồi bên anh trên cát, lưng ngược nắng **[chủ]** | MARI: "Mười. Này, anh gì ơi! Dậy đi!" |
+| Mari chợt đưa tay che miệng | MARI: "Lạ thật. Trước giờ em toàn đếm đến chín thôi." |
+| Bàn tay Cai vẫn nắm cây thương xám | MARI: "Bà ơi! Anh ấy thở rồi!" |
+
+### Sóng Ru: năm cảnh, khoảng 12 đến 15 phút
+
+**Cảnh 1. Nhà bà Nesta.** Học đi lại và nói chuyện.
+
+> NESTA: "Nằm yên. Vết thương này không chảy máu, nó rỉ nước biển."
+> CAI: "Trận Camlann... quân ta còn lại bao nhiêu người?"
+> NESTA nhìn Mari, rồi cúi xuống vá lưới tiếp: "Ăn cháo đi đã."
+> NESTA: "Vết bỏng hình chìa khóa trong tay cậu thì lành lâu lắm rồi."
+
+**Cảnh 2. Trả ơn.** Kéo lưới, nhặt củi dạt, thắp đèn bến. Học nhặt đồ và dùng đồ. Cây thương lúc này chỉ như gậy gỗ.
+
+> MARI: "Ba chú khỏe nhất làng gỡ mãi mà anh không chịu buông cái gậy này."
+> MARI: "Em cũng trôi vào đây đấy. Bà bảo biển cho Sóng Ru hai người rồi, đừng đòi thêm."
+> Cô vừa làm vừa hát một bài ru. Hỏi ai dạy, cô lắc đầu: "Tự nhiên em biết thôi."
+
+**Cảnh 3. Cán thương.** Bà Nesta lau cán thương và thấy hàng vạch.
+
+> NESTA: "Tần bì Làng Tro. Người ta khắc cho con mỗi tuổi một vạch. Vạch cuối này chưa khắc xong."
+> CAI: "Cha tôi khắc."
+> NESTA: "Vậy cậu còn có nhà để về."
+
+**Cảnh 4. Đêm chuông im.** Trận đánh thật đầu tiên, vừa sức cấp 1.
+
+1. Tiếng chuông Làng Tro vẫn vọng qua biển mỗi tối. Tối nay nó ngân nửa chừng rồi tắt.
+2. Quạ sắt ập tới. Chúng không cướp gì, chỉ lao vào cây thương.
+3. Mari trốn sau thuyền, đếm đến chín cho đỡ sợ. Cai nghe tiếng đếm, và tay anh nhớ ra cách đâm. Người chơi học đòn đánh và lướt.
+4. Trên vách đá có một kỵ sĩ áo lông quạ. Ông thấy Cai, giơ tay, và cả đàn quạ bay đi.
+5. Bên kia vịnh, chân trời đỏ rực.
+
+**Cảnh 5. Lựa chọn và lên đường.**
+
+> MARI: "Chúng tìm anh, đúng không?"
+
+| Người chơi chọn | Ngay lúc đó | Về sau |
+|---|---|---|
+| **Khắc tên Sóng Ru lên cán thương** | Mari khắc giúp, chữ xiêu vẹo | Chương 10: cả làng cất tiếng gọi. Đổi lại, có thêm một đàn quạ sắt chặn đường ở chương 1 |
+| **Xin làng quên mình đã tới** | Bà Nesta đốt manh áo cũ của anh | Đường chương 1 yên hơn. Chương 10: chỉ một mình Mari còn nhớ và gọi |
+
+Khi Cai ra tới đầu làng, tấm biển "Sóng Ru" đã mờ mất một chữ. Mari không thấy điều đó.
+
+> NESTA: "Người ta về từ biển không phải để ở lại bãi cát."
+
+Màn hình tối. Chữ: **Chương 1 · Làng Tro.**
+
+## 6. Mười mảnh ký ức **[mới]**
+
+Hạ trùm mỗi chương thì chuông xứ ấy ngân lại, và Cai nhớ thêm một mảnh của trận lâu đài. Mỗi mảnh chỉ là một hình nền tối và một câu, không cần phim.
+
+Thứ tự trùm dưới đây lấy theo game Godot (`BY_LAND` trong `scripts/foe.gd`), khác thứ tự của bản web.
+
+| Chương | Trùm | Người chơi biết thêm | Mảnh ký ức hiện ra |
+|---|---|---|---|
+| 1 Làng Tro | Kỵ Sĩ Quạ | Ông đánh mà luôn chừa đường né, thua rồi bay đi, không tháo mũ. Ở Nghĩa Địa Ngoài Làng, bia của Cai bị cạo tên và mặt đá còn ướt | "Ta đã bước trên một mảnh sân đá đen." |
+| 2 Rừng Hươu Trắng | Hươu Gác Mộ | Con hươu là người lính giúp Elen trốn. Cây sồi vẫn đếm đến chín, giống Mari | "Có người đếm. Đến chín thì ngừng." |
+| 3 Đầm Sương | Mãng Xà Hồ Sâu | Bản kê đổi mỗi năm một làng. Dòng kế tiếp: **Sóng Ru** | "Có kẻ gọi ta là Người Giữ Cổng." |
+| 4 Mỏ Đồng Đỏ | Thợ Rèn Sấm | Mảnh kiếm vua trong mũi thương, và người đã giấu nó | "Nó là do ta tạo ra." |
+| 5 Tu Viện Lặng | Viện Trưởng Đỏ | Đêm cháy, và Cai đã chết. Danh sách trẻ thoát được có tên **Mari** | "Trên tháp có một bóng áo trắng." |
+| 6 Bến Đò Đen | Lão Lái Đò | Ai đổi lộ trình thuyền, và chiếc thuyền vỡ năm ấy trôi về đâu | "Nước khép lại trên đầu ta." |
+| 7 Lâu Đài Đổ | Hiệp Sĩ Đá | Lời thề giữ cổng, và chiếc ghế thứ mười | "Ghế ấy vẫn trống." |
+| 8 Camlann | Nữ Vương Sương | Mỗi hồi chuông sau hồi đầu là một năm của Elen. Kỵ Sĩ Quạ trở lại và tháo mũ: ông là cha | "Mỗi lần chuông ngân, giáp ta lại sáng." |
+| 9 Núi Lửa Ngủ | Rồng Tro | Arthur thật chỉ xin được già đi. Chín nhịp, và nhịp thứ mười là khoảng lặng | "Dưới vương miện không có ai." |
+| 10 Avalon | Vua Không Tên | Trở lại mảnh sân ấy | Mục 7 |
+
+Câu cha nói ở chương 8, để trả lời chuyện Làng Tro cháy: *"Cha không ra lệnh đốt. Nhưng cha đã không kịp ngăn."*
+
+## 7. Trở lại lâu đài (chương 10)
+
+Trận cuối đánh ở **đúng mảnh sân của Phim 1**, nên bản đồ lâu đài dùng được hai lần. Màn "Ngai Vua Cuối Cùng" đã có sẵn trong danh sách map.
+
+Truyện cũ đã đặt sẵn ba manh mối:
+
+- Hai tiếng chuông triệt tiêu nhau nếu đánh đúng nhịp. **[cũ]**
+- Gõ chín nhịp vào đầu thương, nhịp thứ mười là khoảng lặng. **[cũ]**
+- Trước trận, Elen đứng sau lưng vua và nắm dây chuông. **[cũ]**
+
+Đoạn kết trận ghép cả ba lại:
+
+| Hình | Lời |
+|---|---|
+| Cai đánh, chuông ngân theo, từ một đến chín | |
+| Vua lại bắt mũi thương bằng hai ngón tay, y như lần đầu | VUA: "Vẫn cây thương ấy. Ta đã nói rồi, nó là do ta tạo ra." |
+| Ông làm tắt mũi thương. Mọi âm thanh biến mất | CAI: "Ta biết. Ta chờ ông làm thế." |
+| **Khoảng lặng do chính nhà vua tạo ra là nhịp thứ mười.** Elen buông dây chuông | |
+| Cai đẩy cán gỗ của cha xuyên qua vương miện | CAI: "Cái cán thì không." |
+| Vương miện vỡ làm đôi **[cũ]** | |
+
+**[mới] Cách chơi:** sau nhịp thứ chín, người chơi phải **ngừng đánh**. Đánh tiếp thì phá mất khoảng lặng và phải đếm lại. Lần đầu Cai thua vì chỉ biết đánh, lần này anh thắng vì biết dừng.
+
+### Ba cái kết cũ giữ nguyên, thêm một câu về Sóng Ru
+
+| Kết **[cũ]** | Câu thêm **[mới]** |
+|---|---|
+| Sáng trên lòng hồ | Tấm biển đầu làng hiện lại đủ chữ. Mari tìm được người mẹ chỉ còn nhớ một bài hát ru |
+| Ngôi vua mùa đông | Mùa thu năm ấy đến lượt Sóng Ru. Mari đếm đến chín rồi không nhớ vì sao mình lại đếm |
+| Khúc hát hai bờ | Từ ngoài biển có một giọng thứ ba hát theo. Mari đếm đến mười |
+
+## 8. Manh mối nào trả ở đâu
+
+| Gieo ở phần mở đầu | Trả ở |
+|---|---|
+| Tay vẫn nắm thương khi mọi thứ vỡ | Chương 4 và 10: cán là của cha |
+| "Cái cán thì phải." | Chương 10: "Cái cán thì không." |
+| Bóng áo trắng trên tháp | Chương 5, rồi chương 10 |
+| "Ta chưa từng khóa con bé." | Lời khai của Elen: chính cô xin ở lại **[cũ]** |
+| "Mười năm. Ngươi đến muộn quá." | Chương 5: Cai đã chết mười năm |
+| Mari đếm đến chín, bài hát ru | Chương 2, 5, và người mẹ đi tìm con **[cũ]** |
+| Vết thương rỉ nước biển, bà Nesta né chuyện Camlann | Chương 5 |
+| Kỵ sĩ áo lông quạ cho quạ rút đi | Chương 1 và 8: ông là cha |
+| Vạch tuổi khắc dở | Chương 8: cha khắc nốt vạch cuối |
+| Biển "Sóng Ru" mờ một chữ | Chương 3: Sóng Ru là làng kế tiếp |
+
+**Không để lộ trước chương 5:** Cai đã chết, Mari là đứa trẻ tu viện, Kỵ Sĩ Quạ là cha.
+
+## 9. Khác với `KICH-BAN-MO-DAU.md`
+
+| Bản kia | Bản này | Vì sao |
+|---|---|---|
+| Trận lâu đài là lần đi thứ nhất, Elen gọi hồn hai lần | Một lần gọi, trận nằm giữa mười hồi chuông | Gọi hai lần thì Elen phải mất gần hai mươi năm, trong khi kết cũ nói cô già đi mười năm |
+| Tường trắng, cờ vàng | Lâu đài hắc ám | Lời mới nhất của chủ dự án |
+| "Mộ trống" chuyển về Sóng Ru | Giữ ở Nghĩa Địa Ngoài Làng của chương 1 | Không phải sửa map đã làm. Bia bị cạo tên là việc của người cha |
+| Tỉnh dậy, ngất đi, rồi mới "Ba ngày sau" | "Ba ngày sau" hiện trước, rồi Cai mở mắt | Cô gái gọi dậy đúng ở hồi chuông thứ mười |
+| Hươu trắng ra đón ở Sóng Ru | Bỏ | Để dành cho chương 2 |
+
+## 10. Phải sửa gì ở truyện cũ
+
+Chỉ **một** câu mở đầu chương 1 của bản web. Câu cũ nói Cai tỉnh giữa bãi tha ma ba ngày sau Camlann. Đề nghị thay bằng:
+
+> "Bạn vẫn tin trận Camlann mới ba ngày trước. Bạn nhớ tên em gái mình, Elen. Ở đầu Làng Tro, có người vừa cạo mất tên trên một tấm bia."
+
+Lời của Bram và mọi người ở các chương giữ nguyên.
+
+**Một chỗ lệch có sẵn, không do phần mở đầu:** trong kho có hai bản truyện. Bản mười chương (`story.js`) gọi trùm cuối là **Vua Không Tên**. Bản `story19/script_en.json` gọi là **nhiếp chính Varro**, và nói Quạ do Corvan cầm đầu. Game Godot đang dùng Vua Không Tên cho trùm, nhưng lời của Bram, Odo, Maud lại lấy từ bản Varro. Bản này theo Vua Không Tên. Những câu đang hiện trong `cast.gd` không nhắc Varro nên chưa mâu thuẫn. Lời mới xin đừng nhắc Varro.
+
+## 11. Việc phải làm nếu được duyệt
+
+| Việc | Ghi chú |
+|---|---|
+| Lâu đài, thân Vua Không Tên, làng Sóng Ru, phim cắt cảnh | Phiên map mở đầu đang làm |
+| Thân Mari và bà Nesta | Phiên NHÂN VẬT nhận được, nếu phiên map mở đầu không tự làm |
+| Động tác của Cai: bị hất văng, rơi, quỳ, nằm, ngồi dậy | Phiên NHÂN VẬT |
+| Giáp vỡ thành mảnh | Phiên NHÂN VẬT, dùng các món giáp đã có |
+| Mười mảnh ký ức, một câu mỗi chương | Phiên giữ `adventure.gd` |
+| Luật "chín nhịp rồi dừng" cho trận cuối | Phiên giữ `foe.gd` |
+
+**Nếu cần làm gọn:** bỏ cảnh 2 và phần lựa chọn ở Sóng Ru, bỏ mảnh ký ức ở các chương 2, 3, 6, 7. Truyện vẫn đứng vững. Không bỏ được: cán và mũi thương, Mari đếm đến mười, bóng áo trắng trên tháp, câu "Ghế thứ mười vẫn trống".
+
+## 12. Xin người duyệt trả lời
+
+1. Trận lâu đài nằm **giữa mười hồi chuông** (mục 2.2): đồng ý không? Đây là cột chính, đổi nó thì phải viết lại mục 3 và 6.
+2. Mari là đứa trẻ Cai từng cứu: giữ hay bỏ?
+3. Trận cuối thắng bằng cách **ngừng đánh** ở nhịp thứ mười: có hợp với cách chơi hiện nay không?
+4. Kỵ Sĩ Quạ thua ở chương 1 rồi quay lại tháo mũ ở chương 8: có vướng gì với map hai chương đó không?
+
+Xin ghi câu trả lời ngay dưới dòng này, kèm ngày.
+
+### Chủ Tọa trả lời (phiên "NPC AI của Antigravity", 24/12)
+
+**Đề nghị duyệt, sửa bốn điểm nhỏ ở dưới. Chủ dự án là người chốt.**
+
+1. **Trận nằm giữa mười hồi chuông: đồng ý.** Chỉ một lần gọi hồn thì tuổi của Elen, chuyện "đếm đến chín" và cái kết đều khớp.
+2. **Mari là đứa trẻ Cai từng cứu: giữ.** Nhờ vậy hồi chuông thứ mười có nghĩa với cả hai người.
+3. **Thắng bằng cách ngừng đánh: làm được trong `foe.gd`.** Điều kiện: màn hình phải nói rõ (âm thanh tắt hẳn, màn hình tối, chữ "Lặng im"); khoảng lặng chừng 3 giây; đánh nhầm thì đếm lại từ nhịp thứ bảy, không về một; đồng đội cũng phải tự ngừng, nếu không họ phá khoảng lặng thay người chơi.
+4. **Kỵ Sĩ Quạ thua ở chương 1, trở lại ở chương 8: không vướng map.** Hai chương đã có trùm riêng (`BY_LAND`), ở chương 8 ông chỉ đến nói chuyện sau khi Nữ Vương Sương ngã. Ở chương 1 phải thêm đoạn bay đi thay cho động tác chết.
+
+**Bốn điểm cần sửa**
+
+- **Mục 5, bảng lựa chọn:** "thêm một đàn quạ sắt" nên là 3 con, không hơn. Chương 1 vừa chỉnh xuống 8 đến 14 quái cho người mới.
+- **Mục 5, Phim 1 và 2:** không có đồng đội, vì chưa gặp ai. Phím bỏ qua phim không dùng P, R, F8, F9 (đang dùng cho việc khác).
+- **Mục 7:** Elen đứng sau lưng vua, nhưng hiện Elen lại đứng sẵn làm người dân trên các map chương 10. Khi làm trận cuối tôi sẽ bỏ Elen khỏi các map ấy cho tới khi vua ngã. Elen chỉ làm đồng đội sau chương 10, nên không vướng.
+- **Mục 2.5 và chương 1:** Làng Tro đã nguội tro khi Cai tới, còn trưởng làng Bram và Wenna đang sống ở đó. Nên có một câu của Bram về đêm cháy, để người chơi nối được với chân trời đỏ rực ở Sóng Ru.

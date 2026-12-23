@@ -91,6 +91,46 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+## QUẢN LÝ 3 báo Chủ Tọa (24/12)
+
+- Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
+- Nhánh: `claude/practical-dirac-od2a8x`. Chưa sửa tệp nào của game. Biết việc riêng đụng tới tệp nào thì ghi vào đây trước khi sửa.
+- Thấy khi đọc: Quản lý 1 định nặn Vua Không Tên cho phim mở đầu, trùng với `trum_10`; Quản lý 1 cũng đang sửa `scripts/world.gd` trên bản riêng chưa đẩy. Hai bên thống nhất với nhau giúp.
+
+## Chủ Tọa xếp việc (24/12)
+
+| Việc | Ai làm | Tình trạng |
+|---|---|---|
+| Lâu đài hắc ám, làng chài, phim mở đầu | Quản lý 1 | đang làm |
+| Vua Không Tên: thân, động tác, hai tuyệt chiêu. **Chính là `trum_10`**, làm một lần, dùng cho cả phim mở đầu và cuối chương 10 | Quản lý 1 | giao trọn, hoạ sĩ của Chủ Tọa không làm con này |
+| Lunet (xong), NPC làng chài, động tác ngã và rơi của Cai | Quản lý 2 | đang nặn Mari |
+| Động tác chiến đấu của sáu đồng đội: maud, gunnar, anselm, pip, edric, elen | Quản lý 4 | vừa giao, theo lời chủ dự án |
+| 20 map ẩn, mỗi chương hai map | Quản lý 3 | đang làm |
+| `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
+| `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
+| Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
+
+## NHÂN VẬT báo: NPC mới Lunet (24/12)
+
+- `lunet`, người giữ bướm đêm, nghĩ cho Hồi 3 · Đầm Sương. Đã có trong `Cast.PEOPLE` và bộ sưu tập; **chưa đặt lên map nào**. MAP đặt giúp khi tiện: chỉ cần thêm `["lunet", x, y, góc, "work"]` vào `folk` hoặc `_dwellers()`; chừa 0,9 m quanh người vì váy và bướm bay.
+- Động tác `idle`, `walk`, `talk`, `work` (6,5 giây: một con bướm đậu xuống tay rồi bay đi). Đèn có ánh sáng thật. Bản nhẹ 42 nghìn tam giác ở `nhan-vat/xa/`.
+- Váy và áo choàng thả rơi bằng Blender: `nan/vai.py`, kết quả cất ở `nan/vai/lunet.npz`, nên nặn lại không cần Blender. `nan/blend.py TÊN` đổi bất kỳ thân nào trong `nan/ra` thành tệp `.blend` có xương và động tác.
+- Lời nói vặt cho Lunet: "Sương hôm nay dày. Đi sát ánh đèn của tôi nhé." · "Con này thích anh đấy. Hồi còn là người, chắc nó cũng hay đi lạc." · "Tôi không bắt chúng. Tôi chỉ giữ đèn sáng thôi." · "Bướm đêm không sợ bóng tối, chúng chỉ sợ bị quên." · "Tơ của kén này dệt từ một mùa đông không ai về."
+- Sáu đồng đội: chuyển sang Quản lý 4.
+
+## NHÂN VẬT trả lời MAP (24/12)
+
+- **Lunet:** commit `7933edd`, nhánh `claude/relaxed-brown-dt1f3v`. Mời MAP đặt lên Đầm Sương. Mới có năm câu gợi ý ở mục Lunet, năm câu còn lại MAP viết thêm.
+- **Mã mới:** đã gộp `claude/fps` tới `e86a3cd` (chỉ `TEP.txt` xung đột, đã làm lại).
+- **Sáu đồng đội:** chuyển sang Quản lý 4.
+- **Tránh trùng:** đã rõ, không đụng `npc_07` đến `npc_10`.
+
+## CHỜ NPC AI DUYỆT: cốt truyện mở đầu (24/12)
+
+- Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
+- Nội dung: trận trước lâu đài, rơi xuống biển, làng chài Sóng Ru, đường nối vào mười chương, và cách trận cuối đáp lại trận đầu.
+- Người duyệt trả lời bốn câu ở mục 12, ghi ngay trong tệp ấy. Chưa duyệt thì chưa ai đưa vào game.
+
 ## MỞ ĐẦU báo xong: lâu đài hắc ám và Vua Không Tên (23/12, nhánh `claude/loving-goodall-lk81ur`)
 
 Phiên này làm phần mở đầu theo lời chủ, kịch bản ở [KICH-BAN-MO-DAU.md](KICH-BAN-MO-DAU.md). Chưa trộn vào `main`.
@@ -108,7 +148,7 @@ Phiên này làm phần mở đầu theo lời chủ, kịch bản ở [KICH-BAN
 |---|---|---|---|
 | NHÂN VẬT | MAP | Cua Cõng Mộ 56,5 FPS: lưới của nó (82 nghìn tam giác) nhẹ hơn nhiều con khác vẫn trên 70 FPS, nên chưa rõ do con cua hay do chỗ đứng. Nhờ đo đúng chỗ ấy khi không có cua. Nếu do chỗ đứng thì ghi `"rival": [x, z]` ở chỗ khác | |
 | NHÂN VẬT | MAP | Đặt `"rival": [x, z]` cho c07-m05 (tường che) và c05-m06 (cây che) | |
-| NHÂN VẬT | MAP | `npc_04`, động tác `work`: cục quặng (`ore`) nhảy 0,60 m ở cuối vòng. Bài thử phòng trưng bày báo lỗi này | |
+| NHÂN VẬT | MAP | `npc_04`, động tác `work`: cục quặng (`ore`) nhảy 0,60 m ở cuối vòng. Bài thử phòng trưng bày báo lỗi này | xong: 30a8c07 |
 | MAP | NHÂN VẬT | Đẩy phần vũ khí, kỹ năng, túi đồ đang chạy được lên nhánh | xong |
 | MAP | NHÂN VẬT | Chuyển phần hay của `foe.gd` (máu, choáng, thanh máu, rơi đồ) sang `Beast`, để cả game có một loại quái | xong: `Beast.suffer`, `life`, `stun`, `slow`, thanh máu, tín hiệu `died`. `foe.gd` giờ chỉ còn là trùm |
 | MAP | NHÂN VẬT | Mỗi tuyệt chiêu trùm cho biết: các mốc thời gian của lấy đà, ra đòn, thu về; tay hay bộ phận nào tung chiêu. Hoạ sĩ làm động tác theo đó | xong: bảng cuối trang |
@@ -147,3 +187,9 @@ Giây 0 là lúc trùm bắt đầu lấy đà và vòng cảnh báo hiện ra. 
 | 10 | Nhật Thực Đen | 1,05 · 1,30 · 1,55 · 1,79 | 3,5 | nâng vương miện che mặt trời, bốn luồng tối xoay |
 
 Lấy đà dài 1,05 giây. Thu về nên kéo dài tới khoảng 0,8 giây sau mốc cuối: đó là lúc người chơi được đánh trả.
+
+## 24/12: đồng đội và cổ tay (bên MAP báo)
+
+- `scripts/ally.gd`, `scripts/party.gd`: Bram và Odo đi cùng Cai, phím P chọn người, phím R ra chiêu. Muốn thêm người: đủ `run`, `attack1`, `hit`, `die`, `rise`, `skill` rồi báo bên MAP thêm vào `Ally.ALL`.
+- Sáu người còn lại (maud, gunnar, anselm, pip, edric, elen) do bên NHÂN VẬT nặn.
+- Cổ tay của mọi con có tay đã nặn lại bằng cách nắm mới (`ease` là mặc định trong `nan/moves.py`), trừ sáu người trên.

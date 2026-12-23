@@ -112,3 +112,13 @@ Trong game: phím **F** hiện FPS, bấm tiếp để chọn tối đa 60, tố
 - [GDC 2019: vẽ đàn xác sống](https://gpuopen.com/gdc-presentations/2019/gdc-2019-agtd4-high-zombie-throughput-in-modern-graphics.pdf)
 - [Tam giác nhỏ làm tốn điểm ảnh ra sao](https://blog.selfshadow.com/publications/overdraw-in-overdrive/)
 - [Unity: vẽ số lượng vật rất lớn](https://unity.com/blog/rendering-at-scale-efficient-strategies-for-massive-object-counts)
+
+## Đồng đội, cổ tay, ca trực (24/12)
+
+- **Kẹt sát vật:** ngưỡng "được đứng" phải thấp hơn ngưỡng "tìm đường" (0,26 và 0,32). Bằng nhau thì có chỗ đứng được mà không ô đường nào nối tới, nhân vật đứng chết. Kẹt thật thì tìm ô có đường gần nhất rồi lách ra.
+- **`bool(x)` với x = null làm hỏng cả hàm:** cú đánh mất sát thương mà game không dừng. Viết `x == true`. Thấy một chương thắng ít lạ thường thì tìm lỗi mã trước, đừng vội giảm quái.
+- **Người chơi máy hết giờ không có nghĩa là quái ở chỗ không tới được:** xem người chơi máy đứng ở đâu đã.
+- **Luồng chính của ca trực phải bắt mọi lỗi:** nó ngã là cả ca ngã theo. Đọc sổ chung thì chép ra bản riêng rồi mới đọc.
+- **Ảnh ra đòn:** chờ một khung hình sau khi tạo nhân vật rồi mới `play`, nếu không cây động tác chưa sẵn sàng và ảnh chỉ ra dáng đứng.
+- **Cổ tay:** đo bằng `nan/co_tay.gd`, xem bằng `nan/anh_tay.gd`. Đạt số mà chưa xem ảnh ra đòn thì chưa xong.
+- **Quái và đồng đội:** quái nhắm Cai. Chỉ một con thỉnh thoảng quay sang đồng đội, trừ khi Bram gọi. Chiêu nhắm vào Cai không trúng đồng đội.
