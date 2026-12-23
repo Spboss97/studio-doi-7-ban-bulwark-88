@@ -49,7 +49,7 @@ func _skin(looks: Dictionary) -> void:
 	for l in body.meta.get("lights", []):   # a lantern, a burning skull: light that falls on the ground around
 		var at := BoneAttachment3D.new(); at.bone_name = l.bone; skel.add_child(at); var o := OmniLight3D.new(); at.add_child(o); o.position = Vector3(l.off[0], l.off[1], l.off[2]); o.light_color = pal[int(String(l.col).trim_prefix("slot"))] if String(l.col).begins_with("slot") else Color(l.col); o.omni_range = l.range; o.light_energy = l.power; o.set_meta("power", float(l.power)); o.distance_fade_enabled = true; o.distance_fade_begin = 14; o.distance_fade_length = 6; lamps.append(o)
 
-func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = LOD
+func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = float(body.meta.get("bias", LOD))      # one who is filmed from near keeps his fine lines
 
 ## Clothes: a mesh on the same bones, and what they replace is no longer drawn. "" takes them off.
 func dress(place: String, id_: String, forge := 1) -> void:
@@ -161,7 +161,7 @@ func _judge(dt: float) -> void:
 	look_in -= dt
 	if look_in < 0:
 		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
-		if light and close != (d < NEAR + (1.0 if close else 0.0)):
+		if light and close != (d < float(body.meta.get("near", NEAR)) + (1.0 if close else 0.0)):
 			close = not close; skin.mesh = body.mesh if close else light
 			if mat.shader == (skin_shader if close else near_shader): mat.shader = near_shader if close else skin_shader
 		if n != thrift:

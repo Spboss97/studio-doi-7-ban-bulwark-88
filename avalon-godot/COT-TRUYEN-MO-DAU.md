@@ -2,6 +2,8 @@
 
 **Tình trạng: ĐÃ DUYỆT. Chủ dự án chốt ngày 24/12 ("duyệt cốt truyện"), kèm bốn chỗ sửa của Chủ Tọa, đã ghi vào các mục dưới. Đây là bản dùng để dựng phim; chỗ nào khác `KICH-BAN-MO-DAU.md` thì theo bản này.**
 
+**Sửa ngày 24/12 theo lời chủ dự án:** *"Cai bị mất trí nhớ và không biết mình là ai. Hành trình của Cai vừa là cứu rỗi đánh quái vừa là hành trình tìm lại trí nhớ xem mình là ai. Đến chương 9 Cai mới nhớ lại mình là ai và làm gì."* Các mục 1, 2.3, 2.5, 3, 4, 5, 6, 8 và 10 đã sửa theo.
+
 Dấu ở đầu ý: **[chủ]** lời chủ dự án, giữ nguyên · **[cũ]** đã có trong truyện mười chương · **[mới]** viết thêm ở đây, được sửa hoặc bỏ.
 Bản này nối tiếp `KICH-BAN-MO-DAU.md` (nhánh `claude/loving-goodall-lk81ur`). Chỗ nào hai bản khác nhau thì ghi ở mục 9.
 
@@ -13,9 +15,9 @@ Bản này nối tiếp `KICH-BAN-MO-DAU.md` (nhánh `claude/loving-goodall-lk81
 2. Đêm nay Elen kéo chuông trên lâu đài của Vua Không Tên. **Hồi đầu gọi Cai về. Mỗi hồi sau trả cho anh một phần sức mạnh, và lấy của Elen một năm đời.**
 3. Hồi thứ nhất dựng Cai dậy trước lâu đài. Qua chín hồi, anh mạnh nhất trần đời, và đánh nhà vua mất hai phần ba máu.
 4. Trước hồi thứ mười, nhà vua tắt mũi thương, đập vỡ bộ giáp và hất Cai xuống biển.
-5. Ba ngày sau, Elen giật được dây chuông. Hồi thứ mười vang lên, và Cai mở mắt trên bãi cát làng chài Sóng Ru, trước mặt cô gái tên Mari.
+5. Ba ngày sau, Elen giật được dây chuông. Hồi thứ mười vang lên, và Cai mở mắt trên bãi cát làng chài Sóng Ru, trước mặt cô gái tên Mari. **Anh không còn nhớ mình là ai.** **[chủ]**
 6. Mari chính là một trong những đứa trẻ anh đã chết để cứu. Cả hai đều không biết.
-7. Cai đi qua mười vùng đất, nhặt lại từng mảnh sức mạnh và ký ức đã vỡ, rồi hiểu ra vì sao mình thua.
+7. Cai đi qua các vùng đất, vừa đánh quái cứu người, vừa nhặt lại từng mảnh ký ức. **Đến chương 9 anh mới nhớ ra mình là ai và đã làm gì.** **[chủ]**
 8. Anh trở lại đúng mảnh sân ấy. Nhà vua lặp lại đúng câu nói ấy. Lần này, việc mũi thương tắt tiếng chính là thứ đánh bại ông ta.
 
 ## 2. Năm câu hỏi khó và câu trả lời
@@ -44,10 +46,12 @@ Nhờ vậy những chỗ sau đây của truyện cũ vẫn đúng, không ph�
 
 Sức mạnh ấy là đồ vay. Chín hồi chuông dệt thành bộ giáp, trong đó có cả ký ức của anh. Giáp vỡ thì cả hai cùng rơi xuống mười vùng đất.
 
-- **Còn nhớ:** tên Elen, tuổi thơ, trận Camlann. Anh tưởng Camlann mới xảy ra ba ngày trước.
-- **Quên:** đêm tu viện cháy, việc mình đã chết, và toàn bộ trận đánh ở lâu đài.
+- **Quên tất cả về mình. [chủ]** Tên, tuổi thơ, cha, em gái, trận Camlann, đêm tu viện cháy, trận lâu đài.
+- **Chỉ còn hai thứ. [mới]** Bàn tay vẫn biết cách cầm thương. Và trong đầu có tiếng một cô bé đếm, đến chín thì ngừng. Anh không biết cô bé là ai, chỉ biết mình phải tìm ra cô.
+- **Tên gọi. [mới]** Ở Sóng Ru, Mari gọi anh là **"anh Mười"**, vì anh tỉnh dậy đúng lúc cô đếm đến mười. Trưởng làng Bram là người đầu tiên gọi anh là Cai. Từ đó anh có một cái tên, nhưng nó như tên của người khác: anh không nhớ gì về người ấy.
+- **Vì sao không ai kể cho anh biết? [mới]** Suốt mười năm Kỵ Sĩ Quạ đã xóa tên Cai trên mọi tấm bia và sổ sách. Tên bị xóa thì ký ức của người khác về anh cũng mờ đi. Bram nhớ được khuôn mặt và cái tên, ngoài ra không nhớ thêm gì.
 
-Người chơi biết trận đánh ấy mà Cai thì không. Cai chỉ nhớ lại từng mảnh (mục 6).
+Người chơi đã xem trận lâu đài nên biết nhiều hơn Cai. Họ đoán dần, còn Cai chỉ thật sự nhớ ra ở chương 9 (mục 6).
 
 ### 2.4. Vì sao nhà vua không giết hẳn?
 
@@ -60,7 +64,7 @@ Câu cuối ông nói trước khi Cai rơi: *"Ghế thứ mười vẫn trống
 
 Có ba lý do, cái nào cũng thấy được bằng mắt:
 
-1. **Dấu vết.** Bà Nesta nhận ra gỗ tần bì chỉ mọc ở Làng Tro. Trên cán có một hàng vạch, mỗi vạch một tuổi, vạch cuối khắc dở.
+1. **Đi tìm mình là ai.** Bà Nesta nhận ra gỗ tần bì chỉ mọc ở Làng Tro. Trên cán có một hàng vạch, mỗi vạch một tuổi, vạch cuối khắc dở.
 2. **Nguy hiểm.** Đàn quạ sắt tìm đến vì mảnh kiếm trong mũi thương. Cai còn ở lại thì làng còn bị tìm.
 3. **Tiếng gọi.** Trong đêm quạ đến, quả chuông ở Làng Tro im bặt và chân trời phía ấy đỏ rực.
 
@@ -81,12 +85,12 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 
 | Người | Muốn gì | Giấu gì |
 |---|---|---|
-| **Cai** | Đưa Elen về nhà | Không giấu, anh thật sự không nhớ |
+| **Cai** | Biết mình là ai, và tìm cô bé đếm chuông. Từ chương 9: đưa Elen về nhà | Không giấu, anh thật sự không nhớ |
 | **Vua Không Tên** | Có người tự nguyện ngồi ghế thứ mười | Ông không phải Arthur. Dưới vương miện không có ai |
 | **Elen** | Gọi anh trai về, dù chỉ gặp một lần | Mỗi hồi chuông mất một năm đời. Cô tự xin ở lại, không ai khóa cô |
 | **Mari**, chừng 18 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
 | **Bà Nesta**, vá lưới, chữa bệnh | Giữ Mari và làng được yên | Lúc vớt lên, Cai không có hơi thở. Bà cũng biết Mari đến từ chiếc thuyền tu viện |
-| **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai |
+| **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai. Ông mong con đừng nhớ ra, vì nhớ ra thì con sẽ quay lại lâu đài |
 
 Mari và Cai là tình anh em. Không viết thành chuyện yêu đương: Mari là đứa trẻ anh từng cứu.
 
@@ -106,7 +110,7 @@ Lâu đài hắc ám hoàn toàn mới, tráng lệ và uy nghiêm, trên vách 
 | Vua đứng dậy, bóng ông trùm kín sân | VUA: "Ta chưa từng khóa con bé." |
 | Hai người lao vào nhau, vũ khí chạm nhau, màn hình trắng **[chủ]** | Chuông: hồi thứ hai |
 
-Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tên anh sẽ là trưởng làng Bram: *"Cai... cháu về rồi."* **[cũ]**
+Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tên anh sẽ là trưởng làng Bram: *"Cai... cháu về rồi."* **[cũ]** Trong Phim 1 và Phim 2, Cai còn đủ trí nhớ nên anh gọi được tên Elen và nhắc đến cha. Anh chỉ quên sau khi rơi xuống biển.
 
 ### Trận đánh **[chủ]**
 
@@ -147,8 +151,10 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 **Cảnh 1. Nhà bà Nesta.** Học đi lại và nói chuyện.
 
 > NESTA: "Nằm yên. Vết thương này không chảy máu, nó rỉ nước biển."
-> CAI: "Trận Camlann... quân ta còn lại bao nhiêu người?"
-> NESTA nhìn Mari, rồi cúi xuống vá lưới tiếp: "Ăn cháo đi đã."
+> NESTA: "Cậu tên gì?"
+> CAI im lặng rất lâu: "...Tôi không biết."
+> MARI: "Thế em gọi là anh Mười nhé. Em vừa đếm đến mười thì anh mở mắt."
+> NESTA nhìn Mari, rồi cúi xuống vá lưới tiếp: "Ăn cháo đi đã. Tên thì từ từ tìm."
 > NESTA: "Vết bỏng hình chìa khóa trong tay cậu thì lành lâu lắm rồi."
 
 **Cảnh 2. Trả ơn.** Kéo lưới, nhặt củi dạt, thắp đèn bến. Học nhặt đồ và dùng đồ. Cây thương lúc này chỉ như gậy gỗ.
@@ -160,8 +166,8 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 **Cảnh 3. Cán thương.** Bà Nesta lau cán thương và thấy hàng vạch.
 
 > NESTA: "Tần bì Làng Tro. Người ta khắc cho con mỗi tuổi một vạch. Vạch cuối này chưa khắc xong."
-> CAI: "Cha tôi khắc."
-> NESTA: "Vậy cậu còn có nhà để về."
+> CAI: "Ai khắc?"
+> NESTA: "Người từng đợi cậu lớn lên. Tới đó mà hỏi, may ra họ biết cậu là ai."
 
 **Cảnh 4. Đêm chuông im.** Trận đánh thật đầu tiên, vừa sức cấp 1.
 
@@ -188,7 +194,7 @@ Màn hình tối. Chữ: **Chương 1 · Làng Tro.**
 
 ## 6. Mười mảnh ký ức **[mới]**
 
-Hạ trùm mỗi chương thì chuông xứ ấy ngân lại, và Cai nhớ thêm một mảnh của trận lâu đài. Mỗi mảnh chỉ là một hình nền tối và một câu, không cần phim.
+Hạ trùm mỗi chương thì chuông xứ ấy ngân lại, và Cai thấy lại một mảnh. **Từ chương 1 đến 8 chỉ là những mảnh rời: anh không hiểu chúng là gì, cũng chưa biết mình là ai. Ở chương 9 các mảnh ghép lại. [chủ]** Mỗi mảnh chỉ là một hình nền tối và một câu, không cần phim.
 
 Thứ tự trùm dưới đây lấy theo game Godot (`BY_LAND` trong `scripts/foe.gd`), khác thứ tự của bản web.
 
@@ -198,14 +204,30 @@ Thứ tự trùm dưới đây lấy theo game Godot (`BY_LAND` trong `scripts/f
 | 2 Rừng Hươu Trắng | Hươu Gác Mộ | Con hươu là người lính giúp Elen trốn. Cây sồi vẫn đếm đến chín, giống Mari | "Có người đếm. Đến chín thì ngừng." |
 | 3 Đầm Sương | Mãng Xà Hồ Sâu | Bản kê đổi mỗi năm một làng. Dòng kế tiếp: **Sóng Ru** | "Có kẻ gọi ta là Người Giữ Cổng." |
 | 4 Mỏ Đồng Đỏ | Thợ Rèn Sấm | Mảnh kiếm vua trong mũi thương, và người đã giấu nó | "Nó là do ta tạo ra." |
-| 5 Tu Viện Lặng | Viện Trưởng Đỏ | Đêm cháy, và Cai đã chết. Danh sách trẻ thoát được có tên **Mari** | "Trên tháp có một bóng áo trắng." |
+| 5 Tu Viện Lặng | Viện Trưởng Đỏ | Đêm cháy: có một người giữ cửa đã chết cho lũ trẻ chạy, tên người ấy bị cạo mất. Danh sách trẻ thoát được có tên **Mari**. Người chơi có thể đoán, Cai thì chưa | "Trên tháp có một bóng áo trắng." |
 | 6 Bến Đò Đen | Lão Lái Đò | Ai đổi lộ trình thuyền, và chiếc thuyền vỡ năm ấy trôi về đâu | "Nước khép lại trên đầu ta." |
 | 7 Lâu Đài Đổ | Hiệp Sĩ Đá | Lời thề giữ cổng, và chiếc ghế thứ mười | "Ghế ấy vẫn trống." |
-| 8 Camlann | Nữ Vương Sương | Mỗi hồi chuông sau hồi đầu là một năm của Elen. Kỵ Sĩ Quạ trở lại và tháo mũ: ông là cha | "Mỗi lần chuông ngân, giáp ta lại sáng." |
-| 9 Núi Lửa Ngủ | Rồng Tro | Arthur thật chỉ xin được già đi. Chín nhịp, và nhịp thứ mười là khoảng lặng | "Dưới vương miện không có ai." |
+| 8 Camlann | Nữ Vương Sương | Mỗi hồi chuông sau hồi đầu là một năm của Elen. Kỵ Sĩ Quạ trở lại và tháo mũ. **Cai nhìn mặt cha mà không nhận ra** | "Mỗi lần chuông ngân, giáp ta lại sáng." |
+| 9 Núi Lửa Ngủ | Rồng Tro | Arthur thật chỉ xin được già đi. Chín nhịp, và nhịp thứ mười là khoảng lặng. **Cai nhớ lại tất cả** | "Dưới vương miện không có ai." Sau đó là toàn bộ ký ức (ngay dưới bảng) |
 | 10 Avalon | Vua Không Tên | Trở lại mảnh sân ấy | Mục 7 |
 
-Câu cha nói ở chương 8, để trả lời chuyện Làng Tro cháy: *"Cha không ra lệnh đốt. Nhưng cha đã không kịp ngăn."*
+**Chương 8, Kỵ Sĩ Quạ tháo mũ:**
+
+> KỴ SĨ QUẠ: "Đừng giơ thương. Lần này ta đến để tháo mũ."
+> CAI: "Ta có quen ông không?"
+> KỴ SĨ QUẠ: "...Có. Nhưng chưa nhớ ra thì tốt hơn cho cậu."
+> KỴ SĨ QUẠ: "Làng Tro, ta không ra lệnh đốt. Nhưng ta đã không kịp ngăn."
+
+**Chương 9, Cai nhớ lại [chủ]:** Rồng Tro ngã, chín hồi chuông ngân liền nhau, các mảnh cũ hiện lại rồi nối thành một.
+
+> "Dưới vương miện không có ai."
+> "Ta nhớ rồi. Ta là Cai."
+> "Đêm tu viện cháy, ta giữ cánh cửa cho lũ trẻ chạy. Ta đã chết ở đó."
+> "Cô bé đếm chuông là Elen, em gái ta. Em đổi tuổi mình để gọi ta về."
+> "Người tháo mũ trong tuyết là cha ta."
+> "Ta đã đứng trước ngai ấy một lần, và đã thua. Lần này ta biết mình là ai."
+
+Từ đây câu của nhà vua *"Khi nào nhớ ra mình là ai, hãy quay lại"* thành lời hẹn, và Cai đi Avalon.
 
 ## 7. Trở lại lâu đài (chương 10)
 
@@ -248,14 +270,14 @@ Luật của khoảng lặng: dài chừng 3 giây; âm thanh tắt hẳn, màn 
 | "Cái cán thì phải." | Chương 10: "Cái cán thì không." |
 | Bóng áo trắng trên tháp | Chương 5, rồi chương 10 |
 | "Ta chưa từng khóa con bé." | Lời khai của Elen: chính cô xin ở lại **[cũ]** |
-| "Mười năm. Ngươi đến muộn quá." | Chương 5: Cai đã chết mười năm |
+| "Mười năm. Ngươi đến muộn quá." | Chương 5 gợi ý, chương 9: Cai đã chết mười năm |
 | Mari đếm đến chín, bài hát ru | Chương 2, 5, và người mẹ đi tìm con **[cũ]** |
-| Vết thương rỉ nước biển, bà Nesta né chuyện Camlann | Chương 5 |
-| Kỵ sĩ áo lông quạ cho quạ rút đi | Chương 1 và 8: ông là cha |
-| Vạch tuổi khắc dở | Chương 8: cha khắc nốt vạch cuối |
+| Vết thương rỉ nước biển, Cai không biết tên mình | Chương 9 |
+| Kỵ sĩ áo lông quạ cho quạ rút đi | Chương 1 và 8, chương 9: ông là cha |
+| Vạch tuổi khắc dở | Sau chương 9: cha khắc nốt vạch cuối |
 | Biển "Sóng Ru" mờ một chữ | Chương 3: Sóng Ru là làng kế tiếp |
 
-**Không để lộ trước chương 5:** Cai đã chết, Mari là đứa trẻ tu viện, Kỵ Sĩ Quạ là cha.
+**Không ai được nói rõ trước chương 9:** Cai là ai, anh đã chết, Elen là em gái anh, Kỵ Sĩ Quạ là cha anh. Lời thoại chỉ được gợi ý. **Không để lộ trước chương 5:** Mari là đứa trẻ tu viện.
 
 ## 9. Khác với `KICH-BAN-MO-DAU.md`
 
@@ -271,7 +293,7 @@ Luật của khoảng lặng: dài chừng 3 giây; âm thanh tắt hẳn, màn 
 
 Chỉ **một** câu mở đầu chương 1 của bản web. Câu cũ nói Cai tỉnh giữa bãi tha ma ba ngày sau Camlann. Đề nghị thay bằng:
 
-> "Bạn vẫn tin trận Camlann mới ba ngày trước. Bạn nhớ tên em gái mình, Elen. Ở đầu Làng Tro, có người vừa cạo mất tên trên một tấm bia."
+> "Bạn không nhớ mình là ai. Trong đầu chỉ có tiếng một cô bé đếm đến chín. Ở đầu Làng Tro, có người vừa cạo mất tên trên một tấm bia."
 
 Lời của Bram và mọi người ở các chương giữ nguyên.
 

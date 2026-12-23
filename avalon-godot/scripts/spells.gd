@@ -1,20 +1,27 @@
 class_name Spells
 extends Fx
-## Every skill of the game: Cai's own, the resonance of the ten chapters, the 42 of the monsters, the 20 great spells of the ten kings and their ten follow-ups.
+## Every skill of the game: Cai's own, the resonance of the ten chapters, the 42 of the monsters, the great spells of the ten kings (the first two of each; the rest in crowns.gd) and their ten follow-ups.
 ## The places, widths and delays are those of the drawn game (engine.js mobAttack, skills.js special and bossCounter), one pixel = Fx.PX metres.
 
 const MOB := {"rush": "Vồ mồi", "rend": "Cắn xé", "leap": "Nhảy chồm", "shield": "Đập khiên", "charge": "Húc thẳng", "bash": "Phá thế", "double": "Song tiễn", "fan": "Quạt tên", "kite": "Lùi bắn", "pierce": "Tên xuyên giáp", "blink": "Bước ma", "drain": "Hút máu", "chill": "Hơi lạnh", "mend": "Chữa lành", "curse": "Lời nguyền", "thorns": "Gai nhọn", "swoop": "Bổ nhào", "talons": "Vuốt chéo", "twice": "Chém đôi", "cleave": "Chém ngang", "venom": "Dịch độc", "spit": "Phun axít", "mire": "Đầm lầy", "sonic": "Siêu âm", "lance": "Đâm thương", "fire": "Hỏa cầu", "spiral": "Lửa xoáy", "ember": "Than hồng", "web": "Tơ độc", "snare": "Bẫy tơ",
 	"howl": "Tiếng hú bầy đàn", "bulwark": "Thành lũy", "rain": "Mưa tên", "shade": "Phân bóng", "wisp": "Đèn dẫn hồn", "feather": "Mưa lông vũ", "scythe": "Lưỡi hái", "geyser": "Suối độc", "hunger": "Cơn khát", "trample": "Giày xéo", "flare": "Bùng cháy", "cocoon": "Kén tơ"}
-const KING := {"thorns": "Rừng Gai Thức Giấc", "bound": "Gạc Xé Trăng", "tide": "Triều Ngược", "souls": "Đò Chở Vong", "siege": "Cổng Thành Đổ", "quake": "Đá Táng Quân", "venom": "Vũ Khúc Nọc Xanh", "coil": "Vòng Siết Đáy Hồ", "cross": "Thập Tự Đỏ", "bells": "Lễ Cầu Hồn", "crystal": "Lồng Pha Lê", "blizzard": "Bão Tuyết Mù", "forge": "Đe Trời Sập", "bolt": "Lưới Lôi Đình", "flight": "Bóng Quạ Bổ Nhào", "talons": "Móng Vuốt Đêm", "breath": "Hỏa Tức Tận Thế", "meteor": "Mưa Tro Sao", "throne": "Phán Quyết Vương Quyền", "eclipse": "Nhật Thực Đen"}
+const KING := {"thorns": "Rừng Gai Thức Giấc", "bound": "Gạc Xé Trăng", "tide": "Triều Ngược", "souls": "Đò Chở Vong", "siege": "Cổng Thành Đổ", "quake": "Đá Táng Quân", "venom": "Vũ Khúc Nọc Xanh", "coil": "Vòng Siết Đáy Hồ", "cross": "Thập Tự Đỏ", "bells": "Lễ Cầu Hồn", "crystal": "Lồng Pha Lê", "blizzard": "Bão Tuyết Mù", "forge": "Đe Trời Sập", "bolt": "Lưới Lôi Đình", "flight": "Bóng Quạ Bổ Nhào", "talons": "Móng Vuốt Đêm", "breath": "Hỏa Tức Tận Thế", "meteor": "Mưa Tro Sao", "throne": "Phán Quyết Vương Quyền", "eclipse": "Nhật Thực Đen",
+	"thicket": "Rừng Khép Vòng", "roots": "Rễ Dò Bước Chân", "eddy": "Xoáy Nước Đen", "lanterns": "Đèn Đưa Tiễn", "pillars": "Bàn Cờ Đá", "watch": "Vòng Canh Đổi Gác", "tail": "Đuôi Quét Đầm", "eggs": "Ổ Trứng Nọc", "choir": "Kinh Nguyện Thiếu Câu", "confess": "Vòng Xưng Tội", "mirrors": "Sáu Mặt Gương Băng", "shelter": "Hơi Thở Cuối Đông", "beats": "Bảy Nhịp Búa", "wheel": "Bánh Xe Sấm", "murder": "Đàn Quạ Vây", "return": "Lông Quạ Quay Về", "wings": "Cánh Quét Biển Lửa", "scales": "Chín Vảy Than"}
 const COMBO := ["Rễ truy đuổi", "Dòng hồi lưu", "Kẹp cửa thành", "Nọc vờn chân", "Thánh ấn đôi", "Băng vỡ", "Búa dội", "Ảnh quạ", "Hố dung nham", "Kiếm phán xét"]
 const CLANS := ["72de88", "9cb5ce", "67e0f9", "ff8144", "a29cff", "ffcc63", "ff5068", "7af1ce", "c4ee48", "d791ff", "fff3af"]
 const CHAPTER := ["la", "hon", "da", "doc", "mau", "bang", "set", "bong", "lua", "thanh"]      # the element of each chapter: its king, its relic, its resonance
 const NATURE := {"rend": "mau", "rush": "gio", "leap": "da", "shield": "da", "charge": "da", "bash": "da", "blink": "bong", "drain": "mau", "chill": "bang", "mend": "la", "curse": "bong", "thorns": "la", "swoop": "gio", "talons": "bong", "twice": "", "cleave": "", "venom": "doc", "spit": "doc", "mire": "bun", "sonic": "am", "lance": "thanh", "fire": "lua", "spiral": "lua", "ember": "lua", "web": "to", "snare": "to", "howl": "am", "bulwark": "da", "rain": "", "shade": "bong", "wisp": "hon", "feather": "bong", "scythe": "bong", "geyser": "doc", "hunger": "mau", "trample": "da", "flare": "lua", "cocoon": "to"}
 const SKILLS := {"soi": ["rush", "rend", "leap"], "linh_khien": ["shield", "charge", "bash"], "cung_gai": ["double", "kite", "pierce"], "hon_lanh": ["blink", "drain", "chill"], "tu_si_suong": ["mend", "curse", "thorns"], "qua_sat": ["swoop", "rush", "talons"], "linh_xuong": ["twice", "bash", "cleave"], "coc_dam": ["venom", "spit", "mire"], "doi_do": ["drain", "leap", "sonic"], "ky_si": ["charge", "lance", "cleave"], "dom_lua": ["fire", "spiral", "ember"], "nhen_dem": ["web", "venom", "snare"]}
 const ELITE := {"soi": "howl", "linh_khien": "bulwark", "cung_gai": "rain", "hon_lanh": "shade", "tu_si_suong": "wisp", "qua_sat": "feather", "linh_xuong": "scythe", "coc_dam": "geyser", "doi_do": "hunger", "ky_si": "trample", "dom_lua": "flare", "nhen_dem": "cocoon"}
-const THRONES := [["thorns", "bound"], ["tide", "souls"], ["siege", "quake"], ["venom", "coil"], ["cross", "bells"], ["crystal", "blizzard"], ["forge", "bolt"], ["flight", "talons"], ["breath", "meteor"], ["throne", "eclipse"]]
+const THRONES := [["thorns", "bound", "thicket", "roots"], ["tide", "souls", "eddy", "lanterns"], ["siege", "quake", "pillars", "watch"], ["venom", "coil", "tail", "eggs"], ["cross", "bells", "choir", "confess"], ["crystal", "blizzard", "mirrors", "shelter"], ["forge", "bolt", "beats", "wheel"], ["flight", "talons", "murder", "return"], ["breath", "meteor", "wings", "scales"], ["throne", "eclipse"]]
 const DIN := Vector3(0, 0.95, 0)
-var m := Vector3.ZERO; var p := Vector3.ZERO; var aim := 0.0; var who: Node3D; var great := false
+var m := Vector3.ZERO; var p := Vector3.ZERO; var aim := 0.0; var who: Node3D; var great := false; var later := []      # later: [second, what is done then with the place where he stands]
+
+func then(a: float, f: Callable) -> void: later.append([a, f]); span = maxf(span, a + 0.1)
+func scrub(x: float) -> void:
+	while later and x >= float(later[0][0]): var e: Array = later.pop_front(); e[1].call(down(prey[0].global_position) if prey and is_instance_valid(prey[0]) else p)
+	super.scrub(x)
+func ends() -> float: return maxf(blows.reduce(func(t, b): return maxf(t, b.a), 0.0), float(later[-1][0]) + 0.8 if later else 0.0)      # the second of the last blow
 
 static func skills_of(kind: String, clan_: int) -> Array:      # the three a monster of this clan knows, first the one it likes best
 	var l: Array = SKILLS[kind].duplicate(); if clan_ >= 6: l[1] = ELITE[kind]
@@ -222,7 +229,9 @@ static func clan(variant: int, from: Vector3, to: Vector3) -> Spells:
 
 # ---------------------------------------------------------------- the 20 great spells of the kings
 const W := 1.05      # the warning before each
-static func king(spell: String, from: Vector3, to: Vector3) -> Spells: var s := Spells.new(); s._set_up(from, to); s.name = spell; s._king(spell); return s
+static func king(spell: String, from: Vector3, to: Vector3) -> Spells:
+	if spell in Crowns.MORE: return Crowns.of(spell, from, to)
+	var s := Spells.new(); s._set_up(from, to); s.name = spell; s._king(spell); return s
 
 func crown(el: String, q: Vector3, n: int, r: float, b: float, d: float, spin := 0.0, slow := false) -> void: for i in n: ring(el, pt(q, r, spin + i * TAU / n), b, d, W, {slow = slow})
 func hop(to: Vector3, a: float, d: float) -> void: ground(10, to, 1.2, a - d, d, {}); sparks(0, 4, m + DIN, 32, a - d, d, {el = "", to = to - m, late = d * 0.6, speed = 0.4, grav = 0.0, grow = Vector2(0.16, 0.03)})
