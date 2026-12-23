@@ -44,5 +44,5 @@ if __name__ == "__main__":
     for k, ok, text in out:
         if not ok: print("BAD", k, text)
     if what == "ruong": print("hidden chests:", sum(int(re.search(r"(\d+) hidden", o[2])[1]) for o in out if "hidden" in o[2]))
-    print(f"TESTED {len(out)} {'runs' if what == 'quai' else 'maps'} in {time.time() - t:.0f} s: {sum(o[1] for o in out)} good, {sum(not o[1] for o in out)} with faults"); (ROOT / "anh").mkdir(exist_ok=True); (ROOT / "anh" / f"thu-{dict(day='ngay-', quai='quai-', one='')[what]}{lo}-{hi}.txt").write_text("\n".join(f"{'ok ' if o[1] else 'BAD'} {o[0]} {o[2]}" for o in out), encoding="utf8")
+    print(f"TESTED {len(out)} {'runs' if what == 'quai' else 'maps'} in {time.time() - t:.0f} s: {sum(o[1] for o in out)} good, {sum(not o[1] for o in out)} with faults"); (ROOT / "anh").mkdir(exist_ok=True); (ROOT / "anh" / f"thu-{dict(day='ngay-', quai='quai-', ruong='ruong-', one='')[what]}{lo}-{hi}.txt").write_text("\n".join(f"{'ok ' if o[1] else 'BAD'} {o[0]} {o[2]}" for o in out), encoding="utf8")
     if KINDS: print(f"of the 132 creatures {len(KINDS)} were met"); (ROOT / "anh" / f"loai-{lo}-{hi}.txt").write_text("\n".join(sorted(KINDS)), encoding="utf8")

@@ -80,6 +80,15 @@ func _hide(plan: Dictionary) -> Array:
 
 ## The chests nobody sees from the way: three to five on a map. Every spot that can be reached is judged by how far it is from the way, from where he comes in and goes out, and by how much stands round it; the harder to find, the better what is in it.
 var secrets: Array[Loot] = []
+## A chest stops feet: may it stand here? Not where it shuts the way out, or the way to another chest. If it may, both grids know of it from now on.
+func _stands(p: Vector2) -> bool:
+	var r: Way = world.roads; var land := r.land.duplicate(); var air := r.air.duplicate(); r.block(p, 0.5); var far := r.spread(Vector2(world.plan.start[0], world.plan.start[1]), 0.34); var ok := far[r.cell(Vector2(world.plan.exit[0], world.plan.exit[1]))] != Way.FAR
+	for q in [p] + boxes.filter(func(b): return not b.breaks()).map(func(b): return Vector2(b.to.x, b.to.z)):
+		if not ok: break
+		ok = range(32).any(func(i): return far[r.cell(q + Vector2.from_angle(i * TAU / 16) * (0.95 if i < 16 else 1.25))] != Way.FAR)
+	if ok: way.block(p, 0.5)
+	else: r.land = land; r.air = air
+	return ok
 func _secrets(plan: Dictionary) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash(key + "an"); var stage := int(plan.get("stage", 1)); var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1]); var spots := []; var walk: PackedInt32Array = world.walked
 	for k in 2500:
@@ -90,9 +99,9 @@ func _secrets(plan: Dictionary) -> void:
 	var n := 0
 	for hard in [3, 2, 1] + ([2] if stage >= 4 else []) + ([1] if stage >= 8 else []):
 		for k in range(int(spots.size() * [0.0, 0.45, 0.18, 0.0][hard]), spots.size()):      # the best spot for the best chest, then the next that is far enough from the others
-			var p: Vector2 = spots[k][1]; if used.any(func(q): return q.distance_to(p) < 5.0) or not world.free_at(p, 0.5): continue
+			var p: Vector2 = spots[k][1]; if used.any(func(q): return q.distance_to(p) < 5.0) or not world.free_at(p, 0.5) or not _stands(p): continue
 			used.append(p); var o := way.out(p); var name_ := key + "an%d" % n; n += 1; var c := Loot.chest(["vp-ruong_go", "vp-ruong_sat", "vp-ruong_vang"][hard - 1], Vector3(p.x, 0, p.y), atan2(o.x, o.y), _treasure(hard), name_); c.secret = hard; c.set_meta("hidden", spots[k][0]); add_child(c); boxes.append(c); secrets.append(c)
-			world.solid(c.to, c.turn_, Vector2(0.86, 0.56)); way.block(p, 0.5); world.roads.block(p, 0.5); if bag.done.has(name_): c.holds = []; c.open()
+			world.solid(c.to, c.turn_, Vector2(0.86, 0.56)); if bag.done.has(name_): c.holds = []; c.open()
 			break
 	if n and not bag.silent: get_tree().create_timer(2.0).timeout.connect(func(): hud.tell("Nơi này giấu %d rương ẩn, đã tìm được %d" % [n, _found()], "vp-chia_khoa"))
 func _found() -> int: return secrets.filter(func(q): return bag.done.has(q.key)).size()
@@ -109,10 +118,11 @@ func _lay(q: Array, name_: String) -> void:
 	if Items.ALL.has(q[0]) or Items.GOODS.has(q[0]):      # it lies there until he takes it
 		if not bag.done.has(name_): var l := Loot.drop(q[0], at, at); l.key = name_; l.from = l.to; add_child(l)
 		return
+	if not q[0] in ["vp-thung", "vp-chum"] and not _stands(Vector2(at.x, at.z)): return
 	var holds: Array = q[4] if q.size() > 4 and q[4] is Array else _fill(q[0], int(q[4]) if q.size() > 4 else 0); var b := Loot.chest(q[0], at, turn, holds, name_); add_child(b); boxes.append(b)
 	if b.breaks(): b.broken.connect(_open)
 	else:
-		world.solid(b.to, turn, Vector2(0.86, 0.56)); way.block(Vector2(at.x, at.z), 0.5); world.roads.block(Vector2(at.x, at.z), 0.5); if bag.done.has(name_): b.holds = []; b.open()
+		world.solid(b.to, turn, Vector2(0.86, 0.56)); if bag.done.has(name_): b.holds = []; b.open()
 
 func _fill(box: String, luck: int) -> Array:      # what is in it when the map does not say
 	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", _roll(0)][rng.randi() % 7]]

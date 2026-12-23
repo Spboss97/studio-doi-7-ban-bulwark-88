@@ -26,7 +26,7 @@ func begin(h: Hero) -> BagUi:
 	for p in ["vk", "mu", "giap", "gang", "khien", "choang", "ung", "phu"]: var b := _cell(-1); b.position = Vector2(20 if i < 4 else 424, 84 + (i % 4) * 112); root.add_child(b); b.pressed.connect(_slot.bind(p)); slots[p] = b; var l := _label(Items.PLACE_NAMES[p], 14, Color(1, 1, 1, 0.6)); l.position = b.position + Vector2(0, 78); l.size.x = 76; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; root.add_child(l); i += 1
 	stats.columns = 2; stats.position = Vector2(24, 610); stats.add_theme_constant_override("h_separation", 26); stats.add_theme_constant_override("v_separation", 3); root.add_child(stats)
 	tabs.position = Vector2(530, 74); tabs.add_theme_constant_override("separation", 7); root.add_child(tabs); var sc := ScrollContainer.new(); sc.position = Vector2(530, 124); sc.size = Vector2(520, 540); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(sc); grid.columns = 6; grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8); sc.add_child(grid)
-	goods.position = Vector2(530, 684); goods.add_theme_constant_override("separation", 6); root.add_child(goods); info.position = Vector2(1086, 78); info.size = Vector2(366, 640); info.add_theme_constant_override("separation", 9); root.add_child(info)
+	goods.position = Vector2(530, 684); goods.add_theme_constant_override("separation", 6); root.add_child(goods); info.position = Vector2(1086, 78); info.size = Vector2(366, 640); info.add_theme_constant_override("separation", 6); root.add_child(info)
 	return self
 
 func _slot(p: String) -> void:      # what is worn there, or everything that could be
@@ -66,7 +66,7 @@ func fill() -> void:
 		if bag.count(k) == 0 and not k in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang", "vp-thuoc_mau"]: continue
 		var v := VBoxContainer.new(); var r := TextureRect.new(); r.texture = Items.picture(k); r.custom_minimum_size = Vector2(48, 48); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.tooltip_text = "%s\n%s" % [Items.GOODS[k][0], Items.GOODS[k][2]]; v.add_child(r); var n := _label(str(bag.count(k)), 16, Items.COLS[Items.GOODS[k][1]]); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(n); goods.add_child(v)
 	_clear(stats)
-	var s := bag.stats(); var rows := [["Máu", "%d" % roundi(120 + s.mau)], ["Tấn công", "+%d%%" % roundi(s.cong)], ["Giảm sát thương", "%d%%" % roundi(minf(s.thu, 60))], ["Chí mạng", "%d%%" % roundi(s.chi)], ["Tốc độ", "%+d%%" % roundi(s.nhanh)], ["Tầm chuông", "+%d%%" % roundi(s.chuong)], ["Hồi lướt", "-%d%%" % roundi(s.luot)], ["Cản đạn", "%d%%" % roundi(s.dan)]]
+	var s := bag.stats(); var rows := [["Máu", "%d" % roundi(120 + s.mau)], ["Tấn công", "+%d%%" % roundi(s.cong)], ["Giảm sát thương", "%d%%" % roundi(minf(s.thu, 60))], ["Chí mạng", "%d%%" % roundi(s.chi)], ["Tốc độ", "%+d%%" % roundi(s.nhanh)], ["Tầm chuông", "+%d%%" % roundi(s.chuong)], ["Hồi lướt", "-%d%%" % roundi(s.luot)], ["Cản đạn", "%d%%" % roundi(minf(s.dan, 50))]]
 	for i in 4: for k in 2: var q: Array = rows[i + 4 * k]; var h := HBoxContainer.new(); h.custom_minimum_size.x = 222; var a := _label(q[0], 17, Color(1, 1, 1, 0.68)); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(a); h.add_child(_label(q[1], 17, Color("f2e2c0"))); stats.add_child(h)
 	title.text = "Túi đồ của Cai · Cấp %d" % bag.level + ("    Cộng hưởng hồi %d: %s" % [bag.resonance(), Spells.RESONANCE[bag.resonance() - 1]] if bag.resonance() else "")
 	_tell(); _doll()
@@ -82,19 +82,20 @@ func _shine(c: Color) -> void: view.add_child(Spells.shine(Vector3.ZERO, c, 0.8)
 func _tell() -> void:      # the chosen thing
 	_clear(info)
 	if pick < 0 or pick >= bag.things.size(): info.add_child(_label("Chọn một món để xem.\nBấm đúp để mặc ngay.", 18, Color(1, 1, 1, 0.55), 350)); return
-	var t: Dictionary = bag.things[pick]; var id: String = t.id; var place := Items.place(id); var c := Items.col(id); var r := TextureRect.new(); r.texture = Items.picture(id); r.custom_minimum_size = Vector2(150, 150); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; info.add_child(r)
+	var t: Dictionary = bag.things[pick]; var id: String = t.id; var place := Items.place(id); var c := Items.col(id); var r := TextureRect.new(); r.texture = Items.picture(id); r.custom_minimum_size = Vector2(108, 108); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; info.add_child(r)
 	info.add_child(_label(Items.name_of(id) + (" +%d" % t.forge if t.forge else ""), 25, c, 350)); var sub: String = "%s · %s" % [Items.RANKS[Items.rank(id)], Items.PLACE_NAMES[place]]; if place == "vk": sub = "%s · %s · %s" % [Items.RANKS[Items.rank(id)], Items.KINDS[Gear.kind_of(id)], Items.NATURES[Items.element(id)]]
 	info.add_child(_label(sub, 17, Color(1, 1, 1, 0.65))); var g := Items.gives(id, t.forge)
 	var cur := bag.at(place); var mine := Items.worth(id, t.forge); var his: float = Items.worth(cur.id, cur.forge) if cur else 0.0; var d := roundi(mine - his)
 	info.add_child(_label("Sức mạnh %d" % roundi(mine) + ("" if bag.is_worn(pick) or d == 0 else "  (%s %d so với món đang mặc)" % ["hơn" if d > 0 else "kém", absi(d)]), 19, Color("f2e2c0") if bag.is_worn(pick) or d == 0 else Color("a8e89a") if d > 0 else Color("f09080"), 350))
-	if place == "vk": var k := Gear.kind_of(id); info.add_child(_label("Mỗi đòn %d sát thương · %s đòn/giây · tầm %s" % [roundi(15.0 * Hero.FORCE[k] * (1.0 + (bag.stats(pick) if not bag.is_worn(pick) else bag.stats()).cong / 100.0)), ("%.1f" % Items.PACE[k]).replace(".", ","), "xa" if k in ["cung", "gay"] else Gifts._m(Hero.REACH[k])], 16, Color(1, 1, 1, 0.75), 350))
-	for k in g: if g[k] != 0: info.add_child(_label("%+d%s %s" % [g[k] if not k in ["thu", "luot", "dan"] else g[k], "" if k == "mau" else "%", Items.GIVES[k]], 19, Color("a8e89a") if g[k] > 0 else Color("f09080")))
+	if place == "vk": var k := Gear.kind_of(id); info.add_child(_label("%d sát thương · %s đòn/giây · tầm %s" % [roundi(15.0 * Hero.FORCE[k] * (1.0 + (bag.stats(pick) if not bag.is_worn(pick) else bag.stats()).cong / 100.0)), ("%.1f" % Items.PACE[k]).replace(".", ","), "xa" if k in ["cung", "gay"] else Gifts._m(Hero.REACH[k])], 16, Color(1, 1, 1, 0.75), 350))
+	var two := GridContainer.new(); two.columns = 2; two.add_theme_constant_override("h_separation", 18); info.add_child(two)
+	for k in g: if g[k] != 0: two.add_child(_label("%+d%s %s" % [g[k] if not k in ["thu", "luot", "dan"] else g[k], "" if k == "mau" else "%", Items.GIVES[k]], 17, Color("a8e89a") if g[k] > 0 else Color("f09080")))
 	if Gifts.of(id): info.add_child(_label("Nội tại · %s\n%s" % [Gifts.of(id)[0], Gifts.say(id)], 17, c.lightened(0.25), 350))
 	if Items.chapter(id): var pair: Array = Items.RES[Items.chapter(id) - 1]; var other: String = ("vk-" + pair[1]) if place == "phu" else ("tb-" + pair[0]); info.add_child(_label("Cộng hưởng với %s: %s. Sóng chuông mạnh hơn 15%% và hồi sớm 12%%." % [Items.name_of(other), Spells.RESONANCE[Items.chapter(id) - 1].to_lower()], 16, Color("ffc864"), 350))
 	if not bag.is_worn(pick):      # what would change
 		var a := bag.stats(); var b := bag.stats(pick); var diff := []; for k in Items.GIVES: if absf(b[k] - a[k]) > 0.4: diff.append("%s %+d" % [Items.GIVES[k], roundi(b[k] - a[k])])
 		if diff: info.add_child(_label("Khi mặc: " + ", ".join(diff), 16, Color("9cc8ff"), 350))
-	info.add_child(_label(Items.ALL[id][3], 17, Color("d8cbb0"), 350)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); info.add_child(h); h.add_child(_button("Tháo ra" if bag.is_worn(pick) else "Trang bị", _wear.bind(pick), not bag.is_worn(pick)))
+	info.add_child(_label(Items.ALL[id][3], 16, Color("d8cbb0"), 350)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); info.add_child(h); h.add_child(_button("Tháo ra" if bag.is_worn(pick) else "Trang bị", _wear.bind(pick), not bag.is_worn(pick)))
 	h.add_child(_button("Đã rèn tối đa" if t.forge >= 3 else "Rèn +%d" % [t.forge + 1], _forge, false, not bag.can_forge(pick)))
 	if not bag.is_worn(pick): h.add_child(_button("Rã", func(): bag.melt(pick); pick = -1; fill()))
 	if t.forge < 3: info.add_child(_label("Rèn cần %d mảnh chuông, %d quặng sao, %d đồng vàng." % [Items.COST[t.forge], Items.COST[t.forge], Items.GOLD[t.forge]], 15, Color(1, 1, 1, 0.6), 350))
