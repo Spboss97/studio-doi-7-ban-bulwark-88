@@ -48,7 +48,7 @@ func _ready() -> void:
 	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _plants(); _air()
-	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
+	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
 	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    T: tua 1 giờ    R: đổi thời tiết    1–7: xem từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and args[0] != "fps"; add_child(heaven)
@@ -56,6 +56,12 @@ func _ready() -> void:
 	_marks(); _title(ui)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
+
+func _who_casts() -> void:   # the land and all leaves stand in the sun's shadows only (visual layer 2); lamps throw shadows of made things, trunks and people
+	for n in layer[0].find_children("*", "GeometryInstance3D", true, false) + layer[1].find_children("*", "GeometryInstance3D", true, false): n.layers = 2
+	for n in layer[4].find_children("*", "MeshInstance3D", true, false):
+		var m: Material = n.material_override if n.material_override else n.mesh.surface_get_material(0)
+		if m is ShaderMaterial and m.shader.resource_path.ends_with("plant.gdshader"): n.layers = 2
 
 func show_layers(n: int) -> void:
 	for i in 7: layer[i].visible = i < n
@@ -75,7 +81,7 @@ func _light() -> void:
 	we.environment = env; add_child(we)
 
 func lamp(p: Vector3, col: Color, energy: float, reach: float, shadow := true) -> void:
-	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
+	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.shadow_caster_mask = 1; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
 
 # ---------------------------------------------------------------- land, water, bridges
 func _land() -> void:
@@ -262,7 +268,7 @@ func _camera(k: float) -> void:
 
 func _process(dt: float) -> void:
 	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
-	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words()
+	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words(); RenderingServer.global_shader_parameter_set("g_time", t)
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_camera(1 - exp(-7.0 * dt))
 

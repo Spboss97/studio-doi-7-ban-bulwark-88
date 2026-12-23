@@ -3,6 +3,7 @@ global uniform vec3 hero_pos;
 global uniform vec3 cam_pos;
 global uniform vec3 g_dark; global uniform vec3 g_mid; global uniform vec3 g_cool; global uniform vec3 g_dry; global uniform vec3 g_moss;   // the colours of the land (biome.gd)
 global uniform float g_snow; global uniform float g_wind;
+global uniform float g_time;   // not TIME: whatever uses TIME counts as moving, and every lamp near it would draw its shadows anew in every frame
 global uniform vec3 g_sky; global uniform float g_wet; global uniform float g_rain; global uniform float g_cloud; global uniform float g_stars; global uniform float g_aurora;   // the weather (heaven.gd)
 
 vec3 srgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }

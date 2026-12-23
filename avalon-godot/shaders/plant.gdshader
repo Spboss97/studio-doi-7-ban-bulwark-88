@@ -10,9 +10,9 @@ uniform float lucent = 0.45;
 varying vec3 wp; varying vec3 root; varying float up; varying float shade;
 void vertex() {
 	up = NORMAL.y; root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float loose = COLOR.a, lean = loose * loose;
-	vec2 w = wind_at(mix(root.xz, VERTEX.xz, 0.5), TIME) * sway; VERTEX.xz += w * lean; VERTEX.y -= dot(w, w) * 0.45 * lean;
+	vec2 w = wind_at(mix(root.xz, VERTEX.xz, 0.5), g_time) * sway; VERTEX.xz += w * lean; VERTEX.y -= dot(w, w) * 0.45 * lean;
 	vec2 away = root.xz - hero_pos.xz; float near = (1.0 - smoothstep(0.15, 0.85, length(away))) * push * step(abs(root.y - hero_pos.y), 0.8);
-	VERTEX.xz += normalize(away + 0.0001) * near * 0.42 * loose; VERTEX.y -= near * 0.28 * loose; wp = VERTEX; shade = cloud_shade(wp.xz, TIME);
+	VERTEX.xz += normalize(away + 0.0001) * near * 0.42 * loose; VERTEX.y -= near * 0.28 * loose; wp = VERTEX; shade = cloud_shade(wp.xz, g_time);
 }
 void fragment() {
 	if (window > 0.0 && before_hero(wp, CAMERA_POSITION_WORLD) * 1.08 > bayer(FRAGCOORD.xy)) discard;
@@ -20,7 +20,7 @@ void fragment() {
 	if (grassy > 0.5) col = mix(grass_low(root.xz) * 0.72, grass_top(root.xz) * (0.8 + 0.45 * tint), smoothstep(0.0, 1.0, COLOR.a)) * mix(vec3(1.0), COLOR.rgb * 2.0, 0.6);
 	else col *= 0.86 + 0.28 * tint;
 	if (g_snow > 0.0) { float s = g_snow * (grassy > 0.5 ? smoothstep(0.35 + 0.4 * (1.0 - g_snow), 1.0, COLOR.a) * 0.75 : smoothstep(0.15, 0.75, abs(up) + (hash2(floor(wp.xz * 9.0)) - 0.5) * 0.5) * 0.82); col = mix(col, vec3(0.70, 0.77, 0.86), s); }
-	col *= shade * (1.0 - 0.14 * g_wet); if (g_aurora > 0.01) EMISSION = col * aurora_at(wp.xz, TIME) * 0.5;
+	col *= shade * (1.0 - 0.14 * g_wet); if (g_aurora > 0.01) EMISSION = col * aurora_at(wp.xz, g_time) * 0.5;
 	ALBEDO = col; ROUGHNESS = mix(0.85, 0.48, g_wet); SPECULAR = mix(0.2, 0.42, g_wet); BACKLIGHT = col * lucent;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 }
