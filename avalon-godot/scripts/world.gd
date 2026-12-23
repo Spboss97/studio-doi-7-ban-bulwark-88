@@ -260,7 +260,7 @@ func _camera(k: float) -> void:
 func _process(dt: float) -> void:
 	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
 	var t := Time.get_ticks_msec() / 1000.0
-	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * (1 + 0.10 * w); l[0].position = l[3] + Vector3(w * 0.012, 0, sin(t * 7 + o) * 0.012)
+	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_camera(1 - exp(-7.0 * dt))
 
 func _unhandled_input(e: InputEvent) -> void:
