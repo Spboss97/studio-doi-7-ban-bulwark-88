@@ -22,7 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
-	if part == "sit": await _sit()
+	if part in ["", "rests"]: await _rests()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
@@ -35,19 +35,33 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
 
-func _sit() -> void:      # quest sit map.json: every seat of the map takes him, and lets him go where he can walk on
-	var n := 0; var seats: Array = w.seats; w.folk.clear()      # nobody comes by to talk
-	for q: Dictionary in seats:
-		var at := Vector2(q.at.x, q.at.z); var from := Vector2.INF
-		for k in 24:
-			var p := at + Vector2.from_angle(k * TAU / 12) * (0.75 if k < 12 else 0.98); if from == Vector2.INF and Hero.dry(p) and w.roads.room(p) > 0.30 and w.walked[w.roads.cell(p)] < Way.FAR and not w.folk.any(func(f): return p.distance_to(Vector2(f.global_position.x, f.global_position.z)) < Folk.NEAR): from = p
-		if from == Vector2.INF: say(false, "nobody gets to the seat at %.2f %.2f" % [at.x, at.y]); continue
-		h.place(Vector3(from.x, 0, from.y), 0.0); await wait(0.15); var seen: bool = w.near_seat.size() > 0 and w.ask.visible; await press("talk"); await wait(1.4); var me := h.global_position; var low: float = h.seated.found.x - 0.135; var knee: float = h.seated.found.y
-		var good: bool = seen and not h.seat.is_empty() and absf(low - h.seated.tall) < 0.03 and knee > 0.03 and knee < 0.16 and not h.body.hung.vk.visible and h.laid.size() == 1; await press("up" if n % 2 else "talk"); await wait(1.3); n += 1
-		say(good and h.seat.is_empty() and h.global_position.distance_to(Vector3(from.x, me.y, from.y)) < 0.7 and h.body.hung.vk.visible and h.laid.is_empty() and h.seat_k < 0.01, "seat %d at %.2f %.2f: asked %s, sits %.2f m high, his ankle %.2f, up again" % [n, at.x, at.y, seen, low, knee])
-	if OS.has_environment("BANDO"):
-		for z in range(-14, 34): print("%5.1f " % (z / 2.0), "".join(range(-38, 39).map(func(x): var p := Vector2(x, z) / 2.0; return "#" if w.roads.room(p) <= 0.3 else "." if w.walked[w.roads.cell(p)] < Way.FAR else "~")))      # . one can walk there, # one cannot, ~ shut off
-	say(n >= 1, "%d seats tried" % n); var q: Dictionary = seats[0]; h.place(q.at + Vector3(sin(q.turn), 0, cos(q.turn)) * 0.8); h.sit(q); await wait(1.4); Spells.peace = false; h.safe = 0.0; h.suffer(5.0, h.global_position); await wait(1.5); say(h.seat.is_empty() and h.body.hung.vk.visible, "a blow gets him up"); Spells.peace = true
+## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
+func _rests() -> void:
+	var r: Repose = w.repose; r.always = true; var hd: Herd = w.herd; for b in hd.all.duplicate(): hd.all.erase(b); b.queue_free()
+	var kinds := {}; for q in r.seats: kinds[q.kind] = kinds.get(q.kind, 0) + 1
+	say(r.fires.size() == w.plan.things.filter(func(q): return q[0] == "campfire").size() and kinds.get("chair", 0) >= 1, "%d fires, seats %s" % [r.fires.size(), kinds])
+	var all := r.seats.duplicate(); for f: Vector2 in r.fires:
+		for i in 32:
+			var p := f + Vector2.from_angle(i * TAU / 32) * 1.9; var n := r._nearest(p); if w.roads.room(p) > 0.36 and n and n.kind == "fire": all.append({"front": p, "kind": "fire", "at": f}); break
+	for q in all:
+		h.place(Vector3(q.front.x, 0, q.front.y)); await wait(0.15); if r.near.is_empty(): say(false, "nothing is offered at the %s %s" % [q.kind, q.front]); continue
+		r.use(); await wait(0.6); var there: Vector2 = hd.here(); if h.sits.is_empty() or h.sits.kind != q.kind or q.kind != "fire" and there.distance_to(h.sits.at) > 0.05: say(false, "he does not sit on the %s: %s" % [q.kind, h.sits])
+		if h.seated and q.kind != "fire" and (absf(h.seated.found.x - 0.135 - Repose.SEAT) > 0.03 or h.seated.found.y < 0.03 or h.seated.found.y > 0.17): say(false, "he does not rest on the %s at %s: hips and ankle at %s" % [q.kind, q.at, h.seated.found])
+		var before := there; Input.action_press("down"); await wait(0.9); Input.action_release("down"); var now: Vector2 = hd.here(); await wait(0.1)
+		if h.sits or now.distance_to(before) < 0.3 or not Hero.dry(now): say(false, "walking does not take him off the %s at %s" % [q.kind, q.at])
+	say(all.size() == r.seats.size() + r.fires.size(), "he has sat on all %d places, a fire among them" % all.size()); h.place(Vector3(all[0].front.x, 0, all[0].front.y)); await wait(0.15); r.use(); await wait(0.3); h.safe = 0; h.suffer(5.0, h.global_position + Vector3(1, 0, 0)); say(h.sits.is_empty(), "a blow takes him off his seat")
+	h.bend(true); var a := hd.here(); Input.action_press("down"); await wait(0.7); say(h.low and h.speed > 0.3 and h.speed < Hero.SNEAK * 1.6 or h.speed < 0.3, "bent low he goes %.2f m/s" % h.speed); Input.action_press("run"); await wait(0.2); Input.action_release("run"); Input.action_release("down"); say(not h.low, "running, he stands up")
+	var b := Beast.new(); b.sees = 8.0; b.hears = 4.0; hd.play = hd.play if hd.play else {"x": 1}; var spot := hd.here(); var out := []; for k in 4000:      # with nothing between for six metres
+		var p := Vector2(randf_range(-15, 15), randf_range(-10, 4)); if hd.way.room(p) > 0.5 and hd.way.straight(p + Vector2(0, 6), p, 0.2, true) and hd.way.straight(p - Vector2(0, 2), p, 0.2, true): spot = p; break
+	var calm_ := Spells.peace; Spells.peace = false
+	for low in [false, true]:
+		h.low = low; h.speed = 2.0; var l := []
+		for q in [[0.0, 3.0], [0.0, 6.0], [PI, 1.7], [PI, 1.0]]:      # before its eyes and behind its back
+			b.at = spot + Vector2(sin(q[0]), cos(q[0])) * float(q[1]); b.facing = PI; b.seen = 0.0; var t := 0.0
+			while t < 3.0 and not hd._notices(b, spot, q[1], 0.05): t += 0.05
+			l.append(snappedf(t, 0.01))
+		out.append(l)
+	b.free(); h.low = false; Spells.peace = calm_; say(out[0][2] < 1.0 and out[1][2] >= 3.0 and out[1][1] >= 3.0 and out[1][0] > out[0][0] and out[1][0] < 3.0, "seconds until a creature is sure of him, 3 and 6 m before it, 1.7 and 1 m behind it: upright %s, bent low %s" % out)
 
 func _finds() -> void:
 	# --- the first chest

@@ -19,11 +19,17 @@ for s in sorted(set(fs.tolist())):
     mat_of[s] = len(me.materials); me.materials.append(mt)
 me.polygons.foreach_set('material_index', np.array([mat_of[s] for s in fs.tolist()], 'i4')); me.update()
 # xương
+sys.path.insert(0, HERE); from ten_xuong import RIGIFY; full = 'ends' in h; ends = {RIGIFY.get(q, q): np.array(p) for q, p in h.get('ends', {}).items()}; old = [q[0] for q in h['bones']]; rn = lambda q: RIGIFY.get(q, q) if full else q; h['bones'] = [[rn(q), p, o] for q, p, o in h['bones']]      # trong Blender xương mang tên Rigify
 B = h['bones']; pos = np.zeros((len(B), 3)); kids = [[] for _ in B]
 for i, (q, p, o) in enumerate(B): pos[i] = np.array(o) + (pos[p] if p >= 0 else 0); p >= 0 and kids[p].append(i)
-P = pos @ C.T; ar = bpy.data.armatures.new(name + '_xuong'); rig = bpy.data.objects.new(name + '_xuong', ar); col.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); eb = []; tips = {s['end']: np.array(s['tip']) @ C.T for s in h['springs']}
+P = pos @ C.T; ar = bpy.data.armatures.new(name + '_xuong'); rig = bpy.data.objects.new(name + '_xuong', ar); col.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); eb = []; tips = {s['end']: np.array(s['tip']) @ C.T for s in h['springs']}; NEXT = {'hips': 'spine', 'spine': 'spine_002', 'chest': 'neck', 'neck': 'spine_005', 'head': None, 'jaw': 'chin'}; at = {q: i for i, q in enumerate(old)}; TAIL = {}
+if full:      # đuôi xương cũ nối vào khớp kế như trong Rigify
+    for S in 'LR': NEXT.update({'clavi' + S: 'arm' + S, 'arm' + S: 'fore' + S, 'fore' + S: 'hand' + S, 'thigh' + S: 'shin' + S, 'shin' + S: 'foot' + S, 'foot' + S: 'toe' + S, 'fing' + S: 'fing2' + S, 'fing2' + S: 'f_middle_03_' + S, 'thumb' + S: 'thumb_02_' + S, 'hand' + S: 'f_middle_01'})
+    TAIL = {i: ends[q[0]] @ C.T for i, q in enumerate(B) if q[0] in ends}; TAIL.update({at[a]: P[at[b]] for a, b in NEXT.items() if b in at})
+    for S in 'LR': TAIL[at['hand' + S]] = P[at['hand' + S]] + (P[at['fing' + S]] - P[at['hand' + S]]) * .7; TAIL[at['eye' + S]] = P[at['eye' + S]] + np.array([0, -.024, 0]); TAIL[at['lid' + S]] = P[at['lid' + S]] + np.array([0, -.018, .006]); TAIL[at['toe' + S]] = P[at['toe' + S]] + np.array([0, -.06, 0])
+    TAIL[at['head']] = P[at['head']] + np.array([0, 0, .19])
 for i, (q, p, o) in enumerate(B):
-    e = ar.edit_bones.new(q); e.head = P[i]; k = [P[j] for j in kids[i] if np.linalg.norm(P[j] - P[i]) > .02]; d = tips[q] if q in tips else (k[0] - P[i] if k and i else np.array([0, 0, .06])); d = d if np.linalg.norm(d) > .015 else np.array([0, 0, .03]); e.tail = P[i] + d; e.parent = eb[p] if p >= 0 else None; eb.append(e)
+    e = ar.edit_bones.new(q); e.head = P[i]; k = [P[j] for j in kids[i] if np.linalg.norm(P[j] - P[i]) > .02]; d = tips[q] if q in tips else (k[0] - P[i] if k and i else np.array([0, 0, .06])); d = d if np.linalg.norm(d) > .015 else np.array([0, 0, .03]); e.tail = TAIL[i] if i in TAIL and np.linalg.norm(TAIL[i] - P[i]) > .002 else P[i] + d; e.parent = eb[p] if p >= 0 else None; eb.append(e)
 bpy.ops.object.mode_set(mode='OBJECT'); ar.display_type = 'STICK'; rig.show_in_front = True; R0 = [np.array(ar.bones[q[0]].matrix_local.to_3x3()) for q in B]
 W, I = get(m['w'], 'f4', 4)[idx], get(m['b'], 'i4', 4)[idx]
 for i, q in enumerate(B):
@@ -47,7 +53,7 @@ for nm, a in h['clips'].items():
         for ax in range(y.shape[1]):
             fc = bag.fcurves.new(path, index=ax); fc.keyframe_points.add(len(ts)); fc.keyframe_points.foreach_set('co', np.stack([ts, y[:, ax]], 1).ravel().astype('f4')); fc.keyframe_points.foreach_set('interpolation', np.ones(len(ts), 'i4')); fc.update()
     if nm == 'idle': rig.animation_data.action = act; rig.animation_data.action_slot = slot; sc.frame_start = 1; sc.frame_end = int(round(a['secs'] * 30)) + 1
-for q in h['meta'].get('lights', []): l = bpy.data.lights.new('den', 'POINT'); l.energy = 12; l.color = [int(q['col'][i:i + 2], 16) / 255 for i in (0, 2, 4)]; o = bpy.data.objects.new('den', l); col.objects.link(o); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = q['bone']
+for q in h['meta'].get('lights', []): l = bpy.data.lights.new('den', 'POINT'); l.energy = 12; l.color = [int(q['col'][i:i + 2], 16) / 255 for i in (0, 2, 4)]; o = bpy.data.objects.new('den', l); col.objects.link(o); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = rn(q['bone'])
 cam = bpy.data.cameras.new('may_quay'); cam.lens = 70; o = bpy.data.objects.new('may_quay', cam); col.objects.link(o); o.location = (1.3, -5.2, 1.35); o.rotation_euler = (Vector((0, 0, .98)) - o.location).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o
 for q, e, k in (((2.5, -3, 4), 260, (1, .88, .72)), ((-3, 2.5, 3), 220, (.6, .78, 1)), ((-3, -3, 1.5), 60, (.75, .8, 1))): l = bpy.data.lights.new('sang', 'AREA'); l.energy = e; l.size = 2; l.color = k; o = bpy.data.objects.new('sang', l); col.objects.link(o); o.location = q; o.rotation_euler = (Vector((0, 0, 1)) - Vector(q)).to_track_quat('-Z', 'Y').to_euler()
 wd = bpy.data.worlds.new('nen'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.05, .06, .08, 1)

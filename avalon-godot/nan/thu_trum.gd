@@ -5,6 +5,9 @@ extends SceneTree
 
 const MOVES := ["idle", "walk", "run", "attack1", "attack2", "howl", "hit", "die"]
 const MARKS := {"trum_01": [[1.05, 1.42], [1.05, 1.59]], "trum_02": [[1.05, 1.36, 1.67], [1.05, 1.35]], "trum_03": [[1.05, 1.47], [1.05, 1.27, 1.51]], "trum_04": [[1.05, 1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.75, 1.85, 1.95], [1.05, 1.68]], "trum_05": [[1.05, 1.70], [1.05, 1.34, 1.62, 1.91]], "trum_06": [[1.05, 1.59], [1.05, 1.65]], "trum_07": [[1.05, 1.17, 1.51], [1.05, 1.60]], "trum_08": [[1.05, 1.33, 1.66], [1.05, 1.26, 1.46]], "trum_09": [[1.05, 1.22, 1.38, 1.55, 1.71], [1.05, 1.22, 1.39, 1.56, 1.73, 1.90, 2.07]], "trum_10": [[1.05, 1.43, 1.84], [1.05, 1.30, 1.55, 1.79]]}      # PHOI-HOP.md, the last table
+const MORE := ["great3", "great4", "great5", "great6", "great7", "great8", "phase"]      # a boss that has them is tested in them too; one that lacks one is not at fault
+const GREATS := {"trum_01": {"great3": [1.05, 2.20, 3.55], "great4": [1.05, 1.55, 2.05, 2.55, 3.05, 3.55, 4.32]}, "trum_04": {"great3": [1.05, 3.60], "great4": [1.05, 1.47, 1.89, 2.31, 2.73], "great5": [1.05, 1.73, 2.41, 3.09, 3.77, 4.45], "great6": [1.05, 2.35, 3.55, 4.65], "great7": [1.05, 1.80, 2.55, 3.30], "great8": [1.05, 2.10, 3.15, 4.20, 5.25]}, "trum_09": {"great3": [1.05, 2.25, 3.50], "great4": [1.05, 1.29, 1.53, 1.77, 2.01, 2.25, 2.49, 2.73, 2.97, 4.30]}}      # the beats of the spells in crowns.gd
+const PHASE := 2.4      # so long does the game wait
 const JUMP := 0.45; const TURN := 0.75; const SINK := 0.05; const DT := 1 / 60.0
 var bad := 0
 
@@ -32,8 +35,10 @@ func _one(id: String) -> void:
 			i = sk.get_bone_parent(i)
 	var soles := _soles(a); var rest: Array = []; for i in n: rest.append(sk.get_bone_global_rest(i).affine_inverse())
 	var floor_ := {}; for b: int in soles: floor_[b] = soles[b][0].y      # where each sole is at rest
-	for m in MOVES:
-		if not a.player.has_animation(m): _no(id, "cannot " + m); continue
+	for m: String in MOVES + MORE:      # lua..: fire at the ends of horns, as quick as the end of a horn is; the horn itself is measured at its root
+		if not a.player.has_animation(m):
+			if m in MOVES: _no(id, "cannot " + m)
+			continue
 		var an := a.player.get_animation(m); var steps := roundi(an.length * 60); var far := 0.0; var far_b := ""; var turn := 0.0; var turn_b := ""; var low := 9.0; var low_t := 0.0; var high := -9.0; var slide := 0.0; var planted := 0; var was: Array[Transform3D] = []; var first: Array[Transform3D] = []; var old := {}
 		a.player.play(m); a.player.speed_scale = 0
 		for k in steps + 1:
@@ -43,7 +48,7 @@ func _one(id: String) -> void:
 				for i in n:
 					if loose.has(i): continue
 					var d := now[i].origin.distance_to(was[i].origin); var w := now[i].basis.get_rotation_quaternion().angle_to(was[i].basis.get_rotation_quaternion())
-					if d > far: far = d; far_b = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
+					if d > far and not sk.get_bone_name(i).begins_with("lua"): far = d; far_b = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
 					if w > turn: turn = w; turn_b = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
 			var least := 9.0
 			for b: int in soles:
@@ -65,8 +70,11 @@ func _one(id: String) -> void:
 		if m == "walk" and high > SINK: _no(id, "walks on air: %.3f m" % high)
 		if m in ["walk", "run"] and planted < 10: _no(id, "%s: hardly a foot on the ground (%d)" % [m, planted])
 		if m in ["walk", "run"] and slide / maxi(planted, 1) > 0.35: _no(id, "%s: planted feet slide %.2f m/s" % [m, slide / planted])
-		if m.begins_with("attack") and MARKS.has(id):
-			var due: Array = MARKS[id][int(m.right(1)) - 1]; var got := []
+		if m == "phase" and absf(an.length - PHASE) > 0.02: _no(id, "phase lasts %.2f s, not %.2f" % [an.length, PHASE])
+		if m.begins_with("great") and (not an.has_marker("strike") or absf(an.get_marker_time("strike") - 1.05) > 0.02): _no(id, m + ": the first blow is not at 1.05 s")
+		var due: Array = MARKS[id.left(7)][int(m.right(1)) - 1] if m.begins_with("attack") and MARKS.has(id.left(7)) else GREATS.get(id.left(7), {}).get(m, [])
+		if not due.is_empty():
+			var got := []
 			for i in due.size():
 				var mk := "strike" + (str(i + 1) if i else ""); if an.has_marker(mk): got.append(snappedf(an.get_marker_time(mk), 0.001))
 				if not an.has_marker(mk) or absf(an.get_marker_time(mk) - due[i]) > 0.02: _no(id, "%s: %s is not at %.2f s" % [m, mk, due[i]])
@@ -92,7 +100,8 @@ func _soles(a: Actor) -> Dictionary:
 ## As in the game: moves blended by the tree, cloth, hair and chains swinging; the blow is told.
 func _live(id: String, loose: Dictionary) -> void:
 	var looks := 0; var worst := 0.0; var worst_b := ""; var told := {}; var a := Actor.make(id); root.add_child(a); a.steady(); a.set_process(false); a.struck.connect(func(m): told[m] = int(told.get(m, 0)) + 1); a.tempo = 1.0
-	for m in ["idle", "walk", "run", "attack1", "attack2", "howl", "hit", "die"]:
+	for m: String in ["idle", "walk", "run", "attack1", "attack2", "howl", "hit"] + MORE + ["die"]:
+		if not a.player.has_animation(m): continue
 		a.pace = a.speed_of(m) if m in ["walk", "run"] else 0.0
 		if m == "die": a.die(false)
 		elif not m in ["idle", "walk", "run"]: a.play(m)
@@ -105,5 +114,5 @@ func _live(id: String, loose: Dictionary) -> void:
 			if k % 60 == 0: await process_frame
 	print("  swinging: %d bones, %d looks, none strays from its place by more than %.3f m %s; blows told %s" % [loose.size(), looks, worst, worst_b, told])
 	if worst > 0.05: _no(id, "a chain comes apart: %.2f m %s" % [worst, worst_b])
-	for i in 2: var m: String = ["attack1", "attack2"][i]; var due: int = mini(MARKS[id][i].size(), 4); if told.get(m, 0) != due: _no(id, "%s tells %d blows, %d are due (Actor knows strike to strike4)" % [m, told.get(m, 0), due])
+	for i in 2: var m: String = ["attack1", "attack2"][i]; var due: int = mini(MARKS[id.left(7)][i].size(), 4); if told.get(m, 0) != due: _no(id, "%s tells %d blows, %d are due (Actor knows strike to strike4)" % [m, told.get(m, 0), due])
 	a.queue_free()

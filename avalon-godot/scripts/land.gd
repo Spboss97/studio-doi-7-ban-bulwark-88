@@ -14,6 +14,9 @@ const STEEP := 0.75                      # higher than this is rock: nobody clim
 static var EDGE := Rect2(-19.2, -12.0, 38.6, 26.0)   # the part of the map the hero may use
 static var STREAMS := []; static var ROADS := []; static var PONDS := []; static var BRIDGES := []; static var MOUNDS := []; static var cliff := NAN; static var stone_bridges := false; static var north := NAN; static var south := NAN; static var camp := Vector3(0, 0, 0)
 
+# a hidden map: the ground one can walk on is this line of changing width (like a road, but it is the whole map); beyond it the land rises to rock (da) or to a wooded bank (rung), or sinks into deep water (nuoc)
+static var VALE := []; static var rim := "da"
+
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
 static var ISLE := PackedVector2Array(); static var FLATS := []; static var sea := NAN; static var beach := 0.0   # a map on a cliff: its outline, outside of which the land falls to the sea; [x, z, width, depth, height]: ground made level by people
@@ -26,6 +29,17 @@ static func read(p: Dictionary) -> void:
 	var top := (-13.0 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
 	ISLE = PackedVector2Array(p.get("isle", []).map(func(q): return Vector2(q[0], q[1]))); FLATS = p.get("flat", []); sea = p.sea if p.has("sea") else NAN; beach = p.get("beach", 0.0)      # beach: so many metres of bare sand above the northern water
 	if p.has("edge"): EDGE = Rect2(p.edge[0], p.edge[1], p.edge[2], p.edge[3])
+	VALE = p.get("vale", []).map(_l3); rim = p.get("rim", "da"); if VALE.is_empty(): return
+	var a := Vector2(99, 99); var b := -a
+	for l in VALE: for q: Vector3 in l: a = a.min(Vector2(q.x - q.z, q.y - q.z)); b = b.max(Vector2(q.x + q.z, q.y + q.z))
+	EDGE = Rect2(a, b - a).grow(0.5)
+
+## The height beyond the walkable part of a hidden map. far: how far outside; front: 1 where the rock stands between the viewer and those behind it, so that it must stay low.
+static func _beyond(h: float, far: float, front: float, n: float, n2: float) -> float:
+	var out := far + n * 0.5 + n2 * 0.25
+	if rim == "nuoc": return lerpf(h, -1.9, smoothstep(-0.1, 2.0, out))
+	if rim == "rung": return lerpf(h, lerpf(1.45, 1.0, front) + n * 0.3 + n2 * 0.1, smoothstep(-0.05, 1.7, out))
+	return lerpf(h, lerpf(3.3 + n * 2.2 + n2 * 0.9 + clampf(far - 2.0, 0.0, 6.0) * 0.25, 1.15 + n * 0.25 + n2 * 0.2, front), smoothstep(-0.05, 1.5, out))
 
 static var hs := PackedFloat32Array()
 static var road := PackedFloat32Array()
@@ -39,14 +53,15 @@ static func _line(p: Vector2, pts: Array) -> float:  # signed distance to the si
 		best = minf(best, p.distance_to(Vector2(a.x, a.y) + ab * t) - lerpf(a.z, b.z, t))
 	return best
 
-static func _shape(x: float, z: float) -> Vector2:
+static func _shape(x: float, z: float, far := -9.0, front := 0.0) -> Vector2:
 	var p := Vector2(x, z); var n := _n.get_noise_2d(x, z); var n2 := _n.get_noise_2d(x * 3.1 + 50, z * 3.1)
 	var wob := n * 1.5 + n2 * 0.35
 	var r := 99.0
 	for l in ROADS: r = minf(r, _line(p, l))
 	var on := smoothstep(0.75, -0.45, r + n2 * 0.5)
 	var h := 0.10 + n * 0.16 + n2 * 0.045 - on * 0.07
-	h += smoothstep(19.5, 27.0, absf(x)) * (0.5 + n * 0.5)
+	if VALE.is_empty(): h += smoothstep(19.5, 27.0, absf(x)) * (0.5 + n * 0.5)
+	else: h = _beyond(h, far, front, n, n2)
 	if not is_nan(cliff):   # a wall of rock behind the map and at its sides, open where the roads go out
 		var c := smoothstep(0.2, -1.9, z - cliff + wob * 0.7); c = maxf(c, smoothstep(19.9, 22.4, absf(x) + wob * 0.6) * smoothstep(1.2, 3.4, r) * smoothstep(9.0, 3.0, z)); h = lerpf(h, 3.9 + n * 2.4 + n2 * 0.9, c)
 	var st := 99.0
@@ -69,6 +84,14 @@ static var file := ""   # the map that was chosen in the menu
 static func make() -> void:
 	_n = FastNoiseLite.new(); _n.seed = 21 + shift; _n.frequency = 0.11; _n.fractal_octaves = 2
 	hs.resize(NX * NZ); road.resize(NX * NZ)
+	if VALE:
+		var out := PackedFloat32Array(); out.resize(NX * NZ); out.fill(99.0)
+		for j in NZ: for i in NX: for l in VALE: out[j * NX + i] = minf(out[j * NX + i], _line(Vector2(X0 + i * STEP, Z0 + j * STEP), l))
+		for i in NX:
+			var last := 99.0      # going towards the viewer: how far behind us the walkable part ended
+			for j in NZ:
+				var k := j * NX + i; last = 0.0 if out[k] < 0.6 else last + STEP; var s := _shape(X0 + i * STEP, Z0 + j * STEP, out[k], smoothstep(11.0, 7.0, last)); hs[k] = s.x; road[k] = s.y
+		return
 	for j in NZ:
 		for i in NX:
 			var s := _shape(X0 + i * STEP, Z0 + j * STEP); hs[j * NX + i] = s.x; road[j * NX + i] = s.y
@@ -77,6 +100,12 @@ static func _at(a: PackedFloat32Array, x: float, z: float) -> float:
 	var u := clampf((x - X0) / STEP, 0, NX - 1.001); var v := clampf((z - Z0) / STEP, 0, NZ - 1.001); var i := int(u); var j := int(v); u -= i; v -= j
 	var k := j * NX + i
 	return lerpf(lerpf(a[k], a[k + 1], u), lerpf(a[k + NX], a[k + NX + 1], u), v)
+
+## How far outside the walkable part of a hidden map a place is (less than nothing: inside).
+static func outside(p: Vector2) -> float:
+	var o := 99.0
+	for l in VALE: o = minf(o, _line(p, l))
+	return o
 
 static func h(x: float, z: float) -> float: return _at(hs, x, z)
 static func trodden(x: float, z: float) -> float: return _at(road, x, z)

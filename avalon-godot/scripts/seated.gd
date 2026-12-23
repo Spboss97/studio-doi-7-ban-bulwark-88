@@ -2,12 +2,20 @@ class_name Seated
 extends SkeletonModifier3D
 ## Sits down: bends the bones of anyone built like Cai onto a seat, over whatever move goes on, before cloth and hair are reckoned.
 ## It asks for no clip of its own, so it fits every body with these bones. k: 0 stands, 1 sits. tall: how high the seat is above the ground he stands on.
-var k := 0.0; var tall := 0.44; var clock := 0.0; var ids := {}; var off := {}; var found := Vector2.ZERO      # found: how high his hips and his lower ankle ended, for the trial
+var k := 0.0; var tall := 0.44; var clock := 0.0; var ids := {}; var off := {}; var ups := {}; var still: Array[int] = []; var found := Vector2.ZERO      # found: how high his hips and his lower ankle ended, for the trial
 const BONES := ["hips", "spine", "chest", "neck", "head", "claviL", "armL", "foreL", "handL", "fingL", "fing2L", "thumbL", "claviR", "armR", "foreR", "handR", "fingR", "fing2R", "thumbR", "thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"]
 
 static func on(a: Actor) -> Seated:
 	var s := Seated.new(); s.active = false; a.skel.add_child(s); a.skel.move_child(s, 0)      # first: what swings follows him down
-	for n in BONES: s.ids[n] = a.skel.find_bone(n); if s.ids[n] >= 0: s.off[n] = a.skel.get_bone_rest(s.ids[n]).origin
+	for n: String in BONES:      # the skeleton of 159 bones has further ones between these: they go along, straight
+		var i := a.skel.find_bone(n); s.ids[n] = i; if i < 0: continue
+		s.off[n] = a.skel.get_bone_rest(i).origin; var up := a.skel.get_bone_parent(i)
+		while up >= 0 and a.skel.get_bone_name(up) not in BONES and n != "hips":
+			s.off[n] += a.skel.get_bone_rest(up).origin
+			if up not in s.still: s.still.append(up)
+			up = a.skel.get_bone_parent(up)
+		s.ups[n] = a.skel.get_bone_name(up) if up >= 0 else ""
+	for i in a.skel.get_bone_count(): var n := a.skel.get_bone_name(i); if (n.begins_with("f_") or n.begins_with("palm_") or n.begins_with("thumb_0")) and i not in s.still: s.still.append(i)
 	return s if s.ids.values().min() >= 0 else null
 
 static func frame(a: Vector3, b: Vector3) -> Basis: var x := a.normalized(); var z := (b - x * b.dot(x)).normalized(); return Basis(x, z.cross(x), z)      # a lies along x, b in the half plane of z
@@ -27,7 +35,8 @@ func _process_modification_with_delta(dt: float) -> void:
 		want.call("arm" + side, "clavi" + side, frame(elbow - from, n1) * frame(a, n0).inverse()); want.call("fore" + side, "arm" + side, frame(to - elbow, n1) * frame(b, n0).inverse())
 		want.call("hand" + side, "fore" + side, frame(Vector3(-o * 0.22, -0.16, 1.0), Vector3(-o, -0.35, 0)) * frame(off["fing" + side], off["thumb" + side]).inverse()); want.call("fing" + side, "hand" + side, g["hand" + side]); want.call("fing2" + side, "fing" + side, g["hand" + side]); want.call("thumb" + side, "hand" + side, g["hand" + side])
 	for n: String in BONES:
-		var i: int = ids[n]; var up := s.get_bone_parent(i); var q: Quaternion = ((g[s.get_bone_name(up)] as Basis).inverse() * (g[n] as Basis)).get_rotation_quaternion() if n != "hips" else (g.hips as Basis).get_rotation_quaternion(); s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp(q, k))
+		var i: int = ids[n]; var q: Quaternion = ((g[ups[n]] as Basis).inverse() * (g[n] as Basis)).get_rotation_quaternion() if n != "hips" else (g.hips as Basis).get_rotation_quaternion(); s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp(q, k))
+	for i in still: s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp(Quaternion.IDENTITY, k))
 	s.set_bone_pose_position(ids.hips, s.get_bone_pose_position(ids.hips).lerp(p.hips, k))
 	for q in [["sk0", -1.30, 1.05, 0.10], ["sk5", -1.30, 1.05, -0.10], ["sk1", -0.95, 0.70, 0.35], ["sk4", -0.95, 0.70, -0.35], ["sk2", 0.45, -0.35, 0.0], ["sk3", 0.45, -0.35, 0.0]]:      # the skirt of the coat lies over his knees and behind him on the seat
 		var i := s.find_bone(q[0] + "a"); if i < 0: continue
