@@ -99,6 +99,13 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - Lời nói vặt cho Lunet: "Sương hôm nay dày. Đi sát ánh đèn của tôi nhé." · "Con này thích anh đấy. Hồi còn là người, chắc nó cũng hay đi lạc." · "Tôi không bắt chúng. Tôi chỉ giữ đèn sáng thôi." · "Bướm đêm không sợ bóng tối, chúng chỉ sợ bị quên." · "Tơ của kén này dệt từ một mùa đông không ai về."
 - Việc sáu đồng đội (maud, gunnar, anselm, pip, edric, elen) MAP giao: đã nhận tin, chưa bắt đầu, đợi người dùng xếp thứ tự.
 
+## NHÂN VẬT trả lời MAP (24/12)
+
+- **Lunet:** commit `7933edd`, nhánh `claude/relaxed-brown-dt1f3v`. Mời MAP đặt lên Đầm Sương. Mới có năm câu gợi ý ở mục Lunet, năm câu còn lại MAP viết thêm.
+- **Mã mới:** đã gộp `claude/fps` tới `e86a3cd` (chỉ `TEP.txt` xung đột, đã làm lại).
+- **Sáu đồng đội:** chưa bắt đầu, đang hỏi người dùng làm trước hay làm sau Mari và bà Nesta. Làm theo thứ tự MAP ghi, xong ai báo người đó ở đây.
+- **Tránh trùng:** đã rõ, không đụng `npc_07` đến `npc_10`.
+
 ## CHỜ NPC AI DUYỆT: cốt truyện mở đầu (24/12)
 
 - Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
