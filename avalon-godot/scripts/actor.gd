@@ -54,7 +54,7 @@ func _skin(looks: Dictionary) -> void:
 	for l in body.meta.get("lights", []):   # a lantern, a burning skull: light that falls on the ground around
 		var at := BoneAttachment3D.new(); at.bone_name = l.bone; skel.add_child(at); var o := OmniLight3D.new(); at.add_child(o); o.position = Vector3(l.off[0], l.off[1], l.off[2]); o.light_color = pal[int(String(l.col).trim_prefix("slot"))] if String(l.col).begins_with("slot") else Color(l.col); o.omni_range = l.range; o.light_energy = l.power; o.set_meta("power", float(l.power)); o.distance_fade_enabled = true; o.distance_fade_begin = 14; o.distance_fade_length = 6; lamps.append(o)
 
-func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = LOD
+func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = float(body.meta.get("bias", LOD))      # one who is filmed from near keeps his fine lines
 
 ## Clothes: a mesh on the same bones, and what they replace is no longer drawn. "" takes them off.
 func dress(place: String, id_: String, forge := 1) -> void:
@@ -112,9 +112,13 @@ func clip(n: String) -> String: var m := n + "_" + stance; return m if stance !=
 func length_of(n: String) -> float: return player.get_animation(clip(n)).length
 func mark_of(n: String, m := "strike") -> float: var an := player.get_animation(clip(n)); return an.get_marker_time(m) if an.has_marker(m) else an.length * 0.4
 
+## Bent low: another way to stand and to walk, if this body has them.
+var low := false
+func bend(on: bool) -> void: low = on and player.has_animation("sneak"); take_stance(stance)
+func walk_() -> String: return "sneak" if low else "walk"
 func take_stance(s: String) -> void:
 	stance = s
-	for i in 3: goers[i].animation = clip(["idle", "walk", "run"][i])
+	for i in 3: goers[i].animation = clip([("crouch" if player.has_animation("crouch") else "sneak") if low else "idle", walk_(), "run"][i])
 	if held != "": tree.tree_root.get_node("still").animation = clip(held)
 
 func speed_of(n: String) -> float: return float(body.meta.get("speed", {}).get(n, 1.3)) * size
@@ -166,7 +170,7 @@ func _judge(dt: float) -> void:
 	look_in -= dt
 	if look_in < 0:
 		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
-		if light and close != (d < NEAR + (1.0 if close else 0.0)):
+		if light and close != (d < float(body.meta.get("near", NEAR)) + (1.0 if close else 0.0)):
 			close = not close; skin.mesh = body.mesh if close else light
 			if mat.shader == (skin_shader if close else near_shader): mat.shader = near_shader if close else skin_shader
 		if n != thrift:
@@ -196,7 +200,7 @@ func _process(dt: float) -> void:
 	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
 
 func live(dt: float) -> void:
-	var w := speed_of("walk"); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo if gait < 0.15 else clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt

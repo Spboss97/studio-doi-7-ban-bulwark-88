@@ -51,13 +51,24 @@ Người dùng chốt: mọi nhân vật người dùng bộ xương "Human" c�
 
 Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không quay trong Godot. Chủ Tọa giữ khuôn mặt Cai cho phim.
 
+## THỨ TỰ VIỆC 24/12 (người dùng chốt)
+
+1. **Phim làm sau cùng**, khi mọi nhân vật đã xong. Chưa ai dựng phim lúc này.
+2. **Quản lý 1:** trùm cuối Vua Không Tên và bộ kỹ năng của ông.
+3. **Quản lý 2:** bộ xương chung trước, rồi Mari và bà Nesta.
+4. **Quản lý 3:** việc riêng, 20 map ẩn.
+5. **Quản lý 4:** 9 quái tinh anh còn lại.
+6. **Người mới:** chi tiết trùm 1 đến 9, theo [nan/PHIEU-TRUM.md](nan/PHIEU-TRUM.md).
+
+`nan/human.py` là của Quản lý 2. Ai cần sửa tệp này thì nói với Quản lý 2 trước.
+
 ## Đang làm
 
 | Việc | Ai | Tình trạng |
 |---|---|---|
 | 50 đến 100 quái trên cả 100 map, không kẹt, không xuyên nhau | MAP | đang sửa nốt các lượt còn lỗi |
 | Tốc độ | MAP | đo lại 23/12 khi quái đã có kỹ năng, mỗi chương một map: thấp nhất 80,3 FPS với 100 quái |
-| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP | trùm 1 có đủ động tác, đang sửa nốt; kế tiếp trùm 2 |
+| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP; trùm 10: Quản lý 1 | cả 10 đã có hình, xương, động tác. Trùm 4 đến 9 chưa xem trong game. Chi tiết: [nan/PHIEU-TRUM.md](nan/PHIEU-TRUM.md) |
 | 12 quái tinh anh `nhan-vat/ta_*` | hoạ sĩ của MAP | đang nặn con sói |
 | 10 NPC riêng từng chương `nhan-vat/npc_01` đến `npc_10` | hoạ sĩ của MAP | người 1 đã duyệt, đang làm người 2 và 3 |
 | 10 câu thoại cho mỗi NPC, một nhân vật mới cho mỗi map, chiêu riêng từng loài | ca trực trên máy SPBoss | đang chạy: `tuyen/ca-truc.py`, báo cáo `ca-truc/BAO-CAO.md`. MAP đọc duyệt rồi mới đưa vào game |
@@ -101,6 +112,24 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+=======
+## QUẢN LÝ 3 đã xong: 20 map ẩn (24/12)
+
+Mỗi chương hai map, một có quái, một yên bình; 20 kích thước khác nhau. Danh sách và cách sửa: `MAP-AN.md`. Nhánh `claude/practical-dirac-od2a8x`, chờ Chủ Tọa gộp.
+
+- **Tệp mới, của Quản lý 3:** `maps/cNN-an1.json`, `maps/cNN-an2.json`, `maps/an.json`, `maps/nho/cNN-an*.thumb`, `scripts/hidden.gd`, `tuyen/map_an.py`, `tuyen/map_an_ve.py`, `tuyen/thu-map-an.py`, `MAP-AN.md`.
+- **Đã thêm vài dòng vào tệp của MAP:**
+  - `land.gd`: khoá `vale` và `rim` cho map có viền tuỳ ý (đá, rừng, nước). Map không có `vale` tính y như cũ.
+  - `world.gd`: gọi `hidden.begin`; khoá `quai` (số quái), `hidden` (tên map, không có map kế); hai lệnh thử `an`, `loi-an`.
+  - `herd.gd`: khoá `loai` (loài quái của riêng map). `biome.gd`: khoá `tone` (đổi màu đất, nước của riêng map).
+  - `menu.gd`: hai ô map ẩn cho mỗi chương. `troi.json`: thêm 20 dòng ở cuối.
+- **Thêm sau đó:** mười mẩu chuyện ẩn, mười nhiệm vụ ẩn, mười hiệu ứng map và rương quý. Tệp mới: `maps/ke-an.json`, `scripts/legend.gd`, `scripts/wonder.gd`, `COT-TRUYEN-AN.md`. Lời thoại đã chỉnh theo cốt truyện Cai mất trí nhớ. `maps/loi/cNN-an2.json` không dùng nữa.
+  - `adventure.gd`: map có `hidden` thì `_corner` đặt một rương quý và `_riches` làm rương giàu hơn; map chính giữ nguyên.
+  - `way.gd`, `land.gd`: ở map có `vale`, quái bay không ra ngoài vành núi nữa (trước đó Cai không với tới được). `world.gd`: gọi `legend.begin`, câu mở đầu bằng `Cai: ` hiện tên Cai.
+- **Quản lý 1 xem giúp:** `mo-dau-song-ru.json` báo lỗi ở `world.gd` hàm `_marks` (gán chuỗi vào biến mảng). Lỗi có sẵn trên `main`, Quản lý 3 không đụng tới.
+- **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
+- Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
+
 <<<<<<< HEAD
 ## NHÂN VẬT báo: Mari và bà Nesta, làng chài Sóng Ru (24/12)
 
@@ -110,7 +139,6 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - Xương dày hơn người thường (136 và 141): đủ đốt ngón tay, nửa khớp khuỷu, vai, háng, gối, cổ chân, và mười cơ mặt mỗi bên. Dành cho cảnh quay gần. Người đứng xa dùng bản nhẹ.
 - Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
-=======
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
 - Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
@@ -267,9 +295,8 @@ Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm x�
 
 Người dùng nhờ báo Chủ Tọa. Các việc dưới đây đang làm, chưa xong:
 
-1. Cai đi khom (phím Z) và ngồi ghế (phím V khi đứng gần ghế).
-2. Cai ngồi bệt bên bếp lửa trại, hơ tay, đứng dậy (cũng phím V).
-3. Ở làng chài: Mari dìu Cai đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Bà Nesta có động tác riêng.
-4. Rà lỗi di chuyển của Cai: bàn chân lê đất khi đánh, chân tay lún đất khi ngã.
+1. Động tác cho nút đi khom, ngồi ghế, ngồi bên bếp lửa của MAP: `crouch`, `sneak`, `sit_seat`, `sit_ground`, thêm lúc ngồi xuống và đứng lên.
+2. Ở làng chài: Mari dìu Cai đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Bà Nesta có động tác riêng.
+3. Rà lỗi di chuyển của Cai: bàn chân lê đất khi đánh, chân tay lún đất khi ngã.
 
-**Cần MAP và Quản lý 1 khi các việc trên xong:** ghế và bếp lửa trong map cần một `Node3D` thuộc nhóm `ghe`: gốc nằm trên mặt đất, dưới giữa mặt ghế; +z là hướng người ngồi nhìn. Ghế gỗ ở làng chài cao bao nhiêu, đặt ở đâu và có lưng tựa không, xin ghi vào đây.
+**Hỏi Quản lý 1:** cảnh dìu Cai dùng ghế nào ở làng chài (chỗ đặt, hướng, cao bao nhiêu)? Nếu không có yêu cầu riêng, NHÂN VẬT dùng `Props.chair`, mặt ghế cao 0,44.

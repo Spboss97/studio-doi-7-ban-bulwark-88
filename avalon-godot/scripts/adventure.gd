@@ -98,6 +98,7 @@ func _secrets(plan: Dictionary) -> void:
 		var shut := 0; for i in 12: if way.room(p + Vector2.from_angle(i * TAU / 12) * 1.7) < 0.15: shut += 1
 		spots.append([minf(world.off(p), 9.0) / 9.0 * 0.45 + shut / 12.0 * 0.25 + minf(p.distance_to(a), 22.0) / 22.0 * 0.18 + minf(p.distance_to(b), 14.0) / 14.0 * 0.12, p])
 	spots.sort_custom(func(x, y): return x[0] > y[0]); var used := boxes.filter(func(q): return not q.breaks()).map(func(q): return Vector2(q.to.x, q.to.z)); for f in foes: used.append(f.home)
+	if plan.has("hidden"): _corner(plan, r); return
 	var small := []
 	for q in laid: if not String(q[0]).contains("ruong"): small.append(Vector2(q[1], q[2]))      # a chest must not stand before something that lies there
 	var n := 0
@@ -108,6 +109,28 @@ func _secrets(plan: Dictionary) -> void:
 			world.solid(c.to, c.turn_, Vector2(0.86, 0.56)); if bag.done.has(name_): c.holds = []; c.open()
 			break
 	if n and not bag.silent: get_tree().create_timer(2.0).timeout.connect(func(): hud.tell("Nơi này giấu %d rương ẩn, đã tìm được %d" % [n, _found()], "vp-chia_khoa"))
+## A hidden map has one, and a rich one: in the corner where most stands round it, far from the other chests and from both mouths (whose key E it must not take), best of all where something tall hides it from the viewer.
+func _corner(plan: Dictionary, r: RandomNumberGenerator) -> void:
+	var walk: PackedInt32Array = world.walked; var doors := [Vector2(plan.start[0], plan.start[1]), Vector2(plan.exit[0], plan.exit[1])]; var others: Array = laid.map(func(q): return [Vector2(q[1], q[2]), 2.6 if String(q[0]).contains("ruong") else 1.7]) + world.folk.map(func(f): return [Vector2(f.position.x, f.position.z), 2.6]); var spots := []; var e := Land.EDGE; var chests: Array = [Vector2(99, 99)] + laid.filter(func(q): return String(q[0]).contains("ruong")).map(func(q): return Vector2(q[1], q[2]))
+	for k in 4000:
+		var p := e.position + Vector2(r.randf(), r.randf()) * e.size; var room := way.room(p); var gate: float = doors.map(func(q): return p.distance_to(q)).min()
+		if room < 0.55 or room > 1.5 or walk[way.cell(p)] == Way.FAR or gate < 3.0 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or others.any(func(q): return p.distance_to(q[0]) < q[1]): continue
+		var shut := 0; for i in 12: if way.room(p + Vector2.from_angle(i * TAU / 12) * 1.6) < 0.15: shut += 1
+		var veil := int(way.room(p + Vector2(0, 1.5)) < 0.15) + int(way.room(p + Vector2(0, 2.2)) < 0.15); spots.append([minf(shut, 8) / 8.0 * 0.4 + minf(world.off(p), 5.0) / 5.0 * 0.25 + minf(gate, 9.0) / 9.0 * 0.2 + veil * 0.075 + minf(chests.map(func(q): return p.distance_to(q)).min(), 7.0) / 7.0 * 0.3, p])
+	spots.sort_custom(func(x, y): return x[0] > y[0])
+	for s in spots:
+		var p: Vector2 = s[1]; if not world.free_at(p, 0.5) or not _stands(p): continue
+		var o := way.out(p); var c := Loot.chest("vp-ruong_vang", Vector3(p.x, 0, p.y), atan2(o.x, o.y), _riches(6, 3), key + "an0"); c.secret = 3; c.set_meta("hidden", s[0]); add_child(c); boxes.append(c); secrets.append(c); world.solid(c.to, c.turn_, Vector2(0.86, 0.56))
+		if bag.done.has(c.key): c.holds = []; c.open()
+		break
+	if secrets and not bag.silent: get_tree().create_timer(2.0).timeout.connect(func(): hud.tell("Trong góc khuất nào đó có một rương quý" if _found() == 0 else "Rương quý ở đây đã mở rồi", "vp-chia_khoa"))
+## Every chest of a hidden map holds more and better than one of its kind on a main map (3 pieces at most there, 2 in the best of its hidden ones). many: pieces of gear, no two alike; fine: how many of them are at least of the fourth rank.
+func _riches(many: int, fine: int) -> Array:
+	var got := []
+	for k in 400:
+		if got.size() >= many: break
+		var id := _roll(6); if not id in got and (got.size() >= fine or Items.rank(id) >= 3): got.append(id)
+	return ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-quang_sao"] + got
 func _found() -> int: return secrets.filter(func(q): return bag.done.has(q.key)).size()
 func _treasure(hard: int) -> Array:
 	var out := ["vp-tui_vang", "vp-manh_chuong"]; if hard > 1: out.append("vp-quang_sao")
@@ -130,6 +153,7 @@ func _lay(q: Array, name_: String) -> void:
 
 func _fill(box: String, luck: int) -> Array:      # what is in it when the map does not say
 	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", _roll(0)][rng.randi() % 7]]
+	if world.plan.has("hidden"): return _riches(5 if box == "vp-ruong_vang" else 4, 1 if box == "vp-ruong_go" else 2)
 	var out := ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao"]; for k in 1 + int(luck > 1) + int(luck > 2): out.append(_roll(luck))
 	return out
 

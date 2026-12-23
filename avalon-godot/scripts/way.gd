@@ -33,6 +33,7 @@ func build(solids: Node, safe := []) -> Way:
 		if j < nz - 1: d = minf(d, wet[k + nx] + CELL); if i < nx - 1: d = minf(d, wet[k + nx + 1] + D)
 		if j < nz - 1 and i > 0: d = minf(d, wet[k + nx - 1] + D)
 		wet[k] = d; land[k] = minf(air[k], d - CELL / 2)
+		if Land.VALE: air[k] = minf(air[k], 1.0 - Land.outside(spot(k)))      # on a hidden map nobody flies over the rim, where he cannot follow
 	return self
 
 ## Something was set down here later: a round foot of this radius.
