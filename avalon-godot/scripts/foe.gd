@@ -9,7 +9,7 @@ const NAMES := ["Hươu Gác Mộ", "Lão Lái Đò", "Hiệp Sĩ Đá", "Mãng 
 const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10]]
 const BY_LAND := [8, 1, 4, 7, 5, 2, 3, 6, 9, 10]      # who guards the last bell of each chapter of the maps, by their number in NAMES
 const SEES := 7.5; const T := Spells.T; const W := Spells.W
-var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero; var hp := 300.0; var top := 300.0; var home := Vector2.ZERO; var facing := 0.0; var skills := []; var turn_ := 0; var cool := 1.5; var stun := 0.0; var greats := 0; var act := 1; var turning := 0.0; var glow: OmniLight3D;      # act: the first or the second bar of his life; turning: he rises again, nothing hurts him
+var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero; var hp := 300.0; var top := 300.0; var home := Vector2.ZERO; var facing := 0.0; var skills := []; var turn_ := 0; var cool := 1.5; var stun := 0.0; var greats := 0; var act := 1; var turning := 0.0; var glow: OmniLight3D; var calm_look := {};      # act: the first or the second bar of his life; turning: he rises again, nothing hurts him
 var spell: Spells; var awake := false; var dead := false; var leapt := []; var herd: Herd; var late := 1.0; var tag := Label3D.new(); var push := Vector2.ZERO; var rng := RandomNumberGenerator.new(); var strength := 12.0; var throne := 1; var rage := 0; var tall := 2.4; var slow := 0.0; var wide := 0.75; var own := false; var stuck := 0.0
 
 ## chapter: that of the maps. It says who he is (BY_LAND) and how strong.
@@ -50,7 +50,7 @@ func gathers() -> bool: return is_instance_valid(spell) and spell.age < (W if sp
 func faces() -> float: return atan2(spell.p.x - global_position.x, spell.p.z - global_position.z)      # where he looks while he does it
 func far(s: String) -> float: return Spells.RANGE.get(s, 6.2)      # from how far he uses it
 
-func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0; greats = 0; if act > 1: act = 1; top /= 1.2; hp = top; strength /= 1.2; glow.light_energy = 0.0      # he lets him go, and his wounds close
+func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0; greats = 0; if act > 1: act = 1; top /= 1.2; hp = top; strength /= 1.2; glow.light_energy = 0.0; _shape(1)      # he lets him go, and his wounds close
 
 func _hunt(d: float, dt: float) -> float:
 	var h := Vector2(hero.global_position.x, hero.global_position.z); var s: String = skills[turn_ % skills.size()]; var reach := maxf(far(s), wide + 1.0)
@@ -98,8 +98,27 @@ func knows() -> int:      # two great spells, four below half; as many again in 
 func _second() -> void:      # his first bar is empty: he rises again, whole and stronger
 	act = 2; top *= 1.2; hp = top; late = 0.0; rage = 0; greats = 4; turning = 2.4; cool = 2.9; stun = 0.0; slow = 0.0; leapt = []; body.visible = true; strength *= 1.2; if is_instance_valid(spell) and spell.age < W: spell.queue_free()
 	body.play("phase" if body.player.has_animation("phase") else "howl" if body.player.has_animation("howl") else "idle"); var el: String = Spells.CHAPTER[throne - 1]; var s := Spells.new(); s._set_up(global_position, global_position + Vector3.BACK); s.omen(el, 1.3, true); s.impact(el, global_position, 2.2, 1.3, true); s.ground(3, global_position, 5.5, 1.3, 0.9, {el = el}); s.shape(1, 2, global_position, Vector4(1.3, 1.7, 6.0, 1.0), 1.3, 1.1, {el = el, power = 0.9}); s.blow("ring", global_position, wide + 1.6, 1.3, {n = 0.0, push = 3.0}); _send(s)
-	if glow == null: glow = OmniLight3D.new(); glow.omni_range = 6.0; glow.position.y = tall * 0.55; add_child(glow)
+	_rage(1.3); if glow == null: glow = OmniLight3D.new(); glow.omni_range = 6.0; glow.position.y = tall * 0.55; add_child(glow)
 	glow.light_color = Fx.pair(el)[0]; glow.light_energy = 1.6; rises.emit(self)
+
+## What he looks like in his second act. nhan-vat/<id>_2.res is his other body, when there is one; without it his own body cracks open, burns brighter and grows.
+func _rage(after: float) -> void:
+	var w := create_tween(); w.tween_interval(after); w.tween_callback(func(): if act == 2 and not dead: _shape(2))
+static func enraged(a: Actor, throne_: int) -> void:      # at once, for pictures
+	var c: Color = Fx.pair(Spells.CHAPTER[throne_ - 1])[0]; var v := Vector3(c.r, c.g, c.b); for q in [["vein_col", v], ["rim_col", v], ["vein", 0.85], ["rim", 1.1], ["power", 2.2]]: a.mat.set_shader_parameter(q[0], q[1])
+	a.scale *= 1.12
+func _shape(n: int) -> void:
+	var other := "%s_2" % name; var there := own and ResourceLoader.exists(Actor.DIR + other + ".res")
+	if there and (n == 2) != (body.name == "hinh2"):
+		var old := body; body = Actor.make(other if n == 2 else String(name)); body.name = "hinh2" if n == 2 else "hinh1"; add_child(body); body.rotation.y = facing; body.flash = 1.0; old.queue_free(); tall = float(body.body.meta.get("tall", tall)) * body.size * body.scale.y
+		if n == 2 and body.player.has_animation("howl"): body.play("howl")
+	elif not there:
+		var c: Array = Fx.pair(Spells.CHAPTER[throne - 1]); var m := body.mat
+		if n == 1: for k in calm_look: m.set_shader_parameter(k, calm_look[k])
+		else:
+			calm_look = {}; for k in ["vein", "vein_col", "rim", "rim_col", "power"]: calm_look[k] = m.get_shader_parameter(k) if m.get_shader_parameter(k) != null else {"vein": 0.0, "vein_col": Vector3(1.0, 0.35, 0.05), "rim": 0.30, "rim_col": Vector3(0.55, 0.68, 0.85), "power": 1.0}[k]
+			var v := Vector3(c[0].r, c[0].g, c[0].b); m.set_shader_parameter("vein_col", v); m.set_shader_parameter("rim_col", v); var w := create_tween().set_parallel(); w.tween_method(func(x: float): m.set_shader_parameter("vein", x), 0.0, 0.85, 0.7); w.tween_method(func(x: float): m.set_shader_parameter("rim", x), 0.3, 1.1, 0.7); w.tween_method(func(x: float): m.set_shader_parameter("power", x), 1.0, 2.2, 0.7)
+		create_tween().tween_property(body, "scale", body.scale * (1.12 if n == 2 else 1 / 1.12), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if dead or turning > 0: return
