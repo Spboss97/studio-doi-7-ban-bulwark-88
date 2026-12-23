@@ -292,7 +292,7 @@ func _do_shots(dir: String) -> void:
 	get_tree().quit()
 
 func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
-	hint.visible = false; var a := Array(OS.get_cmdline_user_args()).filter(func(q): return not q.ends_with(".json")).slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 6); get_tree().quit()
+	hint.visible = false; var a := Array(OS.get_cmdline_user_args()).filter(func(q): return not q.ends_with(".json")).slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
 func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 	hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])

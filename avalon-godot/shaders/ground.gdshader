@@ -9,8 +9,8 @@ uniform float cinder = 0.0;  // cracks with fire under them
 varying float steep;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; steep = 1.0 - NORMAL.y; }
 vec4 slabs(vec2 p) { // flagstones in uneven courses: shade, joint, own number, lift
-	p *= 1.15; p += (vec2(vnoise(p * 1.7), vnoise(p * 1.7 + 9.0)) - 0.5) * 0.28; float row = floor(p.y); float wide = 1.0 + 0.7 * hash2(vec2(row, 3.0)); float x = p.x / wide + hash2(vec2(row, 7.0)) * 5.0; vec2 f = vec2(fract(x) * wide, fract(p.y)); float n = hash2(vec2(floor(x), row));
-	float e = min(min(f.x, wide - f.x), min(f.y, 1.0 - f.y)); return vec4(0.72 + 0.5 * n, smoothstep(0.03, 0.10, e), n, e); }
+	p *= 1.65; p += (vec2(vnoise(p * 1.7), vnoise(p * 1.7 + 9.0)) - 0.5) * 0.20; float row = floor(p.y); float wide = 1.0 + 0.7 * hash2(vec2(row, 3.0)); float x = p.x / wide + hash2(vec2(row, 7.0)) * 5.0; vec2 f = vec2(fract(x) * wide, fract(p.y)); float n = hash2(vec2(floor(x), row));
+	float e = min(min(f.x, wide - f.x), min(f.y, 1.0 - f.y)); return vec4(0.72 + 0.5 * n, smoothstep(0.02, 0.085, e), n, e); }
 vec3 cells(vec2 p) { // nearest pebble: distance, shade, size
 	vec2 i = floor(p); vec3 best = vec3(9.0, 0.0, 0.0);
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = i + vec2(float(x), float(y)); float r = hash2(c + 3.7); vec2 o = c + 0.25 + 0.5 * vec2(hash2(c), hash2(c + 19.1)); vec2 q = p - o; q.x *= 0.7 + 0.6 * hash2(c + 5.0); float d = length(q) / (0.10 + 0.26 * r * r); if (d < best.x) best = vec3(d, hash2(c + 8.8), r); }
@@ -32,7 +32,7 @@ void fragment() {
 	vec3 turf = mix(grass_low(p), grass_top(p), 0.10 + 0.26 * fine); col = mix(col, turf, g);
 	float cliffy = smoothstep(0.20, 0.42, steep + (fine - 0.5) * 0.10);
 	if (cliffy > 0.0) { vec2 q = vec2(wp.x * 0.9 + wp.z * 0.7, wp.y); float bed = fbm(vec2(q.x * 0.55, q.y * 3.2)), crack = fbm(vec2(q.x * 3.0, q.y * 0.9) + 20.0); vec3 rc = mix(srgb(rock1), srgb(rock2), smoothstep(0.25, 0.8, bed * 0.75 + fine * 0.4)); rc *= 1.0 - 0.5 * smoothstep(0.58, 0.70, crack); rc *= 0.7 + 0.35 * smoothstep(0.0, 1.6, wp.y); col = mix(col, rc, cliffy); g *= 1.0 - cliffy; }
-	if (g_snow > 0.0) { float s = g_snow * smoothstep(0.30, 0.55, 0.92 - steep * 1.6 - path * 0.42 + (n - 0.5) * 0.7); vec3 sc = mix(vec3(0.66, 0.76, 0.88), vec3(0.88, 0.92, 0.97), smoothstep(0.3, 0.7, fbm(p * 0.9 + 3.0))) * (0.92 + 0.12 * fine); col = mix(col, sc, s); }
+	if (g_snow > 0.0) { float s = g_snow * smoothstep(0.30, 0.55, 0.92 - steep * 1.6 - path * 0.62 + (n - 0.5) * 0.7); vec3 sc = mix(vec3(0.52, 0.63, 0.77), vec3(0.76, 0.81, 0.88), smoothstep(0.3, 0.7, fbm(p * 0.9 + 3.0))) * (0.92 + 0.12 * fine); col = mix(col, sc, s); }
 	float w = smoothstep(0.15, 0.85, wet + (n - 0.5) * 0.25); col *= mix(1.0, 0.50, w);
 	float e = 0.06; float h0 = relief(p, path); vec3 nn = normalize(NORMAL);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz + vec3(h0 - relief(p + vec2(e, 0.0), path), 0.0, h0 - relief(p + vec2(0.0, e), path)) / e * 0.16);

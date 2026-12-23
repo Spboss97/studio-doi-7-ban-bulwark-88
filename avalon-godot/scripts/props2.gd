@@ -90,11 +90,12 @@ static func grown(kind: String, s: int) -> Array:
 			Props.PAL = [Color("26361c"), Color("6f8f3c"), Color("8a8f38"), Color("4a7038")]; Props.BARKC = Color("66543f"); out = Props.tree("crown", s)
 		"hollow_oak":
 			Props.PAL = [Color("2a3a1e"), Color("74863a"), Color("9a7f34"), Color("50703a")]; Props.BARKC = Color("5f4c3a"); out = Props.tree("crown", s); var m: MB = out[0]
-			m.tube([V(0, -0.2, 0), V(0, 0.5, 0), V(0.03, 1.4, 0), V(0.05, 2.2, 0)], [0.95, 0.62, 0.52, 0.40], Props.BARKC, MB.BARK, 15, 0.09); m.ball(V(0, 0.62, 0.50), V(0.26, 0.46, 0.16), Color("120e0b"), MB.LEATHER, 12, 8)
+			m.tube([V(0, -0.2, 0), V(0, 0.5, 0), V(0.03, 1.4, 0), V(0.05, 2.2, 0)], [0.95, 0.62, 0.46, 0.16], Props.BARKC, MB.BARK, 15, 0.09); m.ball(V(0, 0.62, 0.50), V(0.26, 0.46, 0.16), Color("120e0b"), MB.LEATHER, 12, 8)
 			for i in 9: var a := TAU * i / 9; m.tube([V(cos(a) * 0.27, 0.62 + sin(a) * 0.46, 0.56), V(cos(a + 0.7) * 0.27, 0.62 + sin(a + 0.7) * 0.46, 0.56)], [0.075, 0.075], Props.BARKC.lightened(0.08), MB.BARK, 6, 0.1)
 		"apple_tree", "silver_tree":
 			var silver := kind == "silver_tree"; Props.PAL = [Color("8fa3a0"), Color("dfe8e2"), Color("c9d9e6"), Color("b8c9b4")] if silver else [Color("3a3c22"), Color("7d7c3c"), Color("8a5a2c"), Color("5d6a34")]; Props.BARKC = Color("a9a59b") if silver else Color("574638"); out = Props.tree("crown", s); var l: MB = out[1]
-			for i in 26: var a := l.r(0, TAU); var q := V(cos(a) * l.r(0.7, 1.7), l.r(2.6, 4.2), sin(a) * l.r(0.7, 1.7)); l.ball(q, Vector3.ONE * 0.085, Color(l.shade(GOLD.lightened(0.15) if silver else Color("a8322a")), 0.3), MB.SKIN, 7, 5)
+			var leafy := l.v.size()
+			for i in 34: var q: Vector3 = l.v[l.rng.randi() % leafy] - V(0, 0.06, 0); l.ball(q, Vector3.ONE * 0.085, Color(l.shade(GOLD.lightened(0.15) if silver else Color("a8322a")), 0.3), MB.SKIN, 7, 5)
 		"pine", "yew":
 			var yew := kind == "yew"; var m := MB.new(s); var l := MB.new(s + 7); var tall := 3.3 if yew else m.r(4.3, 5.2); m.tube([V(0, -0.25, 0), V(0, 0.3, 0), V(m.r(-0.06, 0.06), tall * 0.6, 0), V(0, tall * 0.97, 0)], [0.34, 0.2, 0.12, 0.03], Color("54402f"), MB.BARK, 10, 0.09)
 			var tiers := 13 if yew else 11

@@ -49,19 +49,22 @@ def survey(d, b):   # design -> plan in metres and what did not fit
                 if f.north is None and f.south is None: notes.append(f"{k} left out: this map has no lake"); continue
                 up = f.north is not None; v = (f.north - (1.0 if k == "dock" else R[k] + 1.2)) if up else (f.south + (1.0 if k == "dock" else R[k] + 1.2)); turn = turn if k != "dock" else 0 if up else 180
             elif k in NATURE or k in ("skull_pile", "sword_grave", "ore"): turn = g.uniform(0, 360)
+            if k in ("swan", "cart", "wreck"): turn = g.choice([-1, 1]) * g.uniform(25, 70)
             if k == "rail": todo.append((-1, k, u, v, turn, q)); continue
             todo.append((0 if k in ("mine_gate", "chapel", "house", "burnt_house", "tower", "bell_tower", "windmill", "dragon_bones", "throne", "arch", "lighthouse", "campfire", "ship", "dock") else 2 if k in NATURE else 1, k, u, v, turn, q))
-    rails = sum(t[1] == "rail" for t in todo); x = -14 + g.uniform(0, 4)
+    rails = max(sum(t[1] == "rail" for t in todo), b["needs"].get("rail", 0)); x = -14 + g.uniform(0, 4)
     while rails and x < 17:   # rails lie on the main road, end to end
         z = f.z(x); t = math.atan2(f.z(x + 1.5) - f.z(x - 1.5), 3)
         if all(line((x, z), l) > 2.6 for l in f.streams): things.append(["rail", round(x, 2), round(z, 2), round(-math.degrees(t))]); rails -= 1
         x += 3.15 * math.cos(t)
-    want = dict(b["needs"]); most = 40 if b["stage"] == 10 else 50; first, rest = [], []
+    want = {k: n for k, n in b["needs"].items() if k != "rail"}; most = 40 if b["stage"] == 10 else 50; first, rest = [], []
     for t in sorted((t for t in todo if t[1] != "rail"), key=lambda a: a[0]): (first if want.get(t[1], 0) > 0 else rest).append(t); want[t[1]] = want.get(t[1], 0) - 1
     for k, n in want.items():   # what the design forgot stands beside what it belongs to, or in the emptiest zone
         if n > 0:
             mate = next((t[5]["zone"] for t in todo if k in b["together"] and t[1] in b["together"]), None); busy = [t[5]["zone"] for t in todo]; o = Z[mate] if mate else min(Z.values(), key=lambda o: (busy.count(o["id"]), -o["r"])); notes.append(f"the design forgot {n} {k}")
-            for _ in range(n): first.append((1, k, o["x"] + g.uniform(-2, 2), o["z"] + g.uniform(-2, 2), g.uniform(-14, 14), {"zone": o["id"]}))
+            if k in WATER: o = max(Z.values(), key=lambda o: (-abs(o["z"] - (f.north if f.north is not None else f.south if f.south is not None else 0)) // 3, -busy.count(o["id"])))
+            up = f.north is not None; lake = 0 if k not in WATER or (f.north is None and f.south is None) else (f.north - (1.0 if k == "dock" else R[k] + 1.2)) if up else (f.south + (1.0 if k == "dock" else R[k] + 1.2))
+            for _ in range(n): first.append((1, k, o["x"] + g.uniform(-2, 2), lake or o["z"] + g.uniform(-2, 2), (0 if up else 180) if k == "dock" else g.uniform(-14, 14), {"zone": o["id"]}))
     moved = {}
     for _, k, u, v, t, q in first:
         if put(k, u, v, t): continue
@@ -117,7 +120,7 @@ def judge(d, b, file):
         if at([k]) and all(t[1] > -6 for t in at([k])): wrong.append(f"{k} must stand near the start")
     used = {q["zone"] for q in d["groups"]}
     if len(used) < 8: wrong.append(f"only {len(used)} zones are used; use at least 9 of the {len(Z)}")
-    have = {q[0] for q in p["things"]}; built = [t for t in p["things"] if t[0] not in NATURE + ["lantern", "ghost_lantern", "rail", "sign", "banner"]]; g["sense"] = round(100 * sum(sum(math.hypot(t[1] - o[1], t[2] - o[2]) < 5.5 and o[0] in PAIRS.get(t[0], ()) for o in built if o is not t) > 0 for t in built if t[0] in PAIRS) / max(1, sum(t[0] in PAIRS for t in built)))
+    have = {q[0] for q in p["things"]}; built = [t for t in p["things"] if t[0] not in NATURE + ["lantern", "ghost_lantern", "rail", "sign", "banner"]]; have2 = [t for t in built if t[0] in PAIRS]; g["sense"] = None if len(have2) < 5 else round(100 * sum(sum(math.hypot(t[1] - o[1], t[2] - o[2]) < 5.5 and o[0] in PAIRS.get(t[0], ()) for o in built if o is not t) > 0 for t in built if t[0] in PAIRS) / max(1, sum(t[0] in PAIRS for t in built)))
     g["missing"] = [k for k in b["needs"] if k not in have]; mine = [f for f in g["faults"] if re.search(r"stands? in(side)? |middle line|must stand|outside|bridge from|deep water|cannot walk|rock face|nobody can", f)]
     say = lambda t: re.sub(r"the part x (-?\d+)\S*", lambda m: "of the map from left to right the " + {-19: "first", -9: "second", 0: "third", 9: "last"}.get(int(m[1]), m[1]) + " quarter", t)
     g["own"] = mine; g["faults"] = [say(t) for t in g["faults"]] + wrong + notes; g["score"] = max(0, g["score"] - 8 * len(wrong) - 2 * len(notes)); return g
@@ -167,7 +170,7 @@ def make(b, asker, rounds, who):
     ok = best["walkable"] and not best.get("missing") and best["score"] >= 85
     if ok and who == "tho":
         BC.mkdir(exist_ok=True); (ROOT / "maps" / f"{b['key']}.json").write_text(best["plan"], encoding="utf8"); (BC / f"{b['key']}.json").write_text(json.dumps({"score": best["score"], "round": best["round"], **best["design"]}, ensure_ascii=False), encoding="utf8")
-    print(f"{b['key']} {'ok ' if ok else 'BAD'} {best['score']:3} things={best['things']:2} sense={best.get('sense', 0):3} [{' '.join(log)}]" + (f" missing {best['missing']}" if best.get("missing") else "") + (f" | {best['faults'][:3]}" if not ok or best.get("own") else ""), flush=True); return ok, best["score"], best.get("sense", 0)
+    print(f"{b['key']} {'ok ' if ok else 'BAD'} {best['score']:3} things={best['things']:2} sense={best.get('sense') if best.get('sense') is not None else "-":>3} [{' '.join(log)}]" + (f" missing {best['missing']}" if best.get("missing") else "") + (f" | {best['faults'][:3]}" if not ok or best.get("own") else ""), flush=True); return ok, best["score"], best.get("sense")
 
 
 def main(v):
@@ -176,7 +179,7 @@ def main(v):
     if "--rest" in v: todo = [b for b in todo if not (ROOT / "maps" / f"{b['key']}.json").exists()]
     def run(asker, who, side):
         with ThreadPoolExecutor(side) as ex: out = list(ex.map(lambda b: make(b, asker, rounds, who), todo))
-        print(f"RESULT {who}: {sum(o[0] for o in out)} of {len(out)} maps passed, average {sum(o[1] for o in out) / max(1, len(out)):.1f}, sense {sum(o[2] for o in out) / max(1, len(out)):.0f} of 100", flush=True)
+        print(f"RESULT {who}: {sum(o[0] for o in out)} of {len(out)} maps passed, average {sum(o[1] for o in out) / max(1, len(out)):.1f}, sense {sum(o[2] for o in out if o[2] is not None) / max(1, sum(o[2] is not None for o in out)):.0f} of 100", flush=True)
     if "--fake" in v: return run(lots, "boc-tham", os.cpu_count() or 4)
     if "--lay" in v:
         for b in todo:

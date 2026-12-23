@@ -19,7 +19,7 @@ void fragment() {
 	vec3 col = srgb(COLOR.rgb); float tint = hash2(floor(root.xz * 37.0));
 	if (grassy > 0.5) col = mix(grass_low(root.xz) * 0.72, grass_top(root.xz) * (0.8 + 0.45 * tint), smoothstep(0.0, 1.0, COLOR.a)) * mix(vec3(1.0), COLOR.rgb * 2.0, 0.6);
 	else col *= 0.86 + 0.28 * tint;
-	if (g_snow > 0.0) { float s = g_snow * (grassy > 0.5 ? smoothstep(0.35, 1.0, COLOR.a) * 0.75 : smoothstep(0.15, 0.75, abs(up) + (hash2(floor(wp.xz * 9.0)) - 0.5) * 0.5) * 0.82); col = mix(col, vec3(0.80, 0.86, 0.93), s); }
+	if (g_snow > 0.0) { float s = g_snow * (grassy > 0.5 ? smoothstep(0.35, 1.0, COLOR.a) * 0.75 : smoothstep(0.15, 0.75, abs(up) + (hash2(floor(wp.xz * 9.0)) - 0.5) * 0.5) * 0.82); col = mix(col, vec3(0.70, 0.77, 0.86), s); }
 	ALBEDO = col; ROUGHNESS = 0.85; SPECULAR = 0.2; BACKLIGHT = col * lucent;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 }
