@@ -22,6 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
+	if part in ["", "rests"]: await _rests()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
@@ -32,6 +33,33 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
+
+## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
+func _rests() -> void:
+	var r: Repose = w.repose; r.always = true; var hd: Herd = w.herd; for b in hd.all.duplicate(): hd.all.erase(b); b.queue_free()
+	var kinds := {}; for q in r.seats: kinds[q.kind] = kinds.get(q.kind, 0) + 1
+	say(r.fires.size() == w.plan.things.filter(func(q): return q[0] == "campfire").size() and kinds.get("chair", 0) >= 2, "%d fires, seats %s" % [r.fires.size(), kinds])
+	var all := r.seats.duplicate(); for f: Vector2 in r.fires:
+		for i in 32:
+			var p := f + Vector2.from_angle(i * TAU / 32) * 1.9; var n := r._nearest(p); if w.roads.room(p) > 0.36 and n and n.kind == "fire": all.append({"front": p, "kind": "fire", "at": f}); break
+	for q in all:
+		h.place(Vector3(q.front.x, 0, q.front.y)); await wait(0.15); if r.near.is_empty(): say(false, "nothing is offered at the %s %s" % [q.kind, q.front]); continue
+		r.use(); await wait(0.6); var there: Vector2 = hd.here(); if h.sits.is_empty() or h.sits.kind != q.kind or q.kind != "fire" and there.distance_to(h.sits.at) > 0.05: say(false, "he does not sit on the %s: %s" % [q.kind, h.sits])
+		var before := there; Input.action_press("down"); await wait(0.9); Input.action_release("down"); var now: Vector2 = hd.here(); await wait(0.1)
+		if h.sits or now.distance_to(before) < 0.3 or not Hero.dry(now): say(false, "walking does not take him off the %s at %s" % [q.kind, q.at])
+	say(all.size() == r.seats.size() + r.fires.size(), "he has sat on all %d places, a fire among them" % all.size()); h.place(Vector3(all[0].front.x, 0, all[0].front.y)); await wait(0.15); r.use(); await wait(0.3); h.safe = 0; h.suffer(5.0, h.global_position + Vector3(1, 0, 0)); say(h.sits.is_empty(), "a blow takes him off his seat")
+	h.bend(true); var a := hd.here(); Input.action_press("down"); await wait(0.7); say(h.low and h.speed > 0.3 and h.speed < Hero.SNEAK * 1.6 or h.speed < 0.3, "bent low he goes %.2f m/s" % h.speed); Input.action_press("run"); await wait(0.2); Input.action_release("run"); Input.action_release("down"); say(not h.low, "running, he stands up")
+	var b := Beast.new(); b.sees = 8.0; b.hears = 4.0; hd.play = hd.play if hd.play else {"x": 1}; var spot := hd.here(); var out := []; for k in 4000:      # with nothing between for six metres
+		var p := Vector2(randf_range(-15, 15), randf_range(-10, 4)); if hd.way.room(p) > 0.5 and hd.way.straight(p + Vector2(0, 6), p, 0.2, true) and hd.way.straight(p - Vector2(0, 2), p, 0.2, true): spot = p; break
+	var calm_ := Spells.peace; Spells.peace = false
+	for low in [false, true]:
+		h.low = low; h.speed = 2.0; var l := []
+		for q in [[0.0, 3.0], [0.0, 6.0], [PI, 1.7], [PI, 1.0]]:      # before its eyes and behind its back
+			b.at = spot + Vector2(sin(q[0]), cos(q[0])) * float(q[1]); b.facing = PI; b.seen = 0.0; var t := 0.0
+			while t < 3.0 and not hd._notices(b, spot, q[1], 0.05): t += 0.05
+			l.append(snappedf(t, 0.01))
+		out.append(l)
+	b.free(); h.low = false; Spells.peace = calm_; say(out[0][2] < 1.0 and out[1][2] >= 3.0 and out[1][1] >= 3.0 and out[1][0] > out[0][0] and out[1][0] < 3.0, "seconds until a creature is sure of him, 3 and 6 m before it, 1.7 and 1 m behind it: upright %s, bent low %s" % out)
 
 func _finds() -> void:
 	# --- the first chest

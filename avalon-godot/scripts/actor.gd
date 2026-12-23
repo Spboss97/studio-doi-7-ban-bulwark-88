@@ -107,9 +107,13 @@ func clip(n: String) -> String: var m := n + "_" + stance; return m if stance !=
 func length_of(n: String) -> float: return player.get_animation(clip(n)).length
 func mark_of(n: String, m := "strike") -> float: var an := player.get_animation(clip(n)); return an.get_marker_time(m) if an.has_marker(m) else an.length * 0.4
 
+## Bent low: another way to stand and to walk, if this body has them.
+var low := false
+func bend(on: bool) -> void: low = on and player.has_animation("sneak"); take_stance(stance)
+func walk_() -> String: return "sneak" if low else "walk"
 func take_stance(s: String) -> void:
 	stance = s
-	for i in 3: goers[i].animation = clip(["idle", "walk", "run"][i])
+	for i in 3: goers[i].animation = clip([("crouch" if player.has_animation("crouch") else "sneak") if low else "idle", walk_(), "run"][i])
 	if held != "": tree.tree_root.get_node("still").animation = clip(held)
 
 func speed_of(n: String) -> float: return float(body.meta.get("speed", {}).get(n, 1.3)) * size
@@ -191,7 +195,7 @@ func _process(dt: float) -> void:
 	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
 
 func live(dt: float) -> void:
-	var w := speed_of("walk"); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo if gait < 0.15 else clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt

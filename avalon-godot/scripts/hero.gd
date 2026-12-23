@@ -9,6 +9,8 @@ signal lacking                                # he wants to do something and has
 const COST := {"bell": 35.0, "dash": 15.0}      # what the bell and the dash take from his strength; a blow of the weapon costs nothing and gives a little back
 const BACK := 9.0; const PER_HIT := 3.0
 var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var gifts := Gifts.new(self); var crit := false; var known := {}
+const SNEAK := 1.35      # bent low (key Ctrl): slow, hard to see, hardly to be heard (Herd._notices, Foe)
+var low := false; var sits := {}; var home_: Repose; var up_ := 0.0      # sits: the seat he is on; up_: he is just getting up
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
 const FORCE := {"thuong": 1.0, "kiem": 0.95, "nang": 1.65, "dao": 0.62, "cung": 0.95, "gay": 0.95, "tay": 0.55}
@@ -49,7 +51,7 @@ func place(p: Vector3, turn := 0.0) -> void:
 ## Moves by one step. dir: where to on the ground (length up to 1). Deep water and the edge of the map stop him; a bridge carries him.
 func step(dir: Vector2, run: bool, dt: float) -> void:
 	var dep := Land.depth(global_position.x, global_position.z); var deck := Land.deck(global_position.x, global_position.z); wading = dep > 0.03 and deck < -9
-	var top_ := (RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
+	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
 	if dash > 0: dash -= dt; v = Vector2(sin(facing), cos(facing)) * DASH * (0.5 if wading else 1.0) * smoothstep(0.0, 0.10, dash)
 	else: v = v.move_toward(want, 24.0 * dt)
 	shoved = shove; v += shoved; shove *= exp(-5.0 * dt); if shove.length() < 0.2: shove = Vector2.ZERO
@@ -67,6 +69,19 @@ static func dry(q: Vector2) -> bool: return Land.open(q.x, q.y)
 
 # ---------------------------------------------------------------- what he does
 func blows() -> Array: return Gear.BLOWS[kind]
+## Bends down and walks so, or stands up again. The animations: crouch (still) and sneak (walking).
+func bend(on: bool) -> void:
+	if on and (down or busy or sits or wading): return
+	if on != low: low = on; body.bend(on)
+
+func sit(s: Dictionary) -> void:
+	if down or busy or strike >= 0: return
+	bend(false); place(Vector3(s.at.x, 0, s.at.y), s.turn); sits = s; body.hold("sit_ground" if s.kind == "fire" else "sit_seat", 0.45)
+
+func stand() -> void:      # he gets up before the seat
+	if sits.is_empty(): return
+	var f: Vector2 = sits.front; sits = {}; up_ = 0.35; body.hold("", 0.35); place(Vector3(f.x, 0, f.y), facing)
+
 func hit() -> void:   # asked for in the middle of a blow, the next one follows it
 	if down: return
 	if strike < 0 or move == "pick": _blow()
@@ -104,7 +119,7 @@ func drink() -> void:
 
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
-func _do(m: String) -> void: _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
+func _do(m: String) -> void: stand(); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
 func _put_back() -> void: if body.hung.has("bell"): Gear.lend(body, "")
 func _done(m: String) -> void: if m == move: move = ""; strike = -1.0; _put_back()
 
@@ -154,7 +169,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
-	hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
+	stand(); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:
@@ -162,11 +177,19 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 		if hp < top * 0.34: gifts.on("low")
 	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
 
-func rise(at: Vector3) -> void: down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
+func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
 
 func _physics_process(dt: float) -> void:
 	if driven: return
-	var d := Vector2.ZERO if busy or down else Input.get_vector("left", "right", "up", "down"); step(d, Input.is_action_pressed("run"), dt)
+	var d := Vector2.ZERO if busy or down else Input.get_vector("left", "right", "up", "down")
+	up_ = maxf(0.0, up_ - dt)
+	if sits:
+		speed = 0.0; velocity = Vector3.ZERO; shove = Vector2.ZERO
+		if d.length() > 0.3: stand()
+		if sits and not Input.is_action_just_pressed("hit") and not Input.is_action_just_pressed("dash") and not Input.is_action_just_pressed("bell"): return
+	if up_ > 0: d = Vector2.ZERO
+	if low and (Input.is_action_pressed("run") and d.length() > 0.1 or wading): bend(false)
+	step(d, Input.is_action_pressed("run"), dt)
 	if busy or down: return
 	if Input.is_action_just_pressed("hit"): hit()
 	if Input.is_action_just_pressed("bell"): bell()
