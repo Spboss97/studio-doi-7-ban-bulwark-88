@@ -43,8 +43,6 @@ static func small(key: String) -> Texture2D:   # the pictures are kept as plain 
 
 func _picture(file: String, n: int) -> void:
 	show_land(n - 1); for i in 20: await get_tree().process_frame
-	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(file); var t := get_tree(); print("menu: %d lands, %d maps shown" % [tabs.size(), grid.get_child_count()]); (grid.get_child(0) as Button).pressed.emit()
-	for i in 90: await t.process_frame
-	print("into: ", t.current_scene.plan.name); t.quit()
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(file); print("menu: %d lands, %d maps shown" % [tabs.size(), grid.get_child_count()]); (grid.get_child(0) as Button).pressed.emit()
 
 func play(key: String) -> void: Land.file = "res://maps/%s.json" % key; get_tree().change_scene_to_file("res://main.tscn")
