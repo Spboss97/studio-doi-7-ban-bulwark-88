@@ -41,13 +41,34 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 4. Đóng gói lại thân nào thì chạy lại `nan/xa.gd`.
 5. Tốc độ: 1080p, RTX 3060, 100 quái, không chỗ nào dưới 60 FPS. Bài học: `tuyen/BAI-HOC.md`.
 
+## CỐT TRUYỆN SỬA 24/12: Cai mất trí nhớ
+
+Lời người dùng: "Cai bị mất trí nhớ và không biết mình là ai. Hành trình của Cai vừa là cứu rỗi đánh quái vừa là hành trình tìm lại trí nhớ xem mình là ai. Đến chương 9 Cai mới nhớ lại mình là ai và làm gì." Đã sửa trong [COT-TRUYEN-MO-DAU.md](COT-TRUYEN-MO-DAU.md), nhất là mục 2.3, 5 và 6. **Trước chương 9 không lời thoại nào được nói rõ Cai là ai, anh đã chết, Elen là em gái anh, Kỵ Sĩ Quạ là cha anh.** Phim 1 và 2 giữ nguyên lời, vì lúc đó Cai còn nhớ.
+
+## CHUẨN MỚI 24/12: bộ xương người
+
+Người dùng chốt: mọi nhân vật người dùng bộ xương "Human" của Rigify, 159 xương. Danh sách, tên và luật: [BO-XUONG-NGUOI.md](BO-XUONG-NGUOI.md). Quản lý 2 dựng bộ xương chung trong `nan/human.py`; những người khác đợi bản đó rồi nặn lại, không tự thêm xương riêng.
+
+Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không quay trong Godot. Chủ Tọa giữ khuôn mặt Cai cho phim.
+
+## THỨ TỰ VIỆC 24/12 (người dùng chốt)
+
+1. **Phim làm sau cùng**, khi mọi nhân vật đã xong. Chưa ai dựng phim lúc này.
+2. **Quản lý 1:** trùm cuối Vua Không Tên và bộ kỹ năng của ông.
+3. **Quản lý 2:** bộ xương chung trước, rồi Mari và bà Nesta.
+4. **Quản lý 3:** việc riêng, 20 map ẩn.
+5. **Quản lý 4:** 9 quái tinh anh còn lại.
+6. **Người mới:** chi tiết trùm 1 đến 9, theo [nan/PHIEU-TRUM.md](nan/PHIEU-TRUM.md).
+
+`nan/human.py` là của Quản lý 2. Ai cần sửa tệp này thì nói với Quản lý 2 trước.
+
 ## Đang làm
 
 | Việc | Ai | Tình trạng |
 |---|---|---|
 | 50 đến 100 quái trên cả 100 map, không kẹt, không xuyên nhau | MAP | đang sửa nốt các lượt còn lỗi |
 | Tốc độ | MAP | đo lại 23/12 khi quái đã có kỹ năng, mỗi chương một map: thấp nhất 80,3 FPS với 100 quái |
-| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP | trùm 1 có đủ động tác, đang sửa nốt; kế tiếp trùm 2 |
+| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP; trùm 10: Quản lý 1 | cả 10 đã có hình, xương, động tác. Trùm 4 đến 9 chưa xem trong game. Chi tiết: [nan/PHIEU-TRUM.md](nan/PHIEU-TRUM.md) |
 | 12 quái tinh anh `nhan-vat/ta_*` | hoạ sĩ của MAP | đang nặn con sói |
 | 10 NPC riêng từng chương `nhan-vat/npc_01` đến `npc_10` | hoạ sĩ của MAP | người 1 đã duyệt, đang làm người 2 và 3 |
 | 10 câu thoại cho mỗi NPC, một nhân vật mới cho mỗi map, chiêu riêng từng loài | ca trực trên máy SPBoss | đang chạy: `tuyen/ca-truc.py`, báo cáo `ca-truc/BAO-CAO.md`. MAP đọc duyệt rồi mới đưa vào game |
@@ -125,11 +146,11 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Sáu đồng đội:** chuyển sang Quản lý 4.
 - **Tránh trùng:** đã rõ, không đụng `npc_07` đến `npc_10`.
 
-## CHỜ NPC AI DUYỆT: cốt truyện mở đầu (24/12)
+## ĐÃ DUYỆT: cốt truyện mở đầu (chủ dự án chốt 24/12)
 
 - Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
 - Nội dung: trận trước lâu đài, rơi xuống biển, làng chài Sóng Ru, đường nối vào mười chương, và cách trận cuối đáp lại trận đầu.
-- Người duyệt trả lời bốn câu ở mục 12, ghi ngay trong tệp ấy. Chưa duyệt thì chưa ai đưa vào game.
+- Đưa vào game được rồi. Quản lý 1: làng Sóng Ru, ba phim, trận mở đầu. Quản lý 2: Mari, bà Nesta, động tác ngã, rơi, nằm, ngồi dậy của Cai, giáp vỡ. Chủ Tọa: mười mảnh ký ức, luật "chín nhịp rồi dừng", Kỵ Sĩ Quạ bay đi ở chương 1 và trở lại ở chương 8, câu của Bram, Elen vắng mặt ở chương 10.
 
 ## MỞ ĐẦU báo xong: lâu đài hắc ám và Vua Không Tên (23/12, nhánh `claude/loving-goodall-lk81ur`)
 
@@ -193,3 +214,23 @@ Lấy đà dài 1,05 giây. Thu về nên kéo dài tới khoảng 0,8 giây sau
 - `scripts/ally.gd`, `scripts/party.gd`: Bram và Odo đi cùng Cai, phím P chọn người, phím R ra chiêu. Muốn thêm người: đủ `run`, `attack1`, `hit`, `die`, `rise`, `skill` rồi báo bên MAP thêm vào `Ally.ALL`.
 - Sáu người còn lại (maud, gunnar, anselm, pip, edric, elen) do bên NHÂN VẬT nặn.
 - Cổ tay của mọi con có tay đã nặn lại bằng cách nắm mới (`ease` là mặc định trong `nan/moves.py`), trừ sáu người trên.
+
+## 24/12: Quản lý 4 giao sáu đồng đội (gửi Chủ Tọa)
+
+Nhánh `claude/vigilant-cray-htdfy7`, gốc `e82acea`. Cả sáu đã có `run`, `attack1`, `hit`, `die`, `rise`, `skill`. Chỉ sửa `nan/people.py` và tệp của sáu người trong `nhan-vat/`, `nhan-vat/xa/`.
+
+| Người | Commit | `attack1`: dài / `strike` | `skill`: dài / `strike` | Đòn, chiêu |
+|---|---|---|---|---|
+| maud | 48a7d4d (kèm `people.py` cho cả sáu) | 1,47 / 0,77 | 2,00 / 0,88 | ném lọ; đập lọ xuống đất cho sương lan |
+| gunnar | a45a5c5 | 1,53 / 0,84 | 1,80 / 0,85 | bổ cuốc hai tay; bổ xuống đất |
+| anselm | 9a677f5 | 1,47 / 0,77 | 2,30 / 0,85 | chuông tay đánh tới; giơ cao rung ba tiếng |
+| pip | 3adbec3 | 1,20 / 0,62 | 1,70 / 0,58 | quật mái chèo; huýt sáo rồi chỉ tay |
+| edric | 71de306 | 1,70 / 0,59 | 2,20 / 0,75 | rút gươm chém; giơ gươm hô lệnh |
+| elen | f1d5c48 | 1,20 / 0,62 | 1,90 / 0,91 | đẩy sóng một tay; đẩy hai tay |
+
+- **Đã đo:** `co_tay.gd` 6/6 đạt (đứng tối đa 31 độ, ra đòn tối đa 51 độ); `soat.py` 6/6 đạt; `bo-suu-tap -- test` xem 431 động tác, OK. Chân trượt tối đa 0,6 cm khi đi và chạy, 3,7 cm trong đòn, 5,6 cm khi đứng dậy (bằng Bram).
+- **Khác đề bài:** Gunnar giữ cuốc chim, không cầm búa. Gươm Edric chuyển sang hông trái. Mái chèo Pip ngắn lại cho vừa chạm đất.
+- **Xương mới:** `lo` (lọ của Maud, có trong `flies`), `chuong` (Anselm), `guom` (Edric).
+- **Chưa làm:** chưa vào `Ally.ALL`, chưa thử trong trận, chưa có hiệu ứng và tiếng, chưa đo FPS trên máy có card hình. `TEP.txt` chưa làm lại.
+- **Còn sót:** khi Edric quỳ, đầu vỏ gươm lún dưới đất.
+- **Lỗi gặp ở chỗ khác:** ở `559107e`, thử `quest gear` hỏng 4/4 lần: `FAIL tb-phu_oc (Hơi Thở Để Dành) drink: fired 0`. Chưa thử lại ở `e82acea`.

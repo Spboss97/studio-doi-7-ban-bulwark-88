@@ -4,8 +4,8 @@ class_name Cast
 
 # id -> name, who that is, a line they say
 const PEOPLE := {
-	"cai": ["Cai", "Chuông sư mang thương", "Mười hồi chuông đã gọi. Ta phải tìm Elen."],
-	"bram": ["Trưởng làng Bram", "Hồi 1 · Làng Tro", "Cai... cháu về rồi. Đây từng là Làng Tro. Bè lũ Quạ đốt làng đúng đêm hồi chuông thứ nhất im bặt."],
+	"cai": ["Cai", "Chuông sư mang thương", "Ta không nhớ mình là ai. Chỉ nhớ có tiếng một cô bé đếm chuông, đến chín thì ngừng."],
+	"bram": ["Trưởng làng Bram", "Hồi 1 · Làng Tro", "Cai... cháu về rồi. Cháu không nhớ ta sao? Ta cũng chỉ còn nhớ được cái tên ấy thôi. Đây từng là Làng Tro. Bè lũ Quạ đốt làng đúng đêm quả chuông làng im bặt. Lửa cháy đỏ tới tận bờ biển."],
 	"odo": ["Thợ săn Odo", "Hồi 2 · Rừng Hươu Trắng", "Khẽ thôi, người lạ. Rừng Hươu Trắng nghe thấy từng bước chân của cậu."],
 	"maud": ["Bà góa Maud", "Hồi 3 · Đầm Sương", "Qua cầu cẩn thận, con ạ. Đầm Sương đã nuốt những đôi ủng tốt hơn đôi của con nhiều."],
 	"gunnar": ["Thợ mỏ Gunnar", "Hồi 4 · Mỏ Đồng Đỏ", "Mỏ Đồng Đỏ đây. Cúi thấp đầu xuống, đường hầm vẫn còn sập."],

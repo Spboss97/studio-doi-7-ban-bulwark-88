@@ -147,7 +147,9 @@ func _king() -> void:
 		h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame; hurt += int(h.hp < h.top)
 		if is_instance_valid(k0.spell) and k0.spell != last: last = k0.spell; great += int(k0.spell.great)
 		if k % 200 == 100: k0.suffer(k0.top * 0.2, h.global_position)
-	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt]); k0.suffer(9999, h.global_position); await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
+	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt]); k0.suffer(9999, h.global_position)
+	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
+	await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
 
 func _rivals(which: String) -> void:
 	# --- each of the ten: all three skills, every one reaches a Cai who stands still, his own rule holds, he forgets when Cai falls, and he leaves his spoils
