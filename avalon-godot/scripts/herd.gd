@@ -167,9 +167,9 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 		return
 	g = g.normalized(); b.want = g * b.run; b.face_to = atan2(g.x, g.y)
 	if b.stuck > 0.7:   # it does not get on: back to where there is more room, to one side; and after the third time it lets him be for a while
-		b.tries += 1; b.stuck = 0.0; b.free = 0.6; b.side = (way.out(b.at, b.fly) + g.orthogonal() * (1.0 if randf() < 0.5 else -1.0) - g * 0.3).normalized()
+		b.tries += 1; b.stuck = 0.0; b.loose = 0.6; b.side = (way.out(b.at, b.fly) + g.orthogonal() * (1.0 if randf() < 0.5 else -1.0) - g * 0.3).normalized()
 		if b.tries > 3: b.tries = 0; b.mood = "home"; b.wait = 4.0
-	if b.free > 0: b.free -= dt; b.want = b.side * b.walk
+	if b.loose > 0: b.loose -= dt; b.want = b.side * b.walk
 	elif went_on(b): b.tries = 0
 	if d > 5.0: return
 	for o in all:   # someone is already in front: it stands behind, or steps round, instead of pushing
