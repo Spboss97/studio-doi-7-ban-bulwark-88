@@ -37,8 +37,8 @@ void fragment() {
 	float e = 0.06; float h0 = relief(p, path); vec3 nn = normalize(NORMAL);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz + vec3(h0 - relief(p + vec2(e, 0.0), path), 0.0, h0 - relief(p + vec2(0.0, e), path)) / e * 0.16);
 	float pool = 0.0; if (g_wet > 0.0) { // rain darkens the ground and stands in its hollows
-		pool = smoothstep(0.56, 0.63, fbm(p * 0.62 + 17.0) + path * 0.07 - g * 0.30 - (1.0 - g_wet) * 0.20) * (1.0 - smoothstep(0.01, 0.06, steep)) * (1.0 - white) * (1.0 - w) * (1.0 - 0.5 * slab); col *= mix(1.0, 0.70, g_wet * (1.0 - g * 0.5) * (1.0 - white)); col = mix(col, col * 0.42, pool);
-		vec2 dr = g_rain > 0.01 ? drops_slope(p, TIME) * 1.4 : vec2(0.0); world_n = normalize(mix(world_n, vec3(dr.x, 1.0, dr.y), pool)); mirror = srgb(g_sky) * pool * (0.16 + 0.34 * smoothstep(0.30, 0.72, fbm(p * 0.42 + vec2(TIME * 0.03, 0.0) + dr * 0.25))) * (1.0 + (dr.x + dr.y) * 0.35); }
+		pool = smoothstep(0.60, 0.655, fbm(p * 0.62 + 17.0) + path * 0.07 - g * 0.30 - (1.0 - g_wet) * 0.20) * (1.0 - smoothstep(0.01, 0.06, steep)) * (1.0 - white) * (1.0 - w) * (1.0 - 0.5 * slab); col *= mix(1.0, 0.70, g_wet * (1.0 - g * 0.5) * (1.0 - white)); col = mix(col, col * 0.34, pool);
+		vec2 dr = g_rain > 0.01 ? drops_slope(p, TIME) * 1.4 : vec2(0.0); world_n = normalize(mix(world_n, vec3(dr.x, 1.0, dr.y), pool)); mirror = srgb(g_sky) * pool * (0.14 + 0.42 * smoothstep(0.34, 0.70, fbm(p * 0.42 + vec2(TIME * 0.03, 0.0) + dr * 0.25))) * (1.0 + (dr.x + dr.y) * 0.35); }
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
 	if (cinder > 0.0) { float cr = abs(fbm(p * 0.75 + 30.0) - 0.5), patch_ = smoothstep(0.52, 0.66, fbm(p * 0.21 + 80.0) + 0.22 * cinder - 0.075); float hot = (1.0 - smoothstep(0.004, 0.020, cr)) * patch_ * (1.0 - g) * (1.0 - slab) * (1.0 - 0.8 * smoothstep(0.2, 0.7, path)) * (0.55 + 0.45 * sin(TIME * 0.9 + p.x * 0.7 + p.y)); EMISSION = (vec3(1.0, 0.20, 0.03) * hot + vec3(1.0, 0.6, 0.2) * hot * hot * 0.6) * (0.35 + 0.65 * cinder) * 2.4; col *= 1.0 - 0.55 * (1.0 - smoothstep(0.01, 0.05, cr)) * patch_; }
 	EMISSION += max(mirror, vec3(0.0));

@@ -13,7 +13,7 @@ const BLEND := 14.0    # seconds from one weather to the next
 const HOURS := [
 	[0.0, Color(0.60, 0.74, 1.0), 0.62, 0.92, Color(0.46, 0.56, 0.78), 1.5], [4.7, Color(0.62, 0.73, 1.0), 0.56, 0.88, Color(0.48, 0.55, 0.76), 1.5], [5.55, Color(0.80, 0.70, 0.92), 0.05, 0.84, Color(0.66, 0.60, 0.76), 1.3],
 	[6.4, Color(1.0, 0.72, 0.54), 0.78, 0.84, Color(1.0, 0.80, 0.72), 1.0], [7.8, Color(1.0, 0.91, 0.80), 1.0, 0.94, Color(1.0, 0.95, 0.90), 0.7], [10.0, Color(1, 1, 1), 1.04, 1.0, Color(1, 1, 1), 0.55], [14.0, Color(1, 1, 1), 1.04, 1.0, Color(1, 1, 1), 0.55],
-	[15.6, Color(1.0, 0.95, 0.87), 1.0, 0.96, Color(1.0, 0.97, 0.93), 0.7], [17.0, Color(1.0, 0.86, 0.71), 0.97, 0.90, Color(1.0, 0.90, 0.81), 1.0], [18.2, Color(1.0, 0.66, 0.45), 0.84, 0.82, Color(1.0, 0.74, 0.64), 1.2], [18.95, Color(0.76, 0.62, 0.84), 0.05, 0.82, Color(0.62, 0.56, 0.76), 1.4], [20.0, Color(0.60, 0.74, 1.0), 0.60, 0.92, Color(0.46, 0.56, 0.78), 1.5], [24.0, Color(0.60, 0.74, 1.0), 0.62, 0.92, Color(0.46, 0.56, 0.78), 1.5]]
+	[15.6, Color(1.0, 0.95, 0.87), 1.0, 0.96, Color(1.0, 0.97, 0.93), 0.7], [17.0, Color(1.0, 0.86, 0.71), 0.97, 0.90, Color(1.0, 0.90, 0.81), 1.0], [18.2, Color(1.0, 0.73, 0.56), 0.86, 0.82, Color(1.0, 0.74, 0.64), 1.2], [18.95, Color(0.76, 0.62, 0.84), 0.05, 0.82, Color(0.62, 0.56, 0.76), 1.4], [20.0, Color(0.60, 0.74, 1.0), 0.60, 0.92, Color(0.46, 0.56, 0.78), 1.5], [24.0, Color(0.60, 0.74, 1.0), 0.62, 0.92, Color(0.46, 0.56, 0.78), 1.5]]
 # the black river: its colours were chosen for the night, and its day is only a grey light
 const GLOOM := [
 	[0.0, Color(1, 1, 1), 0.90, 0.92, Color(0.82, 0.88, 1.0), 1.4], [4.8, Color(1, 1, 1), 0.85, 0.90, Color(0.85, 0.90, 1.0), 1.4], [5.55, Color(1.0, 0.90, 0.95), 0.05, 0.95, Color(1.0, 0.98, 1.05), 1.3], [6.8, Color(1.06, 0.92, 0.84), 0.95, 1.10, Color(1.35, 1.25, 1.20), 1.1],
@@ -103,26 +103,26 @@ func _hours() -> Array:
 
 func apply() -> void:
 	var H := _hours(); var day := daylight(); var c: float = now.cloud; var ec: float = now.eclipse * day; var bl: float = now.blood * (1.0 - day); var au: float = now.aurora * (1.0 - day); var warm: float = now.warm * day
-	var tint: Color = H[1].lerp(Color(0.86, 0.90, 1.0), c * 0.55 * day) * now.hue; tint = tint.lerp(Color(1.0, 0.40, 0.32), bl * 0.85).lerp(Color(1.0, 0.62, 0.40), ec * 0.8)
+	var tint: Color = H[1].lerp(Color(0.86, 0.90, 1.0), c * 0.55 * day) * now.hue; tint = tint.lerp(Color(1.0, 0.40, 0.32), bl * 0.85).lerp(Color(0.80, 0.68, 0.98), ec * 0.8)
 	var power: float = B.sun_e * H[2] * (1.0 - 0.58 * c) * (1.0 - 0.86 * ec) * (1.0 + 0.10 * warm) * (1.0 + 0.15 * bl); var round_: float = B.amb_e * H[3] * (1.0 - 0.16 * c) * (1.0 - 0.34 * ec)
 	var gloom: bool = B.get("night", false); var night := 0.0 if gloom else 1.0 - smoothstep(5.2, 6.0, hour) * (1.0 - smoothstep(18.6, 19.5, hour)); var low := 0.0 if gloom else maxf(1.0 - absf(hour - 6.3) / 1.2, 1.0 - absf(hour - 18.2) / 1.2); low = smoothstep(0.0, 1.0, clampf(low, 0.0, 1.0))
 	var white: float = B.get("snow", 0.0); var black: float = B.get("lava", 0.0)
 	if black > 0: power = maxf(power, 1.25 * smoothstep(0.05, 0.6, H[2])); round_ = maxf(round_, 1.05)   # black rock drinks the light
 	else: power *= 1.0 - (0.42 if white > 0 else 0.22) * night; round_ *= 1.0 - (0.30 if white > 0 else 0.08) * night
 	if white > 0: power *= 1.0 + 0.35 * low
-	var all: Color = B.amb.lerp(Color(0.34, 0.46, 0.82), night * 0.72).lerp(Color(0.60, 0.62, 0.92), low * 0.42).lerp(Color(0.62, 0.52, 0.78), ec * 0.6).lerp(Color(0.86, 0.56, 0.62), bl * 0.45)
+	var all: Color = B.amb.lerp(Color(0.34, 0.46, 0.82), night * 0.72).lerp(Color(0.60, 0.62, 0.92), low * 0.42).lerp(Color(0.46, 0.42, 0.78), ec * 0.75).lerp(Color(0.86, 0.56, 0.62), bl * 0.45)
 	var t := Time.get_ticks_msec() / 1000.0
 	if au > 0: all = all.lerp(Color(0.40, 0.95, 0.72).lerp(Color(0.70, 0.50, 1.0), 0.5 + 0.5 * sin(t * 0.21)), au * 0.42); round_ *= 1.0 + 0.16 * au
-	var mist: Color = B.fog * H[4]; mist = mist.lerp(H[4] * B.fog.get_luminance() * 1.12, low * (0.75 if white > 0 else 0.35)) * now.hue; mist = mist.lerp(Color(0.42, 0.30, 0.38), ec * 0.75).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
+	var mist: Color = B.fog * H[4]; mist = mist.lerp(H[4] * B.fog.get_luminance() * 1.12, low * (0.75 if white > 0 else 0.35)) * now.hue; mist = mist.lerp(Color(0.24, 0.20, 0.36), ec * 0.8).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
 	lamps = lerpf(H[5], 1.5, maxf(ec, c * 0.35)) * (1.0 if B.get("lava", 0.0) <= 0 else 1.15); dark = maxf(1.0 - day, ec)
 	if viewed:
 		var s: DirectionalLight3D = world.sun; s.light_color = tint; s.light_energy = power; s.shadow_opacity = 1.0 - 0.42 * c; s.light_angular_distance = 0.6 + 2.2 * c; s.basis = Basis.looking_at(_light_way(), Vector3.UP)
-		s.light_color = (B.sun * tint).lerp(Color(0.50, 0.66, 1.0) * now.hue, night * 0.85 * (1.0 - bl))   # the moon has its own colour, whatever the sun of the land is like
+		s.light_color = (B.sun * tint).lerp(Color(0.50, 0.66, 1.0) * now.hue, night * 0.85 * (1.0 - bl)).lerp(Color(0.66, 0.58, 0.92), ec * 0.8)   # the moon has its own colour, whatever the sun of the land is like
 	var e: Environment = world.env; e.ambient_light_color = all; e.ambient_light_energy = round_ + flash * 0.5; e.fog_light_color = mist; e.background_color = Color(B.bg) * H[4] * now.hue; e.volumetric_fog_albedo = mist.lightened(0.35)
 	e.adjustment_saturation = 1.06 - 0.24 * night * (1.0 - au) - 0.10 * c * day
 	var m: float = now.mist; var f: float = world.far
-	e.fog_depth_begin = f + B.near - 12.0 - 7.5 * m; e.fog_depth_end = f + lerpf(B.far - 16.0, 13.0, m); e.fog_density = lerpf(0.82, 0.90, m); e.volumetric_fog_density = B.vol * 0.55 * (1.0 + 2.6 * m + 0.8 * warm) * minf(1.0, 15.5 / f)   # the mist begins behind the hero, however far the camera stands: what he walks among stays clear
-	bolt.visible = flash > 0.02 and viewed; bolt.light_energy = flash * 2.6; strike.visible = flash > 0.25 and strike.mesh != null
+	e.fog_depth_begin = f + B.near - 12.0 - 7.5 * m; e.fog_depth_end = f + lerpf(B.far - 16.0, 13.0, m); e.fog_density = lerpf(0.82, 0.90, m); e.volumetric_fog_density = B.vol * 0.55 * (1.0 + 2.6 * m + 0.4 * warm) * minf(1.0, 15.5 / f)   # the mist begins behind the hero, however far the camera stands: what he walks among stays clear
+	bolt.visible = flash > 0.02 and viewed; bolt.light_energy = flash * 1.7; strike.visible = flash > 0.25 and strike.mesh != null
 	var lit := lerpf(0.30, 1.0, day) * (1.0 - 0.6 * ec) * (1.0 - 0.3 * c)
 	if absf(lit - sky_at) > 0.03: sky_at = lit; pm.energy_multiplier = lit   # what water and wet stones mirror
 	for a in air:
@@ -130,7 +130,7 @@ func apply() -> void:
 		if air[a][2]: air[a][1].albedo_color = Color(air[a][3] * Color(0.42, 0.52, 0.74).lerp(Color.WHITE, day) * (1.0 + flash), air[a][3].a)
 	var flies: float = clampf(maxf(now.air.get("fireflies", 0.0), 0.45 if B.air.has("fireflies") else 0.0) * smoothstep(0.45, 0.95, dark) * (1.0 - now.air.get("rain", 0.0)), 0.0, 1.0)
 	for g in glow: g.visible = flies > 0.01; g.amount_ratio = flies
-	var seen: Color = mist.lightened(0.25) * lerpf(0.42, 1.0, day) * (1.0 + flash * 0.8); seen = seen.lerp(tint * 0.95, 0.35 * maxf(low, warm)); RenderingServer.global_shader_parameter_set("g_sky", Vector3(seen.r, seen.g, seen.b))   # what puddles mirror
+	var seen: Color = Color(0.40, 0.56, 0.78).lerp(Color(0.50, 0.57, 0.65), c).lerp(tint * 0.9, 0.45 * low) * lerpf(0.36, 1.0, day) * (1.0 - 0.6 * ec) * (1.0 + flash * 0.5); seen = seen.lerp(mist, 0.25); RenderingServer.global_shader_parameter_set("g_sky", Vector3(seen.r, seen.g, seen.b))   # what puddles mirror
 	var gl := func(k: String, x: float) -> void: RenderingServer.global_shader_parameter_set(k, x)
 	gl.call("g_wet", wetness * (0.35 if B.get("snow", 0.0) > 0 else 1.0)); gl.call("g_rain", now.air.get("rain", 0.0)); gl.call("g_cloud", now.drift * day * (1.0 - ec)); gl.call("g_stars", (1.0 - day) * (1.0 - smoothstep(0.1, 0.5, c)) * (1.0 - m)); gl.call("g_aurora", au)
 	gl.call("g_snow", maxf(B.get("snow", 0.0), lying)); gl.call("g_wind", now.wind)
