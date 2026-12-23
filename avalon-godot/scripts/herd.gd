@@ -24,6 +24,12 @@ func _lack(p: Vector2, turn: float, r: float, long: float, fly: bool) -> float:
 	if long == 0.0: return r - way.room(p, fly)
 	var d := Vector2(sin(turn), cos(turn)) * long; return r - minf(way.room(p + d, fly), way.room(p - d, fly))
 
+## The point of its back that is nearest to p. Wolves and horses are as long as they look: whoever touches their breast or their back touches them.
+static func spine(b: Beast, p: Vector2) -> Vector2: return b.at if b.long == 0.0 else b.at + b.look * clampf((p - b.at).dot(b.look), -b.long, b.long)
+static func between(b: Beast, o: Beast) -> Vector2:   # from the nearest point of the one back to the other's
+	if b.long == 0.0 and o.long == 0.0: return b.at - o.at
+	var x := spine(b, o.at); var y := spine(o, x); return spine(b, y) - y
+
 func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float) -> float:   # a direction in which a long body fits here; INF: none
 	for i in 12: var t := first + i * PI / 12.0; if _lack(p, t, r, long, fly) < 0.0: return t
 	return INF
@@ -60,7 +66,7 @@ func fill(n: int, places: Array, land: int, stage: int) -> void:
 					var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
 					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > b.wide + wide + 0.12) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
-		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing); if t < INF: b.facing = t; b.face_to = t
+		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; b.died.connect(_fell); b.body.struck.connect(_strikes.bind(b))
 	made = all.size(); fallen = 0; count_changed.emit(all.size()); if bad: print("creatures without room: ", bad)
 
@@ -101,10 +107,10 @@ func _physics_process(dt: float) -> void:
 	if not live or all.is_empty(): return
 	tick += 1; asked -= dt; _seek(); var p := here(); var near := {}; var leaps := hero.dash > 0
 	for b in all:
-		var k := Vector2i(floori(b.at.x / 1.7), floori(b.at.y / 1.7))
+		var k := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2))
 		if near.has(k): near[k].append(b)
 		else: near[k] = [b]
-		leaps = leaps or (hero.collision_mask & 2 == 0 and b.at.distance_squared_to(p) < (b.r + 0.30) * (b.r + 0.30))
+		leaps = leaps or (hero.collision_mask & 2 == 0 and spine(b, p).distance_squared_to(p) < (b.r + 0.30) * (b.r + 0.30))
 	hero.collision_mask = 1 | 4 if leaps else 1 | 2 | 4   # leaping he slips between them, so no crowd can hold him for good; it is over when he stands clear of the last one
 	for i in all.size():
 		var b := all[i]
@@ -149,15 +155,15 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 		if l < o.wide + b.wide + 0.22 and q.dot(g) > 0.75 * l: b.want = g.orthogonal() * (1.0 if b.get_index() % 2 else -1.0) * b.walk * 0.7 if randf() < 0.3 else Vector2.ZERO; b.face_to = atan2(to.x, to.y); break
 
 func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:   # whoever stands too close is pushed aside, half each
-	var c := Vector2i(floori(b.at.x / 1.7), floori(b.at.y / 1.7)); var s := Vector2.ZERO
+	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO
 	for j in range(-1, 2): for i in range(-1, 2):
 		for o: Beast in near.get(c + Vector2i(i, j), []):
 			if o == b: continue
-			var q := b.at - o.at; var l := q.length(); var need := b.wide + o.wide
+			var q := between(b, o); var l := q.length(); var need := b.r + o.r + 0.04
 			if l < need:
 				var off := q / l if l > 0.01 else Vector2.RIGHT.rotated(b.get_index()); s += off * (need - l) * (0.45 if l > need * 0.75 else 0.9)
 				var into := -b.want.dot(off); if into > 0 and l < need * 0.9: b.want += off * into   # and it goes no farther into the other
-	var q := b.at - p; var l := q.length(); var need := b.wide + 0.34
+	var q := spine(b, p) - p; var l := q.length(); var need := b.r + 0.34
 	if l < need + 0.10: s += q / maxf(l, 0.01) * (maxf(need - l, 0.0) * 0.8 + (maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(q) / maxf(l, 0.01)) * 0.022))   # he can press his way through
 	b.push += (s.limit_length(0.34)) * 9.0
 
@@ -165,7 +171,7 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 	var t := lerp_angle(b.facing, b.face_to, 1.0 - exp((-9.0 if b.long == 0 else -5.0) * dt))
 	if b.long > 0 and absf(angle_difference(b.facing, t)) > 0.0005:
 		var l := _lack(b.at, t, b.r, b.long, b.fly); if l > 0 and l > _lack(b.at, b.facing, b.r, b.long, b.fly): return
-	b.facing = t
+	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
 	b.v = b.v.move_toward(b.want, 14.0 * dt); _turn(b, dt); b.body.rotation.y = b.facing
