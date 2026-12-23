@@ -119,10 +119,11 @@ func apply() -> void:
 	if black > 0: power = maxf(power, 1.25 * smoothstep(0.05, 0.6, H[2])); round_ = maxf(round_, 1.05)   # black rock drinks the light
 	else: power *= 1.0 - (0.42 if white > 0 else 0.22) * night; round_ *= 1.0 - (0.30 if white > 0 else 0.08) * night
 	if white > 0: power *= 1.0 + 0.35 * low
+	elif ec < 0.1: round_ += maxf(0.0, (1.12 if B.get("cinder", 0.0) > 0 else 0.95) - power * 0.55 - round_)   # however late or stormy: whoever plays must see where he goes
 	var all: Color = B.amb.lerp(Color(0.34, 0.46, 0.82), night * 0.72).lerp(Color(0.60, 0.62, 0.92), low * 0.42).lerp(Color(0.46, 0.42, 0.78), ec * 0.75).lerp(Color(0.86, 0.56, 0.62), bl * 0.45)
 	var t := Time.get_ticks_msec() / 1000.0
 	if au > 0: all = all.lerp(Color(0.40, 0.95, 0.72).lerp(Color(0.70, 0.50, 1.0), 0.5 + 0.5 * sin(t * 0.21)), au * 0.42); round_ *= 1.0 + 0.16 * au
-	var mist: Color = B.fog * H[4]; mist = mist.lerp(H[4] * B.fog.get_luminance() * 1.12, low * (0.75 if white > 0 else 0.35)) * now.hue; mist = mist.lerp(Color(0.24, 0.20, 0.36), ec * 0.8).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
+	var mist: Color = B.fog * H[4]; mist = mist.lerp(H[4] * B.fog.get_luminance() * 1.12, low * (0.75 if white > 0 else 0.35)) * now.hue; mist = mist.lightened(0.22 * low * now.mist); mist = mist.lerp(Color(0.24, 0.20, 0.36), ec * 0.8).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
 	lamps = lerpf(H[5], 1.5, maxf(ec, c * 0.35)) * (1.0 if B.get("lava", 0.0) <= 0 else 1.15); dark = maxf(1.0 - day, ec)
 	if viewed:
 		var s: DirectionalLight3D = world.sun; s.light_color = tint; s.light_energy = power; s.shadow_opacity = 1.0 - 0.42 * c; s.light_angular_distance = 0.6 + 2.2 * c; s.basis = Basis.looking_at(_light_way(), Vector3.UP)
