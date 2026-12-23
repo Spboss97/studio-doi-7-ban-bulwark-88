@@ -128,7 +128,7 @@ func _rivals(which: String) -> void:
 		say(used.size() == 3 and cost.size() == 3, "%s: life lost by a Cai who only stands: %s" % [r.tag.text, ", ".join(l)])
 		h.safe = 99.0; r._drop(); r.stun = 0.0; r.cool = 99.0; await wait(0.2); var far_ := 0.0; var p := Vector2.ZERO      # he comes after a Cai who stands farther off
 		for k in 16: var q: Vector2 = r.flat() + Vector2.from_angle(k * TAU / 16) * 7.0; if s.fits(q) and w.herd.way.room(q) > far_ and w.herd.way.straight(r.flat(), q, 0.9): far_ = w.herd.way.room(q); p = q
-		if far_ > 0: h.place(Vector3(p.x, 0, p.y)); r.awake = true; r.cool = 99.0; var d0 := r.gap(); await wait(2.5); h.safe = 99.0; say(r.gap() < d0 - 2.0, "he comes nearer: %.1f m, then %.1f m" % [d0, r.gap()]); h.safe = 0.0
+		if far_ > 0: h.place(Vector3(p.x, 0, p.y)); r.awake = true; r.cool = 99.0; var d0 := r.gap(); await wait(2.5); h.safe = 99.0; say(r.gap() < d0 - 2.0, "he comes nearer: %.1f m, then %.1f m%s" % [d0, r.gap(), "" if r.gap() < d0 - 2.0 else "; at %s, busy %.1f, dazed %.1f, awake %s, home %.1f m off, room %.2f of %.2f" % [r.flat(), r.busy, r.stun, r.awake, r.flat().distance_to(r.home), w.herd.way.room(r.flat()), r.wide]]); h.safe = 0.0
 		await _rule_of(n, r)
 		Spells.peace = true; r.calm(); await wait(0.2); say(r.hp == r.top and not r.awake and r.later.is_empty() and r.haste == 1.0 and r.crew.is_empty() and r.body.visible, "he lets go and is whole again"); s.bag.done.erase("phu_%02d" % n)
 		for q in w.get_tree().get_nodes_in_group("loot"): q.queue_free()
@@ -151,7 +151,9 @@ func _rule_of(n: int, r: Rival) -> void:
 		2: r.hp = r.top * 0.5; r.quiet = 5.0; r.cool = 99.0; await wait(1.5); var up := r.hp / r.top; _cut(r); say(up > 0.52 and not r.rooted, "roots: healed to %.0f %%, a blow cuts them" % (up * 100))
 		3:
 			var a := _cut(r); r.facing = r.to_him() + PI; r.body.rotation.y = r.facing; var b := _cut(r); say(is_equal_approx(a, 4.0) and is_equal_approx(b, 10.0), "shell: %.1f from before, %.1f from behind" % [a, b])
-			await _still(r); await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
+			await _still(r)
+			for k in 32: var q: Vector2 = r.flat() + Vector2.from_angle(k * TAU / 32) * 3.4; h.place(Vector3(q.x, 0, q.y)); if s.fits(q) and r._room_to_run(6.0) >= 5.5: break      # somewhere it has room to run
+			await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
 		4:
 			await _await(r, 0); var hid := false; var hurt := 0.0
 			for f in 260: await w.get_tree().process_frame; if r.under: hid = true; hurt += _cut(r); h.safe = 99.0

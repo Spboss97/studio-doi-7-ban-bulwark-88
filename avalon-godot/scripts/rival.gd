@@ -28,7 +28,8 @@ static func of(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Rival:
 
 func _ready() -> void: super._ready(); tag.text = WHO[who - 1][0]; tag.modulate = Color("ffd9a0"); toward = facing
 
-func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(wide * 0.55, herd.way.room(flat()) - 0.001)      # so large a body brushes past things, or it could not follow him between the trees
+func girth() -> float: return minf(wide * 0.55, herd.need[1])      # no more than the ways to the hero are made for, or he would be led where he does not fit
+func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(girth() - 0.05, herd.way.room(flat()) - 0.001)      # so large a body brushes past things, or it could not follow him between the trees
 func far(s: String) -> float: return WHO[who - 1][5][int(s)]
 func gathers() -> bool: return busy > 0
 func faces() -> float: return toward
