@@ -3,7 +3,7 @@ extends "res://scripts/gallery.gd"
 ## Mouse: drag turns, wheel nears. Up/down: the next one. Left/right: the next chapter of the list. Space: once more. G: people and monsters. Esc: back to the camp.
 ## After "--": test [part/of] | shots DIR [names]
 
-const HEADS := {"vk": "VŨ KHÍ", "tb": "TRANG BỊ", "vp": "ĐỒ NHẶT ĐƯỢC", "end": "ĐÒN KẾT CỦA CAI", "bell": "CHUÔNG VÀ CỘNG HƯỞNG", "mob": "CHIÊU CỦA QUÁI", "king": "TUYỆT CHIÊU CỦA TRÙM", "combo": "ĐÒN NỐI CỦA TRÙM"}
+const HEADS := {"vk": "VŨ KHÍ", "tb": "TRANG BỊ", "vp": "ĐỒ NHẶT ĐƯỢC", "end": "ĐÒN KẾT CỦA CAI", "bell": "CHUÔNG VÀ CỘNG HƯỞNG", "mob": "CHIÊU CỦA QUÁI", "king": "TUYỆT CHIÊU CỦA TRÙM", "combo": "ĐÒN NỐI CỦA TRÙM", "phu": "CHIÊU CỦA TRÙM PHỤ"}
 const ENDS := [["thuong", "set", "Lôi Thương Giáng"], ["kiem", "thanh", "Trảm Quang"], ["nang", "lua", "Địa Hỏa"], ["dao", "doc", "Song Nha Độc"], ["cung", "gio", "Tam Tiễn"], ["gay", "bang", "Băng Trụ"]]
 var all := []; var at := 0; var hero := Hero.new(); var foe: Actor; var shown: Thing; var spell: Spells; var again := 0.0; var info := VBoxContainer.new(); var arena: MeshInstance3D; var side := Node3D.new(); var still := false
 
@@ -15,6 +15,7 @@ func _ready() -> void:
 	for s in Spells.MOB: all.append(["mob", s, Spells.MOB[s]])
 	for c in 10: for s in Spells.THRONES[c]: all.append(["king", s, Spells.KING[s], c + 1])
 	for c in 10: all.append(["combo", c + 1, Spells.COMBO[c]])
+	for c in 10: for k in 3: all.append(["phu", "%d-%d" % [c + 1, k + 1], Feats.NAMES[c][k], c + 1, k])
 	var order := HEADS.keys(); var n := 0; for e in all: e.append(n); n += 1
 	all.sort_custom(func(a, b): var x := order.find(a[0]); var y := order.find(b[0]); return x < y if x != y else a[-1] < b[-1])
 	_room(); _panel(); add_child(cam); cam.fov = 28; cam.make_current(); hero.driven = true; hero.build(); stage.add_child(hero); add_child(side); far = 5.2
@@ -67,9 +68,10 @@ func show_(i: int) -> void:
 				for c in 11: if who == "" and e[1] in Spells.skills_of(k, (c + e[-1]) % 11): who = k; clan = (c + e[-1]) % 11
 			if who == "": who = "cung_gai"
 		elif t in ["king", "combo"]: var c: int = e[3] if t == "king" else e[1]; who = Foe.STAND_IN[c - 1][0]; clan = Foe.STAND_IN[c - 1][1]
+		if t == "phu": foe = Actor.make("phu_%02d" % e[3]); wide = 5.6; if e[3] == 10: Gear.arm(foe, "vk-kiem_linh", 2); foe.hung["vk"].get_child(0).scale *= 1.72
 		if who: foe = Cast.beast(who, clan); wide = 3.9 if t == "mob" else 4.9; if t != "mob": foe.scale = Vector3.ONE * clampf(2.6 / (float(foe.body.meta.get("tall", 1.4)) * foe.size), 1.1, 1.8)
-		if who: stage.add_child(foe); foe.position = Vector3(-2.3 if t == "mob" else -3.0, 0, 0.3); hero.position = Vector3(1.5, 0, -0.2); hero.facing = -PI / 2; hero.turned = -PI / 2; foe.rotation.y = Fx.yaw(hero.position - foe.position)
-		_say(e[2], 32, Color("f2d8a0")); _say({"end": "Đòn thứ ba của mỗi loại vũ khí. Màu và nguyên tố theo vũ khí đang cầm; rèn càng cao thì đòn càng rộng.", "bell": "Phím Q. Đẩy lùi và làm choáng mọi quái quanh Cai." + (" Cộng hưởng: %s." % Spells.RESONANCE[e[1] - 1].to_lower() if t == "bell" and e[1] > 0 else ""), "mob": "%s dùng chiêu này. Vòng sáng dưới đất báo trước %.1f giây." % [Cast.KINDS[who][0] if t == "mob" else "", Spells.T], "king": "%s, trùm hồi %d. Báo trước %.1f giây." % [Foe.NAMES[e[3] - 1] if t == "king" else "", e[3] if t == "king" else 0, Spells.W], "combo": "%s tung đòn này khi máu còn hai phần ba và một phần ba." % (Foe.NAMES[e[1] - 1] if t == "combo" else "")}[t], 17, Color(1, 1, 1, 0.75))
+		if foe: stage.add_child(foe); foe.position = Vector3(-2.3 if t == "mob" else -3.6 if t == "phu" else -3.0, 0, 0.3); hero.position = Vector3(1.5, 0, -0.2); hero.facing = -PI / 2; hero.turned = -PI / 2; foe.rotation.y = Fx.yaw(hero.position - foe.position)
+		_say(e[2], 32, Color("f2d8a0")); _say({"end": "Đòn thứ ba của mỗi loại vũ khí. Màu và nguyên tố theo vũ khí đang cầm; rèn càng cao thì đòn càng rộng.", "bell": "Phím Q. Đẩy lùi và làm choáng mọi quái quanh Cai." + (" Cộng hưởng: %s." % Spells.RESONANCE[e[1] - 1].to_lower() if t == "bell" and e[1] > 0 else ""), "mob": "%s dùng chiêu này. Vòng sáng dưới đất báo trước %.1f giây." % [Cast.KINDS[who][0] if t == "mob" else "", Spells.T], "king": "%s, trùm hồi %d. Báo trước %.1f giây." % [Foe.NAMES[e[3] - 1] if t == "king" else "", e[3] if t == "king" else 0, Spells.W], "phu": "%s, trùm phụ chương %d. Báo trước %.2f giây. %s" % ([Rival.WHO[e[3] - 1][0], e[3], Rival.WHO[e[3] - 1][3], Rival.WHO[e[3] - 1][6]] if t == "phu" else ["", 0, 0.0, ""]), "combo": "%s tung đòn này khi máu còn hai phần ba và một phần ba." % (Foe.NAMES[e[1] - 1] if t == "combo" else "")}[t], 17, Color(1, 1, 1, 0.75))
 	hero.shown.clear(); hero.wear(); hero.body.settle(); hero.next = 0; hero.strike = -1.0; hero.move = ""; hero.asked = false
 	for k in list.item_count: if list.get_item_metadata(k) == i: list.select(k); list.ensure_current_is_visible()
 
@@ -85,6 +87,12 @@ func once() -> void:      # the skill, or the next blow of the weapon
 		"bell": hero.wait.bell = 0.0; hero.bell(); again = 2.8
 		_:
 			var from := foe.position; var to := hero.position; var s: Spells
+			if e[0] == "phu":
+				var c: int = e[3]; var a := "attack%d" % (e[4] + 1); var w: float = Rival.WHO[c - 1][3]; var rate := clampf(foe.mark_of(a) / w, 0.45, 2.2); w = foe.mark_of(a) / rate; var an := foe.player.get_animation(a); var beats := []
+				for q in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(q): beats.append(an.get_marker_time(q) / rate)
+				foe.play(a, rate); again = 0.0
+				for q in Feats.whole(c, e[4], from, to, w, beats): s = q[1]; stage.add_child(s); s.scrub(-float(q[0])); again = maxf(again, q[0] + minf(s.span, 5.0) + 0.7); if q[0] == 0.0: spell = s
+				return
 			match e[0]:
 				"mob": s = Spells.mob(e[1], from, to, Color(Spells.CLANS[foe.variant]), foe)
 				"king": s = Spells.king(e[1], from, to)
@@ -140,6 +148,10 @@ func _do_test(_d: String) -> void:      # everything is shown once: it must stan
 			"tb": good = hero.body.worn.has(Items.place(e[1])) or hero.body.hung.has(Items.place(e[1]))
 			"vp": good = shown.look.mesh.get_faces().size() > 100
 			"bell": good = hero.move == "bell" and hero.link == e[1]
+			"phu":
+				var n_ := 0
+				for q in stage.get_children(): if q is Feats: n_ += q.parts.size(); good = good and q.span < 14.0      # the skill and all that follows it
+				good = good and n_ > 5
 			_: good = spell.parts.size() > 3 and spell.span > 0.5 and spell.span < 8.0
 		for f in 3: await get_tree().process_frame
 		if not good or info.get_child_count() < 2: bad += 1; print("FAIL ", e)

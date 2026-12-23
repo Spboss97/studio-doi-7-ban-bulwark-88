@@ -1,5 +1,5 @@
 extends Node3D
-## The gallery: the sixteen people and the 132 monsters on a stone stage, with all their moves and their bones.
+## The gallery: the sixteen people, the 132 monsters and the ten side bosses on a stone stage, with all their moves and their bones.
 ## Mouse: drag turns, wheel nears. Arrows: up/down who, left/right clan or chapter. Space: next move. B: bones. K: weapons and skills (armory.gd). G or Esc: back to the camp.
 ## After "--": test [part/of] | shots DIR | herd [n]
 
@@ -7,11 +7,13 @@ var cam := Camera3D.new(); var turn := 0.45; var tilt := 0.10; var far := 5.0; v
 var list := ItemList.new(); var row := HFlowContainer.new(); var acts := HBoxContainer.new(); var title := Label.new(); var sub := Label.new(); var ui := CanvasLayer.new(); var stage: Node3D; var queued := -1.0
 
 func _ready() -> void:
-	ids = Cast.PEOPLE.keys() + Cast.KINDS.keys(); _room(); _panel(); add_child(cam); cam.fov = 28; cam.make_current(); var a := OS.get_cmdline_user_args()
+	ids = Cast.PEOPLE.keys() + Cast.KINDS.keys(); for i in 10: ids.append("phu_%02d" % (i + 1))
+	_room(); _panel(); add_child(cam); cam.fov = 28; cam.make_current(); var a := OS.get_cmdline_user_args()
 	if a and has_method("_do_" + a[0]): await get_tree().process_frame; call("_do_" + a[0], a[1] if a.size() > 1 else ""); return
 	pick(0)
 
 func beast(i: int) -> bool: return Cast.KINDS.has(ids[i])
+func rival(i: int) -> int: return int(ids[i].right(2)) if ids[i].begins_with("phu_") else 0      # which of the ten side bosses, 0: none
 
 # ---------------------------------------------------------------- the room
 func _room() -> void:
@@ -39,7 +41,8 @@ func _panel() -> void:
 	list.add_item("NHÂN VẬT (16)", null, false); list.set_item_custom_fg_color(0, Color("e8b860"))
 	for i in ids.size():
 		if i == Cast.PEOPLE.size(): var h := list.add_item("QUÁI (12 × 11 = 132)", null, false); list.set_item_custom_fg_color(h, Color("e8b860"))
-		var k := list.add_item("  " + (Cast.KINDS[ids[i]][0] if beast(i) else Cast.PEOPLE[ids[i]][0])); list.set_item_metadata(k, i)
+		if rival(i) == 1: var h := list.add_item("TRÙM PHỤ (10)", null, false); list.set_item_custom_fg_color(h, Color("e8b860"))
+		var k := list.add_item("  " + (Rival.WHO[rival(i) - 1][0] if rival(i) else Cast.KINDS[ids[i]][0] if beast(i) else Cast.PEOPLE[ids[i]][0])); list.set_item_metadata(k, i)
 	list.item_selected.connect(func(k: int): if list.get_item_metadata(k) != null: pick(list.get_item_metadata(k)))
 	title.position = Vector2(320, 22); title.add_theme_font_size_override("font_size", 34); title.add_theme_color_override("font_color", Color("f2e2c0")); sub.position = Vector2(322, 70); sub.add_theme_font_size_override("font_size", 18); sub.modulate = Color(1, 1, 1, 0.75)
 	for l in [title, sub]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); ui.add_child(l)
@@ -50,9 +53,9 @@ func _fill() -> void:
 	for c in row.get_children() + acts.get_children(): c.queue_free()
 	var id: String = ids[who]; var n := 11 if beast(who) else 10 if id.begins_with("dan_") else 0
 	for i in n: row.add_child(_button(Cast.CLANS[i] if n == 11 else "Hồi %d" % (i + 1), i == kind, pick.bind(who, i)))
-	for i in moves.size(): acts.add_child(_button(Cast.MOVES.get(moves[i], moves[i]), i == move, go.bind(i)))
+	for i in moves.size(): acts.add_child(_button(Feats.NAMES[rival(who) - 1][int(moves[i].right(1)) - 1] if rival(who) and moves[i].begins_with("attack") else Cast.MOVES.get(moves[i], moves[i]), i == move, go.bind(i)))
 	acts.add_child(_button("Xương (B)", show_bones, func(): show_bones = not show_bones; _fill())); acts.add_child(_button("Xoay", spin, func(): spin = not spin; _fill())); acts.add_child(_button("Kho vũ khí và kỹ năng (K)", false, func(): get_tree().change_scene_to_file("res://kho-do.tscn")))
-	title.text = Cast.beast_name(id, kind) if beast(who) else Cast.PEOPLE[id][0]; sub.text = (Cast.KINDS[id][1] if beast(who) else Cast.PEOPLE[id][1]) + "    %d xương · %d động tác · %d dây vải, tóc" % [body.body.bones.size(), moves.size(), body.body.springs.size()]
+	title.text = Rival.WHO[rival(who) - 1][0] if rival(who) else Cast.beast_name(id, kind) if beast(who) else Cast.PEOPLE[id][0]; sub.text = ("Trùm phụ chương %d" % rival(who) if rival(who) else Cast.KINDS[id][1] if beast(who) else Cast.PEOPLE[id][1]) + "    %d xương · %d động tác · %d dây vải, tóc" % [body.body.bones.size(), moves.size(), body.body.springs.size()]
 	for k in list.item_count: if list.get_item_metadata(k) == who: list.select(k); list.ensure_current_is_visible()
 
 func pick(i: int, k := 0) -> void:   # who stands on the stage
@@ -64,9 +67,9 @@ func _reach() -> float: var a := body.body.mesh.get_aabb(); return maxf(a.end.y,
 func go(i: int) -> void:   # shows a move; walking and running go on, a blow comes again and again
 	move = i; var m: String = moves[i]; queued = -1.0
 	if body.dead: body.rise()
-	body.pace = body.speed_of(m) if m in ["walk", "run"] else 0.0; body.hold(m if m in ["talk", "work"] else "")
+	body.pace = body.speed_of(m) if m in ["walk", "run"] else 0.0; body.hold(m if m in ["talk", "work", "guard", "stun"] else "")
 	if m == "die": body.die(false); queued = 3.2
-	elif not m in ["idle", "walk", "run", "talk", "work"]: body.play(m); queued = body.player.get_animation(m).length + 0.7
+	elif not m in ["idle", "walk", "run", "talk", "work", "guard", "stun"]: body.play(m); queued = body.player.get_animation(m).length + 0.7
 	_fill()
 
 func _process(dt: float) -> void:
@@ -135,9 +138,11 @@ func _do_herd(n: String) -> void:   # what many monsters cost: a full map of 132
 # ---------------------------------------------------------------- the test
 func _do_test(part: String) -> void:   # test 2/4: the second of four parts
 	var all := []; var bad := []; var clips := 0; var hashes := {}; ui.visible = false; var P := part.split("/"); var mine := int(P[0]) - 1 if part else 0; var of := int(P[1]) if part else 1
+	# a side boss is up to twice as tall as a man and swings as much farther in the same time, so what counts as a jump grows with his height
 	for id in Cast.PEOPLE: all.append([id, -1])
 	for id in Cast.KINDS: for k in 11: all.append([id, k])
-	if all.size() != 16 + 132: bad.append("the list has %d" % all.size())
+	for i in 10: all.append(["phu_%02d" % (i + 1), -1])
+	if all.size() != 16 + 132 + 10: bad.append("the list has %d" % all.size())
 	for i in all.size():
 		if (i / 4) % of != mine: continue
 		var id: String = all[i][0]; var k: int = all[i][1]; var nm := id if k < 0 else "%s-%02d" % [id, k]; var fail := func(t: String) -> void: bad.append(nm + ": " + t); print("FAIL ", bad.back())
@@ -155,9 +160,9 @@ func _do_test(part: String) -> void:   # test 2/4: the second of four parts
 					if absf(sum - 1.0) > 0.02 or not v[q].is_finite(): fail.call("a point with weight %.3f" % sum); break
 				if m == a.kit: var h := hash(v); if hashes.has(h): fail.call("the same shape as " + hashes[h]) ; hashes[h] = nm
 		if k < 1:   # the moves belong to the family: smooth, whole, alive
-			for need in (["idle", "walk", "run", "attack1", "attack2", "hit", "die"] if k == 0 else ["idle", "talk", "walk"]): if not a.player.has_animation(need): fail.call("cannot " + need)
+			for need in (["idle", "walk", "run", "attack1", "attack2", "hit", "die"] if k == 0 else ["idle", "walk", "run", "attack1", "attack2", "attack3", "howl", "stun", "hit", "die"] if id.begins_with("phu_") else ["idle", "talk", "walk"]): if not a.player.has_animation(need): fail.call("cannot " + need)
 			for m in a.player.get_animation_list():
-				var an := a.player.get_animation(m); var last := []; var first := []; var moved := 0.0; var jump := 0.0; var who_ := ""; var n := int(an.length * 60); clips += 1; a.player.play(m); a.player.speed_scale = 0
+				var an := a.player.get_animation(m); var last := []; var first := []; var moved := 0.0; var jump := 0.0; var who_ := ""; var n := roundi(an.length * 60); clips += 1; var most := 0.45 * maxf(1.0, float(B.meta.get("tall", 1.8)) / 1.8) if k < 0 and id.begins_with("phu_") else 0.45; a.player.play(m); a.player.speed_scale = 0
 				for t in n + 1:
 					a.player.seek(minf(t / 60.0, an.length), true); var now := []
 					for q in N: now.append(a.skel.get_bone_global_pose(q).origin)
@@ -171,7 +176,7 @@ func _do_test(part: String) -> void:   # test 2/4: the second of four parts
 					if first.is_empty(): first = now
 					last = now
 				if moved < 0.01: fail.call("%s does not move" % m)
-				if jump > 0.45: fail.call("%s: %s jumps %.2f m in a frame" % [m, who_, jump])
+				if jump > most: fail.call("%s: %s jumps %.2f m in a frame" % [m, who_, jump])
 				if an.loop_mode == Animation.LOOP_LINEAR: for q in N: if last[q].distance_to(first[q]) > 0.03: fail.call("%s does not close at %s: %.3f" % [m, B.bones[q], last[q].distance_to(first[q])]); break
 				if m.begins_with("attack") and not an.has_marker("strike"): fail.call(m + " never lands")
 			a.player.stop(); a.player.speed_scale = 1

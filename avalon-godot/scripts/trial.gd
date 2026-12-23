@@ -1,6 +1,7 @@
 class_name Trial
 extends RefCounted
 ## Plays the adventure by itself and looks whether it holds: godot --headless --fixed-fps 30 -- quest [finds | blows | foes | king]
+##   quest rivals-3: the third side boss; rivals: all ten one after another
 ## Every kind of weapon must hurt, every monster must fall and leave something, chests open, finds are worn, forged, saved and read again.
 
 var w: Node3D; var bad := 0; var s: Adventure; var h: Hero
@@ -23,6 +24,8 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
 	if part in ["", "king"]: await _king()
+	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
+	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
 
 func _finds() -> void:
@@ -108,3 +111,61 @@ func _king() -> void:
 		if is_instance_valid(k0.spell) and k0.spell != last: last = k0.spell; great += int(k0.spell.great)
 		if k % 200 == 100: k0.suffer(k0.top * 0.2, h.global_position)
 	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt]); k0.suffer(9999, h.global_position); await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
+
+func _rivals(which: String) -> void:
+	# --- each of the ten: all three skills, every one reaches a Cai who stands still, his own rule holds, he forgets when Cai falls, and he leaves his spoils
+	for n in (range(1, 11) if which == "" else Array(which.split("+")).map(func(q): return int(q))):
+		w.herd.clear_all(); own("vk-giao_dan"); h.hp = h.top; h.down = false; var at := s._den(w.plan); var r := s.rival(n, at); await wait(0.1); _before(r, r.wide + 2.0); say(s.fits(at) and at.distance_to(Vector2(w.plan.start[0], w.plan.start[1])) > 7.0, "%d %s waits at %s, %.1f m from the start" % [n, r.tag.text, at, at.distance_to(Vector2(w.plan.start[0], w.plan.start[1]))])
+		Spells.peace = false; r.awake = true; var cost := {}; var first := {}; var used := {}; var k0 := -1; var last := 0
+		for f in 3600:      # two minutes at the most
+			if r.turn_ != last: last = r.turn_; k0 = int(String(r.spell.name).get_slice("-", 2)); used[k0] = int(used.get(k0, 0)) + 1; first[k0] = f if not first.has(k0) else first[k0]
+			h.hp = h.top; h.safe = 0.0; h.slow = 0.0; h.down = false; r.hp = r.top; r.quiet = 0.0; await w.get_tree().process_frame
+			if h.hp < h.top and k0 >= 0: cost[k0] = float(cost.get(k0, 0.0)) + h.top - h.hp
+			if h.global_position.distance_to(r.global_position) > 6.5 and r.busy <= 0: _before(r, r.wide + 2.0)
+			if used.size() == 3 and cost.size() == 3 and used.values().min() >= 2 and r.busy <= 0: break
+		var l := []; for k in used: l.append("%s x%d %.0f" % [Feats.NAMES[n - 1][k], used[k], float(cost.get(k, 0.0)) / used[k]])
+		say(used.size() == 3 and cost.size() == 3, "%s: life lost by a Cai who only stands: %s" % [r.tag.text, ", ".join(l)])
+		h.safe = 99.0; r._drop(); r.stun = 0.0; r.cool = 99.0; await wait(0.2); var far_ := 0.0; var p := Vector2.ZERO      # he comes after a Cai who stands farther off
+		for k in 16: var q: Vector2 = r.flat() + Vector2.from_angle(k * TAU / 16) * 7.0; if s.fits(q) and w.herd.way.room(q) > far_ and w.herd.way.straight(r.flat(), q, 0.9): far_ = w.herd.way.room(q); p = q
+		if far_ > 0: h.place(Vector3(p.x, 0, p.y)); r.awake = true; r.cool = 99.0; var d0 := r.gap(); await wait(2.5); h.safe = 99.0; say(r.gap() < d0 - 2.0, "he comes nearer: %.1f m, then %.1f m" % [d0, r.gap()]); h.safe = 0.0
+		await _rule_of(n, r)
+		Spells.peace = true; r.calm(); await wait(0.2); say(r.hp == r.top and not r.awake and r.later.is_empty() and r.haste == 1.0 and r.crew.is_empty() and r.body.visible, "he lets go and is whole again"); s.bag.done.erase("phu_%02d" % n)
+		for q in w.get_tree().get_nodes_in_group("loot"): q.queue_free()
+		Spells.peace = true; await wait(0.1); r.guard = 0.0; r.suffer(99999, h.global_position); await wait(1.2); var left := w.get_tree().get_nodes_in_group("loot").map(func(q): return q.id); say(r.dead and Rival.SPOILS[n - 1] in left and s.bag.done.has("phu_%02d" % n) and not r.is_in_group("prey"), "he falls and leaves " + ", ".join(left))
+		s.foes.erase(r); w.herd.big.erase(r); r.queue_free(); await wait(0.1)
+
+func _before(r: Rival, off: float) -> void:      # as facing, but with nothing between them
+	for k in 32: var q := r.flat() + Vector2.from_angle(k * TAU / 32) * off; if s.fits(q) and w.herd.way.straight(r.flat(), q, 0.95): h.place(Vector3(q.x, 0, q.y), atan2(r.flat().x - q.x, r.flat().y - q.y)); return
+	facing(r, off)
+
+func _still(r: Rival) -> void: r._drop(); r.dazed = false; r.weak = 1.0; r.body.hold(""); r.cool = 99.0; r.stun = 0.0; r.hp = r.top; r.awake = true; r.quiet = 0.0; h.hp = h.top; await wait(0.3)
+func _cut(r: Rival) -> float: var a := r.hp; r.suffer(10.0, h.global_position); return a - r.hp      # what a blow of ten takes from him
+func _await(r: Rival, k: int) -> void:      # he begins this skill now
+	h.hp = h.top; h.safe = 99.0; r.leapt = []; r.cool = 99.0; r.toward = r.to_him(); r._let_go(str(k)); r.cool = 99.0; await w.get_tree().process_frame
+
+func _rule_of(n: int, r: Rival) -> void:
+	await _still(r); _before(r, r.wide + 1.4); r.facing = r.to_him(); await wait(0.3)
+	match n:
+		1: var a := _cut(r); r.suffer(r.hp - r.top * 0.49, h.global_position); await wait(0.1); var b := _cut(r); say(is_equal_approx(a, 10.0) and is_equal_approx(b, 12.5) and r.burning and r.haste > 1.2, "straw: %.1f, burning %.1f and quicker" % [a, b])
+		2: r.hp = r.top * 0.5; r.quiet = 5.0; r.cool = 99.0; await wait(1.5); var up := r.hp / r.top; _cut(r); say(up > 0.52 and not r.rooted, "roots: healed to %.0f %%, a blow cuts them" % (up * 100))
+		3:
+			var a := _cut(r); r.facing = r.to_him() + PI; r.body.rotation.y = r.facing; var b := _cut(r); say(is_equal_approx(a, 4.0) and is_equal_approx(b, 10.0), "shell: %.1f from before, %.1f from behind" % [a, b])
+			await _still(r); await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
+		4:
+			await _await(r, 0); var hid := false; var hurt := 0.0
+			for f in 260: await w.get_tree().process_frame; if r.under: hid = true; hurt += _cut(r); h.safe = 99.0
+			say(hid and hurt == 0.0 and not r.under and r.stun > 0 and is_equal_approx(_cut(r), 15.0), "below ground nothing touches it; missed three times it is dazed and bare")
+		5: await _await(r, 0); await wait(0.3); h.place(r.global_position + Vector3(sin(r.facing), 0, cos(r.facing)) * 2.4); h.strike = -1.0; h.wait.bell = 0.0; h.bell(); await wait(0.8); say(r.stun > 1.0 and r.later.is_empty(), "the bell breaks his skill: dazed %.1f s more" % r.stun)
+		6: r.suffer(r.hp - r.top * 0.59, h.global_position); await wait(0.1); var c := r.crew.size(); var a := _cut(r); for b in r.crew.duplicate(): b.suffer(9999, h.global_position)
+		7: r.suffer(r.hp - r.top * 0.24, h.global_position); await wait(0.8); var left := w.get_tree().get_nodes_in_group("loot").filter(func(q): return q.id in Rival.ARMS).size(); say(r.lost == 3 and r.haste > 1.35 and left == 3, "three arms lie there, he is %.2f times as quick" % r.haste)
+		8: await _await(r, 0); await wait(r.busy); say(r.stun > 0.2, "all four beats missed: dazed"); await _still(r); await _await(r, 0); for f in 110: h.safe = 0.0; h.hp = h.top; await w.get_tree().process_frame
+		9: var a := _cut(r); await _await(r, 1); var b := _cut(r); say(is_equal_approx(a, 7.0) and is_equal_approx(b, 15.0), "armour %.1f, belly %.1f" % [a, b])
+		10: h.safe = 0.0; r._guard(); await wait(0.2); h.hp = h.top; h.safe = 0.0; var a := _cut(r); var lost_ := h.top - h.hp; await wait(1.4); say(a == 0.0 and lost_ > 1.0 and r.stun > 0.5 and is_equal_approx(_cut(r), 10.0), "the mirror gives back %.1f, then stands open" % lost_)
+	if n == 6: await wait(0.3); say(r.crew.is_empty() and is_equal_approx(_cut(r), 10.0), "her crew is gone and she is bare again")
+	h.safe = 0.0; await _still(r)
+
+func _photo(which: String) -> void:      # quest photo-3:1@1.2 DIR: a picture of the third side boss on this map, 1.2 s after his second skill begins
+	var n := int(which.get_slice(":", 0)); var k := int(which.get_slice(":", 1).get_slice("@", 0)); var t := float(which.get_slice("@", 1)); w.herd.clear_all(); w.hint.visible = false; var r := s.rival(n, s._den(w.plan)); own(["vk-giao_dan", "vk-dinh_ba", "vk-kich", "vk-gac_ngoc", "vk-sao_bang"][(n - 1) / 2]); await wait(0.2); _before(r, 3.4)
+	Spells.peace = false; r.awake = true; r.facing = r.to_him(); r.body.rotation.y = r.facing; h.safe = 99.0; await _await(r, k); var age := 0.0
+	while age < t: await w.get_tree().process_frame; age += w.get_process_delta_time()
+	await RenderingServer.frame_post_draw; w.get_viewport().get_texture().get_image().save_png("%s/tran-%02d.png" % [Array(OS.get_cmdline_user_args()).back(), n]); w.get_tree().quit()

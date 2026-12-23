@@ -6,11 +6,13 @@ extends Node3D
 signal fallen(who: Foe)
 const NAMES := ["Hươu Gác Mộ", "Lão Lái Đò", "Hiệp Sĩ Đá", "Mãng Xà Hồ Sâu", "Viện Trưởng Đỏ", "Nữ Vương Sương", "Thợ Rèn Sấm", "Kỵ Sĩ Quạ", "Rồng Tro", "Vua Không Tên"]
 const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10]]
+const BY_LAND := [8, 1, 4, 7, 5, 2, 3, 6, 9, 10]      # who guards the last bell of each chapter of the maps, by their number in NAMES
 const SEES := 7.5; const T := Spells.T; const W := Spells.W
 var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero; var hp := 300.0; var top := 300.0; var home := Vector2.ZERO; var facing := 0.0; var skills := []; var turn_ := 0; var cool := 1.5; var stun := 0.0; var spell: Spells; var awake := false; var dead := false; var leapt := []; var herd: Herd; var late := 1.0; var tag := Label3D.new(); var push := Vector2.ZERO; var rng := RandomNumberGenerator.new(); var strength := 12.0; var throne := 1; var rage := 0; var tall := 2.4; var slow := 0.0; var wide := 0.75; var own := false; var stuck := 0.0
 
+## chapter: that of the maps. It says who he is (BY_LAND) and how strong.
 static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
-	var f := Foe.new(); f.throne = clampi(chapter, 1, 10); f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_%02d" % f.throne; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
+	var f := Foe.new(); f.throne = BY_LAND[clampi(chapter, 1, 10) - 1]; f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_%02d" % f.throne; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
 	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * clampf(2.8 / (float(f.body.body.meta.get("tall", 1.4)) * f.body.size), 1.15, 1.9)
 	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); f.top = 260.0 + 40.0 * chapter; f.hp = f.top; f.strength = 11.0 + 0.9 * chapter
 	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
@@ -31,7 +33,7 @@ func think(dt: float) -> void:
 	if push.length() > 0.05: _shift(push * dt * 6.0); push = push.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * dt))
 	if leapt: _leaping()
 	elif stun > 0: pass
-	elif is_instance_valid(spell) and spell.age < (W if spell.great else T) + 0.35: facing = lerp_angle(facing, atan2(spell.p.x - global_position.x, spell.p.z - global_position.z), 1.0 - exp(-9.0 * dt))
+	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
 		if awake and (hero.down or d > SEES * 2.0 or flat().distance_to(home) > 15.0): calm()
 		elif not awake and not Spells.peace and d < SEES and not hero.down and flat().distance_to(home) < 10.0: awake = true; cool = maxf(cool, 0.8)
@@ -40,12 +42,16 @@ func think(dt: float) -> void:
 	body.pace = pace; body.rotation.y = facing
 	if leapt.is_empty(): global_position.y = lerpf(global_position.y, Land.floor_at(global_position.x, global_position.z), 1.0 - exp(-14.0 * dt))
 
+func gathers() -> bool: return is_instance_valid(spell) and spell.age < (W if spell.great else T) + 0.35
+func faces() -> float: return atan2(spell.p.x - global_position.x, spell.p.z - global_position.z)      # where he looks while he does it
+func far(s: String) -> float: return Spells.RANGE.get(s, 6.2)      # from how far he uses it
+
 func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0      # he lets him go, and his wounds close
 
 func _hunt(d: float, dt: float) -> float:
-	var h := Vector2(hero.global_position.x, hero.global_position.z); var s: String = skills[turn_ % skills.size()]; var reach: float = maxf(Spells.RANGE.get(s, 6.2), wide + 1.0)
+	var h := Vector2(hero.global_position.x, hero.global_position.z); var s: String = skills[turn_ % skills.size()]; var reach := maxf(far(s), wide + 1.0)
 	if d < reach and cool <= 0: _let_go(s); return 0.0
-	var near := minf(reach * 0.8, 5.0) if cool < 0.8 else (wide + 0.9 if Spells.RANGE.get(s, 6.2) < 3.0 else 3.6)
+	var near := minf(reach * 0.8, 5.0) if cool < 0.8 else (wide + 0.9 if far(s) < 3.0 else 3.6)
 	if d > near:
 		var to := h; if not herd.way.straight(flat(), h, wide * 0.8) and herd.maps[1].size(): to = herd.way.lead(flat(), herd.maps[1], wide * 0.8); if to == flat(): to = h
 		return _go(to, body.speed_of("run" if d > 3.5 and body.player.has_animation("run") else "walk") * (0.7 if slow > 0 else 1.0), dt)

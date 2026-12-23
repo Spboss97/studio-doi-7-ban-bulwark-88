@@ -14,10 +14,33 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
 	add_child(hud.begin(hero)); add_child(pack.begin(hero)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils)
+	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
 	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
 	var i := 0; laid = plan.loot if plan.has("loot") else _hide(plan)
 	for q in laid: _lay(q, key + str(i)); i += 1
 	world.herd.reach = way.spread(Vector2(plan.exit[0], plan.exit[1]), 0.36)
+	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
+	if alone and not real: _ready_for(r)
+
+## Whoever only tries out a side boss comes as strong as he would be by that chapter.
+func _ready_for(n: int) -> void:
+	bag.level = 1 + 2 * (n - 1); var fine := clampi(n / 2, 0, 4)
+	for place in Items.PLACES:
+		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "thuong")
+		if of: bag.add(of[n % of.size()], false); bag.wear(bag.things.size() - 1)
+	bag.goods["vp-thuoc_mau"] = 5; hero.carry(bag); hero.hp = hero.top
+
+func rival(n: int, at: Vector2) -> Rival: var f := Rival.of(n, at, hero, world.herd); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); return f
+
+## Where the side boss waits: where the map says it ("rival": [x, z]), or the widest place off the way that is far from where Cai comes in and from where he goes out. close: about so far from the start instead.
+func _den(plan: Dictionary, close := 0.0) -> Vector2:
+	if plan.get("rival") and close == 0.0: return Vector2(plan.rival[0], plan.rival[1])
+	var r := RandomNumberGenerator.new(); r.seed = hash(key + "phu"); var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1]); var best := a.lerp(b, 0.5); var most := -INF
+	for k in 1500:
+		var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); var room := way.room(p); if room < 0.9 or world.herd.reach[way.cell(p)] == Way.FAR or Land.deck(p.x, p.y) > -9 or not Hero.dry(p): continue
+		var worth := minf(room, 3.0) * 3.0 + (minf(p.distance_to(a), 14.0) + minf(p.distance_to(b), 7.0) * 0.6 if close == 0.0 else -2.0 * absf(p.distance_to(a) - close)); if foes.any(func(f): return f.home.distance_to(p) < 9.0): worth -= 20.0
+		if worth > most: most = worth; best = p
+	return best
 
 ## Where things are hidden when the map does not say it: chests with their back to something, a weapon where fighters lie, gear and herbs beside the ways, barrels near the camp.
 func _hide(plan: Dictionary) -> Array:
@@ -61,8 +84,9 @@ func _fill(box: String, luck: int) -> Array:      # what is in it when the map d
 	return out
 
 func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one of the crowd little and not always
+	if f is Rival: _prize(f); return
 	var king: bool = f is Foe; var n: int = 200 if king else 4 + f.clan / 2; var out := []
-	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", _relic(), Items.roll(rng, 3)]
+	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", _relic(f.throne), Items.roll(rng, 3)]
 	else:
 		if rng.randf() < 0.45: out.append("vp-dong_vang")
 		if rng.randf() < 0.12: out.append(["vp-manh_chuong", "vp-quang_sao"][rng.randi() % 2])
@@ -72,8 +96,14 @@ func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one 
 	scatter(out, f.global_position, not king); _xp(n)
 	if not king and f.clan == 3 and f.global_position.distance_to(hero.global_position) < 6.0: var s := Spells.clan(3, f.global_position, f.global_position); s.prey = [hero]; s.hurt = f.harm; s.add_to_group("evil"); add_child(s)      # the ash clan burns once more when it falls
 
-func _relic() -> String:      # one of the chapter he does not have yet, as long as there is one
-	var two := ["vk-" + String(Items.RES[chapter - 1][1]), "tb-" + String(Items.RES[chapter - 1][0])]
+func _prize(f: Rival) -> void:      # a rival: the first time what he kept, later only gold and ore and something by chance
+	var first: bool = not bag.done.has(f.name); var out := ["vp-tui_vang", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_mau"]
+	if first: bag.done[String(f.name)] = 1; unsaved = 1.0; out += [Rival.SPOILS[f.who - 1], "vp-manh_chuong", "vp-tui_vang", "vp-chia_khoa"]
+	else: out.append(Items.roll(rng, 1 + int(f.who > 3) + int(f.who > 7)))
+	scatter(out, f.global_position); _xp((90 + 12 * f.who) if first else 45 + 6 * f.who); hud.shout("%s đã yên nghỉ" % f.tag.text, 2.4)
+
+func _relic(throne: int) -> String:      # one of the king's own that he does not have yet, as long as there is one
+	var two := ["vk-" + String(Items.RES[throne - 1][1]), "tb-" + String(Items.RES[throne - 1][0])]
 	for r in two: if not bag.things.any(func(t): return t.id == r): return r
 	return Items.roll(rng, 3)
 
@@ -132,7 +162,12 @@ func _process(dt: float) -> void:
 		if l.gear() and d < best: best = d; near = l
 		elif not l.gear() and d < REACH: _take(l)
 	for b in boxes: if is_instance_valid(b) and not b.breaks() and not b.opened: var d := b.global_position.distance_to(me); if d < best: best = d; near = b
-	for f in foes: if f.awake and f.king and not f.dead and not met.has(f): met[f] = 1; hud.shout(f.tag.text)
+	for f in foes:
+		if not f.awake or f.dead: continue
+		hud.king = f      # his is the bar at the top
+		if not met.has(f):
+			met[f] = 1; hud.shout(f.tag.text)
+			if f is Rival: get_tree().create_timer(2.6).timeout.connect(func(): if is_instance_valid(f) and not f.dead: hud.tell(Rival.WHO[f.who - 1][6], "vp-cuon_giay"))
 
 func label() -> String:
 	if near == null: return ""

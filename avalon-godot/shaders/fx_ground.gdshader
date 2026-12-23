@@ -5,6 +5,8 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, world
 uniform int what = 0;
 uniform vec2 size = vec2(1.0);                   // half width and half length in metres
 uniform float arg = 0.0;
+uniform float hole = 0.0;                        // for 18: where the band begins, as a share of its outer edge
+uniform vec2 gate = vec2(0.0);                   // and the way out of it: its middle and half its width, in radians
 uniform sampler2D land : filter_linear, repeat_disable;
 uniform vec4 land_box = vec4(0.0);               // corner and one over the size of the land; w = 0 where the floor is flat
 varying vec2 p;
@@ -49,6 +51,10 @@ void fragment() {
 		float y = q.y * 0.5 + 0.5; float f = sat(k * 4.5); float n = fbm(vec2(p.x * 3.0, p.y * 1.6 - t * 7.0) + seed); float w = (1.0 - smoothstep(0.15, 0.95, abs(q.x) + (n - 0.5) * 0.7)) * step(y, f) * step(0.0, y); float core = 1.0 - smoothstep(0.0, 0.26, abs(q.x) + (n - 0.5) * 0.16); float h = pow(1.0 - k, 1.3); glow = (mix(c2, c1, w) * w * 1.5 + mix(c1, vec3(1.0), 0.55) * core * step(y, f) * 1.6) * h * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.86, 1.0, y)); cover = w * 0.35 * smoothstep(0.0, 0.07, y) * (1.0 - smoothstep(0.86, 1.0, y));
 	} else if (what == 15) {    // sucking mud
 		float f = sat(k * 4.0); float e = r + (fbm(p * 1.4 + seed) - 0.5) * 0.35; float b = 1.0 - smoothstep(0.86 * f - 0.05, 0.86 * f, e); float sp = sin(an * 3.0 + log(r + 0.05) * 7.0 + t * 2.2 + fbm(p * 2.0) * 3.0); ink = mix(c2 * 0.05, c2 * 0.32, smoothstep(-0.2, 0.9, sp)); cover = b * 0.86; glow = c1 * b * (pow(sat(sp), 6.0) * 0.30 + 0.35 * smoothstep(0.86 * f - 0.10, 0.86 * f, e));
+	} else if (what == 18) {    // a band with a hole in it, and perhaps a way out
+		float y = (r - hole) / max(1.0 - hole, 0.001); float off = abs(mod(an - gate.x + 3.14159265, PI2) - 3.14159265) - gate.y; float open_ = gate.y > 0.0 ? smoothstep(-0.015, 0.015, off) : 1.0; float band = step(0.0, y) * in_ * open_; float beat = 0.75 + 0.25 * sin(t * 14.0); float full = 1.0 - smoothstep(k - 0.01, k + 0.01, y);
+		float ed = (line_(r - 0.985, px * 1.3) + line_(r - hole, px * 1.3)) * open_ + (gate.y > 0.0 ? line_(off * r, px * 1.3) * step(0.0, y) * in_ : 0.0); float tick = line_(fract(an / PI2 * 20.0) - 0.5, 0.05) * smoothstep(0.75, 1.0, y) * band;
+		glow = c1 * (ed * 1.2 * beat + tick * 0.35 + band * (0.05 + full * 0.20)); cover = band * (0.10 + 0.14 * full); ink = c2 * 0.25;
 	} else if (what == 16) {    // leaves of light: a flower opens
 		float f = 1.0 - pow(1.0 - sat(k * 3.0), 3.0); float P = max(arg, 5.0); float a = an + t * 0.2; float pet = pow(abs(cos(a * P * 0.5)), 0.7); float e = r / max(f * (0.45 + 0.52 * pet), 0.001); float b = 1.0 - smoothstep(0.92, 1.0, e); float ed = smoothstep(0.80, 0.97, e) * b; float vein = line_(sin(a * P * 0.5) * r, 0.012) * b; glow = c1 * (ed * 1.3 + vein * 0.5 + b * 0.16); cover = b * 0.14;
 	} else if (what == 17) {    // something lies here: a quiet light, and four arcs that turn round it
