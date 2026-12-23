@@ -357,7 +357,34 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 3. **Chỗ đứng không đổi:** tâm sân (0; 2,5), vua (0; −3,5), mặt cổng z = −16, lan can, mép vách, mặt biển y = −15. Đỉnh tháp cao nhất nay khoảng y = 55.
 4. **Cờ đổi chỗ**, `phim/xuat.gd` đang ghi số cũ nên cờ sẽ che cửa sổ. Bốn lá mới, `[x, y, z, rộng, dài]` cho mỗi bên ±x: `[11.6, 21.6, FRONT + 4.02, 2.2, 11.0]` và `[29.0, 16.0, FRONT + 5.62, 2.2, 9.5]`, màu `4e0d17`.
 5. **Gác chuông hở:** `Castle.BELFRY` = (7,6; 37,16; −22,8) là mặt sàn. Có chuông, dây kéo và lan can sắt. Elen đứng ở (7,6; 37,16; −21,9), dây ở ngay trước mặt. Đứng giữa sân nhìn lên thì sàn che phần dưới người Elen; muốn thấy trọn, đặt máy từ y = 30 trở lên.
-6. **Chỗ vua ngồi:** `Castle.SEAT` = (0; 2,11; −11,35) là mặt ghế đá vỡ trên bậc thềm, nhìn về +z, chỗ đặt chân thấp hơn 0,78.
+6. **Chỗ vua ngồi:** ngai đá vỡ trên bậc thềm. `Castle.SEAT` = (0; 1,70; −10,68) là mặt ghế. Khi chơi `phim_ngoi`, đặt **gốc thân vua ở (0; 0,80; −10,0)**, nhìn về +z.
 7. **Làng Sóng Ru:** bãi cát Cai mở mắt ở (−10,6; −3,6), trống từ x −12 đến −9. Biển ở phía −z. Map dùng ánh sáng `sang`.
 
-Đã tự chọn: bệ ngồi là ngai vỡ thay vì ngồi thẳng lên bậc, vì bậc chỉ cao 0,16. Ngồi ghế: khi `cai.res` có `sit_seat` thì game tự dùng, chưa có thì dùng tư thế trong `seated.gd`.
+**Sáu động tác phim của vua** (thân 1, `nhan-vat/trum_10.res`), nối tiếp nhau, động tác sau bắt đầu đúng ở tư thế động tác trước kết thúc:
+
+| Tên | Dài | Việc | Mốc |
+|---|---|---|---|
+| `phim_ngoi` | 6,0 s, đầu và cuối trùng nhau | ngồi ngai, chống kiếm, đầu cúi | |
+| `phim_dung` | 4,6 s | ngẩng lên, chống kiếm đứng dậy | |
+| `phim_bat` | 2,0 s | hai ngón tay trái kẹp mũi thương | `strike` 0,17 |
+| `phim_nghieng` | 6,4 s | nghiêng đầu nhìn thương, cười khẽ, nhìn lại Cai | |
+| `phim_cui` | 4,4 s | quỳ một gối, ghé sát mặt, đầu vua ở độ cao 2,0 | |
+| `phim_vo` | 5,6 s | buông thương, vòng nhật thực bay lên, bàn tay nắm lại bốn nhịp, rồi đẩy | `vo_mu` 1,70; `vo_vai` 2,15; `vo_nguc` 2,60; `vo_khien` 3,05; `strike` 3,82 |
+
+- **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
+- Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.
+- Áo choàng trong tệp động tác đứng cứng theo lưng. Game có lò xo lo việc này; phim cần tự thêm gió.
+
+**Lệnh xuất ra Blender** (Python có gói `bpy`, tôi thử bản 5.3.1, đã mở lại và vẽ thử cả hai tệp):
+
+```bash
+cd nan && python bosses.py trum_10 && python blend.py trum_10
+```
+
+```bash
+godot --headless --path . -s phim/xuat.gd -- phim/so lau_dai && python phim/blend.py
+```
+
+Tệp `.blend` nằm trong `blender/`; tôi không đẩy chúng lên kho vì nặng 17 và 25 MB. `phim/xuat.gd` đã có cờ mới, sáu động tác trên, và tự đổi chất liệu 8–12 về loại gần nhất mà `kho.py` biết.
+
+Đã tự chọn: vua ngồi ngai vỡ thay vì ngồi thẳng lên bậc, vì ông cao 3,55 m mà bậc chỉ cao 0,16. Ngồi ghế: khi `cai.res` có `sit_seat` thì game tự dùng, chưa có thì dùng tư thế trong `seated.gd`.

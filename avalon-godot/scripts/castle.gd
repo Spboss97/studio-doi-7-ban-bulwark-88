@@ -7,7 +7,7 @@ const BLOCKS: int = 0; const SLATE: int = 1; const CARVED: int = 2; const GOLD: 
 const STONE := Color("43434a"); const DARK := Color("2f2f37"); const TRIM := Color("56555e"); const ROOF := Color("20222f"); const GILT := Color("c9a045"); const FIRE := Color("ff6a26"); const BLOOD := Color("ff2f1c"); const BLACK := Color("23222b"); const ROCK := Color("4a4650")
 const HEART := Vector2(0, 2.5)      # the middle of the court
 const BELFRY := Vector3(7.6, 37.16, -22.8)      # the floor of the open belfry on the right tower of the keep: Elen stands 0.9 before its middle and pulls the rope there
-const SEAT := Vector3(0.0, 2.11, -11.35)      # where the king sits on the stairs, on what is left of a throne; he looks to +z, the step before it lies 0.78 lower
+const SEAT := Vector3(0.0, 1.70, -10.68)      # where the king sits on the stairs, on what is left of a throne; he looks to +z. His feet, and so his body in the move phim_ngoi, belong 0.90 lower and 0.68 further ahead
 const FRONT := -16.0                # where the face of the gatehouse stands
 
 static func V(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
@@ -222,11 +222,15 @@ static func belfry(m: MB, p: Vector3) -> void:
 
 ## What is left of a throne on the stairs: the seat is whole, the back broken off aslant, one arm gone.
 static func throne(m: MB) -> void:
-	var p := SEAT - V(0, 0.78, 0); m.box(Transform3D(Basis.IDENTITY, p + V(0, 0.30, -0.10)), V(1.62, 0.96, 1.16), BLACK.lightened(0.08), Gothic.DRESSED, 0.05); m.box(Transform3D(Basis.IDENTITY, p + V(0, 0.71, -0.06)), V(1.74, 0.14, 1.28), TRIM.darkened(0.1), Gothic.DRESSED, 0.04)
-	var top := [1.55, 1.95, 2.35, 2.05, 2.75, 3.05]
-	for i in 6: var x := -0.68 + i * 0.27; m.box(Transform3D(Basis(Vector3.BACK, m.r(-0.02, 0.02)), p + V(x, top[i] / 2 + 0.1, -0.72)), V(0.262, top[i] + 0.2, 0.26), BLACK.lightened(0.05 + 0.03 * (i % 2)), Gothic.DRESSED, 0.04); m.tube([p + V(x, top[i] + 0.15, -0.72), p + V(x + 0.03, top[i] + 0.42, -0.74)], [0.12, 0.01], BLACK.lightened(0.06), Gothic.DRESSED, 4)
-	m.box(Transform3D(Basis.IDENTITY, p + V(0.86, 1.10, -0.16)), V(0.22, 0.16, 1.10), TRIM.darkened(0.1), Gothic.DRESSED, 0.04); m.box(Transform3D(Basis.IDENTITY, p + V(0.86, 0.86, 0.26)), V(0.20, 0.44, 0.22), BLACK.lightened(0.08), Gothic.DRESSED, 0.04); Gothic.head(m, p + V(0.86, 1.12, 0.46), 0.15, Basis.IDENTITY, TRIM)
-	m.box(Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.BACK, 0.5), p + V(-1.75, 0.02, 0.35)), V(0.26, 0.24, 1.0), TRIM.darkened(0.2), Gothic.DRESSED, 0.05); for i in 7: m.stone(p + V(-1.3 - m.r(0, 1.2), m.r(-0.05, 0.05), m.r(-0.3, 0.9)), Vector3.ONE * m.r(0.07, 0.2), TRIM.darkened(0.3))
+	var p := SEAT - V(0, 0.90, 0); var dark := BLACK.lightened(0.08)      # the slab under his feet, its edge broken
+	for i in 5: m.box(Transform3D(Basis(Vector3.UP, m.r(-0.02, 0.02)), p + V(-1.26 + i * 0.63, -0.34, 0.42 + m.r(-0.06, 0.06))), V(0.62, 0.68, 2.3), TRIM.darkened(0.16 + 0.05 * (i % 2)), Gothic.DRESSED, 0.05)
+	m.box(Transform3D(Basis.IDENTITY, p + V(0, 0.38, -0.12)), V(1.84, 0.80, 1.16), dark, Gothic.DRESSED, 0.05); m.box(Transform3D(Basis.IDENTITY, p + V(0, 0.83, -0.10)), V(2.00, 0.14, 1.30), TRIM.darkened(0.1), Gothic.DRESSED, 0.04)
+	for sg in [-1.0, 1.0]: Gothic.head(m, p + V(sg * 0.62, 0.42, 0.47), 0.17, Basis.IDENTITY, TRIM.darkened(0.1))
+	var top := [2.30, 2.85, 3.55, 3.10, 4.10, 4.70]
+	for i in 6: var x := -0.85 + i * 0.34; m.box(Transform3D(Basis(Vector3.BACK, m.r(-0.02, 0.02)), p + V(x, top[i] / 2 - 0.2, -1.06)), V(0.33, top[i] + 0.4, 0.30), BLACK.lightened(0.05 + 0.03 * (i % 2)), Gothic.DRESSED, 0.05); m.tube([p + V(x, top[i] - 0.05, -1.06), p + V(x + 0.05, top[i] + 0.50, -1.08)], [0.17, 0.01], BLACK.lightened(0.06), Gothic.DRESSED, 4)
+	m.box(Transform3D(Basis.IDENTITY, p + V(1.13, 1.38, -0.30)), V(0.24, 0.18, 1.40), TRIM.darkened(0.1), Gothic.DRESSED, 0.04); m.box(Transform3D(Basis.IDENTITY, p + V(1.13, 0.65, 0.22)), V(0.22, 1.34, 0.24), dark, Gothic.DRESSED, 0.04); Gothic.head(m, p + V(1.13, 1.40, 0.44), 0.19, Basis.IDENTITY, TRIM)
+	m.box(Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.BACK, 0.5), p + V(-2.15, -0.30, 0.55)), V(0.26, 0.24, 1.3), TRIM.darkened(0.2), Gothic.DRESSED, 0.05)
+	for i in 9: m.stone(p + V(-1.75 - m.r(0, 1.3), m.r(-0.55, -0.35), m.r(0.2, 1.5)), Vector3.ONE * m.r(0.07, 0.24), TRIM.darkened(0.3))
 
 static func walls(s: int, sg: float) -> MB:   # one side: gate tower, long wall, corner tower, and what rises behind them
 	var m := MB.new(s); var z := FRONT + 0.6; tower(m, V(sg * 11.6, 0, z), 3.0, 23, 11.5); block(m, V(sg * 20.5, 0, z), V(14, 11, 2.6), STONE); battlements(m, V(sg * 14, 11, z), V(sg * 26.5, 11, z), 2.4, STONE)
