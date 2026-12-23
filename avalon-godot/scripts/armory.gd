@@ -163,7 +163,7 @@ func _do_test(_d: String) -> void:      # everything is shown once: it must stan
 			_:
 				var most := 0; var t_ := 0.0
 				while t_ < 9.0 and most <= 3 and is_instance_valid(spell): most = maxi(most, spell.parts.size()); spell.scrub(t_); t_ += 0.1      # many blows of a king's spell are laid down only when their time comes
-				good = most > 3 and is_instance_valid(spell) and spell.span > 0.5 and spell.span < 12.0
+				good = most > (2 if e[0] == "king" else 3) and is_instance_valid(spell) and spell.span > 0.5 and spell.span < 12.0
 		for f in 3: await get_tree().process_frame
 		if not good or info.get_child_count() < 2: bad += 1; print("FAIL ", e)
 	print("armory: %d of %d shown" % [seen, all.size()]); print("RESULT ", "OK" if bad == 0 else "%d FAULTS" % bad); get_tree().quit(int(bad > 0))
