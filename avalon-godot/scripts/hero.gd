@@ -83,7 +83,7 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y, fy, 1.0 - exp(-22.0 * dt)); speed = Vector2(velocity.x, velocity.z).length()
 	if dir.length() > 0.1: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
 
-static func dry(q: Vector2) -> bool: return Land.EDGE.has_point(q) and (Land.depth(q.x, q.y) < Land.DEEP or Land.deck(q.x, q.y) > -9)
+static func dry(q: Vector2) -> bool: return Land.open(q.x, q.y)
 
 func hit() -> void: if strike < 0: strike = 0.0
 

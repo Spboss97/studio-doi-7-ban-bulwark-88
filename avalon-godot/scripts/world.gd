@@ -16,7 +16,17 @@ const KINDS := {
 	"anvil": ["low", Vector2(0.33, 0), Vector2.ZERO, [], 0], "trough": ["low", Vector2(1.1, 0.5), Vector2.ZERO, [], 0], "campfire": ["low", Vector2(0.74, 0), Vector2.ZERO, [[Vector3(0, 0.85, 0), Color("ff8a35"), 4.2, 8.5, true]], 0], "bench": ["low", Vector2(1.5, 0.42), Vector2.ZERO, [], 0], "crates": ["low", Vector2(1.55, 1.15), Vector2(0, 0.12), [], 0], "barrels": ["low", Vector2(1.3, 1.0), Vector2(0.08, 0.15), [], 0],
 	"lantern": ["tall", Vector2(0.17, 0), Vector2.ZERO, [[Vector3(0.6, 1.93, 0), AMBER, 2.3, 6.2, true]], 0], "ghost_lantern": ["tall", Vector2(0.17, 0), Vector2.ZERO, [[Vector3(0.6, 1.93, 0), GHOST, 2.3, 6.2, true]], 0], "stilt_hut": ["tall", Vector2(3.6, 3.2), Vector2.ZERO, [[Vector3(0.7, 1.75, 2.2), Color("ffb052"), 2.0, 5.5, false]], 1], "boat": ["low", Vector2(2.6, 0.8), Vector2.ZERO, [], 1],
 	"gate_tall": ["old", Vector2(1.05, 1.05), Vector2.ZERO, [], 0], "gate_broken": ["old", Vector2(1.05, 1.05), Vector2.ZERO, [], 0], "sign": ["low", Vector2(0.14, 0), Vector2.ZERO, [], 0], "willow": ["old", Vector2(0.62, 0), Vector2.ZERO, [], 0], "autumn_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0], "dead_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0],
-	"rocks": ["stone", Vector2(0.78, 0), Vector2.ZERO, [], 0], "stump": ["stone", Vector2(0.44, 0), Vector2.ZERO, [], 0], "fallen_log": ["stone", Vector2(3.0, 0.55), Vector2.ZERO, [], 0]}
+	"rocks": ["stone", Vector2(0.78, 0), Vector2.ZERO, [], 0], "stump": ["stone", Vector2(0.44, 0), Vector2.ZERO, [], 0], "fallen_log": ["stone", Vector2(3.0, 0.55), Vector2.ZERO, [], 0],
+	# the other lands (props2.gd)
+	"house": ["tall", Vector2(3.5, 2.9), Vector2.ZERO, [[Vector3(1.0, 1.1, 1.9), Color("ffb658"), 1.3, 4.5, false]], 0], "burnt_house": ["tall", Vector2(3.4, 2.8), Vector2.ZERO, [[Vector3(0.1, 0.6, 0.8), Color("ff6a2a"), 1.6, 4.6, false]], 0], "well": ["tall", Vector2(0.86, 0), Vector2.ZERO, [], 0], "windmill": ["tall", Vector2(1.45, 0), Vector2.ZERO, [], 0], "haystack": ["low", Vector2(1.02, 0), Vector2.ZERO, [], 0], "scarecrow": ["low", Vector2(0.16, 0), Vector2.ZERO, [], 0], "fence": ["low", Vector2(2.95, 0.3), Vector2.ZERO, [], 0], "cart": ["low", Vector2(2.1, 1.35), Vector2(0.1, 0), [], 0],
+	"grave": ["stone", Vector2(0.66, 0.34), Vector2.ZERO, [], 0], "chest": ["clean", Vector2(0.9, 0.62), Vector2.ZERO, [], 0], "banner": ["clean", Vector2(0.14, 0), Vector2.ZERO, [], 0], "standing_stone": ["old", Vector2(0.52, 0), Vector2.ZERO, [], 0], "mushrooms": ["clean", Vector2(0.4, 0), Vector2.ZERO, [], 0], "altar": ["low", Vector2(2.0, 1.25), Vector2.ZERO, [[Vector3(0, 1.5, 0.3), Color("ffc070"), 1.5, 4.5, false]], 0], "skull_pile": ["clean", Vector2(0.52, 0), Vector2.ZERO, [], 0], "net_rack": ["low", Vector2(2.2, 0.25), Vector2.ZERO, [], 0],
+	"mine_gate": ["tall", Vector2(3.7, 1.7), Vector2(0, -0.4), [[Vector3(0.62, 2.0, 0.6), Color("ffb04e"), 2.2, 6.0, true]], 0], "mine_cart": ["low", Vector2(1.3, 0.85), Vector2.ZERO, [], 0], "rail": ["low", Vector2.ZERO, Vector2.ZERO, [], 0], "ore": ["clean", Vector2(0.85, 0), Vector2.ZERO, [], 0], "crystal": ["clean", Vector2(0.66, 0), Vector2.ZERO, [[Vector3(0, 0.9, 0.5), Color("ffa070"), 1.0, 3.6, false]], 0], "crane": ["tall", Vector2(1.55, 1.4), Vector2.ZERO, [], 0],
+	"statue": ["old", Vector2(0.98, 0.98), Vector2.ZERO, [], 0], "swan": ["stone", Vector2(1.2, 1.2), Vector2.ZERO, [], 0], "candles": ["clean", Vector2(0.5, 0), Vector2.ZERO, [[Vector3(0, 0.8, 0), Color("ffc060"), 1.8, 4.6, false]], 0], "chapel": ["tall", Vector2(3.6, 3.2), Vector2.ZERO, [[Vector3(0, 1.35, 1.9), Color("ffc873"), 1.6, 5.0, false]], 0], "bell_tower": ["tall", Vector2(2.35, 2.35), Vector2.ZERO, [], 0], "abbey_wall": ["old", Vector2(3.5, 0.6), Vector2.ZERO, [], 0], "crypt": ["old", Vector2(2.6, 2.6), Vector2(0, 0.1), [], 0],
+	"castle_wall": ["old", Vector2(3.5, 1.0), Vector2.ZERO, [], 0], "tower": ["old", Vector2(1.62, 0), Vector2.ZERO, [], 0], "white_tower": ["tall", Vector2(1.4, 0), Vector2.ZERO, [[Vector3(0, 2.3, 1.7), Color("ffe2a0"), 1.2, 4.5, false]], 0], "lighthouse": ["tall", Vector2(1.4, 0), Vector2.ZERO, [[Vector3(0, 5.5, 1.3), Color("ffd27a"), 5.0, 12.0, false]], 0], "column": ["old", Vector2(0.98, 0.98), Vector2.ZERO, [], 0], "dummy": ["low", Vector2(0.3, 0), Vector2.ZERO, [], 0], "weapon_rack": ["low", Vector2(2.0, 0.6), Vector2.ZERO, [], 0],
+	"sword_grave": ["clean", Vector2(0.6, 0), Vector2.ZERO, [], 0], "horse_bones": ["low", Vector2(2.2, 0.75), Vector2(0.2, 0), [], 0], "ice_spikes": ["clean", Vector2(0.78, 0), Vector2.ZERO, [], 0], "obsidian": ["clean", Vector2(0.82, 0), Vector2.ZERO, [[Vector3(0, 0.6, 0.7), Color("ff5a1c"), 1.0, 3.4, false]], 0], "cairn": ["stone", Vector2(0.58, 0), Vector2.ZERO, [], 0], "basalt": ["clean", Vector2(1.45, 0), Vector2.ZERO, [], 0], "dragon_bones": ["low", Vector2(4.7, 1.8), Vector2(0.4, 0), [], 0], "vent": ["clean", Vector2(0.86, 0), Vector2.ZERO, [[Vector3(0, 0.8, 0), Color("ff6a1e"), 2.6, 5.5, false]], 0],
+	"arch": ["old", Vector2(3.3, 0.85), Vector2.ZERO, [[Vector3(0, 1.4, 0.9), Color("bfe8ea"), 1.4, 5.0, false]], 0], "throne": ["low", Vector2(2.4, 2.0), Vector2.ZERO, [], 0], "dock": ["low", Vector2.ZERO, Vector2.ZERO, [], 1], "wreck": ["low", Vector2(1.9, 0), Vector2.ZERO, [], 1], "ship": ["tall", Vector2(5.4, 1.9), Vector2.ZERO, [[Vector3(2.4, 1.75, 0.3), GHOST, 2.0, 6.0, false]], 1],
+	"oak": ["old", Vector2(0.52, 0), Vector2.ZERO, [], 0], "hollow_oak": ["old", Vector2(0.92, 0), Vector2.ZERO, [], 0], "apple_tree": ["old", Vector2(0.5, 0), Vector2.ZERO, [], 0], "silver_tree": ["old", Vector2(0.5, 0), Vector2.ZERO, [], 0], "pine": ["old", Vector2(0.34, 0), Vector2.ZERO, [], 0], "yew": ["old", Vector2(0.34, 0), Vector2.ZERO, [], 0], "ash_tree": ["old", Vector2(0.48, 0), Vector2.ZERO, [], 0]}
+const TREES := ["willow", "autumn_tree", "dead_tree", "oak", "hollow_oak", "apple_tree", "silver_tree", "pine", "yew", "ash_tree"]; const TURNED := ["rocks", "stump", "ore", "crystal", "basalt", "ice_spikes", "obsidian", "vent", "mushrooms", "skull_pile", "sword_grave"]
 
 func sm(file: String, set_ := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file)
@@ -112,7 +122,8 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"fallen_log": return [Props.fallen(71 + i)]
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
-		_: return Props.tree("snag", [63, 68][i])
+		"dead_tree": return Props.tree("snag", [63, 68][i])
+		_: return Props2.make(kind, i)
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
@@ -121,7 +132,7 @@ func _things() -> void:
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[KINDS[kind][0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
-		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in ["willow", "autumn_tree", "dead_tree", "rocks", "stump"]; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
+		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in TREES or kind in TURNED; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
 		put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2]); var y0: float = Land.h(q[1], q[2]) if y == INF else y
 		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
 		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
@@ -317,12 +328,14 @@ func _grade() -> void:
 	for q in th:
 		var K: Array = KINDS[q[0]]; var s: Vector2 = K[1]; var c := Vector2(q[1], q[2]); var rad := s.x if s.y == 0 else s.length() / 2; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; kinds[q[0]] = kinds.get(q[0], 0) + 1; var nm: String = "%s at %s" % [q[0], P.call(q[1], q[2])]; feet.append([c, s, turn, nm, rad])
 		if K[4] == 1:
-			if Land.depth(c.x, c.y) < 0.3: add.call(4, nm + " must stand in deep water, but here is land")
+			if Land.depth(c.x, c.y) < 0.3 and q[0] != "dock": add.call(4, nm + " must stand in deep water, but here is land")
 			continue
 		if not Land.EDGE.grow(0.3).has_point(c): add.call(4, nm + " is outside the walkable part x -19..19, z %d..%d" % [Land.EDGE.position.y, Land.EDGE.end.y])
 		for k in 5:
 			var o := Vector2.ZERO if k == 0 else Vector2(s.x / 2 if s.y else s.x, 0 if s.y == 0 else s.y / 2 * (1 if k < 3 else -1)).rotated(k * PI / 2 if s.y == 0 else (PI if k % 2 else 0.0)).rotated(-turn)
 			if Land.depth(c.x + o.x, c.y + o.y) > 0.0 or Land.deck(c.x + o.x, c.y + o.y) > -9: add.call(4, nm + " stands in water or on a bridge; move it to dry land"); break
+			if Land.h(c.x + o.x, c.y + o.y) > 0.6 and q[0] != "mine_gate": add.call(4, nm + " stands on a rock face; move it to level ground"); break
+	feet = feet.filter(func(q): return q[1] != Vector2.ZERO)
 	for i in feet.size(): for j in i: if feet[i][0].distance_to(feet[j][0]) < 0.8 * (feet[i][4] + feet[j][4]): add.call(4, "%s and %s stand inside each other" % [feet[i][3], feet[j][3]])
 	var blocked := func(p: Vector2, r: float) -> String:
 		for q in feet:
@@ -355,15 +368,18 @@ func _grade() -> void:
 			if d < best: best = d; near = Vector2(c) * S
 			for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if not seen.has(c + n): seen[c + n] = 1; if open.call(c + n): todo.append(c + n)
 		if best > 1.0: add.call(20, "the hero cannot walk from the start to the exit %s; he gets no nearer than %s" % [P.call(to.x, to.y), P.call(near.x, near.y)]); hard += 1
-	if absf(to.x) < 16.5: add.call(6, "the exit must be at the left or right edge, |x| 17 to 19")
 	if to.distance_to(Vector2(plan.start[0], plan.start[1])) < 18: add.call(6, "the start and the exit are too near each other")
-	if plan.bridges.is_empty(): add.call(10, "no bridge")
+	for q in plan.get("spawns", []):
+		var c := Vector2i((Vector2(q[0], q[1]) / S).round()); var there := false
+		for a in range(-1, 2): for b in range(-1, 2): if seen.has(c + Vector2i(a, b)) and open.call(c + Vector2i(a, b)): there = true
+		if not there: add.call(3, "nobody can walk to the place %s kept free for a creature" % P.call(q[0], q[1]))
 	for k in plan.get("needs", {}): if kinds.get(k, 0) < plan.needs[k]: add.call(5, "the brief asks for %d %s, the plan has %d" % [plan.needs[k], k, kinds.get(k, 0)])
-	if th.size() < 28: add.call(6, "only %d things; the map looks empty, set out at least 28" % th.size())
+	var least: int = plan.get("least", 28)
+	if th.size() < least: add.call(6, "only %d things; the map looks empty, set out at least %d" % [th.size(), least])
 	for z in 4:
 		var n := 0; var x0 := -19.2 + z * 9.6
 		for q in th: n += int(q[1] >= x0 and q[1] < x0 + 9.7)
-		if n < 4: add.call(4, "the part x %d..%d is nearly empty (%d things)" % [x0, x0 + 9.6, n])
+		if n < (4 if least >= 28 else 2): add.call(4, "the part x %d..%d is nearly empty (%d things)" % [x0, x0 + 9.6, n])
 	var lost := 0
 	for q in f: lost += q[0]
 	print("GRADE ", JSON.stringify({"score": maxi(0, 100 - lost), "walkable": hard == 0, "things": th.size(), "kinds": kinds.size(), "faults": f.map(func(q): return q[1])})); get_tree().quit()
