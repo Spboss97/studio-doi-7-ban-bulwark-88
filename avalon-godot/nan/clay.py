@@ -52,7 +52,7 @@ class Part:
     def __init__(s, v, f, n=None, col=None, uv=None, stuff=CLOTH, slot=0, glow=0., edge=None, bind=None, two=False):
         s.v = np.asarray(v, float); s.f = np.asarray(f, int); N = len(s.v); s.n = unit(n) if n is not None else normals(s.v, s.f)
         s.col = np.broadcast_to(np.asarray(col if col is not None else (1, 1, 1), float), (N, 3)).copy(); s.uv = np.zeros((N, 2)) if uv is None else np.asarray(uv, float)
-        s.stuff = np.full(N, stuff); s.slot = np.full(N, slot); s.glow = np.broadcast_to(np.asarray(glow, float), (N,)).copy(); s.edge = np.zeros(N) if edge is None else np.broadcast_to(np.asarray(edge, float), (N,)).copy(); s.bind = bind; s.w = None
+        s.stuff = np.full(N, stuff); s.slot = np.full(N, slot); s.glow = np.broadcast_to(np.asarray(glow, float), (N,)).copy(); s.edge = np.zeros(N) if edge is None else np.broadcast_to(np.asarray(edge, float), (N,)).copy(); s.bind = bind; s.w = None; s.group = np.zeros(N, int)      # group: what may be taken off (hair under a helmet, the old coat under a new one)
 
     def map(s, R=None, t=(0, 0, 0), scale=1.):
         s.v = s.v * scale
@@ -71,7 +71,7 @@ class Part:
 def join(parts):
     parts = [p for p in parts if len(p.v)]; o = parts[0].copy(); k = 0; f = []
     for p in parts: f.append(p.f + k); k += len(p.v)
-    for a in ('v', 'n', 'col', 'uv', 'stuff', 'slot', 'glow', 'edge'): setattr(o, a, np.concatenate([getattr(p, a) for p in parts]))
+    for a in ('v', 'n', 'col', 'uv', 'stuff', 'slot', 'glow', 'edge', 'group'): setattr(o, a, np.concatenate([getattr(p, a) for p in parts]))
     o.f = np.concatenate(f); return o
 
 

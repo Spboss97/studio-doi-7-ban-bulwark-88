@@ -23,16 +23,26 @@ def knot(n=260):
     t = np.linspace(0, TAU, n, endpoint=False); return np.stack([np.sin(t) + 2 * np.sin(2 * t), np.cos(t) - 2 * np.cos(2 * t)], 1) / 3, .5 - .5 * np.sin(3 * t)
 
 
-@person
-def cai():
+# what may be taken off him when he puts on something else: the bits of the shader's hide
+GROUPS = dict(hair=1, coat=2, shoulders=3, bracers=4, boots=5, cloak=6, hands=7, scarf=8, strap=9)
+
+
+def cai_shape():
+    """Cai without a weapon. Every piece knows its group, so gear.py can sculpt helmets and mail on the same bones."""
     h = Human(1.76, headk=1.12, wide=1.0, limb=1.04, seed=2); k = h.k; J = h.J; up = h.up; M = h.M
     hd = h.head(dict(jaw=.95, chin=1.0, brow=.95, nose=.92, eye=1.14, open=1.0, iris='6a4a2c', haircol='4a2c1a', browcol='3a2114', cheek=1.0, lips='9c5044', blush='b9553f', stubble=.28, young=.25, dirt=.0, browtilt=.004), 'd7a07a')
-    messy(h, '38221a', '6e4630')
-    tr = h.trousers(col='4b4553', low=.26, amp=1.1); h.boots(.42, '5b3a24', straps=3, buckle=GOLD, cuffcol='7a5232', grow=.019)
+    def group(n):      # everything made since the last call belongs to n
+        for q in M.parts[group.at:]: q.group[:] = GROUPS.get(n, 0)
+        group.at = len(M.parts)
+    group.at = 0; group('')
+    messy(h, '38221a', '6e4630'); H0 = J['head']
+    for q in M.parts[group.at:]: v = (q.v - H0) / h.hk; q.group[:] = np.where(v[:, 1] > .148 + .33 * v[:, 2], GROUPS['hair'], 0)      # what a helmet would cover
+    group.at = len(M.parts)
+    tr = h.trousers(col='4b4553', low=.26, amp=1.1); group(''); h.boots(.42, '5b3a24', straps=3, buckle=GOLD, cuffcol='7a5232', grow=.019); group('boots')
     sh = h.shirt(.010, .97, .010, .90, col='cfc3a6', amp=1.15)                                                                      # linen shirt
     # tunic skirt, then the leather coat with its plates
     h.skirt(up(1.00), up(.58), .085, 8, .014, 'd8cbae', trim='c08a35', grow=.022, trimw=.10)
-    c = h.trunk.like(); c.d -= .021; y = c.ax[1][None, :, None]; x = np.abs(c.ax[0][:, None, None]); z = c.ax[2][None, None, :]; c.d = np.maximum(c.d, np.float32(up(.985) - y)); c.d = np.maximum(c.d, np.float32((x - (.150 + .02 * smooth(up(1.32), up(1.42), y)) * k * h.wide) * .8)); neck = y - up(1.445) + .0 * z; c.d = np.maximum(c.d, np.float32(np.where(x < .115 * k, neck, -1))); inner = h.trunk.d - .012; c.d = np.maximum(c.d, np.float32(-inner)); c.bend(lambda p: -.004 * np.exp(-(p[:, 0] / .0035) ** 2) * (p[:, 2] > 0) + .0035 * np.exp(-((np.abs(p[:, 0]) - .075) / .003) ** 2) * (p[:, 2] > 0)); v = c.part(6500, stuff=LEATHER, col=hexc('6e4a2f')); v.edge = np.exp(-((v.v[:, 1] - up(.985)) / .010) ** 2); M.add(v, h.TR + ['claviL', 'claviR'], eps=.02, soft=8); coat = h.trunk.like(); coat.d -= .022
+    group(''); c = h.trunk.like(); c.d -= .021; y = c.ax[1][None, :, None]; x = np.abs(c.ax[0][:, None, None]); z = c.ax[2][None, None, :]; c.d = np.maximum(c.d, np.float32(up(.985) - y)); c.d = np.maximum(c.d, np.float32((x - (.150 + .02 * smooth(up(1.32), up(1.42), y)) * k * h.wide) * .8)); neck = y - up(1.445) + .0 * z; c.d = np.maximum(c.d, np.float32(np.where(x < .115 * k, neck, -1))); inner = h.trunk.d - .012; c.d = np.maximum(c.d, np.float32(-inner)); c.bend(lambda p: -.004 * np.exp(-(p[:, 0] / .0035) ** 2) * (p[:, 2] > 0) + .0035 * np.exp(-((np.abs(p[:, 0]) - .075) / .003) ** 2) * (p[:, 2] > 0)); v = c.part(6500, stuff=LEATHER, col=hexc('6e4a2f')); v.edge = np.exp(-((v.v[:, 1] - up(.985)) / .010) ** 2); M.add(v, h.TR + ['claviL', 'claviR'], eps=.02, soft=8); coat = h.trunk.like(); coat.d -= .022
     for i in range(5):                                                                                                         # lacing on the chest
         y0 = up(1.36 - i * .05); 
         for g in (1, -1): q = coat.hit(np.array([[g * .020, y0, .4], [-g * .020, y0 - .035, .4]]), A(0, 0, -1), .003); M.add(tube(np.linspace(q[0], q[1], 6), .0026, 6, stuff=LEATHER, col=hexc('2c1c12')), h.TR); M.add(lathe([(0, .003), (.0045, .002), (.0055, 0)], 8, stuff=METAL, col=GOLD).map(frame((0, 0, 1)) @ rot((1, 0, 0), PI / 2), q[0]), 'chest' if i < 3 else 'spine')
@@ -40,46 +50,36 @@ def cai():
         for j in range(3):
             a = a0 + g * j * .62; w = .33
             p_, G = h.skirt(up(1.015), up(.74 + .015 * j), .075, 0, 0., '74502f', trim='b98a3e', a0=a - w * (g < 0) if g > 0 else a - w, a1=a + w if g > 0 else a + 0., cols=12, rows=9, thick=.008, stuff=LEATHER, grow=.040 + .003 * (j % 2), trimw=.10, edgefn=lambda Q, a=a, g=g: -.0 * Q)
-    b, p, n = h.band(coat, up(1.005), .046, .006, '43291a', ['hips', 'spine'], lift=.006); i = 0; h.buckle(p[i], n[i], .026, GOLD, 'hips'); b2 = h.strap(coat, [(.13, up(1.40), .10), (.03, up(1.26), .16), (-.10, up(1.06), .13), (-.155, up(.99), .03)], .032, '51331f', h.TR); j = 13; h.buckle(b2[0][j], b2[1][j], .015, GOLD, 'chest'); h.pouch(p[33], n[33], (.075, .085, .045), '6b452b'); h.pouch(p[27], n[27], (.065, .070, .042), '5a3822')
+    group('coat'); b, p, n = h.band(coat, up(1.005), .046, .006, '43291a', ['hips', 'spine'], lift=.006); i = 0; h.buckle(p[i], n[i], .026, GOLD, 'hips'); n9 = len(M.parts); b2 = h.strap(coat, [(.13, up(1.40), .10), (.03, up(1.26), .16), (-.10, up(1.06), .13), (-.155, up(.99), .03)], .032, '51331f', h.TR); j = 13; h.buckle(b2[0][j], b2[1][j], .015, GOLD, 'chest'); strap = M.parts[n9:]; h.pouch(p[33], n[33], (.075, .085, .045), '6b452b'); h.pouch(p[27], n[27], (.065, .070, .042), '5a3822')
     for d_, col in ((.018, '7c8c5a'), (.040, 'a6402f')):                                                                         # two small flasks at the belt
         q = p[8] + n[8] * .018 + A(0, -.055, d_ - .03); M.add(lathe([(0, -.030), (.012, -.030), (.015, -.022), (.015, .004), (.006, .014), (.006, .024)], 12, stuff=STONE, col=hexc(col)).map(None, q), 'hips'); M.add(lathe([(.007, .022), (.007, .034), (0, .034)], 8, stuff=WOOD, col=hexc('7a5a3a')).map(None, q), 'hips')
+    group('')      # belt, pouches and flasks stay
+    for q in strap: q.group[:] = GROUPS['strap']
     # shoulders: layered leather with gold rims
     d = h.d; S = J['arm']; bd = A(.766, .643, 0)
     for i in range(3):
         c2 = Clay(S - .16, S + .17, .0045); m = S + d * (.0 + .040 * i) * k; r = (.096 - .005 * i) * k; c2.ball(m, (r, r, r * .98), 0); c2.ball(m, (r - .009,) * 3, .001, '-'); e = np.stack(np.meshgrid(*c2.ax, indexing='ij'), -1) - m; f = (e @ bd) - (.012 if i else -.006); g2 = (e @ d) - .046; c2.d = np.maximum(c2.d, np.float32(np.maximum(-f * .9, g2))); pt = c2.part(1500, stuff=LEATHER, col=hexc('6a452a') * (1 - .06 * i)); t = (pt.v - m) @ d; pt.edge = smooth(.036, .044, t); pt.stuff[t > .037] = METAL; pt.col[t > .037] = GOLD * .9; M.add(pt, ['claviL', 'armL'] if i == 0 else ['armL'], mirror=True, eps=.03)
-    fc = h.sleeves(Clay(J['hand'] - .2, J['fore'] + .15, .0045), .022, .93, .004); a_, b_ = J['fore'], J['hand']; q = np.stack(np.meshgrid(*fc.ax, indexing='ij'), -1) - a_; t = q @ h.d2 / np.linalg.norm(b_ - a_); fc.d = np.maximum(fc.d, np.float32(np.maximum(.30 - t, t - .97) * .2)); pt = fc.part(1800, stuff=LEATHER, col=hexc('60402a')); t = (pt.v - a_) @ h.d2 / np.linalg.norm(b_ - a_); e = np.maximum(smooth(.36, .32, t), smooth(.90, .94, t)); pt.edge = e; pt.stuff[e > .5] = METAL; pt.col[e > .5] = GOLD * .9; M.add(pt, ['foreL'], mirror=True)
+    group('shoulders'); fc = h.sleeves(Clay(J['hand'] - .2, J['fore'] + .15, .0045), .022, .93, .004); a_, b_ = J['fore'], J['hand']; q = np.stack(np.meshgrid(*fc.ax, indexing='ij'), -1) - a_; t = q @ h.d2 / np.linalg.norm(b_ - a_); fc.d = np.maximum(fc.d, np.float32(np.maximum(.30 - t, t - .97) * .2)); pt = fc.part(1800, stuff=LEATHER, col=hexc('60402a')); t = (pt.v - a_) @ h.d2 / np.linalg.norm(b_ - a_); e = np.maximum(smooth(.36, .32, t), smooth(.90, .94, t)); pt.edge = e; pt.stuff[e > .5] = METAL; pt.col[e > .5] = GOLD * .9; M.add(pt, ['foreL'], mirror=True)
     for tt in (.50, .66, .80):
         m = a_ + (b_ - a_) * tt; ang = np.arange(20) / 20 * TAU; X, Y = frame(h.d2)[:, 0], frame(h.d2)[:, 1]; P = np.stack([m + (X * np.cos(w) + Y * np.sin(w)) * .09 for w in ang]); P = fc.hit(P, m - P, .002); M.add(tube(P, np.tile([.003, .009], (20, 1)), 8, ref=P - m, closed=True, shape=SQ, stuff=LEATHER, col=hexc('38241a')), 'foreL', mirror=True)
-    h.hands('4a3020', glove=False, skin='d7a07a')
+    group('bracers'); h.hands('4a3020', glove=False, skin='d7a07a'); group('hands')
     # scarf, cloak with fur and the red knot
-    h.scarf('8e1d1b', tails=2, length=.62, out=.075)
+    h.scarf('8e1d1b', tails=2, length=.23, out=.104); group('scarf')
     G, W, T, U = h.cape(up(1.455), up(.30), 2.95, .27, 'e2d8c4', 7, .026, inner='9d8f7c', lift=.034, segs=5, tatter=.10)
     q, ov = knot(); r = .60 + q[:, 1] * -.155; cc = .5 + q[:, 0] * .20; P, N = h.on_sheet(G, r, cc, .0045); P = P + N * (ov[:, None] * .004); red = hexc('8f1f1b'); tb = tube(P, np.tile([.0028, .0075], (len(P), 1)), 6, ref=N, closed=True, stuff=CLOTH, col=red); M.add(tb, w=W(np.repeat(np.r_[r, r[:1]], 7), np.repeat((np.r_[cc, cc[:1]] - .5) * 2.95, 7)))
     for rad in (1.08, 1.2): t = np.arange(90) / 90 * TAU; r = .60 + np.cos(t) * .155 * rad; cc = .5 + np.sin(t) * .20 * rad; P, N = h.on_sheet(G, r, cc, .004); M.add(tube(P, np.tile([.002, .0042], (90, 1)), 6, ref=N, closed=True, stuff=CLOTH, col=red), w=W(np.repeat(np.r_[r, r[:1]], 7), np.repeat((np.r_[cc, cc[:1]] - .5) * 2.95, 7)))
     for r0, wd in ((.955, .010), (.925, .0035)): cc = np.linspace(.03, .97, 90); r = np.full(90, r0); P, N = h.on_sheet(G, r, cc, .004); M.add(tube(P, np.tile([.002, wd], (90, 1)), 6, ref=N, stuff=CLOTH, col=red), w=np.concatenate([W(np.repeat(r, 7), np.repeat((cc - .5) * 2.95, 7)), W(np.full(16, r0), np.r_[np.full(8, -1.38), np.full(8, 1.38)])]))
     rr = (0, 1, 2, 3, 4); fr = np.concatenate([G[i] for i in rr]); on = np.concatenate([h.on_sheet(G, np.full(G.shape[1], i / (len(G) - 1)), np.linspace(0, 1, G.shape[1]))[1] for i in rr]); rng = np.random.default_rng(5); n = 640; i = rng.integers(0, len(fr), n); rt = fr[i] + rng.normal(size=(n, 3)) * .006; fur = locks(rt, on[i] * .7 + A(0, -.7, 0) + rng.normal(size=(n, 3)) * .25, .058 * rng.uniform(.7, 1.2, n), .0065, .5, 4, 5, (0, -1, 0), .5, .05, 6, col=hexc('6e6259'), tipcol=hexc('b3a493'), vary=.22, norm=on[i], stuff=HAIR); M.add(fur, ['chest', 'claviL', 'claviR'], eps=.05, soft=0)
     for g in (1, -1): q = coat.hit(A(g * .098, up(1.415), .4)[None], A(0, 0, -1), .03)[0]; nn = unit(A(g * .35, .25, 1)); M.add(join([lathe([(0, .010), (.012, .008), (.020, .003), (.023, 0), (.023, -.003), (0, -.003)], 20, stuff=METAL, col=GOLD, edge=.3), crystal((0, .006, 0), (0, 1, 0), .008, .008, 6, 1, stuff=STONE, col=hexc('3a8f8a'))]).map(frame(nn) @ rot((1, 0, 0), PI / 2), q), 'chest')
-    # the spear with the shard of the melted sword
-    blue = hexc('4fb6ff'); sp = [tube([[0, -1.08, 0], [0, 0, 0], [0, .92, 0]], [.0145, .0165, .0145], 12, n=12, stuff=WOOD, col=hexc('6d4a2e')), lathe([(0, -1.14), (.012, -1.10), (.020, -1.05), (.018, -.98), (.018, -.96), (.0, -.96)], 14, stuff=METAL, col=IRON), lathe([(.017, .80), (.022, .82), (.022, .85), (.017, .87), (.017, .93), (.026, .945), (.030, .97), (.022, 1.0), (.014, 1.02)], 16, stuff=METAL, col=GOLD, edge=.3)]
-    for yy in (-.20, .30): 
-        for i in range(9): sp.append(tube(np.stack([np.cos(np.arange(12) / 12 * TAU) * .0185, np.full(12, yy + i * .014), np.sin(np.arange(12) / 12 * TAU) * .0185], 1), .0055, 6, closed=True, stuff=LEATHER, col=hexc('3a2417')))
-    def blade(w, y0, y1, th, **kw):
-        o = [(0, y1), (w * .42, y0 + (y1 - y0) * .55), (w, y0 + (y1 - y0) * .26), (w * .55, y0 + (y1 - y0) * .20), (w * .30, y0)]; V, F = [], []; pts = o + [(-x, y) for x, y in o[::-1][:-1]]; n = len(pts); mid = [(0, y1 * .985 + .0), ]; V = [(x, y, 0) for x, y in pts] + [(0, y0 + (y1 - y0) * f, th * g) for g in (1, -1) for f in (.98, .60, .25, .0)]; 
-        P2 = np.array(V); idx = []; Vv, N, Fc, E = [], [], [], []
-        for g, b0 in ((1, n), (-1, n + 4)):
-            ridge = [b0, b0 + 1, b0 + 2, b0 + 3]
-            for side in (range(0, 5), range(n, 4, -1)):
-                e = [i % n for i in side]; e = e[:5]; near = [0, 1, 2, 2, 3]
-                for a in range(4):
-                    for tri in ((e[a], e[a + 1], ridge[near[a]]), (e[a + 1], ridge[near[a + 1]], ridge[near[a]])):
-                        q = P2[list(tri)]; nn = np.cross(q[1] - q[0], q[2] - q[0]); 
-                        if np.linalg.norm(nn) < 1e-10: continue
-                        nn = unit(nn); nn = nn if nn[2] * g > 0 else -nn; m_ = len(Vv); Vv += list(q); N += [nn] * 3; Fc.append([m_, m_ + 1, m_ + 2]); E += [0 if i >= n else 1 for i in tri]
-        return wind(Part(np.array(Vv), Fc, np.array(N), uv=np.array(Vv)[:, :2], edge=np.array(E) * .8, **kw))
-    sp += [blade(.052, 1.0, 1.34, .012, stuff=STONE, col=blue, glow=.55), blade(.052, 1.0, 1.34, .012, stuff=STONE, col=blue, glow=.55).map(rot((0, 1, 0), PI / 2) * .999, (0, -.02, 0), 1.).tint(lambda v, c: c)]
-    sp[-1].v[:, [0, 2]] *= .55
-    for i, (yy, L) in enumerate(((.93, .13), (.86, .11), (.90, .12), (.95, .10))): a = i * 1.7; q = [A(np.cos(a) * .02, yy, np.sin(a) * .02), A(np.cos(a + .7) * .05, yy - .03, np.sin(a + .7) * .05), A(np.cos(a + 1.5) * .06, yy - .10, np.sin(a + 1.5) * .06), A(np.cos(a + 2.4) * .075, yy - .10 - L * .6, np.sin(a + 2.4) * .075)]; sp.append(tube(q, spread([[.004, .001], [.010, .002], [.009, .002], [.001, .001]], 12), 6, n=12, stuff=GLOW, col=blue * .8, glow=.35))
-    h.held(join(sp)); h.sk.meta['spear'] = [1.34, -1.14]
+    # the cloak lies over the skirt and the hip plates, not over the bare legs: larger shapes for it to rest on
+    h.sk.shield('hips', A(-.11, up(.70), -.050), A(.11, up(.70), -.050), .205 * k); h.sk.shield('hips', A(-.09, up(.90), -.030), A(.09, up(.90), -.030), .165 * k)
+    for S_, g in (('L', 1), ('R', -1)): m_ = A(g, 1, 1); h.sk.shield('thigh' + S_, J['thigh'] * m_ - A(0, .16, .02) * k, J['shin'] * m_ - A(0, 0, .03) * k, .135 * k); h.sk.shield('shin' + S_, J['shin'] * m_ - A(0, .04, .02) * k, J['foot'] * m_ + A(0, .06, -.02) * k, .115 * k)
+    group('cloak'); h.coat, h.G, h.capew, h.capet, h.capeu = coat, G, W, T, U; return h
+
+
+@person
+def cai():
+    h = cai_shape(); k = h.k
     m = Mover(h, style=dict(turn=-.10, hipy=-.12, looky=.10, feet=((.03, .10), (.02, -.09)), shift=.02)); C = Clips(h.sk)
 
     def arms(p, t, mode):
@@ -107,7 +107,7 @@ def cai():
     T_ = [0, .25, .4, .72, 1]
     act(m, C, 'drink', 1.3, T_, [N0, (-.02, 0, 0, .02, -.01, 0, 0, -.05, -.15, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.42, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.46, .05) + N0[10:], N0], lambda p, t: (m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6)), m.hand(p, 'L', kf(t, T_, [(.27, .98, .06), (.17, 1.30, .26), (.10, 1.54, .22), (.10, 1.56, .22), (.27, .98, .06)]), (.8, -.7, -.1), curl=1.0)))
     flinch(m, C, arms); fall(m, C, lambda p, t: p.face('itemR', aim((0, 0, 1), (0, -1, 0), unit(A(-.02, 1, .03) * (1 - smooth(.2, .8, t)) + A(-.9, .02, .5) * smooth(.2, .8, t)), (0, .2, 1)) if t > .02 else np.eye(3)))
-    h.finish(OUT + '/cai.bin', C)
+    from fight import fights; fights(m, C); h.finish(OUT + '/cai.bin', C)
 
 
 # ---- shared by the villagers

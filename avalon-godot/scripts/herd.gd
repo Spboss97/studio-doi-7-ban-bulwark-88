@@ -4,14 +4,15 @@ extends Node3D
 ## Which kinds live on which map stands in maps/quai.json.
 
 signal count_changed(n: int)
+signal fell(who: Beast)          ## for whoever wants to lay down what it leaves
 const RING := 9   # so many may press upon him at once (a horse counts for two); the others stand around and wait for their turn
 const SIGHT := 7.0; const LOSE := 13.0; const CALL := 4.5       # how far they see him; when they let him go; how far they call each other
-var way := Way.new(); var world: Node3D; var hero: Hero; var folk := []; var all: Array[Beast] = []; var tick := 0; var fallen := 0; var blows := 0; var hits := 0; var made := 0; var live := true; var reach: PackedInt32Array
+var way := Way.new(); var world: Node3D; var hero: Hero; var folk := []; var all: Array[Beast] = []; var tick := 0; var fallen := 0; var blows := 0; var hits := 0; var made := 0; var live := true; var big := []; var reach: PackedInt32Array
 var maps := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var fresh := [[], [], []]; var job := -1; var turn := 0; var asked := 0.0   # ways to the hero for: small ones, big ones, those who fly
 const SMALL := 0.50; var need := [0.42, 0.60, 0.50]   # the room their ways keep: as much as the widest of those who use them, or he would be led into a gap he does not fit
 
 func begin(world_: Node3D, solids: Node, folk_: Array) -> void:
-	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); hero.body.struck.connect(_he_strikes); hero.collision_mask &= ~2; reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
+	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); hero.collision_mask &= ~2; reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
 
 func _homes() -> Array:   # where the people of the camp stand, and the ways they stroll
 	var out := []
@@ -61,8 +62,8 @@ static func families(land: int, stage: int, places: int) -> Array:
 	return out
 
 ## Sets out n creatures around the places the map keeps for them.
-func fill(n: int, places: Array, land: int, stage: int) -> void:
-	clear_all(); var rng := RandomNumberGenerator.new(); rng.seed = land * 100 + stage; var start := here(); var c := []
+func fill(n: int, places: Array, land: int, stage_: int) -> void:
+	clear_all(); stage = stage_; var rng := RandomNumberGenerator.new(); rng.seed = land * 100 + stage; var start := here(); var c := []
 	for p in places: c.append(Vector2(p[0], p[1]))
 	for k in 400:   # a boss map keeps four places only: more are looked for, far from each other
 		if c.size() >= 10: break
@@ -86,9 +87,15 @@ func fill(n: int, places: Array, land: int, stage: int) -> void:
 					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
 		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
-		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; b.died.connect(_fell); b.body.struck.connect(_strikes.bind(b))
+		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; _own(b)
 	need = [0.42, 0.60, 0.50]; for b in all: var k := _sort(b); need[k] = maxf(need[k], b.r + 0.03)
 	made = all.size(); fallen = 0; count_changed.emit(all.size()); if bad: print("creatures without room: ", bad)
+
+func _own(b: Beast) -> void: b.died.connect(_fell); b.stung.connect(_stung); b.body.struck.connect(_strikes.bind(b))
+
+## One more of them, here and now: for tests and for what calls helpers.
+func add(kind: String, clan: int, p: Vector2) -> Beast:
+	var b := Beast.make(kind, clan, p); all.append(b); add_child(b); b.y = _floor(b, p); b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; _own(b); need[_sort(b)] = maxf(need[_sort(b)], b.r + 0.03); return b
 
 func _sort(b: Beast) -> int: return 2 if b.fly else 1 if b.r > SMALL else 0
 
@@ -97,23 +104,30 @@ func clear_all() -> void:
 	all.clear(); count_changed.emit(0)
 
 func _floor(b: Beast, p: Vector2) -> float: return maxf(Land.floor_at(p.x, p.y), Land.WATER + 0.04) if b.fly else Land.floor_at(p.x, p.y)
-func _fell(b: Beast) -> void: all.erase(b); fallen += 1; count_changed.emit(all.size())
-
-func _he_strikes(move: String) -> void:   # the hero's blow lands: a narrow thrust, a wide sweep, the bell all around
-	var p := here(); var d := Vector2(sin(hero.facing), cos(hero.facing)); var far: float = {"thrust": 2.0, "sweep": 1.8, "bell": 3.6}.get(move, 0.0); var open: float = {"thrust": 0.86, "sweep": 0.1}.get(move, -2.0)
-	for b in all.duplicate():
-		var to: Vector2 = b.at - p; var l := to.length()
-		if l < far + b.wide and (l < b.wide or d.dot(to / l) > open): hits += 1; b.hurt(1, p); _cry(b, "")
+func _fell(b: Beast) -> void: all.erase(b); fallen += 1; count_changed.emit(all.size()); fell.emit(b)
+func _stung(b: Beast) -> void:
+	hits += 1; if not Spells.peace: _cry(b, "")
 
 func _cry(b: Beast, kind: String) -> void:   # it calls those who stand near: all, or only its own kind
 	for o in all:
 		if o.mood in ["rest", "stroll"] and (kind == "" or o.kind == kind) and o.at.distance_to(b.at) < CALL: o.mood = "hunt"
 
-func _strikes(_move: String, b: Beast) -> void:   # a creature's blow lands
-	blows += 1; var to := here() - b.at
-	if to.length() > b.wide + 1.35 + b.away * 1.4 or hero.dash > 0: return
-	if hero.strike < 0 and hero.body.acting == "" and randf() < 0.35: hero.body.hurt()
-	else: hero.body.flash = maxf(hero.body.flash, 0.7)
+func _strikes(_move: String, b: Beast) -> void:   # the blow of claws or blade lands; what a skill does is told by the skill itself (Spells)
+	if not b.plain: return
+	b.plain = false; blows += 1; var to := here() - b.at
+	if to.length() < b.wide + 1.35 + b.away * 1.4 and hero.dash <= 0: hero.suffer(b.harm * 0.5, b.global_position)
+
+## Not all at once: how long nobody else may begin, and how many skills may be in the air. More and quicker towards the tenth map of a chapter.
+const AT_ONCE := 2; var calm := 0.0; var stage := 1
+func _may(b: Beast) -> bool: return calm <= 0 and b.stun <= 0 and not hero.down and not Spells.peace
+func _attack(b: Beast, d: float) -> bool:
+	if not _may(b): return false
+	var busy := 0
+	for o in all: busy += int(o.gathers())
+	if busy < AT_ONCE and d < b.reaches(): b.let_go(hero); b.rest = randf_range(2.6, 4.4); blows += 1
+	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4)
+	else: return false
+	calm = lerpf(0.75, 0.45, (stage - 1) / 9.0); return true
 
 # ---------------------------------------------------------------- the ways to the hero are looked for beside the game, one after the other
 func _seek() -> void:
@@ -126,8 +140,8 @@ func _seek() -> void:
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job)
 
 func _physics_process(dt: float) -> void:
-	if not live or all.is_empty(): return
-	tick += 1; asked -= dt; _seek(); var p := here(); var near := {}
+	if not live or all.is_empty() and big.is_empty(): return
+	tick += 1; asked -= dt; calm -= dt; _seek(); var p := here(); var near := {}
 	for b in all:
 		var k := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2))
 		if near.has(k): near[k].append(b)
@@ -140,9 +154,10 @@ func _physics_process(dt: float) -> void:
 	if hero.dash <= 0: _hold_him(p)
 
 func _think(b: Beast, p: Vector2, dt: float) -> void:
-	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF
+	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
+	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
-		if d < SIGHT and way.room(p, true) > -0.5 and (d < 3.0 or way.straight(b.at, p, 0.1, true)): b.mood = "hunt"; _cry(b, b.kind)
+		if d < SIGHT and not hero.down and not Spells.peace and way.room(p, true) > -0.5 and (d < 3.0 or way.straight(b.at, p, 0.1, true)): b.mood = "hunt"; _cry(b, b.kind)
 		elif b.mood == "rest":
 			if b.wait < 0:
 				var q := b.home + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(1.0, 3.2); b.wait = randf_range(0.6, 1.4)
@@ -155,12 +170,13 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 		var g := b.home - b.at; if g.length() < 1.6 or b.wait < 0 or b.stuck > 0.8: b.stuck = 0.0; b.mood = "rest"; b.wait = randf_range(1, 4); b.home = b.at if g.length() > 5 else b.home; return
 		b.want = g.normalized() * b.run * 0.7; b.face_to = atan2(g.x, g.y); return
 	if d > LOSE: b.mood = "home"; b.wait = 5.0; return
-	if b.body.acting != "": b.face_to = atan2(to.x, to.y) if b.body.act_t < 0.25 else b.face_to; return   # in the middle of a blow it stands
+	if b.body.acting != "": b.face_to = atan2(to.x, to.y) if b.body.act_t < 0.25 and not b.gathers() else b.face_to; return   # in the middle of a blow it stands
 	var sees := way.straight(b.at, p, 0.12, true); var close := b.wide + 0.95 if b.away == 0 else b.away + 1.0
+	if sees and b.rest < 0 and d < 5.5 and d >= close and _attack(b, d): return   # some skills reach far
 	if d < close and sees:
 		b.face_to = atan2(to.x, to.y); b.stuck = 0.0
 		if b.away > 0 and d < b.away - 1.6 and b.rest > 0.5: b.want = -to / maxf(d, 0.01) * b.run * 0.6   # archers and priests step back
-		elif b.rest < 0 and absf(angle_difference(b.facing, b.face_to)) < 0.7: b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.5, 3.2)
+		elif b.rest < 0 and absf(angle_difference(b.facing, b.face_to)) < 0.7: _attack(b, d)
 		return
 	var goal := p; var k := _sort(b)
 	if not way.straight(b.at, p, b.r, b.fly): goal = way.lead(b.at, maps[k], b.r + 0.02, b.fly) if maps[k].size() else b.at
@@ -203,6 +219,9 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 		var q := spine(b, p) - p; var l := q.length(); var full := b.r + 0.34
 		if l < full + 0.10:
 			var off := q / maxf(l, 0.01); s += off * maxf(full - l, 0.0) * 0.6; b.crowd = true; b.push += off * maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(off)) * 0.08   # he can press his way through
+	for o in big:   # a king makes room for himself
+		if o.dead: continue
+		var q: Vector2 = spine(b, o.flat()) - o.flat(); var l: float = q.length(); var full: float = b.r + o.wide; if l < full: s += q / maxf(l, 0.01) * (full - l) * 0.6; b.crowd = true
 	b.fix = s.limit_length(0.10)
 
 func went_on(b: Beast) -> bool: return b.lazy > b.run * 0.5
@@ -212,6 +231,8 @@ func _hold_him(p: Vector2) -> void:   # he does not walk through them; and as no
 	for b in all:
 		if absf(b.at.x - p.x) > 2.6 or absf(b.at.y - p.y) > 2.6: continue
 		var q := p - spine(b, p); var l := q.length(); var full := b.r + 0.27; if l < full: s += q / maxf(l, 0.01) * (full - l)
+	for o in big:
+		var q: Vector2 = p - o.flat(); var l: float = q.length(); if not o.dead and l < o.wide + 0.27: s += q / maxf(l, 0.01) * (o.wide + 0.27 - l)
 	if s == Vector2.ZERO: return
 	s = s.limit_length(0.09); var q := p + s
 	if way.room(q) > 0.30 and Hero.dry(q): hero.move_and_collide(Vector3(s.x, 0, s.y))
@@ -229,8 +250,9 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
+	if b.leapt and b.leaping(self): _turn(b, dt); b.body.rotation.y = b.facing; return
 	if b.back > 0: b.back -= dt; b.want = b.back_to * 2.2; b.v = b.want   # two long ones lie across each other: this one draws itself out lengthwise, the way that is always open
-	else: b.v = b.v.move_toward(b.want, 14.0 * dt); _turn(b, dt)
+	else: b.v = b.v.move_toward(b.want * (0.55 if b.slow > 0 else 1.0), 14.0 * dt); _turn(b, dt)
 	b.body.rotation.y = b.facing
 	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO: b.body.pace = 0.0; b.push = Vector2.ZERO; return
 	var old := b.at; var q := _clear(b, old + (b.v + b.push) * dt + b.fix); b.push *= exp(-11.0 * dt); b.fix = Vector2.ZERO

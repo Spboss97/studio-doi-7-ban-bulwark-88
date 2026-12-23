@@ -1,0 +1,89 @@
+class_name Foe
+extends Node3D
+## The king of a chapter: he guards the last bell of the land. Three skills of his kind, two great spells that nobody else knows, and an answer at two thirds and at one third of his life.
+## His own body is nhan-vat/trum_01.res to trum_10.res; as long as there is none, a large one of his kin stands in for him.
+
+signal fallen(who: Foe)
+const NAMES := ["Hươu Gác Mộ", "Lão Lái Đò", "Hiệp Sĩ Đá", "Mãng Xà Hồ Sâu", "Viện Trưởng Đỏ", "Nữ Vương Sương", "Thợ Rèn Sấm", "Kỵ Sĩ Quạ", "Rồng Tro", "Vua Không Tên"]
+const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10]]
+const SEES := 7.5; const T := Spells.T; const W := Spells.W
+var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero; var hp := 300.0; var top := 300.0; var home := Vector2.ZERO; var facing := 0.0; var skills := []; var turn_ := 0; var cool := 1.5; var stun := 0.0; var spell: Spells; var awake := false; var dead := false; var leapt := []; var herd: Herd; var late := 1.0; var tag := Label3D.new(); var push := Vector2.ZERO; var rng := RandomNumberGenerator.new(); var strength := 12.0; var throne := 1; var rage := 0; var tall := 2.4; var slow := 0.0; var wide := 0.75; var own := false; var stuck := 0.0
+
+static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
+	var f := Foe.new(); f.throne = clampi(chapter, 1, 10); f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_%02d" % f.throne; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
+	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * clampf(2.8 / (float(f.body.body.meta.get("tall", 1.4)) * f.body.size), 1.15, 1.9)
+	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); f.top = 260.0 + 40.0 * chapter; f.hp = f.top; f.strength = 11.0 + 0.9 * chapter
+	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
+
+func _ready() -> void:
+	add_to_group("prey"); tag.text = NAMES[throne - 1]; tag.font_size = 46; tag.pixel_size = 0.0034; tag.outline_size = 12; tag.modulate = Color(Spells.CLANS[clan]).lightened(0.35); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.position.y = tall + 0.45; add_child(tag)
+
+func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
+func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
+func near_to(p: Vector3) -> Vector3: var q := Vector2(p.x, p.z) - flat(); q = q.limit_length(wide * 0.6); return global_position + Vector3(q.x, 0, q.y)
+func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001)
+
+func _physics_process(dt: float) -> void: think(dt)
+func think(dt: float) -> void:
+	late = move_toward(late, hp / top, dt * 0.5); tag.visible = not awake and not dead and gap() < 11.0      # once he fights, his name stands above his bar
+	if dead: return
+	cool -= dt; stun -= dt; slow -= dt; var d := gap(); var pace := 0.0
+	if push.length() > 0.05: _shift(push * dt * 6.0); push = push.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * dt))
+	if leapt: _leaping()
+	elif stun > 0: pass
+	elif is_instance_valid(spell) and spell.age < (W if spell.great else T) + 0.35: facing = lerp_angle(facing, atan2(spell.p.x - global_position.x, spell.p.z - global_position.z), 1.0 - exp(-9.0 * dt))
+	else:
+		if awake and (hero.down or d > SEES * 2.0 or flat().distance_to(home) > 15.0): calm()
+		elif not awake and not Spells.peace and d < SEES and not hero.down and flat().distance_to(home) < 10.0: awake = true; cool = maxf(cool, 0.8)
+		if awake: pace = _hunt(d, dt)
+		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
+	body.pace = pace; body.rotation.y = facing
+	if leapt.is_empty(): global_position.y = lerpf(global_position.y, Land.floor_at(global_position.x, global_position.z), 1.0 - exp(-14.0 * dt))
+
+func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0      # he lets him go, and his wounds close
+
+func _hunt(d: float, dt: float) -> float:
+	var h := Vector2(hero.global_position.x, hero.global_position.z); var s: String = skills[turn_ % skills.size()]; var reach: float = maxf(Spells.RANGE.get(s, 6.2), wide + 1.0)
+	if d < reach and cool <= 0: _let_go(s); return 0.0
+	var near := minf(reach * 0.8, 5.0) if cool < 0.8 else (wide + 0.9 if Spells.RANGE.get(s, 6.2) < 3.0 else 3.6)
+	if d > near:
+		var to := h; if not herd.way.straight(flat(), h, wide * 0.8) and herd.maps[1].size(): to = herd.way.lead(flat(), herd.maps[1], wide * 0.8); if to == flat(): to = h
+		return _go(to, body.speed_of("run" if d > 3.5 and body.player.has_animation("run") else "walk") * (0.7 if slow > 0 else 1.0), dt)
+	if d < near * 0.5 and near > 3.0: return _go(flat() + (flat() - h).normalized() * 2.0, body.speed_of("walk"), dt)
+	facing = lerp_angle(facing, atan2(h.x - global_position.x, h.y - global_position.z), 1.0 - exp(-6.0 * dt)); return 0.0
+
+func _go(to: Vector2, v: float, dt: float) -> float:      # round what stands in the way
+	var d := (to - flat()).normalized()
+	for k: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]:
+		var e := d.rotated(k); if fits(flat() + e * 0.3): facing = lerp_angle(facing, atan2(e.x, e.y), 1.0 - exp(-8.0 * dt)); _shift(Vector2(sin(facing), cos(facing)) * v * dt * maxf(0.2, cos(angle_difference(facing, atan2(e.x, e.y))))); return v
+	return 0.0
+func _shift(by: Vector2) -> void: var q := flat() + by; if fits(q): global_position.x = q.x; global_position.z = q.y
+
+func _let_go(s: String) -> void:      # he gathers himself and strikes at where Cai stands now
+	turn_ += 1; var great := turn_ % 3 == 0; var which := (turn_ / 3) % 2; cool = rng.randf_range(2.2, 3.4) + (1.2 if great else 0.0); var at := hero.global_position
+	spell = Spells.king(Spells.THRONES[throne - 1][which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great)
+	var a: String = ["attack1", "attack2"][which] if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else "attack1" if turn_ % 2 else "attack2"; if not body.player.has_animation(a): a = "attack1"
+	body.play(a, clampf(body.mark_of(a) / (W if great else T), 0.35, 1.8)); facing = atan2(at.x - global_position.x, at.z - global_position.z); leapt = [] if great else Spells.leap_of(s, global_position, at, spell, wide + 0.5)
+
+func _leaping() -> void:
+	if not is_instance_valid(spell): leapt = []; body.visible = true; return
+	var t: float = spell.age - leapt[2]; body.visible = not (leapt[3] < 0.05 and absf(t) < 0.10)
+	if t < 0: return
+	var x := clampf(t / float(leapt[3]), 0, 1); var q: Vector3 = (leapt[0] as Vector3).lerp(leapt[1], x); var f := Vector2(q.x, q.z)
+	if fits(f): global_position = Vector3(q.x, 0, q.z)
+	global_position.y = Land.floor_at(global_position.x, global_position.z) + float(leapt[4]) * sin(PI * x)
+	if x >= 1.0 and t > 0.1: leapt = []; body.visible = true
+
+func _send(s: Spells, great := false) -> void: s.prey = [hero]; s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.add_to_group("evil"); get_parent().add_child(s)
+
+func suffer(n: float, from: Vector3, b := {}) -> void:
+	if dead: return
+	awake = not Spells.peace; hp -= n; body.flash = 0.6; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, b.get("n", 1.0) > 1.4 or n > 28); push = (flat() - Vector2(from.x, from.z)).normalized() * float(b.get("push", 0.2)) * 0.2
+	if b.get("slow", false): slow = 1.5
+	if hp <= 0: _fall()
+	elif hp / top < [0.66, 0.33, -1.0][rage]:
+		rage += 1; cool = maxf(cool, 1.6); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
+
+func _fall() -> void:
+	hp = 0; dead = true; leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
+	body.die(true); fallen.emit(self)

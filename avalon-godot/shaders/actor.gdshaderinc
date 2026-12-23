@@ -1,4 +1,4 @@
-// The skin of every actor. One surface, many stuffs: UV2.x = stuff + 32 * colour slot, UV2.y = own light.
+// The skin of every actor and thing. One surface, many stuffs: UV2.x = stuff + 32 * colour slot + 512 * group, UV2.y = own light.
 // COLOR.rgb = half the detail colour, COLOR.a = open sky (ambient occlusion). CUSTOM0 = the place at rest (so patterns stick) and worn edges.
 #include "common.gdshaderinc"
 uniform vec3 pal[16];                 // colours of the slots; slot 0 is plain white
@@ -15,6 +15,7 @@ uniform float stars = 0.0;
 uniform float wet = 0.0;
 uniform float ghost = 0.0;             // how much of the whole body is only light
 uniform float power = 1.0;            // how hard its lights burn
+uniform int hide = 0;                 // groups that are taken off, one bit each: 1 hair, 2 coat, 4 shoulders, 8 bracers, 16 boots, 32 cloak, 64 gloves
 varying vec3 rp; varying float edge; varying flat float kind; varying flat float slot; varying vec3 wn;
 
 float n3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 u = (i.xy + vec2(37.0, 17.0) * i.z + 1.0) / 256.0; vec4 a = textureGather(g_grain, u, 0), b = textureGather(g_grain, u, 1), q = mix(a, b, f.z); return mix(mix(q.w, q.z, f.x), mix(q.x, q.y, f.x), f.y); }
@@ -22,7 +23,7 @@ float f3(vec3 p) { return n3(p) * 0.55 + n3(p * 2.03 + 11.0) * 0.28 + n3(p * 4.1
 float cells(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0, e = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + vec2(hash2(i + g), hash2(i + g + 31.7)) - f; float q = dot(r, r); if (q < d) { e = d; d = q; } else if (q < e) e = q; } return sqrt(e) - sqrt(d); }
 
 void vertex() {
-	rp = CUSTOM0.xyz; edge = CUSTOM0.w; slot = floor(UV2.x / 32.0 + 0.01); kind = UV2.x - slot * 32.0; wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	rp = CUSTOM0.xyz; edge = CUSTOM0.w; float grp = floor(UV2.x / 512.0 + 0.001); float rest_ = UV2.x - grp * 512.0; slot = floor(rest_ / 32.0 + 0.01); kind = rest_ - slot * 32.0; if (hide > 0 && grp > 0.5 && (hide >> (int(grp + 0.5) - 1)) % 2 == 1) VERTEX = vec3(uintBitsToFloat(0x7fc00000u)); wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 #ifdef SHEER
 	int s = int(kind + 0.5); if (s == 13) { float up = max(UV2.y - 1.0, 0.0); VERTEX += (vec3(sin(TIME * 5.0 + rp.y * 9.0 + rp.x * 7.0), 0.0, cos(TIME * 4.3 + rp.y * 8.0)) * 0.05) * up; }
 #endif
@@ -65,6 +66,12 @@ void fragment() {
 		vec3 fl = abs(normalize(cross(dFdx(rp), dFdy(rp)) + 1e-12)); fl = max(fl - 0.35, 0.0); fl /= fl.x + fl.y + fl.z; float c = 0.0; if (fl.x > 0.01) c += fl.x * cells(rp.yz * 70.0); if (fl.y > 0.01) c += fl.y * cells(rp.xz * 70.0); if (fl.z > 0.01) c += fl.z * cells(rp.xy * 70.0); float b = smoothstep(0.0, 0.42, c); h = b * 0.0020 * mid + small * 0.0008 * near; col *= 0.58 + 0.42 * b + 0.32 * big; rough = 0.34 + 0.25 * (1.0 - b) + 0.12 * small; spec = 0.55; col *= 1.0 - 0.45 * dirt;
 	} else if (s == 12) {  // ghost cloth
 		float w = f3(rp * vec3(8.0, 3.0, 8.0) - vec3(0.0, TIME * 0.35, 0.0)); glow += col * (0.35 + 1.5 * pow(1.0 - face, 2.0)) * (0.5 + w) * power; alpha = clamp(0.30 + 0.75 * pow(1.0 - face, 1.3) + 0.35 * (w - 0.5), 0.0, 1.0); alpha *= 1.0 - own; own = 0.0; rough = 0.9; h = w * 0.01 * mid;
+	} else if (s == 14) {  // mail: rows of small rings, every other row shifted
+		vec3 fl = abs(normalize(cross(dFdx(rp), dFdy(rp)) + 1e-12)); vec2 q = vec2(fl.x > fl.z ? rp.z : rp.x, fl.y > 0.8 ? rp.z : rp.y) * vec2(118.0, 150.0); float row = floor(q.y); q.x += 0.5 * mod(row, 2.0); vec2 c = fract(q) - 0.5; float ring = 1.0 - smoothstep(0.07, 0.19, abs(length(c * vec2(1.0, 0.86)) - 0.34)); ring = mix(0.55, ring, mid); h = ring * 0.0016 * mid; metal = 0.85; rough = 0.34 + 0.20 * big; col *= (0.30 + 0.85 * ring) * (0.80 + 0.35 * big); col = mix(col, col * vec3(0.50, 0.38, 0.28), 0.5 * smoothstep(0.55, 0.8, f3(rp * 12.0 + 4.0))); spec = 0.5; col *= 1.0 - 0.35 * dirt;
+	} else if (s == 15) {  // scales of a dragon, each lying over the two below
+		vec3 fl = abs(normalize(cross(dFdx(rp), dFdy(rp)) + 1e-12)); vec2 q = vec2((fl.x > fl.z ? rp.z : rp.x) * 40.0, (fl.y > 0.8 ? rp.z : rp.y) * 46.0); float row = floor(q.y); float top = 0.0, best = -1.0; float id = 0.0;
+		for (int i = 0; i < 2; i++) { float r0 = row + float(i); vec2 c = vec2(fract(q.x + 0.5 * mod(r0, 2.0)) - 0.5, q.y - r0); float lip = 0.95 - 1.9 * abs(c.x) * abs(c.x) * 1.7; float dd = c.y + float(1 - i) * 0.0 + (0.72 - lip) ; if (dd > 0.0 && best < 0.0) { best = dd; id = hash2(vec2(floor(q.x + 0.5 * mod(r0, 2.0)), r0)); top = clamp(1.0 - dd * 0.75, 0.0, 1.0); } }
+		float rimk = 1.0 - smoothstep(0.0, 0.16, best); h = top * 0.0050 * mid; col *= 0.42 + 0.75 * top + 0.35 * (id - 0.5); col = mix(col, col * 1.9 + vec3(0.02, 0.012, 0.004), rimk * mid * 0.6); metal = 0.35; rough = 0.30 + 0.18 * small; spec = 0.6; col *= 1.0 - 0.45 * dirt; col = mix(col, col * 1.5, edge * 0.5);
 	} else {               // flame
 		float w = f3(vec3(rp.x * 9.0, rp.y * 5.0 - TIME * 2.4, rp.z * 9.0)); float up = max(own - 1.0, 0.0); float core = pow(face, 1.4); glow += mix(mix(col * col, col, 0.35 + 0.4 * core), vec3(1.0, 0.92, 0.70), core * core * 0.28 * (1.0 - up)) * (0.70 + 1.7 * core) * power; alpha = smoothstep(0.10, 0.45, core * (1.15 - up) + (w - 0.55) * (0.35 + up)); own = 0.0; col *= 0.1; rough = 1.0;
 	}
@@ -78,7 +85,7 @@ void fragment() {
 #ifdef BURNS
 	if (gone > 0.0) { float w = f3(rp * 11.0) * 0.8 + 0.2 * small; float e = w - gone * 1.15 + 0.08; if (e < 0.0) discard; glow += srgb(gone_col) * 9.0 * (1.0 - smoothstep(0.0, 0.07, e)); }
 #endif
-	glow += (vec3(0.9, 0.55, 0.45) * (0.35 + 0.8 * pow(1.0 - face, 1.5))) * hurt;
+	glow += (vec3(0.9, 0.55, 0.45) * (0.07 + 0.95 * pow(1.0 - face, 2.0))) * hurt;
 	NORMAL = n; ALBEDO = col; ROUGHNESS = clamp(rough, 0.05, 1.0); METALLIC = clamp(metal, 0.0, 1.0); SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.45; EMISSION = glow;
 #ifdef SHEER
 	if (ghost > 0.0 && s != 13 && s != 12) { float w = f3(rp * vec3(7.0, 3.5, 7.0) - vec3(0.0, TIME * 0.30, 0.0)); float ri = pow(1.0 - face, 1.7); alpha *= clamp(1.0 - ghost + ri * 0.75 + (w - 0.45) * 0.5, 0.04, 1.0) * smoothstep(0.22, 0.75, rp.y + (w - 0.5) * 0.35); EMISSION += srgb(vec3(0.50, 0.80, 1.0)) * (ri * 0.9 + 0.22 * w) * ghost * power; METALLIC *= 0.3; }

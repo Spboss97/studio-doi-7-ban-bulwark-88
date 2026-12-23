@@ -35,6 +35,13 @@ func build(solids: Node, safe := []) -> Way:
 		wet[k] = d; land[k] = minf(air[k], d - CELL / 2)
 	return self
 
+## Something was set down here later: a round foot of this radius.
+func block(c: Vector2, r: float) -> void:
+	var n := int((r + CAP) / CELL) + 2; var o := cell(c); var cx := o % nx; var cz := o / nx
+	for j in range(maxi(cz - n, 0), mini(cz + n + 1, nz)): for i in range(maxi(cx - n, 0), mini(cx + n + 1, nx)):
+		var k := j * nx + i; var d := spot(k).distance_to(c) - r; if d < air[k]: air[k] = d
+		if d < land[k]: land[k] = d
+
 ## How much room there is around this spot.
 func room(p: Vector2, fly := false) -> float:
 	var a := air if fly else land; var u := clampf((p.x - x0) / CELL, 0, nx - 1.001); var v := clampf((p.y - z0) / CELL, 0, nz - 1.001); var i := int(u); var j := int(v); u -= i; v -= j; var k := j * nx + i

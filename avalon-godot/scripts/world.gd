@@ -1,6 +1,6 @@
 extends Node3D
 ## The swamp camp, put together layer by layer: 1 land, 2 low plants, 3 water, 4 bridges, 5 standing things, 6 hero, 7 light and mist.
-## Keys 1 to 7 in the game show the picture up to that layer. After "--": test | quai | shots DIR | layers DIR | fps ...; quai=100 sets out that many creatures.
+## Keys 1 to 7 in the game show the picture up to that layer. After "--": test | quai | quest [part] | play DIR | bag DIR | shots DIR | layers DIR | fps ...; quai=100 sets out that many creatures.
 
 const LAYERS := ["1-nen-dat", "2-co-va-cay-thap", "3-nuoc", "4-cau", "5-cay-va-do-vat", "6-nhan-vat", "7-anh-sang-va-suong"]
 var layer: Array[Node3D] = []
@@ -10,6 +10,7 @@ var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := Ran
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
 var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
 var folk: Array[Folk] = []; var partner: Folk; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
+var story := Adventure.new()                   # monsters, chests, the bag (scripts/adventure.gd)
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
 # kind -> stuff, foot (radius, 0) or (width, depth), middle of the foot, lamps [place, colour, strength, reach, shadow], where: 0 dry land, 1 water
@@ -39,7 +40,7 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_E], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_E], ["drink", KEY_H, KEY_X], ["bag", KEY_I, KEY_B], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
 		if InputMap.has_action(a[0]): continue   # the second map of a game, or back from the gallery
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
@@ -53,18 +54,19 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    E: nói chuyện    P: số quái    T: tua 1 giờ    R: đổi thời tiết    F: FPS    G: bộ sưu tập    1–7: từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   H: uống   E: nhặt, mở, nói chuyện   I: túi đồ   P: số quái   T: tua 1 giờ   R: đổi thời tiết   F: FPS   G: bộ sưu tập   1–7: từng lớp   Esc: chọn map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
 	smooth(DisplayServer.screen_get_refresh_rate() > 75.0)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
+	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
 ## The game itself goes on in sixty steps a second. A screen that shows more pictures sees everybody glide between two steps; the land, the plants and the parts of a body are left out of that reckoning.
 func smooth(on: bool) -> void:
 	get_tree().physics_interpolation = on; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; hero.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; hero.body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # his body turns in every picture anyway
-	for o in herd.all + folk: _glide(o)
+	for o in herd.all + folk + story.foes: _glide(o)
 
 func _glide(o: Node3D) -> void:
 	o.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
@@ -165,6 +167,7 @@ func _things() -> void:
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[KINDS[kind][0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
+		if q[0] == "chest": continue   # adventure.gd sets it down: it can be opened
 		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in TREES or kind in TURNED; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
 		var thing := put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2])
 		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
@@ -226,10 +229,15 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
 	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
+	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
 	if partner and partner.distance() > 3.6: partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
 	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
-	if Input.is_action_just_pressed("talk"): talk()
+	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
+	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near.gear() else Color("ffe0a8"))
+	if Input.is_action_just_pressed("talk") and not hero.down:
+		if partner or near_one or not story.act(): talk()
+	if Input.is_action_just_pressed("bag"): story.bag_()
 
 # ---------------------------------------------------------------- plants
 func free_at(p: Vector2, r := 0.0) -> bool:
@@ -339,6 +347,8 @@ func _camera(k: float) -> void:
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
 	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
 	var away := lerpf(far, minf(far, 6.2), close); cam.global_position = aim + Vector3(0, sin(up), cos(up)) * away; cam.look_at(aim)
+	if Fx.shake > 0.01: var t := Time.get_ticks_msec() * 0.001; cam.h_offset = sin(t * 71.0) * Fx.shake * 0.10; cam.v_offset = sin(t * 83.0 + 1.0) * Fx.shake * 0.10
+	else: cam.h_offset = 0.0; cam.v_offset = 0.0
 	sun.directional_shadow_max_distance = clampf((away * sin(up) + 1.2) / sin(up - deg_to_rad(cam.fov / 2)) * 1.04, 10, 60)   # as far as the upper edge of the picture sees the ground
 	RenderingServer.global_shader_parameter_set("hero_pos", h); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
@@ -365,7 +375,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai"], words().is_empty()); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many > 0
 	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else "")); creatures(many)
@@ -398,7 +408,7 @@ func snap(file: String, frames := 40) -> void:
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(file); print("shot ", file.get_file())
 
 func _do_layers(dir: String) -> void:
-	hint.visible = false; hero.place(Vector3(-5.2, 0, 0.1), 0.9); far = 21; aim = hero.global_position
+	hint.visible = false; story.hud.hide_ = true; hero.place(Vector3(-5.2, 0, 0.1), 0.9); far = 21; aim = hero.global_position
 	for i in 7: show_layers(i + 1); await snap(dir + "/lop-%s.png" % LAYERS[i], 60 if i == 6 else 12)
 	get_tree().quit()
 
@@ -444,12 +454,34 @@ func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talk
 	get_tree().quit()
 
 func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
-	hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	hint.visible = false; story.hud.hide_ = true; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	for i in 6:
 		var p := a.lerp(b, i / 5.0); var q := p
 		for k in 200: if Hero.dry(q) and free_at(q, 0.2): break; q = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
 		hero.place(Vector3(q.x, 0, q.y), 0.8); far = 19; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/tour-%d.png" % i, 45)
 	get_tree().quit()
+
+func _wait(s: float) -> void: await get_tree().create_timer(s).timeout
+
+func _do_bag(dir: String) -> void:   # the bag, with many things in it
+	hint.visible = false; var b := story.bag; var i := 0
+	for id in Items.ALL:
+		i += 1; if i % 3 == 0 or Items.rank(id) == 4: b.add(id, false)
+	for id in ["vk-sao_bang", "tb-phu_hong", "tb-mu_gac", "tb-giap_bang", "tb-gang_bang", "tb-ung_gio", "tb-khien_trang", "tb-choang_sao"]: b.add(id); b.wear(b.things.size() - 1)
+	for g in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang", "vp-thao_duoc", "vp-chia_khoa"]: b.goods[g] = 60
+	b.forge(b.worn.vk); hero.place(Vector3(-11.6, 0, 1.1), 0.3); await _wait(0.5); story.pack.open(); await snap(dir + "/tui-1.png", 14); b.wear(range(b.things.size()).filter(func(k): return b.things[k].id == "vk-riu_rong")[0]); story.pack.choose(b.worn.vk); await snap(dir + "/tui-2.png", 14); get_tree().quit()
+
+func _do_play(dir: String) -> void:   # he plays by himself: opens the chest, picks up, fights with every kind of weapon; pictures now and then, nothing is drawn in between
+	story.bag.silent = true; var only := Array(OS.get_cmdline_user_args()).slice(2)
+	for q in [["ruong", "", Vector3(-9.0, 0, -0.35), ["talk", "talk", "talk"]], ["thuong", "vk-gac_ngoc", Vector3(2.4, 0, 1.0), ["hit", "hit", "hit", "bell"]], ["kiem", "vk-kiem_mau", Vector3(8.2, 0, -4.0), ["hit", "hit", "hit", "bell"]], ["dai", "vk-dai_lua", Vector3(6.4, 0, 0.7), ["hit", "hit", "hit", "dash"]], ["dao", "vk-dao_doc", Vector3(9.8, 0, 8.6), ["hit", "hit", "hit", "hit"]], ["cung", "vk-cung_trang", Vector3(9.6, 0, -2.0), ["hit", "hit", "hit", "drink"]], ["gay", "vk-gay_bang", Vector3(0.6, 0, 2.4), ["hit", "hit", "hit", "bell"]], ["vua", "vk-vo_danh", Vector3(13.8, 0, 0.3), ["hit", "bell", "hit", "hit", "hit", "dash"]]]:
+		if only and not q[0] in only: continue
+		if q[1]: story.bag.add(q[1]); story.bag.wear(story.bag.things.size() - 1)
+		get_viewport().disable_3d = true; hero.hp = hero.top; hero.place(q[2], PI if q[0] == "ruong" else 1.4); far = 9.5; aim = hero.global_position; var n := 0; herd.clear_all(); var k := Cast.KINDS.keys()
+		for i in 5 if not q[0] in ["ruong", "vua"] else 0: var p := Vector2.from_angle(0.17 + (i - 2) * 0.42) * (1.9 + 0.8 * (i % 3)) + Vector2(q[2].x, q[2].z); if herd.way.room(p) > 0.4: _glide(herd.add(k[(i * 5 + q[0].length()) % 12], (i * 3 + 1) % 11, p))      # a handful of monsters before him
+		await _wait(0.6)
+		for a in q[3]:
+			await get_tree().process_frame; Input.action_press(a); await get_tree().process_frame; await get_tree().process_frame; Input.action_release(a); await _wait(0.75 if a == "talk" else hero.body.mark_of(hero.move) + 0.02 - 0.1 if hero.strike >= 0 else 0.3); n += 1; get_viewport().disable_3d = false; await snap(dir + "/choi-%s-%d.png" % [q[0], n], 1); get_viewport().disable_3d = true; await _wait(0.4 if a == "talk" else 0.12); hero.hp = maxf(hero.hp, 40.0)
+	print("bag ", story.bag.things.map(func(t): return t.id), " ", story.bag.goods, " hp ", hero.hp, " foes ", story.foes.map(func(f): return roundi(f.hp))); get_viewport().disable_3d = false; get_tree().quit()
 
 func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map through one day, then in its weathers (or in those named)
 	hint.visible = false; clock.position.y += 0; var only := words().slice(2); var p := Vector2(plan.start[0], plan.start[1]).lerp(Vector2(plan.exit[0], plan.exit[1]), 0.36); var o := p; var n := 0
@@ -623,6 +655,20 @@ func _do_test(_d: String) -> void:
 			hero.place(Vector3(from.x, 0, from.y))
 			for i in 90: hero.step(d, true, dt); if Vector2(hero.global_position.x, hero.global_position.z).distance_to(o) < 0.12: passed += 1; print("FAIL walked into the middle of ", c.position); break
 	print("walked at every thing, passed through ", passed); bad += passed
+	# every monster, chest and lost thing stands where he can come to it
+	var S := 0.3; var seen2 := {}; var todo := [Vector2i((Vector2(plan.start[0], plan.start[1]) / S).round())]
+	while todo:
+		var c: Vector2i = todo.pop_back()
+		for e in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if seen2.has(c + e) or not Hero.dry(Vector2(c + e) * S): continue
+			probe.transform = Transform3D(Basis.IDENTITY, Vector3(c.x + e.x, 1.0 / S, c.y + e.y) * S); cy.radius = 0.3; seen2[c + e] = space.intersect_shape(probe, 1).is_empty(); if seen2[c + e]: todo.append(c + e)
+	cy.radius = 0.22; var lost := 0
+	for q in story.foes.map(func(f): return [f.name, f.home.x, f.home.y, 0.45]) + story.laid.map(func(q): return [q[0], q[1], q[2], 1.1 if q[0].contains("ruong") else 0.5]):
+		var p := Vector2(q[1], q[2]); var good := false; var close_ := Vector2(99, 99)
+		for c in seen2: if seen2[c]: if (Vector2(c) * S).distance_to(p) < p.distance_to(close_): close_ = Vector2(c) * S
+		good = close_.distance_to(p) < q[3] and Hero.dry(p)
+		if not good: lost += 1; print("FAIL cannot come to ", q[0], " at ", p, ", nearest ", close_)
+	print("ok   monsters and finds within reach" if lost == 0 else "FAIL %d out of reach" % lost); bad += lost
 	var slow := 0.0; hero.place(Vector3(8.6, 0, -2.9)); for i in 30: hero.step(Vector2.RIGHT, false, dt)
 	if plan.seed != 21: print("RESULT ", "OK" if bad == 0 else "%d FAULTS" % bad); get_tree().quit(int(bad > 0)); return
 	slow = hero.speed; print("ok   puddle slows him: ", snappedf(slow, 0.01)) if slow < 1.6 and slow > 0.8 else print("FAIL puddle speed ", slow); bad += int(slow >= 1.6 or slow <= 0.8)
@@ -647,7 +693,8 @@ func _grade() -> void:
 	var blocked := func(p: Vector2, r: float) -> String:
 		for q in feet:
 			var o: Vector2 = (p - q[0]).rotated(q[2])
-			if q[1].y == 0: if o.length() < q[1].x + r: return q[3]
+			if q[1].y == 0:
+				if o.length() < q[1].x + r: return q[3]
 			elif absf(o.x) < q[1].x / 2 + r and absf(o.y) < q[1].y / 2 + r: return q[3]
 		return ""
 	var told := {}
