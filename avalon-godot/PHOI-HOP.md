@@ -91,6 +91,14 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+## QUẢN LÝ 3 đang làm: 20 map ẩn (24/12)
+
+Chủ dự án giao: 20 map ẩn, mỗi chương hai map (một có quái, một không), kích thước khác nhau. Nhánh `claude/practical-dirac-od2a8x`.
+
+- **Tệp mới, của Quản lý 3:** `maps/cNN-an1.json`, `maps/cNN-an2.json`, `maps/an.json`, `maps/loi/cNN-an*.json`, `scripts/hidden.gd`, `tuyen/map_an.py`, `tuyen/thu-map-an.py`.
+- **Tệp của MAP phải thêm vài dòng:** `scripts/world.gd` (gọi `Hidden`, tên map, số quái của map), `land.gd` (map có viền đá, rừng hoặc nước, nhỏ hơn 38 m), `biome.gd`, `herd.gd` (loài quái riêng của map), `menu.gd` (ô map ẩn), `maps/troi.json` (thêm 20 dòng). Map chính không đổi hình. Xong sẽ ghi rõ từng chỗ ở đây.
+- Lối vào nằm trong 20 map chính, chỗ đặt tính lúc nạp map theo cùng cách với rương ẩn, vì repo không có 98 map kia.
+
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
 - Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
