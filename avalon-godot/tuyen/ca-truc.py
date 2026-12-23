@@ -1,12 +1,12 @@
 """The shift that works by itself on the PC: no net, no manager. It takes the jobs of viec-ca-truc.json one after the other and keeps what is done, so it goes on
 where it stopped after a power cut. The writer (a language model on the graphics card) writes, the testers (Godot without a window) play all maps with ever new lots.
-python ca-truc.py lam | nghi (rest: everybody lays down the work) | tiep (go on) | dung (stop) | xem (how far they are) | mot JOB KEY (one piece of writing, shown)
+python ca-truc.py lam [seconds] | nghi (rest: everybody lays down the work) | tiep (go on) | dung (stop) | xem (how far they are) | mot JOB KEY (one piece of writing, shown)
 What comes out: ca-truc/BAO-CAO.md (for people), ca-truc/loi-thoai, ca-truc/chieu, ca-truc/loi.txt. Nothing of it enters the game before the manager has read it."""
 import ctypes, difflib, hashlib, json, os, random, re, socket, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT, WIN; from de_bai import briefs
-CA = ROOT / "ca-truc"; BOOK = CA / "so.json"; REST = CA / "NGHI"; STOP = CA / "DUNG"; LIST = Path(__file__).resolve().parent / "viec-ca-truc.json"; PORT = 8124; MODEL = r"C:\Users\PC\Doi7-Studio-19\models\Qwen3.5-9B-Q4_K_M.gguf"; lock = threading.RLock()
+CA = ROOT / "ca-truc"; BOOK = CA / "so.json"; REST = CA / "NGHI"; STOP = CA / "DUNG"; LIST = Path(__file__).resolve().parent / "viec-ca-truc.json"; PORT = 8124; MODEL = r"C:\Users\PC\Doi7-Studio-19\models\Qwen3.5-9B-Q4_K_M.gguf"; lock = threading.RLock(); INF_ = float('inf')
 LOW = dict(creationflags=0x4000 | 0x08000000) if WIN else {}      # below normal, no window: whoever sits at the PC comes first
 B = briefs(); KEYS = [b["key"] for b in B.values()]; now = {"writer": "", "tests": 0, "hold": ""}
 
@@ -308,8 +308,9 @@ def work():
     except OSError: return print("ca trực đang chạy rồi")
     CA.mkdir(exist_ok=True); (CA / ".gdignore").touch(); STOP.unlink(missing_ok=True); jobs = read(LIST, []); note("vào ca"); write_ = [j["viec"] for j in jobs if j["viec"] in WRITE]; t = time.time()
     if WIN: ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)      # the PC does not fall asleep while they work
-    th = [threading.Thread(target=guard, args=(writer, write_), daemon=True), threading.Thread(target=guard, args=(tester, [j for j in jobs if j["viec"].startswith("thu-")]), daemon=True)]; [q.start() for q in th]; busy = True
+    th = [threading.Thread(target=guard, args=(writer, write_), daemon=True), threading.Thread(target=guard, args=(tester, [j for j in jobs if j["viec"].startswith("thu-")]), daemon=True)]; [q.start() for q in th]; busy = True; until = t + float(sys.argv[2]) if len(sys.argv) > 2 else INF_
     while not STOP.exists():
+        if time.time() > until: STOP.touch(); break
         for _ in range(10):
             if STOP.exists(): break
             time.sleep(2)
