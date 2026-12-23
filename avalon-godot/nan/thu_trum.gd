@@ -105,5 +105,5 @@ func _live(id: String, loose: Dictionary) -> void:
 			if k % 60 == 0: await process_frame
 	print("  swinging: %d bones, %d looks, none strays from its place by more than %.3f m %s; blows told %s" % [loose.size(), looks, worst, worst_b, told])
 	if worst > 0.05: _no(id, "a chain comes apart: %.2f m %s" % [worst, worst_b])
-	for m in ["attack1", "attack2"]: if told.get(m, 0) != 2: _no(id, "%s tells %d blows (Actor knows strike and strike2)" % [m, told.get(m, 0)])
+	for i in 2: var m: String = ["attack1", "attack2"][i]; var due: int = mini(MARKS[id][i].size(), 4); if told.get(m, 0) != due: _no(id, "%s tells %d blows, %d are due (Actor knows strike to strike4)" % [m, told.get(m, 0), due])
 	a.queue_free()

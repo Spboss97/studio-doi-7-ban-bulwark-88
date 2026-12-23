@@ -16,6 +16,12 @@ const ALL := {
 		"attack1": "Triều Ngược", "attack2": "Đò Chở Vong",
 		"foot": 1.0, "height": 4.6, "walk": 1.5, "run": 4.4,
 	},
+	"trum_03": {
+		"name": "Hiệp Sĩ Đá", "chapter": 3,
+		"lore": "Người cuối cùng trong mười hiệp sĩ giữ đường lên tu viện. Đứng gác lâu quá, ông mọc liền với cánh cổng mình giữ: vai là hai tháp canh, lưng đeo khung cửa sắt, sau đầu treo quả chuông đá không có lưỡi. Chín ngọn nến trên người ông cháy tới chín giờ khác nhau, ngọn thứ mười là trái tim còn đập sau tấm giáp vỡ. Mỗi người trong họ đã cho đi một ký ức để nhà vua được ngủ yên. Chỉ khi đá vỡ, lời thề mới buông tha ông.",
+		"attack1": "Cổng Thành Đổ", "attack2": "Đá Táng Quân",
+		"foot": 1.0, "height": 4.2, "walk": 1.4, "run": 4.2,
+	},
 }
 
 static func of(id: String) -> Dictionary: return ALL.get(id, {})

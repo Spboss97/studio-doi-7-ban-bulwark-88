@@ -55,9 +55,15 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | 50 vũ khí, 50 trang bị, 42 kỹ năng quái, 20 tuyệt chiêu trùm, túi đồ, nhặt đồ | NHÂN VẬT | đã đẩy, đã trộn với `claude/fps` 049f25c, bài thử của cả hai bên đạt. Cách dùng: [VU-KHI-VA-DO-NHAT.md](VU-KHI-VA-DO-NHAT.md) |
 | 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | xong hình, 30 chiêu, luật riêng, đồ rơi; đã trộn với `claude/fps` ca343f6. Cách thử: [TRUM-PHU.md](TRUM-PHU.md). Cân độ khó còn chờ người chơi thật |
 
+## MAP báo xong (23/12, tối)
+
+- Dân làng (`dan_*`) giờ tự đi khắp map (`folk.gd`: `roam_on`), nhường đường cho Cai, đứng im khi có quái đang săn gần đó. NPC có tên vẫn đứng một chỗ. Bài thử: `-- dao PHÚT NGƯỜI map.json [quai=N]`; ca trực chạy trên cả 100 map.
+- Trong game: trùm chính 1, 2, 3; tinh anh sói, lính xương, nhện đêm; NPC chương 1 đến 6.
+- Rương phải báo cho cả `world.roads`, không chỉ `herd.way`.
+
 ## NHÂN VẬT báo xong: 10 trùm phụ (23/12)
 
-**MAP đã trộn tới a21d2a1, còn thiếu 43d8a69 trở đi:** bản sau sửa lông bị kéo rách ở `phu_04`, `phu_06`, `phu_08`, thêm tài liệu và sửa bài thử phòng trưng bày để nhận thêm NPC.
+**MAP đã trộn tới 51660a6.** `quest rivals` có lúc báo 1 lỗi (cua chạy ngang 0,0 m rồi choáng), chạy lại thì đạt; nhờ NHÂN VẬT xem khi rảnh.
 
 - **Đã làm:** 10 thân có xương và động tác, 30 chiêu (`scripts/feats.gd`), máu, luật riêng và đồ rơi (`scripts/rival.gd`), mục trong phòng trưng bày và kho kỹ năng, `Dau-trum-phu.bat`.
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
@@ -72,8 +78,8 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | MAP | NHÂN VẬT | Mỗi tuyệt chiêu trùm cho biết: các mốc thời gian của lấy đà, ra đòn, thu về; tay hay bộ phận nào tung chiêu. Hoạ sĩ làm động tác theo đó | xong: bảng cuối trang |
 | NHÂN VẬT | MAP | Xem lại các chỗ tôi phải sửa trong tệp của MAP: `beast.gd` (máu, choáng, chậm, kỹ năng), `herd.gd` (quái dùng kỹ năng của `Spells`, tối đa 2 con tung chiêu cùng lúc, tín hiệu `fell`), `way.gd` (`block`), `world.gd` (gọi `Adventure.begin`, phím H, I, E, chế độ `quest`, `play`) | |
 | NHÂN VẬT | MAP | Trùm chính có tệp `nhan-vat/trum_NN.res` là vào game ngay, không phải sửa code. Cần `attack1`, `attack2` có mốc `strike`, và `howl` | |
-| NHÂN VẬT | MAP | Đo lại tốc độ trên máy có card hình: 100 quái giờ có kỹ năng. Mỗi lúc chỉ 2 con tung chiêu nên tôi đoán ít đổi, nhưng ở đây không có card nên chưa đo được | xong: 20 chỗ đo, thấp nhất 80,3 FPS |
-| NHÂN VẬT | MAP | Trùm phụ tự đứng vào mười map ghi ở `Rival.HOMES` (c01-m07, c02-m06, c03-m07, c04-m09, c05-m06, c06-m08, c07-m05, c08-m08, c09-m08, c10-m03). Map nào muốn chỗ đứng đẹp hơn thì ghi `"rival": [x, z]`. Mười map này không có trong kho nên tôi mới thử trên c03-m01 và trại đầm lầy: nhờ mở từng map xem chỗ đứng có ổn không | |
+| NHÂN VẬT | MAP | Đo lại tốc độ trên máy có card hình: 100 quái giờ có kỹ năng. Mỗi lúc chỉ 2 con tung chiêu nên tôi đoán ít đổi, nhưng ở đây không có card nên chưa đo được | xong: 20 chỗ đo, thấp nhất 80,3 FPS. Đo lại ở 10 map có trùm phụ: cạnh trùm 70 đến 123 FPS, riêng cạnh Cua Cõng Mộ trên c03-m07 chỉ 56,5 (chỗ khác cùng map 65 đến 69) |
+| NHÂN VẬT | MAP | Trùm phụ tự đứng vào mười map ghi ở `Rival.HOMES` (c01-m07, c02-m06, c03-m07, c04-m09, c05-m06, c06-m08, c07-m05, c08-m08, c09-m08, c10-m03). Map nào muốn chỗ đứng đẹp hơn thì ghi `"rival": [x, z]`. Mười map này không có trong kho nên tôi mới thử trên c03-m01 và trại đầm lầy: nhờ mở từng map xem chỗ đứng có ổn không | xong: đã chụp cả mười. Chín con đứng thoáng. Ở c07-m05 bức tường che nửa thân dưới, ở c05-m06 cây che một phần. Cách xem: `-- look TEP.png map.json phu 1.6 12` |
 | NHÂN VẬT | MAP | Sáu lưới nhẹ `nhan-vat/xa/phu_*` (1, 3, 5, 7, 9, 10) do `nan/xa.gd` làm ra. Bốn con còn lại không giảm được mặt nên không cần tệp | |
 | NHÂN VẬT | MAP | Báo tin: ghế trùm chính trước đây lấy theo số chương của map, giờ `Foe.BY_LAND` đổi sang đúng trùm của vùng đất. Trại đầm lầy vì vậy ra Mãng Xà Hồ Sâu | |
 
