@@ -187,10 +187,18 @@ func _things() -> void:
 
 # ---------------------------------------------------------------- the people of the camp
 const OF_LAND := ["bram", "odo", "maud", "gunnar", "anselm", "pip", "edric", "linh_ma", "hien_gia", "elen"]
+func _trail() -> Array:   # the shortest way through the map, from where he comes in to where he leaves: nobody is to stand on it
+	var w := Way.new().build(solids); var goal := Vector2(plan.exit[0], plan.exit[1]); var far := w.spread(goal, 0.34); var p := Vector2(plan.start[0], plan.start[1]); var out := [p]
+	for i in 400:
+		var q := w.lead(p, far, 0.34); if q == p: break
+		for k in 4: out.append(p.lerp(q, (k + 1) / 4.0))
+		p = q
+	return out
+
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
 	if plan.has("folk"): return plan.folk
-	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1))
-	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3)
+	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1)); var trail := _trail()
+	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3) and trail.all(func(q): return p.distance_to(q) > 1.1)
 	for q in plan.get("people", []):
 		var who := "lai_buon" if q[2] == "stall" else "tho_ren" if q[2] == "forge" else ""
 		if who == "": who = "dan_%d" % (vil % 3) if main else OF_LAND[n - 1]; vil += int(main); main = true
