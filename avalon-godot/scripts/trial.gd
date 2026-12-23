@@ -157,7 +157,7 @@ func _thrones(which := "") -> void:      # quest thrones-2+7: only those kings
 				i += 1
 			if free.is_empty(): out = a; break
 		n += 1; say(met[0] > 0 and out < 0 and parts < 330, "%s (%d): %d blows reach him, %d places left%s, %d parts, %.1f s" % [Spells.KING[id], c + 1, met[0], free.size(), "" if out < 0 else ", NO WAY OUT at %.2f" % out, parts, t])
-	say(n >= (38 if which == "" else 2), "%d great spells" % n)
+	say(n >= (74 if which == "" else 2), "%d great spells" % n)
 
 func _king() -> void:
 	# --- the crowd falls and leaves something

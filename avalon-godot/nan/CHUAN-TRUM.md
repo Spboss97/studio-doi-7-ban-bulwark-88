@@ -41,8 +41,18 @@ Người dùng chốt 24/12: "cập nhật đầy đủ các boss chương với
 | Chiêu | 1, 2; dưới nửa máu thêm 3, 4 | 5, 6; dưới nửa máu thêm 7, 8; vẫn dùng lại 1 đến 4 |
 | Nhịp | tuyệt chiêu mỗi 3 lượt | mỗi 2 lượt, nghỉ ngắn hơn, mạnh hơn |
 
+## Hình dạng cuồng nộ (play 2)
+
+Người dùng: "khi boss hết thanh máu 1. Boss hóa cuồng nộ, và chuyển qua một hình dạng nâng cấp mới."
+
+- Thân thứ hai là một tệp riêng: `nhan-vat/trum_NN_2.res`, cùng tên động tác với thân thứ nhất. Có tệp thì game tự thay lúc nổ sáng, giây 1,3 của `phase`. Chưa có thì game tạm cho thân cũ nứt sáng theo màu nguyên tố và lớn thêm 12%.
+- Nhìn ở 12 m phải nhận ra ngay là đã đổi: đổi đường viền (sừng, cánh, giáp, áo choàng, thêm tay hoặc vũ khí), không chỉ đổi màu.
+- Vẫn nhận ra đó là trùm cũ: giữ mặt, vũ khí chính và vật làm dấu của nó.
+- Gợi ý: Hươu Gác Mộ gạc bốc lửa xanh, bia mộ bay quanh; Mãng Xà bung hai lớp mang, lộ chuông nứt; Rồng Tro toác vảy lộ dung nham, cánh rách cháy.
+- `die` thuộc về thân thứ hai.
+
 ## Chiêu
 
-- Viết trong `scripts/crowns.gd`, ghi tên vào `Spells.THRONES` và `Spells.KING`.
+- Viết trong `scripts/crowns.gd` (chiêu 3, 4) và `scripts/crowns2.gd` (chiêu 5 đến 8), ghi tên vào `Spells.THRONES` và `Spells.KING`.
 - Luôn có dấu báo trước. Bài thử `quest thrones` đòi: đứng yên thì trúng, và chỉ đi bộ cũng có đường né.
 - Tám chiêu của một trùm phải là tám kiểu né khác nhau.
