@@ -56,7 +56,7 @@ def bust(h, name='mari', face_=FACE, skin=SK, hair=(DARK, LIGHT, TIP), grey=0., 
 
 
 def mari(hand=os.environ.get('VAY') == 'tay'):
-    h = Human(1.62, fem=1., headk=1.09, wide=.92, limb=.88, bust=.50, leg=1.0, seed=418); k = h.k; J = h.J; up = h.up; M = h.M; sk = h.sk; lc.sink(h, .018); hd = J['head']; bm = bust(h)
+    h = Human(1.62, fem=1., headk=1.09, wide=.92, limb=.88, bust=.50, leg=1.0, seed=418, full=False); k = h.k; J = h.J; up = h.up; M = h.M; sk = h.sk; lc.sink(h, .018); hd = J['head']; bm = bust(h)
     if os.environ.get('DAU'):      # chỉ xem nửa người trên
         xuong.them(h); m = Mover(h, 0., {}); C = xuong.Clips(sk); xuong.thu(C, m); finish(h, 'mari_dau', C); return
     # ---- váy

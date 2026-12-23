@@ -9,7 +9,7 @@ signal lacking                                # he wants to do something and has
 const COST := {"bell": 35.0, "dash": 15.0}      # what the bell and the dash take from his strength; a blow of the weapon costs nothing and gives a little back
 const BACK := 9.0; const PER_HIT := 3.0
 var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var gifts := Gifts.new(self); var crit := false; var known := {}
-const SNEAK := 1.35      # bent low (key Ctrl): slow, hard to see, hardly to be heard (Herd._notices, Foe)
+const SNEAK := 1.35      # bent low (key Z or Ctrl): slow, hard to see, hardly to be heard (Herd._notices, Foe)
 var low := false; var sits := {}; var home_: Repose; var up_ := 0.0      # sits: the seat he is on; up_: he is just getting up
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}

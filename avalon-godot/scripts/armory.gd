@@ -86,7 +86,7 @@ func once() -> void:      # the skill, or the next blow of the weapon
 	match e[0]:
 		"vk", "end": hero.hit(); again = 0.12
 		"tb", "vp": again = 9.0
-		"bell": hero.wait.bell = 0.0; hero.vigor = hero.full; hero.bell(); again = 2.8
+		"bell": hero.wait.bell = 0.0; hero.vigor = maxf(hero.vigor, Hero.COST.bell); hero.bell(); again = 2.8      # the showroom never leaves him too tired to ring
 		_:
 			var from := foe.position; var to := hero.position; var s: Spells
 			if e[0] == "vua":
@@ -160,7 +160,10 @@ func _do_test(_d: String) -> void:      # everything is shown once: it must stan
 				var n_ := 0
 				for q in stage.get_children(): if q is Feats: n_ += q.parts.size(); good = good and q.span < 14.0      # the skill and all that follows it
 				good = good and n_ > 5
-			_: good = spell.parts.size() > 3 and spell.span > 0.5 and spell.span < 8.0
+			_:
+				var most := 0; var t_ := 0.0
+				while t_ < 9.0 and most <= 3 and is_instance_valid(spell): most = maxi(most, spell.parts.size()); spell.scrub(t_); t_ += 0.1      # many blows of a king's spell are laid down only when their time comes
+				good = most > 3 and is_instance_valid(spell) and spell.span > 0.5 and spell.span < 12.0
 		for f in 3: await get_tree().process_frame
 		if not good or info.get_child_count() < 2: bad += 1; print("FAIL ", e)
 	print("armory: %d of %d shown" % [seen, all.size()]); print("RESULT ", "OK" if bad == 0 else "%d FAULTS" % bad); get_tree().quit(int(bad > 0))

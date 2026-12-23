@@ -44,7 +44,7 @@ class Mover:
 
     def hand(s, p, side, goal, elbow=None, turn=None, curl=.25, palm=None, along=None):
         """A free hand at goal (wrist). palm: where the palm looks, along: where the fingers point."""
-        g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
+        p.hold.pop(side, None); g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
         if along is not None: p.face('hand' + side, aim(d2, -b, A(*along), A(*(palm if palm is not None else (-g, 0, 0)))))
         elif turn is not None: p.turn('hand' + side, *turn)
         if s.ease and (along is not None or turn is not None):      # a free wrist gives way too: it never bends more than 32 degrees from the forearm
@@ -73,6 +73,7 @@ class Mover:
             w = goal - GH @ off
         p.face('hand' + side, GH)
         if own: p.face('item' + side, aim((0, 0, 1), (0, -1, 0), u, A(*front)))
+        q = GH.T @ u; q = q * (1 if q @ zt > 0 else -1); p.hold[side] = float((q @ d2) / max(q @ zt, .5))      # all three joints of every finger close on it (nguoi159.py)
         return s.curl(p, side, curl)
 
     def skirts(s, p, extra=0.):

@@ -25,7 +25,7 @@ def shuttle():
 
 
 def nesta():
-    h = Human(1.56, fem=1., headk=1.12, wide=.98, limb=.92, bust=.46, belly=.22, leg=.98, seed=733); k = h.k; J = h.J; up = h.up; M = h.M; sk = h.sk; lc.sink(h, .018); h.old = 1.; bust(h, 'nesta', FACE, 'b98b74', HAIR_, .30, lc.SCARF, 1)
+    h = Human(1.56, fem=1., headk=1.12, wide=.98, limb=.92, bust=.46, belly=.22, leg=.98, seed=733, full=False); k = h.k; J = h.J; up = h.up; M = h.M; sk = h.sk; lc.sink(h, .018); h.old = 1.; bust(h, 'nesta', FACE, 'b98b74', HAIR_, .30, lc.SCARF, 1)
     if os.environ.get('DAU'): xuong.them(h); m = Mover(h, 0., {}); C = xuong.Clips(sk); xuong.thu(C, m); finish(h, 'nesta_dau', C); return
     h.trousers(col='5e5646', low=.10, grow=.003, amp=.3, loose=0., tris=3000); h.boots(.15, SHOE, straps=0, grow=.005)
     # ---- váy lót lanh, váy len nâu, tạp dề vá
