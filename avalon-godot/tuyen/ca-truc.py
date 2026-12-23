@@ -50,8 +50,12 @@ def server(on):
     if on and srv["p"] and srv["p"].poll() is None: return True
     if srv["p"]: srv["p"].terminate(); srv["p"].wait(20); srv["p"] = None
     if not on: return False
+    try:      # one that a power cut or a closed window left behind: only our own, by its number, and only if it still is that program
+        old = (CA / "llama.pid").read_text().strip()
+        if "llama-server" in subprocess.run(["tasklist", "/FI", f"PID eq {int(old)}", "/NH"], capture_output=True, text=True, errors="replace", **LOW).stdout: subprocess.run(["taskkill", "/PID", old, "/F"], capture_output=True, **LOW); time.sleep(2)
+    except (OSError, ValueError): pass
     exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); model = os.environ.get("TRUC_MODEL", MODEL); log = open(CA / "llama.log", "w")
-    srv["p"] = subprocess.Popen([str(exe), "-m", model, "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "3"], stdout=log, stderr=log, **LOW)
+    srv["p"] = subprocess.Popen([str(exe), "-m", model, "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "3"], stdout=log, stderr=log, **LOW); (CA / "llama.pid").write_text(str(srv["p"].pid))
     for _ in range(120):
         try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2); return True
         except Exception:
