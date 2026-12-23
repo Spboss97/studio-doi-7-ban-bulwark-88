@@ -478,6 +478,19 @@ func _do_shots(dir: String) -> void:
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
 	get_tree().quit()
 
+func _do_anhban(dir: String) -> void:   # anhban DIR map.json ban=bram: the friend at his side, in a fight, doing his skill, on his knees; the window where he is chosen
+	var id: String = story.bag.ally; story._ready_for(int(plan.get("land", 3))); hero.wear(); hero.bag.friends = {"bram": 130, "odo": 40}; await get_tree().create_timer(1.0).timeout; var shot := func(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/ban-%s-%s.jpg" % [dir, id, n], 0.92)
+	var a := herd.here(); var q := Vector2(plan.exit[0], plan.exit[1]); var ways := roads.spread(q, 0.36); hero.driven = true
+	for k in 150: var me := herd.here(); var l := roads.lead(me, ways, 0.36); hero.step((l - me).normalized(), false, 1 / 60.0); await get_tree().physics_frame
+	hero.step(Vector2.ZERO, false, 1 / 60.0); await get_tree().create_timer(0.5).timeout; await shot.call("di"); a = herd.here(); hero.driven = false; Spells.peace = false; herd.clear_all(); var n := 0
+	for k in 60:
+		var p := a + Vector2(2.6 + (k % 3) * 0.7, 0).rotated(k * 0.7); if n < 4 and roads.room(p) > 0.6 and Land.open(p.x, p.y): var b: Beast = herd.add(["linh_xuong", "soi", "tu_si_suong", "linh_khien"][n], n, p); b.top = 900.0; b.life = 900.0; b.mood = "hunt"; _glide(b); n += 1
+	for k in 4: hero.hp = hero.top; await get_tree().create_timer(0.55).timeout; hero.hit(); await shot.call("danh%d" % (k + 1))
+	ally.wait = 0.0; while ally.body.acting != "": await get_tree().process_frame
+	ally.use(); await get_tree().create_timer(0.62 if id == "bram" else 1.0).timeout; await shot.call("kynang"); await get_tree().create_timer(2.6).timeout; ally.safe = 0.0; ally.guard = 0.0; ally.suffer(9999.0, a3(a)); hero.hp = hero.top; Spells.peace = true; herd.clear_all(); hero.place(ally.global_position + Vector3(0.9, 0, 0.4)); await get_tree().create_timer(1.9).timeout; await shot.call("quy")
+	story.party.open(); await get_tree().process_frame; story.party.fill(); await get_tree().process_frame; await get_tree().process_frame; await shot.call("bang"); get_tree().quit()
+func a3(p: Vector2) -> Vector3: return Vector3(p.x, 0, p.y)
+
 func _do_ban(_d: String) -> void:   # ban map.json, headless: Cai walks to the way out and to six places all over the map; does the friend keep up, does he get stuck, does he stand in anything?
 	var bad := {}; var a := Vector2(plan.start[0], plan.start[1]); var r := RandomNumberGenerator.new(); r.seed = 5; var goals := [Vector2(plan.exit[0], plan.exit[1])]; var from := roads.spread(a, 0.34); Spells.peace = true; hero.set_physics_process(false); hero.driven = true; hero.place(Vector3(a.x, 0, a.y))
 	for k in 4000: if goals.size() < 7: var p := Vector2(r.randf_range(Land.EDGE.position.x, Land.EDGE.end.x), r.randf_range(Land.EDGE.position.y, Land.EDGE.end.y)); if roads.room(p) > 0.5 and from[roads.cell(p)] != Way.FAR: goals.append(p)
