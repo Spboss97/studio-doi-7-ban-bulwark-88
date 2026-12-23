@@ -59,12 +59,13 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Ctrl: khom, đi lén   V: ngồi   H: uống   E: nhặt, nói   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống   E: nhặt, nói   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
-	smooth(DisplayServer.screen_get_refresh_rate() > 75.0)
+	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
+	if args and args[0] == "am": await get_tree().process_frame; await SoundTrial.new().run(self); return
 	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args and has_method("_do_" + args[0]): await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
@@ -139,7 +140,7 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
-static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Shore.KINDS[kind]
+static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
 
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
@@ -166,7 +167,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
+		_: return Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
@@ -181,6 +182,7 @@ func _things() -> void:
 		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
 		var y0: float = Land.h(q[1], q[2]) if y == INF else y
 		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
+		if kind in Haven.SMOKE: smokes.append([Vector3(q[1], y0, q[2]) + ((Haven.SMOKE[kind][0] as Vector3) * Vector3(-1.0 if kind == "fisher_house" and count[kind] % 2 == 0 else 1.0, 1, 1) * sc).rotated(Vector3.UP, turn), Haven.SMOKE[kind][1]])
 		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
 	if plan.get("castle", false): castle = Castle.build(self)
 	var out: Array = plan.get("border", [])
@@ -245,7 +247,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 		var who: String = q[0]; var vil := who.begins_with("dan_") and not tale; var a := Legend.body(tale, int(plan.land)) if tale else Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
 		var f := Folk.make(a, tale.name if tale else Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small; f.id = who
-		if small and who not in OF_LAND: f.lines = []      # only the one of this land has a tale to tell first
+		if small and who not in OF_LAND: f.lines = chat.get(who + "/truyen", [])      # only the one of this land has a tale to tell first
 		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
 		if vil: f.roam_on(roads, folk, trail, herd)      # the villagers go where they like; the others stay where he can find them
 
@@ -260,8 +262,9 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
-	if s: story.meet(f.id)
-	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: "); hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
+	if s: story.meet(f.id); Sound.flat("noi")
+	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
+	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
@@ -274,9 +277,10 @@ func _company(dt: float) -> void:
 	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
 	if not partner and hint.visible and is_instance_valid(ally) and ally.down and ally.flat().distance_to(herd.here()) < 1.7 and not hero.down:
 		ask.visible = true; ask.text = "Giữ E · Đỡ %s dậy%s" % [ally.called(), "  %d%%" % roundi(ally.help * 50.0) if ally.help > 0 else ""]; var at := cam.unproject_position(ally.global_position); ask.position = at + Vector2(-ask.size.x / 2, 14); ask.add_theme_color_override("font_color", Color("bfe8a0")); return
-	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near.gear() else Color("ffe0a8"))
+	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near and story.near.gear() else Color("ffe0a8"))
 	if Input.is_action_just_pressed("talk") and not hero.down:
-		if partner or near_one or not story.act(): talk()
+		if partner or near_one: talk()
+		elif not story.act(): repose.use() if hero.sits or repose.near else talk()
 	if Input.is_action_just_pressed("bag"): story.bag_()
 
 # ---------------------------------------------------------------- plants
@@ -345,6 +349,7 @@ func _air() -> void:
 		for i in 2 if forge else 3: var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = size * (1.0 - 0.18 * i); f.mesh = m; f.material_override = sm("flame", {"seed": i * 3.7 + f0[1].x, "power": 2.0}); f.position = o.call(Vector3((i - 1) * 0.10, 0.74 if forge else 0.42, (0.55 if forge else 0.0) + 0.05 * i)); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(f)
 		if forge: puffs(o.call(Vector3(0, 3.55, 0)), 34, 5.5, 1.5, 0.75, Color(0.36, 0.38, 0.40, 0.34)); puffs(o.call(Vector3(0, 0.85, 0.8)), 9, 1.1, 0.035, 0.9, Color(1.0, 0.6, 0.2), true, Vector3(0.3, 0.1, 0.1), 0.2, 0.9, false)
 		else: puffs(o.call(Vector3(0, 1.45, 0)), 16, 3.6, 0.9, 0.65, Color(0.45, 0.45, 0.45, 0.13)); puffs(o.call(Vector3(0, 0.55, 0)), 22, 1.7, 0.045, 1.3, Color(1.0, 0.55, 0.15), true, Vector3(0.25, 0.1, 0.25), 0.3, 0.8, false)
+	for q in smokes: puffs(q[0], int(10 + 10 * q[1]), 5.0, 0.75 + 0.45 * q[1], 0.55, Color(0.88, 0.88, 0.87, 0.12 + 0.07 * q[1]), false, Vector3(0.06, 0.02, 0.06), 0.5)
 	var wet := []
 	for q in Land.PONDS: if q[4] < -0.8: wet.append(Vector3(q[0], 0.5, q[1]))
 	for l in Land.STREAMS: for i in range(1, l.size(), 3): wet.append(Vector3(l[i].x, 0.5, l[i].y))
@@ -410,7 +415,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and e.keycode == KEY_F9: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: _pace()
 	if e is InputEventKey and e.pressed and e.keycode == KEY_F8: heaven.turn_next(3.0)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_CTRL: hero.bend(not hero.low)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_Z, KEY_CTRL]: hero.bend(not hero.low)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_V: repose.use()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: story.party.open()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R and is_instance_valid(ally): var why := ally.use(); if why: story.hud.tell(why, Ally.ALL[ally.who].pic)
@@ -420,7 +425,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an"] or "phu" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -567,6 +572,10 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 			for g in folk: if g != f: g.visible = g.position.distance_to(f.position) > 2.5
 			hero.visible = false; hero.collision_layer = 0; hero.collision_mask = 0; hero.set_physics_process(false); hero.place(Vector3(f.position.x, 0, f.position.z), 0.8); far = float(a[2]); aim = f.position + Vector3(0, 0.95, 0); f.look_at(f.position + Vector3(0.25, 0, 1), Vector3.UP, true); f.set_process(false); f.set_physics_process(false); print("met ", f.id, " at ", f.position, " room ", snappedf(roads.room(Vector2(f.position.x, f.position.z)), 0.01)); await snap(file, 2); get_tree().quit(); return
 		if a[0] == "ai": print("FAIL nobody of that name here"); get_tree().quit(1); return
+	if a[0] == "loi":   # look FILE map.json loi FAR: before the way into the hidden map, where it is in the game itself
+		Spells.peace = true
+		if hidden.doors.is_empty(): print("FAIL no way in here"); get_tree().quit(1); return
+		var d: Dictionary = hidden.doors[0]; var q: Vector2 = d.front + Vector2(0.9, 0.5); print("LOI ", d.key, " at ", d.at, " off the way ", snappedf(off(d.at), 0.1)); hero.place(Vector3(q.x, 0, q.y), PI); far = float(a[1]); aim = Vector3(d.front.x, Land.h(d.front.x, d.front.y) + 0.6, d.front.y); await snap(file, 2); get_tree().quit(); return
 	if a[0] == "ky":   # look FILE map.json ky 8: the shard of memory of a chapter
 		var m := Memory.new(); story.add_child(m); m.tell(int(a[1])); await get_tree().create_timer(4.0).timeout; await snap(file, 2); get_tree().quit(); return
 	if a[0] == "phu":   # look FILE map.json phu 2 FAR: beside the side boss
@@ -580,7 +589,8 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 		var a: PackedStringArray = w.split(":"); var p := a[1].split_floats(",")
 		if p.size() == 2: set_physics_process(true); cam.fov = 32; hero.place(Vector3(p[0], 0, p[1]), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0)
 		else: var q := a[2].split_floats(","); set_physics_process(false); set_process(false); far = 40.0; cam.fov = float(a[3]); cam.look_at_from_position(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); sun.directional_shadow_max_distance = 90; RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
-		await snap(dir + "/%s.png" % a[0], 3)
+		if "ngoi" in a[0]: hero.stand(true); repose.always = true; hero.sit(repose.seats[int(a[0])])      # 3ngoi: he sits on the fourth seat
+		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 3)
 	get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu

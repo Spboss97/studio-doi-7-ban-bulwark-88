@@ -8,16 +8,16 @@ Mỗi chương hai map: một có quái, một yên bình. Bảng này lộ hế
 | `c01-an2` | Vườn Táo Không Cháy | 27 × 13 m | yên bình | Vườn Táo Cháy (`c01-m02`) | khe đá |
 | `c02-an1` | Hang Sói Mẹ | 34 × 12 m | 9 quái | Trại Bẫy Bỏ Hoang (`c02-m08`) | khe đá |
 | `c02-an2` | Trảng Nai Ngủ | 21 × 15 m | yên bình | Đảo Sồi Rỗng (`c02-m06`) | hốc cây |
-| `c03-an1` | Vòm Tơ Dưới Rễ | 23 × 17 m | 8 quái | Lối Liễu Rũ (`c03-m04`) | hốc cây |
-| `c03-an2` | Cồn Đèn Nhớ Người | 18 × 8 m | yên bình | Trại Đầm Lầy (`c03-m01`) | hốc cây |
+| `c03-an1` | Vòm Tơ Dưới Rễ | 23 × 17 m | 8 quái | Trại Người Lạc (`c03-m08`) | hốc cây |
+| `c03-an2` | Cồn Đèn Nhớ Người | 18 × 8 m | yên bình | Vũng Nước Lặng (`c03-m06`) | hốc cây |
 | `c04-an1` | Đường Hầm Số Không | 37 × 15 m | 10 quái | Cửa Hầm Sập (`c04-m04`) | cửa hầm |
 | `c04-an2` | Bọng Đá Tinh Thể | 16 × 11 m | yên bình | Hẻm Tinh Thể (`c04-m07`) | khe đá |
 | `c05-an1` | Hầm Mộ Bảy Cây Nến | 27 × 15 m | 10 quái | Khu Hầm Mộ (`c05-m08`) | cửa hầm |
 | `c05-an2` | Vườn Sau Của Người Câm | 19 × 10 m | yên bình | Vườn Thuốc Câm (`c05-m03`) | khe đá |
 | `c06-an1` | Bãi Tàu Không Tên | 36 × 15 m | 9 quái | Nghĩa Địa Tàu (`c06-m08`) | khe đá |
 | `c06-an2` | Nhà Người Gác Đèn | 14 × 8 m | yên bình | Ngọn Hải Đăng Cũ (`c06-m04`) | cửa hầm |
-| `c07-an1` | Đấu Trường Dưới Hào | 26 × 17 m | 9 quái | Kho Vũ Khí Đổ (`c07-m05`) | cửa hầm |
-| `c07-an2` | Vườn Kín Của Hoàng Hậu | 24 × 11 m | yên bình | Chân Thành Bắc (`c07-m07`) | khe đá |
+| `c07-an1` | Đấu Trường Dưới Hào | 26 × 17 m | 9 quái | Hai Tầng Hào (`c07-m06`) | cửa hầm |
+| `c07-an2` | Vườn Kín Của Hoàng Hậu | 24 × 11 m | yên bình | Cầu Hào Nước (`c07-m02`) | khe đá |
 | `c08-an1` | Khe Gió Không Về | 38 × 19 m | 12 quái | Khe Răng Băng (`c08-m09`) | khe đá |
 | `c08-an2` | Suối Ấm Giữa Băng | 17 × 12 m | yên bình | Vách Băng Xanh (`c08-m05`) | khe đá |
 | `c09-an1` | Lò Ấp Trứng Rồng | 31 × 14 m | 11 quái | Nghĩa Địa Rồng (`c09-m08`) | khe đá |
@@ -65,4 +65,21 @@ Số quái ở đây tính cả tinh anh. Vũ khí và bùa là món đỏ của
 
 ## Chỗ đặt lối vào
 
-`scripts/hidden.gd` tự tìm chỗ lúc nạp map chính: xa đường, lưng tựa vào vật cản, không bịt đường ra hay rương nào. Muốn tự chọn chỗ thì thêm vào map chính dòng `"loi_an": [x, z, góc]`; góc 0 là miệng quay về phía người xem.
+Chọn map chính theo bốn điều: cảnh vật hợp với map ẩn, người giao nhiệm vụ gặp trước chỗ làm nhiệm vụ, không nằm ở trại đầu chương, giờ và trời gần nhau. Đổi ở `host=` trong `tuyen/map_an_ve.py`, đừng sửa tay `maps/an.json`.
+
+`scripts/hidden.gd` tự tìm góc lúc nạp map chính: xa đường, lưng tựa vào vật cản, không bịt đường ra hay rương nào, và **sát vật mà câu gợi ý nhắc tới** (`by=` trong bản vẽ):
+
+| Map ẩn | Cửa nằm cạnh | Map ẩn | Cửa nằm cạnh |
+|---|---|---|---|
+| `c01-an1` | nhà cháy | `c01-an2` | cây táo |
+| `c02-an1` | tảng đá | `c02-an2` | sồi rỗng |
+| `c03-an1` | gốc liễu | `c03-an2` | đèn ma |
+| `c04-an1` | đống quặng | `c04-an2` | tinh thể |
+| `c05-an1` | hầm mộ | `c05-an2` | hàng rào |
+| `c06-an1` | xác tàu | `c06-an2` | giàn phơi lưới |
+| `c07-an1` | tường thành, tháp | `c07-an2` | tường thành |
+| `c08-an1` | cột băng | `c08-an2` | cột băng |
+| `c09-an1` | xương rồng | `c09-an2` | cây tro |
+| `c10-an1` | tượng vua | `c10-an2` | táo bạc |
+
+Map chính không có vật ấy thì cửa vẫn được đặt theo luật chung. Muốn tự chọn chỗ thì thêm vào map chính dòng `"loi_an": [x, z, góc]`; góc 0 là miệng quay về phía người xem.

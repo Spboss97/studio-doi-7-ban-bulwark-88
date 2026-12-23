@@ -41,7 +41,7 @@ func quell(at: Vector3, r: float) -> void:      # the wave of the second chapter
 
 # ---------------------------------------------------------------- what an element does to a place, r metres wide
 func impact(el: String, at: Vector3, r: float, a: float, big := false) -> void:
-	at = down(at); var up := at + Vector3(0, 0.12, 0); jolt(a, 0.10 + r * 0.06); lamp(at, a, 0.55, el, 3.5 + 1.5 * r, 3.0 + 2.0 * r); var n := clampi(int(14 * r), 8, 60)
+	at = down(at); var up := at + Vector3(0, 0.12, 0); cue(a, "no-" + (el if el else "phep"), at, clampf(r * 3.0 - 5.0, -6.0, 0.0) + (3.0 if big else 0.0)); jolt(a, 0.10 + r * 0.06); lamp(at, a, 0.55, el, 3.5 + 1.5 * r, 3.0 + 2.0 * r); var n := clampi(int(14 * r), 8, 60)
 	match el:
 		"lua":
 			ground(9, at, r * 1.1, a, 2.4, {el = el}); ground(5, at, r * 1.05, a, 1.5, {el = el}); ground(3, at, r * 1.25, a, 0.45, {el = el}); sparks(8, 6, up, n, a, 1.0, {el = el, radius = r * 0.75, rise = 1.5, grav = 0.0, grow = Vector2(0.34, 0.12) * (0.7 + r * 0.3), late = 0.35}); sparks(1, 0, up, n, a, 0.8, {el = el, cone = 1.2, speed = 5.5, grav = 8.0, grow = Vector2(0.07, 0.02), stretch = 1.4}); _smoke(at, r, a + 0.08, Color("3a2c28"), Color("141012"))
@@ -88,16 +88,16 @@ func strike_down(at: Vector3, a: float, el := "set", w := 1.0) -> void:      # l
 
 # ---------------------------------------------------------------- warnings with their blows
 func ring(el: String, q: Vector3, r: float, a: float, wait: float, o := {}) -> void:      # r in pixels; the ground fills up for wait seconds, then it strikes
-	var R := r * PX; ground(0, q, R, a, wait, {el = o.get("mark", el), env = Vector2(0.12, 0.05)}); blow("ring", down(q), R, a + wait, o.merged({el = el}))
+	var R := r * PX; gather(a, wait, el, q); ground(0, q, R, a, wait, {el = o.get("mark", el), env = Vector2(0.12, 0.05)}); blow("ring", down(q), R, a + wait, o.merged({el = el}))
 	if not o.get("bare", false): impact(el, q, R, a + wait, o.get("big", false))
 func lane(el: String, q: Vector3, b: float, half: float, long: float, a: float, wait: float, o := {}) -> void:      # q: its middle; long: half its length
-	var s := Vector2(half, long) * PX; ground(1, q, s, a, wait, {el = el, turn = turn_of(b), env = Vector2(0.10, 0.05)}); blow("lane", down(q), s.x, a + wait, {el = el, turn = turn_of(b), long = s.y, n = o.get("n", 1.0), slow = o.get("slow", false)})
+	var s := Vector2(half, long) * PX; gather(a, wait, el, q); ground(1, q, s, a, wait, {el = el, turn = turn_of(b), env = Vector2(0.10, 0.05)}); blow("lane", down(q), s.x, a + wait, {el = el, turn = turn_of(b), long = s.y, n = o.get("n", 1.0), slow = o.get("slow", false)})
 	if o.get("bare", false): return
 	ground(14, q, s * Vector2(1.5, 1.0), a + wait, 0.7, {el = el, turn = turn_of(b)}); jolt(a + wait, 0.25)
-func wedge(el: String, r: float, half: float, a: float, wait: float, o := {}) -> void: ground(2, m, r * PX, a, wait, {el = el, turn = turn_of(aim), arg = half, env = Vector2(0.12, 0.05)}); blow("cone", m, r * PX, a + wait, {el = el, turn = turn_of(aim), arg = half, n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0)})
+func wedge(el: String, r: float, half: float, a: float, wait: float, o := {}) -> void: gather(a, wait, el, m); ground(2, m, r * PX, a, wait, {el = el, turn = turn_of(aim), arg = half, env = Vector2(0.12, 0.05)}); blow("cone", m, r * PX, a + wait, {el = el, turn = turn_of(aim), arg = half, n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0)})
 
 func volley(kind: String, n: int, fan: float, a: float, o := {}) -> void:      # fan TAU: all round
-	var from: Vector3 = o.get("from", m + DIN); var el: String = o.get("el", "")
+	var from: Vector3 = o.get("from", m + DIN); var el: String = o.get("el", ""); cue(a, "vung-cung" if kind in ["arrow", "feather"] or kind.begins_with("vk-") else "vung-gay", from)
 	for i in n:
 		var b: float = o.get("aim", aim) + float(o.get("spin", 0.0)) + (i * TAU / n if fan > 6.0 else (0.0 if n == 1 else (float(i) / (n - 1) - 0.5) * fan)); var s := {kind = "shot", from = from + way(b) * 0.35, dir = way(b), speed = 5.4 * float(o.get("speed", 1.0)), a = a, d = float(o.get("life", 1.5)), r = 0.24, bend = float(o.get("bend", 0.0)), lob = float(o.get("lob", 0.0)), el = el, n = o.get("n", 0.7), slow = o.get("slow", false), push = 0.0, at = from, done = false, parts = []}; s.parts = _dart(kind, s, o); shots.append(s); span = maxf(span, a + s.d)
 	shape(3, 7, from, Vector4(0.7, 0, 0, 0), a, 0.2, {el = el}); lamp(from - Vector3(0, 0.6, 0), a, 0.25, el, 3.0, 4.0)
@@ -124,7 +124,7 @@ func slash(el: String, at: Vector3, r: float, b: float, a: float, o := {}) -> vo
 	var w := float(o.get("sweep", 2.3)); var g := 1.0 if o.get("left", false) else -1.0; var tilt := float(o.get("tilt", 0.0)); shape(0, 0, at, Vector4(r * float(o.get("thin", 0.42)), r, -w / 2 * g, w / 2 * g), a, o.get("d", 0.34), {el = el, basis = Basis(Vector3.UP, turn_of(b)) * Basis(Vector3.BACK, tilt) * Basis(Vector3.RIGHT, float(o.get("lean", 0.0))), env = Vector2(0.0, 0.3), power = o.get("power", 1.0)})
 
 func omen(el: String, d: float, big := false) -> void:      # he gathers himself: light runs to the caster
-	var r := 1.5 if big else 0.75; ground(4, m, r, 0, d + 0.25, {el = el, arg = 5.0, env = Vector2(0.15, 0.3)}); sparks(0, 2, m + DIN, 48 if big else 24, 0, d, {el = el, radius = r * 1.5, whirl = 4.0, late = d * 0.55, grow = Vector2(0.05, 0.12)}); lamp(m, 0, d, el, 2.0, 3.5)
+	gather(0.0, d, el, m, 3.0 if big else 0.0); var r := 1.5 if big else 0.75; ground(4, m, r, 0, d + 0.25, {el = el, arg = 5.0, env = Vector2(0.15, 0.3)}); sparks(0, 2, m + DIN, 48 if big else 24, 0, d, {el = el, radius = r * 1.5, whirl = 4.0, late = d * 0.55, grow = Vector2(0.05, 0.12)}); lamp(m, 0, d, el, 2.0, 3.5)
 
 func jaws(at: Vector3, size: float, a: float, el := "mau") -> void:      # two rows of fangs shut
 	for s: float in [1.0, -1.0]: prop("hq-ham_tren" if s > 0 else "hq-ham_duoi", at + Vector3(0, s * 0.62 * size, 0), a - 0.16, 0.55, {el = el, turn = turn_of(aim), scale = size, to = at + Vector3(0, s * 0.10 * size, 0), quick = 0.16, melt = 0.45, ghost = true, power = 2.0})

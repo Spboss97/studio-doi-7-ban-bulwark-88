@@ -156,7 +156,7 @@ func _lightning(dt: float) -> void:
 	next_bolt -= dt
 	if next_bolt > 0: return
 	next_bolt = 60.0 / now.bolts * rng.randf_range(0.45, 1.7); flash = rng.randf_range(0.55, 1.0); again = 0.16 if rng.randf() < 0.55 else 0.0   # never more than two flashes in a row: hard on the eyes
-	thunderbolt(Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-15, -9)))
+	thunderbolt(Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-15, -9))); Sound.later("sam", rng.randf_range(0.35, 1.6), rng.randf_range(-6.0, 0.0))      # the farther, the later
 
 func thunderbolt(foot: Vector3) -> void:   # a crooked band of light from the clouds to the ground, with a side branch
 	foot.y = maxf(Land.h(foot.x, foot.z), Land.WATER); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)

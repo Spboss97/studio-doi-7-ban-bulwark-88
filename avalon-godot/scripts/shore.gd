@@ -1,10 +1,9 @@
 class_name Shore
 extends RefCounted
-## The things of a fishing village by the sea: low houses under roped thatch, boats on the sand and on the water, nets and fish hung out to dry, the bell, the light of the pier, and a grave dug for somebody who did not need it.
+## The things of a fishing village by the sea (its houses are in haven.gd): boats on the sand and on the water, nets and fish hung out to dry, the bell, the light of the pier, and a grave dug for somebody who did not need it.
 
 # kind -> material, what stops feet (size.y = 0: round), its offset, lights, 0: stands on the ground / 1: floats
 const KINDS := {
-	"fisher_house": ["tall", Vector2(4.1, 3.1), Vector2.ZERO, [[Vector3(1.05, 1.0, 2.1), Color("ffb866"), 1.5, 4.8, false]], 0],
 	"smack": ["tall", Vector2(5.2, 1.7), Vector2.ZERO, [], 0], "smack_afloat": ["tall", Vector2(5.0, 1.6), Vector2.ZERO, [[Vector3(-2.2, 1.35, 0), Color("ffb052"), 1.6, 5.0, false]], 1],
 	"rowboat": ["low", Vector2(2.7, 1.0), Vector2.ZERO, [], 1], "rowboat_ashore": ["low", Vector2(2.7, 1.0), Vector2.ZERO, [], 0], "upturned_boat": ["low", Vector2(2.9, 1.2), Vector2.ZERO, [], 0],
 	"net_rack": ["tall", Vector2(3.3, 0.5), Vector2.ZERO, [], 0], "fish_rack": ["tall", Vector2(2.5, 0.8), Vector2.ZERO, [], 0], "fish_table": ["low", Vector2(1.6, 0.8), Vector2.ZERO, [], 0],
@@ -19,7 +18,6 @@ static func V(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 static func make(kind: String, i: int) -> Array:
 	var m := MB.new(400 + i * 17 + kind.length())
 	match kind:
-		"fisher_house": _house(m, i)
 		"smack": _smack(m, true)
 		"smack_afloat": m.at = T(V(0, -0.05, 0)); _smack(m, false)
 		"rowboat", "rowboat_ashore": m.at = T(V(0, 0.02, 0), V(0.10 if kind == "rowboat_ashore" else 0.0, 0, 0)); hull(m, 2.9, 0.62, 0.46, [Color("7d9a94"), Color("a8593c")][i], true); _oars_in(m)
@@ -157,56 +155,6 @@ static func _table(m: MB) -> void:
 	for k in 7: fish(m, T(V(-0.70 + 0.155 * k, 0.81, m.r(-0.20, -0.12)), V(PI / 2, m.r(-0.15, 0.15), 0)) * T(Vector3.ZERO, V(0, PI / 2, 0)).affine_inverse(), m.r(0.34, 0.44), FISH.lerp(Color("c98a6a"), 0.8 if k in [2, 5] else 0.0))
 	m.tube([V(0.58, 0.78, 0.02), V(0.58, 0.86, 0.02), V(0.58, 0.97, 0.02)], [0.16, 0.20, 0.23], CORK.darkened(0.2), MB.STRAW, 12, 0.04); for k in 5: m.ball(V(0.58 + m.r(-0.12, 0.12), 0.98, 0.02 + m.r(-0.1, 0.1)), V(0.055, 0.03, 0.045), Color("3b4252").lerp(LIME, 0.6 if k % 2 else 0.0), MB.STONE, 7, 4)
 	m.box(T(V(-0.05, 0.79, 0.25), V(0, 0.5, 0)), V(0.24, 0.012, 0.035), Props.IRON.lightened(0.3), MB.METAL, 0.004); m.box(T(V(0.11, 0.80, 0.16), V(0, 0.5, 0)), V(0.12, 0.03, 0.035), Props.DARKW); _coil(m, V(-0.3, 0.0, 0.62), 0.2)
-
-# ---------------------------------------------------------------- the house
-static func _house(m: MB, i: int) -> void:      # its door to +z; low walls, a deep roof of thatch held down by ropes with stones
-	var W := 3.6; var D := 2.6; var H := 1.62; var R := 1.72; var paint: Color = [SEA, Color("7c8f5e")][i]; var side: float = [1.0, -1.0][i]
-	Props2.wall(m, V(-W / 2, 0, D / 2), V(W / 2, 0, D / 2), 0.62, 0.30, Color("a9a294"), 0.0, [[W / 2 - 0.35 * side, -1, 0.95, 3]]); Props2.wall(m, V(-W / 2, 0, -D / 2), V(W / 2, 0, -D / 2), 0.62, 0.30, Color("a9a294"))
-	for x: float in [-W / 2, W / 2]: Props2.wall(m, V(x, 0, -D / 2), V(x, 0, D / 2), 0.62, 0.30, Color("a9a294"))
-	m.box(T(V(0, 0.9, 0)), V(W - 0.35, 1.5, D - 0.35), TARRED.darkened(0.3))
-	for z: float in [-D / 2, D / 2]:      # upright planks, silver from the salt
-		var n := 17
-		for k in n:
-			var x := lerpf(-W / 2 + 0.1, W / 2 - 0.1, (k + 0.5) / n); if z > 0 and absf(x + 0.35 * side) < 0.46: continue
-			var win := z > 0 and absf(x - 1.05 * side) < 0.36
-			var c := GREYWOOD.lerp(LIME, m.r(0.0, 0.35)).darkened(m.r(0, 0.22))
-			if win: m.box(T(V(x, H - 0.13, z)), V(0.205, 0.26, 0.06), c); m.box(T(V(x, 0.68, z)), V(0.205, 0.20, 0.06), c)
-			else: m.box(T(V(x, 0.58 + (H - 0.58) / 2, z + m.r(-0.012, 0.012))), V(0.205, H - 0.56, 0.06), c)
-		m.board(V(-W / 2 - 0.1, H, z), V(W / 2 + 0.1, H, z), 0.15, 0.15, Props.DARKW)
-	for x: float in [-W / 2, W / 2]:
-		for k in 13: var z := lerpf(-D / 2, D / 2, (k + 0.5) / 13.0); var top := H + R * (1.0 - absf(z) / (D / 2)) * 0.92; m.box(T(V(x, (0.58 + top) / 2, z)), V(0.06, top - 0.58, 0.195), GREYWOOD.lerp(LIME, m.r(0, 0.35)).darkened(m.r(0, 0.25)))
-		for z: float in [-D / 2, D / 2]: m.board(V(x, 0.3, z), V(x, H + 0.05, z), 0.17, 0.17, Props.DARKW, V(0, 0, 1))
-	# door and window
-	var dx := -0.35 * side; m.box(T(V(dx, 0.76, D / 2 + 0.02)), V(0.80, 1.50, 0.06), paint); for k in 4: m.box(T(V(dx - 0.30 + 0.20 * k, 0.76, D / 2 + 0.055)), V(0.185, 1.46, 0.03), paint.lightened(m.r(0, 0.12)))
-	for y: float in [0.35, 1.2]: m.box(T(V(dx, y, D / 2 + 0.08)), V(0.76, 0.10, 0.03), paint.darkened(0.25))
-	for q in [[-0.47, 0.8, 0.12, 1.62], [0.47, 0.8, 0.12, 1.62]]: m.box(T(V(dx + q[0], q[1], D / 2 + 0.05)), V(q[2], q[3], 0.13), Props.DARKW)
-	m.tube([V(dx + 0.26, 0.74, D / 2 + 0.08), V(dx + 0.26, 0.86, D / 2 + 0.12)], [0.018, 0.018], Props.IRON, MB.METAL, 5); m.box(T(V(dx, 0.03, D / 2 + 0.42)), V(1.05, 0.14, 0.50), Props.GREY, MB.STONE, 0.04)
-	var wx := 1.05 * side; m.box(T(V(wx, 1.06, D / 2 + 0.01)), V(0.66, 0.58, 0.03), Props.glow(Color("ffb866"), 0.62), MB.SKIN)
-	for q in [[0, 0.30, 0.76, 0.06], [0, -0.30, 0.80, 0.08], [0, 0, 0.66, 0.035]]: m.box(T(V(wx + q[0], 1.06 + q[1], D / 2 + 0.06)), V(q[2], q[3], 0.07), Props.DARKW)
-	for x: float in [-0.35, 0.0, 0.35]: m.box(T(V(wx + x, 1.06, D / 2 + 0.055)), V(0.05 if x else 0.032, 0.62, 0.06), Props.DARKW)
-	for sg: float in [-1.0, 1.0]: m.box(T(V(wx + sg * 0.52, 1.06, D / 2 + 0.08), V(0, sg * 0.25, 0)), V(0.28, 0.60, 0.035), paint)
-	# the thatch: bundles in rows, thick at the eaves, with a rolled ridge
-	for sg: float in [-1.0, 1.0]:
-		var N := 9
-		for r in N:
-			for k in 21:
-				var t := r / (N - 0.6); var bow := 0.13 * sin(t * PI); var y := lerpf(H - 0.10, H + R, t) - bow; var z := sg * lerpf(D / 2 + 0.52, 0.05, t); var x := lerpf(-W / 2 - 0.42, W / 2 + 0.42, (k + 0.5 * (r % 2)) / 20.5) + m.r(-0.03, 0.03); var c := THATCH.lerp(GREYWOOD, m.r(0.1, 0.65)).darkened(m.r(0, 0.28) + (0.12 if r == 0 else 0.0))
-				m.tube([V(x, y + 0.30, z - sg * 0.24), V(x, y + 0.10, z), V(x + m.r(-0.03, 0.03), y - 0.12 + m.r(-0.04, 0.02), z + sg * 0.15)], [Vector2(0.12, 0.06), Vector2(0.135, 0.095), Vector2(0.11, 0.06)], c, MB.STRAW, 6, 0.14, Vector3.RIGHT)
-		m.sheet(func(a: float, b: float) -> Vector3: return V(lerpf(-W / 2 - 0.38, W / 2 + 0.38, a), lerpf(H - 0.12, H + R, b) - 0.13 * sin(b * PI) - 0.03, sg * lerpf(D / 2 + 0.46, 0.0, b)), 2, 6, TARRED, MB.STRAW, Vector2(W, R), V(0, -1, -sg))
-	m.tube([V(-W / 2 - 0.5, H + R + 0.09, 0), V(0, H + R + 0.05, 0), V(W / 2 + 0.5, H + R + 0.10, 0)], [0.17, 0.18, 0.17], THATCH.darkened(0.18), MB.STRAW, 9, 0.12)
-	for k in 5:      # ropes over it, a stone at each end
-		var x := lerpf(-W / 2 - 0.1, W / 2 + 0.1, k / 4.0)
-		for sg: float in [-1.0, 1.0]:
-			var q := []; var rr := []
-			for j in 7: var t := j / 6.0; q.append(V(x, lerpf(H + R + 0.27, H - 0.06, t) - 0.13 * sin(t * PI) + 0.12 * sin(t * PI * 0.8), sg * lerpf(0.02, D / 2 + 0.68, t))); rr.append(0.020)
-			q.append(V(x, H - 0.42, sg * (D / 2 + 0.70))); rr.append(0.020); m.tube(q, rr, Props.ROPE, MB.STRAW, 5); m.stone(V(x, H - 0.50, sg * (D / 2 + 0.70)), V(0.095, 0.12, 0.095), Color("9a958a"), 7)
-	# chimney of beach stones
-	Props2.wall(m, V(-1.45 * side - 0.28, H + 0.2, -0.45), V(-1.45 * side + 0.28, H + 0.2, -0.45), 1.95, 0.50, Color("a9a294")); m.box(T(V(-1.45 * side, H + 2.18, -0.45)), V(0.72, 0.10, 0.62), Props.GREY, MB.STONE, 0.03)
-	# what hangs at the wall: a net with corks, a string of fish, floats, an oar
-	net(m, func(u: float, v: float) -> Vector3: return V(-side * lerpf(0.95, 1.72, u), 1.50 - v * (0.72 + 0.16 * sin(u * PI)) - 0.10 * sin(u * PI), D / 2 + 0.10 + 0.05 * sin(u * 11.0) * v + 0.04), 9, 8)
-	for k in 4: _float(m, V(-side * (1.02 + 0.21 * k), 0.68 - 0.12 * sin((k + 0.5) / 4.0 * PI), D / 2 + 0.17), 0.055, CORK if k % 2 else SAIL)
-	for k in 3: _float(m, V(side * (W / 2 - 0.06), 1.30 - 0.16 * k, D / 2 + 0.20), 0.085 + 0.012 * k, [SAIL, Color("d9b25c"), Color("5f8f86")][k])
-	m.at = T(V(side * (W / 2 + 0.22), 0, D / 2 - 0.5), V(0.0, 0.4, side * 0.10)); _oar(m, V(0, 0, 0), V(0, 1.95, 0)); m.at = Transform3D.IDENTITY; Props.barrel(m, V(side * (W / 2 - 0.25), 0, D / 2 + 0.55), 0.72)
 
 # ---------------------------------------------------------------- the bell, the light, the grave
 static func _bell(m: MB) -> void:

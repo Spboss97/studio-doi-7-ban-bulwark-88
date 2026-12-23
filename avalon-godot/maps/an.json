@@ -3,6 +3,9 @@
   "name": "Hầm Rượu Mất Nóc",
   "host": "c01-m04",
   "door": "ham",
+  "by": [
+   "burnt_house"
+  ],
   "quai": true,
   "hint": "Bà cụ trong xóm kể: dưới mấy căn nhà cháy còn một hầm rượu."
  },
@@ -10,6 +13,9 @@
   "name": "Vườn Táo Không Cháy",
   "host": "c01-m02",
   "door": "khe",
+  "by": [
+   "apple_tree"
+  ],
   "quai": false,
   "hint": "Trong vườn cháy vẫn có mùi táo chín, từ một nơi nào khác."
  },
@@ -17,6 +23,9 @@
   "name": "Hang Sói Mẹ",
   "host": "c02-m08",
   "door": "khe",
+  "by": [
+   "rocks"
+  ],
   "quai": true,
   "hint": "Dấu chân sói quanh trại bẫy đều đi về cùng một phía rồi biến mất."
  },
@@ -24,34 +33,49 @@
   "name": "Trảng Nai Ngủ",
   "host": "c02-m06",
   "door": "re",
+  "by": [
+   "hollow_oak"
+  ],
   "quai": false,
-  "hint": "Gốc sồi rỗng trên đảo đôi khi hắt ra ánh đom đóm giữa ban ngày."
+  "hint": "Gốc sồi rỗng trên đảo hắt ra ánh đom đóm từ khi trời còn chưa tối."
  },
  "c03-an1": {
   "name": "Vòm Tơ Dưới Rễ",
-  "host": "c03-m04",
+  "host": "c03-m08",
   "door": "re",
+  "by": [
+   "willow"
+  ],
   "quai": true,
-  "hint": "Dưới rặng liễu có những sợi tơ to bằng dây thừng."
+  "hint": "Quanh trại người lạc, dưới gốc liễu có những sợi tơ to bằng dây thừng."
  },
  "c03-an2": {
   "name": "Cồn Đèn Nhớ Người",
-  "host": "c03-m01",
+  "host": "c03-m06",
   "door": "re",
+  "by": [
+   "ghost_lantern"
+  ],
   "quai": false,
-  "hint": "Đêm xuống, xa ngoài đầm có một chùm đèn không ai nhận là của mình."
+  "hint": "Mặt nước lặng soi bóng cả một chùm đèn, mà trên bờ không có chùm đèn nào như thế."
  },
  "c04-an1": {
   "name": "Đường Hầm Số Không",
   "host": "c04-m04",
   "door": "ham",
+  "by": [
+   "ore"
+  ],
   "quai": true,
-  "hint": "Thợ mỏ đếm hầm từ số một. Hỏi hầm số không thì họ im."
+  "hint": "Thợ mỏ đếm hầm từ số một. Hỏi hầm số không thì họ im, mắt liếc về đống quặng."
  },
  "c04-an2": {
   "name": "Bọng Đá Tinh Thể",
   "host": "c04-m07",
   "door": "khe",
+  "by": [
+   "crystal"
+  ],
   "quai": false,
   "hint": "Trong hẻm tinh thể có một khe hở phát sáng từ bên trong."
  },
@@ -59,6 +83,9 @@
   "name": "Hầm Mộ Bảy Cây Nến",
   "host": "c05-m08",
   "door": "ham",
+  "by": [
+   "crypt"
+  ],
   "quai": true,
   "hint": "Trong khu hầm mộ có một phiến đá kêu rỗng hơn những phiến khác."
  },
@@ -66,13 +93,19 @@
   "name": "Vườn Sau Của Người Câm",
   "host": "c05-m03",
   "door": "khe",
+  "by": [
+   "fence"
+  ],
   "quai": false,
-  "hint": "Vườn thuốc có một bức tường mà dây leo mọc xuyên từ phía bên kia."
+  "hint": "Vườn thuốc có một đoạn rào mà dây leo mọc xuyên từ phía bên kia."
  },
  "c06-an1": {
   "name": "Bãi Tàu Không Tên",
   "host": "c06-m08",
   "door": "khe",
+  "by": [
+   "wreck"
+  ],
   "quai": true,
   "hint": "Người trong xóm chài thề là còn một bãi tàu nữa, phía sau bãi tàu."
  },
@@ -80,27 +113,40 @@
   "name": "Nhà Người Gác Đèn",
   "host": "c06-m04",
   "door": "ham",
+  "by": [
+   "net_rack"
+  ],
   "quai": false,
-  "hint": "Hải đăng cũ tắt đã lâu, vậy mà vẫn có ánh đèn quét qua mặt sông."
+  "hint": "Bên giàn phơi lưới gần hải đăng thoảng mùi cháo cá, mà chẳng thấy người gác đèn đâu."
  },
  "c07-an1": {
   "name": "Đấu Trường Dưới Hào",
-  "host": "c07-m05",
+  "host": "c07-m06",
   "door": "ham",
+  "by": [
+   "castle_wall",
+   "tower"
+  ],
   "quai": true,
-  "hint": "Trong kho vũ khí có tiếng reo hò rất xa, vọng từ dưới nền."
+  "hint": "Giữa hai tầng hào có tiếng reo hò rất xa, vọng lên từ dưới đáy."
  },
  "c07-an2": {
   "name": "Vườn Kín Của Hoàng Hậu",
-  "host": "c07-m07",
+  "host": "c07-m02",
   "door": "khe",
+  "by": [
+   "castle_wall"
+  ],
   "quai": false,
-  "hint": "Chân thành bắc có một khe tường thơm mùi hoa."
+  "hint": "Bên cầu hào có một khe tường thơm mùi hoa, dù thành đã đổ từ lâu."
  },
  "c08-an1": {
   "name": "Khe Gió Không Về",
   "host": "c08-m09",
   "door": "khe",
+  "by": [
+   "ice_spikes"
+  ],
   "quai": true,
   "hint": "Giữa hai răng băng có một khe hút tuyết vào mà không thổi ra."
  },
@@ -108,6 +154,9 @@
   "name": "Suối Ấm Giữa Băng",
   "host": "c08-m05",
   "door": "khe",
+  "by": [
+   "ice_spikes"
+  ],
   "quai": false,
   "hint": "Vách băng xanh có một chỗ không đóng băng."
  },
@@ -115,6 +164,9 @@
   "name": "Lò Ấp Trứng Rồng",
   "host": "c09-m08",
   "door": "khe",
+  "by": [
+   "dragon_bones"
+  ],
   "quai": true,
   "hint": "Giữa nghĩa địa rồng có một bộ xương quay đầu về khe đá."
  },
@@ -122,6 +174,9 @@
   "name": "Vườn Xanh Trong Miệng Núi",
   "host": "c09-m04",
   "door": "re",
+  "by": [
+   "ash_tree"
+  ],
   "quai": false,
   "hint": "Trong rừng cây tro có một gốc cây còn nảy lá non."
  },
@@ -129,13 +184,19 @@
   "name": "Sân Gương Hiệp Sĩ",
   "host": "c10-m07",
   "door": "ham",
+  "by": [
+   "statue"
+  ],
   "quai": true,
-  "hint": "Ở quảng trường các vua, có một phiến đá soi được mặt trời đang lặn."
+  "hint": "Ở quảng trường các vua có một phiến đá còn soi bóng mặt trời, dù mặt trời đã lặn."
  },
  "c10-an2": {
   "name": "Gốc Táo Đầu Tiên",
   "host": "c10-m02",
   "door": "re",
+  "by": [
+   "silver_tree"
+  ],
   "quai": false,
   "hint": "Mọi cây táo bạc trong vườn đều nghiêng về cùng một phía."
  }

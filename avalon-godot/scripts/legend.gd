@@ -51,9 +51,9 @@ func _script() -> void:
 func _told() -> void:      # he has heard all of it
 	var s := at_(bag, key); if s in [1, 3]: return
 	if s == 0:
-		bag.done[mark(key)] = 1; _keep(); wonder.bloom(); world.story.hud.shout("Nhiệm vụ ẩn: " + tale.quest.name, 2.6); _goal(key); if tale.quest.at == key: _lay(key)
+		bag.done[mark(key)] = 1; _keep(); wonder.bloom(); Sound.flat("bi-mat"); world.story.hud.shout("Nhiệm vụ ẩn: " + tale.quest.name, 2.6); _goal(key); if tale.quest.at == key: _lay(key)
 	else:
-		bag.done[mark(key)] = 3; _keep(); var n := heard(bag); world.story.hud.shout("Mẩu chuyện ẩn %d / %d\n%s" % [n, all().size(), tale.title], 3.0); _give(n == all().size())
+		bag.done[mark(key)] = 3; _keep(); var n := heard(bag); Sound.flat("ky-uc"); world.story.hud.shout("Mẩu chuyện ẩn %d / %d\n%s" % [n, all().size(), tale.title], 3.0); _give(n == all().size())
 	_script()
 
 func _give(last: bool) -> void:      # what they give him flies out before them
@@ -116,13 +116,13 @@ func touch(m: Dictionary) -> void:
 	if q.kind != "cham" and m.i != turn: _again("Nhầm nhịp rồi, nghe lại từ đầu"); return
 	m.done = true; world.hero.cast(Spells.shine(m.node.position, Color("ffd36a"), 0.7)); if m.thing: m.thing.visible = false
 	if q.kind == "cham": bag.done["%s:%d" % [mark(m.of), m.i]] = 1; _keep()
-	turn += 1; hud.tell("%s %d / %d" % [q.what, int(q.n) - _left(m.of), int(q.n)], "vp-manh_chuong")
+	turn += 1; Sound.at("cap", m.node.position, -6.0); hud.tell("%s %d / %d" % [q.what, int(q.n) - _left(m.of), int(q.n)], "vp-manh_chuong")
 	if _left(m.of) > 0: return
-	if q.kind == "lang": still = 0.0; was = Vector2.INF; hud.shout("Lặng im", STILL)
+	if q.kind == "lang": still = 0.0; was = Vector2.INF; hud.shout("Lặng im", STILL); Sound.hush(STILL)
 	else: _won(m.of)
 
 func _again(why: String) -> void:
-	turn = 0; still = -1.0; world.story.hud.tell(why, "vp-manh_chuong")
+	turn = 0; still = -1.0; Sound.hush(0.0); world.story.hud.tell(why, "vp-manh_chuong")
 	for m in marks: m.done = false
 func _fell(b: Beast) -> void:
 	for k in hunts.keys():
@@ -132,7 +132,7 @@ func _fell(b: Beast) -> void:
 func _won(k: String) -> void:
 	bag.done[mark(k)] = 2; _keep()
 	for i in int(all()[k].quest.n): bag.done.erase("%s:%d" % [mark(k), i])
-	world.story.hud.shout("Xong: " + all()[k].quest.name, 2.4); world.story.hud.tell("Trở lại gặp %s%s" % [all()[k].name, "" if k == key else " ở " + str(Hidden.all()[k].name)], "vp-cuon_giay"); if k == key: _script()
+	Sound.flat("cap"); world.story.hud.shout("Xong: " + all()[k].quest.name, 2.4); world.story.hud.tell("Trở lại gặp %s%s" % [all()[k].name, "" if k == key else " ở " + str(Hidden.all()[k].name)], "vp-cuon_giay"); if k == key: _script()
 
 func _process(dt: float) -> void:
 	if world == null: return

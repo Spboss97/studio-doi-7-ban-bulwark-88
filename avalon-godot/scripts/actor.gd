@@ -154,6 +154,8 @@ func play(n: String, rate := 1.0) -> void:   # a blow, a gesture: once, over wha
 	for q in ["strike", "strike2", "strike3", "strike4"]:
 		if an.has_marker(q): marks.append(an.get_marker_time(q))
 
+## Takes up a move in the middle, as another body has left it. Call it once he stands in the world.
+func play_from(n: String, t: float, rate := 1.0) -> void: play(n, rate); if acting == n and t > 0.0: tree.advance(t / rate); act_t = t; act_left = maxf(act_left - t / rate, 0.0); marks = marks.filter(func(m): return m > t)
 func stop() -> void: acting = ""; marks.clear(); tree.set("parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)      # the gesture ends here
 
 func hold(n: String, fade := 0.3) -> void:   # a state that lasts: "talk", "work"; "" goes back

@@ -33,6 +33,8 @@ Lệnh thứ hai ghi số liệu thô vào `nan/ra/` (khoảng 330 MB, không đ
 | `pack.gd` | gói thành tệp Godot, tạo các mức chi tiết theo khoảng cách |
 | `../scripts/actor.gd`, `hem.gd` | chạy trong game: chuyển động tác, lò xo cho vải và tóc, vạt áo không lùi vào chân, bớt việc khi ở xa |
 | `soat.py` | soát da rách: tìm cạnh bị kéo dài khi xương cử động |
+| `do_tay.gd` | đo khuỷu, cổ tay, tay lún vào thân, vũ khí xuyên người, tay đỡ rời cán, trong mọi động tác. Đo cả Cai cầm đồ: `-- cai+vk-kiem_linh+tb-khien_go` |
+| `thay.gd` | chỉ thay động tác của một thân đã có, giữ nguyên lưới, màu và lưới xa. Nặn thô cho nhanh: `THO=2.4 RAYS=1 python3 people.py bram`, rồi `-s nan/thay.gd -- bram` |
 
 ## Kiểm tra
 

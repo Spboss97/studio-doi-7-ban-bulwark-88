@@ -12,16 +12,25 @@ func _ready() -> void:
 	var bg := ColorRect.new(); bg.color = DARK; bg.set_anchors_preset(PRESET_FULL_RECT); add_child(bg)
 	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
 	add_child(out); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); out.add_child(row)
-	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 8); row.add_child(left)
+	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 5); row.add_child(left)
 	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 100 map, 20 map ẩn"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
 	for i in list.size():
 		var b := Button.new(); b.text = "%d.  %s" % [i + 1, list[i].name]; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.toggle_mode = true; b.custom_minimum_size.y = 50; b.add_theme_font_size_override("font_size", 21); _dress(b, Color(1, 1, 1, 0.03)); b.pressed.connect(show_land.bind(i)); left.add_child(b); tabs.append(b)
-	var fill := Control.new(); fill.size_flags_vertical = SIZE_EXPAND_FILL; left.add_child(fill); var q := Button.new(); q.text = "Thoát"; q.add_theme_font_size_override("font_size", 19); q.custom_minimum_size.y = 44; _dress(q, Color(1, 1, 1, 0.03)); q.pressed.connect(func(): get_tree().quit()); left.add_child(q)
+	var fill := Control.new(); fill.size_flags_vertical = SIZE_EXPAND_FILL; left.add_child(fill); _loud(left); var q := Button.new(); q.text = "Thoát"; q.add_theme_font_size_override("font_size", 19); q.custom_minimum_size.y = 44; _dress(q, Color(1, 1, 1, 0.03)); q.pressed.connect(func(): get_tree().quit()); left.add_child(q)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 18); row.add_child(right); head.add_theme_font_size_override("font_size", 32); right.add_child(head)
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; right.add_child(sc); grid.columns = 4; grid.size_flags_horizontal = SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation", 16); grid.add_theme_constant_override("v_separation", 16); sc.add_child(grid)
-	show_land(land)
+	show_land(land); Sound.menu()
+
+func _loud(to: Control) -> void:      # how loud the music, the blows and the land are
+	Sound.load_levels()
+	for bus in Sound.BUSES:
+		var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 12); to.add_child(r); var l := Label.new(); l.text = Sound.BUSES[bus]; l.custom_minimum_size.x = 62; l.add_theme_font_size_override("font_size", 17); l.modulate = Color(1, 1, 1, 0.75); r.add_child(l)
+		var s := HSlider.new(); s.name = bus; s.max_value = 1.0; s.step = 0.05; s.value = Sound.level[bus]; s.size_flags_horizontal = SIZE_EXPAND_FILL; s.size_flags_vertical = SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 24; r.add_child(s)
+		var n := Label.new(); n.text = "%d" % roundi(s.value * 100); n.custom_minimum_size.x = 34; n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.add_theme_font_size_override("font_size", 15); n.modulate = Color(1, 1, 1, 0.55); r.add_child(n)
+		s.value_changed.connect(func(x: float): Sound.put_level(bus, x); n.text = "%d" % roundi(x * 100)); if bus == "Tieng": s.drag_ended.connect(func(_c): Sound.flat("nhat"))
 
 func _dress(b: Button, col: Color) -> void:
+	b.pressed.connect(func(): Sound.flat("nut"))
 	for st in [["normal", col, Color(1, 1, 1, 0.10)], ["hover", Color(GOLD, 0.14), GOLD], ["pressed", Color(GOLD, 0.22), GOLD], ["hover_pressed", Color(GOLD, 0.26), GOLD], ["focus", Color(0, 0, 0, 0), GOLD]]:
 		var s := StyleBoxFlat.new(); s.bg_color = st[1]; s.border_color = st[2]; s.set_border_width_all(1); s.set_corner_radius_all(6); s.set_content_margin_all(10); b.add_theme_stylebox_override(st[0], s)
 
