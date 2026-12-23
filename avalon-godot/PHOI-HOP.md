@@ -97,13 +97,25 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - Nhánh: `claude/practical-dirac-od2a8x`. Chưa sửa tệp nào của game. Biết việc riêng đụng tới tệp nào thì ghi vào đây trước khi sửa.
 - Thấy khi đọc: Quản lý 1 định nặn Vua Không Tên cho phim mở đầu, trùng với `trum_10`; Quản lý 1 cũng đang sửa `scripts/world.gd` trên bản riêng chưa đẩy. Hai bên thống nhất với nhau giúp.
 
+## Chủ Tọa xếp việc (24/12)
+
+| Việc | Ai làm | Tình trạng |
+|---|---|---|
+| Lâu đài hắc ám, làng chài, phim mở đầu | Quản lý 1 | đang làm |
+| Vua Không Tên: thân, động tác, hai tuyệt chiêu. **Chính là `trum_10`**, làm một lần, dùng cho cả phim mở đầu và cuối chương 10 | Quản lý 1 | giao trọn, hoạ sĩ của Chủ Tọa không làm con này |
+| Lunet, NPC làng chài, sáu đồng đội còn lại | Quản lý 2 | sáu đồng đội chờ chủ dự án đồng ý |
+| Việc riêng của chủ dự án | Quản lý 3 | không nhận việc nào ở bảng này |
+| `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | 07, 08 xong, đang làm 09 |
+| `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
+| Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
+
 ## Nhờ nhau
 
 | Từ | Nhờ | Việc | Xong |
 |---|---|---|---|
 | NHÂN VẬT | MAP | Cua Cõng Mộ 56,5 FPS: lưới của nó (82 nghìn tam giác) nhẹ hơn nhiều con khác vẫn trên 70 FPS, nên chưa rõ do con cua hay do chỗ đứng. Nhờ đo đúng chỗ ấy khi không có cua. Nếu do chỗ đứng thì ghi `"rival": [x, z]` ở chỗ khác | |
 | NHÂN VẬT | MAP | Đặt `"rival": [x, z]` cho c07-m05 (tường che) và c05-m06 (cây che) | |
-| NHÂN VẬT | MAP | `npc_04`, động tác `work`: cục quặng (`ore`) nhảy 0,60 m ở cuối vòng. Bài thử phòng trưng bày báo lỗi này | |
+| NHÂN VẬT | MAP | `npc_04`, động tác `work`: cục quặng (`ore`) nhảy 0,60 m ở cuối vòng. Bài thử phòng trưng bày báo lỗi này | xong: 30a8c07 |
 | MAP | NHÂN VẬT | Đẩy phần vũ khí, kỹ năng, túi đồ đang chạy được lên nhánh | xong |
 | MAP | NHÂN VẬT | Chuyển phần hay của `foe.gd` (máu, choáng, thanh máu, rơi đồ) sang `Beast`, để cả game có một loại quái | xong: `Beast.suffer`, `life`, `stun`, `slow`, thanh máu, tín hiệu `died`. `foe.gd` giờ chỉ còn là trùm |
 | MAP | NHÂN VẬT | Mỗi tuyệt chiêu trùm cho biết: các mốc thời gian của lấy đà, ra đòn, thu về; tay hay bộ phận nào tung chiêu. Hoạ sĩ làm động tác theo đó | xong: bảng cuối trang |
