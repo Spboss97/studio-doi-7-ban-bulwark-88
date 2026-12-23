@@ -118,8 +118,8 @@ func apply() -> void:
 	var white: float = B.get("snow", 0.0); var black: float = B.get("lava", 0.0)
 	if black > 0: power = maxf(power, 1.25 * smoothstep(0.05, 0.6, H[2])); round_ = maxf(round_, 1.05)   # black rock drinks the light
 	else: power *= 1.0 - (0.42 if white > 0 else 0.22) * night; round_ *= 1.0 - (0.30 if white > 0 else 0.08) * night
-	if white > 0: power *= 1.0 + 0.35 * low
-	else: round_ += maxf(0.0, (1.12 if B.get("cinder", 0.0) > 0 else 0.95) - power * 0.55 - round_) * (1.0 - ec)   # however late or stormy: whoever plays must see where he goes
+	if white > 0: power *= 1.0 + 0.35 * low; round_ += maxf(0.0, 0.58 - power * 0.55 - round_) * (1.0 - ec)
+	else: round_ += maxf(0.0, (1.36 if B.get("cinder", 0.0) > 0 else 0.95) - power * 0.55 - round_) * (1.0 - ec)   # however late or stormy: whoever plays must see where he goes
 	var all: Color = B.amb.lerp(Color(0.34, 0.46, 0.82), night * 0.72).lerp(Color(0.60, 0.62, 0.92), low * 0.42).lerp(Color(0.46, 0.42, 0.78), ec * 0.75).lerp(Color(0.86, 0.56, 0.62), bl * 0.45)
 	var t := Time.get_ticks_msec() / 1000.0
 	if au > 0: all = all.lerp(Color(0.40, 0.95, 0.72).lerp(Color(0.70, 0.50, 1.0), 0.5 + 0.5 * sin(t * 0.21)), au * 0.42); round_ *= 1.0 + 0.16 * au

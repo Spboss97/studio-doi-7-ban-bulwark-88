@@ -51,7 +51,7 @@ func _ready() -> void:
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
 	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    T: tua 1 giờ    R: đổi thời tiết    1–7: xem từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
-	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and args[0] != "fps"; add_child(heaven)
+	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
@@ -376,6 +376,15 @@ func _do_fps(_d: String) -> void:
 	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]]:
 		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout; var f := Engine.get_frames_drawn(); var t := Time.get_ticks_usec(); await get_tree().create_timer(4).timeout; print("fps ", q[0], " ", heaven.kind, " ", snappedf((Engine.get_frames_drawn() - f) * 1e6 / (Time.get_ticks_usec() - t), 0.1))
 	get_tree().quit()
+
+func _do_day(_d: String) -> void:   # one whole day and all weathers of the map pass while the game runs; light must never jump
+	var seen := {}; var n := [0, 0]; var worst := 0.0; var at_h := 0.0; heaven.night_came.connect(func(): n[0] += 1); heaven.day_came.connect(func(): n[1] += 1); heaven.weather_changed.connect(func(k): seen[k] = 1); seen[heaven.kind] = 1; await get_tree().create_timer(0.5).timeout
+	heaven.set_process(false); var step := 1.0 / 30.0; var old := -1.0; var dark := 9.0; var t := 0.0; heaven.left = 20.0
+	while t < 720.0:   # twelve minutes of play, reckoned in steps of a thirtieth of a second
+		heaven._process(step); t += step; var lum: float = sun.light_energy * sun.light_color.get_luminance() * 0.55 + (env.ambient_light_energy - heaven.flash * 0.5) * env.ambient_light_color.get_luminance()
+		if old >= 0 and absf(lum - old) > worst: worst = absf(lum - old); at_h = heaven.hour
+		old = lum; dark = minf(dark, lum); if int(t * 30) % 900 == 0: await get_tree().process_frame
+	print("DAY %s: nights %d, mornings %d, weathers %s, darkest %.2f, greatest jump of light in one step %.4f at %.2f h" % ["OK" if n[0] == 1 and n[1] == 1 and seen.size() >= heaven.list.reduce(func(a, k): a[k] = 1; return a, {}).size() and worst < 0.03 else "BAD", n[0], n[1], ",".join(seen.keys()), dark, worst, at_h]); get_tree().quit()
 
 func _do_why(_d: String) -> void:   # what costs the time: the picture is measured with one thing after the other switched off
 	await get_tree().create_timer(3.0).timeout; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; heaven.set_process(false)
