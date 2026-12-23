@@ -5,7 +5,7 @@ class_name Cast
 # id -> name, who that is, a line they say
 const PEOPLE := {
 	"cai": ["Cai", "Chuông sư mang thương", "Mười hồi chuông đã gọi. Ta phải tìm Elen."],
-	"bram": ["Trưởng làng Bram", "Hồi 1 · Làng Tro", "Cai... cháu về rồi. Đây từng là Làng Tro. Bè lũ Quạ đốt làng đúng đêm hồi chuông thứ nhất im bặt."],
+	"bram": ["Trưởng làng Bram", "Hồi 1 · Làng Tro", "Cai... cháu về rồi. Đây từng là Làng Tro. Bè lũ Quạ đốt làng đúng đêm quả chuông làng im bặt. Lửa cháy đỏ tới tận bờ biển."],
 	"odo": ["Thợ săn Odo", "Hồi 2 · Rừng Hươu Trắng", "Khẽ thôi, người lạ. Rừng Hươu Trắng nghe thấy từng bước chân của cậu."],
 	"maud": ["Bà góa Maud", "Hồi 3 · Đầm Sương", "Qua cầu cẩn thận, con ạ. Đầm Sương đã nuốt những đôi ủng tốt hơn đôi của con nhiều."],
 	"gunnar": ["Thợ mỏ Gunnar", "Hồi 4 · Mỏ Đồng Đỏ", "Mỏ Đồng Đỏ đây. Cúi thấp đầu xuống, đường hầm vẫn còn sập."],
@@ -21,6 +21,11 @@ const PEOPLE := {
 	"npc_04": ["Thợ mỏ gánh quặng Ebba", "Hồi 4 · Mỏ Đồng Đỏ", "Khẽ thôi, con hoàng yến đang nghe. Nó còn hót thì ta còn thở được."],
 	"npc_05": ["Sơ Odile", "Hồi 5 · Tu Viện Lặng", "(Bà viết lên phiến đá) Tôi đã thề không nói. Nhưng anh cứ hỏi, nến sẽ trả lời thay tôi."],
 	"npc_06": ["Thuyền trưởng Corm", "Hồi 6 · Bến Đò Đen", "Một chân ta gửi dưới sông rồi. Cậu đi cẩn thận, sông chưa trả lại thứ gì bao giờ."],
+	"npc_07": ["Anh hề Fitch", "Hồi 7 · Thành Đổ", "Suỵt, nhà vua chưa cho ta lui. Ngồi đi, hàng ghế nào cũng còn trống."],
+	"npc_08": ["Sigrun nhặt tên", "Hồi 8 · Đồng Băng Camlann", "Đừng giẫm lên tuyết chỗ đó. Dưới ấy còn một cái tên ta chưa đọc."],
+	"npc_09": ["Thợ thuỷ tinh Renard", "Hồi 9 · Núi Lửa Ngủ", "Đứng xa quả cầu ra. Chỉ lửa ở đây mới nấu được thứ kính nhìn xuyên sương Avalon."],
+	"npc_10": ["Morwen đàn hạc", "Hồi 10 · Đảo Avalon", "Nói khẽ thôi. Ta đàn để ngài khỏi phải thức một mình."],
+	"lunet": ["Người giữ bướm đêm Lunet", "Hồi 3 · Đầm Sương", "Đừng xua chúng. Mỗi con bướm này từng là một người lạc trong sương, và chiếc đèn là đường về của họ."],
 	"lai_buon": ["Lái buôn", "Chợ của mọi trại", "Thuốc, bùa, dây thừng, cái gì cũng có. Xem đi, chưa mua cũng được."],
 	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa mũi thương đây. Lửa còn đỏ thì còn mài được."],
 	"dan_0": ["Người đàn bà trong làng", "Dân làng · áo đổi theo 10 hồi", "Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo."],

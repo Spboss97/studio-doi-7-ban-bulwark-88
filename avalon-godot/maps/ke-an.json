@@ -1,0 +1,421 @@
+{
+ "c01-an2": {
+  "who": "dan_2",
+  "name": "Bà Hawen trồng táo",
+  "title": "Gốc táo cuối hàng",
+  "wonder": "hoa_tao",
+  "pal": {
+   "1": "e6d6b0",
+   "2": "8a9a4a",
+   "3": "6a7a3a",
+   "4": "b0402f"
+  },
+  "lines": [
+   "Mỗi đứa trẻ làng này ra đời, ta trồng một gốc táo. Cậu đang đứng giữa lũ trẻ của ta đấy.",
+   "Đêm làng cháy, lửa tràn tới đúng bờ rào kia. Rồi có một kỵ sĩ áo lông quạ nhảy xuống ngựa.",
+   "Hắn cởi áo choàng mà dập lửa, dập tới sáng. Đi cùng bọn đốt làng mà lại cứu một vườn táo, ta nghĩ mãi không ra.",
+   "Cai: Hắn có nói gì không?",
+   "Hắn hỏi gốc cuối hàng là của ai. Ta bảo, của con trai ông thợ đẽo cán thương. Hắn đứng đó lâu lắm.",
+   "Sáng ra, tấm biển tên dưới gốc ấy đã bị cạo nhẵn. Vết dao còn mới, mà người cạo thì tay run.",
+   "Ta quên mất tên thằng bé rồi. Lạ nhỉ, ta chưa từng quên đứa nào."
+  ],
+  "after": [
+   "Cả vườn này, lửa đi vòng qua hết. Giờ thì cậu biết vì sao rồi đấy.",
+   "Ăn một quả đi. Ngọt thì nhớ làng, chua thì cũng nhớ làng."
+  ],
+  "quest": {
+   "name": "Tấm biển bị cạo tên",
+   "kind": "cham",
+   "at": "c01-an1",
+   "n": 3,
+   "act": "Nhặt mảnh biển gỗ",
+   "what": "Mảnh biển",
+   "item": "vp-cuon_giay",
+   "goal": "Tìm 3 mảnh biển gỗ trong Hầm Rượu Mất Nóc",
+   "ask": [
+    "Lũ xương khô tha mất tấm biển ấy xuống hầm rượu cũ rồi. Gom lại giúp ta, có ba mảnh thôi."
+   ],
+   "remind": "Ba mảnh gỗ, dưới hầm rượu mất nóc. Cẩn thận, người giữ hầm chưa chịu nghỉ đâu.",
+   "thanks": [
+    "Ghép lại rồi mà vẫn chỉ đọc được một chữ C. Thôi, ta cứ treo lên. Ai về thì tự nhận.",
+    "Mà này, mặt sau có khắc thêm một hàng chữ mới: \"Đừng để vua đọc được tên này.\" Vậy là hắn cạo để giấu, chứ đâu phải để xoá."
+   ]
+  }
+ },
+ "c02-an2": {
+  "who": "linh_ma",
+  "name": "Người lính của rừng",
+  "title": "Lời thề mọc gạc",
+  "wonder": "huou",
+  "lines": [
+   "Đừng rút thương. Ban ngày ta có gạc, ban đêm ta chỉ còn chừng này thôi.",
+   "Mười năm trước, một cô gái áo trắng chạy qua đây, chân rớm máu. Ta được lệnh bắt cô ấy về.",
+   "Cô ấy không xin tha. Cô ấy chỉ hỏi: anh có em gái không?",
+   "Ta bẻ cung, chỉ cho cô ấy lối ra, rồi thề không để ai đuổi theo qua khu rừng này.",
+   "Rừng nghe thấy lời thề. Nó cho ta bốn chân để giữ lời, mà không hỏi ta muốn giữ bao lâu.",
+   "Cai: Cô gái ấy tên gì?",
+   "Cô ấy không nói, chỉ vừa chạy vừa đếm cho đỡ sợ. Cây sồi rỗng học theo, tới giờ vẫn đếm đến chín rồi thôi.",
+   "Nếu gặp một con hươu gác mộ, xin hãy nhanh tay. Nó sẽ không giận cậu đâu."
+  ],
+  "after": [
+   "Nghe đi. Bảy, tám, chín... Rồi thôi.",
+   "Trời sáng là ta lại quên tiếng người."
+  ],
+  "quest": {
+   "name": "Cây cung gãy",
+   "kind": "cham",
+   "at": "c02-an1",
+   "n": 3,
+   "act": "Nhặt mảnh cung",
+   "what": "Mảnh cung",
+   "item": "vk-giao_gai",
+   "goal": "Tìm 3 mảnh cung gãy trong Hang Sói Mẹ",
+   "ask": [
+    "Bầy sói tha cây cung ta bẻ về lót ổ. Cậu mang về được không? Ta muốn nhớ lại mình từng là ai."
+   ],
+   "remind": "Hang Sói Mẹ ở phía trại bẫy bỏ hoang. Ba mảnh cung, và rất nhiều răng.",
+   "thanks": [
+    "Phải rồi. Trên cánh cung còn khắc tên ta: Rhys. Lâu lắm mới có người đọc nó thành tiếng.",
+    "Cậu gặp cô gái áo trắng thì nói giúp: người lính năm ấy cũng có em gái. Vì vậy mà ta bẻ cung."
+   ]
+  }
+ },
+ "c03-an2": {
+  "who": "dan_1",
+  "name": "Tobin chép sổ",
+  "title": "Ngọn đèn thứ mười",
+  "wonder": "den_troi",
+  "pal": {
+   "1": "d8d2bc",
+   "2": "4a4e66",
+   "3": "2f3448",
+   "4": "c08a3a"
+  },
+  "lines": [
+   "Cậu đừng khen đèn đẹp. Mỗi ngọn là một cái làng.",
+   "Trước tôi chép sổ ở kinh đô. Mỗi mùa thu người ta đưa tới một cái tên, tôi chép vào, và năm ấy kinh đô được yên.",
+   "Có lần tôi hỏi những làng ấy đi đâu. Người ta chỉ tay xuống đầm.",
+   "Tôi ôm cả quyển sổ mà trốn. Trong đó họ đã ghi sẵn tới năm thứ mười.",
+   "Chín mùa thu qua rồi, tôi thắp đủ chín ngọn. Ngọn thứ mười còn nằm kia, tôi chưa dám châm.",
+   "Cai: Làng thứ mười tên gì?",
+   "Tôi không đọc ra miệng đâu. Chỉ biết cái tên nghe như lời ru, và ở đó có biển."
+  ],
+  "after": [
+   "Dầu thì còn nhiều. Tôi chỉ mong đừng phải dùng tới.",
+   "Cậu thắp cho ai thì cứ thắp, không cần nói tên."
+  ],
+  "quest": {
+   "name": "Bốn ngọn đèn lạc",
+   "kind": "cham",
+   "at": "c03-an1",
+   "n": 4,
+   "act": "Thắp lại ngọn đèn",
+   "what": "Ngọn đèn",
+   "item": "",
+   "goal": "Thắp lại 4 ngọn đèn trong Vòm Tơ Dưới Rễ",
+   "ask": [
+    "Có bốn ngọn bị gió đưa vào vòm tơ của lũ nhện. Đèn tắt là làng bị quên hẳn. Cậu thắp lại giúp tôi nhé."
+   ],
+   "remind": "Bốn ngọn, trong vòm tơ dưới rễ liễu. Nhện sợ lửa, nhưng không sợ lâu.",
+   "thanks": [
+    "Sáng rồi. Tôi vừa nhớ ra tên cả bốn làng, đọc một hơi không vấp.",
+    "Tôi đã xé trang thứ mười khỏi quyển sổ. Họ sẽ viết lại thôi, nhưng năm nay thì họ phải đi tìm đã."
+   ]
+  }
+ },
+ "c04-an2": {
+  "who": "tho_ren",
+  "name": "Emrys, thợ phụ lò Sấm",
+  "title": "Bảy mảnh vào, sáu mảnh ra",
+  "wonder": "tinh_the",
+  "lines": [
+   "Nói nhỏ thôi. Tinh thể ở đây giữ tiếng, trăm năm sau còn nhắc lại.",
+   "Đêm ấy người ta chở tới lò một thanh kiếm gãy, bắt thầy tôi nấu chảy trước khi trời sáng. Tôi lo phần đếm.",
+   "Vào lò bảy mảnh. Rót ra khuôn rồi cân lại, chỉ còn nặng bằng sáu.",
+   "Thầy bảo tôi đếm sai. Cả đời thầy chưa bao giờ bảo tôi đếm sai.",
+   "Hôm sau thầy tra mũi cho một cây thương cán tần bì, rồi dặn tôi đừng kể với ai là mũi thương ấy biết hát.",
+   "Cai: Thép ấy nghe lời ai?",
+   "Thép nghe kẻ đã ra lệnh đúc nó. Còn gỗ chỉ nghe người đẽo. Anh nhớ nắm cho chắc phần gỗ."
+  ],
+  "after": [
+   "Anh thấy mảnh sáng kia không? Nó cứ bay theo anh. Tôi chưa thấy nó theo ai bao giờ.",
+   "Thầy tôi giờ gõ búa một mình dưới hầm. Nghe sấm là biết thầy còn thức."
+  ],
+  "quest": {
+   "name": "Bài hát của thép",
+   "kind": "thu_tu",
+   "at": "c04-an2",
+   "n": 5,
+   "by": [
+    "crystal"
+   ],
+   "act": "Gõ vào tinh thể",
+   "what": "Nốt",
+   "item": "",
+   "goal": "Gõ 5 tinh thể theo thứ tự chúng sáng lên",
+   "ask": [
+    "Mấy cột tinh thể này còn giữ câu thầy tôi nói đêm ấy. Anh gõ vào đúng cột đang sáng, năm cột liền, là nó nhắc lại."
+   ],
+   "remind": "Chờ một cột sáng lên rồi hãy gõ. Gõ nhầm thì nó giận, phải nghe lại từ đầu.",
+   "thanks": [
+    "Nghe rõ không? \"Mảnh thứ bảy ta gửi vào thương của con trai bạn ta. Để có ngày nó đâm trả kẻ đã đúc ra nó.\"",
+    "Vậy là tôi đếm đúng. Bao nhiêu năm nay tôi cứ ngờ đôi mắt mình."
+   ]
+  }
+ },
+ "c05-an2": {
+  "who": "dan_0",
+  "name": "Chị Ceinwen làm vườn",
+  "title": "Mười một luống cỏ",
+  "wonder": "dau_chan",
+  "pal": {
+   "1": "e8e4da",
+   "2": "6f7f6a",
+   "3": "3f4a44",
+   "4": "9a8a5a"
+  },
+  "lines": [
+   "(Chị đặt một ngón tay lên môi, rồi chỉ những luống thuốc nhỏ dọc chân tường.)",
+   "(Chị viết xuống đất) Đêm tu viện cháy, lũ trẻ chạy qua vườn này. Tôi đếm được mười một đứa. Mỗi đứa tôi trồng một luống.",
+   "(Chị viết) Có một người giữ cửa cho chúng chạy. Then cửa đỏ rực mà anh ấy không buông.",
+   "Cai: Anh ấy có ra được không?",
+   "(Chị lắc đầu. Chị viết một chữ, nhìn nó rất lâu, rồi lấy tay xoá đi.)",
+   "(Chị thấy vết bỏng hình chìa khoá trong lòng bàn tay anh. Que gỗ rơi khỏi tay chị.)",
+   "(Chị viết, tay run) Luống cuối là của con bé hay hát ru. Nó vẫn chờ có người đến tìm."
+  ],
+  "after": [
+   "(Chị đưa anh một nhánh cỏ non, gói trong tờ giấy chép một bài hát ru.)",
+   "(Chị viết) Ở đây không ai cấm nói. Chỉ là chưa ai thấy cần."
+  ],
+  "quest": {
+   "name": "Bài hát ru bị xé",
+   "kind": "cham",
+   "at": "c05-an1",
+   "n": 3,
+   "act": "Nhặt trang giấy",
+   "what": "Trang hát ru",
+   "item": "vp-cuon_giay",
+   "goal": "Tìm 3 trang hát ru trong Hầm Mộ Bảy Cây Nến",
+   "ask": [
+    "(Chị viết) Bài hát ru của con bé bị xé làm ba, gió cuốn xuống hầm mộ. Tôi không dám xuống đó."
+   ],
+   "remind": "(Chị giơ ba ngón tay, rồi chỉ xuống đất.)",
+   "thanks": [
+    "(Chị ghép ba trang lại. Môi chị mấp máy theo lời hát mà không thành tiếng.)",
+    "(Chị viết) Cuối trang có tên con bé: Mari. Người hát cho nó nghe đêm đó là một chị áo trắng, hát xong lại đếm, đếm tới chín thì khóc.",
+    "(Chị nhìn anh, rồi nói thành tiếng, khàn đặc) Cảm ơn anh. Mai này có nhớ ra điều gì, xin anh đừng tự trách mình."
+   ]
+  }
+ },
+ "c06-an2": {
+  "who": "dan_1",
+  "name": "Ông Aldous gác đèn",
+  "title": "Nửa canh giờ tắt đèn",
+  "wonder": "thuyen",
+  "pal": {
+   "1": "dfe3e6",
+   "2": "c08a2c",
+   "3": "2a3a52",
+   "4": "7a8894"
+  },
+  "lines": [
+   "Ngồi đi. Cháo cá còn nóng, mà chuyện này tôi chỉ kể được lúc trời chưa sáng.",
+   "Mười năm trước có lệnh bắt tôi tắt đèn nửa canh giờ. Giấy đóng dấu vương miện, còn chỗ ký tên thì để trống.",
+   "Tôi tắt. Đúng lúc ấy một chiếc thuyền nhỏ đi ngang. Tôi nghe tiếng trẻ con hát cho đỡ sợ.",
+   "Không thấy đèn, thuyền rẽ nhầm sang nhánh nước đen. Tiếng hát tắt trước, rồi mới tới tiếng gỗ vỡ.",
+   "Cai: Có ai sống không?",
+   "Tôi tìm ba ngày, chỉ thấy ván trôi ra biển, về phía có một làng chài nhỏ. Từ đó tôi chưa để đèn tắt thêm đêm nào.",
+   "Khi luồng sáng quét qua, cậu nhìn kỹ mặt nước. Chiếc thuyền ấy đêm nào cũng về."
+  ],
+  "after": [
+   "Đèn này không gọi thuyền về. Nó chỉ nói cho thuyền biết là có người còn thức.",
+   "Nếu cậu gặp một đứa bé trôi từ biển vào, nói giúp tôi: đèn đã sáng lại rồi."
+  ],
+  "quest": {
+   "name": "Đọc lại tên tàu",
+   "kind": "cham",
+   "at": "c06-an1",
+   "n": 4,
+   "act": "Đọc tên trên mạn tàu",
+   "what": "Tên tàu",
+   "item": "",
+   "goal": "Đọc 4 cái tên trong Bãi Tàu Không Tên",
+   "ask": [
+    "Ngoài bãi tàu có bốn xác tàu bị cạo tên. Người chết đuối mà không có tên tàu thì không biết đường về. Cậu dò bằng tay rồi đọc lên hộ tôi."
+   ],
+   "remind": "Bốn cái tên, ngoài bãi tàu. Đọc to vào, họ nặng tai lắm.",
+   "thanks": [
+    "Mòng Biển. Cô Út. Lời Hứa. Rồi chiếc cuối... Hồi Chuông Nhỏ. Đó là chiếc thuyền chở lũ trẻ.",
+    "Dấu cạo trên cả bốn chiếc đều vuông vắn, giống con dấu vương miện hôm ấy. Tôi biết mình đã tắt đèn cho ai rồi."
+   ]
+  }
+ },
+ "c07-an2": {
+  "who": "dan_2",
+  "name": "Bà Ysolde, thị nữ già",
+  "title": "Chữ khắc trên ghế trống",
+  "wonder": "muoi_ghe",
+  "pal": {
+   "1": "f0e6d8",
+   "2": "8a2f4a",
+   "3": "5a2238",
+   "4": "d8b050"
+  },
+  "lines": [
+   "Vườn này hoàng hậu chỉ cho người biết gõ cửa vào. Thôi, coi như anh đã gõ.",
+   "Bàn tròn có mười ghế. Chín ghế khắc tên sau khi có người ngồi. Riêng ghế thứ mười, chữ hiện ra trước.",
+   "Hoàng hậu thấy chữ ấy thì sợ. Đêm nào bà cũng sai tôi cạo. Sáng ra, chữ lại hiện.",
+   "Cai: Trên ghế ấy khắc gì?",
+   "Tên một cậu lính gác cổng phía bắc, sáng nào cũng chào tôi. Lạ lắm, giờ tôi nhớ được giọng chào mà không nhớ nổi cái tên.",
+   "Bà dặn tôi chờ ở đây để nhắn cậu ấy một câu: cứ đứng. Còn đứng thì còn đường về.",
+   "Anh trông quen lắm. Mà thôi, tôi già rồi, ai đứng ở cửa tôi cũng thấy quen."
+  ],
+  "after": [
+   "Hồ nước này còn nhớ toà thành lúc chưa đổ. Anh nhìn nghiêng một chút là thấy.",
+   "Có ai mời ngồi thì anh cứ bảo đang mỏi chân, nhưng đứng quen rồi."
+  ],
+  "quest": {
+   "name": "Trận đấu chưa ai xử",
+   "kind": "ha",
+   "at": "c07-an1",
+   "n": 1,
+   "act": "",
+   "what": "Đấu thủ cuối",
+   "item": "",
+   "goal": "Hạ kẻ mạnh nhất trong Đấu Trường Dưới Hào",
+   "ask": [
+    "Dưới hào có một đấu thủ vẫn chờ nhà vua xử thắng thua. Hắn giữ mảnh vàng cạy từ ghế thứ mười. Anh cho hắn nghỉ giúp tôi."
+   ],
+   "remind": "Đấu trường dưới hào. Kẻ mạnh nhất, hào quang quanh người là hắn đấy.",
+   "thanks": [
+    "Đúng mảnh này rồi. Mặt trước là một cái tên, bị cạo tới chữ cuối. Mặt sau hoàng hậu tự tay khắc thêm một chữ: \"Đừng\".",
+    "Anh giữ lấy. Khi nào có người mời ngồi, anh cứ đưa mặt sau cho họ xem."
+   ]
+  }
+ },
+ "c08-an2": {
+  "who": "dan_0",
+  "name": "Heledd giữ suối",
+  "title": "Giá của một hồi chuông",
+  "wonder": "muoi_vong",
+  "pal": {
+   "1": "f2f6f8",
+   "2": "7ab0c4",
+   "3": "35607a",
+   "4": "e0c890"
+  },
+  "lines": [
+   "Ngâm tay đi rồi hãy hỏi. Nước này ấm từ dưới đất lên, nó không lấy gì của ai cả.",
+   "Có một cô gái áo trắng năm nào cũng ghé. Cô học cách gọi một người về từ rất xa, và hỏi tôi một năm đời thì nặng bao nhiêu.",
+   "Tôi bảo cô thả xuống suối mà xem. Cô thả một sợi tóc. Cả mặt nước đóng băng.",
+   "Cô khắc mười vạch lên phiến đá. Vạch đầu, cô bảo là mượn. Chín vạch sau là trả.",
+   "Cai: Trả bằng gì?",
+   "Bằng tuổi của cô ấy, mỗi hồi chuông một năm. Cô cười, bảo thế vẫn còn rẻ.",
+   "Sau cô có một kỵ sĩ áo lông quạ. Ông ta tháo găng rửa tay, tay chai như tay thợ đẽo gỗ. Nhìn mười vạch ấy, ông ta khóc không ra tiếng."
+  ],
+  "after": [
+   "Tuyết rơi tới đây là hoá mưa. Tôi đếm rồi, đúng mười bước chân.",
+   "Vết thương nào ngâm nước này cũng đỡ, trừ mấy vết không thấy được."
+  ],
+  "quest": {
+   "name": "Ba đống lửa trong bão",
+   "kind": "cham",
+   "at": "c08-an1",
+   "n": 3,
+   "act": "Nhóm lại đống lửa",
+   "what": "Đống lửa",
+   "item": "",
+   "goal": "Nhóm 3 đống lửa trong Khe Gió Không Về",
+   "ask": [
+    "Có một đội quân vào khe gió tránh bão rồi không ra nữa. Họ vẫn lạnh. Anh nhóm cho họ ba đống lửa được không?"
+   ],
+   "remind": "Khe gió, phía răng băng. Ba đống lửa. Lưng quay về hướng gió thì lửa mới bén.",
+   "thanks": [
+    "Tuyết ngớt rồi kìa. Vậy là họ đã ngủ.",
+    "Cô gái áo trắng để lại câu này, dặn tôi chỉ nói với người biết nhóm lửa cho kẻ lạ: \"Anh mà biết giá thì anh sẽ không về. Nên em không nói.\""
+   ]
+  }
+ },
+ "c09-an2": {
+  "who": "edric",
+  "name": "Bedwyr, người giữ kiếm",
+  "title": "Người xin được già",
+  "wonder": "chin_nhip",
+  "lines": [
+   "Nhìn xuống đất ấy, đừng nhìn ta. Ta chẳng có gì hay, đám cây này mới hay.",
+   "Ta từng giữ kiếm cho Arthur. Người ta kể ta đã ném nó xuống hồ. Ta có kịp ném đâu, có kẻ đội vương miện đến lấy trước rồi.",
+   "Cai: Vậy nhà vua sẽ không trở lại sao?",
+   "Đêm cuối, ai cũng đợi ngài xin được sống lại. Ngài chỉ xin được già đi như mọi người.",
+   "Ngài đưa ta một nắm hạt, dặn: chỗ nào đất đã cháy hết thì hãy trồng. Khu vườn này là lời trăng trối của ngài.",
+   "Thứ đang ngồi trên ngai mặc áo của ngài, nói bằng giọng của ngài. Nhưng nó không biết trồng cây. Cậu cứ nhìn kỹ dưới vương miện thì biết.",
+   "Đặt tay xuống đất đi. Núi đập chín nhịp rồi nghỉ một nhịp. Cây lớn lên đúng vào nhịp nghỉ."
+  ],
+  "after": [
+   "Ta già rồi. Nói câu ấy ra thấy sướng lắm, cậu ạ.",
+   "Đừng vội tưới. Cây cũng cần được yên."
+  ],
+  "quest": {
+   "name": "Nắm hạt cuối cùng",
+   "kind": "cham",
+   "at": "c09-an1",
+   "n": 5,
+   "act": "Gieo hạt",
+   "what": "Hạt đã gieo",
+   "item": "",
+   "goal": "Gieo 5 hạt trong Lò Ấp Trứng Rồng",
+   "ask": [
+    "Ta còn năm hạt mà chân thì không leo nổi nữa. Trong lò ấp trứng rồng, đất cháy hết rồi. Cậu gieo giúp ta."
+   ],
+   "remind": "Năm hạt, trong lò ấp. Gieo xong thì đứng yên một lát, cho nó biết có người ở đó.",
+   "thanks": [
+    "Ta thấy rồi, năm đốm xanh trên nền tro. Arthur mà biết thì ngài cười to lắm.",
+    "Cậu nhớ nhé: ông vua thật đã xin được già. Cho nên kẻ không chịu già kia, cậu đánh hắn không phải là đánh vua."
+   ]
+  }
+ },
+ "c10-an2": {
+  "who": "elen",
+  "name": "Cô bé không dấu chân",
+  "title": "Chín năm của Elen",
+  "wonder": "chin_qua",
+  "ghost": true,
+  "scale": 0.72,
+  "lines": [
+   "Anh đi chậm ghê. Em chạy trước anh từ Làng Tro tới giờ.",
+   "Cai: Tiếng đếm trong đầu anh bấy lâu nay... là em à? Sao em không để lại dấu chân?",
+   "Vì em chưa kịp lớn. Em là chín năm chị Elen đã cho đi, mỗi hồi chuông một năm.",
+   "Chị ấy không khóc đâu. Chị ấy chỉ sợ anh biết rồi thì không chịu về.",
+   "Em không về với chị ấy được nữa. Nhưng còn người nhớ thì em không mất.",
+   "Lúc ông vua không tên giữ lấy mũi thương, anh đừng đánh nữa. Đếm với em nhé: bảy, tám, chín...",
+   "Rồi im lặng. Nhịp thứ mười là của anh."
+  ],
+  "after": [
+   "Đây là gốc táo đầu tiên. Mấy gốc ở Làng Tro đều là con của nó.",
+   "Suỵt. Em đang đếm."
+  ],
+  "quest": {
+   "name": "Nhịp thứ mười",
+   "kind": "lang",
+   "at": "c10-an2",
+   "n": 9,
+   "by": [
+    "standing_stone",
+    "candles",
+    "silver_tree",
+    "bench"
+   ],
+   "act": "Chạm vào nhịp chuông",
+   "what": "Nhịp",
+   "item": "",
+   "goal": "Chạm 9 nhịp chuông theo thứ tự, rồi đứng yên",
+   "ask": [
+    "Mình tập nhé. Em thắp từng nhịp, anh chạm theo. Đủ chín thì anh đứng yên, đừng làm gì hết."
+   ],
+   "remind": "Chín nhịp rồi im lặng. Nhúc nhích là phải đếm lại đấy.",
+   "thanks": [
+    "Đúng rồi! Anh nghe thấy không? Đó là nhịp khó nhất, mà anh làm được.",
+    "Giờ em đứng đây chờ thôi. Khi nào anh dắt chị Elen về ngang, anh nhớ chỉ cho chị ấy cây táo này nhé."
+   ]
+  }
+ }
+}

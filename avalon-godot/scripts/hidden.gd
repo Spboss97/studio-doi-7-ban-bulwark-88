@@ -4,7 +4,7 @@ extends Node3D
 ## The way in is set down by the same rule on every map: off the way, with its back to something, never where it would shut a way. A map may say it itself: "loi_an": [x, z, turn in degrees].
 ## A hidden map (maps/cNN-an1.json, cNN-an2.json; made by tuyen/map_an.py) has two mouths; both lead back to where he crept in.
 
-const LIST := "res://maps/an.json"; const REACH := 1.75; const FOOT := 0.8
+const LIST := "res://maps/an.json"; const REACH := 1.75; const FOOT := 0.8; const CLEAR := 2.5      # CLEAR: no chest and no find so near to the place before a mouth, or it would take the key E for itself
 const DOORS := {"khe": ["khe đá", "Có luồng gió lạnh thổi ra từ một khe đá"], "re": ["hốc cây", "Có ánh sáng le lói trong một hốc cây"], "ham": ["cửa hầm", "Có tiếng vọng dưới một cửa hầm đá"]}
 static var book := {}
 static var came := ""      # the hidden map he comes out of, so that he stands before its way in again
@@ -51,12 +51,14 @@ func _place(key: String) -> Array:
 	var plan: Dictionary = world.plan; var way: Way = world.herd.way; var r := RandomNumberGenerator.new(); r.seed = hash(key); var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	if plan.get("loi_an"): var p := Vector2(plan.loi_an[0], plan.loi_an[1]); way.block(p, FOOT); world.roads.block(p, FOOT); return [p, deg_to_rad(plan.loi_an[2])]
 	var busy: Array = world.story.boxes.filter(func(q): return not q.breaks()).map(func(q): return [Vector2(q.to.x, q.to.z), 3.0]) + world.story.foes.map(func(f): return [f.home, 6.0]) + world.folk.map(func(f): return [Vector2(f.position.x, f.position.z), 2.4]) + world.story.laid.map(func(q): return [Vector2(q[1], q[2]), 1.9]) + doors.map(func(d): return [d.at, 6.0]); var spots := []
+	var goods: Array = world.story.laid.map(func(q): return Vector2(q[1], q[2])) + world.story.boxes.map(func(q): return Vector2(q.to.x, q.to.z))
 	for k in 6000:
 		var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); var room := way.room(p); var off: float = world.off(p)
 		if room < FOOT + 0.1 or world.walked[way.cell(p)] == Way.FAR or p.distance_to(a) < 6.0 or p.distance_to(b) < 4.0 or off < 1.9 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > -0.05 or absf(Land.h(p.x + 0.7, p.y) - Land.h(p.x - 0.7, p.y)) > 0.3 or busy.any(func(q): return p.distance_to(q[0]) < q[1]): continue
 		var best := -9.0; var turn := 0.0      # its mouth looks to the viewer, as far as there is room before it
 		for i in range(-3, 4): var t := i * 0.35; var d := Vector2(sin(t), cos(t)); if way.room(p + d * (FOOT + 0.65)) > 0.42 and Land.open(p.x + d.x * 1.45, p.y + d.y * 1.45): var w := -absf(t) * 0.12; if w > best: best = w; turn = t
 		if best < -1.0: continue
+		var front := p + Vector2(sin(turn), cos(turn)) * (FOOT + 0.65); if goods.any(func(q): return front.distance_to(q) < CLEAR): continue
 		var back := 0; for i in 9: if way.room(p + Vector2.from_angle(-PI / 2 + (i - 4) * 0.3) * 1.9) < 0.35: back += 1
 		spots.append([minf(off, 8.0) / 8.0 * 0.5 + back / 9.0 * 0.4 + best - maxf(room - 1.2, 0.0) * 0.3, p, turn])
 	spots.sort_custom(func(x, y): return x[0] > y[0])
@@ -101,15 +103,19 @@ func _check(what: String) -> void:
 		if far[r.cell(b)] == Way.FAR: bad.append("no way from the start to the exit")
 		if doors.size() != 2: bad.append("%d mouths" % doors.size())
 		for d in doors: if far[r.cell(d.front)] == Way.FAR or not Hero.dry(d.front): bad.append("nobody can stand before the mouth at %s" % d.at)
+		for d in doors: for q in world.story.laid: if d.front.distance_to(Vector2(q[1], q[2])) < CLEAR: bad.append("%s at %s %s is too near the mouth at %s" % [q[0], q[1], q[2], d.at])
 		for q in world.story.laid: if not near_.call(Vector2(q[1], q[2]), 1.25 if q[0].contains("ruong") else 0.6): bad.append("nobody gets to %s at %s %s" % [q[0], q[1], q[2]])
-		var chests: int = world.story.laid.filter(func(q): return q[0].contains("ruong")).size(); var set_down: int = world.story.boxes.filter(func(q): return not q.breaks()).size(); if chests != set_down: bad.append("%d chests of %d found room" % [set_down, chests])
+		var chests: int = world.story.laid.filter(func(q): return q[0].contains("ruong")).size(); var set_down: int = world.story.boxes.filter(func(q): return not q.breaks() and not q.secret).size(); if chests != set_down: bad.append("%d chests of %d found room" % [set_down, chests])
+		var rich: Array = world.story.secrets.map(func(c): return Vector2(c.to.x, c.to.z)); if rich.size() != 1: bad.append("%d rich chests" % rich.size())
+		for q in rich: if not near_.call(q, 1.25) or doors.any(func(d): return d.front.distance_to(q) < CLEAR): bad.append("the rich chest at %s is out of reach or too near a mouth" % q)
+		for c in world.story.boxes: if not c.breaks() and c.holds.filter(func(id): return Items.ALL.has(id)).size() < (6 if c.secret else 4): bad.append("a poor chest at %s: %s" % [c.to, c.holds])
 		for f in world.folk: if not near_.call(Vector2(f.position.x, f.position.z), 1.2): bad.append("nobody gets to " + f.who)
 		var spots := 0; for i in far.size(): spots += int(far[i] != Way.FAR)
 		world.creatures(-1, true); await get_tree().physics_frame; var n: int = world.herd.all.size(); var chiefs: int = world.herd.all.filter(func(o): return o.elite).size(); if n - chiefs != int(world.plan.quai): bad.append("%d creatures and %d elites, there should be %d" % [n - chiefs, chiefs, int(world.plan.quai)])
 		var sorts := {}; for o in world.herd.all: sorts[o.kind] = sorts.get(o.kind, 0) + 1
 		if world.herd.all.any(func(o): return o.at.distance_to(a) < 5.0): bad.append("a creature stands where he comes in")
 		if world.story.foes.size(): bad.append("a king is here")
-		print("AN %s: %.1f x %.1f m, %d m2 he can reach, %d creatures %s (%d of them elites), %d people, %d finds" % ["OK" if bad.is_empty() else "BAD %s" % [bad], Land.EDGE.size.x - 1.0, Land.EDGE.size.y - 1.0, roundi(spots * Way.CELL * Way.CELL), n, sorts, chiefs, world.folk.size(), world.story.laid.size()])
+		print("AN %s: %.1f x %.1f m, %d m2 he can reach, %d creatures %s (%d of them elites), %d people, %d finds, rich chest %s" % ["OK" if bad.is_empty() else "BAD %s" % [bad], Land.EDGE.size.x - 1.0, Land.EDGE.size.y - 1.0, roundi(spots * Way.CELL * Way.CELL), n, sorts, chiefs, world.folk.size(), world.story.laid.size(), rich.map(func(q): return q.snapped(Vector2.ONE * 0.1))])
 	else:      # an main-map.json: does the rule find a place for each of the twenty ways in?
 		var r: Way = world.roads; var way: Way = world.herd.way; var l1 := r.land.duplicate(); var a1 := r.air.duplicate(); var l2 := way.land.duplicate(); var a2 := way.air.duplicate(); doors.clear(); var got := []
 		for k in all():

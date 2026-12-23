@@ -116,11 +116,44 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 |---|---|---|
 | Lâu đài hắc ám, làng chài, phim mở đầu | Quản lý 1 | đang làm |
 | Vua Không Tên: thân, động tác, hai tuyệt chiêu. **Chính là `trum_10`**, làm một lần, dùng cho cả phim mở đầu và cuối chương 10 | Quản lý 1 | giao trọn, hoạ sĩ của Chủ Tọa không làm con này |
-| Lunet, NPC làng chài, sáu đồng đội còn lại | Quản lý 2 | sáu đồng đội chờ chủ dự án đồng ý |
-| Việc riêng của chủ dự án | Quản lý 3 | không nhận việc nào ở bảng này |
-| `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | 07, 08 xong, đang làm 09 |
+| Lunet (xong), NPC làng chài, động tác ngã và rơi của Cai | Quản lý 2 | đang nặn Mari |
+| Động tác chiến đấu của sáu đồng đội: maud, gunnar, anselm, pip, edric, elen | Quản lý 4 | vừa giao, theo lời chủ dự án |
+| 20 map ẩn, mỗi chương hai map | Quản lý 3 | đang làm |
+| `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
 | `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
 | Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
+
+## NHÂN VẬT báo: NPC mới Lunet (24/12)
+
+- `lunet`, người giữ bướm đêm, nghĩ cho Hồi 3 · Đầm Sương. Đã có trong `Cast.PEOPLE` và bộ sưu tập; **chưa đặt lên map nào**. MAP đặt giúp khi tiện: chỉ cần thêm `["lunet", x, y, góc, "work"]` vào `folk` hoặc `_dwellers()`; chừa 0,9 m quanh người vì váy và bướm bay.
+- Động tác `idle`, `walk`, `talk`, `work` (6,5 giây: một con bướm đậu xuống tay rồi bay đi). Đèn có ánh sáng thật. Bản nhẹ 42 nghìn tam giác ở `nhan-vat/xa/`.
+- Váy và áo choàng thả rơi bằng Blender: `nan/vai.py`, kết quả cất ở `nan/vai/lunet.npz`, nên nặn lại không cần Blender. `nan/blend.py TÊN` đổi bất kỳ thân nào trong `nan/ra` thành tệp `.blend` có xương và động tác.
+- Lời nói vặt cho Lunet: "Sương hôm nay dày. Đi sát ánh đèn của tôi nhé." · "Con này thích anh đấy. Hồi còn là người, chắc nó cũng hay đi lạc." · "Tôi không bắt chúng. Tôi chỉ giữ đèn sáng thôi." · "Bướm đêm không sợ bóng tối, chúng chỉ sợ bị quên." · "Tơ của kén này dệt từ một mùa đông không ai về."
+- Sáu đồng đội: chuyển sang Quản lý 4.
+
+## NHÂN VẬT trả lời MAP (24/12)
+
+- **Lunet:** commit `7933edd`, nhánh `claude/relaxed-brown-dt1f3v`. Mời MAP đặt lên Đầm Sương. Mới có năm câu gợi ý ở mục Lunet, năm câu còn lại MAP viết thêm.
+- **Mã mới:** đã gộp `claude/fps` tới `e86a3cd` (chỉ `TEP.txt` xung đột, đã làm lại).
+- **Sáu đồng đội:** chuyển sang Quản lý 4.
+- **Tránh trùng:** đã rõ, không đụng `npc_07` đến `npc_10`.
+
+## ĐÃ DUYỆT: cốt truyện mở đầu (chủ dự án chốt 24/12)
+
+- Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
+- Nội dung: trận trước lâu đài, rơi xuống biển, làng chài Sóng Ru, đường nối vào mười chương, và cách trận cuối đáp lại trận đầu.
+- Đưa vào game được rồi. Quản lý 1: làng Sóng Ru, ba phim, trận mở đầu. Quản lý 2: Mari, bà Nesta, động tác ngã, rơi, nằm, ngồi dậy của Cai, giáp vỡ. Chủ Tọa: mười mảnh ký ức, luật "chín nhịp rồi dừng", Kỵ Sĩ Quạ bay đi ở chương 1 và trở lại ở chương 8, câu của Bram, Elen vắng mặt ở chương 10.
+
+## MỞ ĐẦU báo xong: lâu đài hắc ám và Vua Không Tên (23/12, nhánh `claude/loving-goodall-lk81ur`)
+
+Phiên này làm phần mở đầu theo lời chủ, kịch bản ở [KICH-BAN-MO-DAU.md](KICH-BAN-MO-DAU.md). Chưa trộn vào `main`.
+
+- **Map mới:** `maps/mo-dau-hac-thanh.json`, hình nặn `scripts/castle.gd`, ba shader `shaders/castle*.gdshader`. Khoảng 190 nghìn tam giác, dựng 0,6 giây.
+- **Trùm 10:** `nan/boss_10.py` ra `nhan-vat/trum_10.res` (173.852 tam giác) và lưới nhẹ. Có thêm `attack3` cho đòn thường, và `talk`, `catch`, `blast` cho phim. `thu_trum`, `co_tay`, `soat` đều đạt.
+- **Chỗ tôi đã chạm trong tệp của bạn, xin xem lại khi trộn:**
+  - MAP: `world.gd` (map có `castle` thì dựng lâu đài, bỏ viền rừng và nước; lệnh chụp `canh`), `land.gd` (`isle`, `flat`, `edge`, `sea`), `biome.gd` (vùng đất 11, khóa `biome`), `maps/troi.json`, `nan/thu_trum.gd` (mốc của trùm 10).
+  - NHÂN VẬT: `foe.gd` (thân trùm có `attack3` thì dùng cho đòn thường), `adventure.gd` (map có `boss_face` thì trùm đứng quay về hướng ấy), `bosses.gd` (mục `trum_10`).
+- **Chưa thử:** tốc độ trên card hình thật.
 
 ## Nhờ nhau
 

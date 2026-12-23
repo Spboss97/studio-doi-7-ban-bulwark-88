@@ -4,7 +4,7 @@ extends SceneTree
 ## marks at the wrong second, cloth and chains that fly off, too many triangles. It says how much it has looked at, so that a test that looks at nothing cannot pass.
 
 const MOVES := ["idle", "walk", "run", "attack1", "attack2", "howl", "hit", "die"]
-const MARKS := {"trum_01": [[1.05, 1.42], [1.05, 1.59]], "trum_02": [[1.05, 1.36, 1.67], [1.05, 1.35]], "trum_03": [[1.05, 1.47], [1.05, 1.27, 1.51]]}      # PHOI-HOP.md, the last table
+const MARKS := {"trum_01": [[1.05, 1.42], [1.05, 1.59]], "trum_02": [[1.05, 1.36, 1.67], [1.05, 1.35]], "trum_03": [[1.05, 1.47], [1.05, 1.27, 1.51]], "trum_10": [[1.05, 1.43, 1.84], [1.05, 1.30, 1.55, 1.79]]}      # PHOI-HOP.md, the last table
 const JUMP := 0.45; const TURN := 0.75; const SINK := 0.05; const DT := 1 / 60.0
 var bad := 0
 

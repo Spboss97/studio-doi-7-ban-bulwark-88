@@ -73,7 +73,7 @@ func _shift(by: Vector2) -> void:      # what he brushes against he slides along
 func _let_go(s: String) -> void:      # he gathers himself and strikes at where Cai stands now
 	turn_ += 1; var great := turn_ % 3 == 0; var which := (turn_ / 3) % 2; cool = rng.randf_range(2.2, 3.4) + (1.2 if great else 0.0); var at := hero.global_position
 	spell = Spells.king(Spells.THRONES[throne - 1][which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great)
-	var a: String = ["attack1", "attack2"][which] if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else "attack1" if turn_ % 2 else "attack2"; if not body.player.has_animation(a): a = "attack1"
+	var a: String = ["attack1", "attack2"][which] if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else "attack3" if own and body.player.has_animation("attack3") else "attack1" if turn_ % 2 else "attack2"; if not body.player.has_animation(a): a = "attack1"
 	body.play(a, clampf(body.mark_of(a) / (W if great else T), 0.35, 1.8)); facing = atan2(at.x - global_position.x, at.z - global_position.z); leapt = [] if great else Spells.leap_of(s, global_position, at, spell, wide + 0.5)
 
 func _leaping() -> void:
@@ -97,4 +97,10 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 
 func _fall() -> void:
 	hp = 0; dead = true; leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
-	body.die(true); fallen.emit(self)
+	if throne == 8 and not self is Rival: _fly_off()      # the Crow Knight is not to die yet: he keeps his helmet on and is gone (he comes back in chapter 8)
+	else: body.die(true)
+	fallen.emit(self)
+
+func _fly_off() -> void:
+	tag.visible = false; body.play("howl" if body.player.has_animation("howl") else "idle"); var w := create_tween(); var to := global_position + Vector3(5.0, 13.0, -7.0)
+	w.tween_interval(0.9); w.tween_property(self, "global_position", to, 1.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); w.tween_callback(func(): visible = false)

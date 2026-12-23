@@ -19,6 +19,7 @@ static var VALE := []; static var rim := "da"
 
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
+static var ISLE := PackedVector2Array(); static var FLATS := []; static var sea := NAN   # a map on a cliff: its outline, outside of which the land falls to the sea; [x, z, width, depth, height]: ground made level by people
 static func read(p: Dictionary) -> void:
 	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" and int(p.get("land", 3)) != 9 else -1.1)])   # lava pools are never shallow
 	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
@@ -26,6 +27,8 @@ static func read(p: Dictionary) -> void:
 	MOUNDS = p.get("mounds", []); cliff = p.cliff if p.get("cliff") != null else NAN
 	north = p.water_north if p.get("water_north") != null else NAN; south = p.water_south if p.get("water_south") != null else NAN; var c: Array = p.get("camp", [0, 0, 0]); camp = Vector3(c[0], c[1], c[2])
 	var top := (-13.0 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
+	ISLE = PackedVector2Array(p.get("isle", []).map(func(q): return Vector2(q[0], q[1]))); FLATS = p.get("flat", []); sea = p.sea if p.has("sea") else NAN
+	if p.has("edge"): EDGE = Rect2(p.edge[0], p.edge[1], p.edge[2], p.edge[3])
 	VALE = p.get("vale", []).map(_l3); rim = p.get("rim", "da"); if VALE.is_empty(): return
 	var a := Vector2(99, 99); var b := -a
 	for l in VALE: for q: Vector3 in l: a = a.min(Vector2(q.x - q.z, q.y - q.z)); b = b.max(Vector2(q.x + q.z, q.y + q.z))
@@ -72,6 +75,8 @@ static func _shape(x: float, z: float, far := -9.0, front := 0.0) -> Vector2:
 	for q in MOUNDS:
 		var d := Vector2((x - q[0]) / q[2], (z - q[1]) / q[3]).length() + n2 * 0.22
 		h = lerpf(h, q[4] + n2 * 0.7, smoothstep(1.14, 0.80, d))
+	for q in FLATS: h = lerpf(h, q[4], smoothstep(1.2, 0.0, maxf(absf(x - q[0]) - q[2] / 2, absf(z - q[1]) - q[3] / 2)))
+	if ISLE.size() and not Geometry2D.is_point_in_polygon(p, ISLE): h = -24.0
 	return Vector2(h, on)
 
 static var shift := 0
@@ -95,6 +100,12 @@ static func _at(a: PackedFloat32Array, x: float, z: float) -> float:
 	var u := clampf((x - X0) / STEP, 0, NX - 1.001); var v := clampf((z - Z0) / STEP, 0, NZ - 1.001); var i := int(u); var j := int(v); u -= i; v -= j
 	var k := j * NX + i
 	return lerpf(lerpf(a[k], a[k + 1], u), lerpf(a[k + NX], a[k + NX + 1], u), v)
+
+## How far outside the walkable part of a hidden map a place is (less than nothing: inside).
+static func outside(p: Vector2) -> float:
+	var o := 99.0
+	for l in VALE: o = minf(o, _line(p, l))
+	return o
 
 static func h(x: float, z: float) -> float: return _at(hs, x, z)
 static func trodden(x: float, z: float) -> float: return _at(road, x, z)

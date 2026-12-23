@@ -113,7 +113,10 @@ class Map:
                 p = max(c, key=lambda p: min([math.dist(p, q) for q in spawns] or [math.dist(p, s.start) * .5]))
                 if spawns and min(math.dist(p, q) for q in spawns) < 2.2: break
                 spawns.append(p)
-        p = {"name": s.name, "seed": s.seed, "land": s.land, "chapter": s.land, "stage": s.stage or (8 if s.quai and s.land >= 8 else 5 if s.quai else 2), "hidden": True, "quai": s.quai, "rim": s.rim, "vale": [[[round(v, 2) for v in q] for q in l] for l in s.vale], "camp": s.camp or [0, 0, 0], "streams": s.streams, "roads": s.roads, "ponds": [list(q) for q in s.ponds], "bridges": [list(b) for b in s.bridges], "start": list(s.start), "exit": list(s.exit), "mouths": [list(m) for m in s.mouths], "things": s.things, "border": edge, "spawns": [[round(a, 1), round(b, 1)] for a, b in spawns], "folk": [list(q) for q in s.folk], "loot": [list(q) for q in s.loot], "secret": False, "boss": None, "least": 0, "light": "sang"}
+        for q in s.loot:      # scripts/hidden.gd: CLEAR
+            for f in (s.start, s.exit):
+                if math.hypot(q[1] - f[0], q[2] - f[1]) < 2.55: s.lost.append(f"{q[0]} at {q[1]} {q[2]}: {math.hypot(q[1] - f[0], q[2] - f[1]):.1f} m from the mouth's place {f}")
+        p = {"name": s.name, "seed": s.seed, "land": s.land, "chapter": s.land, "stage": s.stage or (8 if s.quai and s.land >= 8 else 5 if s.quai else 2), "hidden": True, "quai": s.quai, "rim": s.rim, "vale": [[[round(v, 2) for v in q] for q in l] for l in s.vale], "camp": s.camp or [0, 0, 0], "streams": s.streams, "roads": s.roads, "ponds": [list(q) for q in s.ponds], "bridges": [list(b) for b in s.bridges], "start": list(s.start), "exit": list(s.exit), "mouths": [list(m) for m in s.mouths], "things": s.things, "border": edge, "spawns": [[round(a, 1), round(b, 1)] for a, b in spawns], "folk": [list(q) for q in s.folk], "loot": [list(q) for q in s.loot], "secret": True, "boss": None, "least": 0, "light": "sang"}
         if s.loai: p["loai"] = list(s.loai)
         if s.tone: p["tone"] = s.tone
         s.size = (max(q[0] + q[2] for l in s.vale for q in l) - min(q[0] - q[2] for l in s.vale for q in l), max(q[1] + q[2] for l in s.vale for q in l) - min(q[1] - q[2] for l in s.vale for q in l)); s.area = area
