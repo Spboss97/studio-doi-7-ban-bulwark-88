@@ -19,7 +19,7 @@ func _init() -> void:
 	line.add_theme_font_size_override("font_size", 36); line.add_theme_color_override("font_color", Color("f3ead6"))
 
 func tell(chapter: int) -> void:
-	var all := [["Hồi chuông thứ %d ngân lại" % chapter, LINES[chapter - 1]]] + AFTER.get(chapter, [])
+	var all: Array = [["Hồi chuông thứ %d ngân lại" % chapter, LINES[chapter - 1]]] + AFTER.get(chapter, [])
 	var w := create_tween(); w.tween_interval(1.6); w.tween_property(dark, "color:a", 0.72, 0.9)
 	for q in all:
 		w.tween_callback(func(): small.text = q[0]; line.text = q[1])
