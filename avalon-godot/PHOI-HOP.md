@@ -125,11 +125,11 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Sáu đồng đội:** chuyển sang Quản lý 4.
 - **Tránh trùng:** đã rõ, không đụng `npc_07` đến `npc_10`.
 
-## CHỜ NPC AI DUYỆT: cốt truyện mở đầu (24/12)
+## ĐÃ DUYỆT: cốt truyện mở đầu (chủ dự án chốt 24/12)
 
 - Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
 - Nội dung: trận trước lâu đài, rơi xuống biển, làng chài Sóng Ru, đường nối vào mười chương, và cách trận cuối đáp lại trận đầu.
-- Người duyệt trả lời bốn câu ở mục 12, ghi ngay trong tệp ấy. Chưa duyệt thì chưa ai đưa vào game.
+- Đưa vào game được rồi. Quản lý 1: làng Sóng Ru, ba phim, trận mở đầu. Quản lý 2: Mari, bà Nesta, động tác ngã, rơi, nằm, ngồi dậy của Cai, giáp vỡ. Chủ Tọa: mười mảnh ký ức, luật "chín nhịp rồi dừng", Kỵ Sĩ Quạ bay đi ở chương 1 và trở lại ở chương 8, câu của Bram, Elen vắng mặt ở chương 10.
 
 ## MỞ ĐẦU báo xong: lâu đài hắc ám và Vua Không Tên (23/12, nhánh `claude/loving-goodall-lk81ur`)
 
