@@ -23,6 +23,7 @@ func run(world: Node3D, part := "") -> void:
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "rests"]: await _rests()
+	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
@@ -33,6 +34,20 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
+
+## Mari lifts the wounded Cai, leads him to a chair and seats him (scripts/duo.gd): their hands stay together, nobody jumps, he sits on the chair.
+func _duo() -> void:
+	var c := Actor.make("cai"); var m := Actor.make("mari"); var d := Duo.new(); w.add_child(c); w.add_child(m); w.add_child(d); var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5}; var state := {"done": false}
+	for q in [c, m]: q.frugal = false
+	var at := func(a: Actor, b: String) -> Vector3: return a.skel.global_transform * a.skel.get_bone_global_pose(a.skel.find_bone(b)).origin
+	d.done.connect(func(): state.done = true); d.lead(c, m, o - Vector2(0.7, 0), 0.75, ch); await wait(0.3); var last := Vector3.INF; var leap := 0.0; var far := 0.0; var t := 0.0
+	while not state.done and t < 60:
+		await w.get_tree().process_frame; var dt := w.get_process_delta_time(); t += dt; var p: Vector3 = at.call(c, "head")
+		if last != Vector3.INF: leap = maxf(leap, p.distance_to(last) / dt)
+		last = p
+		if d.part in ["diu_day", "diu_di"]: far = maxf(far, at.call(c, "handL").distance_to(at.call(m, "handL")))
+	await wait(0.5); var hip: Vector3 = at.call(c, "hips"); say(state.done and far < 0.16 and leap < 2.5 and Vector2(hip.x, hip.z).distance_to(ch.at) < 0.05 and c.held == "dau_ngoi", "led to the chair in %.1f s, hands at most %.2f m apart, head at most %.1f m/s, he sits %.2f m from its middle" % [t, far, leap, Vector2(hip.x, hip.z).distance_to(ch.at)])
+	for q in [d, c, m]: q.queue_free()
 
 ## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
 func _rests() -> void:

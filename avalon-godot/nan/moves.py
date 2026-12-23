@@ -79,8 +79,8 @@ class Mover:
         q = GH.T @ u; q = q * (1 if q @ zt > 0 else -1); p.hold[side] = float((q @ d2) / max(q @ zt, .5))      # all three joints of every finger close on it (nguoi159.py)
         return s.curl(p, side, curl)
 
-    def skirts(s, p, extra=0., sat=0., floor=False):
-        """The small bones round the hips follow the legs, so cloth never cuts into a thigh. sat: how far he sits: the front lies on the thighs, the back under them, or spread on the floor."""
+    def skirts(s, p, extra=0., sat=0., floor=False, long=0.):
+        """The small bones round the hips follow the legs, so cloth never cuts into a thigh. sat: how far he sits: the front lies on the thighs, the back under them, or spread on the floor. long: a skirt past the knees: 1 it hangs down from them, 2 (kneeling) it lies on the ground before and behind."""
         if not s.sk.has('sk0a'): return p
         G0 = p.glob('hips')[0]; D = {}
         for S in 'LR':
@@ -93,6 +93,7 @@ class Mover:
             up_ = led(0); lo_ = led(1); lo_ = unit(lo_ - d * min(lo_ @ d, 0.) * .8)
             if sat > 0:
                 th = D[own][0]; low_ = d[2] < -.2; to = unit(G0.T @ A(d[0] * .3, -.24, 1)) if low_ and floor else th; up_ = unit(up_ * (1 - sat) + to * sat); lo_ = unit(lo_ * (1 - sat) + (to if low_ else unit(to + G0.T @ A(0, -.35, 0))) * sat)
+                if long: lo_ = unit(lo_ * (1 - sat) + G0.T @ (unit(A(d[0] * .5, -.10, d[2])) if long > 1 else p.glob('shin' + own)[0] @ A(0, -1, 0) + A(d[0] * .25, 0, max(d[2], -.1) * .30)) * sat)
                 if d[2] > .2: n = G0.T @ A(0, 1, 0); n = unit(n - th * (n @ th)); r = s.sk.off('sk%da' % i) - s.sk.off('thigh' + own); p.move('sk%da' % i, *(n * max(.088 * s.k - r @ n, 0) * sat))      # on the thigh, not in it
                 elif not low_: p.move('sk%da' % i, *(G0.T @ A(d[0] * .012, .045, 0) * sat * s.k))
             Ra = rot(ax, extra) @ aim_(dn, up_); Rb = Ra.T @ rot(ax, extra) @ aim_(dn, lo_); v = np.array([Rb[2, 1] - Rb[1, 2], Rb[0, 2] - Rb[2, 0], Rb[1, 0] - Rb[0, 1]]); a = np.arccos(np.clip((np.trace(Rb) - 1) / 2, -1, 1))

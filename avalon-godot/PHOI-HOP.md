@@ -290,7 +290,7 @@ Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm x�
 
 ## 23/12: việc người dùng mới giao cho NHÂN VẬT (báo Chủ Tọa)
 
-Người dùng nhờ báo Chủ Tọa. Việc 1 và 3 **đã xong**; việc 2 đang làm:
+Người dùng nhờ báo Chủ Tọa. cả ba **đã xong**:
 
 1. Động tác cho nút đi khom, ngồi ghế, ngồi bên bếp lửa của MAP: `crouch`, `sneak`, `sit_seat`, `sit_ground`, thêm lúc ngồi xuống và đứng lên.
 2. Ở làng chài: Mari dìu Cai **bị thương** đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Người dùng yêu cầu thấy rõ Cai bị thương: đi lết, kéo lê một chân, người gập, tay ôm sườn, tay kia quàng vai Mari. Cảnh gồm các đoạn khớp nhịp giữa hai người: đỡ dậy, dìu đi (lặp được, dài ngắn tùy quãng đường), đỡ ngồi xuống, ngồi thở. Mỗi đoạn có một động tác cho Cai và một cho Mari, cùng độ dài, kèm khoảng cách đặt hai người. Bà Nesta có động tác riêng.
@@ -306,3 +306,14 @@ Người dùng nhờ báo Chủ Tọa. Việc 1 và 3 **đã xong**; việc 2 đ
 - Đã sửa: bật người khi bấm khom (32 cm trong một khung hình), chân lê khi đánh, chân tay lún đất khi ngã, `slash2` nay gập cổ tay 56 độ.
 - `nan/moves.py` và `nan/bones.py` đổi cách bước chân và giới hạn cổ tay. Người khác chưa nướng lại nên chưa đổi; ai nướng lại thì xem lại động tác.
 - Còn lại: túi bên hông Cai chọc nhẹ qua áo choàng khi ngồi.
+
+**Đã xong, việc 2: Mari dìu Cai bị thương ra ghế** (gửi Chủ Tọa và Quản lý 1)
+
+- Gọi cả cảnh bằng `scripts/duo.gd`:
+  `var d := Duo.new(); add_child(d); d.lead(cai, mari, chỗ_chân_Cai, hướng, {"at": tâm_ghế, "turn": hướng_ghế}, hàm_độ_cao); await d.done`
+- `cai`, `mari` là `Actor`, không ai khác được dời chỗ hai người trong lúc đó. Cai bắt đầu ở thế ngồi bệt và **phải tay không**. `Duo` tự tính đường vòng để cuối cùng Cai quay lưng vào ghế; nó **không tránh vật cản**, nên quãng giữa phải trống.
+- Các đoạn, cùng tên và cùng độ dài ở hai người: `diu_day` (đứng dậy, khuỵu một lần), `diu_di` (đi lết, lặp, 0,29 m/giây), `diu_ngoi`. Sau đó Cai giữ `dau_ngoi`. `meta.duo` là chỗ đứng của người kia.
+- Cai bị thương một mình: `dau_dung`, `dau_di`.
+- Mari thêm `ngoi_cat` (quỳ ngồi trên cát), `ngoi` (ghế), `che_mieng`. Bà Nesta thêm `ngoi`, `lau` (lau cán thương trên đùi). Động tác ngồi có thêm `_xuong` và `_len`; `lau` cần đặt cây thương theo `meta.thuong` (`at`, `dir`) của thân.
+- Thử: `quest duo`. Người của Quản lý 1 đặt cảnh này vào làng chài; NHÂN VẬT chưa sửa map.
+- Chưa có: đứng lên từ thế nằm; bộ xương 159 cho Mari và Nesta (hai người vẫn dùng xương riêng); mười câu thoại mỗi người.
