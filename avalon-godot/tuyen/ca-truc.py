@@ -1,0 +1,255 @@
+"""The shift that works by itself on the PC: no net, no manager. It takes the jobs of viec-ca-truc.json one after the other and keeps what is done, so it goes on
+where it stopped after a power cut. The writer (a language model on the graphics card) writes, the testers (Godot without a window) play all maps with ever new lots.
+python ca-truc.py lam | nghi (rest: everybody lays down the work) | tiep (go on) | dung (stop) | xem (how far they are) | mot JOB KEY (one piece of writing, shown)
+What comes out: ca-truc/BAO-CAO.md (for people), ca-truc/loi-thoai, ca-truc/chieu, ca-truc/loi.txt. Nothing of it enters the game before the manager has read it."""
+import ctypes, difflib, hashlib, json, os, random, re, socket, subprocess, sys, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT, MODEL, WIN; from de_bai import briefs
+CA = ROOT / "ca-truc"; BOOK = CA / "so.json"; REST = CA / "NGHI"; STOP = CA / "DUNG"; LIST = Path(__file__).resolve().parent / "viec-ca-truc.json"; PORT = 8124; lock = threading.RLock()
+LOW = dict(creationflags=0x4000 | 0x08000000) if WIN else {}      # below normal, no window: whoever sits at the PC comes first
+B = briefs(); KEYS = [b["key"] for b in B.values()]; now = {"writer": "", "tests": 0, "hold": ""}
+
+
+# ---------------------------------------------------------------- the book: what is done
+def read(p, other):
+    try: return json.loads(Path(p).read_text(encoding="utf8"))
+    except (OSError, ValueError): return other
+def save(p, d): p = Path(p); p.parent.mkdir(parents=True, exist_ok=True); t = p.with_suffix(".tam"); t.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf8"); os.replace(t, p)
+book = read(BOOK, {}); [book.setdefault(k, v) for k, v in (("tests", {}), ("faults", []), ("tried", {}), ("fps", {}), ("since", time.strftime("%d/%m %H:%M")), ("hours", 0.0))]
+def note(text):
+    CA.mkdir(exist_ok=True)
+    with lock, open(CA / "nhat-ky.txt", "a", encoding="utf8") as f: f.write(time.strftime("%d/%m %H:%M:%S  ") + text + "\n")
+def version(): return hashlib.sha256((ROOT / "TEP.txt").read_bytes()).hexdigest()[:10]
+
+
+# ---------------------------------------------------------------- when to hold still
+def away():      # seconds since somebody touched mouse or keys
+    if not WIN: return 9999
+    class L(ctypes.Structure): _fields_ = [("n", ctypes.c_uint), ("t", ctypes.c_uint)]
+    l = L(8, 0); ctypes.windll.user32.GetLastInputInfo(ctypes.byref(l)); return ((ctypes.windll.kernel32.GetTickCount() - l.t) & 0xffffffff) / 1000
+def playing():      # the game is open: all power to the player
+    if not WIN: return False
+    if time.time() - playing.at > 15: playing.at = time.time(); playing.yes = "Avalon.exe" in subprocess.run(["tasklist", "/FI", "IMAGENAME eq Avalon.exe", "/NH"], capture_output=True, text=True, errors="replace", **LOW).stdout
+    return playing.yes
+playing.at = 0; playing.yes = False
+def hold():      # why nobody may work now, "" when they may. A rest that was forgotten ends after 45 minutes
+    if STOP.exists(): return "dừng"
+    try:
+        if time.time() - REST.stat().st_mtime < 2700: return "quản lý bảo nghỉ"
+    except OSError: pass
+    return "đang có người chơi game" if playing() else ""
+def may():
+    while (h := hold()) and h != "dừng": now["hold"] = h; time.sleep(3)
+    now["hold"] = h; return not h
+
+
+# ---------------------------------------------------------------- the writer
+srv = {"p": None}
+def server(on):
+    if on and srv["p"] and srv["p"].poll() is None: return True
+    if srv["p"]: srv["p"].terminate(); srv["p"].wait(20); srv["p"] = None
+    if not on: return False
+    exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); model = os.environ.get("TRUC_MODEL", MODEL); log = open(CA / "llama.log", "w")
+    srv["p"] = subprocess.Popen([str(exe), "-m", model, "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "3"], stdout=log, stderr=log, **LOW)
+    for _ in range(120):
+        try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2); return True
+        except Exception:
+            if srv["p"].poll() is not None: break
+            time.sleep(1)
+    note("máy chủ của người viết không chạy được, xem ca-truc/llama.log"); return False
+def ask(msgs, schema, seed, heat=.7):
+    body = {"messages": msgs, "temperature": heat, "top_p": .9, "seed": seed, "max_tokens": 1400, "response_format": {"type": "json_schema", "json_schema": {"name": "x", "schema": schema}}, "chat_template_kwargs": {"enable_thinking": False}}
+    q = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}); return json.loads(json.loads(urllib.request.urlopen(q, timeout=240).read())["choices"][0]["message"]["content"])
+obj = lambda **p: {"type": "object", "properties": p, "required": list(p), "additionalProperties": False}; words_ = lambda lo, hi: {"type": "string", "minLength": lo, "maxLength": hi}
+
+# --- is it Vietnamese? every syllable is taken apart: beginning, middle, end
+MARKS = str.maketrans("àáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ", "aaaaaăăăăăâââââeeeeeêêêêêiiiiioooooôôôôôơơơơơuuuuuưưưưưyyyyy")
+SYL = re.compile(r"^(ngh|ng|gh|gi|qu|kh|nh|ph|th|tr|ch|b|c|d|đ|g|h|k|l|m|n|p|r|s|t|v|x)?(uyê|uya|oai|oay|oeo|uây|uôi|uyu|ươi|ươu|iêu|yêu|oă|oa|oe|uâ|uê|uơ|uy|uô|ươ|iê|yê|ia|ưa|ua|ai|ao|au|ay|âu|ây|eo|êu|iu|oi|ôi|ơi|ui|ưi|ưu|i|e|ê|a|ă|â|o|ô|ơ|u|ư|y|oo)(ng|nh|ch|c|m|n|p|t)?$")
+NAMES = set("cai elen bram odo maud gunnar anselm pip edric avalon camlann".split())
+def foreign(t): return [w for w in re.findall(r"[^\W\d_]+", t.lower()) if w not in NAMES and not SYL.match(w.translate(MARKS))]
+def alike(t, others): return next((o for o in others if difflib.SequenceMatcher(None, t.lower(), o.lower()).ratio() > .72), None)
+
+THING = dict(tent="lều vải", round_tent="lều tròn", stall="sạp hàng", forge="lò rèn", campfire="đống lửa trại", bench="ghế gỗ", crates="thùng gỗ", barrels="thùng rượu", ghost_lantern="đèn ma", lantern="đèn lồng", boat="thuyền", wreck="xác thuyền", willow="cây liễu", dead_tree="cây chết", oak="cây sồi", hollow_oak="sồi rỗng", apple_tree="cây táo", silver_tree="cây bạc", pine="cây thông", yew="cây thủy tùng", ash_tree="cây tro",
+ house="nhà", burnt_house="nhà cháy", well="giếng", windmill="cối xay gió", haystack="đống rơm", scarecrow="bù nhìn", cart="xe thồ", grave="nấm mộ", chest="rương", standing_stone="cột đá", mushrooms="nấm", altar="bàn thờ", skull_pile="đống sọ", net_rack="giàn lưới", mine_gate="cửa mỏ", mine_cart="xe goòng", rail="đường ray", ore="quặng", crane="cần trục", chapel="nhà nguyện", bell_tower="tháp chuông", abbey_wall="tường tu viện", candles="nến", statue="tượng đá", crypt="hầm mộ",
+ dock="cầu tàu", ship="tàu", lighthouse="hải đăng", stilt_hut="nhà sàn", castle_wall="tường thành", tower="tháp canh", weapon_rack="giá vũ khí", dummy="hình nhân tập", sword_grave="mộ kiếm", horse_bones="xương ngựa", cairn="ụ đá", ice_spikes="cột băng", crystal="pha lê", basalt="cột đá đen", obsidian="đá vỏ chai", vent="khe khói", dragon_bones="xương rồng", white_tower="tháp trắng", column="cột đá", arch="cổng vòm", throne="ngai vàng", swan="thiên nga", banner="cờ", sign="biển chỉ đường")
+FAM = dict(soi="sói xám", linh_khien="lính cầm khiên", cung_gai="cung thủ bắn gai", hon_lanh="hồn ma lạnh", tu_si_suong="tu sĩ sương", qua_sat="quạ mỏ sắt", linh_xuong="lính xương", coc_dam="cóc đầm lầy", doi_do="dơi đỏ", ky_si="kỵ sĩ lưu đày", dom_lua="đốm lửa ma", nhen_dem="nhện dệt đêm")
+CLAN = ["Rừng Thẳm", "Thiết Giáp", "Băng Lam", "Tro Đỏ", "Dạ Tinh", "Hoàng Kim", "Huyết Nguyệt", "Gió Lốc", "Độc Nha", "Sấm Tím", "Vương Miện"]
+LAND = ["Làng Tro: bè lũ Quạ đốt làng đúng đêm hồi chuông thứ nhất im bặt", "Rừng Hươu Trắng: rừng sồi vàng, con hươu trắng đã hóa quái giữ mộ", "Đầm Sương: đầm lầy sương mù, đèn ma gọi tên người", "Mỏ Đồng Đỏ: đường hầm sập, thợ mỏ mắc kẹt", "Tu Viện Câm: chín năm không một lời cầu kinh", "Bến Đò Đen: bến cảng mưa đêm, lão lái đò mất bóng", "Thành Đổ: tòa thành thua trận, người lính cuối cùng còn canh gác", "Đồng Băng Camlann: chiến trường cũ vùi dưới tuyết, hồn lính còn đứng gác", "Núi Lửa Ngủ: núi đang thức dậy, dung nham chảy", "Đảo Avalon: hòn đảo bạc của các vị vua đã khuất, nơi Elen chờ"]
+MAIN = [("bram", "Trưởng làng Bram, già, thương Cai như cháu", "ta", "cháu"), ("odo", "Thợ săn Odo, trầm lặng, thuộc rừng", "tôi", "cậu"), ("maud", "Bà góa Maud, hiền, hay lo", "già", "con"), ("gunnar", "Thợ mỏ Gunnar, thô mộc, thẳng tính", "tôi", "cậu"), ("anselm", "Thầy dòng câm Anselm, chỉ viết lên bảng đá", "tôi", "anh"),
+ ("pip", "Cậu bé lái đò Pip, lanh lợi, sợ bóng tối", "em", "anh"), ("edric", "Lão binh Edric, giữ lời thề", "ta", "ngươi"), ("linh_ma", "Người lính ma, buồn, nhớ trận cũ", "ta", "ngươi"), ("hien_gia", "Hiền giả mù, nói ít mà sâu", "ta", "cậu"), ("elen", "Elen, em gái của Cai", "em", "anh")]
+SIDE = dict(lai_buon=("Lái buôn, dẻo miệng, tốt bụng", "tôi", "cậu"), tho_ren=("Thợ rèn, bận tay, nói cộc", "tôi", "cậu"), dan_0=("Người đàn bà trong làng, mất chồng", "tôi", "cậu"), dan_1=("Người nông dân, mất hết của", "tôi", "cậu"), dan_2=("Bà cụ, thấy nhiều chuyện", "ta", "cháu"))
+
+
+def lines_task(key):
+    b = B[key] if key in B else next(q for q in B.values() if q["key"] == key); p = read(ROOT / "maps" / f"{key}.json", {}); sky = read(ROOT / "maps" / "troi.json", {}).get(key, {}); q = read(ROOT / "maps" / "quai.json", {})["vung"][str(b["land"])]; m = MAIN[b["land"] - 1]; stands = {t[2] for t in p.get("people", [])}
+    roles = {m[0]: m[1:]}; [roles.update({w: SIDE[w]}) for w, k in (("lai_buon", "stall"), ("tho_ren", "forge")) if k in stands]; roles.update({w: SIDE[w] for w in ("dan_0", "dan_1", "dan_2")}); n = {w: 3 if w == m[0] else 2 for w in roles}
+    seen = [THING[t] for t in dict.fromkeys(t[0] for t in p.get("things", [])) if t in THING][:12]; foes = [f"{FAM[k]}" for k in q["loai"]]; talk = lambda w: f"- {w}: {roles[w][0]}. Tự xưng \"{roles[w][1]}\", gọi Cai là \"{roles[w][2]}\". {n[w]} câu."
+    sys_ = """Bạn viết lời thoại tiếng Việt cho game nhập vai trung cổ, buồn, đẹp và kiệm lời. Cai là chuông sư mang thương, đi tìm em gái Elen. Mười hồi chuông đã im, quái vật tràn ra.
+Luật:
+- Chỉ tiếng Việt tự nhiên, đúng chính tả, như người thật nói. Không từ nước ngoài, không từ hiện đại, không dấu ngoặc kép, không tên mới.
+- Mỗi câu 8 đến 24 tiếng, nói một điều cụ thể: một vật trên map, một con quái và cách tránh nó, một chuyện đã xảy ra ở đây, một lời dặn có ích.
+- Các câu của một người nối nhau thành một mạch. Không câu nào giống câu nào. Không mở đầu bằng "Hãy" quá một lần. Không giảng đạo lý, không nói chung chung.
+- Giữ đúng cách xưng hô của từng người."""
+    text = f"Nơi này: {b['name']}, thuộc {LAND[b['land'] - 1]}.\nCảnh: {sky.get('y', '')}\nTrên map có: {', '.join(seen)}.\nQuái quanh đây: {', '.join(foes)}; phe {' và '.join(CLAN[c] for c in q['toc'])}.\n" + ("Đây là nơi trùm của vùng đang chờ, ngay phía trước.\n" if b["stage"] == 10 else "") + "Người nói:\n" + "\n".join(talk(w) for w in roles)
+    schema = obj(**{w: {"type": "array", "minItems": n[w], "maxItems": n[w], "items": words_(20, 150)} for w in roles}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(roles=roles, seen=seen, foes=foes)
+MODERN = re.compile(r"điện thoại|máy tính|năng lượng|hệ thống|nhiệm vụ|kỹ năng|cấp độ|trò chơi|người chơi|phút|ki-lô|mét\b|công nghệ|nền tảng|map\b|quái vật cấp", re.I)
+def lines_faults(key, d, c):
+    out = []; mine = [t for l in d.values() for t in l]; old = [t for f in (CA / "loi-thoai").glob("*.json") if f.stem != key for l in read(f, {}).get("loi", {}).values() for t in l]
+    for w, l in d.items():
+        for t in l:
+            k = len(t.split()); f = foreign(t)
+            if f: out.append(f"\"{t}\": có chữ không phải tiếng Việt: {', '.join(f[:4])}")
+            if k < 7 or k > 28: out.append(f"\"{t}\": {k} tiếng, cần 8 đến 24")
+            if MODERN.search(t): out.append(f"\"{t}\": có từ hiện đại hoặc từ của trò chơi: {MODERN.search(t)[0]}")
+            if not re.search(r"[.!?…]$", t.strip()): out.append(f"\"{t}\": thiếu dấu câu ở cuối")
+            if re.search(r"[\"“”\[\]{}<>*#_/]", t): out.append(f"\"{t}\": có ký hiệu lạ")
+            you = c["roles"][w][2]; bad = {"cậu", "cháu", "con", "anh", "ngươi"} - {you, c["roles"][w][1]}; hit = [x for x in bad if re.search(rf"(?:^|[,.!?] ?){x}(?:[ ,.!?]|$)", t.lower())]
+            if hit and not (you in t.lower()): out.append(f"\"{t}\": {w} phải gọi Cai là \"{you}\", không gọi \"{hit[0]}\"")
+            a = alike(t, old) or alike(t, [o for o in mine if o is not t])
+            if a: out.append(f"\"{t}\" gần giống câu đã có \"{a}\": viết ý khác")
+    if sum(any(s.split()[-1] in t.lower() or s in t.lower() for s in c["seen"] + c["foes"]) for t in mine) < 4: out.append("ít nhất 4 câu phải nhắc tới một vật hay một loài quái có trên map: " + ", ".join(c["seen"][:6] + c["foes"][:3]))
+    return out
+
+# --- a skill of its own for each of the 132 creatures, put together from what the game can already show
+HOW = dict(rush="lao thẳng", rend="cào xé trước mặt", leap="nhảy bổ", shield="húc khiên", charge="xông tới theo đường thẳng", bash="nện đất gần", double="hai mũi tên", kite="lùi lại rồi bắn", pierce="mũi tên xuyên", blink="biến ra sau lưng", drain="hút máu gần", chill="vòng băng làm chậm", mend="hồi máu cho bạn", curse="vùng nguyền", thorns="gai mọc dưới chân", swoop="bổ nhào từ trên", talons="ba nhát vuốt", twice="hai nhát chém", cleave="chém rộng", venom="vũng độc", spit="phun độc xa", mire="bùn làm chậm", sonic="tiếng thét hình quạt", lance="đâm thương dài",
+ fire="cầu lửa", spiral="lửa xoáy nhiều hướng", ember="tàn lửa rơi", web="lưới tơ", snare="bẫy tơ", howl="hú, gọi đàn", bulwark="dựng tường khiên", rain="mưa tên", shade="bóng đánh hai phía", wisp="hồn lửa đuổi theo", feather="mưa lông vũ", scythe="lưỡi hái quét", geyser="cột nước độc", hunger="vòng hút máu", trample="giẫm đạp theo đường", flare="nổ lửa quanh mình", cocoon="kén tơ trói", fan="bốn mũi tên xòe quạt")
+SK = dict(soi=["rush", "rend", "leap", "howl"], linh_khien=["shield", "charge", "bash", "bulwark"], cung_gai=["double", "kite", "pierce", "rain", "fan"], hon_lanh=["blink", "drain", "chill", "shade"], tu_si_suong=["mend", "curse", "thorns", "wisp"], qua_sat=["swoop", "rush", "talons", "feather"], linh_xuong=["twice", "bash", "cleave", "scythe"], coc_dam=["venom", "spit", "mire", "geyser"], doi_do=["drain", "leap", "sonic", "hunger"], ky_si=["charge", "lance", "cleave", "trample"], dom_lua=["fire", "spiral", "ember", "flare"], nhen_dem=["web", "venom", "snare", "cocoon"])
+MOVES = {"rush", "leap", "charge", "swoop", "trample", "blink", "shade", "kite", "feather"}; HARD = {"rain", "scythe", "geyser", "trample", "flare", "spiral", "hunger", "meteor", "wisp"}
+TEMPER = ["rừng, gai, sống dai", "giáp nặng, chậm, lì đòn", "băng, làm chậm", "lửa, tàn tro, liều lĩnh", "bóng đêm, đánh lén", "vàng, kiêu hãnh, đánh có nhịp", "máu, càng đau càng hung", "gió, nhanh, đổi chỗ liên tục", "độc, ăn mòn dần", "sấm, dồn dập", "vua chúa, uy nghi, đòn lớn"]
+SKILLS_ = [f"{k}-{c:02}" for c in range(11) for k in FAM]
+def skill_task(key):
+    k, c = key.rsplit("-", 1); c = int(c); also = {0: ["thorns", "mend"], 1: ["bulwark", "shield"], 2: ["chill"], 3: ["fire", "ember", "flare"], 4: ["shade", "blink"], 5: ["lance", "cleave"], 6: ["drain", "hunger"], 7: ["rush", "feather"], 8: ["venom", "spit"], 9: ["sonic", "spiral"], 10: ["rain", "scythe"]}[c]; may_ = list(dict.fromkeys(SK[k] + also))
+    sys_ = """Bạn thiết kế chiêu riêng cho từng loài quái trong một game nhập vai hành động nhìn từ trên xuống. Mỗi chiêu ghép từ 2 hoặc 3 bước có sẵn trong game, tung nối nhau.
+Luật:
+- Người chơi phải đọc được và né được: bước sau cách bước trước ít nhất 0,3 giây, cả chiêu không quá 1,6 giây.
+- Bước đầu là một bước của chính loài đó. Các bước phải hợp nhau: lao tới rồi chém, làm chậm rồi giáng đòn, nổ giữa rồi khép hai bên.
+- lech là góc lệch so với người chơi, tính bằng độ; dùng hai góc đối nhau để khép đường chạy, 0 là nhắm thẳng.
+- ten: tên chiêu tiếng Việt, 2 đến 5 tiếng, gợi hình, không trùng tên khác. ta: một câu tiếng Việt cho người chơi biết chiêu này làm gì và né thế nào."""
+    text = f"Loài: {FAM[k]}. Phe {CLAN[c]}: {TEMPER[c]}.\nBước được dùng:\n" + "\n".join(f"- {s}: {HOW[s]}" for s in may_) + f"\nBước đầu phải là một trong: {', '.join(SK[k])}."
+    schema = obj(ten=words_(5, 34), ta=words_(30, 150), khi={"enum": ["gan", "xa", "mau_thap"]}, buoc={"type": "array", "minItems": 2, "maxItems": 3, "items": obj(chieu={"enum": may_}, tre={"type": "number", "minimum": 0, "maximum": 1.6}, lech={"enum": [-60, -40, -20, 0, 20, 40, 60]})}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(kind=k)
+def skill_faults(key, d, c):
+    out = []; old = {f.stem: read(f, {}) for f in (CA / "chieu").glob("*.json") if f.stem != key}; s = d["buoc"]; t = [q["tre"] for q in s]; sig = lambda x: tuple((q["chieu"], q["lech"]) for q in x["buoc"])
+    if s[0]["chieu"] not in SK[c["kind"]]: out.append(f"bước đầu {s[0]['chieu']} không phải của loài này")
+    if t[0] != 0: out.append("bước đầu phải có tre = 0")
+    if any(b - a < .3 for a, b in zip(t, t[1:])): out.append("các bước phải cách nhau ít nhất 0.3 giây và theo thứ tự thời gian")
+    if t[-1] > 1.6: out.append("cả chiêu quá 1.6 giây")
+    if sum(q["chieu"] in MOVES for q in s) > 1: out.append("chỉ được một bước làm con quái di chuyển (" + ", ".join(sorted(MOVES)) + ")")
+    if sum(q["chieu"] in HARD for q in s) > 1: out.append("chỉ được một bước mạnh (" + ", ".join(sorted(HARD)) + ")")
+    if len({(q["chieu"], q["lech"]) for q in s}) < len(s): out.append("hai bước y hệt nhau")
+    if any(sig(o) == sig(d) for o in old.values() if o): out.append("trùng cách ghép với loài khác: đổi bước hoặc góc")
+    if any(o.get("ten", "").lower() == d["ten"].lower() for o in old.values()): out.append(f"tên {d['ten']} đã có")
+    if not 2 <= len(d["ten"].split()) <= 5: out.append("tên phải 2 đến 5 tiếng")
+    for f in (d["ten"], d["ta"]):
+        if foreign(f): out.append(f"\"{f}\": có chữ không phải tiếng Việt: {', '.join(foreign(f)[:4])}")
+    if re.search(r"\b(" + "|".join(HOW) + r")\b", d["ta"]): out.append("câu tả không được dùng mã của bước")
+    return out
+
+WRITE = {"loi-thoai": (KEYS, lines_task, lines_faults, lambda d: {"loi": d}), "chieu": (SKILLS_, skill_task, skill_faults, lambda d: d)}
+def write(job, key, tries=5):      # asks, looks, sends it back with the faults; keeps the best
+    msgs, schema, c = WRITE[job][1](key); best = None; first = msgs; r = book["tried"].get(f"{job}/{key}", 0)
+    for i in range(tries):
+        try: d = ask(msgs, schema, random.randrange(1 << 30), .7 + .05 * i)
+        except (OSError, ValueError, KeyError) as e: note(f"{job} {key}: {e!r}"); return None
+        f = WRITE[job][2](key, d, c)
+        if best is None or len(f) < len(best[1]): best = (d, f)
+        if not f: break
+        msgs = first + [{"role": "assistant", "content": json.dumps(d, ensure_ascii=False)}, {"role": "user", "content": "Người kiểm tra thấy các lỗi sau:\n- " + "\n- ".join(f[:8]) + "\nViết lại toàn bộ, sửa hết lỗi, giữ nguyên những gì đã tốt."}]
+    with lock: book["tried"][f"{job}/{key}"] = r + 1
+    if best and not best[1]: save(CA / job / f"{key}.json", {**WRITE[job][3](best[0]), "vong": i + 1, "duyet": ""}); return True
+    save(CA / job / "chua-dat" / f"{key}.json", {"bai": best[0], "loi": best[1]}); return False
+def writer(jobs):
+    for job in jobs:
+        todo = lambda: [k for k in WRITE[job][0] if not (CA / job / f"{k}.json").exists() and book["tried"].get(f"{job}/{k}", 0) < 3 and (job == "chieu" or (ROOT / "maps" / f"{k}.json").exists())]
+        while (l := todo()) and may():
+            if not server(True): return
+            now["writer"] = job; l = l[:3]
+            with ThreadPoolExecutor(3) as ex: r = list(ex.map(lambda k: write(job, k), l))
+            if all(q is None for q in r): time.sleep(20)
+            if hold(): server(False)
+    now["writer"] = ""; server(False)
+
+
+# ---------------------------------------------------------------- the testers
+def tests(jobs):      # rounds of ever new lots: first every map once, then again
+    for r in range(1, 1 + max([j.get("vong", 1) for j in jobs] or [0])):
+        for j in jobs:
+            if r <= j.get("vong", 1):
+                for k in KEYS: yield from ([("thu-di", k, 0, r)] if j["viec"] == "thu-di" else [("thu-quai", k, n, r) for n in (100, 50)])
+def test(q, v):
+    job, key, n, lot = q; f = f"res://maps/{key}.json"; t = time.time(); extra = ["test", f, f"seed={lot * 1000 + 7}"] if job == "thu-di" else ["quai", f, f"quai={n}", f"lot={lot * 1000 + n}"]
+    try: r = subprocess.run([GODOT, "--headless"] + ([] if job == "thu-di" else ["--fixed-fps", "60"]) + ["--path", str(ROOT), "--"] + extra, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=240, **LOW); out = r.stdout + r.stderr; code = r.returncode
+    except subprocess.TimeoutExpired: out = ""; code = "quá giờ"
+    good = "RESULT OK" in out if job == "thu-di" else "QUAI OK" in out; bad = [l[:200] for l in re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M)]
+    if version() != v or hold() == "dừng": return      # the game changed under its feet: this look counts for nothing
+    with lock:
+        s = book["tests"].setdefault(v, {}); s["/".join(map(str, q))] = int(good and not bad)
+        if not good or bad: book["faults"].append(dict(v=v, viec=job, map=key, so=n, luot=lot, luc=time.strftime("%d/%m %H:%M"), loi=bad[:3] or [f"không trả lời, mã {code}, sau {time.time() - t:.0f} giây: " + " | ".join(out.strip().splitlines()[-3:])[:300]])); book["faults"] = book["faults"][-400:]
+def tester(jobs):
+    side = os.cpu_count() or 4
+    while not STOP.exists():
+        v = version(); done = book["tests"].get(v, {}); todo = [q for q in tests(jobs) if "/".join(map(str, q)) not in done and (ROOT / "maps" / f"{q[1]}.json").exists()]
+        if not todo: now["tests"] = 0; time.sleep(20); continue
+        it = iter(todo); run = set()
+        with ThreadPoolExecutor(side) as ex:
+            while may() and version() == v:
+                run = {f for f in run if not f.done()}; most = side - 1 if away() > 300 else max(2, side // 2)      # half the PC while somebody works at it
+                if len(run) < most and (q := next(it, None)): run.add(ex.submit(test, q, v))
+                elif not run: break
+                else: time.sleep(.2)
+                now["tests"] = len(run)
+        now["tests"] = 0
+def speed():      # frames a second, only when nobody sits there: it needs the whole screen and the whole card
+    v = version(); got = book["fps"].setdefault(v, {}); todo = [k for k in KEYS if k not in got and (ROOT / "maps" / f"{k}.json").exists()]
+    if not todo or away() < 600 or now["writer"] or now["tests"] or hold(): return
+    k = todo[0]; got[k] = []; book["fps"] = {v: got}
+    try: out = subprocess.run([GODOT, "--path", str(ROOT), "--resolution", "1920x1080", "--", "fps", f"res://maps/{k}.json", "quai=100", "nhanh"], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=90).stdout
+    except subprocess.TimeoutExpired: out = ""
+    got[k] = [[float(a), float(b)] for a, b in re.findall(r"^fps \S+\s+\S+\s+([\d.]+)\s+slowest hundredth\s+([\d.]+)", out, re.M)]
+
+
+# ---------------------------------------------------------------- what the owner reads
+def report():
+    v = version(); s = book["tests"].get(v, {}); n = lambda j: [x for k, x in s.items() if k.startswith(j + "/")]; have = lambda j: len(list((CA / j).glob("*.json"))); f = [q for q in book["faults"] if q["v"] == v]; g = [min(x[0] for x in q) for q in book["fps"].get(v, {}).values() if q]; jobs = [j["viec"] for j in read(LIST, [])]
+    t = [f"# Ca trực", "", f"Cập nhật {time.strftime('%H:%M ngày %d/%m')}. Ca trực đã làm {book['hours']:.1f} giờ từ {book['since']}. Bản game {v}.", "", "Lúc này: " + (f"tạm nghỉ vì {now['hold']}" if now["hold"] else "; ".join([f"người viết đang làm {now['writer']}"] * bool(now["writer"]) + [f"{now['tests']} người thử đang chạy"] * bool(now["tests"])) or "đã hết việc, chờ giao thêm"), "",
+         "| Nhân viên | Việc | Đã xong | Ghi chú |", "|---|---|---|---|", f"| Người viết | Lời thoại riêng cho từng map | {have('loi-thoai')} / 100 | chưa đạt: {have('loi-thoai/chua-dat')} |", f"| Người viết | Chiêu riêng cho từng loài quái | {have('chieu')} / 132 | chưa đạt: {have('chieu/chua-dat')} |",
+         f"| Người thử | Đi khắp map, đẩy vào từng vật | {len(n('thu-di'))} lượt | lỗi: {n('thu-di').count(0)} |", f"| Người thử | 50 và 100 quái trên mỗi map | {len(n('thu-quai'))} lượt | lỗi: {n('thu-quai').count(0)} |", f"| Người đo | Tốc độ, chỉ đo khi không ai ngồi máy | {len(g)} map | " + (f"thấp nhất {min(g):.0f} FPS" if g else "chưa đo") + " |", ""]
+    if f: t += ["## Lỗi tìm được ở bản này", ""] + [f"- {q['map']}" + (f", {q['so']} quái" if q["so"] else "") + f", lượt {q['luot']}: {q['loi'][0]}" for q in f[-40:]]
+    t += ["", "Bài viết chỉ vào game sau khi quản lý đọc duyệt. Muốn dừng: bấm đúp `Dung-ca-truc.bat`."]; tmp = CA / "BAO-CAO.tam"; tmp.write_text("\n".join(t), encoding="utf8"); os.replace(tmp, CA / "BAO-CAO.md"); (CA / "loi.txt").write_text("\n".join(json.dumps(q, ensure_ascii=False) for q in f), encoding="utf8")
+    with lock: book["tests"] = {k: x for k, x in book["tests"].items() if k == v}; save(BOOK, book)
+
+
+def work():
+    key = socket.socket()
+    try: key.bind(("127.0.0.1", 8199))
+    except OSError: return print("ca trực đang chạy rồi")
+    CA.mkdir(exist_ok=True); (CA / ".gdignore").touch(); STOP.unlink(missing_ok=True); jobs = read(LIST, []); note("vào ca"); write_ = [j["viec"] for j in jobs if j["viec"] in WRITE]; t = time.time()
+    if WIN: ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)      # the PC does not fall asleep while they work
+    th = [threading.Thread(target=guard, args=(writer, write_), daemon=True), threading.Thread(target=guard, args=(tester, [j for j in jobs if j["viec"].startswith("thu-")]), daemon=True)]; [q.start() for q in th]; busy = True
+    while not STOP.exists():
+        for _ in range(10):
+            if STOP.exists(): break
+            time.sleep(2)
+        d = time.time() - t; t = time.time(); on = bool(now["writer"] or now["tests"]); book["hours"] += d / 3600 * on
+        if any(j["viec"] == "do-toc-do" for j in jobs): speed()
+        if WIN and on != busy: busy = on; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if on else 0x80000000)
+        try: report()
+        except OSError as e: note(f"báo cáo: {e!r}")
+    server(False); [q.join(30) for q in th]; report(); note("hết ca"); os._exit(0)
+def guard(f, a):      # one who stumbles gets up again
+    for _ in range(50):
+        try: return f(a)
+        except Exception as e: import traceback; note(f"{f.__name__} vấp: {e!r}\n{traceback.format_exc()[-900:]}"); time.sleep(10)
+
+
+if __name__ == "__main__":
+    try: sys.stdout.reconfigure(encoding="utf-8")
+    except AttributeError: pass      # pythonw has no screen
+    what = sys.argv[1] if len(sys.argv) > 1 else "lam"; CA.mkdir(exist_ok=True)
+    if what == "lam": work()
+    elif what == "nghi": REST.touch(); print("bảo nghỉ")
+    elif what == "tiep": REST.unlink(missing_ok=True); print("làm tiếp")
+    elif what == "dung": STOP.touch(); print("bảo dừng")
+    elif what == "xem": print((CA / "BAO-CAO.md").read_text(encoding="utf8"))
+    elif what == "mot":
+        if server(True): r = [(k, write(sys.argv[2], k)) for k in sys.argv[3].split(",")]; server(False); print(r); [print(k, json.dumps(read(CA / sys.argv[2] / f"{k}.json", None) or read(CA / sys.argv[2] / "chua-dat" / f"{k}.json", None), ensure_ascii=False, indent=1)) for k, _ in r]
