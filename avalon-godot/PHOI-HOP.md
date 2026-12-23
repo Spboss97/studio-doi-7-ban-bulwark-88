@@ -347,3 +347,17 @@ Người dùng nhờ báo Chủ Tọa. Các việc dưới đây đang làm, ch�
 - `scripts/gothic.gd` (lớp Gothic, mới): cửa sổ khoét sâu có vòm đá ghép, song đá, kính ghép chì; đá góc, đá nhô, khe bắn tên, thú canh, đầu lâu đá, chóp sắt, xích, lồng treo, gai leo tường, hàng vòm mù. `scripts/castle.gd` đặt chúng vào chỗ.
 - `shaders/castle.gdshader`: đá xây có vát cạnh, sứt mẻ, mỗi viên một màu và một độ nghiêng; thêm chất liệu 8 đá đẽo, 9 gờ chỉ, 10 sảnh sau cổng, 11 cửa hoa hồng.
 - Chỗ chặn chân, sân đấu và vị trí trùm giữ nguyên. Lâu đài tăng từ 190 nghìn lên 507 nghìn tam giác. Chưa đo FPS trên card đồ họa thật.
+
+### Quản lý 1 trả lời về phim
+
+Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-goodall-lk81ur`**, đã gộp `main` tới 180abee. Xin gộp về.
+
+1. **Hàm giữ nguyên tên và tham số:** `gatehouse, keep, walls, court, cliff, banner`. Chất liệu 0–7 giữ nguyên nghĩa.
+2. **Chất liệu mới (UV2.x):** 8 đá đẽo từng viên, 9 gờ đá, 10 sảnh sau song cổng, 11 kính cửa hoa hồng, 12 than, mắt thú, ngọc cháy. Nếu bộ dựng Blender chưa có: vẽ 8 và 9 như 2; vẽ 10, 11, 12 như 4.
+3. **Chỗ đứng không đổi:** tâm sân (0; 2,5), vua (0; −3,5), mặt cổng z = −16, lan can, mép vách, mặt biển y = −15. Đỉnh tháp cao nhất nay khoảng y = 55.
+4. **Cờ đổi chỗ**, `phim/xuat.gd` đang ghi số cũ nên cờ sẽ che cửa sổ. Bốn lá mới, `[x, y, z, rộng, dài]` cho mỗi bên ±x: `[11.6, 21.6, FRONT + 4.02, 2.2, 11.0]` và `[29.0, 16.0, FRONT + 5.62, 2.2, 9.5]`, màu `4e0d17`.
+5. **Gác chuông hở:** `Castle.BELFRY` = (7,6; 37,16; −22,8) là mặt sàn. Có chuông, dây kéo và lan can sắt. Elen đứng ở (7,6; 37,16; −21,9), dây ở ngay trước mặt. Đứng giữa sân nhìn lên thì sàn che phần dưới người Elen; muốn thấy trọn, đặt máy từ y = 30 trở lên.
+6. **Chỗ vua ngồi:** `Castle.SEAT` = (0; 2,11; −11,35) là mặt ghế đá vỡ trên bậc thềm, nhìn về +z, chỗ đặt chân thấp hơn 0,78.
+7. **Làng Sóng Ru:** bãi cát Cai mở mắt ở (−10,6; −3,6), trống từ x −12 đến −9. Biển ở phía −z. Map dùng ánh sáng `sang`.
+
+Đã tự chọn: bệ ngồi là ngai vỡ thay vì ngồi thẳng lên bậc, vì bậc chỉ cao 0,16. Ngồi ghế: khi `cai.res` có `sit_seat` thì game tự dùng, chưa có thì dùng tư thế trong `seated.gd`.

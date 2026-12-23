@@ -3,7 +3,7 @@ extends RefCounted
 ## The carving of the dark castle (castle.gd puts it in place): windows set deep in cut stone, corner stones, beasts on the ledges, iron on the ridges, chains, cages, briars.
 ## Everything is metres. t: a frame whose x runs along the wall, y up, z out of it.
 
-const DRESSED: int = 8; const MOULD: int = 9; const HALL: int = 10; const ROSE: int = 11      # further stuffs of castle.gdshader
+const DRESSED: int = 8; const MOULD: int = 9; const HALL: int = 10; const ROSE: int = 11; const EMBER: int = 12      # further stuffs of castle.gdshader
 static func V(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 
 ## One stone set in a wall: like MB.box, without the back nobody sees. t: its middle, z out of the wall.
@@ -133,7 +133,7 @@ static func gargoyle(m: MB, p: Vector3, yaw: float, k: float, col := Castle.TRIM
 	m.ball(V(0, 0.98, 0.92), V(0.17, 0.16, 0.20), c, C, 10, 7); m.tube([V(0, 1.00, 0.98), V(0, 0.97, 1.18), V(0, 0.93, 1.36)], [Vector2(0.14, 0.09), Vector2(0.10, 0.065), Vector2(0.055, 0.045)], c, C, 8); m.tube([V(0, 0.88, 0.96), V(0, 0.80, 1.14), V(0, 0.77, 1.28)], [Vector2(0.11, 0.05), Vector2(0.075, 0.04), Vector2(0.03, 0.025)], c, C, 8)
 	m.ball(V(0, 0.885, 1.12), V(0.06, 0.045, 0.14), Castle.BLACK, Castle.IRON, 7, 5)
 	for sg: float in [-1.0, 1.0]:
-		m.tube([V(sg * 0.10, 1.10, 0.86), V(sg * 0.20, 1.26, 0.74), V(sg * 0.22, 1.40, 0.56), V(sg * 0.16, 1.50, 0.44)], [0.055, 0.045, 0.03, 0.005], c, C, 6); m.tube([V(sg * 0.14, 1.00, 0.84), V(sg * 0.32, 1.06, 0.74)], [0.055, 0.008], c, C, 5); m.ball(V(sg * 0.085, 1.045, 1.05), V(0.028, 0.022, 0.028), Castle.FIRE, Castle.GLASS, 6, 4)
+		m.tube([V(sg * 0.10, 1.10, 0.86), V(sg * 0.20, 1.26, 0.74), V(sg * 0.22, 1.40, 0.56), V(sg * 0.16, 1.50, 0.44)], [0.055, 0.045, 0.03, 0.005], c, C, 6); m.tube([V(sg * 0.14, 1.00, 0.84), V(sg * 0.32, 1.06, 0.74)], [0.055, 0.008], c, C, 5); m.ball(V(sg * 0.085, 1.045, 1.05), V(0.028, 0.022, 0.028), Castle.FIRE, EMBER, 6, 4)
 		for i in 3: m.tube([V(sg * (0.055 + 0.01 * i), 0.93, 1.14 + i * 0.07), V(sg * (0.055 + 0.01 * i), 0.865, 1.15 + i * 0.07)], [0.014, 0.002], TRIM_(col), C, 4)
 		m.tube([V(sg * 0.20, 0.46, -0.30), V(sg * 0.36, 0.52, 0.02), V(sg * 0.32, 0.22, -0.12), V(sg * 0.30, 0.06, 0.06)], [0.17, 0.14, 0.085, 0.07], c, C, 8); m.tube([V(sg * 0.20, 0.74, 0.26), V(sg * 0.32, 0.44, 0.30), V(sg * 0.24, 0.10, 0.44)], [0.12, 0.085, 0.06], c, C, 8)
 		for q in [V(sg * 0.30, 0.04, 0.10), V(sg * 0.24, 0.06, 0.48)]: for i in 3: m.tube([q + V((i - 1) * 0.06, 0.02, 0), q + V((i - 1) * 0.085, 0.01, 0.10), q + V((i - 1) * 0.09, -0.08, 0.14)], [0.035, 0.028, 0.004], c, C, 5)

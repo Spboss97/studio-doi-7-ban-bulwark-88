@@ -1,4 +1,4 @@
-// The stuff of the dark castle (scripts/castle.gd). UV: metres along the wall and up. UV2.x: 0 squared blocks, 1 slates, 2 carved stone, 3 gold, 4 window with light behind it, 5 cliff, 6 floor of the court, 7 black iron, 8 one dressed stone, 9 a moulding (joints along UV.x), 10 the hall behind the gate, 11 the rose window (UV from its middle).
+// The stuff of the dark castle (scripts/castle.gd). UV: metres along the wall and up. UV2.x: 0 squared blocks, 1 slates, 2 carved stone, 3 gold, 4 window with light behind it, 5 cliff, 6 floor of the court, 7 black iron, 8 one dressed stone, 9 a moulding (joints along UV.x), 10 the hall behind the gate, 11 the rose window (UV from its middle), 12 embers, eyes and burning stones.
 shader_type spatial;
 render_mode cull_disabled;
 #include "common.gdshaderinc"
@@ -60,6 +60,7 @@ void fragment() {
 		float lead = mix(smoothstep(0.010, 0.017, d), 0.72, far_); vec3 pane = id < 0.52 ? col : id < 0.78 ? col * vec3(0.70, 0.13, 0.08) : id < 0.84 ? srgb(vec3(0.26, 0.10, 0.34)) : id < 0.90 ? col * vec3(1.0, 1.6, 1.0) : vec3(0.012);
 		float bubble = fbm(UV * 11.0 + id * 9.0), breath = 0.86 + 0.14 * sin(g_time * 0.9 + COLOR.a * 40.0); float low = 0.62 + 0.9 * fbm(UV * vec2(0.9, 0.45) + COLOR.a * 23.0); pane = mix(pane * (0.35 + 1.15 * id2) * (0.55 + 0.9 * bubble), col * 0.62, far_);
 		glow = pane * lead * low * breath * 1.75; col = mix(vec3(0.012), pane * 0.12, lead); slope = (vec2(id, id2) - 0.5) * 0.35 * near; rough = mix(0.55, 0.12, lead); spec = 0.7;
+	} else if (s == 12) { float f = max(dot(normalize(NORMAL), normalize(VIEW)), 0.0); glow = col * (0.7 + 2.3 * f * f) * (0.75 + 0.6 * fbm(UV * 7.0 + g_time * 0.05)) * (0.9 + 0.1 * sin(g_time * 1.3 + wp.x)); col *= 0.2; rough = 0.12; spec = 0.8;
 	} else if (s == 11) {   // the rose: rays and rings of glass round the black sun
 		float r = length(UV), a = atan(UV.x, UV.y) / 6.2832 + 0.5; float ring = r < 1.52 ? floor((r - 0.74) / 0.26) : 3.0 + floor((r - 1.52) / 0.23); float n = r < 1.52 ? 20.0 : 40.0; float x = a * n; float id = hash2(vec2(floor(x), ring)), id2 = hash2(vec2(ring, floor(x) + 3.0));
 		float w = 6.2832 * r / n; float d = min(min(fract(x), 1.0 - fract(x)) * w, (r < 1.52 ? min(fract((r - 0.74) / 0.26), 1.0 - fract((r - 0.74) / 0.26)) * 0.26 : min(fract((r - 1.52) / 0.23), 1.0 - fract((r - 1.52) / 0.23)) * 0.23)); float lead = mix(smoothstep(0.009, 0.016, d), 0.75, far_);

@@ -6,6 +6,8 @@ extends RefCounted
 const BLOCKS: int = 0; const SLATE: int = 1; const CARVED: int = 2; const GOLD: int = 3; const GLASS: int = 4; const CLIFF: int = 5; const FLOOR: int = 6; const IRON: int = 7
 const STONE := Color("43434a"); const DARK := Color("2f2f37"); const TRIM := Color("56555e"); const ROOF := Color("20222f"); const GILT := Color("c9a045"); const FIRE := Color("ff6a26"); const BLOOD := Color("ff2f1c"); const BLACK := Color("23222b"); const ROCK := Color("4a4650")
 const HEART := Vector2(0, 2.5)      # the middle of the court
+const BELFRY := Vector3(7.6, 37.16, -22.8)      # the floor of the open belfry on the right tower of the keep: Elen stands 0.9 before its middle and pulls the rope there
+const SEAT := Vector3(0.0, 2.11, -11.35)      # where the king sits on the stairs, on what is left of a throne; he looks to +z, the step before it lies 0.78 lower
 const FRONT := -16.0                # where the face of the gatehouse stands
 
 static func V(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
@@ -92,7 +94,7 @@ static func tower(m: MB, p: Vector3, R: float, tall: float, roof: float, lit := 
 	Gothic.proud_round(m, p, R * 0.985, 3.9, tall - 1.6, int(R * tall * 0.55), STONE.lightened(0.04), face)
 	turned(m, p, [[R * 0.97, tall - 1.2], [R * 1.22, tall - 0.1], [R * 1.22, tall + 1.0]], DARK); var n := int(TAU * R * 1.2 / 1.55)
 	turned(m, p, [[R * 1.20, tall - 0.08], [R * 1.27, tall - 0.02], [R * 1.27, tall + 0.12], [R * 1.21, tall + 0.20]], TRIM, Gothic.MOULD)
-	for i in n:
+	for i in n if roof > 0 else 0:      # none round the belfry
 		var a := TAU * i / n; var q := p + V(cos(a) * R * 1.15, 0, sin(a) * R * 1.15); var k := 1.0 if m.rng.randf() < 0.85 else m.r(0.3, 0.7); block(m, q + V(0, tall + 0.95, 0), V(0.85, 0.95 * k, 0.4), STONE, BLOCKS, PI / 2 - a)
 		if k == 1.0: block(m, q + V(0, tall + 1.9, 0), V(0.98, 0.12, 0.54), TRIM, Gothic.MOULD, PI / 2 - a); block(m, q + V(0, tall + 2.02, 0), V(0.92, 0.60, 0.46), TRIM, CARVED, PI / 2 - a, 0.88)
 	for i in n * 2:      # brackets in three steps, a small arch between each two
@@ -186,18 +188,45 @@ static func keep(s: int) -> MB:   # it stands behind everything and wears the cr
 	for y in [18.0, 26.0]: block(m, p + V(0, y, 0), V(15.3, 0.6, 11.3), TRIM, Gothic.MOULD)
 	for i in 5: var x := -5.6 + i * 2.8; lancet(m, Transform3D(Basis.IDENTITY, V(x, 26.9, p.z + 5.33)), 1.15, 4.6, FIRE, 0.14)
 	for sg in [-1.0, 1.0]:
-		tower(m, V(sg * 7.6, 0, p.z + 5.2), 1.9, 36, 11.0, FIRE, PI / 2, 4); tower(m, V(sg * 7.6, 0, p.z - 5.0), 1.9, 38, 11.0, FIRE, PI / 2, 2); buttress(m, V(sg * 4.2, 20, p.z + 5.2), 11.5, 1.1, 1.3)
+		tower(m, V(sg * 7.6, 0, p.z + 5.2), 1.9, 36, 11.0 if sg < 0 else 0.0, FIRE, PI / 2, 4); tower(m, V(sg * 7.6, 0, p.z - 5.0), 1.9, 38, 11.0, FIRE, PI / 2, 2); buttress(m, V(sg * 4.2, 20, p.z + 5.2), 11.5, 1.1, 1.3)
 		for j in 2: var a := V(sg * (3.4 + j * 2.6), 24.0 - j * 2, FRONT - 6); var b := V(sg * (3.4 + j * 2.2), 30.0 - j * 3, p.z + 5.6); m.tube(range(9).map(func(i): var t: float = i / 8.0; return a.lerp(b, t) + V(0, sin(PI * t) * 1.6, 0)), range(9).map(func(_i): return Vector2(0.35, 0.55)), TRIM, CARVED, 6)
+	belfry(m, BELFRY)
 	# the crown: a drum, a gold band with burning stones, ten long points that lean out and close again
 	turned(m, p, [[6.9, 32.6], [7.3, 34.2], [7.3, 35.6]], DARK, BLOCKS, 40); turned(m, p, [[7.35, 35.2], [7.75, 35.5], [7.75, 37.3], [7.4, 37.7], [6.9, 37.7]], GILT, GOLD, 40); turned(m, p, [[7.80, 36.1], [7.92, 36.4], [7.80, 36.7]], BLACK, IRON, 40)
 	for i in 10:
 		var a := TAU * i / 10 + PI / 2; var o := V(cos(a), 0, sin(a)); var side := V(-sin(a), 0, cos(a)); var tall := 12.5 if i % 2 == 0 else 8.6
 		m.tube([p + o * 7.1 + V(0, 37.2, 0), p + o * 8.2 + V(0, 37.2 + tall * 0.30, 0), p + o * 8.5 + V(0, 37.2 + tall * 0.55, 0), p + o * 7.7 + V(0, 37.2 + tall * 0.82, 0), p + o * 6.6 + V(0, 37.2 + tall, 0)], [Vector2(1.25, 0.60), Vector2(1.0, 0.52), Vector2(0.66, 0.38), Vector2(0.34, 0.22), 0.02], BLACK, IRON, 10, 0.0, side)
 		m.tube([p + o * 7.8 + V(0, 37.4, 0), p + o * 8.75 + V(0, 37.2 + tall * 0.30, 0), p + o * 8.92 + V(0, 37.2 + tall * 0.55, 0), p + o * 7.95 + V(0, 37.2 + tall * 0.82, 0)], [0.13, 0.11, 0.08, 0.02], GILT, GOLD, 5)
-		m.ball(p + o * 7.85 + V(0, 36.4, 0), Vector3.ONE * 0.52, BLOOD, GLASS, 12, 8); var b := a + TAU / 20; m.ball(p + V(cos(b), 0, sin(b)) * 7.85 + V(0, 36.4, 0), Vector3.ONE * 0.26, GILT, GOLD, 8, 6)
+		m.ball(p + o * 7.85 + V(0, 36.4, 0), Vector3.ONE * 0.52, BLOOD, Gothic.EMBER, 16, 10); var b := a + TAU / 20; m.ball(p + V(cos(b), 0, sin(b)) * 7.85 + V(0, 36.4, 0), Vector3.ONE * 0.26, GILT, GOLD, 8, 6)
 	for i in 10: var a := TAU * (i + 0.5) / 10 + PI / 2; var o := V(cos(a), 0, sin(a)); m.tube([p + o * 7.4 + V(0, 37.4, 0), p + o * 8.0 + V(0, 38.6, 0), p + o * 7.9 + V(0, 40.6, 0)], [0.30, 0.22, 0.01], BLACK, IRON, 6)
 	for sg in [-1.0, 1.0]: Gothic.gargoyle(m, p + V(sg * 5.6, 33.0, 5.6), sg * 0.4, 1.7); Gothic.gargoyle(m, p + V(sg * 2.4, 26.4, 5.9), 0.0, 1.0)
 	turned(m, p, [[6.2, 37.6], [4.2, 41.5], [2.0, 47.0], [0.05, 56.0]], ROOF, SLATE, 10, true, PI / 2); finial(m, p + V(0, 55.7, 0), 0.7); return m
+
+## An open belfry: eight posts with arches, a bell under a steep roof, its rope hanging down in front where one can stand.
+static func belfry(m: MB, p: Vector3) -> void:
+	turned(m, p, [[0, 0], [2.0, 0], [2.0, -0.5]], TRIM, Gothic.DRESSED, 24); var R := 1.78; var H := 4.6
+	for i in 8:
+		var a := TAU * i / 8 + PI / 8; var o := V(cos(a), 0, sin(a)); var q := p + o * R
+		block(m, q, V(0.46, 0.5, 0.46), TRIM, Gothic.MOULD, PI / 2 - a); m.tube([q + V(0, 0.5, 0), q + V(0, 0.62, 0), q + V(0, 2.9, 0), q + V(0, 3.05, 0), q + V(0, 3.2, 0)], [0.21, 0.15, 0.14, 0.19, 0.25], TRIM, CARVED, 9)
+		var b := a + PI / 8; var n := V(cos(b), 0, sin(b)); var w := 2.0 * R * sin(PI / 8); var t := Transform3D(Basis(Vector3.UP, PI / 2 - b), p + n * R * cos(PI / 8) + V(0, 3.2, 0.0)); var l := arch(w * 0.80, 1.05, 6)
+		for j in l.size() - 1:      # the wall over each arch
+			var c: Vector3 = l[j]; var d: Vector3 = l[j + 1]; for z: float in [0.17, -0.17]: m.face([t * (c + V(0, 0, z)), t * (d + V(0, 0, z)), t * V(d.x * 1.25, 1.42, z), t * V(c.x * 1.25, 1.42, z)], t.basis.z * signf(z), STONE, BLOCKS, [Vector2(c.x, c.y), Vector2(d.x, d.y), Vector2(d.x, 1.42), Vector2(c.x, 1.42)])
+			if c.distance_to(d) > 0.01: m.face([t * (c + V(0, 0, 0.17)), t * (d + V(0, 0, 0.17)), t * (d - V(0, 0, 0.17)), t * (c - V(0, 0, 0.17))], t.basis * V(-c.x - d.x, -0.6, 0), TRIM, Gothic.DRESSED)
+		m.tube(l.map(func(e): return t * (e + V(0, 0, 0.20))), l.map(func(_e): return 0.055), TRIM, Gothic.MOULD, 6)
+		if i % 8 != 1: m.board(q + V(0, 0.95, 0), p + V(cos(a + PI / 4), 0, sin(a + PI / 4)) * R + V(0, 0.95, 0), 0.06, 0.06, BLACK, Vector3.UP, IRON); for e in 4: var k := p + (o * R).lerp(V(cos(a + PI / 4), 0, sin(a + PI / 4)) * R, (e + 1) / 5.0); m.tube([k, k + V(0, 0.95, 0), k + V(0, 1.12, 0)], [0.02, 0.02, 0.002], BLACK, IRON, 5)
+		Gothic.crocket(m, q * V(1, 0, 1) + V(0, p.y + H + 0.2, 0) + o * 0.2, o, V(-o.z, 0, o.x), 0.6)
+	turned(m, p, [[R * 1.02, H], [R * 1.20, H + 0.12], [R * 1.20, H + 0.30], [R * 1.02, H + 0.36]], TRIM, Gothic.MOULD, 24); turned(m, p, [[R * 1.24, H + 0.2], [R * 0.80, H + 1.5], [R * 0.42, H + 5.0], [0.04, H + 12.5]], ROOF, SLATE, 8, true, PI / 8); finial(m, p + V(0, H + 12.4, 0), 0.34)
+	m.board(p + V(-R * 0.95, 4.15, 0), p + V(R * 0.95, 4.15, 0), 0.26, 0.26, Color("2a211c"), Vector3.UP, CARVED, 0.03); m.tube([p + V(-0.35, 4.0, 0), p + V(0.35, 4.0, 0)], [0.09, 0.09], BLACK, IRON, 8)
+	turned(m, p, [[0.0, 3.98], [0.20, 3.94], [0.30, 3.80], [0.36, 3.40], [0.46, 3.00], [0.66, 2.66], [0.72, 2.56], [0.66, 2.54], [0.40, 3.00], [0.28, 3.60]], GILT.darkened(0.30), GOLD, 28); turned(m, p, [[0.375, 3.36], [0.40, 3.33], [0.395, 3.28]], GILT, GOLD, 28); m.tube([p + V(0, 3.6, 0), p + V(0, 2.62, 0)], [0.03, 0.04], BLACK, IRON, 6); m.ball(p + V(0, 2.54, 0), Vector3.ONE * 0.12, BLACK, IRON, 9, 6)
+	m.tube([p + V(0, 4.1, 0.30), p + V(0, 3.6, 0.80), p + V(0, 2.4, 0.86), p + V(0, 0.9, 0.86)], [0.022, 0.022, 0.022, 0.026], Color("8d7a5a"), CARVED, 6); m.ball(p + V(0, 0.88, 0.86), V(0.045, 0.09, 0.045), Color("8d7a5a"), CARVED, 7, 5)
+
+## What is left of a throne on the stairs: the seat is whole, the back broken off aslant, one arm gone.
+static func throne(m: MB) -> void:
+	var p := SEAT - V(0, 0.78, 0); m.box(Transform3D(Basis.IDENTITY, p + V(0, 0.30, -0.10)), V(1.62, 0.96, 1.16), BLACK.lightened(0.08), Gothic.DRESSED, 0.05); m.box(Transform3D(Basis.IDENTITY, p + V(0, 0.71, -0.06)), V(1.74, 0.14, 1.28), TRIM.darkened(0.1), Gothic.DRESSED, 0.04)
+	var top := [1.55, 1.95, 2.35, 2.05, 2.75, 3.05]
+	for i in 6: var x := -0.68 + i * 0.27; m.box(Transform3D(Basis(Vector3.BACK, m.r(-0.02, 0.02)), p + V(x, top[i] / 2 + 0.1, -0.72)), V(0.262, top[i] + 0.2, 0.26), BLACK.lightened(0.05 + 0.03 * (i % 2)), Gothic.DRESSED, 0.04); m.tube([p + V(x, top[i] + 0.15, -0.72), p + V(x + 0.03, top[i] + 0.42, -0.74)], [0.12, 0.01], BLACK.lightened(0.06), Gothic.DRESSED, 4)
+	m.box(Transform3D(Basis.IDENTITY, p + V(0.86, 1.10, -0.16)), V(0.22, 0.16, 1.10), TRIM.darkened(0.1), Gothic.DRESSED, 0.04); m.box(Transform3D(Basis.IDENTITY, p + V(0.86, 0.86, 0.26)), V(0.20, 0.44, 0.22), BLACK.lightened(0.08), Gothic.DRESSED, 0.04); Gothic.head(m, p + V(0.86, 1.12, 0.46), 0.15, Basis.IDENTITY, TRIM)
+	m.box(Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.BACK, 0.5), p + V(-1.75, 0.02, 0.35)), V(0.26, 0.24, 1.0), TRIM.darkened(0.2), Gothic.DRESSED, 0.05); for i in 7: m.stone(p + V(-1.3 - m.r(0, 1.2), m.r(-0.05, 0.05), m.r(-0.3, 0.9)), Vector3.ONE * m.r(0.07, 0.2), TRIM.darkened(0.3))
 
 static func walls(s: int, sg: float) -> MB:   # one side: gate tower, long wall, corner tower, and what rises behind them
 	var m := MB.new(s); var z := FRONT + 0.6; tower(m, V(sg * 11.6, 0, z), 3.0, 23, 11.5); block(m, V(sg * 20.5, 0, z), V(14, 11, 2.6), STONE); battlements(m, V(sg * 14, 11, z), V(sg * 26.5, 11, z), 2.4, STONE)
@@ -223,7 +252,7 @@ static func court(s: int) -> MB:   # floor, stairs, the low wall at the edge of 
 		parapet(m, V(sg * 19.6, 0, -12.4), V(sg * 19.6, 0, 11.4)); parapet(m, V(sg * 19.6, 0, 12.6), V(sg * 5.4, 0, 12.6))
 		for i in 7: m.stone(V(sg * m.r(3.6, 5.4), 0.2, m.r(11.6, 13.4)), Vector3.ONE * m.r(0.16, 0.42), TRIM.darkened(0.3))      # here the wall has fallen into the sea
 		block(m, V(sg * 4.9, 0, 12.6), V(0.8, 0.62, 0.55), STONE, BLOCKS, 0.1)
-	return m
+	throne(m); return m
 
 static func parapet(m: MB, a: Vector3, b: Vector3) -> void:   # a low wall with an open pattern of small arches
 	var d := b - a; var L := d.length(); d /= L; var yaw := atan2(-d.z, d.x); var n := int(L / 0.62); block(m, (a + b) / 2, V(L, 0.42, 0.62), STONE, BLOCKS, yaw); block(m, (a + b) / 2 + V(0, 1.06, 0), V(L, 0.20, 0.62), TRIM, CARVED, yaw)
@@ -234,7 +263,7 @@ static func brazier(m: MB, p: Vector3, k: float) -> void:   # three legs, a bask
 	for i in 3: var a := TAU * i / 3 + 0.5; m.tube([p + V(cos(a) * 0.42, 0, sin(a) * 0.42) * k, p + V(cos(a) * 0.16, 0.6, sin(a) * 0.16) * k, p + V(cos(a) * 0.44, 1.12, sin(a) * 0.44) * k], [0.05 * k, 0.04 * k, 0.04 * k], BLACK, IRON, 6)
 	turned(m, p, [[0.08 * k, 0.66 * k], [0.34 * k, 0.80 * k], [0.50 * k, 1.08 * k], [0.46 * k, 1.08 * k], [0.30 * k, 0.90 * k]], BLACK, IRON, 16); turned(m, p, [[0.52 * k, 1.05 * k], [0.52 * k, 1.12 * k]], GILT, GOLD, 16)
 	for i in 8: var a := TAU * i / 8; m.tube([p + V(cos(a) * 0.5, 1.08, sin(a) * 0.5) * k, p + V(cos(a) * 0.60, 1.42, sin(a) * 0.60) * k], [0.035 * k, 0.005], BLACK, IRON, 5)
-	for i in 9: m.ball(p + V(m.r(-0.25, 0.25), 1.0, m.r(-0.25, 0.25)) * k, Vector3.ONE * m.r(0.08, 0.15) * k, Color("ff5a18"), GLASS, 6, 4)
+	for i in 9: m.ball(p + V(m.r(-0.25, 0.25), 1.0, m.r(-0.25, 0.25)) * k, Vector3.ONE * m.r(0.08, 0.15) * k, Color("ff5a18"), Gothic.EMBER, 6, 4)
 
 # ---------------------------------------------------------------- cliff and sea
 static func outline(isle: Array, step := 0.55) -> Array:   # the edge of the cliff as close points, softly rounded
