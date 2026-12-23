@@ -1,0 +1,242 @@
+"""Boss 1, the Gravekeeper Stag: a white stag as high as a house. It carries the graveyard of Camlann on its back and a soldier inside its skin.
+Elen's red thread holds the skin together, runs through its antlers and carries the soldier's badge between them."""
+from bosses import *
+from beasts import _orb, _strip
+RED = '9c1c1e'; EARTH = hexc('43352a'); MOSS = hexc('5d7034'); JADE = hexc('8fe6bd')
+
+
+class Stag(Quad):
+    """Four long legs that bend like a deer's: the knee forward, the hock back."""
+    gape = .5
+
+    def __init__(s, J, r):
+        super().__init__(J, r); sk = s.sk; wedge(sk, 'spine2', 'chest', (0, 1.85, .02), r['belly'])
+        for S, e in (('L', 1), ('R', -1)): sk.add('gac' + S, 'head', A(e * .080, 2.90, 1.10), A(e * .8, 3.16, .74), .05)
+    def hleg(s, p, S, x=0., y=0., z=0., pitch=0.):
+        """When the haunches sink, the hock slides back and down and the hoof stays where it is."""
+        m = A(1 if S == 'L' else -1, 1, 1); J = s.J; b = (J['htoe'] - J['hpaw']) * m; f = J['hpaw'] * m + A(m[0] * x, y, z) + (b - eul(pitch) @ b if pitch > 0 else 0); u = (J['hock'] - J['hpaw']) * m; o = p.glob('thigh' + S)[1]; need = .64 * (np.linalg.norm(J['shin'] - J['thigh']) + np.linalg.norm(J['hock'] - J['shin'])); down = 1 - smooth(.02, .25, y)
+        q = np.clip(1.42 + pitch, 0., 1.20) * down * smooth(0, .34, 1 - np.linalg.norm(f + eul(pitch) @ u - o) / need); R = eul(pitch - q); h = f + R @ u; L = np.linalg.norm(h - o); h = o + (h - o) * (1 + (max(1., need / L) - 1) * (1 - down)); p.limb('thigh' + S, 'shin' + S, 'hock' + S, h, (m[0] * .12, 0, 1), (0, 0, 1), R); p.turn('hpaw' + S, q - max(pitch, 0) * .8); return p
+
+    def step(s, q, duty, half, lift, heel, run):
+        """At a gallop a hoof already travels back with the ground when it lands and still does when it leaves, so it never drags."""
+        if not run: return super().step(q, duty, half, lift, heel, run)
+        if q < duty: a = q / duty; return 0., half * (1 - 2 * a), 0.
+        a = (q - duty) / (1 - duty); v = -2 * half * (1 - duty) / duty * .55; h1 = a ** 3 - 2 * a ** 2 + a; h2 = a ** 3 - a ** 2; z = -half + 2 * half * (3 * a ** 2 - 2 * a ** 3) + v * (h1 + h2)
+        return lift * np.sin(PI * a ** .8), z, heel * 1.5 * np.sin(PI * a) ** 1.5 * (1 - .5 * a)
+
+    TR = property(lambda s: ['hips', 'spine', 'spine2', 'chest', 'neck'])
+
+    def body(s, p, y=0., z=0., pitch=0., bend=0., side=0., roll=0., neck=0., head=0., turn=0., jaw=0., x=0.):
+        """As Quad's, over four joints of the back; the neck keeps level while the back rises."""
+        p.move('hips', x, y, z); p.turn('hips', pitch - bend * .5, side * .4, roll)
+        for b, w in (('spine', .30), ('spine2', .35), ('chest', .35)): p.turn(b, bend * w, side * .2, -roll * .2)
+        p.turn('neck', neck * .5 - pitch * .5 - bend * .2, turn * .4, 0); p.turn('neck2', neck * .5 - pitch * .5 - bend * .3, turn * .35, 0); p.turn('head', head, turn * .35, 0); p.turn('jaw', jaw * s.gape); return p
+
+    def fleg(s, p, S, x=0., y=0., z=0., pitch=0., fold=0.):
+        g = 1 if S == 'L' else -1; m = A(g, 1, 1); J = s.J; p.turn('scap' + S, -z * .45 / J['scap'][1]); R = eul(pitch); b = (J['toe'] - J['paw']) * m; f = J['paw'] * m + A(g * x, y, z) + (b - R @ b if pitch > 0 else 0); p.limb('arm' + S, 'fore' + S, 'paw' + S, f, (g * .10, 0, 1), (0, 0, 1), R); return p
+
+
+# ---------------------------------------------------------------- antlers
+BEAM = ((.080, 2.90, 1.10), (.20, 3.00, .97), (.46, 3.06, .82), (.80, 3.16, .74), (1.10, 3.36, .78), (1.32, 3.62, .88), (1.40, 3.84, .98))
+PALM = unit(A(-.50, .62, .60))      # where the flat of the palm looks: up, ahead and to the middle, so it is seen from the camera
+TINES = (  # share of the beam, how far out on the palm (-1 back edge, 1 front edge), direction, length, thickness, curl
+    (.05, 0, (.30, .05, 1.), .66, .038, .60), (.17, 0, (.50, .10, .90), .54, .034, .60), (.36, 0, (.20, .30, 1.), .62, .038, .50), (.50, -1, (.25, .55, -.90), .46, .036, .35),
+    (.58, 1, (-.10, .45, 1.), .66, .042, .45), (.70, 1, (.05, .80, .85), .66, .042, .30), (.82, 1, (-.10, 1., .55), .62, .040, .15), (.94, .8, (.10, 1., .15), .56, .038, .05), (1., -.2, (.60, 1., -.10), .50, .036, .10), (.90, -1, (.90, .55, -.35), .50, .036, .35), (.72, -1, (.75, .40, -.75), .52, .036, .40))
+
+
+def antler(side, broken=()):
+    """One antler, wide as a tree: a beam, a palm like that of the giant deer of old, and tines that end in jade. Gives its clay, its skin and the tips."""
+    m = A(side, 1, 1); B = curve(BEAM, 60); at = lambda s: B[int(round(min(s, 1.) * 59))]; c = Clay((-.14, 2.76, .02), (2.02, 4.40, 1.98), .0120); t = np.linspace(0, 1, 16); c.path(curve(BEAM, 16), .068 - .026 * t, .02); tips = []; wide = lambda s: .27 * smooth(.40, .72, s) * (1 - .35 * smooth(.8, 1., s))
+    for s in np.linspace(.46, 1.0, 9): i = min(int(s * 59), 56); d = unit(B[i + 3] - B[i - 3]); n = unit(PALM - d * (PALM @ d)); c.ball(at(s), (.13, .030, wide(s) + .02), .05, turn=np.stack([d, n, np.cross(d, n)], 1))
+    for i, (s, e, d, L, r, up_) in enumerate(TINES):
+        j = min(int(s * 59), 56); f = unit(B[j + 3] - B[max(j - 3, 0)]); n = unit(PALM - f * (PALM @ f)); w_ = np.cross(f, n); w_ = w_ if w_[2] > 0 else -w_; o = at(s) + w_ * e * wide(s) * .8; d = unit(A(*d)); cut = .42 if i in broken else 1.; q = np.linspace(0, cut, 9)[:, None]; T = o + d * L * q + A(0, 1, 0) * L * up_ * q ** 2; c.path(T, r * (1 - q[:, 0] ** 1.6 * .84), .05); tips.append((T[-1], unit(T[-1] - T[-2]), i in broken))
+    c.cone(BEAM[0], A(*BEAM[0]) + A(.012, .035, -.01), .094, .088, .012)      # the burr
+    c.bend(lambda p: (grain(p, 26., 2.) - .5) * .010 + (np.abs(grain(p, 8., 4.) - .5) - .12) * .022, .03)
+    p = lump(c.part(9000 if side > 0 else 8400, stuff=BONE, slot=0)); v = p.v; far = np.linalg.norm(v - A(*BEAM[0]), axis=1); tip = np.min([np.linalg.norm(v - q, axis=1) if not br else np.full(len(v), 9.) for q, _, br in tips], 0); k = smooth(.0, .60, far); base = hexc('4f3d2c') * (1 - k[:, None]) + hexc('c7a468') * k[:, None]; j = smooth(.30, .04, tip); p.col = base * (.66 + .6 * fbm(v, 7.)[:, None]) * (1 - j[:, None]) + JADE * j[:, None]; p.glow = .20 * j ** 2; p.edge = .5 * smooth(.02, .0, tip)
+    if side < 0: p = wind(p.flip())
+    return c, p, [(q * m, d * m, br) for q, d, br in tips], [q * m for q in B]
+
+
+# ---------------------------------------------------------------- what stands on its back
+def stone(kind, w, h, seed, col='8d8e86'):
+    """A grave stone standing on (0,0,0), looking to +z, sunk a little into the ground. No name on it."""
+    d = .075; c = Clay((-w - .06, -.22, -.12), (w + .06, h + .30, .12), .0105)
+    if kind == 'round': c.block((0, h * .40 - .10, 0), (w * .5, h * .40 + .10, d * .5), .012); c.cone((0, h * .78, -d * .30), (0, h * .78, d * .30), w * .5, w * .5, .0, flat=(1, 1, .35))
+    if kind == 'gable': c.block((0, h * .38 - .10, 0), (w * .5, h * .38 + .10, d * .5), .012); c.block((0, h * .74, 0), (w * .36, w * .36, d * .48), .012, .01, turn=rot((0, 0, 1), PI / 4))
+    if kind == 'broken': c.block((0, h * .45 - .10, 0), (w * .5, h * .45 + .10, d * .5), .012); c.block((w * .30, h * 1.05, 0), (w * .8, h * .22, .3), .0, .004, '-', rot((0, 0, 1), -.55))
+    if kind == 'cross':
+        c.block((0, h * .45 - .10, 0), (w * .15, h * .52 + .10, d * .55), .014); c.block((0, h * .72, 0), (w * .50, w * .14, d * .50), .014, .01); a = np.linspace(0, TAU, 25); c.path(np.stack([np.sin(a) * w * .34, h * .72 + np.cos(a) * w * .34, 0 * a], 1), np.full(25, .030), .012); c.block((0, .02, 0), (w * .30, .09, d * .95), .02, .02)
+    if kind in ('round', 'gable'):
+        i = Clay(c.lo, c.lo + (c.n - 1) * c.res, c.res); i.block((0, h * .42, d * .55), (w * .37, h * .30, .022), .01); c.d = np.maximum(c.d, -i.d)      # an empty field where the name should be
+    hewn(c, .010, 6., .010, 4., .06, seed); p = c.part(900 if kind != 'cross' else 1500, stuff=BONE); weather(p, col, .5, seed, 4., .06, moss=.9, mosscol='69803c'); lo = smooth(.16, -.02, p.v[:, 1])[:, None]; p.col = p.col * (1 - .6 * lo) + EARTH * .6 * lo; return p
+
+
+def arrow(L=.62, col='8a2a24'):
+    q = [tube([[0, 0, 0], [0, L, 0]], .0085, 6, n=3, stuff=WOOD, col=hexc('6e5638'))]
+    for w in (0, 2.09, 4.19): u = np.linspace(0, 1, 5); q.append(sheet(np.array([[[0, L - .17 + .17 * k, 0], [.040 * np.sin(PI * (.12 + .74 * k)), L - .19 + .17 * k, 0]] for k in u]), .003, (0, 0, 1), hem=False, stuff=FEATHER, col=hexc(col)).map(rot((0, 1, 0), w)))
+    return join(q)
+
+
+def sword():
+    bl = [(-.034, .16), (-.030, .55), (-.012, .60), (.010, .52), (.030, .62), (.034, .16)]; return join([slab([(-.034, 0), (-.034, .52), (0, .52), (.034, .52), (.034, 0)], .016, .006, stuff=METAL, slot=3, col=(.8, .8, .82)), box((0, .535, 0), (.27, .032, .036), None, .008, stuff=METAL, slot=3, col=(.62, .52, .36)), tube([[0, .55, 0], [0, .70, 0]], .016, 8, n=4, stuff=LEATHER, col=hexc('4a2a20')), _orb((0, .725, 0), .030, 10, (1, 1, .7), stuff=METAL, slot=3, col=(.62, .52, .36))])
+
+
+@boss
+def trum_01():
+    J = dict(hips=(0, 1.86, -.78), spine=(0, 1.86, -.28), chest=(0, 1.82, .30), neck=(0, 2.02, .70), neck2=(0, 2.42, .98), head=(0, 2.78, 1.14), nose=(0, 2.40, 1.62), jaw=(0, 2.66, 1.24), chin=(0, 2.36, 1.52), ear=(.105, 2.86, 1.06), eartip=(.37, 2.90, .96), scap=(.17, 2.02, .50), arm=(.235, 1.32, .52), fore=(.235, .74, .58), paw=(.235, .22, .54), toe=(.235, .06, .63), thigh=(.20, 1.74, -.76), shin=(.265, 1.28, -.50), hock=(.235, .80, -.98), hpaw=(.235, .22, -.90), htoe=(.235, .06, -.81))
+    r = dict(hips=.24, belly=.26, chest=.32, neck=.21, head=.12, scap=.16, arm=.10, fore=.062, paw=.052, thigh=.21, shin=.105, hock=.058, hpaw=.052); Q = Stag(J, r); J = Q.J; sk, M = Q.sk, Q.M; g = np.random.default_rng(11); LEGS = sum((list(a) + list(b) for a, b in (Q.legs('L'), Q.legs('R'))), [])
+    # ---- the body
+    c = Clay((-.58, -.01, -1.35), (.58, 3.06, 1.42), .0135); c.ball((0, 1.68, .36), (.315, .46, .43), 0); c.ball((0, 1.74, -.14), (.285, .35, .52), .20); c.ball((0, 1.82, -.72), (.265, .31, .36), .20); c.ball((0, 2.03, .30), (.15, .17, .36), .16); c.path([A(0, 1.90, .52), A(0, 2.34, .88), A(0, 2.70, 1.08)], [.285, .195, .135], .16, flat=(.82, 1, 1)); c.ball((0, 1.55, .66), (.19, .30, .20), .14)
+    c.cone(J['scap'], J['arm'], .185, .112, .10, sym=True); c.path([J['arm'], J['arm'] * .5 + J['fore'] * .5 + A(0, 0, .01), J['fore'] + A(0, .04, 0), J['fore'], J['fore'] * .5 + J['paw'] * .5, J['paw']], [.118, .082, .064, .070, .044, .056], .05, sym=True); c.path([J['thigh'] + A(.02, .02, .04), J['shin'], J['shin'] * .5 + J['hock'] * .5 + A(0, 0, .02), J['hock'], J['hock'] * .5 + J['hpaw'] * .5, J['hpaw']], [.255, .150, .082, .068, .045, .055], .06, sym=True); c.ball(J['hock'] + A(0, .05, -.03), (.040, .075, .045), .03, sym=True)
+    for i in range(7): z = .30 - i * .105; c.path(curve([(.20, 2.00 - .012 * i, z), (.318 - .006 * i, 1.72, z - .05), (.20, 1.42 + .018 * i, z + .02)], 9), [.013] * 9, .045, sym=True)      # ribs: it has eaten little
+    for a, b in (((.235, 1.24, .60), (.235, .84, .60)), ((.22, 1.72, .72), (.26, 1.46, .66))): c.cone(a, b, .035, .025, .06, sym=True)
+    # the breast stands open: under the skin lies a soldier's iron
+    slit = Clay(c.lo, c.lo + (c.n - 1) * c.res, c.res); slit.ball((0, 1.74, .86), (.105, .34, .30), 0); rind = c.like(); iron = c.like(); iron.d = np.maximum(c.d + .045, slit.d - .045); c.d = np.maximum(c.d, -np.minimum(np.maximum(slit.d, -(rind.d + .11)), .2)); c.bend(lambda p: -.018 * np.exp(-(np.abs(slit.at(p) - .012) / .014) ** 2) * (p[:, 2] > .4), .03)
+    p = c.part(15000, stuff=HAIR, slot=1); v = p.v; furry(p, 1.25, .12); low = smooth(1.15, .35, v[:, 1])[:, None]; blot = fbm(v, 3.2)[:, None]; p.col = np.ones((len(v), 3)) * (.88 + .22 * blot) * (1 - .10 * smooth(1.6, 1.35, v[:, 1])[:, None]); second(p, .92 * low[:, 0] + .35 * smooth(.55, .70, blot[:, 0]) * (v[:, 1] > 1.2)); ins = (slit.at(v) < -.004) & (v[:, 2] > .45); p.stuff[ins] = SKIN; p.slot[ins] = 0; p.glow[ins] = 0; p.col[ins] = hexc('3a1214'); M.add(p, Q.TR + ['neck2'] + LEGS, eps=.03, soft=12); body = c; ax = np.abs(v[:, 0])
+    hush(sk, p, [(['thighL', 'thighR', 'shinL', 'shinR'], np.maximum(smooth(-.20, -.52, v[:, 2]) * smooth(.02, .16, ax), smooth(1.22, 1.10, v[:, 1]))), (['armL', 'armR', 'foreL', 'foreR', 'scapL', 'scapR'], np.maximum(smooth(.10, .32, v[:, 2]) * smooth(.02, .16, ax), smooth(1.20, 1.10, v[:, 1]))), (['shinL', 'shinR', 'foreL', 'foreR'], smooth(1.42, 1.18, v[:, 1]))], 60)
+    ip = iron.part(1500, stuff=METAL, slot=3, col=(.52, .54, .58)); ip = cull(ip, ip.v[:, 2] > .55); M.add(ip, ['chest', 'neck'], eps=.05)
+    # ---- the head: long and white, mild once; blind lights for eyes
+    h = Clay((-.22, 2.26, .88), (.22, 3.02, 1.76), .0062); h.ball((0, 2.80, 1.19), (.118, .125, .150), 0); h.cone((0, 2.77, 1.27), (0, 2.478, 1.598), .100, .058, .06, flat=(.86, 1, 1)); h.ball((0, 2.462, 1.612), (.058, .054, .052), .03); h.ball((.066, 2.665, 1.275), (.048, .110, .085), .06, sym=True); h.cone((.050, 2.862, 1.290), (.112, 2.806, 1.240), .030, .022, .035, sym=True); h.cone((.075, 2.86, 1.12), (.084, 2.93, 1.10), .066, .070, .05, sym=True); h.cone((0, 2.55, .98), (0, 2.76, 1.12), .135, .118, .08, flat=(.85, 1, 1)); h.path([(0, 2.875, 1.300), (0, 2.70, 1.455), (0, 2.55, 1.590)], [.020, .016, .012], .04)
+    h.ball((.112, 2.768, 1.300), (.036, .032, .040), .012, '-', sym=True); h.ball((.038, 2.482, 1.652), (.013, .024, .016), .008, '-', sym=True); h.path([(.070, 2.735, 1.340), (.072, 2.65, 1.420), (.058, 2.57, 1.500)], [.009, .008, .004], .010, '-', sym=True); q = h.part(5200, stuff=HAIR, slot=1); v = q.v; furry(q, 0); ax = unit(A(0, -.62, .78)); al = (v - A(0, 2.80, 1.19)) @ ax; W = np.zeros((len(v), len(sk.names))); nk = smooth(1.10, .98, v[:, 2] - (v[:, 1] - 2.7) * .3); W[:, sk.i('head')] = 1 - nk; W[:, sk.i('neck2')] = nk
+    eyeh = np.minimum(np.linalg.norm(v - A(.108, 2.768, 1.296), axis=1), np.linalg.norm(v - A(-.108, 2.768, 1.296), axis=1)); tear = np.minimum(np.linalg.norm((v - A(.072, 2.66, 1.41)) * A(1.6, .7, .7), axis=1), np.linalg.norm((v - A(-.072, 2.66, 1.41)) * A(1.6, .7, .7), axis=1)); q.col = np.ones((len(v), 3)) * (1.10 - .06 * smooth(-.1, .1, al))[:, None]; second(q, np.clip(.95 * smooth(.135, .062, eyeh) + .75 * smooth(.060, .030, tear) + .9 * smooth(.40, .47, al), 0, 1)); un = smooth(-.03, -.055, (v - A(0, 2.77, 1.27)) @ A(0, .78, .62)) * (al > .18) * smooth(.045, .03, np.abs(v[:, 0])); q.stuff[un > .5] = SKIN; q.slot[un > .5] = 0; q.glow[un > .5] = 0; q.col[un > .5] = hexc('4a1a1e'); nz = (al > .478) & (v[:, 1] > 2.44); q.stuff[nz] = HIDE; q.slot[nz] = 0; q.glow[nz] = 0; q.col[nz] = hexc('1b1614'); M.add(q, w=W); skull_ = q
+    j = Clay((-.12, 2.30, 1.10), (.12, 2.76, 1.66), .0062); j.cone((0, 2.655, 1.245), (0, 2.415, 1.530), .058, .034, 0, flat=(.90, 1, 1)); j.ball((0, 2.402, 1.545), (.040, .034, .036), .02); jp = j.part(1300, stuff=HAIR, slot=1); furry(jp, 0); jp.col = np.ones((len(jp.v), 3)) * .95; tp = ((jp.v - A(0, 2.655, 1.245)) @ A(0, .77, .64)) > .012; jp.stuff[tp] = SKIN; jp.slot[tp] = 0; jp.col[tp] = hexc('4a1a1e'); M.add(jp, 'jaw', soft=0)
+    for e in (1, -1): M.add(eye_((e * .097, 2.768, 1.292), .039, (e, .10, .62), glow=.8), 'head'); [M.add(horn([(e * x, 2.425, 1.560), (e * x * 1.05, 2.450, 1.578), (e * x, 2.470, 1.583)], .0085, 5, 6, col=hexc('b8a888'), slot=0), 'jaw', soft=0) for x in (.008, .024)]
+    for S, e in (('L', 1), ('R', -1)):      # long ears, one of them torn
+        a, b = J['ear'] * A(e, 1, 1), J['eartip'] * A(e, 1, 1); t = np.linspace(0, 1, 11); wd = .085 * np.sin(PI * np.clip(t * .86 + .12, 0, 1)) ** .8; u = np.linspace(-1, 1, 9); G = np.stack([a + (b - a) * k + A(0, 1, .1) * (u * w_)[:, None] + A(0, 0, -1) * ((1 - u ** 2) * .045 * np.sin(PI * min(k + .15, 1)))[:, None] for k, w_ in zip(t, wd)]); G[:, :, 1] -= (.06 * t ** 2)[:, None]
+        if e < 0: G[6:9, 6:] -= (b - a) * .10 * np.array([.3, 1, .2])[:, None, None] * np.array([.3, .7, 1])[None, :, None]
+        z = sheet(G, .008, (0, .2, 1), stuff=HAIR, slot=1); n_ = 99; z.col[n_:2 * n_] *= .8; second(z, np.r_[np.tile(.55 * (1 - np.abs(u)), 11), np.zeros(len(z.v) - n_)]); M.add(z, 'ear' + S, soft=0); ed = G[:, ::4].reshape(-1, 3); M.add(locks(ed, np.tile(b - a, (len(ed), 1)) + g.normal(size=ed.shape) * .1, .075, .006, .4, 3, 3, (0, -1, 0), .3, seed=3, slot=1, stuff=HAIR), 'ear' + S, soft=0)
+    ant = {}
+    for e, br in ((1, ()), (-1, (3, 9))): cl, ap, tips, B = antler(e, br); ant[e] = (cl, tips, B); M.add(ap, 'gacL' if e > 0 else 'gacR', soft=0)
+    # ---- hooves
+    for P, T, Bn in ((J['paw'], J['toe'], 'paw'), (J['hpaw'], J['htoe'], 'hpaw')):
+        hf = Clay(P - A(.13, .23, .14), P + A(.13, .08, .24), .0065); [hf.cone((P[0] + x, .135, P[2] + .045), (P[0] + x * 1.12, .042, P[2] + .125), .040, .046, .006, flat=(.74, 1, 1.05)) for x in (-.036, .036)]; [hf.cone((P[0] + x, .195, P[2] - .055), (P[0] + x * 1.2, .150, P[2] - .075), .020, .012, .01) for x in (-.034, .034)]; hf.d = np.maximum(hf.d, np.float32(.002 - hf.ax[1][None, :, None])); z = hf.part(900, stuff=BONE, slot=0); z.col[:] = hexc('2b2420'); z.edge = smooth(.04, .0, z.v[:, 1]) * .6; M.add(z, Bn + 'L', mirror=True, soft=0)
+        w = np.arange(26) / 26 * TAU; ro = np.stack([P[0] + np.sin(w) * .045, np.full(26, .225) + .03 * np.sin(w * 3), P[2] + .012 + np.cos(w) * .045], 1); M.add(locks(ro, np.stack([np.sin(w) * .55, -1 + 0 * w, np.cos(w) * .55 - .15], 1), np.where(np.cos(w) < .3, .165, .10), .015, .5, 5, 4, (0, -1, 0), .4, .05, 3, slot=2, tipcol=(1.7, 1.65, 1.55), stuff=HAIR), Bn + 'L', mirror=True, soft=0)
+    # ---- the graveyard it carries
+    md = c.like(); md.d -= .040; md.ball((0, 2.09, -.30), (.26, .115, .66), .10); md.ball((0, 2.17, .16), (.17, .10, .26), .10); edge_ = lambda x, y, z: np.minimum(np.minimum(y - 1.93 - .22 * (fbm(np.stack(np.broadcast_arrays(x, y * .4, z), -1), 4.2) - .5) - .10 * np.sin(z * 11 + 1) * .6 + .34 * np.maximum(np.abs(z + .30) - .55, 0), .40 - z), z + 1.02); cutout(md, edge_); md.d = np.maximum(md.d, -(c.d + .02)); md.bend(lambda p: (grain(p, 13.) - .5) * .034 + (grain(p, 34.) - .5) * .014, .05); gp = md.part(5200, stuff=CLOTH, slot=0); v = gp.v; up_ = smooth(.25, .8, gp.n[:, 1] + (fbm(v, 5.) - .5) * 1.1)[:, None]; gp.col = EARTH * (.7 + .7 * fbm(v, 9.)[:, None]) * (1 - up_) + MOSS * (.55 + .9 * grain(v, 21.)[:, None]) * up_; M.add(gp, Q.TR, eps=.06, soft=8); on = lambda x, z: md.hit(A(x, 3., z)[None], A(0, -1, 0), 0., 2.)[0]; plant = lambda q, P: rooted(sk, M, q, P, Q.TR, .06)
+    for kind, w, hh, x, z, lean, yaw, tilt, sd in (('cross', .46, .74, .05, .20, .10, .15, -.13, 1), ('round', .32, .48, -.17, -.06, -.24, -.35, .10, 2), ('gable', .30, .56, .15, -.30, .17, .30, .10, 3), ('broken', .33, .44, -.13, -.44, -.20, -.10, -.18, 4), ('round', .21, .30, .19, -.62, .34, .5, .12, 5), ('gable', .28, .46, -.06, -.80, -.09, .1, -.30, 6)):
+        P = on(x, z); plant(stone(kind, w, hh, sd).map(rot((0, 1, 0), yaw) @ rot((0, 0, 1), -lean) @ rot((1, 0, 0), tilt), P - A(0, .035, 0)), P)
+    P = on(.02, -.55); plant(sword().map(rot((0, 0, 1), .22) @ rot((1, 0, 0), .20), P - A(0, .06, 0)), P)
+    for x, z, a, b, L in ((.23, .06, -.65, .15, .56), (-.24, .14, .75, -.25, .60), (.24, -.44, -.80, -.3, .50), (-.25, -.66, .70, -.5, .58), (-.22, -.24, 1.0, .35, .46)): P = on(x, z); plant(arrow(L).map(rot((0, 0, 1), a) @ rot((1, 0, 0), b), P - rot((0, 0, 1), a) @ A(0, .08, 0)), P)
+    for x, z, hh, r_ in ((.17, .10, .10, .024), (.22, .04, .06, .022), (-.04, -.10, .11, .025), (-.03, -.18, .07, .023), (.02, -.36, .09, .024), (.08, -.68, .10, .024), (.12, -.74, .06, .022), (-.18, -.62, .08, .023)): P = on(x, z); plant(candle(hh, r_).map(None, P - A(0, .008, 0)), P)
+    r_, nn = strew(gp, 260, 4, lambda m: (m[:, 1] > 2.0) * 1.); M.add(locks(r_ - nn * .004, nn + g.normal(size=r_.shape) * .35 + A(0, .4, 0), g.uniform(.06, .15, 260), .0085, .3, 3, 3, (0, -.4, -.2), .4, .1, 5, col=hexc('6d8040'), tipcol=hexc('b3b46c'), vary=.3, stuff=HAIR), Q.TR, eps=.06, soft=0)
+    r_, nn = strew(gp, 46, 9, lambda m: (m[:, 1] > 1.98) * 1.)
+    for i in range(46): q0 = r_[i] + nn[i] * .05; plant(join([_orb(q0, .011, 6, (1, .7, 1), stuff=BONE, col=hexc('f4efdc')), tube([r_[i], q0], .004, 3, n=2, stuff=CLOTH, col=hexc('5f7a38'))]), r_[i])       # small white flowers
+    # roots of the graveyard grip the ribs
+    for e in (1, -1):
+        for i, (z0, z1, low_, rr) in enumerate(((.30, .42, 1.42, .030), (.10, .02, 1.36, .036), (-.12, -.20, 1.46, .030), (-.34, -.22, 1.44, .034), (-.62, -.80, 1.50, .036), (-.86, -.98, 1.62, .028))):
+            n_ = 22; t = np.linspace(0, 1, n_); y = 2.03 + (low_ - 2.03) * t; z = z0 + (z1 - z0) * t + .035 * np.sin(t * 9 + i * 2 + e) + .02 * np.sin(t * 17 + i); q = body.hit(np.stack([np.full(n_, e * .9), y, z], 1), A(-e, 0, 0), rr * .15, 1.2); q = q[np.abs(q[:, 0]) > .10]; n2 = len(q); follow(M.add(tube(q, np.linspace(rr, rr * .28, n2) * (1 + .15 * np.sin(np.arange(n2) * 1.9)), 7, stuff=WOOD, col=hexc('5d4833')), Q.TR + ['scapL', 'scapR'], eps=.05, soft=0), p)
+            for s0, dz in ((.35, .16), (.62, -.15)):
+                k = int(s0 * (n2 - 1)); m_ = 9; tt = np.linspace(0, 1, m_); y = q[k, 1] - .26 * tt; zz = q[k, 2] + dz * tt ** .8; b_ = body.hit(np.stack([np.full(m_, e * .9), y, zz], 1), A(-e, 0, 0), .004, 1.2); follow(M.add(tube(b_, np.linspace(rr * .55, rr * .12, m_), 5, stuff=WOOD, col=hexc('5d4833')), Q.TR + ['scapL', 'scapR'], eps=.05, soft=0), p)
+    # ---- mane, beard and the hair along its belly
+    AL = Q.TR + ['neck2', 'scapL', 'scapR']; back_ = lambda x: np.stack([x[:, 0] * 1.4, np.full(len(x), -1.), -.55 + 0 * x[:, 0]], 1); gap = lambda m: np.where(m[:, 2] > .5, smooth(.07, .13, np.abs(m[:, 0])), 1.)
+    mane = follow(pelt(M, p, 760, .34, .0185, back_, AL, 2, seed=5, where=lambda m: smooth(.42, .66, m[:, 2] + (m[:, 1] - 1.9) * .30) * smooth(1.42, 1.62, m[:, 1]) * gap(m), lift=.24, tip=(1.75, 1.68, 1.55), droop=.55, segs=6, sides=4, wild=.13, size=lambda x: .60 + .40 * smooth(2.5, 1.9, x[:, 1])), p, 35)
+    follow(pelt(M, p, 130, .30, .017, (0, .2, -1), ['neck', 'neck2', 'chest'], 2, seed=8, where=lambda m: (np.abs(m[:, 0]) < .07) * (m[:, 1] > 2.12) * (m[:, 2] < 1.05) * (m[:, 1] - 2.0 > (m[:, 2] - .45) * .7) * 1., lift=.75, droop=.4, tip=(1.7, 1.6, 1.5), sides=4, segs=5), p, 30); follow(pelt(M, p, 330, .13, .013, (0, -.35, -1), Q.TR + ['thighL', 'thighR'], 1, seed=12, where=lambda m: smooth(1.62, 1.44, m[:, 1]) * (m[:, 1] > 1.2) * (m[:, 2] < .5) * (np.abs(m[:, 0]) < .26) + .5 * (m[:, 2] < -.85) * (m[:, 1] > 1.5), lift=.30, droop=.5, tip=(1.1, 1.08, 1.02), sides=3, segs=4), p, 20)
+    follow(pelt(M, skull_, 150, .11, .0085, lambda x: np.stack([np.sign(x[:, 0]) * .6, -.8 + 0 * x[:, 0], -.6 + 0 * x[:, 0]], 1), ['head', 'neck2'], 1, seed=9, where=lambda m: (m[:, 2] < 1.24) * (m[:, 1] < 2.86) * 1., lift=.2, tip=(1.1, 1.1, 1.1), sides=3, segs=3), skull_, 16); bd = g.normal(size=(34, 3)) * A(.018, .012, .03) + A(0, 2.40, 1.46); beard = M.add(locks(bd, np.tile(A(0, -1, -.1), (34, 1)) + g.normal(size=(34, 3)) * .15, g.uniform(.12, .24, 34), .009, .5, 5, 4, (0, -1, -.1), .4, .08, 4, slot=2, tipcol=(1.8, 1.7, 1.6), stuff=HAIR), 'jaw', soft=0)
+    swing = []
+    for i, L in enumerate([[(e * x, y, z) for x, y, z in l] for e in (1, -1) for l in (((.17, 2.02, .92), (.22, 1.74, 1.02), (.23, 1.46, 1.04), (.22, 1.22, 1.02)), ((.24, 2.10, .58), (.34, 1.80, .62), (.38, 1.52, .64), (.38, 1.28, .62)))]): swing.append((sk.chain('bom%d_' % i, 'chest', L, .04, kind='hair', stiff=7., drag=.66, grav=.8), L))
+    loosen(sk, M, mane, swing, 6, 4, .34); rl = [(0, 2.40, 1.46), (0, 2.31, 1.455), (0, 2.21, 1.445)]; loosen(sk, M, beard, [(sk.chain('rau', 'jaw', rl, .02, kind='tail', stiff=1.2, drag=.35, grav=.8), rl)], 5, 4, .9, 1.)
+    # ---- Elen's stitches, and the iron hand that holds them shut from within
+    red = hexc(RED); ys = np.arange(1.32, 2.30, .078); hw = lambda y: .034 + .105 * np.sqrt(np.maximum(1 - ((y - 1.74) / .335) ** 2, 0)); fr = lambda x, y, lift=.004: body.hit(A(x, y, 1.6)[None], A(0, 0, -1), lift, 1.6)[0]
+    for i, y in enumerate(ys[:-1]):
+        for e in (1, -1): a, b = fr(e * hw(y), y), fr(-e * hw(ys[i + 1]), ys[i + 1]); mid = (a + b) / 2 + A(0, 0, .016 + .3 * max(hw(y) - .05, 0)); M.add(tube(curve([a, mid, b], 9), .0095, 5, stuff=CLOTH, col=red), ['chest', 'neck'], eps=.06, soft=0); M.add(_orb(a, .017, 6, (1, 1, .8), stuff=CLOTH, col=red * .8), ['chest', 'neck'], eps=.06, soft=0)
+    for y0, y1 in ((1.26, 1.42), (2.06, 2.34)): M.add(tube(np.stack([fr(0, y, .001) for y in np.linspace(y0, y1, 7)]), .009, 5, stuff=SKIN, col=hexc('4a1a1c')), ['chest', 'neck'], eps=.06, soft=0)
+    for i in range(4):
+        y = 1.70 - .044 * i; b = fr(.112, y, .016); a = A(.015, y + .02, b[2] - .075); d_ = fr(.165, y - .018, .012); P = curve([a, A(.075, y + .012, b[2] + .008), b, d_], 12); M.add(tube(P, spread([.017, .019, .018, .013], 12), 7, stuff=METAL, slot=3, col=(.62, .64, .68)), 'chest', soft=0); [M.add(tube(P[k:k + 2] + (P[k + 1] - P[k]) * .1, .0225, 8, stuff=METAL, slot=3, col=(.8, .8, .82), edge=.4), 'chest', soft=0) for k in (4, 7, 9)]
+    # ---- red thread from antler to antler, the soldier's badge in the middle, and what the dead were given
+    bc = A(0, 3.30, 1.06); L_, R_ = ant[1][2], ant[-1][2]; I_ = lambda Bm, s: Bm[int(s * 59)]
+    for a, b, sg in ((I_(L_, .22), bc + A(.10, -.05, 0), .02), (I_(L_, .42), bc + A(.12, .03, 0), .03), (I_(L_, .60) + A(0, .10, .10), bc + A(.08, .10, 0), .05), (I_(R_, .24), bc + A(-.10, -.05, 0), .02), (I_(R_, .45), bc + A(-.12, .03, 0), .03), (I_(R_, .62) + A(0, .10, .10), bc + A(-.08, .10, 0), .05), (I_(L_, .33), I_(R_, .36), .07), (I_(L_, .52), I_(R_, .55), .16)): q = cord(a, b, .0105, RED, 12, sg); k = np.clip((q.v - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); W = np.zeros((len(q.v), len(sk.names))); W[:, sk.i('gacL' if a[0] > 0 else 'gacR')] = 1 - k; W[:, sk.i('gacR' if b[0] < -.5 else 'head')] += k; M.add(q, w=W)
+    for Bm in (L_, R_):       # wound round the beams
+        for s0 in (.24, .44): i = int(s0 * 59); d = unit(Bm[i + 1] - Bm[i]); F = frame(d); w = np.linspace(0, 5 * TAU, 60); M.add(tube(Bm[i] + F[:, 0] * (np.cos(w) * .066)[:, None] + F[:, 1] * (np.sin(w) * .066)[:, None] + d * (np.linspace(-.045, .045, 60))[:, None], .0085, 4, stuff=CLOTH, col=red), 'gacL' if Bm is L_ else 'gacR', soft=0)
+    cr = [(-.060, -.030), (-.075, .045), (-.034, .012), (0, .062), (.034, .012), (.075, .045), (.060, -.030)]; bg = join([lathe([(0, .016), (.095, .016), (.112, .026), (.128, .022), (.134, .004), (.128, -.010), (0, -.012)], 28, edge=.2, stuff=METAL, slot=3, col=(1.05, 1.05, 1.05)).map(rot((1, 0, 0), PI / 2)), slab(cr, .018, .005, (0, .0, .022), stuff=METAL, slot=3, col=(1.4, 1.4, 1.4))] + [_orb((np.sin(w) * .112, np.cos(w) * .112, .026), .009, 6, (1, 1, 1), stuff=METAL, slot=3) for w in np.arange(10) / 10 * TAU]); M.add(bg.map(rot((1, 0, 0), -.25), bc), 'head', soft=0)
+    HANG = []; lk = lambda sz=.030, wr=.0065: (lambda a, b: links([a, b], sz, wr, col=(.6, .58, .54))); thr = lambda a, b: (cord(a, b, .0085, RED, 4), 0)
+    for nm, P, dr, th, ck, n_ in (('lampA', I_(L_, .66) + A(.02, -.06, .06), .20, lamp(1.05), lk(), 2), ('lampB', I_(R_, .80) + A(0, -.06, .10), .15, lamp(.78), lk(), 1), ('bellA', I_(R_, .55) + A(0, -.05, .02), .16, bell(.95, 3, (1.1, 1.05, 1.)), lk(), 1), ('bellB', I_(R_, .40) + A(0, -.05, .03), .10, bell(.70, 3, (1.1, 1.05, 1.)), thr, 1)): HANG.append(hung(sk, M, nm, 'gacL' if P[0] > 0 else 'gacR', P, dr, th, n_, ck, spring=dict(stiff=11., drag=.62, grav=5.))[0])
+    for i, (B_, s_, dr) in enumerate(((L_, .36, .17), (L_, .88, .22), (R_, .92, .20), (L_, .50, .12))): tag = slab([(-.034, 0), (-.034, -.12), (0, -.145), (.034, -.12), (.034, 0), (0, .02)], .014, .004, stuff=WOOD, col=hexc('b89a6c')).map(rot((0, 1, 0), i * .9)); HANG.append(hung(sk, M, 'ten%d_' % i, 'gacL' if B_ is L_ else 'gacR', B_[int(s_ * 59)] + A(0, -.05, 0), dr, tag, 1, thr, spring=dict(stiff=11., drag=.62, grav=5.))[0])     # wooden name tags, all blank
+    for i, (B_, s_, L) in enumerate(((L_, .98, .62), (L_, .30, .46), (R_, .70, .66), (R_, .20, .42))): P = B_[int(s_ * 59)] + A(0, -.03, 0); ribbon(sk, M, 'day%d_' % i, 'gacL' if B_ is L_ else 'gacR', [P + A(0, -L / 3 * k, -.03 * k) for k in range(4)], .030, .006, red, 0, side=(1, 0, .5 * (-1) ** i), tatter=.10, seed=i, n=12, cols=3, spring=dict(stiff=9., drag=.70, grav=5.)); HANG.append('day%d_1' % i)
+    # ---- the shroud it was buried in trails behind it
+    ln = [[(x * .27, 1.99 + .10 * (1 - x * x), -.80), (x * .31, 1.86 + .10 * (1 - x * x), -1.08), (x * .33, 1.66 + .05 * (1 - x * x), -1.34), (x * .35, 1.36, -1.56), (x * .37, 1.04, -1.72)] for x in (1., 0., -1.)]; sh, G, _ = drape(sk, M, 'lien', 'hips', ln, 24, 33, .010, .030, 3.2, .30, slot=4, seed=2, spring=dict(stiff=15., drag=.80, grav=5.)); e_ = smooth(.62, .66, sh.T) * smooth(.80, .76, sh.T); sh.col = sh.col * (1.02 - .45 * smooth(.6, 1., sh.T) * fbm(sh.v, 5.))[:, None]; sh.col = sh.col * (1 - e_[:, None] * .0)
+    sk.shield('chest', (0, 1.98, .50), (0, 1.55, .52), .30); sk.shield('hips', (0, 1.80, -.62), (0, 1.84, -.86), .33); [sk.shield('thigh' + S, J['thigh'] * A(e, 1, 1), J['shin'] * A(e, 1, 1), .17) for S, e in (('L', 1), ('R', -1))]; [sk.shield('shin' + S, J['shin'] * A(e, 1, 1), J['hock'] * A(e, 1, 1), .10) for S, e in (('L', 1), ('R', -1))]; [sk.shield('hock' + S, J['hock'] * A(e, 1, 1), J['hpaw'] * A(e, 1, 1), .07) for S, e in (('L', 1), ('R', -1))]
+    # ---- thorns that sleep under the skin and wake for the first spell
+    GAI = []; spots = [(.13, 2.10, .30, .34, .90, .22, .90), (.27, 1.90, .16, 1., .55, .15, .60), (.15, 2.10, .04, .42, .88, .06, .84), (.27, 1.88, -.16, 1., .60, -.05, .60), (.14, 2.10, -.30, .40, .90, -.10, .86), (.26, 1.90, -.46, 1., .65, -.20, .58), (.12, 2.08, -.66, .36, .88, -.26, .80), (.13, 2.04, -.92, .45, .72, -.62, .62)]
+    for i, (P, n_, L, inner) in enumerate([(A(e * x, y, z), unit(A(e * nx, ny, nz)), L, j < 4) for j, (x, y, z, nx, ny, nz, L) in enumerate(spots) for e in (1, -1)]):
+        for L in L * np.linspace(1, .5, 11):      # asleep it must lie wholly inside the body: the longest that fits
+            F = frame(n_); q = join([spike(P - n_ * (L + .05), n_, L, .052, (0, 1, 0), .20, 12, 8, stuff=WOOD, slot=0, col=hexc('54402e'))] + [spike(P - n_ * (L * (1 - s_)), n_ + (F[:, 0] * np.cos(w) + F[:, 1] * np.sin(w)) * .85, L * .30, .022, (0, 1, 0), .1, 6, 5, stuff=WOOD, slot=0, col=hexc('6a4e34')) for s_, w in ((.30, i * 1.3), (.46, i * 1.3 + 2.2), (.62, i * 1.3 + 4.1))])
+            if body.at(q.v[(q.v - P) @ n_ < -.12]).max() < -.012: break
+        b = sk.add('gai%d' % i, 'chest' if P[2] > .2 else 'spine2' if P[2] > -.1 else 'spine' if P[2] > -.5 else 'hips', P - n_ * L); GAI.append((b, n_ * (L + .05), inner)); d_ = (q.v - (P - n_ * (L + .05))) @ n_ / L; k = smooth(.50, .95, d_)[:, None]; q.col = q.col * (1 - k) + JADE * .95 * k; q.glow = .45 * smooth(.55, 1., d_); q.clear = .85; pad(sk, M); M.add(q, b, soft=0)
+    if os.environ.get('RAYS'): print('  thorns', [round(float(np.linalg.norm(d)), 2) for _, d, _ in GAI])
+    return motion(Q, M, sk, J, HANG, GAI)
+
+
+
+
+def row(y=0., z=0., pitch=0., bend=0., side=0., neck=.05, head=0., turn=0., jaw=0., LF=(0, 0, .03, 0), RF=(0, 0, -.03, 0), LH=(0, 0, .04, 0), RH=(0, 0, -.05, 0), x=0., roll=0., gac=0., gai=0., wide=0., veil=.5):
+    """One pose of the stag. LF.. feet: x, y, z, pitch. gac: antlers open (+) or close (-); gai: how far the first thorns have grown, wide: the outer ones; veil: how much the shroud hangs down by itself."""
+    return (y, z, pitch, bend, side, neck, head, turn, jaw, *LF, *RF, *LH, *RH, x, roll, gac, gai, wide, veil)
+
+
+def motion(Q, M, sk, J, HANG, GAI):
+    """How it moves: slow and stately like a deer of the old woods, terrible when it rises."""
+    C = Clips(sk)
+
+    def loose(p, t, gac=0., gai=0., wide=0., veil=.5, n=1):
+        """Everything small: ears, antlers, thorns, what hangs."""
+        for S, e in (('L', 1), ('R', -1)): p.turn('gac' + S, 0, 0, -e * gac)
+        for b, d, inner in GAI: p.move(b, *(d * (gai if inner else wide)))
+        for i in range(3): R = p.up('lien%d_1' % i)[0]; q = Rotation.from_matrix(R).as_rotvec(); p.face('lien%d_1' % i, Rotation.from_rotvec(q * (1 - veil)).as_matrix())
+        return upright(p, HANG)
+
+    def pose(v, t):
+        p = Pose(sk); Q.body(p, v[0], v[1], v[2], v[3], v[4], v[26], v[5], v[6], v[7], v[8], v[25])
+        for i, S in enumerate('LR'): Q.fleg(p, S, *v[9 + 4 * i:13 + 4 * i]); Q.hleg(p, S, *v[17 + 4 * i:21 + 4 * i])
+        return loose(p, t, *v[27:31])
+
+    def play_(name, secs, keys, marks=None, more=None):
+        """keys: (second, pose). The curve through them has no corners, so nothing starts or stops with a jerk."""
+        T = [k / secs for k, _ in keys]; R_ = [r for _, r in keys]
+        def fn(t):
+            p = pose(kf(t, T, R_), t)
+            if more: more(p, t)
+            return p
+        C.bake(name, fn, secs, False, marks=marks)
+    ears = lambda p, t: (p.turn('earL', .10 - .30 * pulse(t, .30, .34, .40, .46), 0, .15 * pulse(t, .30, .34, .40, .46)), p.turn('earR', .10 - .35 * pulse(t, .62, .66, .70, .78), 0, 0))
+
+    def idle(t):      # it breathes, looks about, listens
+        b = wave(t); s_ = wave(t, 1, .15); p = Pose(sk); Q.body(p, -.012 + .008 * b, 0, .006 * b, .014 * b, .02 * s_, .008 * s_, .06 + .03 * b, .03 - .03 * b, .22 * s_ + .08 * wave(t, 2, .3), .03 + .04 * b, .012 * s_); Q.stand(p, ((0, .03), (0, -.03)), ((0, .04), (0, -.05))); ears(p, t); return loose(p, t, .010 * b)
+    C.bake('idle', idle, 4.0)
+    st, du, sp = 1.36, .64, 1.8
+    C.bake('walk', lambda t: (lambda p: (ears(p, t), loose(p, t, veil=.4))[1])(Q.go(t, st, .20, du, (0., .22, .50, .72), .55, .022, neck=.06, nod=.07)), st / du / sp)
+    sq = 5.6; dr = 11 / 36; sr = sq * 11 / 30      # a round of 36 pictures; every hoof lands and leaves exactly on one of them
+    C.bake('run', lambda t: loose(Q.go(t, sr, .42, dr, (0., 16 / 36, 4 / 36, 21 / 36), 1.0, .11, 1., .16, .08, bend=.24, pitch=.13, low=-.06), t, veil=.15), 1.2); sk.meta['speed'] = dict(walk=sp, run=sq)
+    A0 = row()
+    # ---- spell 1, Rung Gai Thuc Giac: it rises, comes down with both fore hooves and the thorns wake; a second stamp sends out the two outer rows
+    up1 = row(-.34, -.10, -.92, -.10, 0, -.45, -.30, 0, .7, (.04, 1.52, .16, 1.25), (.02, 1.30, .30, 1.45), (.05, 0, .24, 0), (.05, 0, .16, 0), gac=.05, gai=.10, veil=.7)
+    play_('attack1', 2.4, [(0, A0),
+        (.32, row(-.20, -.16, .05, .20, 0, .45, .35, 0, .1, (.02, 0, .04, 0), (.02, 0, -.02, 0), (.03, 0, .10, 0), (.03, 0, .03, 0), gac=-.03)),      # sinks on its haunches, chin to the breast
+        (.70, up1), (.88, row(-.30, -.06, -.96, -.14, 0, -.62, -.38, 0, 1., (.04, 1.66, .20, 1.10), (.02, 1.52, .34, 1.20), (.05, 0, .24, 0), (.05, 0, .16, 0), gac=.07, gai=.16, veil=.7)),
+        (1.05, row(-.16, .10, .10, .10, 0, .55, .25, 0, .5, (.05, 0, .30, 0), (.05, 0, .26, 0), (.04, 0, .10, .10), (.04, 0, .02, .10), gac=-.04, gai=.55, veil=.3)),
+        (1.14, row(-.27, .12, .16, .20, 0, .80, .35, 0, .2, (.05, 0, .30, 0), (.05, 0, .26, 0), (.04, 0, .10, .10), (.04, 0, .02, .10), gac=-.05, gai=1., wide=.15, veil=.4)),
+        (1.28, row(-.12, .04, -.12, 0, .10, .10, -.05, .30, .4, (.05, 0, .30, 0), (.08, .52, .40, .9), (.04, 0, .10, 0), (.04, 0, .02, 0), gac=.03, gai=.96, wide=.30, veil=.6)),
+        (1.42, row(-.24, .14, .14, .14, -.08, .62, .15, -.42, .7, (.05, 0, .30, 0), (.10, 0, .42, 0), (.04, 0, .10, .10), (.04, 0, .02, .10), gac=-.05, gai=.92, wide=.85, veil=.4)),
+        (1.54, row(-.28, .14, .16, .18, -.10, .72, .20, -.55, .3, (.05, 0, .30, 0), (.10, 0, .42, 0), (.04, 0, .10, .10), (.04, 0, .02, .10), gac=-.04, gai=.85, wide=1., veil=.5)),
+        (1.95, row(-.10, .04, .03, .06, -.03, .25, .05, -.15, .1, (.02, .0, .14, 0), (.03, .02, .12, .1), (.02, 0, .07, 0), (.02, 0, -.02, 0), gai=.30, wide=.36)), (2.4, A0)], dict(strike=1.05, strike2=1.42))
+    # ---- spell 2, Gac Xe Trang: it gathers itself, leaps, brings both antlers down like a gate, and tears them up out of the ground
+    play_('attack2', 2.6, [(0, A0),
+        (.21, row(-.16, -.14, .04, .14, .06, .55, .30, .35, .1, (.02, 0, .04, 0), (.03, .16, .06, .5), (.03, 0, .06, 0), (.03, 0, -.02, 0))),      # paws the ground, takes aim
+        (.43, row(-.48, -.22, -.10, .30, 0, .80, .30, 0, .1, (.05, 0, .06, 0), (.05, 0, .02, 0), (.06, 0, .12, 0), (.06, 0, .06, 0), gac=.06, veil=.6)),      # deep on all four legs
+        (.58, row(-.14, -.04, -.36, .06, 0, .20, .05, 0, .3, (.05, .34, .18, .8), (.05, .22, .22, .8), (.06, 0, .12, .12), (.06, 0, .06, .12), gac=.08, veil=.5)),
+        (.69, row(.44, .26, -.46, -.18, 0, -.20, -.15, 0, .7, (.05, 1.00, .40, 1.2), (.05, .86, .50, 1.3), (.05, .16, .14, .9), (.05, .13, .07, .9), gac=.10, veil=.3)),
+        (.80, row(1.02, .58, -.34, -.10, 0, -.55, -.35, 0, 1., (.05, 1.36, .84, 1.5), (.05, 1.20, .94, 1.6), (.05, .80, .30, 1.4), (.05, .72, .22, 1.4), gac=.12, veil=.2)),      # high, the antlers against the moon
+        (.92, row(.66, .82, -.06, .04, 0, .10, -.05, 0, 1., (.10, .86, 1.14, .9), (.10, .76, 1.06, .9), (.08, .66, .34, 1.), (.08, .60, .22, 1.), gac=.10, veil=.15)), (1.05, row(-.34, 1.00, .22, .20, 0, 1.46, .56, 0, .4, (.16, 0, 1.36, 0), (.16, 0, 1.24, 0), (.10, 0, .36, .25), (.10, 0, .22, .25), gac=-.06, veil=.2)), (1.18, row(-.66, 1.04, .32, .26, 0, 1.52, .62, 0, .2, (.16, 0, 1.36, 0), (.16, 0, 1.24, 0), (.10, 0, .36, .30), (.10, 0, .22, .30), gac=-.12, veil=.4)),
+        (1.36, row(-.56, .98, .28, .24, -.10, 1.46, .58, .20, .2, (.16, 0, 1.36, 0), (.16, 0, 1.24, 0), (.10, 0, .36, .2), (.10, 0, .22, .2), gac=-.10, veil=.5)),
+        (1.59, row(-.18, 1.00, -.16, -.06, .06, .30, -.30, -.10, 1., (.14, 0, 1.36, 0), (.14, 0, 1.24, 0), (.10, 0, .36, .1), (.10, 0, .22, .1), gac=.12, gai=.8, wide=.7, veil=.6)),      # tears them free: the ring of thorns stands up
+        (1.74, row(-.06, .92, -.24, -.12, .08, -.45, -.50, -.10, .8, (.12, 0, 1.30, 0), (.12, 0, 1.18, 0), (.10, 0, .36, .05), (.10, 0, .22, .05), gac=.08, gai=.9, wide=.9, veil=.6)),
+        (1.98, row(-.12, .66, -.04, .04, .02, -.05, -.10, 0, .2, (.06, .22, .86, .5), (.08, 0, 1.06, 0), (.08, 0, .36, 0), (.05, .16, .12, .4), gai=.5, wide=.5)),
+        (2.24, row(-.08, .22, 0, .02, 0, .10, 0, 0, .1, (.02, 0, .14, 0), (.03, .20, .34, .5), (.03, .14, .20, .4), (.02, 0, .0, 0), gai=.12, wide=.12)), (2.6, A0)], dict(strike=1.05, strike2=1.59))
+    # ---- it calls the dead of Camlann
+    shake = lambda p, t: (p.turn('neck2', 0, .10 * wave(t, 9) * pulse(t, .30, .42, .66, .80), 0), p.turn('head', 0, 0, .10 * wave(t, 9, .12) * pulse(t, .30, .42, .66, .80)))
+    play_('howl', 2.8, [(0, A0), (.40, row(-.16, -.10, .06, .16, 0, .65, .40, 0, .1, (.02, 0, .04, 0), (.03, .12, .02, .4))), (.85, row(-.08, -.06, -.16, -.12, 0, -.68, -.52, 0, 1.2, (.03, 0, .06, 0), (.03, 0, .02, 0), gac=.12, gai=.5, wide=.5, veil=.7)), (1.80, row(-.10, -.07, -.18, -.14, 0, -.78, -.58, .10, 1.3, (.03, 0, .06, 0), (.03, 0, .02, 0), gac=.14, gai=.7, wide=.7, veil=.7)), (2.25, row(-.10, .02, .04, .08, 0, .35, .20, -.10, .3, (.03, 0, .06, 0), (.03, 0, .02, 0), gai=.2, wide=.2)), (2.8, A0)], more=shake)
+    play_('hit', .6, [(0, A0), (.13, row(-.10, -.16, -.10, .12, .18, -.20, -.25, -.45, .8, (.02, 0, .03, 0), (.04, .10, -.02, .3), (.03, 0, .04, 0), (.03, 0, -.05, 0), roll=.05, gac=.05)), (.6, A0)])
+    # ---- it lies down on the ground it kept, and its antlers with it
+    rest = lambda y, nk, hd, tn, jw: row(y, .06, .02, .05, 0, nk, hd, tn, jw, (.10, .03, .02, 1.50), (.10, .03, .10, 1.50), (.16, -.10, .62, -1.42), (.16, -.10, .54, -1.42), gai=.0, veil=.2)
+    play_('die', 2.4, [(0, A0), (.30, row(-.10, -.12, -.14, 0, .10, -.40, -.35, .30, 1., (.02, 0, .03, 0), (.04, .20, .05, .6), roll=.04, gac=.05)), (.80, row(-.42, .02, .34, .10, .04, .10, .10, .15, .5, (.06, .03, .06, 1.45), (.06, .03, .12, 1.45), (.05, 0, .10, .1), (.05, 0, .02, .1))), (1.35, rest(-1.02, .25, .10, .10, .3)), (1.55, rest(-1.10, .45, .15, .10, .2)), (2.05, rest(-1.10, .95, -.35, .25, .1)), (2.4, rest(-1.10, 1.00, -.38, .28, .1))])
+    lights = [dict(bone='lampA2', off=[0, -.22, 0], col='ffb35a', range=3.2, power=.9), dict(bone='spine', off=[0, .55, -.1], col='ffb860', range=2.6, power=.6)]
+    return finish('trum_01', sk, M, C, ('c6c1b3', '463d36', 'b08c48', 'c9c0ae', '34cf92', 'd8ccb0'), sk.meta['speed'], 4.1, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.1, feet=['pawL', 'pawR', 'hpawL', 'hpawR']))

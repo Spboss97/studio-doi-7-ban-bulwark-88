@@ -119,7 +119,7 @@ func play(n: String, rate := 1.0) -> void:   # a blow, a gesture: once, over wha
 	slot = 1 - slot; var b: AnimationNodeBlendTree = tree.tree_root; b.get_node("a%d" % slot).animation = clip(n); tree.set("parameters/s%d/scale" % slot, rate); tree.set("parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	if slot == 0: tree.set("parameters/o1/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	var an := player.get_animation(clip(n)); acting = n; act_left = an.length / rate; act_t = 0.0; act_rate = rate; marks.clear()
-	for q in ["strike", "strike2"]:
+	for q in ["strike", "strike2", "strike3", "strike4"]:
 		if an.has_marker(q): marks.append(an.get_marker_time(q))
 
 func hold(n: String, fade := 0.3) -> void:   # a state that lasts: "talk", "work"; "" goes back
