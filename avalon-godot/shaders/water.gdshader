@@ -6,7 +6,7 @@ uniform sampler2D land : filter_linear, repeat_disable;
 uniform vec4 area; // x0, z0, width, depth
 uniform float level;
 uniform vec3 shallow = vec3(0.42, 0.47, 0.36); uniform vec3 deepc = vec3(0.08, 0.21, 0.23); uniform vec3 middle = vec3(0.16, 0.35, 0.33); uniform vec3 foamc = vec3(0.66, 0.74, 0.70);
-uniform float lava = 0.0; uniform float ice = 0.0;
+uniform float lava = 0.0; uniform float ice = 0.0; uniform float surf = 0.0;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float waves(vec2 p, float t) { return fbm(p * 1.5 + vec2(-t * 0.10, t * 0.22)) * 0.6 + fbm(p * 3.4 + vec2(t * 0.16, t * 0.24)) * 0.4; }
@@ -22,7 +22,10 @@ void fragment() {
 	float edge = deep + (fbm(p * 2.2) - 0.5) * 0.12; float roll = fract(edge * 2.4 + t * 0.16);
 	float foam = (smoothstep(0.80, 0.94, roll) * (1.0 - smoothstep(0.94, 1.0, roll))) * (1.0 - smoothstep(0.10, 0.75, deep)) * smoothstep(0.42, 0.62, fbm(p * 1.9 + t * 0.1));
 	foam = max(foam, (1.0 - smoothstep(0.0, 0.04, edge)) * 0.30); foam = max(foam, smoothstep(0.35, 0.8, ring) * 0.5);
-	foam *= 0.55; ALBEDO = mix(col, srgb(foamc), foam * 0.8);
+	if (surf > 0.0) { // the sea: long waves come in one after another, break, and run out on the sand
+		float away = deep + (fbm(p * vec2(0.22, 0.10) + 5.0) - 0.5) * 0.55, near = 1.0 - smoothstep(0.55, 1.45, deep); float w = fract(away * 1.25 + t * 0.11), crest = smoothstep(0.62, 0.93, w) * (1.0 - smoothstep(0.955, 1.0, w)); float lace = smoothstep(0.30, 0.62, fbm(p * 2.6 + vec2(0.0, t * 0.25)) + crest * 0.30);
+		foam = max(foam, surf * near * crest * lace * 1.5); foam = max(foam, surf * (1.0 - smoothstep(0.02, 0.16, deep + (fbm(p * 1.6 + t * 0.07) - 0.5) * 0.16)) * 0.9); slope.y += surf * near * (crest - 0.3) * 1.1; col = mix(col, srgb(shallow), surf * near * smoothstep(0.35, 0.85, w) * 0.45); }
+	foam *= 0.55 + 0.4 * surf; ALBEDO = mix(col, srgb(foamc), foam * 0.8);
 	ALPHA = clamp(mix(0.30, 0.93, smoothstep(0.0, 0.7, deep)) + foam * 0.5, 0.0, 1.0) * smoothstep(-0.02, 0.03, deep);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(slope.x * 0.22, 1.0, slope.y * 0.22)), 0.0)).xyz);
 	if (ice > 0.0) { // a shelf of ice along the banks and floes further out

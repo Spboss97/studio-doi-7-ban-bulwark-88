@@ -16,7 +16,7 @@ static var STREAMS := []; static var ROADS := []; static var PONDS := []; static
 
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
-static var ISLE := PackedVector2Array(); static var FLATS := []; static var sea := NAN   # a map on a cliff: its outline, outside of which the land falls to the sea; [x, z, width, depth, height]: ground made level by people
+static var ISLE := PackedVector2Array(); static var FLATS := []; static var sea := NAN; static var beach := 0.0   # a map on a cliff: its outline, outside of which the land falls to the sea; [x, z, width, depth, height]: ground made level by people
 static func read(p: Dictionary) -> void:
 	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" and int(p.get("land", 3)) != 9 else -1.1)])   # lava pools are never shallow
 	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
@@ -24,7 +24,7 @@ static func read(p: Dictionary) -> void:
 	MOUNDS = p.get("mounds", []); cliff = p.cliff if p.get("cliff") != null else NAN
 	north = p.water_north if p.get("water_north") != null else NAN; south = p.water_south if p.get("water_south") != null else NAN; var c: Array = p.get("camp", [0, 0, 0]); camp = Vector3(c[0], c[1], c[2])
 	var top := (-13.0 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
-	ISLE = PackedVector2Array(p.get("isle", []).map(func(q): return Vector2(q[0], q[1]))); FLATS = p.get("flat", []); sea = p.sea if p.has("sea") else NAN
+	ISLE = PackedVector2Array(p.get("isle", []).map(func(q): return Vector2(q[0], q[1]))); FLATS = p.get("flat", []); sea = p.sea if p.has("sea") else NAN; beach = p.get("beach", 0.0)      # beach: so many metres of bare sand above the northern water
 	if p.has("edge"): EDGE = Rect2(p.edge[0], p.edge[1], p.edge[2], p.edge[3])
 
 static var hs := PackedFloat32Array()
@@ -100,6 +100,7 @@ static func grassiness(x: float, z: float) -> float:
 	var hh := h(x, z); var g := smoothstep(-0.24, -0.02, hh) * (1.0 - smoothstep(0.15, 0.7, trodden(x, z)))
 	g *= smoothstep(1.3, 0.5, absf(h(x + 0.3, z) - h(x - 0.3, z)) + absf(h(x, z + 0.3) - h(x, z - 0.3)))   # none on a rock face
 	g *= smoothstep(-0.30, 0.10, _n.get_noise_2d(x * 1.4 + 200, z * 1.4) + 0.12)
+	if beach > 0.0: g *= smoothstep(north + beach - 1.6, north + beach + 1.8, z + _n.get_noise_2d(x * 1.1 + 60, z * 1.1) * 3.5)
 	return g * (1.0 - 0.75 * smoothstep(1.0, 0.64, Vector2((x - camp.x) * 0.85, z - camp.y).length() / maxf(camp.z, 0.01)))   # the ground of the camp is worn
 
 static func mesh() -> ArrayMesh:
