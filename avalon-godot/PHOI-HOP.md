@@ -182,3 +182,23 @@ Lấy đà dài 1,05 giây. Thu về nên kéo dài tới khoảng 0,8 giây sau
 - `scripts/ally.gd`, `scripts/party.gd`: Bram và Odo đi cùng Cai, phím P chọn người, phím R ra chiêu. Muốn thêm người: đủ `run`, `attack1`, `hit`, `die`, `rise`, `skill` rồi báo bên MAP thêm vào `Ally.ALL`.
 - Sáu người còn lại (maud, gunnar, anselm, pip, edric, elen) do bên NHÂN VẬT nặn.
 - Cổ tay của mọi con có tay đã nặn lại bằng cách nắm mới (`ease` là mặc định trong `nan/moves.py`), trừ sáu người trên.
+
+## 24/12: Quản lý 4 giao sáu đồng đội (gửi Chủ Tọa)
+
+Nhánh `claude/vigilant-cray-htdfy7`, gốc `e82acea`. Cả sáu đã có `run`, `attack1`, `hit`, `die`, `rise`, `skill`. Chỉ sửa `nan/people.py` và tệp của sáu người trong `nhan-vat/`, `nhan-vat/xa/`.
+
+| Người | Commit | `attack1`: dài / `strike` | `skill`: dài / `strike` | Đòn, chiêu |
+|---|---|---|---|---|
+| maud | 48a7d4d (kèm `people.py` cho cả sáu) | 1,47 / 0,77 | 2,00 / 0,88 | ném lọ; đập lọ xuống đất cho sương lan |
+| gunnar | a45a5c5 | 1,53 / 0,84 | 1,80 / 0,85 | bổ cuốc hai tay; bổ xuống đất |
+| anselm | 9a677f5 | 1,47 / 0,77 | 2,30 / 0,85 | chuông tay đánh tới; giơ cao rung ba tiếng |
+| pip | 3adbec3 | 1,20 / 0,62 | 1,70 / 0,58 | quật mái chèo; huýt sáo rồi chỉ tay |
+| edric | 71de306 | 1,70 / 0,59 | 2,20 / 0,75 | rút gươm chém; giơ gươm hô lệnh |
+| elen | f1d5c48 | 1,20 / 0,62 | 1,90 / 0,91 | đẩy sóng một tay; đẩy hai tay |
+
+- **Đã đo:** `co_tay.gd` 6/6 đạt (đứng tối đa 31 độ, ra đòn tối đa 51 độ); `soat.py` 6/6 đạt; `bo-suu-tap -- test` xem 431 động tác, OK. Chân trượt tối đa 0,6 cm khi đi và chạy, 3,7 cm trong đòn, 5,6 cm khi đứng dậy (bằng Bram).
+- **Khác đề bài:** Gunnar giữ cuốc chim, không cầm búa. Gươm Edric chuyển sang hông trái. Mái chèo Pip ngắn lại cho vừa chạm đất.
+- **Xương mới:** `lo` (lọ của Maud, có trong `flies`), `chuong` (Anselm), `guom` (Edric).
+- **Chưa làm:** chưa vào `Ally.ALL`, chưa thử trong trận, chưa có hiệu ứng và tiếng, chưa đo FPS trên máy có card hình. `TEP.txt` chưa làm lại.
+- **Còn sót:** khi Edric quỳ, đầu vỏ gươm lún dưới đất.
+- **Lỗi gặp ở chỗ khác:** ở `559107e`, thử `quest gear` hỏng 4/4 lần: `FAIL tb-phu_oc (Hơi Thở Để Dành) drink: fired 0`. Chưa thử lại ở `e82acea`.
