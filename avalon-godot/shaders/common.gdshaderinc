@@ -2,7 +2,8 @@
 global uniform vec3 hero_pos;
 global uniform vec3 cam_pos;
 global uniform vec3 g_dark; global uniform vec3 g_mid; global uniform vec3 g_cool; global uniform vec3 g_dry; global uniform vec3 g_moss;   // the colours of the land (biome.gd)
-global uniform float g_snow; global uniform float g_wind;
+global uniform float g_snow; global uniform float g_wind; global uniform float g_see;   // g_see: how wide he looks through the leaves, wider in a fight
+
 global uniform float g_time;   // not TIME: whatever uses TIME counts as moving, and every lamp near it would draw its shadows anew in every frame
 global uniform vec3 g_sky; global uniform float g_wet; global uniform float g_rain; global uniform float g_cloud; global uniform float g_stars; global uniform float g_aurora;   // the weather (heaven.gd)
 
@@ -28,7 +29,7 @@ float before_hero(vec3 wp, vec3 eye) {
 	if (distance(eye, cam_pos) > 0.6) return 0.0;
 	vec3 aim = hero_pos + vec3(0.0, 0.95, 0.0), ab = aim - cam_pos; float l = length(ab), t = dot(wp - cam_pos, ab) / l;
 	float d = length(wp - cam_pos - ab / l * t);
-	return (1.0 - smoothstep(0.75, 1.7, d)) * smoothstep(0.7, 1.3, l - t);
+	return (1.0 - smoothstep(0.75 * g_see, 1.7 * g_see, d)) * smoothstep(0.7, 1.3, l - t);
 }
 float bayer(vec2 p) { ivec2 q = ivec2(p) % 4; int m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; return (float(m[q.x + q.y * 4]) + 0.5) / 16.0; }
 

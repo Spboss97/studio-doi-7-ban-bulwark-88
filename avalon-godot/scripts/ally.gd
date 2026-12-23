@@ -6,7 +6,7 @@ extends Node3D
 const ALL := {
 	"bram": {name = "Bram", land = 1, role = "Đỡ đòn", does = "Cầm khiên đứng chắn, đánh con quái gần Cai nhất.", skill = "Khiên Thề", tells = "4 giây: quái quanh 6 m quay sang đánh Bram, ông chỉ chịu 40% sát thương.", cool = 24.0, life = 1.1, harm = 0.90, every = 2.1, pic = "tb-khien_go"},
 	"odo": {name = "Odo", land = 2, role = "Bắn xa", does = "Bắn cung từ xa, lùi lại khi quái áp sát.", skill = "Tiễn Vũ", tells = "Ba mũi tên liền nhau, mỗi mũi xuyên qua cả hàng quái.", cool = 16.0, life = 0.8, harm = 0.78, every = 1.9, pic = "vk-cung_san"}}
-const COMING := {"gunnar": ["Gunnar", 4], "maud": ["Maud", 3], "anselm": ["Anselm", 5], "pip": ["Pip", 6], "edric": ["Edric", 7], "elen": ["Elen", 10]}      # drawn up, not made yet
+const COMING := {"maud": ["Maud", 3], "gunnar": ["Gunnar", 4], "anselm": ["Anselm", 5], "pip": ["Pip", 6], "edric": ["Edric", 7], "elen": ["Elen", 10]}      # drawn up, not made yet
 const SAYS := {
 	"bram": {come = ["Đi nào, cháu. Khiên này còn chắn được.", "Có ta đi trước, cháu cứ yên tâm."], fall = ["Hự... cho ta thở một chút, cháu."], rise = ["Ta còn đứng được. Đi tiếp thôi.", "Cảm ơn cháu. Xương già mà vẫn cứng lắm."], skill = ["Lại đây! Đánh vào khiên này!", "Lời thề Làng Tro vẫn còn!"], calm = ["Ngày trước cả làng nghe chuông mà dậy. Giờ ta nghe tiếng chân cháu.", "Bước chậm thôi, cháu. Tro che mất nhiều thứ lắm."], low = ["Cháu bị thương rồi, lùi ra sau ta!"]},
 	"odo": {come = ["Khẽ thôi. Tôi đi sau, mắt tôi đi trước.", "Cung lên dây rồi. Đi thôi, cậu."], fall = ["Chúng áp sát quá... tôi cần một lúc."], rise = ["Tay còn kéo được dây. Đi tiếp.", "Tôi nợ cậu một mũi tên."], skill = ["Cúi đầu xuống, cậu!", "Đứng yên cho tôi ngắm!"], calm = ["Gió đổi chiều rồi. Có thứ gì đó vừa đi qua đây.", "Dấu chân này còn mới. Cậu nhìn xem."], low = ["Máu cậu thấp rồi, uống thuốc đi!"]}}
@@ -23,7 +23,7 @@ static func can_come(id: String, b: Bag) -> bool: return ALL.has(id) and b.frien
 
 static func make(id: String, w: Node3D, at: Vector2, turn := 0.0) -> Ally:
 	var a := Ally.new(); a.who = id; a.world = w; a.hero = w.hero; a.roads = w.roads; a.herd = w.herd; a.bag = w.story.bag; a.name = "dong_doi_" + id; a.add_to_group("ban"); a.body = Actor.make(id); a.add_child(a.body); a.body.steady(); a.body.struck.connect(a._strikes); a.facing = turn; a.body.rotation.y = turn; a.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); a._grow(); a.hp = a.top
-	var l := a.sign_; l.font_size = 40; l.pixel_size = 0.0036; l.outline_size = 12; l.modulate = Color("f6e8c8"); l.outline_modulate = Color(0.05, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = float(a.body.body.meta.get("tall", 1.7)) + 0.35; l.visible = false; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.width = 620.0; a.add_child(l); return a
+	var l := a.sign_; l.font_size = 40; l.pixel_size = 0.0036; l.outline_size = 12; l.modulate = Color("f6e8c8"); l.outline_modulate = Color(0.05, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = float(a.body.body.meta.get("tall", 1.7)) + 0.35; l.visible = false; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.width = 900.0; a.add_child(l); return a
 
 func called() -> String: return ALL[who].name
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
@@ -169,7 +169,7 @@ func _strikes(m: String) -> void:
 	if down or not is_inside_tree(): return
 	if who == "bram":
 		if m == "skill":
-			guard = 4.0; hero.cast(Spells.shine(global_position, Color("ffcf70"), 2.2)); Fx.shake = maxf(Fx.shake, 0.2)
+			guard = 4.0; hero.cast(Spells.shine(global_position, Color("ffcf70"), 0.8)); Fx.shake = maxf(Fx.shake, 0.2)
 			for b in herd.all: if b.at.distance_to(flat()) < 6.0 and not Spells.peace: b.taunt = 4.0; b.mood = "hunt"; b.wait = 0.0
 			return
 		var c := {"kind": "cone", "at": global_position, "r": 1.75, "turn": facing, "arg": 1.1, "long": 0.0, "n": 1.0, "push": 0.35, "slow": false, "from": global_position, "el": ""}; _hit(c, strength(), 3)
