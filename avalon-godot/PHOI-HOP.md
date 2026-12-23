@@ -57,6 +57,9 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 
 ## MAP báo xong (23/12, tối)
 
+- **Năm bậc đồ** (`Items.RANKS`): Thường xanh lá, Hiếm xanh dương, Cực hiếm tím, Huyền thoại vàng, Thần thoại đỏ (di vật). Món mới phải nặng đúng `Items.BUDGET` của bậc, đo bằng `Items.worth`; bài thử `quest gear` bắt lỗi.
+- **Nội tại** (`scripts/gifts.gd`): vũ khí từ bậc Cực hiếm, đồ mặc từ bậc Huyền thoại. Một dòng trong `Gifts.ALL`, lời mô tả tự sinh từ số. Đạn của Cai phải đi qua `hero.cast(s, n, true)`.
+- **Rương ẩn** (`Adventure._secrets`): 3 đến 5 rương mỗi map, càng khó tìm càng dễ ra đồ tốt (`Items.ODDS` 4 đến 6). Thử: `-- ruong map.json`.
 - **Năng lượng** (`Hero.vigor`, tối đa `full`): chuông 35, lướt 15 (`Hero.COST`), hồi 9 mỗi giây, mỗi đòn trúng thêm 3. Kỹ năng mới của Cai thì thêm giá vào `COST` và gọi `_pay`.
 - **Hiệu ứng** (`scripts/ills.gd`, `Hero.ills`, `Beast.ills`): đòn mang `el` thì có thể để lại bỏng, độc, chảy máu, tê điện, suy yếu, vỡ giáp (bảng `Ills.BY`). Thêm hiệu ứng: một dòng `ALL`, một hình `DRAW`. Trùm chỉ hiện dấu dưới thanh máu, chưa bị dính. Bài thử: `quest ills`, ảnh: `-- hud TEP.png map.json X Z`.
 - **Số quái khi chơi**, tầm nhìn, chỗ tinh anh: `maps/quai.json` mục `choi`; bài đánh thử: `-- choi map.json [con=N] [lot=K]`.

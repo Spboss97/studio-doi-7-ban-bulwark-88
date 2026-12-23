@@ -33,6 +33,13 @@ func forge(i: int) -> bool:
 	if not can_forge(i): return false
 	var c: int = Items.COST[things[i].forge]; goods["vp-manh_chuong"] -= c; goods["vp-quang_sao"] -= c; goods["vp-dong_vang"] -= Items.GOLD[things[i].forge]; things[i].forge += 1; changed.emit(); return true
 
+## What he does not need goes back into the fire: shards and ore, more for a better thing. What he wears stays.
+func melt(i: int) -> int:
+	if is_worn(i): return 0
+	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + int(things[i].forge); things.remove_at(i)
+	for p in worn: if worn[p] > i: worn[p] -= 1
+	goods["vp-manh_chuong"] = count("vp-manh_chuong") + n; goods["vp-quang_sao"] = count("vp-quang_sao") + n; changed.emit(); return n
+
 func resonance() -> int:      # the relic weapon and the charm of one chapter ring together
 	var a := Items.chapter(at("vk").id) if worn.has("vk") else 0; var b := Items.chapter(at("phu").id) if worn.has("phu") else 0; return a if a == b else 0
 

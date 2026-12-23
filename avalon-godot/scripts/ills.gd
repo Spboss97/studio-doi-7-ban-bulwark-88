@@ -13,6 +13,7 @@ const ALL := {
 	"te": ["Tê điện", false, 3.0, "ffe45a", "Tê điện: năng lượng không hồi"],
 	"yeu": ["Suy yếu", false, 4.0, "b088f0", "Suy yếu: đánh nhẹ đi một phần năm"],
 	"giap": ["Vỡ giáp", false, 4.0, "d0a878", "Vỡ giáp: trúng đòn đau hơn"],
+	"bang": ["Đóng băng", false, 1.0, "9fe4ff", "Đóng băng: đứng im"],
 	"choang": ["Choáng", false, 0.5, "ffd860", "Choáng: đứng im"],
 	"hoi": ["Hồi phục", true, 6.0, "6fe08a", "Hồi phục: máu lên dần"],
 	"nhanh": ["Nhanh nhẹn", true, 10.0, "8ff0e0", "Nhanh nhẹn: chạy nhanh, năng lượng hồi nhanh"],
@@ -37,7 +38,7 @@ func cure() -> void: for id in on.keys(): if not ALL[id][1]: on.erase(id)
 
 ## A blow of n has landed: does something of its element stay?
 func after(b: Dictionary, n: float, chance: float) -> void:
-	var id: String = BY.get(b.get("el", ""), ""); if id == "" or randf() > chance: return
+	var id: String = BY.get(b.get("el", ""), ""); if id == "" or randf() > (1.0 if b.get("sure", false) else chance): return
 	put(id, -1.0, n * float(COSTS[id]) / float(ALL[id][2]) if COSTS.has(id) else 0.0)
 
 func step(dt: float) -> float:
@@ -53,6 +54,7 @@ const DRAW := {
 	"doc": "<path d='M32 8c8 11 14 18 14 27a14 14 0 0 1-28 0c0-9 6-16 14-27z'/><circle cx='27' cy='34' r='4' fill='#10140a'/><circle cx='38' cy='34' r='4' fill='#10140a'/><path d='M28 43h9' stroke='#10140a' stroke-width='3'/>",
 	"mau": "<path d='M24 10c6 9 10 14 10 21a10 10 0 0 1-20 0c0-7 4-12 10-21zM43 26c4 7 7 10 7 15a7 7 0 0 1-14 0c0-5 3-8 7-15z'/>",
 	"cham": "<path d='M32 9v46M12 20.500l40 23M12 43.500l40-23M25 13l7 7 7-7M25 51l7-7 7 7M12 29l9-3-2-10M52 29l-9-3 2-10M12 35l9 3-2 10M52 35l-9 3 2 10' fill='none' stroke='COL' stroke-width='4'/>",
+	"bang": "<path d='M24 8l10 12-3 26H15L12 22zM42 22l9 9-3 17H35l1-18z'/><path d='M22 12l2 14-4 18M43 26l-1 20' fill='none' stroke='#17303c' stroke-width='2.5'/>",
 	"te": "<path d='M37 7L16 36h13l-4 21 23-31H34z'/>",
 	"yeu": "<path d='M14 12l14 14-5 5L12 18zM35 32l8 8 5-3 3 3-5 5 6 6-4 4-6-6-5 5-3-3 3-5-7-7zM33 20l4 4-9 5 5 6-6 6 2-9-6-4z'/>",
 	"giap": "<path d='M32 8l19 6v14c0 14-8 22-19 28C21 50 13 42 13 28V14z'/><path d='M34 8l-7 15 9 7-8 11 5 15' fill='none' stroke='#17110a' stroke-width='4'/>",

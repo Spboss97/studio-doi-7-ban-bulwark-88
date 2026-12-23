@@ -8,7 +8,7 @@ signal fallen
 signal lacking                                # he wants to do something and has not the strength for it
 const COST := {"bell": 35.0, "dash": 15.0}      # what the bell and the dash take from his strength; a blow of the weapon costs nothing and gives a little back
 const BACK := 9.0; const PER_HIT := 3.0
-var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var known := {}
+var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var gifts := Gifts.new(self); var crit := false; var known := {}
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
 const FORCE := {"thuong": 1.0, "kiem": 0.95, "nang": 1.65, "dao": 0.62, "cung": 0.95, "gay": 0.95, "tay": 0.55}
@@ -85,7 +85,7 @@ func _aim() -> void:   # he turns to the nearest enemy that stands roughly befor
 func bell() -> void:
 	if down or (strike >= 0 and move != "pick") or wait.bell > 0: return
 	if not _pay("bell"): return
-	wait.bell = whole.bell; ills.put("chuong"); _do("bell"); if not kind in ["thuong", "gay"]: Gear.lend(body, "vp-chuong_tay")
+	wait.bell = whole.bell; ills.put("chuong"); _do("bell"); gifts.on("bell"); if not kind in ["thuong", "gay"]: Gear.lend(body, "vp-chuong_tay")
 
 func _pay(what: String) -> bool:
 	if vigor < COST[what]: lacking.emit(); return false
@@ -94,13 +94,13 @@ func _pay(what: String) -> bool:
 func leap() -> void:
 	if down or wait.dash > 0 or (strike >= 0 and strike <= 0.55 and move != "pick"): return
 	if not _pay("dash"): return
-	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; cast(Spells.dash(global_position, facing, "gio"))
+	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; gifts.on("dash"); cast(Spells.dash(global_position, facing, "gio"))
 
 func drink() -> void:
 	var id := "vp-thuoc_lon" if top - hp > 60 and bag.count("vp-thuoc_lon") > 0 else "vp-thuoc_mau" if bag.count("vp-thuoc_mau") > 0 else "vp-thuoc_lon" if bag.count("vp-thuoc_lon") > 0 else ""
 	if down or strike >= 0 or wait.drink > 0 or hp >= top - 0.5: return
 	if id == "": told.emit("Hết bình máu", "vp-thuoc_mau"); return
-	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"))
+	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"); gifts.on("drink"))
 
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
@@ -109,7 +109,9 @@ func _put_back() -> void: if body.hung.has("bell"): Gear.lend(body, "")
 func _done(m: String) -> void: if m == move: move = ""; strike = -1.0; _put_back()
 
 func power() -> float: return 15.0 * (1.0 + give.cong / 100.0) * (0.8 if ills.has("yeu") else 1.0) * (1.15 if ills.has("manh") else 1.0)
-func cast(s: Spells, strength := 0.0) -> Spells: s.prey = get_tree().get_nodes_in_group("prey"); s.hurt = strength; get_parent().add_child(s); return s
+func cast(s: Spells, strength := 0.0, shot := false) -> Spells:      # shot: an arrow or a light of his own; said before it flies, for at arm's length it strikes at once
+	if shot: s.by = self
+	s.prey = get_tree().get_nodes_in_group("prey"); s.hurt = strength; get_parent().add_child(s); return s
 
 ## The moment a blow lands (Actor calls it at every mark in the move).
 func _land(m: String) -> void:
@@ -123,16 +125,24 @@ func _land(m: String) -> void:
 	if not m in blows(): return
 	var force: float = power() * FORCE[kind] * (1.5 if end else 1.0)
 	if m in ["shoot", "volley"]:
-		var three := m == "volley"; cast(Spells.bolt("arrow", el, global_position + ahead * 0.5 + Vector3(0, 1.25, 0), facing, 3 if three else 1, 0.35), force * (0.8 if three else 1.0)); cast(Spells.finish("cung", el, global_position, facing, forge)); return
-	if m == "cast": cast(Spells.bolt(ORB.get(el, "star"), el, global_position + ahead * 0.6 + Vector3(0, 1.35, 0), facing), force); return
+		var three := m == "volley"; cast(Spells.bolt("arrow", el, global_position + ahead * 0.5 + Vector3(0, 1.25, 0), facing, 3 if three else 1, 0.35), force * (0.8 if three else 1.0), true); cast(Spells.finish("cung", el, global_position, facing, forge)); return
+	if m == "cast": cast(Spells.bolt(ORB.get(el, "star"), el, global_position + ahead * 0.6 + Vector3(0, 1.35, 0), facing), force, true); return
 	var heavy: bool = m in HEAVY or m == "raise"; var r: float = 1.25 if heavy else REACH[kind]; var at := global_position + ahead * (3.0 if m == "raise" else 1.6) if heavy else global_position
 	var b := {"kind": "ring" if heavy else "cone", "at": at, "r": r, "turn": facing, "arg": 0.42 if m in NARROW else 1.35, "long": 0.0, "n": 1.0, "push": 0.55 if end else 0.25, "slow": el == "bang", "from": global_position, "el": el}
 	if end or heavy: cast(Spells.finish(kind, el, global_position, facing, forge))
+	var first: Node3D
 	for f in get_tree().get_nodes_in_group("prey"):
 		if not Fx.inside(b, Fx.spot(f, global_position if not heavy else at)): continue
-		var crit: bool = rng.randf() * 100.0 < give.chi; var n: float = force * (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0); f.suffer(n, global_position, b); cast(Spells.spark(f.global_position + Vector3(0, 0.85, 0) - ahead * 0.2, el, end or crit))
-		_gain(PER_HIT)
-		if give.hut > 0: heal(n * give.hut / 100.0)
+		var n: float = force * worth(f); f.suffer(n, global_position, b); landed(f, n); cast(Spells.spark(f.global_position + Vector3(0, 0.85, 0) - ahead * 0.2, el, end or crit))
+		if first == null and not f is Loot: first = f
+	if first: gifts.on("hit", first)      # one swing is one blow, however many it goes through
+
+func worth(f: Node3D) -> float: crit = rng.randf() * 100.0 < give.chi; return (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0) * gifts.more(f)
+func landed(f: Node3D, n: float) -> void:      # a blow or a shot of his has reached this one
+	if f is Loot: return
+	_gain(PER_HIT)
+	if give.hut > 0: heal(n * give.hut / 100.0)
+	if crit: gifts.on("crit", f)
 
 func _gain(n: float) -> void: vigor = minf(full, vigor + n)
 func _marks(m: String) -> int: var an := body.player.get_animation(body.clip(m)); return 2 if an.has_marker("strike2") else 1
@@ -147,6 +157,9 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
+	if hp > 0:
+		gifts.on("hurt")
+		if hp < top * 0.34: gifts.on("low")
 	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
 
 func rise(at: Vector3) -> void: down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
@@ -163,6 +176,7 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void: animate(minf(dt, 0.05))
 
 func animate(dt: float) -> void:
+	gifts.clock += dt
 	for k in wait: wait[k] = maxf(0.0, wait[k] - dt)
 	safe = maxf(0.0, safe - dt); slow = maxf(0.0, slow - dt)
 	if not down:

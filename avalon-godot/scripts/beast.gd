@@ -49,8 +49,9 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if life <= 0: _fall(); return
 	if not Spells.peace: mood = "hunt"
 	if not gathers(): body.play("hit")
-	if bar == null: _bar()
+	_bar_now()
 
+func _bar_now() -> void: if bar == null: _bar()
 func gathers() -> bool: return is_instance_valid(spell) and spell.age < Spells.T
 func forget() -> void: if gathers(): spell.queue_free()
 

@@ -11,7 +11,7 @@ const GLOWS := {                            # the bright and the deep colour of 
 static var pool := {}; static var sheet: ArrayMesh; static var grid: ArrayMesh; static var crowds := {}
 static var land: Texture2D; static var land_box := Vector4.ZERO; static var floor_ := Callable()      # the hills, when there are any
 static var shake := 0.0; static var quiet := false      # quiet: no lamps (many at once)
-var age := 0.0; var span := 0.0; var parts: Array[Dictionary] = []; var blows: Array[Dictionary] = []; var shots: Array[Dictionary] = []; var prey := []; var hurt := 10.0; var tint := Color.WHITE; var rate := 1.0; var stay := false; var seed_ := 0.0
+var age := 0.0; var span := 0.0; var parts: Array[Dictionary] = []; var blows: Array[Dictionary] = []; var shots: Array[Dictionary] = []; var prey := []; var hurt := 10.0; var tint := Color.WHITE; var rate := 1.0; var stay := false; var by: Node3D; var seed_ := 0.0
 
 # ---------------------------------------------------------------- the few meshes everything is bent from
 static func net(nx: int, ny: int) -> ArrayMesh:
@@ -99,7 +99,9 @@ static func spot(w: Node3D, from: Vector3) -> Vector3: return w.near_to(from) if
 
 func _hurt(b: Dictionary, who: Node3D) -> void:
 	struck.emit(who, b); if get("great"): b.king = true
-	if hurt > 0 and b.n > 0 and who.has_method("suffer"): who.suffer(hurt * b.n, b.get("from", b.at), b)
+	if hurt > 0 and b.n > 0 and who.has_method("suffer"):
+		var n: float = hurt * b.n * (by.worth(who) if is_instance_valid(by) else 1.0)      # by: his own shot, which may strike twice as hard and wake what sleeps in his things
+		who.suffer(n, b.get("from", b.at), b); if is_instance_valid(by): by.landed(who, n); by.gifts.on("hit", who)
 
 # ---------------------------------------------------------------- the clock
 func _ready() -> void: scrub(age)

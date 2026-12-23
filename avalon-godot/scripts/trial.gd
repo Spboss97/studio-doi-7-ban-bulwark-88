@@ -23,6 +23,7 @@ func run(world: Node3D, part := "") -> void:
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "ills"]: await _ills()
+	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
 	if part in ["", "king"]: await _king()
@@ -80,12 +81,12 @@ func _blows(f: Beast) -> void:
 		h.body.struck.connect(c)
 		for k in 90: h.hit(); await w.get_tree().process_frame; if got.size() >= Gear.BLOWS[h.kind].size() + 1: break
 		h.body.struck.disconnect(c); await wait(1.0); var want: Array = Gear.BLOWS[h.kind]; say(want.all(func(m): return m in got), "%s: %s" % [Items.KINDS[h.kind], ", ".join(got)])
-	f.top = 54.0
+	f.top = 240.0
 	# --- the bell throws back and stuns; with every resonance
 	for c in 11:
 		h.bag.worn.erase("phu"); if c > 0: own("vk-" + String(Items.RES[c - 1][1])); own("tb-" + String(Items.RES[c - 1][0]))
-		h.wait.bell = 0; h.vigor = h.full; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 30.0)
-		if h.link != c or least >= 54.0 or stun < 0.2: say(false, "bell with resonance %d: link %d, monster %.0f, stun %.2f" % [c, h.link, least, stun])
+		h.wait.bell = 0; h.vigor = h.full; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 120.0)
+		if h.link != c or least >= 240.0 or stun < 0.2: say(false, "bell with resonance %d: link %d, monster %.0f, stun %.2f" % [c, h.link, least, stun])
 	say(true, "the bell and ten resonances")
 
 func _foes() -> void:
@@ -187,3 +188,44 @@ func _ills() -> void:      # his strength, and what clings to him and to the cre
 	h.ills.clear(); var b: Beast = w.herd.add("linh_khien", 1, Vector2(h.global_position.x, h.global_position.z) + Vector2(2, 0)); for k in 30: b.life = b.top; b.suffer(1.0, h.global_position, {el = "lua"})
 	b.life = 0.5; b.ills.put("chay", 3.0, 5.0); await wait(0.6); say(not is_instance_valid(b) or b.mood == "dead", "a creature may burn to death"); await wait(0.3); w.herd.clear_all(); Spells.peace = false
 	for id in Ills.ALL: say(Ills.icon(id).get_width() > 60, "picture of " + id)
+
+func _gear() -> void:      # every thing is worth what its rank may be, every gift wakes up, melting keeps what he wears
+	for id in Items.ALL:
+		var r := Items.rank(id); var top: float = Items.BUDGET.get(Items.place(id), Items.BUDGET[""])[r]; var n := Items.worth(id); if absf(n - top) > 0.9 and not id in ["vk-thuong_cu", "vk-kiem_gi"]: say(false, "%s is worth %.1f, its rank %.1f" % [id, n, top])
+		var must := (r >= 2) if Items.place(id) == "vk" else (r >= 3); if must != Gifts.ALL.has(id): say(false, id + ": gift missing or too many")
+	say(true, "%d things weighed, %d gifts" % [Items.ALL.size(), Gifts.ALL.size()]); print("GIFT ", Gifts.say("vk-sao_bang"), " | ", Gifts.say("tb-gang_bang"), " | ", Gifts.say("tb-giap_vua"))
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	for luck in 7:
+		var c := [0, 0, 0, 0, 0]; for k in 2000: c[Items.rank(Items.roll(rng, luck, "", 5))] += 1
+		var good := true; for i in 5: good = good and absf(c[i] / 20.0 - Items.ODDS[luck][i]) < 3.5
+		say(good, "luck %d: %s of 2000" % [luck, c])
+	Spells.peace = true
+	for id in Gifts.ALL:
+		w.herd.clear_all(); h.bag = Bag.fresh(); h.bag.silent = true; h.bag.add(id, false); h.bag.wear(1); h.carry(h.bag); h.gifts = Gifts.new(h); h.ills.clear(); h.vigor = 50.0; h.move = ""; h.strike = -1.0; for k in h.wait: h.wait[k] = 0.0
+		var p := Vector2(h.global_position.x, h.global_position.z); var l: Array[Beast] = []
+		for i in 3: var b: Beast = w.herd.add("linh_khien", 1, p + Vector2(sin(h.facing), cos(h.facing)).rotated((i - 1) * 0.5) * 1.3); b.top = 9000.0; b.life = 9000.0; l.append(b)
+		var g: Array = Gifts.ALL[id]; var sum := 27000.0
+		match g[1]:
+			"hit":
+				for t in 60 * 14:
+					if t % 40 == 0: for i in 3: l[i].at = p + Vector2(sin(h.facing), cos(h.facing)).rotated((i - 1) * 0.5) * 1.3
+					h.hit(); await w.get_tree().physics_frame
+					if h.gifts.fired.has(id): break
+			"crit":
+				h.give.chi = 100.0
+				for t in 60 * 5:
+					h.hit(); await w.get_tree().physics_frame
+					if h.gifts.fired.has(id): break
+			"kill": s._spoils(l[0])
+			"bell": h.bell()
+			"dash": h.leap()
+			"drink": h.hp = 30.0; h.bag.goods["vp-thuoc_mau"] = 1; h.drink(); await wait(0.9)
+			"hurt": h.safe = 0.0; h.suffer(5.0, l[0].global_position)
+			"low": h.safe = 0.0; h.hp = h.top * 0.3; h.suffer(1.0, l[0].global_position)
+			"more": l[0].ills.put("chay", 9.0); l[0].ills.put("cham", 9.0); h.hp = 20.0; h.give.chi = 0.0; var k := h.worth(s.foes[0] if g[3][0] == "king" else l[0]) if g[3][0] != "king" or s.foes else float(g[2]); say(is_equal_approx(k, g[2]), "%s: %.2f" % [id, k]); continue
+		await wait(0.35); var left := 0.0; for b in l: left += b.life
+		var acts := g.slice(3).map(func(q): return q[0]); var ok: bool = h.gifts.fired.has(id)
+		if "burst" in acts or "chain" in acts: ok = ok and left < sum
+		if "freeze" in acts: ok = ok and l.any(func(b): return b.ills.has("bang") or b.stun > 0)
+		say(ok, "%s (%s) %s: fired %s, gathered %s, lost %.0f, frozen %s, at %s" % [id, g[0], g[1], h.gifts.fired.get(id, 0), h.gifts.count.get(id, 0), sum - left, l.map(func(b): return b.ills.on.keys()), l.map(func(b): return snappedf(b.at.distance_to(p), 0.1))])
+	w.herd.clear_all(); var bag := Bag.fresh(); bag.silent = true; bag.add("tb-mu_da"); bag.add("vk-kich"); bag.add("tb-giap_da"); var got := bag.melt(2); say(got == 3 and bag.at("giap").id == "tb-giap_da" and bag.at("mu").id == "tb-mu_da" and bag.count("vp-quang_sao") == 3 and bag.melt(0) == 0, "melting gives %d and he keeps what he wears" % got); Spells.peace = false

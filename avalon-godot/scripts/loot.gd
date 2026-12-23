@@ -3,7 +3,7 @@ extends Node3D
 ## Something to be taken: it hangs above a small ring of light in the colour of its rank. A chest, a barrel or a jar gives several of them.
 
 const NEAR := 1.7
-var id := ""; var thing: Thing; var lid: Thing; var clock := 0.0; var from := Vector3.ZERO; var to := Vector3.ZERO; var flying := 0.0; var turn_ := 0.0; var glows: Array[ShaderMaterial] = []; var taken := false; var holds := []; var opened := false; var key := ""; var stays := INF
+var id := ""; var thing: Thing; var lid: Thing; var clock := 0.0; var from := Vector3.ZERO; var to := Vector3.ZERO; var flying := 0.0; var turn_ := 0.0; var glows: Array[ShaderMaterial] = []; var taken := false; var holds := []; var opened := false; var key := ""; var stays := INF; var secret := 0; var shown := 0.0      # secret 1 to 3: how well it is hidden; it does not shine until he is near
 
 static func drop(id_: String, from_: Vector3, to_: Vector3) -> Loot: var l := Loot.new(); l.id = id_; l.from = from_; l.to = Vector3(to_.x, Land.floor_at(to_.x, to_.z), to_.z); l.flying = 0.55 if from_ != to_ else 0.0; return l
 
@@ -13,7 +13,7 @@ static func chest(id_: String, at: Vector3, turn: float, holds_: Array, key_ := 
 func is_box() -> bool: return id.contains("ruong") or breaks()
 func breaks() -> bool: return id in ["vp-thung", "vp-chum"]
 func gear() -> bool: return Items.ALL.has(id)
-func title() -> String: return {"vp-ruong_go": "Rương gỗ", "vp-ruong_sat": "Rương sắt", "vp-ruong_vang": "Rương vàng", "vp-thung": "Thùng gỗ", "vp-chum": "Chum gốm"}.get(id, "") if is_box() else Items.name_of(id)
+func title() -> String: return "Rương ẩn" if secret else {"vp-ruong_go": "Rương gỗ", "vp-ruong_sat": "Rương sắt", "vp-ruong_vang": "Rương vàng", "vp-thung": "Thùng gỗ", "vp-chum": "Chum gốm"}.get(id, "") if is_box() else Items.name_of(id)
 
 func _ready() -> void:
 	thing = Thing.make(id, 1); add_child(thing); position = from
@@ -32,6 +32,8 @@ func _glow(c: Color, r: float, beam: bool) -> void:
 
 func _process(dt: float) -> void:
 	clock += dt; for g in glows: g.set_shader_parameter("t", clock)
+	if secret and not opened and get_viewport().get_camera_3d():
+		var h: Node3D = get_tree().get_first_node_in_group("cai"); shown = move_toward(shown, 1.0 if h and h.global_position.distance_to(global_position) < 3.6 else 0.0, dt * 1.5); for g in glows: g.set_shader_parameter("fade", shown)
 	if is_box(): return
 	if clock > stays: remove_from_group("loot"); scale = Vector3.ONE * maxf(0.01, 1.0 - (clock - stays) * 2.0); if clock > stays + 0.5: queue_free()
 	if clock < flying: var x := clock / flying; position = from.lerp(to, x) + Vector3(0, 1.1 * sin(PI * x), 0)

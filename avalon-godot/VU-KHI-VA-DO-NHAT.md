@@ -4,7 +4,7 @@
 
 | Loại | Số lượng | Ở đâu |
 |---|---|---|
-| Vũ khí | 50, chia 6 loại: thương, kiếm, vũ khí nặng, song dao, cung, trượng. Có 10 di vật của 10 chương | `vat-pham/vk-*.res`, nặn ở `nan/arms.py` |
+| Vũ khí | 50, chia 6 loại: thương, kiếm, vũ khí nặng, song dao, cung, trượng. Có 10 di vật của 10 chương (bậc Thần thoại) | `vat-pham/vk-*.res`, nặn ở `nan/arms.py` |
 | Trang bị | 50: khiên, mũ, giáp, găng, ủng, áo choàng, hộ phù | `vat-pham/tb-*.res`, nặn ở `nan/gear.py` |
 | Đồ dùng, rương, thùng | thuốc, thảo dược, đồng vàng, quặng, mảnh chuông, chìa khóa… | `vat-pham/vp-*.res` |
 | Kỹ năng | đòn kết của 6 loại vũ khí, sóng chuông và 10 cộng hưởng, 42 chiêu quái, 20 tuyệt chiêu và 10 đòn nối của trùm | `scripts/spells.gd`, `scripts/fx.gd`, `shaders/fx*` |
@@ -21,7 +21,7 @@ Xem tất cả ở **Kho vũ khí và kỹ năng**: chạy `Kho-do.bat`, hoặc 
 | C, L | lướt |
 | E | nói chuyện, mở rương, nhặt đồ |
 | H, X | uống thuốc |
-| I, B | túi đồ: mặc, tháo, rèn |
+| I, B | túi đồ: mặc, tháo, rèn, rã |
 
 ## Đặt đồ và trùm lên một map
 

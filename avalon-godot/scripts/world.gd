@@ -395,7 +395,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud"] or "phu" in words(), words().is_empty()); many = 0 if words() else -1
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong"] or "phu" in words(), words().is_empty()); many = 0 if words() else -1
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else ""))
@@ -456,6 +456,16 @@ func _do_shots(dir: String) -> void:
 			while hero.strike >= 0 and hero.strike < 0.50: await get_tree().process_frame
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
 	get_tree().quit()
+
+func _do_ruong(_d: String) -> void:   # ruong map.json, headless: can every chest be walked to, and the way out still? how well are the hidden ones hidden?
+	var bad := 0; var a := Vector2(plan.start[0], plan.start[1]); var far := roads.spread(a, 0.34); var l := []; if far[roads.cell(Vector2(plan.exit[0], plan.exit[1]))] == Way.FAR: bad += 1; print("FAIL the way out is shut")
+	for b in story.boxes:
+		if b.breaks(): continue
+		var p := Vector2(b.to.x, b.to.z); var ok := false; for i in 24: for r: float in [0.8, 1.0, 1.25, 1.5]: ok = ok or far[roads.cell(p + Vector2.from_angle(i * TAU / 24) * r)] != Way.FAR
+		if not ok: bad += 1; print("FAIL nobody gets to the chest at %.1f %.1f" % [p.x, p.y])
+		if b.secret: l.append([b.secret, snappedf(b.get_meta("hidden"), 0.01), snappedf(off(p), 0.1), snappedf(p.x, 0.1), snappedf(p.y, 0.1)])
+	if l.size() < 3: bad += 1; print("FAIL only %d hidden" % l.size())
+	print("RUONG %s: %d hidden %s" % ["OK" if bad == 0 else "%d FAULTS" % bad, l.size(), l]); get_tree().quit(int(bad > 0))
 
 func _do_hud(file: String) -> void:   # hud FILE map.json X Z: the screen with everything on it: strength, waiting, good and bad things, on him and on creatures
 	hint.visible = false; var a := words().slice(2); Spells.peace = true; hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = 11.0; aim = hero.global_position + Vector3(0, 0.7, 0); var p := herd.here(); hero.vigor = 30.0; hero.hp = hero.top * 0.62; hero.wait.bell = 2.3; hero.wait.dash = 0.5

@@ -44,6 +44,7 @@ func paint(c: Control) -> void:
 		if q[2] > 0: _pie(c, r, q[2] / q[3], Color(0.02, 0.03, 0.05, 0.74)); _text(c, p + Vector2(0, 40), "%.1f" % q[2] if q[2] < 3 else str(ceili(q[2])), 22, Color.WHITE, SLOT, HORIZONTAL_ALIGNMENT_CENTER)
 		elif was.get(q[1], 0.0) > 0: ready_[q[1]] = 0.45
 		was[q[1]] = q[2]; if ready_.get(q[1], 0.0) > 0: c.draw_rect(r.grow(3.0 * ready_[q[1]] / 0.45), Color(1.0, 0.9, 0.55, ready_[q[1]] / 0.45), false, 4.0)      # it can be used again: a flash round it
+		if q[1] == "Space": var g := Gifts.of(hero.bag.weapon()); if g and g[1] == "hit": for j in int(g[2]): c.draw_rect(Rect2(p + Vector2(5 + j * (SLOT - 10.0) / g[2], 4), Vector2((SLOT - 10.0) / g[2] - 2, 5)), Items.col(hero.bag.weapon()) if j < hero.gifts.count.get(hero.bag.weapon(), 0) else Color(0, 0, 0, 0.6))      # how many blows are gathered for what sleeps in the weapon
 		if cost > 0: _text(c, p + Vector2(5, SLOT - 5), str(int(cost)), 14, Color("ff8a70") if poor else Color("8fd0ff"))
 		c.draw_rect(r, Color("b08a48") if q[2] <= 0 else Color(0.35, 0.35, 0.36), false, 1.6); _text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
 		p.x += SLOT + 12
