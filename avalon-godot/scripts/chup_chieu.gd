@@ -9,7 +9,14 @@ func _go() -> void:
 	var w := int(OS.get_environment("WIDE")) if OS.get_environment("WIDE") else 520; get_window().size = Vector2i(w, int(w * 0.72)); add_child(cam); cam.current = true; cam.fov = 38; var rows := ceili(float(list.size()) / cols); var sheet := Image.create(w * cols, get_window().size.y * rows, false, Image.FORMAT_RGB8); var hero := Actor.make("cai"); add_child(hero); Gear.fit(hero, ["vk-thuong_cu"]); var foe := Actor.make("soi", 3); add_child(foe)
 	for i in list.size():
 		var q := list[i].split("@"); var n := q[0].split(":"); var from := Vector3(-1.9, 0, 0.4); var to := Vector3(1.5, 0, -0.2); var s: Spells; hero.position = to; foe.position = from; foe.visible = n[0] in ["mob", "king", "counter", "clan"]; hero.rotation.y = -PI / 2
+		var more := []; if get_node_or_null("phu"): get_node("phu").free()
+		if n[0] == "phu":      # phu:chapter:skill
+			var c := int(n[1]); var act := "attack%d" % (int(n[2]) + 1); var r := Actor.make("phu_%02d" % c); r.name = "phu"; add_child(r); from = Vector3(-2.6, 0, 0.4); to = Vector3(1.6, 0, -0.2); hero.position = to; r.position = from; r.rotation.y = Fx.yaw(to - from) + (PI / 2 if c == 3 and n[2] == "2" else 0.0); var wn: float = Rival.WHO[c - 1][3]; var rate := clampf(r.mark_of(act) / wn, 0.45, 2.2); wn = r.mark_of(act) / rate; var bs := []; var an := r.player.get_animation(act)
+			for z in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(z): bs.append(an.get_marker_time(z) / rate)
+			more = Feats.whole(c, int(n[2]), from, to, wn, bs); s = more.pop_front()[1]; r.set_process(false); r.tree.active = false; r.player.play(act); r.player.seek(minf(float(q[1]) * rate, an.length - 0.02), true); r.player.pause()
+		for z in more: z[1].stay = true; add_child(z[1]); z[1].scrub(float(q[1]) - float(z[0])); z[1].set_process(false)
 		match n[0]:
+			"phu": pass
 			"mob": s = Spells.mob(n[1], from, to, Color(Spells.CLANS[int(n[2])]) if n.size() > 2 else Color.WHITE)
 			"king": s = Spells.king(n[1], from - Vector3(1.5, 0, 0), to)
 			"counter": s = Spells.counter(int(n[1]), from, to)
@@ -23,5 +30,5 @@ func _go() -> void:
 			_: s = Spells.shine(Vector3.ZERO, Color(n[1])); hero.position = Vector3(1.4, 0, 0)
 		s.stay = true; add_child(s); foe.rotation.y = Fx.yaw(to - from); cam.position = Vector3(0, wide * 0.78, wide * 1.02); cam.look_at(Vector3(0.1, 0.55, 0)); s.scrub(float(q[1])); s.set_process(false)
 		for k in 3: await get_tree().process_frame
-		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); sheet.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(i % cols * w, i / cols * im.get_height())); s.queue_free()
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); sheet.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(i % cols * w, i / cols * im.get_height())); s.queue_free(); for z in more: z[1].queue_free()
 	sheet.save_png(a[0]); get_tree().quit()

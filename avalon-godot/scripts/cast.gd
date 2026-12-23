@@ -31,7 +31,7 @@ const KINDS := {
 	"tu_si_suong": ["Tu sĩ sương", "Chữa đồng đội hoặc rải vùng nguyền."], "qua_sat": ["Quạ mỏ sắt", "Vờn quanh rồi bổ xuống."], "linh_xuong": ["Lính xương", "Tấn công hai nhịp liên tiếp."], "coc_dam": ["Cóc đầm lầy", "Phun đầm độc, chậm nhưng nguy hiểm."],
 	"doi_do": ["Dơi đỏ", "Bám sườn và rút máu."], "ky_si": ["Kỵ sĩ lưu đày", "Phi nước đại dọc đường cảnh báo."], "dom_lua": ["Đốm lửa ma", "Bắn cầu lửa ra nhiều hướng."], "nhen_dem": ["Nhện dệt đêm", "Giăng tơ làm chậm bước chân."]}
 const CLANS := ["Rừng Thẳm", "Thiết Giáp", "Băng Lam", "Tro Đỏ", "Dạ Tinh", "Hoàng Kim", "Huyết Nguyệt", "Gió Lốc", "Độc Nha", "Sấm Tím", "Vương Miện"]
-const MOVES := {"idle": "Đứng", "walk": "Đi", "run": "Chạy", "talk": "Nói", "work": "Làm việc", "attack1": "Đòn 1", "attack2": "Đòn 2", "howl": "Hú", "thrust": "Đâm", "sweep": "Quét", "bell": "Chuông", "dash": "Lướt", "drink": "Uống thuốc", "hit": "Trúng đòn", "die": "Gục"}
+const MOVES := {"idle": "Đứng", "walk": "Đi", "run": "Chạy", "talk": "Nói", "work": "Làm việc", "attack1": "Đòn 1", "attack2": "Đòn 2", "attack3": "Đòn 3", "rise": "Vọt lên", "guard": "Thủ thế", "stun": "Choáng", "howl": "Hú", "thrust": "Đâm", "sweep": "Quét", "bell": "Chuông", "dash": "Lướt", "drink": "Uống thuốc", "hit": "Trúng đòn", "die": "Gục"}
 
 # what the villagers wear in each chapter: linen, shirt, main cloth, trimming, dark cloth
 const WARDROBE := [

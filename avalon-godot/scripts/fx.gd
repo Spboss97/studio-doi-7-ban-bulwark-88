@@ -52,7 +52,8 @@ func _add(n: Node3D, m: ShaderMaterial, a: float, d: float, o: Dictionary) -> Di
 
 ## A picture on the land. size: radius, or half width and half length of a lane that lies along turn.
 func ground(what: int, at: Vector3, size: Variant, a: float, d: float, o := {}) -> Dictionary:
-	var m := _mat("fx_ground"); var n := MeshInstance3D.new(); n.mesh = sheet; n.position = down(at); n.rotation.y = o.get("turn", 0.0); m.set_shader_parameter("what", what); m.set_shader_parameter("size", size if size is Vector2 else Vector2.ONE * float(size)); m.set_shader_parameter("arg", o.get("arg", 0.0)); m.render_priority = -1 if what in [6, 7, 9, 10, 15] else 0
+	var m := _mat("fx_ground"); var n := MeshInstance3D.new(); n.mesh = sheet; n.position = down(at); n.rotation.y = o.get("turn", 0.0); m.set_shader_parameter("what", what); m.set_shader_parameter("size", size if size is Vector2 else Vector2.ONE * float(size)); m.set_shader_parameter("arg", o.get("arg", 0.0)); if o.has("hole"): m.set_shader_parameter("hole", o.hole); m.set_shader_parameter("gate", o.get("gate", Vector2.ZERO))
+	m.render_priority = -1 if what in [6, 7, 9, 10, 15] else 0
 	if land: m.set_shader_parameter("land", land); m.set_shader_parameter("land_box", land_box)
 	return _add(n, m, a, d, o)
 
@@ -84,13 +85,14 @@ func lamp(at: Vector3, a: float, d: float, el: String, energy := 3.0, reach := 5
 func jolt(a: float, much: float) -> void: parts.append({n = null, a = a, d = 0.05, much = much, on = false}); span = maxf(span, a + 0.1)
 
 # ---------------------------------------------------------------- what hurts. kind: ring, lane, cone
-func blow(kind: String, at: Vector3, r: float, a: float, o := {}) -> void: blows.append({kind = kind, at = at, r = r, a = a, turn = o.get("turn", 0.0), long = o.get("long", 0.0), arg = o.get("arg", PI), n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0), done = false}); span = maxf(span, a + 0.05)
+func blow(kind: String, at: Vector3, r: float, a: float, o := {}) -> void: blows.append({kind = kind, at = at, r = r, a = a, turn = o.get("turn", 0.0), long = o.get("long", 0.0), arg = o.get("arg", PI), n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0), done = false}); blows[-1].merge(o); span = maxf(span, a + 0.05)      # hole: nothing happens nearer than this; gate: nor in this direction (middle, half its width)
 
 static func inside(b: Dictionary, p: Vector3) -> bool:
 	var d := Vector2(p.x - b.at.x, p.z - b.at.z).rotated(b.turn); var body := 0.22      # d.y: along the lane
 	match b.kind:
 		"lane": return absf(d.x) < b.r + body and absf(d.y) < b.long + body
 		"cone": return d.length() < b.r + body and (absf(atan2(d.x, d.y)) < b.arg or d.length() < 0.5)
+	if d.length() < b.get("hole", 0.0) or (b.has("gate") and absf(angle_difference(atan2(p.x - b.at.x, p.z - b.at.z), b.gate.x)) < b.gate.y): return false
 	return d.length() < b.r + body
 
 static func spot(w: Node3D, from: Vector3) -> Vector3: return w.near_to(from) if w.has_method("near_to") else w.global_position      # long and wide bodies are hit where they are nearest

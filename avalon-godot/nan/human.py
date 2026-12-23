@@ -8,12 +8,12 @@ SQ = lambda a: 1 / (abs(np.cos(a)) ** 6 + abs(np.sin(a)) ** 6) ** (1 / 6)       
 
 
 class Human:
-    def __init__(s, tall=1.78, fem=0., wide=1., belly=0., limb=1., headk=1.13, leg=1., child=0., bust=0., seed=1):
+    def __init__(s, tall=1.78, fem=0., wide=1., belly=0., limb=1., headk=1.13, leg=1., child=0., bust=0., seed=1, arm=1.):
         s.k = k = tall / 1.78; s.fem, s.belly, s.limb, s.seed = fem, belly, limb, seed; s.hk = headk * (.94 + .06 * k) * (1 - .035 * fem) * (1 + .05 * child); L = leg * k; s.wide = wide * (1 - .10 * fem) * (1 - .06 * child)
         hy = .93 * L; up = lambda y: hy + (y - .93) * k; s.up = up; w = s.wide * k; J = s.J = {}
         J['hips'] = A(0, hy, 0); J['spine'] = A(0, up(1.06), .0); J['chest'] = A(0, up(1.21), .0); J['neck'] = A(0, up(1.465), -.022 * k); J['head'] = A(0, up(1.546), .006 * k)
         d = A(.643, -.766, 0); d2 = unit(A(.60, -.78, .20))
-        J['clavi'] = A(.030 * w, up(1.432), .0); J['arm'] = A(.174 * w, up(1.412), -.012 * k); J['fore'] = J['arm'] + d * .275 * k; J['hand'] = J['fore'] + d2 * .245 * k; s.d, s.d2 = d, d2
+        J['clavi'] = A(.030 * w, up(1.432), .0); J['arm'] = A(.174 * w, up(1.412), -.012 * k); J['fore'] = J['arm'] + d * .275 * k * arm; J['hand'] = J['fore'] + d2 * .245 * k * arm; s.d, s.d2 = d, d2
         J['thigh'] = A(.092 * k * (1 + .05 * fem), hy - .035 * k, 0); J['shin'] = A(.098 * k, .50 * L, .006); J['foot'] = A(.102 * k, .088 * k, -.018 * k); J['toe'] = A(.108 * k, .024 * k, .105 * k); s.nk = 1.0
         sk = s.sk = Skel(); b = s.belly; z = k * limb
         sk.add('root', None, (0, 0, 0)); sk.add('hips', 'root', J['hips'], (0, up(.98), 0), .13 * k); sk.add('spine', 'hips', J['spine'], (0, up(1.14), 0), (.115 + .05 * b) * k); sk.add('chest', 'spine', J['chest'], (0, up(1.36), 0), .125 * k); sk.add('neck', 'chest', J['neck'], J['head'], .05 * k); hd = J['head']; hk = s.hk

@@ -157,6 +157,25 @@ def sung():
     return o + [light_(tube(np.stack([np.cos(a) * r + .01, t * 1.36, np.sin(a) * r], 1), .0075, 5, stuff=GLOW, glow=1.))]
 
 
+@called
+def neo():
+    """The anchor of a ship that never came home; its crown flies ahead."""
+    RS = hexc('6b5a50'); ang = np.linspace(PI, 0, 25); P = np.stack([np.cos(ang) * .36, .73 - .33 * (1 - np.sin(ang)), 0 * ang], 1); w = np.arange(18) / 18 * TAU
+    o = [tube([(0, -.30, 0), (0, .10, 0), (0, .66, 0)], [.022, .025, .034], 8, n=12, stuff=METAL, col=RS), tube(P, np.r_[np.linspace(.012, .036, 12), .040, np.linspace(.036, .012, 12)], 8, stuff=METAL, col=RS), tube([(0, -.20, -.26), (0, -.20, 0), (0, -.20, .26)], [.018, .026, .018], 8, n=9, stuff=METAL, col=RS * .9), tube(np.stack([0 * w, -.36 + .055 * np.sin(w), .055 * np.cos(w)], 1), .013, 7, closed=True, stuff=METAL, col=RS)]
+    o += [ball((0, -.20, z), .030, 10, stuff=METAL, col=RS) for z in (.27, -.27)] + [slab([(-.085, -.02), (0, .13), (.085, -.02), (.05, -.10), (-.05, -.10)], .022, .008, stuff=METAL, slot=3, col=(.8, .72, .66)).map(rot((0, 0, 1), s * -.50), (s * .335, .43, 0)) for s in (1, -1)]
+    return o
+
+
+@called
+def soi():
+    """An acorn as large as a head."""
+    a = np.linspace(0, 1, 15); g = np.random.default_rng(4); nut = lathe([(0, -.40), (.030, -.37)] + [(.215 * np.sin(PI * (.10 + .52 * t)) ** .8, -.33 + .42 * t) for t in a] + [(0, .10)], 32, stuff=WOOD, col=hexc('a8692c')); nut.tint(lambda v, q: q * (.80 + .35 * fbm(v * A(16, 3, 16), 1.))[:, None])
+    o = [nut, lathe([(.0, .04), (.225, .04), (.245, .075), (.235, .13), (.18, .20), (.09, .235), (0, .245)], 32, stuff=WOOD, col=hexc('5a4126')), tube([(0, .22, 0), (.01, .30, 0), (.05, .37, .01)], [.026, .020, .024], 7, n=8, stuff=WOOD, col=hexc('4a3420'))]
+    for j, (r, y) in enumerate(((.238, .085), (.226, .130), (.195, .175), (.140, .213))):      # the scales of its cup
+        for i in range(26 - 5 * j): w = (i + .5 * (j % 2)) / (26 - 5 * j) * TAU; d = A(np.sin(w), .35 + .3 * j, np.cos(w)); o.append(ball(A(np.sin(w) * r, y, np.cos(w) * r), .025, 6, .75, stuff=WOOD, col=hexc('6b4d2c') * g.uniform(.8, 1.15)))
+    return o
+
+
 def make(name): thing('hq-' + name.strip('_'), [q for q in ALL[name]()], dict(pal={'5': 'ffffff'}))
 
 
