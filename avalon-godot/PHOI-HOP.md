@@ -264,3 +264,8 @@ Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiế
 - **MAP:** `world.gd` nhận thêm khóa `"<id>/truyen"` trong tệp lời của map: các câu ấy nói một lần, đúng thứ tự, rồi mới tới chuyện vặt. Map không có khóa này thì như cũ. `ground.gdshader` có thêm `strata` (vách đá xếp vỉa), chỉ vùng đất 12 bật.
 - **Tay Cai:** Quản lý 2 làm, theo lời chủ dự án. Phiên này không đụng vào, chỉ gửi những lỗi đã soi thấy.
 - Chưa có: năm cảnh có kịch bản của Sóng Ru (kéo lưới, đêm quạ tới, chọn khắc tên). Lối từ phim mở đầu vào làng sẽ nối khi làm phim.
+
+### MỞ ĐẦU báo: thân thứ hai của Vua Không Tên
+
+- Có `trum_10_2`, vua tự đổi thân ở play 2 (xem cuối `TRUM-CUOI.md`). `foe.gd` thêm hàm `leash()`: trùm nào cần đuổi xa hơn 15 m thì viết đè. `Actor.play_from(tên, giây)` để một thân nối tiếp động tác của thân khác.
+- Bài `kho-do -- test` còn báo lỗi ở vài chiêu hồi hai của trùm 1, 3, 4, 7, 8 (`roots, hunt, order, tail, flood, beats, sword, murder`): không thuộc phần này, mình không sửa.

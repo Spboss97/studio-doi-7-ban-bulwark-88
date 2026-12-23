@@ -12,10 +12,13 @@ const CHAIN := {"buoc": ["tram", "xoay"], "tuoc": ["quy", "tram"], "dam": ["xoay
 const REST := [2.0, 1.6, 1.5, 1.05]; const HASTE := [1.0, 1.06, 1.08, 1.17]; const BLADE := 1.95; const RISING := 4.6
 const LIVES := ["Vua Không Tên", "Vua Không Tên, Mặt Trời Đã Tắt"]; const LIFE := [620.0, 860.0]
 var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var next := ""; var used := {}
-var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false
+var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false; var other: Actor      # other: the body he does not wear now
 
 func _ready() -> void:
-	super._ready(); top = LIFE[0]; hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); var sk := _bones(); if sk: item = sk.find_bone("itemR")
+	super._ready(); top = LIFE[0]; hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); _hand()
+	if shape_for(2) == "trum_10_2": other = Actor.make("trum_10_2"); other.name = "hinh2"; _away(other); add_child(other)      # made beforehand, so that nothing halts when he rises in it
+func _hand() -> void: var sk := _bones(); item = sk.find_bone("itemR") if sk else -1
+func _away(a: Actor) -> void: a.visible = false; a.process_mode = Node.PROCESS_MODE_DISABLED
 func _bones() -> Skeleton3D: var l := body.find_children("*", "Skeleton3D", true, false); return l[0] if l else null
 
 ## How fierce he is: 0 and 1 in his first life, 2 and 3 in his second; the greater of each below half.
@@ -53,6 +56,8 @@ func _hunt(d: float, dt: float) -> float:
 		return _go(to, body.speed_of("run" if d > 7.0 else "walk") * (0.7 if slow > 0 else 1.0), dt)
 	facing = lerp_angle(facing, to_him(), 1.0 - exp(-5.0 * dt)); return 0.0
 
+func leash() -> float: return 30.0      # he does not give up a fight for a few steps
+static func shape_for(life: int) -> String: return "trum_10_2" if life == 2 and ResourceLoader.exists(Actor.DIR + "trum_10_2.res") else "trum_10"      # which body does it
 func girth() -> float: return minf(wide * 0.8, herd.need[1])
 
 ## What he does next: something that reaches Cai, and not one of the last three.
@@ -134,7 +139,14 @@ func _appear(warn: float) -> void:
 	global_position = Vector3(spot.x, Land.floor_at(spot.x, spot.y), spot.y); toward = to_him(); facing = toward; _put("hien", warn)
 
 func calm() -> void:      # he lets him go: his wounds close, and his first life is whole again
-	_drop(); awake = false; act = 1; top = LIFE[0]; hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3)
+	_drop(); awake = false; act = 1; top = LIFE[0]; hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3); _shape(1)
+
+## His second life has a body of its own (nan/vua_2.py). It takes up the move where the first has left it.
+func _shape(n: int) -> void:
+	if other == null or (body.name == "hinh2") == (n == 2): return
+	var old := body; body = other; other = old; body.process_mode = Node.PROCESS_MODE_INHERIT; body.visible = true; body.rotation = old.rotation; body.scale = old.scale; body.position = old.position
+	if n == 2 and old.acting != "" and old.act_left > 0: body.play_from(old.acting, old.act_t, old.act_rate)
+	_away(old); body.flash = 1.0; tall = float(body.body.meta.get("tall", tall)) * body.size * body.scale.y; _hand()
 func _drop() -> void:      # he lets fall what he had begun
 	later.clear(); busy = 0.0; sky = -1.0; for q in get_tree().get_nodes_in_group("evil"): if q is Decree and q.prey == [hero] and q.age < q.w: q.queue_free()
 	walk_ = {}; gone = false; body.visible = true
@@ -147,4 +159,4 @@ func _fall() -> void: _drop(); super._fall()
 
 func _second() -> void:      # his first life is spent: he kneels, and stands up again
 	_drop(); act = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
-	body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; rises.emit(self)
+	body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; after(body.mark_of("day") if body.player.has_animation("day") else 1.0, _shape.bind(2)); rises.emit(self)

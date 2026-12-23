@@ -15,7 +15,7 @@ func _go() -> void:
 			for z in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(z): bs.append(an.get_marker_time(z) / rate)
 			more = Feats.whole(c, int(n[2]), from, to, wn, bs); s = more.pop_front()[1]; r.set_process(false); r.tree.active = false; r.player.play(act); r.player.seek(minf(float(q[1]) * rate, an.length - 0.02), true); r.player.pause()
 		if n[0] == "vua":      # vua:decree[:rage] of the Nameless King
-			var act: String = King.MOVE.get(n[1], n[1]); var r := Actor.make("trum_10"); r.name = "phu"; add_child(r); from = Vector3(-3.0, 0, 0.6); to = Vector3(1.6, 0, -0.3); if n[1] in ["vanh", "dam", "tuoc", "goi", "luong"]: from.x = -4.6; to.x = 1.0
+			var act: String = King.MOVE.get(n[1], n[1]); var r := Actor.make(King.shape_for(2 if n[1] == "day" and float(q[1]) >= 2.85 else int(King.DECREES.get(n[1], [0, 0, 0, 1])[3]))); r.name = "phu"; add_child(r); from = Vector3(-3.0, 0, 0.6); to = Vector3(1.6, 0, -0.3); if n[1] in ["vanh", "dam", "tuoc", "goi", "luong"]: from.x = -4.6; to.x = 1.0
 			hero.position = to; r.position = from; r.rotation.y = Fx.yaw(to - from); if n[1] == "roi": var kk := King.new(); kk.sky = float(q[1]); r.position.y = kk.height(); kk.free()
 			var bs := []; var an := r.player.get_animation(act)
 			for z in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(z): bs.append(an.get_marker_time(z))

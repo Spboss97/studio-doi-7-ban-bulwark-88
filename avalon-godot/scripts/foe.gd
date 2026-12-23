@@ -39,7 +39,7 @@ func think(dt: float) -> void:
 	elif stun > 0: pass
 	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
-		if awake and (hero.down or d > SEES * 2.0 or flat().distance_to(home) > 15.0): calm()
+		if awake and (hero.down or d > leash() or flat().distance_to(home) > leash()): calm()
 		elif not awake and not Spells.peace and d < SEES and not hero.down and flat().distance_to(home) < 10.0: awake = true; cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
@@ -62,6 +62,7 @@ func _hunt(d: float, dt: float) -> float:
 	if d < near * 0.5 and near > 3.0: return _go(flat() + (flat() - h).normalized() * 2.0, body.speed_of("walk"), dt)
 	facing = lerp_angle(facing, atan2(h.x - global_position.x, h.y - global_position.z), 1.0 - exp(-6.0 * dt)); return 0.0
 
+func leash() -> float: return SEES * 2.0      # farther than this he lets him go
 func girth() -> float: return wide * 0.8      # how much room he looks for on his way
 
 func _go(to: Vector2, v: float, dt: float) -> float:      # round what stands in the way

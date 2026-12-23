@@ -68,3 +68,11 @@ Hai thanh máu, hai độ khó, mười lăm chiêu. Mỗi chiêu một động 
 ## Nối với phim
 
 `king.gd` phát tín hiệu `rises` khi ông đứng dậy và `fallen` khi ông chết hẳn. Cảnh ông ngã gục và thế giới đổi khác bắt đầu từ `fallen`. Trận mở đầu chỉ dùng mạng thứ nhất.
+
+## Thân thứ hai (play 2)
+
+- Tệp: `nhan-vat/trum_10_2.res`, bản nhẹ `nhan-vat/xa/trum_10_2.res`. Dựng: `cd nan && RAYS=24 python3 bosses.py trum_10_2`, rồi `pack.gd`, `xa.gd` như thân đầu. Phần khác thân đầu nằm ở `nan/vua_2.py`; khung xương và 25 động tác dùng chung với `nan/boss_10.py`.
+- Khác gì: vỏ giáp nứt, lửa bên trong lộ ra; mặt trời trên ngực sáng lên; vòng sau lưng thành mặt trời đen có quầng lửa và mười chuông; mười thanh kiếm của mười cái tên xoè sau lưng như cánh; vương miện cao thêm, lửa bốc ra; áo choàng cháy từ gấu; lưỡi kiếm bén lửa.
+- Mười thanh kiếm có xương riêng (`luoi0L` đến `luoi4R`). `vua_2.fold()` tính cho từng động tác: tay, kiếm hay vương miện tới gần thì chúng gập lại, vòng mặt trời lùi ra. Khe hở nhỏ nhất đo được 0,044 lần đơn vị thân.
+- `scripts/king.gd` dựng sẵn cả hai thân lúc vào trận, đổi ở nhịp nổ sáng giây 2,85 của `day`; thân mới nối tiếp đúng chỗ thân cũ đang dừng (`Actor.play_from`). `calm()` trả lại thân đầu.
+- Vua đuổi Cai trong 30 m (`leash()`), các trùm khác vẫn 15 m. Trước đó ông tự hồi máu và về play 1 khi bị kéo ra xa.
