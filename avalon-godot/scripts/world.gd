@@ -8,7 +8,7 @@ var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := V
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
-var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new()
+var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
 var folk: Array[Folk] = []; var partner: Folk; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
@@ -39,7 +39,7 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_F], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_E], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
 		if InputMap.has_action(a[0]): continue   # the second map of a game, or back from the gallery
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
@@ -53,12 +53,30 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    E: nói chuyện    P: số quái    T: tua 1 giờ    R: đổi thời tiết    G: bộ sưu tập    1–7: từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    E: nói chuyện    P: số quái    T: tua 1 giờ    R: đổi thời tiết    F: FPS    G: bộ sưu tập    1–7: từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
+	smooth(DisplayServer.screen_get_refresh_rate() > 75.0)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
+
+## The game itself goes on in sixty steps a second. A screen that shows more pictures sees everybody glide between two steps; the land, the plants and the parts of a body are left out of that reckoning.
+func smooth(on: bool) -> void:
+	get_tree().physics_interpolation = on; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; hero.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; hero.body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # his body turns in every picture anyway
+	for o in herd.all + folk: _glide(o)
+
+func _glide(o: Node3D) -> void:
+	o.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	for q in o.body.get_children(): q.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	o.reset_physics_interpolation()
+
+func him() -> Vector3: return hero.get_global_transform_interpolated().origin if get_tree().physics_interpolation else hero.global_position   # where he is seen
+
+# F: how many pictures a second; again: at most 60, at most 120, as many as the card can draw, as the screen shows them
+const PACES := [["theo màn hình", 0, DisplayServer.VSYNC_ADAPTIVE], ["tối đa 60", 60, DisplayServer.VSYNC_DISABLED], ["tối đa 120", 120, DisplayServer.VSYNC_DISABLED], ["không giới hạn", 0, DisplayServer.VSYNC_DISABLED]]
+static var pace := -1
+func _pace() -> void: pace = (pace + 1) % PACES.size(); Engine.max_fps = PACES[pace][1]; DisplayServer.window_set_vsync_mode(PACES[pace][2])
 
 func _who_casts() -> void:   # the land and all leaves stand in the sun's shadows only (visual layer 2); lamps throw shadows of made things, trunks and people
 	for n in layer[0].find_children("*", "GeometryInstance3D", true, false) + layer[1].find_children("*", "GeometryInstance3D", true, false): n.layers = 2
@@ -317,16 +335,16 @@ func _leaf_picture() -> ImageTexture:
 
 # ---------------------------------------------------------------- every frame
 func _camera(k: float) -> void:
-	var to := hero.global_position + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
+	var h := him(); var to := h + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
 	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
 	var away := lerpf(far, minf(far, 6.2), close); cam.global_position = aim + Vector3(0, sin(up), cos(up)) * away; cam.look_at(aim)
 	sun.directional_shadow_max_distance = clampf((away * sin(up) + 1.2) / sin(up - deg_to_rad(cam.fov / 2)) * 1.04, 10, 60)   # as far as the upper edge of the picture sees the ground
-	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
+	RenderingServer.global_shader_parameter_set("hero_pos", h); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
 	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
-	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words(); RenderingServer.global_shader_parameter_set("g_time", t)
+	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words() + ("" if pace < 0 else "\n%d FPS, %s" % [Engine.get_frames_per_second(), PACES[pace][0]]); tally.position.y = tall_ + (0 if pace < 0 else 28); RenderingServer.global_shader_parameter_set("g_time", t)
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_company(dt); _camera(1 - exp(-7.0 * dt))
 
@@ -339,6 +357,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
 	if e is InputEventKey and e.pressed and e.keycode == KEY_T: heaven.skip += 1.0
 	if e is InputEventKey and e.pressed and e.keycode == KEY_P: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: _pace()
 	if e is InputEventKey and e.pressed and e.keycode == KEY_R: heaven.turn_next(3.0)
 	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
 	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
@@ -348,10 +367,12 @@ var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
 	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
-	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tally.visible = many > 0
+	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many > 0
 	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else "")); creatures(many)
 
-func creatures(n: int) -> void: many = n; tally.visible = n > 0; herd.fill(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1)))
+func creatures(n: int) -> void:
+	many = n; tally.visible = n > 0; herd.fill(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1)))
+	for o in herd.all: _glide(o)
 
 # ---------------------------------------------------------------- places for those who live here; the way on
 var after := ""; var at_exit: Label
@@ -447,14 +468,24 @@ func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map thro
 func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for creatures ", get_tree().get_nodes_in_group("cho_quai").size(), ", people ", get_tree().get_nodes_in_group("cho_nguoi").size()); get_tree().quit()   # the menu test ends here
 
 func _do_fps(_d: String) -> void:   # frames a second at four places; also the slowest hundredth of the frames, and what the processor needs beside the picture
-	await get_tree().create_timer(3.0).timeout   # the first seconds build the shaders
+	var quick := "nhanh" in OS.get_cmdline_user_args(); await get_tree().create_timer(2.0 if quick else 3.0).timeout   # the first seconds build the shaders; nhanh: two places, two seconds each
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)
-	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]]:
-		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout
+	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]].slice(2 if quick else 0):
+		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.0 if quick else 1.5).timeout
 		var all := PackedFloat64Array(); var gpu := 0.0; var game := 0.0; var phys := 0.0; var t0 := Time.get_ticks_usec(); var t := t0
-		while t - t0 < 4000000: await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
+		while t - t0 < (2000000 if quick else 4000000): await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
 		var k := all.size(); all.sort(); print("fps %-8s %-10s %6.1f  slowest hundredth %6.1f  picture %5.2f ms  game %5.2f ms  steps %5.2f ms  near him %d" % [q[0], heaven.kind, k * 1e6 / (t - t0), 1000.0 / all[int(k * 0.99)], gpu / k, game / k, phys / k, herd.all.filter(func(o): return o.body.seen.is_on_screen()).size()])
 	get_tree().quit()
+
+func _do_smooth(_d: String) -> void:   # run with --fixed-fps 120: whoever walks must go equally far from each picture to the next
+	smooth(true); hero.driven = true; var out := []
+	for on: bool in [false, true]:
+		get_tree().physics_interpolation = on; hero.place(Vector3(plan.start[0], 0, plan.start[1])); var was := him(); var least := 9.0; var most := 0.0; var a := Vector2(plan.start[0], plan.start[1]).direction_to(Vector2(plan.exit[0], plan.exit[1]))
+		var go := func() -> void: hero.step(a, false, 1 / 60.0)
+		get_tree().physics_frame.connect(go)
+		for i in 80: await get_tree().process_frame; var p := him(); var l := Vector2(p.x - was.x, p.z - was.z).length(); was = p; if i > 40: least = minf(least, l); most = maxf(most, l)
+		get_tree().physics_frame.disconnect(go); out.append([least, most])
+	print("SMOOTH %s: way between two pictures without gliding %.4f to %.4f m, with it %.4f to %.4f m" % ["OK" if out[1][0] > 0.7 * out[1][1] and out[1][1] > 0.01 else "BAD", out[0][0], out[0][1], out[1][0], out[1][1]]); get_tree().quit()
 
 func _do_day(_d: String) -> void:   # one whole day and all weathers of the map pass while the game runs; light must never jump
 	var seen := {}; var n := [0, 0]; var worst := 0.0; var at_h := 0.0; heaven.night_came.connect(func(): n[0] += 1); heaven.day_came.connect(func(): n[1] += 1); heaven.weather_changed.connect(func(k): seen[k] = 1); seen[heaven.kind] = 1; await get_tree().create_timer(0.5).timeout
@@ -484,7 +515,7 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 	get_tree().quit()
 
 func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless --fixed-fps 60: creatures stroll, hunt, strike and fall while the hero crosses the map; everything is checked by feeling for it, not by what the herd believes
-	var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; var bad := {}; var frame := 0; var laps := {}; var slow := {}; var worst := {}; var asked := many; var way := herd.way; var spent := 0
+	var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; var bad := {}; var done := {"frames": 0, "looks": 0, "spent": 0}; var laps := {}; var slow := {}; var worst := {}; var asked := many; var way := herd.way   # done: a dictionary, for a number would be copied anew into every call of the small functions below
 	var say := func(what: String, where: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] <= 2: print("FAIL ", what, " ", where)
 	var look := func() -> void:   # one look at everybody
 		var h := herd.here()
@@ -505,7 +536,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 		cy.radius = 0.22; probe.transform = Transform3D(Basis.IDENTITY, hero.global_position + Vector3(0, 1, 0)); if space.intersect_shape(probe, 1): say.call("hero inside a thing", str(hero.global_position))
 		if not Hero.dry(h): say.call("hero in deep water", str(h))
 	var step := func(d: Vector2) -> void:
-		hero.step(d, true, dt); var t := Time.get_ticks_usec(); await get_tree().physics_frame; spent += Time.get_ticks_usec() - t; frame += 1; if frame % 5 == 0: look.call()
+		hero.step(d, true, dt); var t := Time.get_ticks_usec(); await get_tree().physics_frame; done.spent += Time.get_ticks_usec() - t; done.frames += 1; if done.frames % 5 == 0: done.looks += 1; look.call()
 	hero.driven = true; for i in 3: await get_tree().physics_frame
 	if herd.made < asked: say.call("creatures without room", "%d of %d" % [asked - herd.made, asked])
 	var kinds := {}; for b in herd.all: kinds["%s-%02d" % [b.kind, b.clan]] = 1
@@ -518,7 +549,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 		var q := way.lead(herd.here(), far, 0.34); var was := herd.here(); if q == was: q = goal
 		await step.call((q - herd.here()).normalized()); n += 1; held = held + 1 if herd.here().distance_to(was) < 0.012 else maxi(0, held - 2); most = maxi(most, herd.all.filter(func(b): return b.mood == "hunt").size())
 		if held > 20: hero.facing = atan2(q.x - was.x, q.y - was.y); hero.leap(); dashes += 1; held = 0
-	if n >= 3600: say.call("hero does not get to the exit", str(herd.here()))
+	if n >= 3600: say.call("hero does not get to the exit", "%s near %s" % [herd.here(), folk.map(func(f): return [f.who, snappedf(f.distance(), 0.1)]).filter(func(q): return q[1] < 1.5) + herd.all.filter(func(b): return b.at.distance_to(herd.here()) < b.wide + 0.8).map(func(b): return b.name)])
 	var took := n * dt
 	for i in 480: await step.call(Vector2.ZERO)   # eight seconds in the middle of them
 	var stuck := herd.all.filter(func(b): return b.mood == "hunt" and b.stuck > 2.5).size(); var hurt := herd.blows
@@ -534,7 +565,8 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 	for b in herd.all.duplicate(): b.hurt(99, herd.here())
 	for i in 330: await step.call(Vector2.ZERO)
 	var left := herd.get_child_count(); if left or not herd.all.is_empty() or get_tree().get_nodes_in_group("quai").size(): say.call("fallen ones stay", str(left))
-	print("KINDS ", ",".join(kinds.keys())); print("QUAI %s: %d of %d set out, %d kinds, %d strolled, crossing %.1f s with %d dashes, at most %d hunted him, %d stuck, %d blows on him, he felled %d with %d hits, step %.1f ms, people %d%s" % ["OK" if bad.is_empty() else "BAD", herd.made, asked, kinds.size(), strolled, took, dashes, most, stuck, hurt, fell, herd.hits, spent / 1000.0 / maxi(frame, 1), folk.size(), "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
+	if done.looks < 400: say.call("nobody was looked at", str(done))
+	print("KINDS ", ",".join(kinds.keys())); print("QUAI %s: %d of %d set out, %d kinds, %d strolled, crossing %.1f s with %d dashes, at most %d hunted him, %d stuck, %d blows on him, he felled %d with %d hits, step %.1f ms, people %d, everybody looked at %d times%s" % ["OK" if bad.is_empty() else "BAD", herd.made, asked, kinds.size(), strolled, took, dashes, most, stuck, hurt, fell, herd.hits, done.spent / 1000.0 / maxi(done.frames, 1), folk.size(), done.looks, "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
 
 func _do_test(_d: String) -> void:
 	hero.driven = true; hero.collision_mask = 1; await get_tree().physics_frame; await get_tree().physics_frame; var bad := 0; var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.22; cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; probe.exclude = [hero.get_rid()]

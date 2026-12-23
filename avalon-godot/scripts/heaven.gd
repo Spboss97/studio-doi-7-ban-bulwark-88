@@ -126,7 +126,7 @@ func apply() -> void:
 	var mist: Color = B.fog * H[4]; mist = mist.lerp(H[4] * B.fog.get_luminance() * 1.12, low * (0.75 if white > 0 else 0.35)) * now.hue; mist = mist.lightened(0.22 * low * now.mist); mist = mist.lerp(Color(0.24, 0.20, 0.36), ec * 0.8).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
 	lamps = lerpf(H[5], 1.5, maxf(ec, c * 0.35)) * (1.0 if B.get("lava", 0.0) <= 0 else 1.15); dark = maxf(1.0 - day, ec)
 	if viewed:
-		var s: DirectionalLight3D = world.sun; s.light_color = tint; s.light_energy = power; s.shadow_opacity = 1.0 - 0.42 * c; s.shadow_blur = 1.6 + 3.4 * c; s.basis = Basis.looking_at(_light_way(), Vector3.UP)
+		var s: DirectionalLight3D = world.sun; s.light_color = tint; s.light_energy = power; s.shadow_opacity = 1.0 - 0.42 * c; s.shadow_blur = 1.3 + 2.2 * c; s.basis = Basis.looking_at(_light_way(), Vector3.UP)
 		s.light_color = (B.sun * tint).lerp(Color(0.50, 0.66, 1.0) * now.hue, night * 0.85 * (1.0 - bl)).lerp(Color(0.66, 0.58, 0.92), ec * 0.8)   # the moon has its own colour, whatever the sun of the land is like
 	var e: Environment = world.env; e.ambient_light_color = all; e.ambient_light_energy = round_ + flash * 0.5; e.fog_light_color = mist; e.background_color = Color(B.bg) * H[4] * now.hue; e.volumetric_fog_albedo = mist.lightened(0.35)
 	e.adjustment_saturation = 1.06 - 0.24 * night * (1.0 - au) - 0.10 * c * day
