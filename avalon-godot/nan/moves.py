@@ -49,11 +49,25 @@ class Mover:
         elif turn is not None: p.turn('hand' + side, *turn)
         return s.curl(p, side, curl)
 
+    ease = False      # True: wrists are spared (Cai); False: as the villagers and kings were made
+    def easy(s, p, side, w, el, u):
+        """The elbow swings round the line from shoulder to wrist until the forearm stands as square to the shaft as it can, without going far from where it was asked to be or into the ribs."""
+        g = 1 if side[-1] == 'L' else -1; a = p.glob('arm' + side)[1]; la, lb = (np.linalg.norm(s.sk.off(n + side)) for n in ('fore', 'hand')); d = A(*w) - a; L = np.clip(np.linalg.norm(d), abs(la - lb) + 1e-3, (la + lb) * .999); d = unit(d); e = unit(A(*el)); h = unit(e - d * (e @ d)); c = (la * la + L * L - lb * lb) / (2 * L); r = np.sqrt(max(la * la - c * c, 0)); best = None
+        for q in np.linspace(-1.3, 1.3, 53):
+            k = rot(d, q) @ h; f = unit(d * L - (d * c + k * r)); bend = np.arcsin(np.clip(abs(f @ u), 0, 1)); cost = max(0., bend - .30) ** 2 + .055 * q * q + .6 * max(0., -.10 - g * k[0]) ** 2 + .5 * max(0., k[1] - .15) ** 2
+            if best is None or cost < best[0]: best = (cost, k)
+        return best[1]
+
     def grip(s, p, side, goal, shaft, front=(0, 0, 1), elbow=None, curl=1.25, own=True, flip=False):
         """A fist round a shaft at goal. own: the thing lies in this hand (else this hand only helps)."""
         g = 1 if side[-1] == 'L' else -1; m = A(g, 1, 1); el = elbow if elbow is not None else (g * .6, -.45, -1.); goal = A(*goal) * s.k; u = unit(A(*shaft)); d2 = s.H.d2 * m; off = s.sk.off('item' + side); w = goal.copy(); ax = A(0, 0, 1) * (-1 if flip else 1); bb = unit(A(.766, .643, 0)); zt = np.cross(bb, s.H.d2); zt = unit(zt if zt[2] > 0 else -zt) * m; zt = zt * (-1 if flip else 1)
-        for _ in range(4):
-            p.limb('arm' + side, 'fore' + side, 'hand' + side, w, el, (0, 0, -1)); G, _q = p.glob('fore' + side); fd = G @ d2; n = fd - u * (fd @ u); n = unit(n) if np.linalg.norm(n) > .15 else unit(A(g * -.2, 0, 1) - u * u[2]); mix = unit(n + 0 * fd); GH = aim(zt, d2, u, mix); w = goal - GH @ off
+        for turn_ in range(4):
+            if s.ease and turn_ in (1, 2): el = s.easy(p, side, w, el, u)
+            p.limb('arm' + side, 'fore' + side, 'hand' + side, w, el, (0, 0, -1)); G, _q = p.glob('fore' + side); fd = G @ d2; n = fd - u * (fd @ u); n = unit(n) if np.linalg.norm(n) > .15 else unit(A(g * -.2, 0, 1) - u * u[2]); mix = unit(n + 0 * fd); GH = aim(zt, d2, u, mix)
+            if s.ease:      # a real fist holds a shaft aslant: it gives way to the forearm by up to 28 degrees, so the wrist does not break
+                b_ = np.arccos(np.clip(unit(fd) @ mix, -1, 1)); x_ = np.cross(mix, fd)
+                if b_ > 1e-3 and np.linalg.norm(x_) > 1e-6: GH = rot(unit(x_), .49 * np.tanh(b_ / .49)) @ GH
+            w = goal - GH @ off
         p.face('hand' + side, GH)
         if own: p.face('item' + side, aim((0, 0, 1), (0, -1, 0), u, A(*front)))
         return s.curl(p, side, curl)

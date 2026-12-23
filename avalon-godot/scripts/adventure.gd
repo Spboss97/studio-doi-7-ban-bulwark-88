@@ -96,10 +96,12 @@ func _secrets(plan: Dictionary) -> void:
 		var shut := 0; for i in 12: if way.room(p + Vector2.from_angle(i * TAU / 12) * 1.7) < 0.15: shut += 1
 		spots.append([minf(world.off(p), 9.0) / 9.0 * 0.45 + shut / 12.0 * 0.25 + minf(p.distance_to(a), 22.0) / 22.0 * 0.18 + minf(p.distance_to(b), 14.0) / 14.0 * 0.12, p])
 	spots.sort_custom(func(x, y): return x[0] > y[0]); var used := boxes.filter(func(q): return not q.breaks()).map(func(q): return Vector2(q.to.x, q.to.z)); for f in foes: used.append(f.home)
+	var small := []
+	for q in laid: if not String(q[0]).contains("ruong"): small.append(Vector2(q[1], q[2]))      # a chest must not stand before something that lies there
 	var n := 0
 	for hard in [3, 2, 1] + ([2] if stage >= 4 else []) + ([1] if stage >= 8 else []):
 		for k in range(int(spots.size() * [0.0, 0.45, 0.18, 0.0][hard]), spots.size()):      # the best spot for the best chest, then the next that is far enough from the others
-			var p: Vector2 = spots[k][1]; if used.any(func(q): return q.distance_to(p) < 5.0) or not world.free_at(p, 0.5) or not _stands(p): continue
+			var p: Vector2 = spots[k][1]; if used.any(func(q): return q.distance_to(p) < 5.0) or small.any(func(q): return q.distance_to(p) < 1.7) or not world.free_at(p, 0.5) or not _stands(p): continue
 			used.append(p); var o := way.out(p); var name_ := key + "an%d" % n; n += 1; var c := Loot.chest(["vp-ruong_go", "vp-ruong_sat", "vp-ruong_vang"][hard - 1], Vector3(p.x, 0, p.y), atan2(o.x, o.y), _treasure(hard), name_); c.secret = hard; c.set_meta("hidden", spots[k][0]); add_child(c); boxes.append(c); secrets.append(c)
 			world.solid(c.to, c.turn_, Vector2(0.86, 0.56)); if bag.done.has(name_): c.holds = []; c.open()
 			break

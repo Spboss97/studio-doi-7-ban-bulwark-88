@@ -82,6 +82,8 @@ def cai_moves(h):
     k = h.k
     m = Mover(h, style=dict(turn=-.10, hipy=-.12, looky=.10, feet=((.03, .10), (.02, -.09)), shift=.02)); C = Clips(h.sk)
 
+    m.ease = True
+
     def arms(p, t, mode):
         if mode in ('idle', 'talk'):
             m.grip(p, 'R', (-.335, 1.16 + .003 * wave(t), .20), (-.02 + .006 * wave(t), 1, .035), elbow=(-.7, -.6, -.6))
