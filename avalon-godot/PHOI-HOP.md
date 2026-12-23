@@ -277,3 +277,9 @@ Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiế
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Tư thế ngồi nằm ở `scripts/seated.gd` (uốn xương sau hoạt ảnh, không thêm clip, không đụng `human.py`), dùng được cho mọi thân có bộ xương như Cai.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
 - Kiểm tra: `-- quest sit maps/X.json` thử mọi ghế của map (`BANDO=1` in thêm bản đồ lối đi); ảnh: `canh … 3ngoi:mắt:nhìn:góc` cho Cai ngồi ghế thứ tư.
+
+### MỞ ĐẦU báo: lâu đài Vua Không Tên nâng cấp
+
+- `scripts/gothic.gd` (lớp Gothic, mới): cửa sổ khoét sâu có vòm đá ghép, song đá, kính ghép chì; đá góc, đá nhô, khe bắn tên, thú canh, đầu lâu đá, chóp sắt, xích, lồng treo, gai leo tường, hàng vòm mù. `scripts/castle.gd` đặt chúng vào chỗ.
+- `shaders/castle.gdshader`: đá xây có vát cạnh, sứt mẻ, mỗi viên một màu và một độ nghiêng; thêm chất liệu 8 đá đẽo, 9 gờ chỉ, 10 sảnh sau cổng, 11 cửa hoa hồng.
+- Chỗ chặn chân, sân đấu và vị trí trùm giữ nguyên. Lâu đài tăng từ 190 nghìn lên 507 nghìn tam giác. Chưa đo FPS trên card đồ họa thật.
