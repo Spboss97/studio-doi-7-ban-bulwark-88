@@ -1,0 +1,153 @@
+class_name Actor
+extends Node3D
+## A living body: bones, skin, blended moves, cloth and hair that swing, eyes that blink and a head that turns to look.
+## Actor.make("cai"), Actor.make("soi", 3). Then: pace (metres a second), play("thrust"), hold("talk"), die(), look_to(node).
+
+signal struck(move: String)      ## the moment a blow lands
+signal finished(move: String)
+
+const DIR := "res://nhan-vat/"
+const LOD := 0.4                 # below 1 the fine meshes thin out sooner: from the camp's camera nobody sees 190 000 triangles
+static var store := {}           # bodies already read
+static var frugal := true        # far and unseen bodies move less often
+static var sheer_shader: Shader; static var skin_shader: Shader; static var deep_shader: Shader
+var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
+var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
+var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.3; var saved := 0.0; var tick := 0
+
+static func read(name_: String) -> Body:
+	if not store.has(name_): store[name_] = load(DIR + name_ + ".res")
+	return store[name_]
+
+static func make(id_: String, variant_ := -1, looks := {}) -> Actor:
+	var a := Actor.new(); a.id = id_; a.variant = variant_; a.body = read(id_); a._bones(); a._skin(looks); a._moves(); a._loose(); return a
+
+func _bones() -> void:
+	skel.name = "Bones"; add_child(skel); skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
+	for i in body.bones.size(): skel.add_bone(body.bones[i]); skel.set_bone_parent(i, body.parents[i]); skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, body.offsets[i]))
+	skel.reset_bone_poses(); face.position.y = float(body.meta.get("tall", 1.6)) * 0.92; add_child(face)
+	for n in ["lidL", "lidR"]: lids.append(skel.find_bone(n))
+	for n in ["eyeL", "eyeR"]: eyes.append(skel.find_bone(n))
+	orbit = skel.find_bone("orbit")
+
+func _skin(looks: Dictionary) -> void:
+	if skin_shader == null: skin_shader = load("res://shaders/actor.gdshader"); sheer_shader = load("res://shaders/actor_sheer.gdshader"); deep_shader = load("res://shaders/actor_deep.gdshader")
+	var all: Dictionary = body.meta.get("looks", {}).duplicate(); var clan: Body = null
+	if variant >= 0: clan = read("%s-%02d" % [id, variant]); all.merge(clan.meta.looks, true); size = clan.meta.size; skel.scale = Vector3.ONE * size
+	all.merge(looks, true)
+	mat = ShaderMaterial.new(); mat.shader = sheer_shader if body.meta.get("sheer", false) else skin_shader; var pal := PackedColorArray(); pal.resize(16); pal.fill(Color.WHITE); var p: Dictionary = body.meta.get("pal", {}); var q: Dictionary = p.duplicate(); q.merge(all.get("pal", {}), true)
+	for k in q: pal[int(k)] = Color(q[k])
+	var v := PackedVector3Array(); for c in pal: v.append(Vector3(c.r, c.g, c.b))
+	mat.set_shader_parameter("pal", v)
+	for k in all: if k != "pal": mat.set_shader_parameter(k, Vector3(Color(all[k]).r, Color(all[k]).g, Color(all[k]).b) if all[k] is String else all[k])
+	_wear(skin, body.mesh)
+	if clan: kit = MeshInstance3D.new(); _wear(kit, clan.mesh)
+	for l in body.meta.get("lights", []):   # a lantern, a burning skull: light that falls on the ground around
+		var at := BoneAttachment3D.new(); at.bone_name = l.bone; skel.add_child(at); var o := OmniLight3D.new(); at.add_child(o); o.position = Vector3(l.off[0], l.off[1], l.off[2]); o.light_color = pal[int(String(l.col).trim_prefix("slot"))] if String(l.col).begins_with("slot") else Color(l.col); o.omni_range = l.range; o.light_energy = l.power; o.set_meta("power", float(l.power)); o.distance_fade_enabled = true; o.distance_fade_begin = 14; o.distance_fade_length = 6; lamps.append(o)
+
+func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = LOD
+
+func cover() -> Material:   # a see-through body is laid down twice: first its depth, then its light
+	if mat.shader != sheer_shader: return mat
+	if deep == null: deep = ShaderMaterial.new(); deep.shader = deep_shader; deep.next_pass = mat; mat.render_priority = 1
+	return deep
+
+func _anim(n: String) -> AnimationNodeAnimation: var a := AnimationNodeAnimation.new(); a.animation = n; return a
+
+func _moves() -> void:
+	add_child(player); player.root_node = NodePath(".."); player.add_animation_library("", body.moves); rng.randomize(); next_blink = rng.randf_range(0.4, 4)
+	var b := AnimationNodeBlendTree.new(); var line := AnimationNodeBlendSpace1D.new(); line.min_space = 0; line.max_space = 2; line.sync = true; line.add_blend_point(_anim("idle"), 0, -1, "a"); line.add_blend_point(_anim("walk" if player.has_animation("walk") else "idle"), 1, -1, "b"); line.add_blend_point(_anim("run" if player.has_animation("run") else ("walk" if player.has_animation("walk") else "idle")), 2, -1, "c")
+	b.add_node("go", line); b.add_node("tempo", AnimationNodeTimeScale.new()); b.connect_node("tempo", 0, "go"); b.add_node("still", _anim("idle")); b.add_node("still_seek", AnimationNodeTimeSeek.new()); b.connect_node("still_seek", 0, "still"); b.add_node("hold", AnimationNodeBlend2.new()); b.connect_node("hold", 0, "tempo"); b.connect_node("hold", 1, "still_seek"); var last := "hold"
+	for i in 2:   # two places for blows, so that one flows into the next
+		var o := AnimationNodeOneShot.new(); o.fadein_time = 0.09; o.fadeout_time = 0.16; b.add_node("a%d" % i, _anim("idle")); b.add_node("s%d" % i, AnimationNodeTimeScale.new()); b.connect_node("s%d" % i, 0, "a%d" % i); b.add_node("o%d" % i, o); b.connect_node("o%d" % i, 0, last); b.connect_node("o%d" % i, 1, "s%d" % i); last = "o%d" % i
+	b.connect_node("output", 0, last); tree.tree_root = b; tree.anim_player = NodePath("../" + String(player.name)); add_child(tree); tree.anim_player = tree.get_path_to(player) if is_inside_tree() else NodePath("../" + String(player.name)); tree.active = true; tree.set("parameters/tempo/scale", 1.0); tempo = rng.randf_range(0.92, 1.08)
+
+func _loose() -> void:   # what looks and what swings
+	if skel.find_bone("head") >= 0 and body.meta.get("looks_at", true):
+		look = LookAtModifier3D.new(); look.bone = skel.find_bone("head"); look.bone_name = "head"; look.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z; look.primary_rotation_axis = Vector3.AXIS_Y; look.use_secondary_rotation = true; look.use_angle_limitation = true; look.symmetry_limitation = true; look.primary_limit_angle = deg_to_rad(130); look.secondary_limit_angle = deg_to_rad(60); look.relative = true; look.duration = 0.45; look.transition_type = Tween.TRANS_SINE; look.ease_type = Tween.EASE_IN_OUT; look.influence = 0.0; skel.add_child(look)
+	if body.springs.is_empty(): return
+	var skirt := body.springs.filter(func(q): return q.get("kind", "") == "skirt")
+	if skirt: hems.append(Hem.new().about(skel, skirt)); skel.add_child(hems[0])
+	springs = SpringBoneSimulator3D.new(); skel.add_child(springs)
+	for q in body.shields:
+		var c := SpringBoneCollisionCapsule3D.new(); springs.add_child(c); var a := Vector3(q.a[0], q.a[1], q.a[2]); var e := Vector3(q.b[0], q.b[1], q.b[2]); c.radius = q.r; c.height = a.distance_to(e) + 2 * q.r; c.bone_name = q.bone; c.bone = skel.find_bone(q.bone); var y := (e - a).normalized() if a.distance_to(e) > 0.001 else Vector3.UP; c.position_offset = (a + e) / 2; c.rotation_offset = Quaternion(Vector3.UP, y) if absf(y.y) < 0.999 else Quaternion.IDENTITY
+	springs.setting_count = body.springs.size()
+	if skirt: hems.append(Hem.new().about(skel, skirt)); hems[1].before = hems[0]; skel.add_child(hems[1])
+	for i in body.springs.size():
+		var q: Dictionary = body.springs[i]; springs.set_root_bone_name(i, q.root); springs.set_end_bone_name(i, q.end); springs.set_extend_end_bone(i, true); var t := Vector3(q.tip[0], q.tip[1], q.tip[2]); springs.set_end_bone_length(i, maxf(t.length(), 0.02)); springs.set_end_bone_direction(i, _axis(t)); springs.set_stiffness(i, q.stiff); springs.set_drag(i, q.drag); springs.set_gravity(i, q.grav); springs.set_radius(i, q.r); springs.set_enable_all_child_collisions(i, q.get("kind", "") in ["cape", "scarf", "hair"])
+
+func _axis(t: Vector3) -> int: var i := t.abs().max_axis_index(); return i * 2 + (0 if t[i] > 0 else 1)
+
+func speed_of(n: String) -> float: return float(body.meta.get("speed", {}).get(n, 1.3)) * size
+
+func play(n: String, rate := 1.0) -> void:   # a blow, a gesture: once, over what goes on
+	if dead or not player.has_animation(n): return
+	slot = 1 - slot; var b: AnimationNodeBlendTree = tree.tree_root; b.get_node("a%d" % slot).animation = n; tree.set("parameters/s%d/scale" % slot, rate); tree.set("parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	if slot == 0: tree.set("parameters/o1/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	var an := player.get_animation(n); acting = n; act_left = an.length / rate; act_t = 0.0; act_rate = rate; marks.clear()
+	for q in ["strike", "strike2"]:
+		if an.has_marker(q): marks.append(an.get_marker_time(q))
+
+func hold(n: String, fade := 0.3) -> void:   # a state that lasts: "talk", "work"; "" goes back
+	if dead: return
+	if n != "" and player.has_animation(n): tree.tree_root.get_node("still").animation = n; tree.set("parameters/still_seek/seek_request", 0.0)
+	held = n if player.has_animation(n) else ""; create_tween().tween_property(self, "held_k", 1.0 if held != "" else 0.0, fade)
+
+func hurt() -> void: flash = 1.0; play("hit")
+
+func die(burn := true) -> void:
+	if dead: return
+	hold("die", 0.14); dead = true; pace = 0; acting = ""
+	for i in 2: tree.set("parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	if look: look.influence = 0
+	if burn: var t := create_tween(); t.tween_interval(player.get_animation("die").length + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
+
+func _gone(x: float) -> void:
+	mat.set_shader_parameter("gone", x)
+	if deep: deep.set_shader_parameter("gone", x)
+	for o in lamps: o.light_energy = float(o.get_meta("power")) * (1.0 - x)
+
+func rise() -> void: dead = false; _gone(0.0); hold("", 0.4)
+
+func look_to(who: Node3D, k := 0.8) -> void:
+	if look == null: return
+	if who: look.target_node = look.get_path_to((who as Actor).face if who is Actor else who)
+	create_tween().tween_property(look, "influence", k if who else 0.0, 0.5)
+
+func settle() -> void:   # after a leap to another place: cloth and hair start anew from there
+	if springs: springs.reset()
+
+## Far away or out of sight a body costs less: 0 all, 1 cloth and hair stand still, 2 it moves every third frame, 3 every tenth.
+func _spare(dt: float) -> void:
+	look_in -= dt
+	if look_in < 0:
+		look_in = 0.3; var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
+		if n != thrift:
+			thrift = n; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if n > 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+			if springs: springs.active = n == 0
+			for h in hems: h.active = n == 0
+	if thrift > 1:
+		saved += dt; tick += 1
+		if tick % (3 if thrift == 2 else 10) == 0: tree.advance(saved); saved = 0.0
+
+func _ready() -> void:
+	var t := float(body.meta.get("tall", 1.6)) * size; seen = VisibleOnScreenNotifier3D.new(); seen.aabb = AABB(Vector3(-t, -0.3, -t), Vector3(2 * t, 1.6 * t + 0.3, 2 * t)); add_child(seen); tick = randi() % 10; seen.screen_entered.connect(func(): look_in = 0.0)   # whoever comes into sight moves in full at once
+
+func _process(dt: float) -> void: dt = minf(dt, 0.05); live(dt); _spare(dt)
+
+func live(dt: float) -> void:
+	var w := speed_of("walk"); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo if gait < 0.15 else clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
+	if acting != "":
+		act_t += dt * act_rate; act_left -= dt
+		if not marks.is_empty() and act_t >= marks[0]: marks.pop_front(); struck.emit(acting)
+		if act_left <= 0: var a := acting; acting = ""; finished.emit(a)
+	if flash > 0: flash = maxf(0, flash - dt * 4.5); mat.set_shader_parameter("hurt", flash * flash)
+	if orbit >= 0: clock += dt; skel.set_bone_pose_scale(orbit, skel.get_bone_pose_scale(orbit).lerp(Vector3.ONE * (0.02 if dead else 1.0), 1.0 - exp(-3.0 * dt))); skel.set_bone_pose_rotation(orbit, Quaternion(Vector3.UP, clock * 0.55)); skel.set_bone_pose_position(orbit, body.offsets[orbit] + Vector3(0, 0.03 * sin(clock * 1.3), 0))
+	next_blink -= dt; next_gaze -= dt
+	if next_blink < 0: blink = 1.0; next_blink = rng.randf_range(1.6, 5.5)
+	if next_gaze < 0: gaze_to = Vector2(rng.randf_range(-0.20, 0.20), rng.randf_range(-0.07, 0.09)) if rng.randf() < 0.6 else Vector2.ZERO; next_gaze = rng.randf_range(0.5, 2.6)
+	blink = maxf(0, blink - dt * 5.5); gaze = gaze.lerp(gaze_to, 1.0 - exp(-22.0 * dt)); var shut := 1.0 if dead else sin(PI * blink)
+	for i in 2:
+		if lids[i] >= 0: skel.set_bone_pose_rotation(lids[i], Quaternion(Vector3.RIGHT, shut * 0.62 + gaze.y * 0.5))
+		if eyes[i] >= 0: skel.set_bone_pose_rotation(eyes[i], Quaternion.from_euler(Vector3(gaze.y, gaze.x, 0)))

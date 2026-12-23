@@ -1,0 +1,16 @@
+{
+ "cach-doc": "vung: so chuong -> loai: 5 loai quai chinh cua vung, toc: 2 toc chinh. Ten loai va so toc nam trong scripts/cast.gd (KINDS, CLANS dem tu 0). so: so quai o man 1 va man 10; cac man giua tang dan.",
+ "so": [50, 100],
+ "vung": {
+  "1": {"loai": ["soi", "qua_sat", "linh_xuong", "dom_lua", "linh_khien"], "toc": [3, 6]},
+  "2": {"loai": ["soi", "cung_gai", "nhen_dem", "qua_sat", "ky_si"], "toc": [0, 4]},
+  "3": {"loai": ["coc_dam", "tu_si_suong", "hon_lanh", "doi_do", "nhen_dem"], "toc": [8, 0]},
+  "4": {"loai": ["doi_do", "linh_xuong", "nhen_dem", "linh_khien", "dom_lua"], "toc": [1, 5]},
+  "5": {"loai": ["tu_si_suong", "hon_lanh", "linh_xuong", "qua_sat", "doi_do"], "toc": [4, 6]},
+  "6": {"loai": ["coc_dam", "hon_lanh", "qua_sat", "linh_khien", "cung_gai"], "toc": [7, 9]},
+  "7": {"loai": ["linh_khien", "ky_si", "linh_xuong", "cung_gai", "qua_sat"], "toc": [6, 1]},
+  "8": {"loai": ["soi", "ky_si", "hon_lanh", "linh_xuong", "cung_gai"], "toc": [2, 7]},
+  "9": {"loai": ["dom_lua", "doi_do", "linh_xuong", "ky_si", "coc_dam"], "toc": [3, 9]},
+  "10": {"loai": ["ky_si", "tu_si_suong", "hon_lanh", "soi", "linh_khien"], "toc": [10, 5]}
+ }
+}

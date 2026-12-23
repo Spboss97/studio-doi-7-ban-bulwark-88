@@ -1,0 +1,10 @@
+@echo off
+rem Mo phong trung bay: 16 nhan vat va 132 quai
+setlocal
+set "G=%~dp0..\Godot\Godot_v4.8-stable_win64.exe"
+rem Tep moi tai ve: Godot phai nap du an mot lan thi moi biet cac nhan vat moi
+findstr /c:"Folk" "%~dp0.godot\global_script_class_cache.cfg" >nul 2>nul && goto mo
+echo Lan dau mo ban nay: dang nap nhan vat, doi mot chut...
+start "" /wait "%G%" --headless --path "%~dp0." --import
+:mo
+start "" "%G%" --path "%~dp0." res://bo-suu-tap.tscn
