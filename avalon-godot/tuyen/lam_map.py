@@ -56,10 +56,18 @@ def survey(d, b):   # design -> plan in metres and what did not fit
         z = f.z(x); t = math.atan2(f.z(x + 1.5) - f.z(x - 1.5), 3)
         if all(line((x, z), l) > 2.6 for l in f.streams): things.append(["rail", round(x, 2), round(z, 2), round(-math.degrees(t))]); rails -= 1
         x += 3.15 * math.cos(t)
-    for _, k, u, v, t, q in sorted((t for t in todo if t[1] != "rail"), key=lambda a: a[0]):
-        if not put(k, u, v, t): lost.append((k, q["zone"]))
-    for k, z in sorted(set(lost)):
-        rm = [i for i, q in Z.items() if any(free(k, q["x"] + a, q["z"] + c) for a in (-1.5, 0, 1.5) for c in (-1.5, 0, 1.5))] if k not in WATER else []; notes.append(f"no room for {k} in zone {z}" + (f"; there is room in {', '.join(rm[:6])}" if rm else ""))
+    want = dict(b["needs"]); most = 40 if b["stage"] == 10 else 50; first, rest = [], []
+    for t in sorted((t for t in todo if t[1] != "rail"), key=lambda a: a[0]): (first if want.get(t[1], 0) > 0 else rest).append(t); want[t[1]] = want.get(t[1], 0) - 1
+    moved = {}
+    for _, k, u, v, t, q in first:
+        if put(k, u, v, t): continue
+        z0 = Z[q["zone"]]
+        for o in sorted(Z.values(), key=lambda o: math.hypot(o["x"] - z0["x"], o["z"] - z0["z"])):
+            if k not in WATER and put(k, o["x"], o["z"], t, 60): moved.setdefault((k, q["zone"]), o["id"]); break
+        else: lost.append((k, q["zone"]))
+    for _, k, u, v, t, q in rest:
+        if len(things) < most: put(k, u, v, t, 60)
+    notes += [f"{k} found no room in zone {z} and was moved to {o}" for (k, z), o in moved.items()] + [f"no room for {k} in zone {z}" for k, z in sorted(set(lost))]
     # places kept for those who live here: 10 for creatures (4 round the boss), 3 for people; far from the start, apart from each other
     def clear(x, z, r=1.0): return abs(x) < 18 and f.top + 1 < z < low - .8 and all(line((x, z), l) > .8 + r * .4 for l in f.streams) and all((math.hypot((x - q[0]) / q[2], (z - q[1]) / q[3]) - 1.2) * min(q[2:4]) > r * .4 for q in f.ponds + f.mounds) and all(math.hypot(x - q[0], z - q[1]) > q[2] + r for q in placed)
     spots = [(x * .5, z * .5) for x in range(-36, 37) for z in range(-24, 27)]; g.shuffle(spots); boss = f.arena[:2] if b["stage"] == 10 else None; sp = []
@@ -98,9 +106,9 @@ def judge(d, b, file):
 
 
 SYSTEM = """You furnish maps for a role-playing game seen from above. Roads, water and rocks are laid already. You decide what stands in which zone; a surveyor works out the exact metres.
-Answer with groups. Each group has a zone (by its number), an arrangement (ring: round a middle or a fire; row: in straight rows; scattered: natural) and kinds with counts.
+Answer on one line without spaces: an idea in one short sentence, then 9 to 13 groups. A group has z (its zone), a (arrangement: ring round a middle or a fire, row in straight rows, scattered as in nature) and t, a list of k (kind) and n (how many).
 Rules:
-- Give every thing the brief asks for, in at least that number. Then add trees, rocks and small things that suit the place until there are at least {least} things.
+- Give every thing the brief asks for, in at least that number. Then add trees, rocks and small things that suit the place until there are {least} things, never more than {most}: people must be able to walk and fight.
 - Use at least 9 different zones, so that no part of the map is empty. One zone may hold two groups.
 - A small zone takes 2 to 3 things, a medium zone 3 to 5, a large zone 4 to 8. Buildings, tents, towers and dragon_bones need a large or medium zone.
 - Things that belong together go into the same zone or into zones side by side. Trees and rocks frame the others.
@@ -109,27 +117,30 @@ obj = lambda **p: {"type": "object", "properties": p, "required": list(p), "addi
 
 
 def task(b):
-    Z = khung.make(b["frame"], b["seed"]).zones; least = 24 if b["stage"] == 10 else 34; schema = obj(idea={"type": "string", "maxLength": 160}, groups={"type": "array", "minItems": 8, "maxItems": 20, "items": obj(zone={"enum": [q["id"] for q in Z]}, name={"type": "string", "maxLength": 40}, arrangement={"enum": ["ring", "row", "scattered"]}, things={"type": "array", "minItems": 1, "maxItems": 5, "items": obj(kind={"enum": b["kit"]}, count={"type": "integer", "minimum": 1, "maximum": 8})})})
+    Z = khung.make(b["frame"], b["seed"]).zones; least = 24 if b["stage"] == 10 else 34; schema = obj(idea={"type": "string", "maxLength": 90}, groups={"type": "array", "minItems": 9, "maxItems": 13, "items": obj(z={"enum": [q["id"] for q in Z]}, a={"enum": ["ring", "row", "scattered"]}, t={"type": "array", "minItems": 1, "maxItems": 4, "items": obj(k={"enum": b["kit"]}, n={"type": "integer", "minimum": 1, "maximum": 5})})})
     text = f"The land: {b['place']}.\nBrief: {b['text']}\nIt must have at least: {json.dumps(b['needs'])}\n" + (f"These belong together: {', '.join(b['together'])}\n" if b["together"] else "") + ("The boss waits on the open ground in the middle; keep it empty.\n" if b["stage"] == 10 else "") + f"Trees and wild things of this land: {', '.join(b['nature'])}\nZones:\n" + "\n".join(q["text"] for q in Z)
-    return [{"role": "system", "content": SYSTEM.replace("{least}", str(least))}, {"role": "user", "content": text}], schema
+    return [{"role": "system", "content": SYSTEM.replace("{least}", str(least)).replace("{most}", str(least + 10))}, {"role": "user", "content": text}], schema
 
 
 def ask(msgs, schema, seed):
-    body = {"messages": msgs, "temperature": .5, "seed": seed, "max_tokens": 2600, "response_format": {"type": "json_schema", "json_schema": {"name": "map", "schema": schema}}, "chat_template_kwargs": {"enable_thinking": False}}; q = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}); return json.loads(urllib.request.urlopen(q, timeout=240).read())["choices"][0]["message"]["content"]
+    body = {"messages": msgs, "temperature": .5, "seed": seed, "max_tokens": 1500, "response_format": {"type": "json_schema", "json_schema": {"name": "map", "schema": schema}}, "chat_template_kwargs": {"enable_thinking": False}}; q = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"}); return json.loads(urllib.request.urlopen(q, timeout=240).read())["choices"][0]["message"]["content"]
+
+
+def plain(d): return dict(idea=d["idea"], groups=[dict(zone=q["z"], arrangement=q["a"], things=[dict(kind=t["k"], count=t["n"]) for t in q["t"]]) for q in d["groups"]])   # short words -> the surveyor's words
 
 
 def lots(msgs, schema, seed):   # luck instead of a builder: the right things in the right number, only the places are drawn
-    g = random.Random(seed); n = json.loads(re.search(r"at least: (.*)", msgs[1]["content"])[1]); zs = schema["properties"]["groups"]["items"]["properties"]["zone"]["enum"]; wild = re.search(r"wild things of this land: (.*)", msgs[1]["content"])[1].split(", "); gr = []
+    g = random.Random(seed); n = json.loads(re.search(r"at least: (.*)", msgs[1]["content"])[1]); zs = schema["properties"]["groups"]["items"]["properties"]["z"]["enum"]; wild = re.search(r"wild things of this land: (.*)", msgs[1]["content"])[1].split(", "); gr = []
     for k, m in n.items():
-        while m > 0: q = min(m, g.randint(1, 3)); m -= q; gr.append(dict(zone=g.choice(zs), name="lot", arrangement=g.choice(["ring", "row", "scattered"]), things=[dict(kind=k, count=q)]))
-    return json.dumps(dict(idea="drawn", groups=gr + [dict(zone=g.choice(zs), name="lot", arrangement="scattered", things=[dict(kind=g.choice(wild), count=3)]) for _ in range(5)]))
+        while m > 0: q = min(m, g.randint(1, 3)); m -= q; gr.append(dict(z=g.choice(zs), a=g.choice(["ring", "row", "scattered"]), t=[dict(k=k, n=q)]))
+    return json.dumps(dict(idea="drawn", groups=gr + [dict(z=g.choice(zs), a="scattered", t=[dict(k=g.choice(wild), n=3)]) for _ in range(5)]))
 
 
 def make(b, asker, rounds, who):
     msgs, schema = task(b); best = None; rank = lambda g: (g["walkable"], not g.get("missing"), g["score"]); log = []
     for i in range(rounds):
         t = time.time(); text = ""
-        try: text = asker(msgs, schema, b["seed"] * 10 + i); d = json.loads(text); g = judge(d, b, BAI / f"{who}-{b['key']}.json"); g["plan"] = (BAI / f"{who}-{b['key']}.json").read_text(encoding="utf8")
+        try: text = asker(msgs, schema, b["seed"] * 10 + i); d = plain(json.loads(text)); g = judge(d, b, BAI / f"{who}-{b['key']}.json"); g["plan"] = (BAI / f"{who}-{b['key']}.json").read_text(encoding="utf8")
         except (json.JSONDecodeError, KeyError, OSError, subprocess.TimeoutExpired) as e: g = {"score": 0, "walkable": False, "faults": [f"the answer is not a whole design: {e!r}"], "things": 0}; d = None
         log.append(f"{g['score']}/{time.time() - t:.0f}s")
         if best is None or rank(g) > rank(best): best = {**g, "design": d, "round": i + 1}

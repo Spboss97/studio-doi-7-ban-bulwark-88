@@ -7,7 +7,7 @@ var layer: Array[Node3D] = []
 var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := Vector3.ZERO; var free_cam := false
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
-var things := {}; var plan := {}; var fires := []; var smokes := []
+var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
 # kind -> stuff, foot (radius, 0) or (width, depth), middle of the foot, lamps [place, colour, strength, reach, shadow], where: 0 dry land, 1 water
@@ -42,7 +42,7 @@ func _ready() -> void:
 	layer[4].add_child(solids)
 	var args := OS.get_cmdline_user_args(); var file := "res://maps/trai-dam-lay.json"
 	for a in args: if a.ends_with(".json"): file = a
-	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make()
+	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _plants(); _air()
 	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
@@ -53,29 +53,29 @@ func _ready() -> void:
 
 func show_layers(n: int) -> void:
 	for i in 7: layer[i].visible = i < n
-	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = 2.0 if n > 6 else 0.55; sun.light_color = Color("ffdcb4") if n > 6 else Color.WHITE
+	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = B.sun_e if n > 6 else 0.55; sun.light_color = B.sun if n > 6 else Color.WHITE
 
 # ---------------------------------------------------------------- light
 func _light() -> void:
-	sun.light_color = Color("ffdcb4"); sun.light_energy = 2.0; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3
-	add_child(sun); sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -0.70, -0.30))   # one sun: from the upper left, a little before the picture
+	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3
+	add_child(sun); sun.look_at_from_position(Vector3.ZERO, B.dir)   # one sun, from the side and a little before the picture
 	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
-	env.background_mode = Environment.BG_COLOR; env.background_color = Color("8fa09c"); env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("8aa6b6"); env.ambient_light_energy = 0.62; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.background_mode = Environment.BG_COLOR; env.background_color = B.bg; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = B.amb; env.ambient_light_energy = B.amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.12; env.tonemap_white = 5.0; env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.4; env.ssao_power = 1.4; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.adjustment_enabled = true; env.adjustment_saturation = 0.98; env.adjustment_contrast = 1.06
-	env.fog_enabled = true; env.fog_light_color = Color("9fb3b2"); env.fog_light_energy = 0.95; env.fog_density = 0.0; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = 16.5; env.fog_depth_end = 43.0; env.fog_depth_curve = 1.05; env.fog_density = 0.9; env.fog_sun_scatter = 0.1
-	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.010; env.volumetric_fog_albedo = Color("c4d2cf"); env.volumetric_fog_length = 46; env.volumetric_fog_anisotropy = 0.25; env.volumetric_fog_ambient_inject = 0.35
+	env.fog_enabled = true; env.fog_light_color = B.fog; env.fog_light_energy = 0.95; env.fog_density = 0.0; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_depth_begin = B.near; env.fog_depth_end = B.far; env.fog_depth_curve = 1.05; env.fog_density = 0.9; env.fog_sun_scatter = 0.1
+	env.volumetric_fog_enabled = true; env.volumetric_fog_density = B.vol; env.volumetric_fog_albedo = B.fog.lightened(0.35); env.volumetric_fog_length = 46; env.volumetric_fog_anisotropy = 0.25; env.volumetric_fog_ambient_inject = 0.35
 	plain.background_mode = Environment.BG_COLOR; plain.background_color = Color("b9bfbb"); plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; plain.ambient_light_color = Color.WHITE; plain.ambient_light_energy = 0.75; plain.tonemap_mode = Environment.TONE_MAPPER_FILMIC; plain.sky = sky; plain.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	we.environment = env; add_child(we)
 
 func lamp(p: Vector3, col: Color, energy: float, reach: float, shadow := true) -> void:
-	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
+	var l := OmniLight3D.new(); l.position = p; l.light_color = col; energy *= B.lamps; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
 
 # ---------------------------------------------------------------- land, water, bridges
 func _land() -> void:
-	ground_mat = sm("ground"); var g := MeshInstance3D.new(); var m := Land.mesh(); m.surface_set_material(0, ground_mat); g.mesh = m; layer[0].add_child(g)
+	ground_mat = sm("ground", Biome.ground(B) if plan.has("land") else {}); var g := MeshInstance3D.new(); var m := Land.mesh(); m.surface_set_material(0, ground_mat); g.mesh = m; layer[0].add_child(g)
 	var w := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2((Land.NX - 1) * Land.STEP, (Land.NZ - 1) * Land.STEP); w.mesh = pl; w.position = Vector3(Land.X0 + pl.size.x / 2, Land.WATER, Land.Z0 + pl.size.y / 2); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	w.material_override = sm("water", {"land": Land.picture(), "area": Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, Land.NX * Land.STEP, Land.NZ * Land.STEP), "level": Land.WATER}); layer[2].add_child(w)
+	var wm: Dictionary = Biome.water(B) if plan.has("land") else {}; wm.merge({"land": Land.picture(), "area": Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, Land.NX * Land.STEP, Land.NZ * Land.STEP), "level": Land.WATER}); w.material_override = sm("water", wm); layer[2].add_child(w)
 
 func solid(p: Vector3, turn: float, size: Vector2) -> void:   # what stops feet: a round foot (size.y = 0) or a square one
 	var c := CollisionShape3D.new()
@@ -86,7 +86,7 @@ func solid(p: Vector3, turn: float, size: Vector2) -> void:   # what stops feet:
 func _bridges() -> void:
 	var mt := sm("thing", {"mossy": 0.45, "grounded": 0.0})
 	for b in Land.BRIDGES:
-		var a: Vector2 = b[0]; var e: Vector2 = b[1]; var q := MeshInstance3D.new(); var turn := atan2(e.x - a.x, e.y - a.y); q.mesh = Props.bridge(31 + int(a.x), a.distance_to(e), b[2]).mesh(mt); q.position = Vector3(a.x, 0, a.y); q.rotation.y = turn; layer[3].add_child(q)
+		var a: Vector2 = b[0]; var e: Vector2 = b[1]; var q := MeshInstance3D.new(); var turn := atan2(e.x - a.x, e.y - a.y); q.mesh = (Props2.bridge(31 + int(a.x), a.distance_to(e), b[2], Color(B.rock[1])) if Land.stone_bridges else Props.bridge(31 + int(a.x), a.distance_to(e), b[2])).mesh(mt); q.position = Vector3(a.x, 0, a.y); q.rotation.y = turn; layer[3].add_child(q)
 		var d := (e - a).normalized(); var mid := (a + e) / 2
 		for sg in [-1.0, 1.0]: var o: Vector2 = mid + d.orthogonal() * sg * (b[2] + 0.02); solid(Vector3(o.x, 0, o.y), turn, Vector2(0.16, a.distance_to(e) - 0.1))
 		for i in 6: taken.append([a.lerp(e, i / 5.0), b[2] + 0.35])
@@ -142,7 +142,8 @@ func _things() -> void:
 			var p := Vector2(rng.randf_range(-31, 31), rng.randf_range(-24, 20)); var e := Land.EDGE.grow(1.6)
 			if e.has_point(p) or p.y > Land.EDGE.end.y + 0.5 or not out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 3.4) or not free_at(p, 1.0): continue
 			var d := Land.depth(p.x, p.y)
-			if d < 0.1 or i % 4 == 0: out.append([["willow", "autumn_tree", "dead_tree"][rng.randi() % 3] if d < 0.1 else "dead_tree", p.x, p.y])
+			if d < 0.1: out.append([B.trees[rng.randi() % B.trees.size()], p.x, p.y])
+			elif i % 4 == 0 and int(plan.get("land", 3)) in [3, 6]: out.append(["dead_tree", p.x, p.y])
 	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
 
 # ---------------------------------------------------------------- plants
@@ -166,23 +167,30 @@ func _plants() -> void:
 		var ch := Vector2i(floori(x / 9.0), floori(z / 9.0))
 		if not sets[s].has(ch): sets[s][ch] = []
 		sets[s][ch].append([k, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.2), sc)), Vector3(x, y, z))])
-	for i in 78000:
+	var few := int(78000 * B.green)
+	for i in few:
 		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-10, 17); var g := Land.grassiness(x, z)
 		if g * 1.15 - 0.12 > rng.randf() and free_at(Vector2(x, z)): add.call("g", rng.randi() % 4, x, z, Land.h(x, z), rng.randf_range(0.75, 1.25) * (0.7 + 0.45 * g))
-	for i in 7000:   # reeds stand along the banks, in groups
+	for i in int(7000 * B.reed):   # reeds stand along the banks, in groups
 		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-12.5, 18); var d := Land.depth(x, z); var gr := Land._n.get_noise_2d(x * 2.2 + 90, z * 2.2)
 		if d > -0.13 and d < 0.42 and gr > 0.05 and rng.randf() < 0.62 and Land.trodden(x, z) < 0.1 and free_at(Vector2(x, z), 0.15): add.call("r", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.65, 1.05))
-	for i in 1500:
+	for i in int(1500 * B.fern):
 		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-8, 14)
 		if Land.grassiness(x, z) > 0.55 and Land._n.get_noise_2d(x * 1.7 - 70, z * 1.7) > 0.12 and rng.randf() < 0.5 and free_at(Vector2(x, z), 0.05): add.call("f", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.6, 1.1))
 	var pads := []
-	for i in 5000:
+	for i in int(5000 * minf(B.lily, 1.0)):
 		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-19, 19); var d := Land.depth(x, z)
 		if d > 0.45 and Land._n.get_noise_2d(x * 1.5 + 300, z * 1.5) > 0.16 and Land.deck(x, z) < -9 and pads.all(func(q): return q.distance_to(Vector2(x, z)) > 0.85) and pads.size() < 130: pads.append(Vector2(x, z)); add.call("l", rng.randi() % 4, x, z, Land.WATER + 0.005, rng.randf_range(0.8, 1.25))
-	for i in 5200:
+	for i in 5200 if B.litter[0] or int(plan.get("land", 3)) == 3 else 0:
 		var x := rng.randf_range(-24, 24); var z := rng.randf_range(-9, 15)
 		if Land.depth(x, z) < 0 and Land.deck(x, z) < -9 and Land._n.get_noise_2d(x * 1.2 + 30, z * 1.2) > -0.05: add.call("d", rng.randi() % 2, x, z, Land.h(x, z), rng.randf_range(0.7, 1.3))
-	scatter([1, 2, 3, 4].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i).mesh(lm)), sets.d, layer[1], false)
+	sets.w = {}; sets.s = {}
+	for i in int(2600 * B.flower):   # flowers stand in drifts
+		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-10, 15); if Land.grassiness(x, z) > 0.45 and Land._n.get_noise_2d(x * 1.9 + 500, z * 1.9) > 0.02 and free_at(Vector2(x, z), 0.05): add.call("w", (rng.randi() % 2) + (2 if Land._n.get_noise_2d(x + 900, z) > 0.1 else 0), x, z, Land.h(x, z), rng.randf_range(0.8, 1.3))
+	for i in int(1500 * B.rubble):
+		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-12, 15); if Land.depth(x, z) < 0.1 and Land.deck(x, z) < -9 and rng.randf() > Land.trodden(x, z) * 0.8 and Land._n.get_noise_2d(x * 1.6 + 700, z * 1.6) > -0.1: add.call("s", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.7, 1.8))
+	scatter([1, 2, 3, 4].map(func(i): return Props2.flower(i).mesh(fm)), sets.w, layer[1], false); scatter([1, 2, 3].map(func(i): return Props2.rubble(i, Color(B.rock[1])).mesh(sm("thing", {"mossy": 0.5, "grounded": 0.0}))), sets.s, layer[1], true)
+	scatter([1, 2, 3, 4].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i, B.litter).mesh(lm)), sets.d, layer[1], false)
 	for s in sets: var n := 0; for ch in sets[s]: n += sets[s][ch].size(); things[s] = n
 	print("plants ", things)
 
@@ -209,13 +217,35 @@ func _air() -> void:
 	for l in Land.STREAMS: for i in range(1, l.size(), 3): wet.append(Vector3(l[i].x, 0.5, l[i].y))
 	if not is_nan(Land.north): wet.append(Vector3(2, 0.6, Land.north))
 	if not is_nan(Land.south): wet.append(Vector3(5, 0.6, Land.south - 1))
-	for q in wet.slice(0, 8): puffs(q, 16, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
+	if B.air.has("fireflies"):
+		for x in [-13, 0, 13]: for z in [-6, 7]: wet.append(Vector3(x, 0.6, z))
+		var many: int = B.air.fireflies; for q in wet.slice(0, 10): puffs(q, many / 4, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45) if int(plan.get("land", 3)) != 10 else Color(0.7, 0.85, 1.0), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
+	for k in B.air: if k != "fireflies": weather(k, int(B.air[k] * B.weather))
+	if B.get("lava", 0.0) > 0: for q in wet.slice(0, 9): lamp(Vector3(q.x, 0.7, q.z), Color("ff6a1e"), 1.7, 6.5, false)
 	var nt := NoiseTexture3D.new(); nt.width = 48; nt.height = 24; nt.depth = 48; nt.seamless = true; var n := FastNoiseLite.new(); n.frequency = 0.05; nt.noise = n
 	var banks := []
 	if not is_nan(Land.north): banks.append([Vector3(0, -0.1, Land.north - 6.5), Vector3(74, 2.8, 17), 0.34])
 	if not is_nan(Land.south): banks.append([Vector3(0, -0.2, Land.south + 4.4), Vector3(74, 1.7, 9), 0.22])
 	for q in Land.PONDS: if q[4] < -0.8: banks.append([Vector3(q[0], -0.15, q[1]), Vector3(q[2] * 3, 1.1, q[3] * 3.6), 0.24])
-	for q in banks: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = Color("c7d6d3"); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
+	for q in banks: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = B.fog.lightened(0.4); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
+
+## What falls or drifts through the whole map: ash, leaves, embers, dust, snow, rain, petals.
+func weather(kind: String, n: int) -> void:
+	var F: Array = {"ash": [8.0, 0.055, Vector3(0.35, -0.75, 0.1), 0.5, Color(0.62, 0.60, 0.58, 0.8), false], "leaves": [9.0, 0.15, Vector3(0.8, -0.85, 0.2), 1.1, Color(B.litter[0] if B.litter[0] else "8a5a2c").lightened(0.15), false], "embers": [5.0, 0.05, Vector3(0.4, 0.85, 0.0), 0.9, Color(1.0, 0.45, 0.12), true], "dust": [9.0, 0.05, Vector3(0.3, -0.04, 0.05), 0.35, Color(B.fog.lightened(0.4), 0.5), true], "snow": [7.0, 0.06, Vector3(0.75, -1.25, 0.15), 0.45, Color(0.97, 0.98, 1.0, 0.95), false], "rain": [0.8, 0.02, Vector3(1.6, -13.0, 0.4), 0.0, Color(0.70, 0.80, 0.92, 0.34), false], "petals": [9.0, 0.10, Vector3(0.6, -0.7, 0.15), 0.9, Color(0.96, 0.90, 0.96), false]}[kind]
+	var g := GPUParticles3D.new(); g.amount = maxi(1, n); g.lifetime = F[0]; g.preprocess = F[0]; g.visibility_aabb = AABB(Vector3(-32, -12, -26), Vector3(64, 26, 52)); g.fixed_fps = 0 if kind == "rain" else 30; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; var up: float = -F[2].y * F[0]; var high := clampf(up * 0.5, 0.6, 4.6)
+	m.emission_box_extents = Vector3(25, high, 17); g.position = Vector3(-F[2].x * F[0] * 0.5, high + (0.4 if up > 0 else 0.0) + (up * 0.42 if up > 0 else 0.0), 0); m.direction = F[2].normalized(); m.spread = 4 if kind == "rain" else 14; var sp: float = F[2].length(); m.initial_velocity_min = sp * 0.75; m.initial_velocity_max = sp * 1.25; m.gravity = Vector3.ZERO; m.scale_min = 0.6; m.scale_max = 1.4
+	if F[3] > 0: m.turbulence_enabled = true; m.turbulence_noise_strength = F[3]; m.turbulence_noise_scale = 3.0; m.turbulence_influence_min = 0.04; m.turbulence_influence_max = 0.12
+	var gr := Gradient.new(); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); gr.offsets = PackedFloat32Array([0, 0.12, 0.85, 1]); var gt := GradientTexture1D.new(); gt.gradient = gr; m.color_ramp = gt
+	var q := QuadMesh.new(); q.size = Vector2.ONE * F[1]; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_color = F[4]; mt.vertex_color_use_as_albedo = true; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if F[5] else BaseMaterial3D.BLEND_MODE_MIX; mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if kind == "rain": q.size = Vector2(0.018, 0.75); g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	elif kind in ["leaves", "petals"]: q.size = Vector2(F[1], F[1] * 0.6); m.particle_flag_rotate_y = true; m.angle_min = 0; m.angle_max = 360; m.angular_velocity_min = -160; m.angular_velocity_max = 160; q.orientation = PlaneMesh.FACE_Y; mt.albedo_texture = _leaf_picture()
+	else: mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.albedo_texture = _soft(Color.WHITE)
+	if F[5]: mt.albedo_color = F[4] * (2.4 if kind == "embers" else 1.0)
+	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g)
+func _leaf_picture() -> ImageTexture:
+	var im := Image.create_empty(24, 16, false, Image.FORMAT_RGBA8)
+	for y in 16: for x in 24: var u := (x + 0.5) / 24.0; var w := absf((y + 0.5) / 8.0 - 1.0); var a := 1.0 if w < sin(PI * u) * 0.95 else 0.0; im.set_pixel(x, y, Color(1, 1, 1, a) * (0.8 if w < 0.12 else 1.0))
+	im.fix_alpha_edges(); return ImageTexture.create_from_image(im)
 
 # ---------------------------------------------------------------- every frame
 func _camera(k: float) -> void:

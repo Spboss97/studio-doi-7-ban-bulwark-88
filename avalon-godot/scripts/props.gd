@@ -251,5 +251,5 @@ static func lily(s: int) -> MB:
 		for ring in 2:
 			for i in 7: var a := TAU * i / 7 + ring * 0.4; var d := Vector3(cos(a), 0, sin(a)); m.leaf(Vector3(0.05, 0.03 + ring * 0.02, 0.05), d * (0.13 - ring * 0.04) + Vector3(0, 0.06 + ring * 0.05, 0), d.cross(Vector3.UP) * 0.035, Color("e9d3d6").lerp(Color("d98fa6"), ring * 0.5), 0.0, (d * 0.5 + Vector3.UP).normalized())
 	return m
-static func litter(s: int) -> MB:   # one fallen leaf
-	var m := MB.new(s); m.leaf(Vector3(0, 0.012, 0), Vector3(0.10, 0.02, 0), Vector3(0, 0.012, 0.028), Color("7d4f2a") if s % 2 else Color("5f4a2a"), 0.0, Vector3.UP); return m
+static func litter(s: int, col := ["", ""]) -> MB:   # one fallen leaf
+	var m := MB.new(s); m.leaf(Vector3(0, 0.012, 0), Vector3(0.10, 0.02, 0), Vector3(0, 0.012, 0.028), Color(col[s % 2]) if col[0] else Color("7d4f2a") if s % 2 else Color("5f4a2a"), 0.0, Vector3.UP); return m

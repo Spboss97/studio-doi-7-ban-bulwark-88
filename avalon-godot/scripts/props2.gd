@@ -374,7 +374,7 @@ static func flower(s: int) -> MB:
 	var m := MB.new(s); var cols := [Color("d9d3e8"), Color("8f9fd6"), Color("e3c46a"), Color("d98fa6")]
 	for i in 5: var a := m.r(0, TAU); var d := V(cos(a), 0, sin(a)) * m.r(0.02, 0.16); var h := m.r(0.2, 0.38); m.blade(d, h, d * 0.3, 0.008, Color("3d5a30"), Color("6f9145"), 2, 1.0); var top := d * 1.3 + V(0, h * 0.97, 0); for j in 6: var b := TAU * j / 6; m.leaf(top, V(cos(b), 0.35, sin(b)) * 0.055, V(-sin(b), 0, cos(b)) * 0.02, cols[s % 4], 1.0, Vector3.UP)
 	return m
-static func rubble(s: int) -> MB:
+static func rubble(s: int, col := Color("8a857c")) -> MB:
 	var m := MB.new(s)
-	for i in 4: m.stone(V(m.r(-0.18, 0.18), 0.02, m.r(-0.18, 0.18)), Vector3.ONE * m.r(0.04, 0.10), Color("8a857c"), 6)
+	for i in 4: m.stone(V(m.r(-0.18, 0.18), 0.02, m.r(-0.18, 0.18)), Vector3.ONE * m.r(0.04, 0.10), col, 6)
 	return m
