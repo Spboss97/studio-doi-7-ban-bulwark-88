@@ -47,9 +47,12 @@ class Mover:
         g = 1 if side[-1] == 'L' else -1; el = elbow if elbow is not None else (g * .55, -.35, -1.); p.limb('arm' + side, 'fore' + side, 'hand' + side, A(*goal) * s.k, el, (0, 0, -1)); d2 = s.H.d2 * A(g, 1, 1); b = A(g * .766, .643, 0)
         if along is not None: p.face('hand' + side, aim(d2, -b, A(*along), A(*(palm if palm is not None else (-g, 0, 0)))))
         elif turn is not None: p.turn('hand' + side, *turn)
+        if s.ease and (along is not None or turn is not None):      # a free wrist gives way too: it never bends more than 32 degrees from the forearm
+            Q = p.R['hand' + side]; v = Q @ d2; b_ = np.arccos(np.clip(unit(v) @ unit(d2), -1, 1)); x_ = np.cross(v, d2)
+            if b_ > 1e-3 and np.linalg.norm(x_) > 1e-6: p.R['hand' + side] = rot(unit(x_), b_ - .56 * np.tanh(b_ / .56)) @ Q
         return s.curl(p, side, curl)
 
-    ease = False      # True: wrists are spared (Cai); False: as the villagers and kings were made
+    ease = True       # wrists are spared; False: as everybody was made before 24/12
     def easy(s, p, side, w, el, u):
         """The elbow swings round the line from shoulder to wrist until the forearm stands as square to the shaft as it can, without going far from where it was asked to be or into the ribs."""
         g = 1 if side[-1] == 'L' else -1; a = p.glob('arm' + side)[1]; la, lb = (np.linalg.norm(s.sk.off(n + side)) for n in ('fore', 'hand')); d = A(*w) - a; L = np.clip(np.linalg.norm(d), abs(la - lb) + 1e-3, (la + lb) * .999); d = unit(d); e = unit(A(*el)); h = unit(e - d * (e @ d)); c = (la * la + L * L - lb * lb) / (2 * L); r = np.sqrt(max(la * la - c * c, 0)); best = None
