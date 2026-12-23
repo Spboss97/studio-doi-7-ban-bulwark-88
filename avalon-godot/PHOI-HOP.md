@@ -55,6 +55,14 @@ Người giữ tệp được sửa thoải mái. Người kia cần đổi thì
 | 50 vũ khí, 50 trang bị, 42 kỹ năng quái, 20 tuyệt chiêu trùm, túi đồ, nhặt đồ | NHÂN VẬT | đã đẩy, đã trộn với `claude/fps` 049f25c, bài thử của cả hai bên đạt. Cách dùng: [VU-KHI-VA-DO-NHAT.md](VU-KHI-VA-DO-NHAT.md) |
 | 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | xong hình, 30 chiêu, luật riêng, đồ rơi; đã trộn với `claude/fps` ca343f6. Cách thử: [TRUM-PHU.md](TRUM-PHU.md). Cân độ khó còn chờ người chơi thật |
 
+## NHÂN VẬT báo xong: 10 trùm phụ (23/12)
+
+**MAP đã trộn tới a21d2a1, còn thiếu 43d8a69 trở đi:** bản sau sửa lông bị kéo rách ở `phu_04`, `phu_06`, `phu_08`, thêm tài liệu và sửa bài thử phòng trưng bày để nhận thêm NPC.
+
+- **Đã làm:** 10 thân có xương và động tác, 30 chiêu (`scripts/feats.gd`), máu, luật riêng và đồ rơi (`scripts/rival.gd`), mục trong phòng trưng bày và kho kỹ năng, `Dau-trum-phu.bat`.
+- **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
+- **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
+
 ## Nhờ nhau
 
 | Từ | Nhờ | Việc | Xong |
