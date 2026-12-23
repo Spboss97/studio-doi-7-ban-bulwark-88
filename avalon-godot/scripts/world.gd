@@ -186,6 +186,7 @@ func _things() -> void:
 	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
 
 # ---------------------------------------------------------------- the people of the camp
+const GUESTS := {"c03-m01": "lunet"}      # someone met on one map only
 const OF_LAND := ["bram", "odo", "maud", "gunnar", "anselm", "pip", "edric", "linh_ma", "hien_gia", "elen"]
 var roads: Way; var trail := []; var walked := PackedInt32Array()      # walked: how far every spot is from the way out; FAR: nobody gets there
 func _trail() -> Array:   # the shortest way through the map, from where he comes in to where he leaves: nobody is to stand on it
@@ -219,6 +220,12 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 		for k in 400:
 			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.0 + k * 0.02)
 			if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.5: out.append([own, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
+	if GUESTS.has(key):
+		var who: String = GUESTS[key]
+		for k in 600:
+			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 5.0 + k * 0.02); var free: bool = clear.call(a, 0.9) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 2.0
+			for o in out: free = free and a.distance_to(Vector2(o[1], o[2])) > 1.8
+			if free: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
 	return out
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]

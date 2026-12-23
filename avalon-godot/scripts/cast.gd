@@ -25,6 +25,7 @@ const PEOPLE := {
 	"npc_08": ["Sigrun nhặt tên", "Hồi 8 · Đồng Băng Camlann", "Đừng giẫm lên tuyết chỗ đó. Dưới ấy còn một cái tên ta chưa đọc."],
 	"npc_09": ["Thợ thuỷ tinh Renard", "Hồi 9 · Núi Lửa Ngủ", "Đứng xa quả cầu ra. Chỉ lửa ở đây mới nấu được thứ kính nhìn xuyên sương Avalon."],
 	"npc_10": ["Morwen đàn hạc", "Hồi 10 · Đảo Avalon", "Nói khẽ thôi. Ta đàn để ngài khỏi phải thức một mình."],
+	"lunet": ["Người giữ bướm đêm Lunet", "Hồi 3 · Đầm Sương", "Đừng xua chúng. Mỗi con bướm này từng là một người lạc trong sương, và chiếc đèn là đường về của họ."],
 	"lai_buon": ["Lái buôn", "Chợ của mọi trại", "Thuốc, bùa, dây thừng, cái gì cũng có. Xem đi, chưa mua cũng được."],
 	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa mũi thương đây. Lửa còn đỏ thì còn mài được."],
 	"dan_0": ["Người đàn bà trong làng", "Dân làng · áo đổi theo 10 hồi", "Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo."],
