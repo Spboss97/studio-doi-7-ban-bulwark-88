@@ -51,10 +51,19 @@ var now := NONE.duplicate(true); var from := NONE.duplicate(true); var to := NON
 var air := {}; var glow := []; var pm: ProceduralSkyMaterial; var sky_at := -1.0
 var bolt := DirectionalLight3D.new(); var strike := MeshInstance3D.new(); var next_bolt := 3.0; var flash := 0.0; var again := 0.0; var was_night := false; var rng := RandomNumberGenerator.new()
 
+static func of(key: String) -> Dictionary:
+	if book.is_empty(): book = JSON.parse_string(FileAccess.get_file_as_string("res://maps/troi.json"))
+	return book.get(key, {})
+
+static func brief(key: String) -> String:   # for the menu: the hour a map begins at and its first weather
+	var d := of(key)
+	return "%02d:%02d  %s" % [int(d.gio), int(round(fmod(d.gio, 1.0) * 60)), KINDS[d.troi[0]].name] if d else ""
+
 func begin(w: Node3D, plan: Dictionary, file: String, sky: ProceduralSkyMaterial) -> void:
 	world = w; B = w.B; pm = sky; rng.seed = int(plan.get("seed", 7)); side = -1.0 if plan.has("land") and int(plan.get("seed", 1)) % 2 == 0 else 1.0
-	if book.is_empty(): book = JSON.parse_string(FileAccess.get_file_as_string("res://maps/troi.json"))
-	var d: Dictionary = book.get(file.get_file().get_basename(), {"gio": {"sang": 9.0, "chieu": 16.5, "dem": 22.0, "bao": 15.0}[plan.get("light", "sang")], "troi": ["quang", "may", "mua_phun"], "y": ""}); hour = d.gio; list = d.troi; idea = d.y
+	var d: Dictionary = of(file.get_file().get_basename())
+	if d.is_empty(): d = {"gio": {"sang": 9.0, "chieu": 16.5, "dem": 22.0, "bao": 15.0}[plan.get("light", "sang")], "troi": ["quang", "may", "mua_phun"], "y": ""}
+	hour = d.gio; list = d.troi; idea = d.y
 	bolt.light_color = Color("cfdcff"); bolt.shadow_enabled = false; bolt.visible = false; bolt.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; w.add_child(bolt); bolt.look_at_from_position(Vector3.ZERO, Vector3(0.35, -0.8, 0.5))
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.2, 3.6, 5.0); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.disable_fog = true; strike.material_override = m; strike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; strike.visible = false; w.add_child(strike)
 	for k in list + ["quang"]: for a in KINDS[k].get("air", {}): need(a)

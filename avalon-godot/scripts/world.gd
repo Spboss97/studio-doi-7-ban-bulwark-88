@@ -63,7 +63,7 @@ func show_layers(n: int) -> void:
 
 # ---------------------------------------------------------------- light
 func _light() -> void:
-	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_split_1 = 0.46; sun.directional_shadow_blend_splits = true; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(sun)   # one light that is the sun by day and the moon by night; heaven.gd moves it
 	var sky := Sky.new(); sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL; sky.radiance_size = Sky.RADIANCE_SIZE_128; pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
 	env.background_mode = Environment.BG_COLOR; env.background_color = B.bg; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = B.amb; env.ambient_light_energy = B.amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -325,7 +325,7 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 	hint.visible = false; var a := Array(OS.get_cmdline_user_args()).filter(func(q): return not q.ends_with(".json")).slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
-	var keys := Array(OS.get_cmdline_user_args()).slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	var keys := Array(OS.get_cmdline_user_args()).slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	for q in [["-1", 0.16], ["-2", 0.5], ["-3", 0.84]]:
 		var p := a.lerp(b, q[1]); var o := p
 		if q[1] == 0.5 and plan.get("boss"): p = Vector2(plan.boss[0], plan.boss[1]); o = p
