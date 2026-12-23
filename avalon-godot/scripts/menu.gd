@@ -6,7 +6,8 @@ var list := []; var grid := GridContainer.new(); var head := Label.new(); var ta
 
 func _ready() -> void:
 	var args := Array(OS.get_cmdline_user_args())
-	if args: get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return   # tests and pictures go straight to a map
+	if args and args[0] == "menu": _picture.call_deferred(args[1], int(args[2]))   # menu FILE LAND: a picture of this screen, then into the first map by the button
+	elif args: get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return   # tests and pictures go straight to a map
 	list = JSON.parse_string(FileAccess.get_file_as_string("res://maps/danh-sach.json")); set_anchors_preset(PRESET_FULL_RECT)
 	var bg := ColorRect.new(); bg.color = DARK; bg.set_anchors_preset(PRESET_FULL_RECT); add_child(bg)
 	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
@@ -39,5 +40,11 @@ static func small(key: String) -> Texture2D:   # the pictures are kept as plain 
 	var f := "res://maps/nho/%s.thumb" % key
 	if not FileAccess.file_exists(f): return null
 	var im := Image.new(); return ImageTexture.create_from_image(im) if im.load_jpg_from_buffer(FileAccess.get_file_as_bytes(f)) == OK else null
+
+func _picture(file: String, n: int) -> void:
+	show_land(n - 1); for i in 20: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(file); var t := get_tree(); print("menu: %d lands, %d maps shown" % [tabs.size(), grid.get_child_count()]); (grid.get_child(0) as Button).pressed.emit()
+	for i in 90: await t.process_frame
+	print("into: ", t.current_scene.plan.name); t.quit()
 
 func play(key: String) -> void: Land.file = "res://maps/%s.json" % key; get_tree().change_scene_to_file("res://main.tscn")
