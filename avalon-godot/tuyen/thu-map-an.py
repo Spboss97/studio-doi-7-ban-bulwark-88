@@ -31,6 +31,9 @@ if len({b["host"] for b in book.values()}) < len(book): faults.append("two ways 
 for k, b in book.items():
     if b["host"] not in main or not b["host"].startswith(k[:4]): faults.append(f"{k}: its way in is on {b['host']}")
     if k not in sky: faults.append(f"{k}: no weather")
+    if (ROOT / f"maps/{b['host']}.json").exists() and not {q[0] for q in json.loads((ROOT / f"maps/{b['host']}.json").read_text(encoding="utf8"))["things"]} & set(b["by"]): faults.append(f"{k}: on {b['host']} there is no {' or '.join(b['by'])}, though its hint says so")
+for k, q in tales.items():      # who asks for something is met before the map in which it is done
+    if book[k]["host"] > book[q["quest"]["at"]]["host"]: faults.append(f"{k}: asks on {book[k]['host']} for what is done on {book[q['quest']['at']]['host']}, which comes before")
 if sorted(tales) != sorted(k for k in book if not plans[k]["quai"]): faults.append("not every quiet map has its tale, or a tale has no map")
 jobs = [("an", k) for k in keys + sorted(f.stem for f in (ROOT / "maps").glob("*.json") if "land" in f.read_text(encoding="utf8")[:200000] and re.fullmatch(r"c\d\d-m\d\d", f.stem))] + ([("loi-an", "c03-m01")] if (ROOT / "maps/c03-m01.json").exists() else []) + [(w, k) for w in ("test", "grade", "ruong") for k in keys] + [("ke", k) for k in keys if k in tales or any(q["quest"]["at"] == k for q in tales.values())] + [(w[2:], k) for w in ("--quai", "--choi", "--day") if w in v for k in keys if plans[k]["quai"] or w == "--day"]
 done = []

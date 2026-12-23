@@ -36,7 +36,7 @@ def ring(kind, n, x, z, rx, rz=None, first=0.0, look=True, size=None, skip=()): 
 
 
 class Map:
-    def __init__(s, key, name, seed, vale, rim="da", ways=(), start=None, exit=None, mouths=None, streams=(), ponds=(), bridges=(), things=(), loot=(), folk=(), quai=0, loai=(), camp=None, tone=None, hour=9.0, sky=("quang",), idea="", host="", door="khe", hint="", talk=None, grow=1.0, stones=(), bank=None, stage=None, border=(), wild=1.0, plain=()):
+    def __init__(s, key, name, seed, vale, rim="da", ways=(), start=None, exit=None, mouths=None, streams=(), ponds=(), bridges=(), things=(), loot=(), folk=(), quai=0, loai=(), camp=None, tone=None, hour=9.0, sky=("quang",), idea="", host="", by=(), door="khe", hint="", talk=None, grow=1.0, stones=(), bank=None, stage=None, border=(), wild=1.0, plain=()):
         s.__dict__.update({k: v for k, v in locals().items() if k != "s"}); s.land = int(key[1:3]); s.g = random.Random(seed)
 
     def out(s, x, z): return min(line((x, z), l) for l in s.vale)      # how far outside the walkable ground (below 0: inside)
@@ -129,7 +129,7 @@ from map_an_ve import ALL      # the twenty drawings
 if __name__ == "__main__":
     only = [a for a in sys.argv[1:] if a.startswith("c")]; maps = ALL(Map, curve, blob, hall, ring); book = {}; old = (MAPS / "troi.json").read_text(encoding="utf8"); sky = json.loads(old)
     for m in maps:
-        book[m.key] = {"name": m.name, "host": m.host, "door": m.door, "quai": bool(m.quai), "hint": m.hint}; sky[m.key] = {"gio": m.hour, "troi": list(m.sky), "y": m.idea}
+        book[m.key] = {"name": m.name, "host": m.host, "door": m.door, "by": list(m.by), "quai": bool(m.quai), "hint": m.hint}; sky[m.key] = {"gio": m.hour, "troi": list(m.sky), "y": m.idea}
         if only and m.key not in only: continue
         p = m.make(); (MAPS / f"{m.key}.json").write_text(json.dumps(p, ensure_ascii=False), encoding="utf8", newline="\n")
         if m.talk: (MAPS / "loi" / f"{m.key}.json").write_text(json.dumps(m.talk, ensure_ascii=False, indent=1), encoding="utf8", newline="\n")
