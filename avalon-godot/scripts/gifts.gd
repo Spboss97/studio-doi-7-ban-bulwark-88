@@ -107,7 +107,7 @@ func more(f: Node3D) -> float:      # what the blow is worth against this one
 		var g: Array = ALL[id]; if g[1] != "more": continue
 		var c: String = g[3][0]; var yes := false
 		match c:
-			"king": yes = bool(f.get("king"))
+			"king": yes = f.get("king") == true
 			"full": yes = (f.hp / f.top if f.get("hp") != null else f.life / f.top if f.get("life") != null else 0.0) > 0.8
 			"low": yes = hero.hp < hero.top * 0.5
 			_: yes = f.get("ills") != null and f.ills.has(c)

@@ -331,14 +331,16 @@ def speed():      # frames a second, only when nobody sits there: it needs the w
 
 # ---------------------------------------------------------------- what the owner reads
 def report():
-    v = version(); s = book["tests"].get(v, {}); n = lambda j: [x for k, x in s.items() if k.startswith(j + "/")]; have = lambda j: len(list((CA / j).glob("*.json"))); f = [q for q in book["faults"] if q["v"] == v]; g = [min(x[0] for x in q) for q in book["fps"].get(v, {}).values() if q]; jobs = [j["viec"] for j in read(LIST, [])]
-    t = [f"# Ca trực", "", f"Cập nhật {time.strftime('%H:%M ngày %d/%m')}. Ca trực đã làm {book['hours']:.1f} giờ từ {book['since']}. Bản game {v}.", "", "Lúc này: " + (f"tạm nghỉ vì {now['hold']}" if now["hold"] else "; ".join([f"người viết đang làm {now['writer']}"] * bool(now["writer"]) + [f"{now['tests']} người thử đang chạy"] * bool(now["tests"])) or "đã hết việc, chờ giao thêm"), "",
+    v = version()
+    with lock: seen = json.loads(json.dumps(book))      # the others go on writing while he reads
+    s = seen["tests"].get(v, {}); n = lambda j: [x for k, x in s.items() if k.startswith(j + "/")]; have = lambda j: len(list((CA / j).glob("*.json"))); f = [q for q in seen["faults"] if q["v"] == v]; g = [min(x[0] for x in q) for q in seen["fps"].get(v, {}).values() if q]; jobs = [j["viec"] for j in read(LIST, [])]
+    t = [f"# Ca trực", "", f"Cập nhật {time.strftime('%H:%M ngày %d/%m')}. Ca trực đã làm {seen['hours']:.1f} giờ từ {seen['since']}. Bản game {v}.", "", "Lúc này: " + (f"tạm nghỉ vì {now['hold']}" if now["hold"] else "; ".join([f"người viết đang làm {now['writer']}"] * bool(now["writer"]) + [f"{now['tests']} người thử đang chạy"] * bool(now["tests"])) or "đã hết việc, chờ giao thêm"), "",
          "| Nhân viên | Việc | Đã xong | Ghi chú |", "|---|---|---|---|", f"| Người viết | 10 câu thoại cho từng NPC trên từng map | {have('loi-thoai')} / {len(talks())} | chưa đạt: {have('loi-thoai/chua-dat')} |", f"| Người viết | Chiêu riêng cho từng loài quái | {have('chieu')} / 132 | chưa đạt: {have('chieu/chua-dat')} |", f"| Người viết | Nhân vật mới cho từng map | {have('npc')} / 100 | chưa đạt: {have('npc/chua-dat')} |", f"| Người viết | Ý tưởng cho hoạ sĩ: NPC từng chương, quái tinh anh | {have('y-tuong')} / {len(IDEA)} | chưa đạt: {have('y-tuong/chua-dat')} |",
          f"| Người thử | Đi khắp map, đẩy vào từng vật | {len(n('thu-di'))} lượt | lỗi: {n('thu-di').count(0)} |", f"| Người thử | 6 người dân tự đi khắp map | {len(n('thu-dao'))} lượt | lỗi: {n('thu-dao').count(0)} |", f"| Người thử | 50 và 100 quái trên mỗi map | {len(n('thu-quai'))} lượt | lỗi: {n('thu-quai').count(0)} |", f"| Người đo | Tốc độ, chỉ đo khi không ai ngồi máy | {len(g)} map | " + (f"thấp nhất {min(g):.0f} FPS" if g else "chưa đo") + " |", ""]
     picks = {}
     for job, what in (("thu-choi", "đồ thường theo chương"), ("thu-do", "đủ bộ của chương: di vật, hộ phù, sáu món tốt nhất, đã rèn")):
         if not n(job): continue
-        rows, picks[job] = balance(v, job); real = [x for k, x in book.get("choi", {}).get(v, {}).items() if k.startswith(job + "/") and k.split("/")[2] == "0"]
+        rows, picks[job] = balance(v, job); real = [x for k, x in seen.get("choi", {}).get(v, {}).items() if k.startswith(job + "/") and k.split("/")[2] == "0"]
         t += ["", f"## Bao nhiêu quái là vừa: {what}", "", f"Người chơi máy trung bình, 3 bình máu, đã đánh {len(n(job))} trận. Mỗi ô là phần trăm trận dọn sạch được map.", "", "| Chương | " + " | ".join(f"{k} con" for k in COUNTS[job]) + " | Cần đạt | Nên đặt |", "|---" * (len(COUNTS[job]) + 3) + "|"] + rows
         if real: t += ["", f"Với số quái đang đặt trong game: thắng {sum(x['kq'] == 'THANG' for x in real)} / {len(real)} trận."]
     if picks: save(CA / "so-quai.json", picks)
@@ -360,10 +362,12 @@ def work():
             if STOP.exists(): break
             time.sleep(2)
         d = time.time() - t; t = time.time(); on = bool(now["writer"] or now["tests"]); book["hours"] += d / 3600 * on
-        if any(j["viec"] == "do-toc-do" for j in jobs): speed()
+        try:
+            if any(j["viec"] == "do-toc-do" for j in jobs): speed()
+        except Exception as e: note(f"đo tốc độ: {e!r}")
         if WIN and on != busy: busy = on; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if on else 0x80000000)
         try: report()
-        except OSError as e: note(f"báo cáo: {e!r}")
+        except Exception as e: note(f"báo cáo: {e!r}")      # nothing may end this loop but the word to stop: with it goes everybody else
     server(False); [q.join(30) for q in th]; report(); note("hết ca"); os._exit(0)
 def guard(f, a):      # one who stumbles gets up again
     for _ in range(50):

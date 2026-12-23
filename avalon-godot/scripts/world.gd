@@ -778,7 +778,7 @@ func _do_choi(_d: String) -> void:
 		elif sees: dir = (q - p).normalized()
 		else:
 			if goal != foe or asked <= 0 and far.size(): far = herd.way.spread(foe.at, 0.34); asked = 60
-			asked -= 1; goal = foe; var l := herd.way.lead(p, far, 0.34); dir = (l - p).normalized() if l != p else Vector2.ZERO
+			asked -= 1; goal = foe; var l := herd.way.lead(p, far, 0.34); dir = (l - p).normalized() if l != p else roads.out(p) if t % 80 < 40 else (foe.at - p).normalized()      # no way from this nook: out of it, or on by feel
 		if dir != Vector2.ZERO and p.distance_to(before) < 0.012: held += 1
 		else: held = maxi(0, held - 2)
 		before = p
