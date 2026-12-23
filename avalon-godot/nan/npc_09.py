@@ -60,10 +60,10 @@ def npc_09():
 
     m = Mover(h, .05, dict(feet=((.070, .09), (.075, -.06)), shift=.010, turn=-.06, hipr=.01)); C = Clips(h.sk)
 
-    def blowpipe(p, at, d, spin=0., size=0., el=(-.8, -.45, -.6), el2=(.85, -.55, -.4), on=.41, left=1., free=None):
+    def blowpipe(p, at, d, spin=0., size=0., el=(-.8, -.45, -.6), el2=(.85, -.55, -.4), on=.41, left=1., free=None, flip=False):
         """Nắm tay phải ở at, ống chỉ theo d; tay trái đỡ ở on. size 0..1: quả cầu nhỏ hay phồng."""
-        d = unit(A(*d)); x_ = unit(np.cross(d, (.3, 1, .1))); y_ = np.cross(d, x_); m.grip(p, 'R', at, d, x_ * np.cos(spin) + y_ * np.sin(spin), elbow=el); G, o = p.glob('itemR'); dd = unit(G @ (toZ @ A(0, 1, 0)))
-        if left > .5: m.grip(p, 'L', (o + dd * on) / k, dd, (0, 1, 0), elbow=el2, own=False)
+        d = unit(A(*d)); x_ = unit(np.cross(d, (.3, 1, .1))); y_ = np.cross(d, x_); m.grip(p, 'R', at, d, x_ * np.cos(spin) + y_ * np.sin(spin), elbow=el, flip=flip); G, o = p.glob('itemR'); dd = unit(G @ (toZ @ A(0, 1, 0)))
+        if left > .5: m.grip(p, 'L', (o + dd * on) / k, dd, (0, 1, 0), elbow=el2, own=False, flip=flip and on < 0)
         r = R0 + (R1 - R0) * size; back = r - R0; p.t['glass'] = toZ @ A(0, back * .93, 0)
         for i, a in enumerate(AX):
             for s_ in (1, -1): p.t['gl%d%s' % (i, 'ab'[s_ < 0])] = a * s_ * 3 ** .5 * (r - R0)
@@ -82,6 +82,6 @@ def npc_09():
     def work(t):
         """Xoay ống, đưa lên miệng thổi ba hơi cho quả cầu phồng, giơ cao ra ngắm xuyên qua nó, lắc đầu, xoay nhanh cho thuỷ tinh rút lại rồi làm lại từ đầu."""
         bl = pulse(t, .10, .19, .50, .57); see = pulse(t, .55, .64, .78, .86); no = pulse(t, .70, .73, .78, .81); puffs = [pulse(t, a, a + .025, a + .070, a + .095) for a in (.20, .30, .40)]; pf = sum(puffs); size = .42 + .58 * sum(smooth(a + .01, a + .085, t) for a in (.20, .30, .40)) / 3 - .58 * smooth(.84, .955, t); spin = TAU * (6 * t + 3 * smooth(.82, .97, t)); b = .004 * wave(t, 2)
-        p = m.pose(); m.trunk(p, .05 * bl - .10 * see + .05 * pf - .05 * pulse(t, .16, .19, .195, .22), -.06 - .10 * bl + .10 * see, .0, (.010 - .012 * see, -.012 - .012 * pf, .0), 0, 0, .01, (.06 * bl - .26 * see + .04 * pf, .04 * bl + .10 * see + .20 * no * np.sin(TAU * (t - .70) / .055), .05 * see)); m.leg(p, 'L', .070, .09, yaw=.22); m.leg(p, 'R', .075, -.06, yaw=.30)
-        H0, oh = p.glob('head'); lip_ = oh + H0 @ (A(0, .034, .112) * hk); d1 = unit(A(.10, -.72, .74)); a1 = (lip_ + d1 * (-MOUTH + .022)) / k; a2, d2_ = A(-.25, 1.30, .33), unit(A(.22, .66, .72)); at = mix(mix(HOLD + A(0, b, 0), a1, bl), a2, see); d = mix(mix(unit(DIR), d1, bl), d2_, see); blowpipe(p, at, d, spin, size, mix(A(-.8, -.45, -.6), A(-.8, -.9, -.1), bl), mix(A(.85, -.55, -.4), A(.8, -.9, -.1), bl), on=.41 - .24 * bl - .13 * see); p.turn('jaw', .035 * pf); return m.skirts(p)
+        p = m.pose(); m.trunk(p, .05 * bl - .03 * see + .05 * pf - .05 * pulse(t, .16, .19, .195, .22), -.06 - .10 * bl + .10 * see, .0, (.010 - .012 * see, -.012 - .012 * pf, .0), 0, 0, .01, (.06 * bl - .02 * see + .04 * pf, .04 * bl + .10 * see + .20 * no * np.sin(TAU * (t - .70) / .055), .05 * see)); m.leg(p, 'L', .070, .09, yaw=.22); m.leg(p, 'R', .075, -.06, yaw=.30)
+        H0, oh = p.glob('head'); lip_ = oh + H0 @ (A(0, .034, .112) * hk); d1 = unit(A(.10, -.72, .74)); a1 = (lip_ + d1 * (-MOUTH + .022)) / k; a2, d2_ = A(-.20, 1.22, .34), unit(A(.30, .12, .95)); dh = unit(A(.45, -.28, .85)); at = mix(mix(HOLD + A(0, b, 0), a1, bl), a2, see); d = mix(mix(dh, d1, bl), d2_, see); blowpipe(p, at, d, spin, size, mix(A(-.8, -.45, -.6), A(-.8, -.9, -.1), bl), mix(A(.85, -.55, -.4), A(.8, -.9, -.1), bl), on=.41 - .16 * bl - .10 * see, flip=True); p.turn('jaw', .035 * pf); return m.skirts(p)
     C.bake('work', work, 11.0); finish(h, 'npc_09', C)

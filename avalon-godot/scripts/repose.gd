@@ -13,7 +13,8 @@ func begin(w: Node3D, ui: CanvasLayer) -> void:
 	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffd9a0")); ask.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for f in world.fires: if f[0] == "campfire": fires.append(Vector2(f[1].x, f[1].z))
 	for q in world.plan.things: if q[0] == "bench": _bench(q)
-	if not world.plan.has("hidden") and world.castle.is_empty(): _chairs()
+	for q in world.seats: _seat(Vector2(q.at.x, q.at.z), q.turn, "bench" if q.kind in ["wood_bench", "settle"] else "chair")      # what the joiner made (scripts/joinery.gd)
+	if not world.plan.has("hidden") and world.castle.is_empty() and world.seats.size() < CHAIRS: _chairs()
 
 func _bench(q: Array) -> void:      # two places on it; he looks to the fire, or to the side with more room
 	var c := Vector2(q[1], q[2]); var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; var ahead := Vector2(sin(turn), cos(turn)); var side := Vector2(cos(turn), -sin(turn)); var way: Way = world.herd.way

@@ -178,7 +178,7 @@ def linh_xuong():
         T = np.asarray(T) / secs
 
         def fn(t):
-            v = kf(t, T, rows); p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3); d = unit(kf(t, T, D)); f = up_x(d) if F is None else F(t, d); m.both(p, kf(t, T, R), d, f, float(kf(t, T, np.asarray(E, float)[:, None])[0]), None, float(smooth(.03, .16, t) * (1 - smooth(.80, .96, t))), lambda q: rest(q, 0.)); lamp(p, kf(t, T, lampk)); r = kf(t, T, reapk); reap(p, r[:3], r[3:6], (.6, -.2, .8)); jaw(p, float(kf(t, T, np.asarray(jawk, float)[:, None])[0])); m.skirts(p)
+            v = kf(t, T, rows); p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3); d = unit(kf(t, T, D)); f = up_x(d) if F is None else F(t, d); m.both(p, kf(t, T, R), d, f, float(kf(t, T, np.asarray(E, float)[:, None])[0]), None, float(smooth(.03, .16, t) * (1 - smooth(.62, .82, t))), lambda q: rest(q, 0.)); lamp(p, kf(t, T, lampk)); r = kf(t, T, reapk); reap(p, r[:3], r[3:6], (.6, -.2, .8)); jaw(p, float(kf(t, T, np.asarray(jawk, float)[:, None])[0])); m.skirts(p)
             m.log.append((name, round(t * secs, 2), round(m.miss[-1], 2)))
             if extra: extra(p, t * secs)
             return p

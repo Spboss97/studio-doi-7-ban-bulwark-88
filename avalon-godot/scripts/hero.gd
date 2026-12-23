@@ -45,6 +45,7 @@ func wear() -> void:      # only what is new is put on
 	var was := top; top = 120.0 + give.mau; hp = clampf(hp + maxf(top - was, 0.0), 1.0, top); whole.bell = 3.8 * (0.88 if link else 1.0) * (0.78 if link == 6 else 1.0); whole.dash = maxf(0.35, 0.9 * (1.0 - give.luot / 100.0) - (0.24 if link == 8 else 0.0))
 
 func place(p: Vector3, turn := 0.0) -> void:
+	slide = {}; body.position = Vector3.ZERO
 	global_position = Vector3(p.x, Land.floor_at(p.x, p.z), p.z); facing = turn; turned = turn; body.rotation = Vector3(0, turn, 0); velocity = Vector3.ZERO; shove = Vector2.ZERO; shoved = Vector2.ZERO; speed = 0; for s in streaks: s.line.clear()
 	reset_physics_interpolation(); body.settle()
 
@@ -75,13 +76,36 @@ func bend(on: bool) -> void:
 	if on and (down or busy or sits or wading): return
 	if on != low: low = on; body.bend(on)
 
+## He steps before the seat and sits down. The root of his body stays where his feet stand, meta "sit" metres before the seat, while he himself counts as being on it.
+var slide := {}      # his body on its way to a place beside himself: {a, b (none: to himself), wait, t, secs, then}
 func sit(s: Dictionary) -> void:
-	if down or busy or strike >= 0: return
-	bend(false); place(Vector3(s.at.x, 0, s.at.y), s.turn); sits = s; body.hold("sit_ground" if s.kind == "fire" else "sit_seat", 0.45)
+	if down or busy or strike >= 0 or sits or up_ > 0: return
+	var m := "sit_ground" if s.kind == "fire" else "sit_seat"; var was := body.global_position; var from := facing; var ahead: float = body.body.meta.get("sit", {}).get(m, 0.0) * body.size
+	bend(false); place(Vector3(s.at.x, 0, s.at.y), s.turn); sits = s
+	if not body.player.has_animation(m + "_down"): body.hold(m, 0.45); return
+	var chair: bool = s.kind == "chair"; facing = from; turned = from
+	slide = {"a": was, "b": Vector3(s.at.x + sin(s.turn) * ahead, global_position.y, s.at.y + cos(s.turn) * ahead), "wait": 0.0, "t": 0.0, "secs": 0.28, "turn": [from, from + angle_difference(from, s.turn)], "then": func(): body.play(m + "_down"); body.hold(m, 0.6); body.rests(ahead + 0.21 if chair else 0.0, 0.98 if chair else 0.0)}; body.global_position = was
 
-func stand() -> void:      # he gets up before the seat
+## He gets up before the seat and takes the last step away from it. at_once: something throws him off.
+func stand(at_once := false) -> void:
+	if at_once and slide and not slide.has("b"): slide.wait = 0.0
 	if sits.is_empty(): return
-	var f: Vector2 = sits.front; sits = {}; up_ = 0.35; body.hold("", 0.35); place(Vector3(f.x, 0, f.y), facing)
+	var m := "sit_ground" if sits.kind == "fire" else "sit_seat"; var at := body.global_position; var f: Vector2 = sits.front; var turn := facing
+	if m == "sit_ground" and at.distance_to(global_position) > 0.1 and dry(Vector2(at.x, at.z)): f = Vector2(at.x, at.z)
+	var slow_ := not at_once and body.held == m and body.acting == "" and body.player.has_animation(m + "_up"); sits = {}; body.hold("", 0.35); body.off(); place(Vector3(f.x, 0, f.y), turn); up_ = 0.35
+	if slow_: up_ = body.length_of(m + "_up") / 1.25; body.play(m + "_up", 1.25)
+	elif body.acting.begins_with("sit_"): body.stop()
+	slide = {"a": at, "wait": up_ - 0.25 if slow_ else 0.0, "t": 0.0, "secs": 0.25}; body.global_position = at
+
+func _slide(dt: float) -> void:
+	if slide.is_empty(): return
+	if slide.wait > 0: slide.wait -= dt; body.global_position = slide.a; return
+	slide.t = minf(1.0, slide.t + dt / slide.secs); var k := smoothstep(0.0, 1.0, slide.t); body.global_position = (slide.a as Vector3).lerp(slide.get("b", global_position), k)
+	if slide.has("turn"): facing = lerpf(slide.turn[0], slide.turn[1], k); turned = facing
+	if slide.t >= 1.0:
+		var s := slide; slide = {}
+		if s.has("then"): s.then.call()
+		else: body.position = Vector3.ZERO
 
 func hit() -> void:   # asked for in the middle of a blow, the next one follows it
 	if down: return
@@ -120,7 +144,7 @@ func drink() -> void:
 
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
-func _do(m: String) -> void: stand(); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
+func _do(m: String) -> void: stand(true); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
 func _put_back() -> void: if body.hung.has("bell"): Gear.lend(body, "")
 func _done(m: String) -> void: if m == move: move = ""; strike = -1.0; _put_back()
 
@@ -171,7 +195,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
-	stand(); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
+	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:
@@ -215,6 +239,7 @@ func animate(dt: float) -> void:
 	else:
 		rest += dt
 		if rest > 0.8: next = 0
+	_slide(dt)
 	var turn := angle_difference(turned, facing) / maxf(dt, 0.001); turned = facing; lean = lerpf(lean, clampf(-turn * speed * 0.010, -0.16, 0.16), 1.0 - exp(-8.0 * dt)); body.rotation = Vector3(0, facing, lean); body.pace = 0.0 if dash > 0 else speed; _trail(dt)
 
 func _trail(dt: float) -> void:   # the streak the edge draws through the air behind it

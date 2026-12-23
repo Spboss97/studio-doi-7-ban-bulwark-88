@@ -1,3 +1,73 @@
+# Đợt nâng đồ hoạ (24/12, chủ dự án vừa giao; Chủ Tọa chia)
+
+Chủ dự án: "giao đều công việc cho tất cả quản lý… nâng cấp đồ hoạ cho từng map, từng quái, từng boss phụ và tinh anh. Thêm xương và thêm chi tiết, tìm lỗi chuyển động nữa. Tăng thêm chi tiết cho map, nhà và các vật phẩm khác phải rõ và đạt chất lượng tốt. Đất đá và đường, cây cối nữa."
+
+Đợt này đi **trước** các việc còn lại ở bảng đêm bên dưới. Việc đang làm dở thì làm xong đã. Luật chung của đêm vẫn giữ: không hỏi, không xin phép, không gọi SPBoss.
+
+## Chia việc: mỗi người một phần map và một phần nhân vật
+
+| Người | Phần map (chỉ người này sửa) | Boss phụ | Quái thường | Thêm |
+|---|---|---|---|---|
+| **Quản lý 1** | **Nhà và công trình:** `hut stall tent yurt forge` trong `props.gd`; `wall roof house round_tower cone bridge` trong `props2.gd`; `haven.gd`, `joinery.gd`, `castle.gd` | `phu_01 phu_02 phu_03` | `linh_khien cung_gai ky_si` | Lâu đài và làng chài đang làm dở |
+| **Quản lý 2** | **Đồ vật:** `jar anvil fire bench chair crate barrel sack goods trough lantern bridge sign_ boat` trong `props.gd`; `shore.gd`; rương và đồ rơi trong `loot.gd` | `phu_04 phu_05 phu_06` | `linh_xuong hon_lanh tu_si_suong` | Cảnh Mari dìu Cai đang làm dở |
+| **Quản lý 3** | **Đất, đá, đường, nước, cây cỏ:** `land.gd`, `biome.gd`, `ground water plant` trong `shaders/`; `tree stump fallen rocks grass reed fern lily litter` trong `props.gd`; `flower rubble` trong `props2.gd` | `phu_07 phu_08` | `doi_do dom_lua qua_sat` | **Dò lỗi chuyển động cho mọi thân** (mục dưới) |
+| **Quản lý 4** | **Phế tích và đồ rùng rợn:** `pillar` trong `props.gd`; `bone skull spike figure plinth flag grown candle` trong `props2.gd` | `phu_09 phu_10` | `soi nhen_dem coc_dam` | Sáu quái tinh anh còn lại, rồi soát lại sáu con đã có |
+| **Chủ Tọa** | Ánh sáng, trời, thời tiết; soát từng map trong 100 map bằng ảnh; đo FPS | cùng họa sĩ: trùm chính 1 đến 9 | | Phim mở đầu, gộp nhánh |
+
+`props.gd`, `props2.gd`, `rivals.py`, `beasts.py`, `beasts_men.py` có nhiều người cùng sửa: **chỉ sửa hàm của mình**, không sắp xếp lại tệp, không đổi hàm dùng chung. Cần đổi hàm chung thì thêm hàm mới cạnh nó. `human.py`: Quản lý 2. `bones.py`, `moves.py`: Quản lý 4.
+
+## Thế nào là đạt
+
+**Nhà, đồ vật, đất đá, cây**
+- Nhìn từ máy quay của game là nhận ra ngay món gì, làm bằng gì. Gỗ có thớ, đầu ván và đinh; đá xây có viên, mạch và góc sứt; mái có từng lớp; kim loại có cạnh sáng và gỉ.
+- Cạnh vát chứ không sắc như hộp. Chân vật bám đất: có rêu, đất, cỏ hoặc bóng tối ở chỗ tiếp đất. Không vật nào lơ lửng hay chìm.
+- Cùng một loại có ít nhất ba dáng khác nhau, theo số thứ tự đã có trong `make(kind, i)`.
+- Đường có mép tự nhiên, vết bánh xe, sỏi, chỗ mòn; đất đổi dần sang cỏ. Cây có rễ, vỏ, tán nhiều lớp và vẫn đung đưa theo gió.
+- **Không đổi tên, kích thước chiếm chỗ và vật cản** của món đồ: 100 map đã đặt theo số đó.
+
+**Boss phụ, quái, tinh anh**
+- Thêm chi tiết thật (mặt, bàn tay, giáp, lông, vải, vết sẹo), không chỉ chia nhỏ lưới. Người dùng bộ 159 xương; quái thêm xương ở chỗ cần cử động: hàm, tai, đuôi, ngón, cánh, vải, dây.
+- Giữ tên thân, tên động tác, độ dài và mốc `strike`. Mỗi thân có bản nhẹ trong `nhan-vat/xa/`.
+- Mức tham khảo: boss phụ 60 đến 120 nghìn tam giác; tinh anh 50 đến 90 nghìn; quái thường 15 đến 35 nghìn, vì một map có tới 100 con.
+
+**FPS:** máy chủ dự án cần 60, máy mạnh cần 120. Không ai đo được trên máy đám mây, nên ghi số tam giác trước và sau; Chủ Tọa đo khi chủ dự án có mặt. Đồ vật lặp nhiều thì chi tiết nên nằm trong shader hơn là trong lưới.
+
+## Chủ Tọa đã xem ảnh trong game: chỗ yếu cần sửa trước
+
+Xem ở `c03-m01` (buổi sáng, sương) và `c10-an1` (hoàng hôn), đúng góc máy chơi.
+
+| Chỗ yếu | Người sửa |
+|---|---|
+| Vũng nước là mảng trắng phẳng, viền gắt. Cần thấy đáy, viền đất ướt sẫm, phản chiếu trời nhẹ, gợn khi mưa | Quản lý 3 |
+| Đường đất một màu, ít chi tiết. Cần vết bánh xe, dấu chân, sỏi, đất khô nứt và chỗ ẩm | Quản lý 3 |
+| Đường lát đá: mạch đen đều như nét vẽ, mặt đá phẳng. Cần cạnh mòn, viên lún viên nhô, rêu và cỏ mọc trong mạch, mép đường lẫn vào đất | Quản lý 3 |
+| Tảng đá nhẵn, ít góc. Cần mặt vỡ, vết nứt, địa y, đá con quanh chân | Quản lý 3 |
+| Cỏ là từng mảng dừng đột ngột ở mép đất. Cần thưa dần và có bụi lẻ | Quản lý 3 |
+| Trụ đá là ống trơn. Cần rãnh dọc, đầu trụ, mảng vỡ, dây leo | Quản lý 4 |
+| Cờ: rách theo răng cưa đều, hình thêu mờ | Quản lý 4 |
+| Lò rèn: gạch đều tăm tắp, thiếu muội than quanh miệng lò | Quản lý 1 |
+| Bậc và lan can đá quá vuông, không sứt | Quản lý 1 |
+| Cầu gỗ đã khá. Thêm ván vỡ, đinh, rêu phía sát nước | Quản lý 2 |
+
+Cây, cầu gỗ, đèn treo và hoa đang đẹp: giữ phong cách đó làm chuẩn cho phần còn lại.
+
+## Dò lỗi chuyển động (Quản lý 3 dò, chủ của thân đó sửa)
+
+Chạy trên mọi thân, mọi động tác, ghi kết quả thành bảng `nan/LOI-CHUYEN-DONG.md`: thân, động tác, giây, lỗi, nặng hay nhẹ. Dùng lại `do_tay.gd`, `co_tay.gd`, `soat.py`, `thu_trum.gd`.
+- bàn chân trượt hoặc chìm đất; tay, vũ khí, áo xuyên qua người
+- khớp gập ngược, cổ tay vặn, khuỷu xòe; vũ khí rời tay
+- giật khi nối hai động tác hoặc khi lặp; vải, tóc, đuôi văng loạn
+- lúc chết: thân lơ lửng, chìm hoặc còn rung
+
+## Cách nộp
+
+1. Gộp `main` trước khi bắt đầu.
+2. Làm theo lô nhỏ, khoảng ba món hoặc một thân. Xem ảnh trước và sau ở góc máy của game, tự chấm, chưa đạt thì làm lại.
+3. Chạy bài thử liên quan (`quest finds foes rivals`, bộ sưu tập, `co_tay.gd`), đẩy lên nhánh mình, ghi commit vào `PHOI-HOP.md`.
+4. Chủ Tọa gộp và xem lại; phần chưa đạt sẽ ghi vào bảng để làm lại.
+
+---
+
 # Lịch làm việc đêm 24/12 (Chủ Tọa xếp, chủ dự án đang ngủ)
 
 Chủ dự án dặn: cả đội tự làm theo lịch, **hạn chế việc phải hỏi hay phải xin phép**.
