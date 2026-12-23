@@ -96,6 +96,15 @@ Lệnh thứ hai tắt lần lượt từng thứ và in thời gian vẽ còn l
 
 Trong game: phím **F** hiện FPS, bấm tiếp để chọn tối đa 60, tối đa 120 hoặc không giới hạn.
 
+## Ca trực và người viết
+
+- Việc giao cho máy chạy một mình phải tự dừng, tự dọn chương trình nó mở, và ghi báo cáo người thường đọc được.
+- Muốn biết ca trực có tự làm không: để yên, vài phút sau xem số việc có tăng không.
+- Mô hình nhỏ viết hội thoại dài thì rối. Giao từng câu một, mỗi câu một đề tài, viết nhiều bản rồi giữ câu điểm cao nhất.
+- Người biên tập máy chỉ nên cho điểm. Cho nó sửa thì nó chép cả lời nhận xét vào chỗ câu thoại.
+- Không nới ngưỡng bài thử để cho qua. Ngưỡng sai thì nói rõ vì sao rồi mới đổi.
+- Quái nhảy qua đầu con khác là đúng luật, chạy xuyên trên mặt đất mới là lỗi: bài thử phải phân biệt hai việc đó.
+
 ## 5. Học từ đâu
 
 - [Godot: tối ưu cảnh 3D](https://docs.godotengine.org/en/4.8/tutorials/performance/optimizing_3d_performance.html)

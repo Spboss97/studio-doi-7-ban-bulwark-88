@@ -50,8 +50,12 @@ def server(on):
     if on and srv["p"] and srv["p"].poll() is None: return True
     if srv["p"]: srv["p"].terminate(); srv["p"].wait(20); srv["p"] = None
     if not on: return False
+    try:      # one that a power cut or a closed window left behind: only our own, by its number, and only if it still is that program
+        old = (CA / "llama.pid").read_text().strip()
+        if "llama-server" in subprocess.run(["tasklist", "/FI", f"PID eq {int(old)}", "/NH"], capture_output=True, text=True, errors="replace", **LOW).stdout: subprocess.run(["taskkill", "/PID", old, "/F"], capture_output=True, **LOW); time.sleep(2)
+    except (OSError, ValueError): pass
     exe = next(Path(r"C:\Users\PC\Doi7-Studio-19\app\runtime\vulkan").rglob("llama-server.exe")); model = os.environ.get("TRUC_MODEL", MODEL); log = open(CA / "llama.log", "w")
-    srv["p"] = subprocess.Popen([str(exe), "-m", model, "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "3"], stdout=log, stderr=log, **LOW)
+    srv["p"] = subprocess.Popen([str(exe), "-m", model, "--port", str(PORT), "--host", "127.0.0.1", "-c", "24576", "-ngl", "99", "-np", "3"], stdout=log, stderr=log, **LOW); (CA / "llama.pid").write_text(str(srv["p"].pid))
     for _ in range(120):
         try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2); return True
         except Exception:
@@ -209,6 +213,15 @@ def folk_faults(key, d, c):
         if f: out.append(f"\"{t}\": có chữ không phải tiếng Việt: {', '.join(f[:4])}")
     if any(o.get("nghe", "").lower() == d["nghe"].lower() for o in c["old"]): out.append(f"nghề {d['nghe']} đã có trong vùng này")
     if sum(o.get("tuoi") == d["tuoi"] and o.get("phai") == d["phai"] for o in c["old"]) >= 3: out.append("vùng này đã có ba người cùng tuổi cùng phái, chọn khác")
+    n = d["nghe"].split()
+    if len(n) > 7 or n[0].lower() in ("ta", "tôi", "em", "là") or re.search(r"[,.!?]", d["nghe"]): out.append(f"nghe là tên nghề hoặc hoàn cảnh, 2 đến 6 tiếng, ví dụ: người gác giếng, thợ vá lưới. Không phải câu nói: \"{d['nghe']}\"")
+    if "_" in d["can"]["vat"]: out.append("vat phải viết bằng tiếng Việt thường, không gạch dưới: " + d["can"]["vat"])
+    he, she = r"\b(ông|lão|chàng|cậu bé)\b", r"\b(bà|cô|nàng|cô bé|vợ)\b"
+    if re.search(she if d["phai"] == "nam" else he, d["dang"].lower()) and not re.search(he if d["phai"] == "nam" else she, d["dang"].lower()): out.append(f"dang không khớp với phái {d['phai']}")
+    if re.match(r"(ta|tôi|em) ", d["dang"].lower()): out.append("dang tả người ấy từ bên ngoài, không phải lời người ấy nói")
+    if d["can"]["kieu"] == "diet_quai" and d["can"]["so"] < 3: out.append("số quái cần diệt từ 3 đến 10")
+    for w, k in (("búa", "bua"), ("đèn lồng", "den_long"), ("gậy", "gay"), ("giỏ", "gio"), ("mái chèo", "mai_cheo"), ("cuốc", "cuoc"), ("xẻng", "xeng")):
+        if re.search(rf"tay (cầm|ôm|xách|chống)[^,.]*{w}", d["dang"].lower()) and d["cam"] != k: out.append(f"dang nói tay cầm {w} nhưng cam là {d['cam']}")
     return out
 
 # --- ideas for the sculptors: one unlike all others for each chapter, one great one for each family of creatures. Four ideas each, the manager picks

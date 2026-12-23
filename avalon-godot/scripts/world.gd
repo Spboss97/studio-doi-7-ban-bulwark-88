@@ -189,7 +189,7 @@ func _things() -> void:
 const OF_LAND := ["bram", "odo", "maud", "gunnar", "anselm", "pip", "edric", "linh_ma", "hien_gia", "elen"]
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
 	if plan.has("folk"): return plan.folk
-	var n := clampi(int(plan.get("land", 1)), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n
+	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n
 	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3)
 	for q in plan.get("people", []):
 		var who := "lai_buon" if q[2] == "stall" else "tho_ren" if q[2] == "forge" else ""
@@ -205,12 +205,18 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 		if not ok or a.distance_to(Vector2(plan.start[0], plan.start[1])) < 1.5: continue
 		if not main: out.append([OF_LAND[n - 1], a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y))]); main = true
 		else: out.append(["dan_%d" % maxi(vil, 0), a.x, a.y, r.randf() * 360.0, "", [[a.x, a.y], [b.x, b.y]]]); vil += 1
+	var own := "npc_%02d" % n
+	if Cast.PEOPLE.has(own) and ResourceLoader.exists("res://nhan-vat/%s.res" % own):   # the one found in this chapter only, busy with a trade of their own near the camp
+		for k in 400:
+			var o: Array = out[0]; var a := Vector2(o[1], o[2]) + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.0 + k * 0.02)
+			if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.5: out.append([own, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
 	return out
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
 	var talks := "res://maps/loi/%s.json" % key; var chat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(talks)) if FileAccess.file_exists(talks) else {}      # who -> ten lines of small talk
+	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	for q in _dwellers():
-		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("chapter", 1))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
+		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("land", plan.get("chapter", 1)))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
 		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small
 		if small and who not in OF_LAND: f.lines = []      # only the one of this land has a tale to tell first
@@ -433,7 +439,13 @@ func _do_shots(dir: String) -> void:
 	get_tree().quit()
 
 func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
-	hint.visible = false; var a := words().slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
+	hint.visible = false; var a := words().slice(2)
+	if a[0] == "ta":   # look FILE map.json ta 1.6 FAR quai=50: beside the first elite, a little before it
+		for b in herd.all:
+			if not b.elite: continue
+			var q: Vector2 = b.at + b.look.rotated(0.5) * (b.wide + float(a[1])); if not free_at(q, 0.3): q = b.at + b.look.rotated(-0.5) * (b.wide + float(a[1]))
+			a[0] = str(q.x); a[1] = str(q.y); print("elite ", b.called(), " life ", b.life, " skills ", b.skills); break
+	hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
 	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
@@ -564,7 +576,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			if slow[b] == 6: say.call("inside a thing", nm)
 			if not b.fly and not Land.open(p.x, p.z): say.call("in deep water or on rock", nm)
 			if not Land.EDGE.grow(0.1).has_point(Vector2(p.x, p.z)): say.call("outside the map", nm)
-			var over := p.y - herd._floor(b, b.at); if b.fly: for a in 8: var e := b.at + Vector2.RIGHT.rotated(a * PI / 4) * 1.2; over = minf(over, p.y - herd._floor(b, e)) if over > 0.35 else over   # whoever flies may be as high as the bank beside it
+			var over := p.y - herd._floor(b, b.at); if b.fly: for a in 8: var e := b.at + Vector2.RIGHT.rotated(a * PI / 4) * 1.2; over = minf(over, maxf(p.y - herd._floor(b, e), 0.0)) if over > 0.35 else over   # whoever flies may be as high as the bank beside it
 			if over < -0.35 or over > 0.6 + (float(b.leapt[4]) + 0.1 if b.leapt else 0.0): say.call("not on the ground", nm + " by %.2f" % over)
 			for j in range(i + 1, herd.all.size()):
 				var o: Beast = herd.all[j]; if absf(o.at.x - b.at.x) > 3.2 or absf(o.at.y - b.at.y) > 3.2: continue
@@ -577,7 +589,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			still[b] = still.get(b, 0) + 1 if b.stuck > 0.3 and b.want.length() > 0.5 and b.at.distance_to(b.get_meta("was", Vector2.INF)) < 0.02 and b.at.distance_to(h) > 3.5 else 0; b.set_meta("was", b.at); if still[b] == 60: say.call("caught on the map", nm + " wants to go %.1f %.1f" % [b.want.x, b.want.y])   # five seconds on one spot though it wants to go
 			var H: Dictionary = pair.get([b, hero], {}); if H.is_empty(): pair[[b, hero]] = H
 			var hl := Herd.spine(b, h).distance_to(h); var hf := b.r + 0.27
-			if hl > hf or hero.dash > 0: H.erase("from"); H.low = 9.0
+			if hl > hf or hero.dash > 0 or (b.leapt and (float(b.leapt[4]) > 0.5 or float(b.leapt[3]) < 0.05)): H.erase("from"); H.low = 9.0
 			elif not H.has("from"): H["from"] = b.at.direction_to(h); H.low = hl / hf
 			H.low = minf(H.get("low", 9.0), hl / hf); if H.has("from") and H.low < 0.6 and b.at.direction_to(h).dot(H["from"]) < -0.5: H["from"] = -H["from"]; say.call("the hero goes through a creature", nm)
 			var kh := [b, hero]; var near_h := Herd.spine(b, h).distance_to(h); laps[kh] = laps.get(kh, 0) + 1 if near_h < b.r + 0.08 else 0; if laps[kh] == 8: say.call("inside the hero", nm)

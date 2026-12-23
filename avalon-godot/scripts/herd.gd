@@ -72,21 +72,22 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 	for a in OS.get_cmdline_user_args():   # for tests: only=ky_si,soi and another lot=7
 		if a.begins_with("only="): var ks := a.substr(5).split(","); fam = range(c.size()).map(func(k): return [ks[k % ks.size()], fam[k][1]])
 		if a.begins_with("lot="): rng.seed = int(a.substr(4))
+	var chiefs := range(c.size()).filter(func(k): return Beast.has_elite(fam[k][0])).slice(0, 1 if stage < 6 else 2)   # one elite on a map, two on the later ones, each at the head of its family
 	for i in n:
-		var g := i % c.size(); var kind: String = fam[g][0]; var clans: Array = fam[g][1]; var K: Array = Beast.KIN[kind]; var wide: float = K[0] + K[1] * 0.55; var p := Vector2.INF
+		var g := i % c.size(); var kind: String = fam[g][0]; var clans: Array = fam[g][1]; var elite := i in chiefs; var K := Beast.measures(kind, elite); var wide: float = K[0] + K[1] * 0.55; var p := Vector2.INF
 		for t in 160:   # near its family first, then farther and farther
 			var q: Vector2 = c[g] + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * (1.2 + t * 0.09); var here_ := reach[way.cell(q)]
 			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9: continue
 			if all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.25 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q; break
 		if p == Vector2.INF:   # full around there: the first free place anywhere, and if the map holds no more of this size, one of the small ones comes instead
 			for small in ["", "hon_lanh"]:
-				if small and p == Vector2.INF: kind = small; K = Beast.KIN[kind]; wide = K[0] + K[1] * 0.55
+				if small and p == Vector2.INF: kind = small; elite = false; K = Beast.KIN[kind]; wide = K[0] + K[1] * 0.55
 				for t in 900:
 					if p != Vector2.INF: break
 					var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
 					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
-		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
+		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p, elite); all.append(b); b.name = "%s%s_%02d_%d" % ["ta_" if elite else "", b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; _own(b)
 	need = [0.42, 0.60, 0.50]; for b in all: var k := _sort(b); need[k] = maxf(need[k], b.r + 0.03)
 	made = all.size(); fallen = 0; count_changed.emit(all.size()); if bad: print("creatures without room: ", bad)
@@ -208,6 +209,9 @@ func clear_of_others(b: Beast, q: Vector2) -> bool:
 		if o == b or absf(o.at.x - q.x) > 3.0 or absf(o.at.y - q.y) > 3.0: continue
 		var full := (b.r + o.r) * 0.85; b.at = was; var before: float = between(b, o).length(); b.at = q; var then: float = between(b, o).length(); b.at = was
 		if then < full and then < before: return false
+	if hero and hero.dash <= 0:   # nor through him
+		var h := Vector2(hero.global_position.x, hero.global_position.z); b.at = was; var before := spine(b, h).distance_to(h); b.at = q; var then := spine(b, h).distance_to(h); b.at = was
+		if then < (b.r + 0.34) * 0.85 and then < before: return false
 	return true
 
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
@@ -221,7 +225,7 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 			if l > full + 0.12: continue
 			var off := q / l if l > 0.001 else (b.at - o.at).normalized() if b.at.distance_squared_to(o.at) > 0.0001 else Vector2.RIGHT.rotated(b.get_index()); b.crowd = true
 			if l < full: s += off * (full - l) * 0.5
-			if l < full * 0.7 and b.long > 0 and (o.long == 0 or b.at.distance_squared_to(p) >= o.at.distance_squared_to(p)): b.back = 0.35; b.back_to = b.look * (1.0 if (b.at - o.at).dot(b.look) >= 0 else -1.0)
+			if l < full * 0.7 and b.long > 0 and (o.long == 0 or b.at.distance_squared_to(p) >= o.at.distance_squared_to(p) or o.jam > 0.3): b.back = 0.35; b.back_to = b.look * (1.0 if (b.at - o.at).dot(b.look) >= 0 else -1.0) * (-1.0 if fmod(b.jam, 0.5) > 0.25 else 1.0)   # something behind it: it tries the other way, and then the other one draws back too
 			var into := -b.want.dot(off); if into > 0: b.want += off * into
 			into = -b.v.dot(off); if into > 0: b.v += off * into
 	if hero.dash <= 0:
@@ -271,9 +275,12 @@ func _move(b: Beast, dt: float, _p: Vector2) -> void:
 		if not _stands(b, q, had) and b.long > 0 and b.crowd: q = _clear(b, old + b.look * (0.05 if (go + b.push).dot(b.look) >= 0 else -0.05))   # between a wall and another it can still go forwards or back
 		if not _stands(b, q, had): q = old; b.v *= 0.5
 	b.at = q; var went := (q - old).length() / dt; b.lazy = lerpf(b.lazy, went if b.want != Vector2.ZERO else minf(went, 0.4), 1.0 - exp(-10.0 * dt)); b.body.pace = b.lazy if b.lazy > 0.12 else 0.0
+	if b.back > 0: b.jam = b.jam + dt if went < 0.6 else b.jam
+	else: b.jam = maxf(0.0, b.jam - dt)
 	if b.want != Vector2.ZERO: b.stuck = b.stuck + dt if went < b.want.length() * 0.15 else maxf(0.0, b.stuck - dt)
 	var y := _floor(b, q); if b.fly: y = maxf(y, _floor(b, q + (q - old) * (0.22 / dt)))   # whoever flies rises before the bank comes
-	b.y = lerpf(b.y, y, 1.0 - exp((-30.0 if y > b.y else -18.0) * dt)); b.global_position = Vector3(q.x, b.y, q.y)
+	b.y = lerpf(b.y, y, 1.0 - exp((-30.0 if y > b.y else -18.0) * dt)); if b.fly: b.y = maxf(b.y, _floor(b, q) - 0.12)   # thrown against a bank, it goes up with the bank and not into it
+	b.global_position = Vector3(q.x, b.y, q.y)
 
 func _clear(b: Beast, q: Vector2) -> Vector2:   # out of whatever it touches, with its breast and its back
 	var d := b.look * b.long

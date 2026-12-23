@@ -12,7 +12,7 @@ func _init() -> void:
 		var n := f.get_basename()
 		if not f.ends_with(".res") or (want.is_empty() and n.contains("-")) or (want and not n in want): continue   # the clans' trimmings are light already
 		var b: Resource = load("res://nhan-vat/" + f)
-		if b.mesh: one(n, b.mesh, SEEN.get(n, SEEN["beast" if n in Beast.KIN else "person"]), sum)
+		if b.mesh: one(n, b.mesh, SEEN.get(n, 0.06 if n.begins_with("ta_") else SEEN["beast" if n in Beast.KIN else "person"]), sum)
 	print("points in all: %d before, %d now" % sum); quit()
 
 func one(n: String, mesh: ArrayMesh, seen: float, sum: Array) -> void:
