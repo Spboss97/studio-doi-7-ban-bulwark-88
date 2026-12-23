@@ -179,7 +179,7 @@ func _cry(b: Beast, kind: String) -> void:   # it calls those who stand near: al
 
 func _strikes(_move: String, b: Beast) -> void:   # the blow of claws or blade lands; what a skill does is told by the skill itself (Spells)
 	if not b.plain: return
-	b.plain = false; blows += 1; var to := here() - b.at; var a := _aims(b, to.length())
+	b.plain = false; blows += 1; Sound.at("vung-" + Sound.CLAWS.get(b.kind, "tay"), b.global_position); var to := here() - b.at; var a := _aims(b, to.length())
 	if a is Ally:
 		if b.at.distance_to(a.flat()) < b.wide + 1.35 + b.away * 1.4: a.suffer(b.harm * 0.5, b.global_position)
 		return

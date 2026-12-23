@@ -19,7 +19,7 @@ const NARROW := ["thrust", "stab"]; const HEAVY := ["smash", "slam"]
 var body: Actor; var facing := 0.0; var speed := 0.0; var strike := -1.0; var move := ""; var wading := false; var driven := false; var next := 0; var rest := 0.0; var asked := false; var dash := 0.0; var lean := 0.0; var turned := 0.0
 var busy := false                              # he talks, or looks into his bag, and stands still
 var bag := Bag.fresh(); var shown := {}; var kind := "thuong"; var el := ""; var give := {}; var link := 0; var streaks: Array[Streak] = []; var land_ := 0
-var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
+var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var trod := 0.0; var swung := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
 
 func _init() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.28; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.95; add_child(cs)
@@ -127,19 +127,19 @@ func bell() -> void:
 	wait.bell = whole.bell; ills.put("chuong"); _do("bell"); gifts.on("bell"); if not kind in ["thuong", "gay"]: Gear.lend(body, "vp-chuong_tay")
 
 func _pay(what: String) -> bool:
-	if vigor < COST[what]: lacking.emit(); return false
+	if vigor < COST[what]: lacking.emit(); Sound.flat("cai-het"); return false
 	vigor -= COST[what]; return true
 
 func leap() -> void:
 	if down or wait.dash > 0 or (strike >= 0 and strike <= 0.55 and move != "pick"): return
 	if not _pay("dash"): return
-	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; gifts.on("dash"); cast(Spells.dash(global_position, facing, "gio"))
+	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; gifts.on("dash"); Sound.at("cai-luot", global_position); cast(Spells.dash(global_position, facing, "gio"))
 
 func drink() -> void:
 	var id := "vp-thuoc_lon" if top - hp > 60 and bag.count("vp-thuoc_lon") > 0 else "vp-thuoc_mau" if bag.count("vp-thuoc_mau") > 0 else "vp-thuoc_lon" if bag.count("vp-thuoc_lon") > 0 else ""
 	if down or strike >= 0 or wait.drink > 0 or hp >= top - 0.5: return
 	if id == "": told.emit("Hết bình máu", "vp-thuoc_mau"); return
-	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"); gifts.on("drink"))
+	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Sound.at("cai-uong", global_position); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"); gifts.on("drink"))
 
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
@@ -158,6 +158,7 @@ func _land(m: String) -> void:
 	if m in ["shoot", "volley", "cast"]: _aim()      # the one he aims at may have moved
 	land_ += 1; var ahead := Vector3(sin(facing), 0, cos(facing)); var forge: int = bag.at("vk").get("forge", 0); var end := last_blow and land_ == _marks(m)
 	if m == "bell":
+		Sound.at("cai-chuong", global_position)
 		var s := cast(Spells.bell(global_position, link, 1.0 + give.chuong / 100.0), power() * (1.15 if link else 1.0) * (1.23 if link == 7 else 1.0))
 		if link == 2: for q in get_tree().get_nodes_in_group("evil"): q.quell(s.m, 360 * Fx.PX)
 		return
@@ -179,7 +180,7 @@ func _land(m: String) -> void:
 func worth(f: Node3D) -> float: crit = rng.randf() * 100.0 < give.chi; return (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0) * gifts.more(f)
 func landed(f: Node3D, n: float) -> void:      # a blow or a shot of his has reached this one
 	if f is Loot: return
-	_gain(PER_HIT)
+	_gain(PER_HIT); Sound.at("trung-" + Sound.hide(f), f.global_position); if crit or n > 40.0: Sound.at("trung-nang", f.global_position)
 	if give.hut > 0: heal(n * give.hut / 100.0)
 	if crit: gifts.on("crit", f)
 
@@ -193,15 +194,15 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
-	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
+	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:
 		gifts.on("hurt")
 		if hp < top * 0.34: gifts.on("low")
-	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
+	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); Sound.at("cai-guc", global_position); fallen.emit()
 
-func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
+func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at); Sound.at("cai-day", at)
 
 func _physics_process(dt: float) -> void:
 	if driven: return
@@ -243,6 +244,14 @@ func animate(dt: float) -> void:
 func _trail(dt: float) -> void:   # the streak the edge draws through the air behind it
 	var on := move in blows() and not move in ["shoot", "volley", "cast", "raise"] and body.acting == move; var near := false
 	if on: for k in ["strike", "strike2"]: var an := body.player.get_animation(body.clip(move)); near = near or (an.has_marker(k) and absf(body.act_t - an.get_marker_time(k) + 0.02) < 0.15)
+	if on and near and not swung: Sound.at("vung-" + kind, global_position + Vector3(0, 1, 0), 2.0 if last_blow else 0.0)
+	swung = near; _tread(dt)
 	for i in 2:
 		var h: Node3D = body.hung.get(["vk", "vk2"][i]); if h == null: streaks[i].feed(dt, false, Vector3.ZERO, Vector3.ZERO); continue
 		var t: Thing = h.get_child(0); streaks[i].feed(dt, on and near, t.global_transform * Vector3(0, t.tip(), 0), t.global_transform * Vector3(0, lerpf(t.root(), t.tip(), 0.25), 0))
+
+func _tread(dt: float) -> void:      # a footfall every half stride of the walk he does
+	if speed < 0.4 or down or dash > 0: trod = 0.3; return
+	var how := "sneak" if low else "run" if speed > 3.6 else "walk"; if not body.player.has_animation(how): how = "walk"
+	trod += speed * dt; if trod < maxf(0.35, body.speed_of(how) * body.length_of(how) * 0.5): return
+	trod = 0.0; var w: Node = get_tree().current_scene; Sound.at(Sound.steps(w if w and "heaven" in w else null, global_position), global_position, -9.0 if low else 0.0 if speed > 3.6 else -4.0)
