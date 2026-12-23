@@ -167,10 +167,11 @@ func hurt() -> void: flash = 1.0; play("hit")
 
 func die(burn := true) -> void:
 	if dead: return
-	hold("die", 0.14); dead = true; rests(); pace = 0; acting = ""
+	var how := "die_tay" if get_meta("weapon", "-") == "" and player.has_animation("die_tay") else "die"      # with nothing in his hand he falls otherwise
+	hold(how, 0.14); dead = true; rests(); pace = 0; acting = ""
 	for i in 2: tree.set("parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	if look: look.influence = 0
-	if burn: var t := create_tween(); t.tween_interval(player.get_animation("die").length + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
+	if burn: var t := create_tween(); t.tween_interval(length_of(how) + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
 
 func _gone(x: float) -> void:
 	if x > 0 and mat.shader in [skin_shader, near_shader]: mat.shader = burn_shader
@@ -180,9 +181,12 @@ func _gone(x: float) -> void:
 	if deep: deep.set_shader_parameter("gone", x)
 	for o in lamps: o.light_energy = float(o.get_meta("power")) * (1.0 - x)
 
-func rise() -> void:
+## up: he gets to his feet from where he lies (if this body can). Gives how long that takes.
+func rise(up := false) -> float:
 	dead = false; _gone(0.0); if mat.shader == burn_shader: mat.shader = near_shader if close else skin_shader
-	hold("", 0.4); off()
+	var n := "dung_day_tay" if held == "die_tay" else "dung_day"; up = up and held != "" and player.has_animation(n); hold("", 0.4)
+	if not up: off(); return 0.0
+	play(n); var long := length_of(n); create_tween().tween_callback(func(): if not dead: off()).set_delay(long); return long
 
 func look_to(who: Node3D, k := 0.8) -> void:
 	if look == null: return

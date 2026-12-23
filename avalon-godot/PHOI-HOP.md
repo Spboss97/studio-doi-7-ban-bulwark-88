@@ -473,3 +473,19 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 
 Đã tự chọn: bệ ngồi là ngai vỡ thay vì ngồi thẳng lên bậc, vì bậc chỉ cao 0,16. Ngồi ghế: khi `cai.res` có `sit_seat` thì game tự dùng, chưa có thì dùng tư thế trong `seated.gd`.
 | Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |
+
+## 23/12: Cai gục ngã và chống vũ khí đứng dậy (NHÂN VẬT, Quản lý 2)
+
+| Động tác | Dài | Nội dung |
+|---|---|---|
+| `die` | 2,6 giây | Loạng choạng, khuỵu một gối, chống vũ khí gượng dậy, tay tuột khỏi cán, đổ sấp; vũ khí đổ theo sau |
+| `dung_day` | 1,9 giây | Tay trái đẩy đất, chống vũ khí lên một gối rồi đứng thẳng |
+
+- Đủ mọi thế cầm: thương, `_kiem`, `_nang`, `_dao`, `_cung`, và `_tay` khi tay không. Dao và cung thì rơi ngay lúc trúng đòn, Cai ôm bụng. Mã ở `nan/guc.py`.
+- Tên là `dung_day` vì `rise` của Cai đã là một đòn đánh.
+- `Actor.rise(true)` đứng dậy có động tác và trả về số giây; `rise()` như cũ, Elen vẫn dùng.
+- `hero.rise(at)`: về trại thì nằm rồi đứng dậy. Trong khoảng 1,7 giây ấy Cai chưa đi, chưa đánh được và không mất máu (đã tự chọn vì dễ bỏ: xoá biến `rising`).
+- Đo trên khung xương: hông nằm cao 14 cm so với đất, gối và cổ chân không xuống dưới mặt đất. `soat`, `co_tay`, phòng trưng bày, kho đồ và tám bài `quest` (rests, duo, foes, blows, gear, king, finds, ally) đều đạt.
+- Chưa thử: ngã trên dốc và trong nước nông. Cằm và áo choàng vẫn coi đất là phẳng.
+- Ghế trong cảnh Mari dìu Cai: đã tự chọn ghế gỗ dựng thử, cao như ghế trong `Joinery.SEATS`; **chưa đặt** vào làng chài thật. Quản lý 1 cứ chọn chỗ.
+- Việc kế tiếp của tôi: phần đồ hoạ trong `LICH-DEM.md` (`props.gd`, `shore.gd`, `loot.gd`), rồi `phu_04` đến `phu_06`.

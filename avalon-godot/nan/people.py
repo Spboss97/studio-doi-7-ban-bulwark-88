@@ -109,7 +109,7 @@ def cai_moves(h):
     act(m, C, 'dash', .42, T_, [N0, D0, D0, N0], lambda p, t: (lambda w: (m.grip(p, 'R', A(-.335, 1.16, .20) * (1 - w) + A(-.30, .95, -.10) * w, A(-.02, 1, .035) * (1 - w) + A(.1, -.10, 1) * w, A(0, 0, 1) * (1 - w) + A(0, -1, .1) * w), m.hand(p, 'L', p.glob('armL')[1] / k + A(.14, -.40, -.16 * w), curl=.8)))(pulse(t, 0, .25, .6, 1.)))
     T_ = [0, .25, .4, .72, 1]
     act(m, C, 'drink', 1.3, T_, [N0, (-.02, 0, 0, .02, -.01, 0, 0, -.05, -.15, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.42, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.46, .05) + N0[10:], N0], lambda p, t: (m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6)), m.hand(p, 'L', kf(t, T_, [(.27, .98, .06), (.17, 1.30, .26), (.10, 1.54, .22), (.10, 1.56, .22), (.27, .98, .06)]), (.8, -.7, -.1), curl=1.0)))
-    flinch(m, C, arms); fall(m, C, lambda p, t: p.face('itemR', aim((0, 0, 1), (0, -1, 0), unit(A(-.02, 1, .03) * (1 - smooth(.2, .8, t)) + A(-.9, .02, .5) * smooth(.2, .8, t)), (0, .2, 1)) if t > .02 else np.eye(3)))
+    flinch(m, C, arms)
     from fight import fights; fights(m, C)
     from diu import cai_clips; cai_clips(m, C); return m, C, arms
 

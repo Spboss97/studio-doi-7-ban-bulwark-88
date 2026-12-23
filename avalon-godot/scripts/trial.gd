@@ -102,7 +102,7 @@ func _finds() -> void:
 	for p in Items.PLACES: h.bag.off(p)
 	say(h.body.hung.is_empty() and h.body.worn.is_empty() and h.kind == "tay", "he can take off everything"); s.pack.close(); await wait(0.1); say(not w.get_tree().paused, "the bag closes")
 	# --- he falls and wakes in the camp
-	h.safe = 0; h.suffer(9999, Vector3.ZERO); say(h.down, "he can fall"); await wait(4.0); say(not h.down and h.hp > 100 and Vector2(h.global_position.x - w.plan.start[0], h.global_position.z - w.plan.start[1]).length() < 0.6, "and wakes in the camp")
+	h.safe = 0; h.suffer(9999, Vector3.ZERO); say(h.down, "he can fall"); await wait(2.9); var lies := h.body.skel.global_transform * h.body.skel.get_bone_global_pose(h.body.skel.find_bone("hips")).origin; say(lies.y - h.global_position.y < 0.30, "he lies on the ground, his hips %.2f m above it" % (lies.y - h.global_position.y)); await wait(1.1); say(h.rising > 0 and h.body.acting.begins_with("dung_day"), "he gets to his feet at the camp"); await wait(1.6); say(not h.down and h.rising == 0 and h.hp > 100 and Vector2(h.global_position.x - w.plan.start[0], h.global_position.z - w.plan.start[1]).length() < 0.6, "and wakes in the camp")
 
 func lone(kind: String, clan: int) -> Beast:      # one monster alone on the map
 	w.herd.clear_all(); var b: Beast = w.herd.add(kind, clan, Vector2(7.4, 0.9)); b.wait = 999.0; return b
