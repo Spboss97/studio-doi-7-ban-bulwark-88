@@ -105,7 +105,7 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 | Vua Không Tên: thân, động tác, hai tuyệt chiêu. **Chính là `trum_10`**, làm một lần, dùng cho cả phim mở đầu và cuối chương 10 | Quản lý 1 | giao trọn, hoạ sĩ của Chủ Tọa không làm con này |
 | Lunet (xong), NPC làng chài, động tác ngã và rơi của Cai | Quản lý 2 | đang nặn Mari |
 | Động tác chiến đấu của sáu đồng đội: maud, gunnar, anselm, pip, edric, elen | Quản lý 4 | vừa giao, theo lời chủ dự án |
-| Việc riêng của chủ dự án | Quản lý 3 | không nhận việc nào ở bảng này |
+| 20 map ẩn, mỗi chương hai map | Quản lý 3 | đang làm |
 | `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
 | `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
 | Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
@@ -130,6 +130,17 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - Tệp: `avalon-godot/COT-TRUYEN-MO-DAU.md`, nhánh `claude/relaxed-brown-dt1f3v`. Chủ dự án nhờ phiên NHÂN VẬT viết và phiên "NPC AI của Antigravity" duyệt.
 - Nội dung: trận trước lâu đài, rơi xuống biển, làng chài Sóng Ru, đường nối vào mười chương, và cách trận cuối đáp lại trận đầu.
 - Người duyệt trả lời bốn câu ở mục 12, ghi ngay trong tệp ấy. Chưa duyệt thì chưa ai đưa vào game.
+
+## MỞ ĐẦU báo xong: lâu đài hắc ám và Vua Không Tên (23/12, nhánh `claude/loving-goodall-lk81ur`)
+
+Phiên này làm phần mở đầu theo lời chủ, kịch bản ở [KICH-BAN-MO-DAU.md](KICH-BAN-MO-DAU.md). Chưa trộn vào `main`.
+
+- **Map mới:** `maps/mo-dau-hac-thanh.json`, hình nặn `scripts/castle.gd`, ba shader `shaders/castle*.gdshader`. Khoảng 190 nghìn tam giác, dựng 0,6 giây.
+- **Trùm 10:** `nan/boss_10.py` ra `nhan-vat/trum_10.res` (173.852 tam giác) và lưới nhẹ. Có thêm `attack3` cho đòn thường, và `talk`, `catch`, `blast` cho phim. `thu_trum`, `co_tay`, `soat` đều đạt.
+- **Chỗ tôi đã chạm trong tệp của bạn, xin xem lại khi trộn:**
+  - MAP: `world.gd` (map có `castle` thì dựng lâu đài, bỏ viền rừng và nước; lệnh chụp `canh`), `land.gd` (`isle`, `flat`, `edge`, `sea`), `biome.gd` (vùng đất 11, khóa `biome`), `maps/troi.json`, `nan/thu_trum.gd` (mốc của trùm 10).
+  - NHÂN VẬT: `foe.gd` (thân trùm có `attack3` thì dùng cho đòn thường), `adventure.gd` (map có `boss_face` thì trùm đứng quay về hướng ấy), `bosses.gd` (mục `trum_10`).
+- **Chưa thử:** tốc độ trên card hình thật.
 
 ## Nhờ nhau
 

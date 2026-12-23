@@ -98,5 +98,6 @@
 "c10-m07": {"gio": 21.5, "troi": ["may", "quang", "mua_phun"], "y": "Tượng các vua lần lượt hiện ra dưới trăng."},
 "c10-m08": {"gio": 23.3, "troi": ["suong", "cuc_quang", "quang"], "y": "Ánh sáng lạ trải trên lăng mộ lúc gần nửa đêm."},
 "c10-m09": {"gio": 2.75, "troi": ["suong", "cuc_quang", "suong"], "y": "Cổng Sương mở vào giờ tối nhất."},
-"c10-m10": {"gio": 4.6, "troi": ["cuc_quang", "dong", "nang_mua"], "y": "Trận cuối bắt đầu trong đêm dài nhất và kết thúc lúc mặt trời mọc."}
+"c10-m10": {"gio": 4.6, "troi": ["cuc_quang", "dong", "nang_mua"], "y": "Trận cuối bắt đầu trong đêm dài nhất và kết thúc lúc mặt trời mọc."},
+"mo-dau-hac-thanh": {"gio": 15.0, "troi": ["nhat_thuc"], "y": "Trăng nuốt mặt trời ngay trên vương miện của tòa thành."}
 }

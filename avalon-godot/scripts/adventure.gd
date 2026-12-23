@@ -15,7 +15,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
 	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
-	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
+	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); f.facing = float(plan.get("boss_face", f.facing)); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
 	var i := 0; laid = plan.loot if plan.has("loot") else _hide(plan)
 	for q in laid: _lay(q, key + str(i)); i += 1
 	if not plan.has("secret") or plan.secret: _secrets(plan)
