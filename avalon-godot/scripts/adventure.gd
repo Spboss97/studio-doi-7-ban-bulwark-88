@@ -5,15 +5,15 @@ extends Node3D
 
 const REACH := 1.15                            # what is counted (coins, ore) comes to him from here
 const XP := 14
-var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
+var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
 
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
 	if not playing: rng.seed = 7
 	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
-	add_child(hud.begin(hero)); add_child(pack.begin(hero)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
-	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils)
+	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
+	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
 	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
 	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
 	var i := 0; laid = plan.loot if plan.has("loot") else _hide(plan)
@@ -223,9 +223,27 @@ func label() -> String:
 	return ("E · Mở " + near.title().to_lower() + (" (cần chìa khóa)" if not near.secret and near.id in ["vp-ruong_sat", "vp-ruong_vang"] and bag.count("vp-chia_khoa") == 0 else "")) if near.is_box() else "E · Nhặt " + near.title()
 
 func _home() -> void:
-	var s: Array = world.plan.start; hero.rise(Vector3(s[0], 0, s[1])); hero.cast(Spells.shine(hero.global_position, Color("bfe8ff"), 1.0))
+	var s: Array = world.plan.start; hero.rise(Vector3(s[0], 0, s[1])); if is_instance_valid(world.ally): world.ally.home()
+	hero.cast(Spells.shine(hero.global_position, Color("bfe8ff"), 1.0))
 	for f in foes: if not f.dead: f.calm(); f.global_position = Vector3(f.home.x, Land.floor_at(f.home.x, f.home.y), f.home.y)
 	for b in world.herd.all: b.mood = "home"; b.wait = 5.0; b.life = b.top
+
+## Cai has talked to somebody who could go with him: from now on he may ask him.
+func meet(id: String) -> void:
+	if not Ally.ALL.has(id) or bag.friends.has(id): return
+	bag.friends[id] = 0; unsaved = 1.0; hud.shout("%s có thể đi cùng Cai" % Ally.ALL[id].name, 2.0); hud.tell("Nhấn P để mời %s đi cùng" % Ally.ALL[id].name, Ally.ALL[id].pic)
+
+## One goes with him, or nobody (""). Returns why not.
+func invite(id: String) -> String:
+	if id == bag.ally: return ""
+	if id and not Ally.can_come(id, bag): return "Cai chưa gặp người này."
+	if world.herd.all.any(func(b): return b.mood == "hunt" and b.at.distance_to(world.herd.here()) < 12.0) or foes.any(func(f): return f.awake and not f.dead): return "Đang có quái đuổi theo, chưa đổi người được."
+	bag.ally = id; unsaved = 1.0; world.bring_ally(true); return ""
+
+func fought(_b: Node3D) -> void:      # what falls beside a friend makes the two closer
+	var a: Ally = world.ally; if not is_instance_valid(a) or a.down: return
+	var was := a.bond(); bag.friends[a.who] = int(bag.friends.get(a.who, 0)) + 1; if unsaved < 0: unsaved = 4.0
+	if a.bond() > was: hud.shout("%s thân thiết bậc %d" % [a.called(), a.bond()], 1.6); hud.tell("%s hồi nhanh hơn %d%%" % [Ally.ALL[a.who].skill, 5 * a.bond()], Ally.ALL[a.who].pic)
 
 func bag_() -> void: if not hero.down and not hero.busy: pack.open()
 func _exit_tree() -> void: Fx.land = null; Fx.land_box = Vector4.ZERO; Fx.floor_ = Callable(); Fx.shake = 0.0; if bag: bag.save()

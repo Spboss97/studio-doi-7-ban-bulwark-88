@@ -23,6 +23,7 @@ func run(world: Node3D, part := "") -> void:
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "ills"]: await _ills()
+	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
@@ -60,6 +61,33 @@ func _finds() -> void:
 
 func lone(kind: String, clan: int) -> Beast:      # one monster alone on the map
 	w.herd.clear_all(); var b: Beast = w.herd.add(kind, clan, Vector2(7.4, 0.9)); b.wait = 999.0; return b
+
+func _ally() -> void:
+	Spells.peace = true; w.herd.clear_all(); s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); say(w.ally == null and s.invite("bram") != "", "whom he has not met does not come")
+	for id: String in Ally.ALL:
+		s.meet(id); say(s.invite(id) == "" and w.ally != null and w.ally.who == id and w.get_tree().get_nodes_in_group("ban").filter(func(q): return not q.is_queued_for_deletion()).size() == 1, id + " comes, and he alone"); var a: Ally = w.ally
+		# he follows, and does not stand in Cai
+		var most := 0.0; var least := 9.0; h.driven = true; var from := Vector2(w.plan.start[0], w.plan.start[1]); var to := Vector2(w.plan.exit[0], w.plan.exit[1]); h.place(Vector3(from.x, 0, from.y)); a.home(); var leaps := a.leaps; var ways: PackedInt32Array = w.roads.spread(to, 0.36)
+		for k in 1800:
+			var me: Vector2 = w.herd.here(); var q: Vector2 = w.roads.lead(me, ways, 0.36); if me.distance_to(to) < 1.0 or q == me: break
+			h.step((q - me).normalized(), k % 600 < 400, 1 / 60.0); await w.get_tree().physics_frame; var gap: float = a.flat().distance_to(w.herd.here()); most = maxf(most, gap); least = minf(least, gap)
+		for k in 120: h.step(Vector2.ZERO, false, 1 / 60.0); await w.get_tree().physics_frame
+		var end: float = a.flat().distance_to(w.herd.here()); say(most < 9.0 and least > 0.35 and end < 3.2 and a.leaps == leaps and w.herd.here().distance_to(to) < 2.5, "%s keeps near him across the map: %.1f to %.1f m, %.1f at the end, left behind %d times" % [id, least, most, end, a.leaps - leaps])
+		# he fights, and never strikes Cai
+		h.place(Vector3(from.x, 0, from.y)); h.driven = false; a.home(); await wait(0.3); var b := lone("linh_xuong", 2); facing(b, 3.5); b.top = 9999.0; b.life = b.top; b.skills = [b.skills[0]]; b.mood = "hunt"; b.stun = 999.0; Spells.peace = false; h.hp = h.top; var was := h.hp; var t := 0.0; a.dealt = 0.0
+		while t < 12.0: await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; h.vigor = h.full; h.ills.clear()
+		var each := a.dealt / t; var full := h.power() * 1.7; say(b.life < b.top and h.hp >= was - 0.01 and each > full * 0.12 and each < full * 0.35, "%s strikes: %.1f a second, %.0f%% of what Cai does" % [id, each, 100.0 * each / full])
+		var had := b.life; a.wait = 0.0; var no := a.use(); await wait(3.2); say(no == "" and a.wait > 5.0 and (b.taunt > 0.5 if id == "bram" else b.life < had), id + " does his skill"); say(a.use() == "" and a.wait > 3.0, "and not again at once")
+		# he sinks down, is helped up; gets up alone
+		b.stun = 999.0; Spells.peace = true; await wait(1.0); a.safe = 0.0; a.suffer(9999.0, h.global_position); await wait(1.2); say(a.down and w.herd.marks() == [h] and w.herd.friend() == null, id + " sinks down, and nobody strikes at him"); h.place(Vector3(a.global_position.x + 0.9, 0, a.global_position.z)); Input.action_press("talk"); await wait(2.6); Input.action_release("talk"); say(not a.down and a.hp > a.top * 0.4, "Cai helps him up")
+		a.safe = 0.0; await wait(1.7); a.safe = 0.0; a.suffer(9999.0, h.global_position); a.lying = 24.5; h.place(Vector3(from.x, 0, from.y)); await wait(1.0); say(not a.down, "he gets up alone after a while")
+		w.herd.clear_all()
+	# --- creatures go for him when he calls them, and hurt him
+	s.invite("bram"); var a: Ally = w.ally; h.place(Vector3(w.plan.start[0], 0, w.plan.start[1])); a.home(); Spells.peace = false; var b := lone("linh_xuong", 2); facing(b, 3.0); b.top = 9999.0; b.life = b.top; b.mood = "hunt"; var hurt := 0; for k in 900: b.taunt = 4.0; h.hp = h.top; h.ills.clear(); a.safe = minf(a.safe, 0.2); var hp := a.hp; await w.get_tree().physics_frame; hurt += int(a.hp < hp - 0.5); a.hp = maxf(a.hp, a.top * 0.5)
+	say(hurt > 0, "whom he calls strikes him: %d times" % hurt); Spells.peace = true; w.herd.clear_all()
+	# --- kept and read again
+	s.bag.friends.bram = 130; var file := "user://thu-ban.json"; var quiet_ := s.bag.silent; s.bag.silent = false; s.bag.save(file); s.bag.silent = quiet_; var c := Bag.load_(file); say(c.ally == "bram" and int(c.friends.bram) == 130 and a.bond() == 2 and a.whole() < 22.0, "who goes with him is kept"); DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	s.party.open(); await w.get_tree().process_frame; say(s.party.visible and h.busy, "the window opens"); s.party.close(); s.invite(""); say(w.ally == null and s.bag.ally == "", "and he can go alone")
 
 func _again(f: Beast) -> void: f.at = f.home; f.push = Vector2.ZERO; f.mood = "rest"; f.wait = 999.0; f.life = f.top; f.stun = 0.0
 

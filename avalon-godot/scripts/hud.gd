@@ -37,7 +37,9 @@ func paint(c: Control) -> void:
 	_signs(c, o + Vector2(0, -72), w, on_); _text(c, o + Vector2(0, -8), "Cai · Cấp %d" % b.level, 19, Color("f0dcb4"))
 	if hero.link: _text(c, o + Vector2(0, -8), "Cộng hưởng %d" % hero.link, 15, Color("ffc864"), w, HORIZONTAL_ALIGNMENT_RIGHT)
 	var potion := "vp-thuoc_mau" if b.count("vp-thuoc_mau") > 0 or b.count("vp-thuoc_lon") == 0 else "vp-thuoc_lon"; var p := Vector2(o.x + w + 26, H - 122)
-	for q in [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]:
+	var pal: Ally = hero.get_tree().get_first_node_in_group("ban"); var slots := [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]
+	if pal: slots.append([Ally.ALL[pal.who].pic, "R", pal.wait, pal.whole(), ""]); _friend(c, o + Vector2(0, -124), pal)
+	for q in slots:
 		var r := Rect2(p, Vector2(SLOT, SLOT)); c.draw_rect(r.grow(2), Color(0, 0, 0, 0.7)); c.draw_rect(r, Color(0.11, 0.12, 0.14, 0.92)); var t := pic(q[0]) if q[0] else null; if t: c.draw_texture_rect(t, r.grow(-3), false)
 		var cost: float = {"Q": Hero.COST.bell, "C": Hero.COST.dash}.get(q[1], 0.0); var poor: bool = cost > hero.vigor
 		if poor: c.draw_rect(r.grow(-1), Color(0.03, 0.10, 0.26, 0.62))
@@ -56,6 +58,13 @@ func paint(c: Control) -> void:
 		if king is Rival and king.weak > 1.0: on["giap"] = {left = 1.0, whole = 99.0}
 		if king is Rival and king.guard > 0: on["khien"] = {left = 1.0, whole = 99.0}
 		_signs(c, a + Vector2(0, 20), W_, on, 32.0, true)
+
+## The friend beside him: name, how close they are, life.
+func _friend(c: Control, o: Vector2, a: Ally) -> void:
+	var w := 210.0; var k := clampf(a.hp / a.top, 0, 1); _text(c, o + Vector2(0, 0), a.called(), 17, Color("cfe0b0")); for i in a.bond(): c.draw_circle(o + Vector2(w - 6 - i * 13, -6), 4.0, Color("e8b860"))
+	c.draw_rect(Rect2(o + Vector2(-2, 6), Vector2(w + 4, 14)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w, 10)), Color("1c2414"))
+	if a.down: c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * clampf(maxf(a.help / 2.0, a.lying / 25.0), 0, 1), 10)), Color("8a8f7a")); _text(c, o + Vector2(0, 17), "đang quỵ", 12, Color.WHITE, w, HORIZONTAL_ALIGNMENT_CENTER)
+	else: c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * k, 10)), Color("e8c070") if a.guard > 0 else Color("6fae4a") if k > 0.3 else Color("d8702e"))
 
 ## His strength: the bell and the dash take of it. It turns red for a moment when it is not enough.
 func _vigor(c: Control, o: Vector2, w: float) -> void:

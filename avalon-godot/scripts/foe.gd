@@ -85,7 +85,7 @@ func _leaping() -> void:
 	global_position.y = Land.floor_at(global_position.x, global_position.z) + float(leapt[4]) * sin(PI * x)
 	if x >= 1.0 and t > 0.1: leapt = []; body.visible = true
 
-func _send(s: Spells, great := false) -> void: s.prey = [hero]; s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.add_to_group("evil"); get_parent().add_child(s)
+func _send(s: Spells, great := false) -> void: s.prey = [hero] if self is Rival else herd.marks(); s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.add_to_group("evil"); get_parent().add_child(s)
 
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if dead: return

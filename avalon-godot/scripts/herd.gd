@@ -53,6 +53,13 @@ func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float, me: B
 		if all.all(func(o: Beast): return o == me or absf(o.at.x - p.x) > 3.2 or between(me, o).length() > r + o.r + 0.06): return t
 	return good
 
+## Whom their blows can reach: Cai, and the friend who goes with him as long as he stands.
+func friend() -> Ally: return world.ally if is_instance_valid(world.ally) and world.ally.up() else null
+func marks() -> Array: var a := friend(); return [hero, a] if a else [hero]
+func _aims(b: Beast, d: float) -> Node3D:      # the friend draws those he called, and those who stand much nearer to him than to Cai
+	var a := friend(); if a == null: return hero
+	var e := b.at.distance_to(a.flat()); return a if (b.taunt > 0 and e < 9.0 or e < d * 0.6 and e < 3.5) and way.straight(b.at, a.flat(), 0.12, b.fly) else hero
+
 func here() -> Vector2: return Vector2(hero.global_position.x, hero.global_position.z)
 
 ## The families of this map: for each place a kind and its clans. quai.json: {"vung": {"1": {"loai": [five kinds], "toc": [two clans]}, ...}}
@@ -66,7 +73,7 @@ static func families(land: int, stage: int, places: int) -> Array:
 ## As it is played: packs of one kind each, away from where he comes in, and the elites beside what is worth guarding. n < 0: as many as quai.json says.
 func people_it(n: int, places: Array, land: int, stage_: int) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).choi; play = d.chuong[str(clampi(land, 1, 10))].duplicate(); play.loai = d.loai; ring = int(play.cung_luc) - 1
-	if n < 0: n = roundi(lerpf(play.so[0], play.so[1], clampf((stage_ - 1) / 8.0, 0.0, 1.0)))
+	if n < 0: n = roundi(lerpf(play.so[0], play.so[1], clampf((stage_ - 1) / 8.0, 0.0, 1.0)) * (1.15 if world.ally else 1.0))      # two of them: some more creatures
 	play.chiefs = 0 if Rival.HOMES.has(world.key) else int(d.tinh_anh.get(str(stage_), 0)); fill(n, places, land, stage_)
 
 ## Where an elite stands: off the way through the map, with room for it, best beside a chest. It may be left alone by whoever does not want it.
@@ -159,17 +166,20 @@ func _cry(b: Beast, kind: String) -> void:   # it calls those who stand near: al
 
 func _strikes(_move: String, b: Beast) -> void:   # the blow of claws or blade lands; what a skill does is told by the skill itself (Spells)
 	if not b.plain: return
-	b.plain = false; blows += 1; var to := here() - b.at
+	b.plain = false; blows += 1; var to := here() - b.at; var a := _aims(b, to.length())
+	if a is Ally:
+		if b.at.distance_to(a.flat()) < b.wide + 1.35 + b.away * 1.4: a.suffer(b.harm * 0.5, b.global_position)
+		return
 	if to.length() < b.wide + 1.35 + b.away * 1.4 and hero.dash <= 0: hero.suffer(b.harm * 0.5, b.global_position)
 
 ## Not all at once: how long nobody else may begin, and how many skills may be in the air. More and quicker towards the tenth map of a chapter.
 const AT_ONCE := 2; var calm := 0.0; var stage := 1
 func _may(b: Beast) -> bool: return calm <= 0 and b.stun <= 0 and not hero.down and not Spells.peace
-func _attack(b: Beast, d: float) -> bool:
+func _attack(b: Beast, d: float, who: Node3D = hero) -> bool:
 	if not _may(b): return false
 	var busy := 0
 	for o in all: busy += int(o.gathers())
-	if busy < AT_ONCE and d < b.reaches(): b.let_go(hero); b.rest = randf_range(2.6, 4.4); blows += 1
+	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks()); b.rest = randf_range(2.6, 4.4); blows += 1
 	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4)
 	else: return false
 	calm = lerpf(0.75, 0.45, (stage - 1) / 9.0); return true
@@ -199,7 +209,7 @@ func _physics_process(dt: float) -> void:
 	if hero.dash <= 0: _hold_him(p)
 
 func _think(b: Beast, p: Vector2, dt: float) -> void:
-	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
+	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
 	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
 		if _notices(b, p, d, dt): b.mood = "hunt"; b.seen = 0.0; _cry(b, b.kind); b.alarm()
@@ -215,13 +225,14 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 		var g := b.home - b.at; if g.length() < 1.6 or b.wait < 0 or b.stuck > 0.8: b.stuck = 0.0; b.mood = "rest"; b.wait = randf_range(1, 4); b.life = b.top if play else b.life; b.home = b.at if g.length() > 5 else b.home; return
 		b.want = g.normalized() * b.run * 0.7; b.face_to = atan2(g.x, g.y); return
 	if d > (LOSE if play.is_empty() else b.sees * 1.7) or play and b.at.distance_to(b.home) > 15.0: b.mood = "home"; b.wait = 5.0 if play.is_empty() else 12.0; return
+	var who := _aims(b, d); if who is Ally: p = who.flat(); to = p - b.at; d = to.length(); b.gap = d
 	if b.body.acting != "": b.face_to = atan2(to.x, to.y) if b.body.act_t < 0.25 and not b.gathers() else b.face_to; return   # in the middle of a blow it stands
 	var sees := way.straight(b.at, p, 0.12, true); var close := b.wide + 0.95 if b.away == 0 else b.away + 1.0
-	if sees and b.rest < 0 and d < 5.5 and d >= close and _attack(b, d): return   # some skills reach far
+	if sees and b.rest < 0 and d < 5.5 and d >= close and _attack(b, d, who): return   # some skills reach far
 	if d < close and sees:
 		b.face_to = atan2(to.x, to.y); b.stuck = 0.0
 		if b.away > 0 and d < b.away - 1.6 and b.rest > 0.5: b.want = -to / maxf(d, 0.01) * b.run * 0.6   # archers and priests step back
-		elif b.rest < 0 and absf(angle_difference(b.facing, b.face_to)) < 0.7: _attack(b, d)
+		elif b.rest < 0 and absf(angle_difference(b.facing, b.face_to)) < 0.7: _attack(b, d, who)
 		return
 	var goal := p; var k := _sort(b)
 	if not way.straight(b.at, p, b.r, b.fly): goal = way.lead(b.at, maps[k], b.r + 0.02, b.fly) if maps[k].size() else b.at
@@ -280,6 +291,9 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 		if absf(f.global_position.x - b.at.x) > 2.5 or absf(f.global_position.z - b.at.y) > 2.5: continue
 		var v := Vector2(f.global_position.x, f.global_position.z); var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42
 		if l < full: var off := q / maxf(l, 0.01); s += off * (full - l); b.crowd = true; b.want += off * maxf(0.0, -b.want.dot(off)); b.v += off * maxf(0.0, -b.v.dot(off)); b.push += off * maxf(0.0, -b.push.dot(off))
+	var pal := friend()
+	if pal and absf(pal.global_position.x - b.at.x) < 2.5 and absf(pal.global_position.z - b.at.y) < 2.5:
+		var v := pal.flat(); var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.34; if l < full: var off := q / maxf(l, 0.01); s += off * (full - l) * 0.6; b.crowd = true
 	for o in big:   # a king makes room for himself
 		if o.dead: continue
 		var q: Vector2 = spine(b, o.flat()) - o.flat(); var l: float = q.length(); var full: float = b.r + o.wide; if l < full: s += q / maxf(l, 0.01) * (full - l) * 0.6; b.crowd = true

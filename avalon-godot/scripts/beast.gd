@@ -13,7 +13,7 @@ const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, fals
 const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80]}
 static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
 static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
-var ills := Ills.new(); var marks: Array[Sprite3D] = []; var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var jam := 0.0   # jam: how long it has tried to draw back in vain
+var ills := Ills.new(); var marks: Array[Sprite3D] = []; var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var taunt := 0.0; var jam := 0.0   # taunt: so long it must go for the friend who called it; jam: how long it has tried to draw back in vain
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0
@@ -93,8 +93,8 @@ func alarm() -> void:
 func reaches() -> float: return maxf(Spells.RANGE.get(skills[turn_ % skills.size()], 6.2), wide + 0.95)
 
 ## It gathers itself for the skill whose turn it is and strikes at where he stands now.
-func let_go(hero: Hero) -> void:
-	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = [hero]; spell.hurt = harm; spell.add_to_group("evil"); hero.get_parent().add_child(spell)
+func let_go(hero: Node3D, all_ := []) -> void:      # hero: whom it aims at; all_: whom it may hit
+	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = all_ if all_ else [hero]; spell.hurt = harm; spell.add_to_group("evil"); hero.get_parent().add_child(spell)
 	var a := "howl" if (s == "howl" or elite and s == Spells.ELITE[kind]) and body.player.has_animation("howl") else "attack1" if turn_ % 2 else "attack2"; body.play(a, clampf(body.mark_of(a) / Spells.T, 0.35, 1.8)); face_to = atan2(to.x - at.x, to.z - at.y); leapt = Spells.leap_of(s, global_position, to, spell, wide + 0.45)
 
 ## Some skills carry it to him, away from him, or through the shadow. True: it is on its way, nothing else moves it.

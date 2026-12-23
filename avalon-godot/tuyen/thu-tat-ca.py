@@ -35,14 +35,19 @@ def ruong(key):
     m = re.search(r"^RUONG (.*)$", out, re.M); e = re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M); return key, bool(m) and m[1].startswith("OK") and not e, (m[1] if m else "no answer") + str(e[:3] or "")
 
 
+def ban(key):      # --ban: the friend walks with Cai to the way out and to six places all over the map
+    r = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", str(ROOT), "--", "ban", f"res://maps/{key}.json"], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=200); out = r.stdout + r.stderr
+    m = re.search(r"^BAN (.*)$", out, re.M); e = re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M); return key, bool(m) and m[1].startswith("OK") and not e, (m[1] if m else "no answer") + str(e[:3] or "")
+
+
 KINDS = set()
 if __name__ == "__main__":
     v = sys.argv; lo, hi = (v[v.index("--chapters") + 1].split("-") * 2)[:2] if "--chapters" in v else (1, 10); side = int(v[v.index("--side") + 1]) if "--side" in v else 8; t = time.time(); keys = [b["key"] for b in briefs().values() if int(lo) <= b["land"] <= int(hi)]
     if "--only" in v: keys = v[v.index("--only") + 1].split(",")
-    what = "quai" if "--quai" in v else "day" if "--day" in v else "ruong" if "--ruong" in v else "one"; jobs = [(k, n) for n in (100, 50) for k in keys] if what == "quai" else keys
-    with ThreadPoolExecutor(side) as ex: out = list(ex.map({"quai": quai, "day": day, "ruong": ruong, "one": one}[what], jobs))
+    what = "quai" if "--quai" in v else "day" if "--day" in v else "ruong" if "--ruong" in v else "ban" if "--ban" in v else "one"; jobs = [(k, n) for n in (100, 50) for k in keys] if what == "quai" else keys
+    with ThreadPoolExecutor(side) as ex: out = list(ex.map({"quai": quai, "day": day, "ruong": ruong, "ban": ban, "one": one}[what], jobs))
     for k, ok, text in out:
         if not ok: print("BAD", k, text)
     if what == "ruong": print("hidden chests:", sum(int(re.search(r"(\d+) hidden", o[2])[1]) for o in out if "hidden" in o[2]))
-    print(f"TESTED {len(out)} {'runs' if what == 'quai' else 'maps'} in {time.time() - t:.0f} s: {sum(o[1] for o in out)} good, {sum(not o[1] for o in out)} with faults"); (ROOT / "anh").mkdir(exist_ok=True); (ROOT / "anh" / f"thu-{dict(day='ngay-', quai='quai-', ruong='ruong-', one='')[what]}{lo}-{hi}.txt").write_text("\n".join(f"{'ok ' if o[1] else 'BAD'} {o[0]} {o[2]}" for o in out), encoding="utf8")
+    print(f"TESTED {len(out)} {'runs' if what == 'quai' else 'maps'} in {time.time() - t:.0f} s: {sum(o[1] for o in out)} good, {sum(not o[1] for o in out)} with faults"); (ROOT / "anh").mkdir(exist_ok=True); (ROOT / "anh" / f"thu-{dict(day='ngay-', quai='quai-', ruong='ruong-', ban='ban-', one='')[what]}{lo}-{hi}.txt").write_text("\n".join(f"{'ok ' if o[1] else 'BAD'} {o[0]} {o[2]}" for o in out), encoding="utf8")
     if KINDS: print(f"of the 132 creatures {len(KINDS)} were met"); (ROOT / "anh" / f"loai-{lo}-{hi}.txt").write_text("\n".join(sorted(KINDS)), encoding="utf8")
