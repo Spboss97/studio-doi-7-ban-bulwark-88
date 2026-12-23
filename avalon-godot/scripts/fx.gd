@@ -92,6 +92,7 @@ static func inside(b: Dictionary, p: Vector3) -> bool:
 	match b.kind:
 		"lane": return absf(d.x) < b.r + body and absf(d.y) < b.long + body
 		"cone": return d.length() < b.r + body and (absf(atan2(d.x, d.y)) < b.arg or d.length() < 0.5)
+	if b.has("spots"): for q: Vector3 in b.spots: if Vector2(p.x - q.x, p.z - q.z).length() < b.spot: return false      # shelters
 	if d.length() < b.get("hole", 0.0) or (b.has("gate") and absf(angle_difference(atan2(p.x - b.at.x, p.z - b.at.z), b.gate.x)) < b.gate.y): return false
 	return d.length() < b.r + body
 

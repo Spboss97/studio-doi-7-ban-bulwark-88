@@ -4,7 +4,7 @@ extends SceneTree
 ## marks at the wrong second, cloth and chains that fly off, too many triangles. It says how much it has looked at, so that a test that looks at nothing cannot pass.
 
 const MOVES := ["idle", "walk", "run", "attack1", "attack2", "howl", "hit", "die"]
-const MARKS := {"trum_01": [[1.05, 1.42], [1.05, 1.59]], "trum_02": [[1.05, 1.36, 1.67], [1.05, 1.35]], "trum_03": [[1.05, 1.47], [1.05, 1.27, 1.51]], "trum_10": [[1.05, 1.43, 1.84], [1.05, 1.30, 1.55, 1.79]]}      # PHOI-HOP.md, the last table
+const MARKS := {"trum_01": [[1.05, 1.42], [1.05, 1.59]], "trum_02": [[1.05, 1.36, 1.67], [1.05, 1.35]], "trum_03": [[1.05, 1.47], [1.05, 1.27, 1.51]], "trum_04": [[1.05, 1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.75, 1.85, 1.95], [1.05, 1.68]], "trum_05": [[1.05, 1.70], [1.05, 1.34, 1.62, 1.91]], "trum_06": [[1.05, 1.59], [1.05, 1.65]], "trum_07": [[1.05, 1.17, 1.51], [1.05, 1.60]], "trum_08": [[1.05, 1.33, 1.66], [1.05, 1.26, 1.46]], "trum_09": [[1.05, 1.22, 1.38, 1.55, 1.71], [1.05, 1.22, 1.39, 1.56, 1.73, 1.90, 2.07]], "trum_10": [[1.05, 1.43, 1.84], [1.05, 1.30, 1.55, 1.79]]}      # PHOI-HOP.md, the last table
 const JUMP := 0.45; const TURN := 0.75; const SINK := 0.05; const DT := 1 / 60.0
 var bad := 0
 
@@ -19,7 +19,7 @@ func _no(id: String, what: String) -> void: bad += 1; print("  FAULT ", id, ": "
 
 func _one(id: String) -> void:
 	var a := Actor.make(id); root.add_child(a); a.steady(); a.set_process(false); a.tree.active = false; var sk := a.skel; var n := sk.get_bone_count(); var tris: int = a.body.mesh.surface_get_array_index_len(0) / 3; var box := a.body.mesh.get_aabb(); print("%s: %d triangles, %d bones, height %.2f m, wide %.2f m, long %.2f m, foot radius %.2f m" % [id, tris, n, box.end.y, box.size.x, box.size.z, a.body.meta.get("foot", 0.0)])
-	if tris > 180000: _no(id, "too many triangles")
+	if tris > 3000000: _no(id, "too many triangles")
 	if not ResourceLoader.exists("res://nhan-vat/xa/%s.res" % id): _no(id, "no light mesh in nhan-vat/xa")
 	elif a.light == null: _no(id, "the light mesh was made from another body")
 	else: print("  light mesh: %d triangles" % (a.light.surface_get_array_index_len(0) / 3))

@@ -84,7 +84,9 @@ MAIN = [("bram", "Trưởng làng Bram, già, thương Cai như cháu", "ta", "c
  ("pip", "Cậu bé lái đò Pip, lanh lợi, sợ bóng tối", "em", "anh", "anh", "em"), ("edric", "Lão binh Edric, giữ lời thề", "ta", "ngươi", "tôi", "ông"), ("linh_ma", "Người lính ma, buồn, nhớ trận cũ", "ta", "ngươi", "tôi", "ông"), ("hien_gia", "Hiền giả mù, nói ít mà sâu", "ta", "cậu", "tôi", "ngài"), ("elen", "Elen, em gái của Cai", "em", "anh", "anh", "em")]
 SIDE = dict(lai_buon=("Lái buôn, dẻo miệng, tốt bụng", "tôi", "cậu", "tôi", "bác"), tho_ren=("Thợ rèn, bận tay, nói cộc", "tôi", "cậu", "tôi", "bác"), dan_0=("Người đàn bà trong làng, mất chồng", "tôi", "cậu", "tôi", "chị"), dan_1=("Người nông dân, mất hết của", "tôi", "cậu", "tôi", "bác"), dan_2=("Bà cụ, thấy nhiều chuyện", "ta", "cháu", "cháu", "bà"))
 AGES = dict(gia=("ta", "cháu", "cháu", dict(nam="ông", nu="bà")), tre_con=("em", "anh", "anh", dict(nam="em", nu="em")), trung_nien=("tôi", "cậu", "tôi", dict(nam="bác", nu="bác")), thanh_nien=("tôi", "cậu", "tôi", dict(nam="anh", nu="chị")))
-ABOUT = ["một chuyện mình thấy đêm qua ở đây", "một người quen bị quái hại", "một vật ở đây", "người thân mình đang chờ", "tiếng động mình nghe trong đêm", "con đường phía trước, chỗ nào nguy hiểm", "mình đã thấy Elen đi qua: lúc nào, dáng vẻ ra sao", "ngày hồi chuông im, mình đang làm gì", "miếng ăn và cái lạnh hôm nay", "việc mình hối hận nhất", "một lời đồn quanh đây mà mình không tin", "một món đồ cũ mình giữ bên người", "việc mình làm mỗi sáng", "một lời khuyên về cách đánh hoặc cách chạy"]
+WHO_HE_IS = "Cai là một chàng trai lạ mang thương, mất trí nhớ, không biết mình là ai, vừa đánh quái cứu người vừa đi tìm lại ký ức. Không ai ở đây biết anh là ai, không ai được nói về quá khứ hay người thân của anh."      # he remembers at the end of the ninth chapter (COT-TRUYEN-MO-DAU.md)
+TELLS = re.compile(r"\bElen\b|(em gái|anh trai|cha|bố|mẹ|gia đình|em) (của )?(cậu|cháu|ngươi|con|anh)\b|\bcậu (là|từng là) (con|anh|chuông sư)", re.I)
+ABOUT = ["một chuyện mình thấy đêm qua ở đây", "một người quen bị quái hại", "một vật ở đây", "người thân mình đang chờ", "tiếng động mình nghe trong đêm", "con đường phía trước, chỗ nào nguy hiểm", "một cô bé áo trắng đi qua, không để lại dấu chân: lúc nào, dáng vẻ ra sao", "ngày hồi chuông im, mình đang làm gì", "miếng ăn và cái lạnh hôm nay", "việc mình hối hận nhất", "một lời đồn quanh đây mà mình không tin", "một món đồ cũ mình giữ bên người", "việc mình làm mỗi sáng", "một lời khuyên về cách đánh hoặc cách chạy"]
 
 def cast_of(key):      # who can be spoken to on this map: the one of the land, the merchant, the smith, villagers, and the new one made for this map
     b = next(q for q in B.values() if q["key"] == key); p = read(ROOT / "maps" / f"{key}.json", {}); m = MAIN[b["land"] - 1]; stands = {t[2] for t in p.get("people", [])}; r = {m[0]: m[1:]}
@@ -96,7 +98,7 @@ def lines_task(key):
     k, who = key.split("."); b, p, cast = cast_of(k); a = cast[who]; sky = read(ROOT / "maps" / "troi.json", {}).get(k, {}); q = read(ROOT / "maps" / "quai.json", {})["vung"][str(b["land"])]; r = random.Random(key)
     seen = [THING[t] for t in dict.fromkeys(t[0] for t in p.get("things", [])) if t in THING]; r.shuffle(seen); foes = [FAM[f] for f in q["loai"]]; r.shuffle(foes); seen = (seen + ["con đường", "ngọn đèn", "mái nhà"])[:3]
     about = [f"{foes[0]}: nó hại người thế nào, tránh ra sao", f"{foes[1]}: nghe hay thấy gì thì biết nó tới gần", *[f"{t}: chuyện gắn với nó" for t in seen], *r.sample(ABOUT[3:], 5)]; r.shuffle(about)
-    sys_ = f"""Bạn viết lời thoại tiếng Việt cho game nhập vai trung cổ, buồn, đẹp và kiệm lời. Cai là chuông sư trẻ mang thương, đi tìm em gái Elen. Mười hồi chuông đã im, quái vật tràn ra.
+    sys_ = f"""Bạn viết lời thoại tiếng Việt cho game nhập vai trung cổ, buồn, đẹp và kiệm lời. {WHO_HE_IS if b['land'] < 10 else 'Cai là chuông sư trẻ mang thương, vừa nhớ lại mình là ai, đi tìm em gái Elen.'} Mười hồi chuông đã im, quái vật tràn ra.
 Mỗi lần Cai lại gần, người ở đây nói đúng một câu. Viết 10 câu như vậy cho một người, mỗi câu theo một đề tài đã cho, đúng thứ tự.
 - Người nói tự xưng "{a[1]}", gọi Cai là "{a[2]}". Không câu nào là lời của Cai.
 - Mỗi câu đứng một mình vẫn hiểu được, nói một điều cụ thể: ai, vật gì, lúc nào, làm gì. Đọc lên phải giống người Việt nói chuyện thật, không giống văn dịch.
@@ -111,13 +113,14 @@ Câu dở, đừng viết kiểu này:
 Đừng nhìn vào đèn lồng, nó làm cho mồ hôi lạnh.
 Cây chết giữ tay người đi qua bằng nỗi đau của bóng tối."""
     text = f"Nơi này: {b['name']}, thuộc {LAND[b['land'] - 1]}.\nCảnh: {sky.get('y', '')}\n" + ("Trùm của vùng đang chờ ngay phía trước.\n" if b["stage"] == 10 else "") + f"Người nói: {a[0]}.\nĐề tài của 10 câu:\n" + "\n".join(f"{i + 1}. {t}" for i, t in enumerate(about))
-    schema = obj(loi={"type": "array", "minItems": 10, "maxItems": 10, "items": words_(18, 150)}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(a=a, name=a[0].split(",")[0].split()[-1].lower(), about=about, who=a[0])
+    schema = obj(loi={"type": "array", "minItems": 10, "maxItems": 10, "items": words_(18, 150)}); return [{"role": "system", "content": sys_}, {"role": "user", "content": text}], schema, dict(a=a, name=a[0].split(",")[0].split()[-1].lower(), about=about, who=a[0], land=b["land"])
 MODERN = re.compile(r"điện thoại|máy tính|năng lượng|hệ thống|nhiệm vụ|kỹ năng|cấp độ|trò chơi|người chơi|\bphút\b|ki-lô|công nghệ|nền tảng|còi xe|nắp chai|bê tông|\bmap\b|nhân vật|\bnpc\b", re.I)
 said = {}      # every line that is kept, so that no two people say the same
 def line_fault(t, c, near):      # what is wrong with one line, "" when nothing
     me, you = c["a"][1:3]; k = len(t.split()); f = [w for w in foreign(t) if w != c["name"]]; low = t.lower()
     if f: return "có chữ không phải tiếng Việt: " + ", ".join(f[:4])
     if k < 6 or k > 26: return f"{k} tiếng, cần 8 đến 22"
+    if c.get("land", 10) < 10 and TELLS.search(t): return "nói về quá khứ hoặc người thân của Cai: " + TELLS.search(t)[0] + ". Cai mất trí nhớ, không ai biết anh là ai"
     if MODERN.search(t): return "có từ hiện đại hoặc từ của trò chơi: " + MODERN.search(t)[0]
     if not re.search(r"[.!?…]$", t.strip()): return "thiếu dấu câu ở cuối"
     if re.search(r"[\"“”\[\]{}<>*#_/:]", t): return "có ký hiệu lạ"
@@ -193,7 +196,7 @@ FOLK_NAMES = "Aldous Alys Anwen Bera Berta Bryn Cadoc Cerys Conn Dagna Dewi Drus
 HOLD = dict(den_long="đèn lồng", gay="gậy", gio="giỏ mây", luoi="lưới cá", cuoc="cuốc", xeng="xẻng", sach="sách", nen="nến", dan="đàn", chuong="chuông nhỏ", bua="búa", noi="nồi canh", hoa="bó hoa", bup_be="búp bê vải", mai_cheo="mái chèo", cung="cung cũ", khong="tay không"); COLS = dict(tro="xám tro", nau="nâu đất", reu="xanh rêu", lam="xanh lam", do="đỏ sẫm", vang="vàng rơm", trang="trắng ngà", den="đen than", tim="tím", dong="đỏ đồng")
 def folk_task(key):
     b = next(q for q in B.values() if q["key"] == key); p = read(ROOT / "maps" / f"{key}.json", {}); sky = read(ROOT / "maps" / "troi.json", {}).get(key, {}); q = read(ROOT / "maps" / "quai.json", {})["vung"][str(b["land"])]; seen = [t for t in dict.fromkeys(t[0] for t in p.get("things", [])) if t in THING and t not in ("rail", "banner", "ice_spikes", "vent", "basalt")][:14]; i = KEYS.index(key); names = random.Random(5).sample(sorted(set(FOLK_NAMES)), len(set(FOLK_NAMES)))[i:]
-    old = [read(f, {}) for f in (CA / "npc").glob(f"{key[:3]}-*.json") if f.stem != key]; sys_ = """Bạn tạo nhân vật phụ cho game nhập vai trung cổ, buồn và đẹp. Mỗi map một người mới, không ai giống ai: khác tuổi, khác nghề, khác nỗi niềm. Người ấy phải thuộc về đúng nơi đó: nghề và quần áo hợp cảnh.
+    old = [read(f, {}) for f in (CA / "npc").glob(f"{key[:3]}-*.json") if f.stem != key]; sys_ = """Bạn tạo nhân vật phụ cho game nhập vai trung cổ, buồn và đẹp. Mỗi map một người mới, không ai giống ai: khác tuổi, khác nghề, khác nỗi niềm. Người ấy phải thuộc về đúng nơi đó: nghề và quần áo hợp cảnh. Cai mất trí nhớ: người này không biết Cai là ai, không nhắc tới Elen hay người thân của Cai.
 - nghe: nghề hoặc hoàn cảnh, 2 đến 6 tiếng. dang: một câu tả hình dáng, quần áo, một nét khó quên. chuyen: một câu kể vì sao họ ở lại đây.
 - can: việc họ nhờ Cai, làm được ngay trên map này. xong: câu họ nói khi việc đã xong.
 - Người già xưng "ta" gọi Cai là "cháu"; trẻ con xưng "em" gọi "anh"; người khác xưng "tôi" gọi "cậu".

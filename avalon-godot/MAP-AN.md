@@ -32,6 +32,8 @@ Số quái là quái thường; game thả thêm một hoặc hai tinh anh theo 
 - Lối vào nằm khuất trong map chính, cách đường đi ít nhất vài mét. Tới gần thì có ánh sáng xanh và một dòng nhắc, bấm **E** để chui vào.
 - Vào map có lối ẩn chừng 7 giây, bên phải màn hình hiện một câu gợi ý. Tìm ra rồi thì thôi.
 - Mỗi map ẩn có hai cửa, cửa nào cũng trả Cai về đúng trước lối đã vào.
+- Mỗi map ẩn có một **rương quý** giấu trong góc khuất, không cần chìa: 6 món, ít nhất 3 món từ Cực hiếm trở lên. Rương thường của map ẩn cũng nhiều hơn map chính cùng loại (4 đến 5 món, map chính 1 đến 3).
+- Mười map yên bình có NPC kể chuyện ẩn, một nhiệm vụ ẩn và hiệu ứng riêng: xem `COT-TRUYEN-AN.md`.
 - Bảng chọn map có thêm hai ô cho mỗi chương: chưa tìm ra thì hiện dấu hỏi, tìm ra rồi thì bấm vào chơi thẳng được.
 
 ## Sửa một map
@@ -39,6 +41,25 @@ Số quái là quái thường; game thả thêm một hoặc hai tinh anh theo 
 1. Sửa bản vẽ trong `tuyen/map_an_ve.py` (toạ độ mét, x sang phải, z về phía người xem).
 2. `python tuyen/map_an.py` viết lại các tệp trong `maps/`. Nó báo `NO ROOM` nếu có món không đủ chỗ đặt.
 3. `python tuyen/thu-map-an.py --quai --choi` thử cả 20 map, không cần mở game.
+
+## Đánh thử với trang bị của chương
+
+Mỗi map bốn lượt, Cai tự đánh, mặc trang bị của đúng chương đó (`do=day`). Thắng 40/40.
+
+| Chương | Số quái | Thời gian mỗi lượt | Máu mất mỗi lượt |
+|---|---|---|---|
+| 1 | 7 | 7–10 giây | 14–33% |
+| 2 | 10 | 12–15 giây | 17–23% |
+| 3 | 9 | 14–19 giây | 14–36% |
+| 4 | 11 | 13–17 giây | 3–36% |
+| 5 | 11 | 15–20 giây | 22–39% |
+| 6 | 10 | 20–23 giây | 14–21% |
+| 7 | 10 | 21–25 giây | 38–50% |
+| 8 | 14 | 19–21 giây | 6–22% |
+| 9 | 13 | 18–24 giây | 43–58% |
+| 10 | 14 | 41–44 giây | 13–45% |
+
+Số quái ở đây tính cả tinh anh. Vũ khí và bùa là món đỏ của chương; sáu chỗ còn lại dùng đồ tốt nhất của mức ấy, vì game chưa có khiên, mũ, giáp, găng, ủng, choàng riêng cho từng chương.
 
 Đừng sửa tay `maps/cNN-an*.json`: lần chạy sau sẽ ghi đè.
 

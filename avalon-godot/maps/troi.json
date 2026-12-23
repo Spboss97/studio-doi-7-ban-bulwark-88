@@ -100,6 +100,7 @@
 "c10-m09": {"gio": 2.75, "troi": ["suong", "cuc_quang", "suong"], "y": "Cổng Sương mở vào giờ tối nhất."},
 "c10-m10": {"gio": 4.6, "troi": ["cuc_quang", "dong", "nang_mua"], "y": "Trận cuối bắt đầu trong đêm dài nhất và kết thúc lúc mặt trời mọc."},
 "mo-dau-hac-thanh": {"gio": 15.0, "troi": ["nhat_thuc"], "y": "Trăng nuốt mặt trời ngay trên vương miện của tòa thành."},
+"mo-dau-song-ru": {"gio": 7.2, "troi": ["quang", "may", "quang"], "y": "Buổi sáng đầu tiên sau ba ngày trôi trên biển."},
 "c01-an1": {"gio": 21.0, "troi": ["tro", "quang", "tan_lua"], "y": "Nóc hầm sập trong đêm cháy, sao trời rơi thẳng xuống dãy thùng rượu. Mùi rượu cũ vẫn còn, và những người giữ hầm cũng vậy."},
 "c01-an2": {"gio": 7.5, "troi": ["quang", "nang_mua", "gio"], "y": "Khu vườn duy nhất của làng mà lửa đi vòng qua. Nắng sớm, cỏ còn ướt, táo chín đỏ mà không có ai hái."},
 "c02-an1": {"gio": 5.0, "troi": ["suong", "may", "quang"], "y": "Khe núi hẹp dần rồi mở ra một cái ổ rộng. Sương sớm chưa tan, xương thì đã trắng từ lâu."},

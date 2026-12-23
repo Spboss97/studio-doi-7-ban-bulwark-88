@@ -28,6 +28,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
 	if part in ["", "king"]: await _king()
+	if part == "" or part.begins_with("thrones"): _thrones(part.trim_prefix("thrones").trim_prefix("-"))
 	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
@@ -135,6 +136,29 @@ func _foes() -> void:
 		say(used.size() == b.skills.size() and hits > 0 and b.at.is_finite(), "%s: %s; %d hits, %.0f lost" % [b.called(), ", ".join(used.keys().map(func(q): return Spells.MOB.get(q, q))), hits, sum])
 	Spells.peace = true
 
+func _thrones(which := "") -> void:      # quest thrones-2+7: only those kings
+	# --- every great spell reaches a Cai who stands still, and leaves a way out to one who only walks
+	var at := h.global_position; var n := 0; var step := 0.5; var far := 12
+	for c: int in (range(10) if which == "" else Array(which.split("+")).map(func(q): return int(q) - 1)): for id in Spells.THRONES[c]:
+		var from := at + Vector3(-4.6, 0, 1.2); var q := Spells.king(id, from, at); q.prey = [h]; q.hurt = 0.0; var met := [0]; q.struck.connect(func(_w, _b): met[0] += 1); w.add_child(q); q.set_process(false); var t := 0.0
+		while t < q.span + 0.1: q.scrub(t); t += 1 / 20.0
+		var parts := q.parts.size(); var marks: Array = q.blows.filter(func(b): return b.n > 0); marks.sort_custom(func(x, y): return x.a < y.a); q.free()
+		var free := {Vector2i.ZERO: true}; var now := 0.0; var i := 0; var out := -1.0
+		while i < marks.size():      # where can he be when each blow falls? he walks from cell to cell; what a blow covers is lost
+			var a: float = marks[i].a; var reach := Hero.WALK * (a - now) / step; var k := int(reach)
+			if k > 0:
+				now = a; var near := []; for x in range(-k, k + 1): for y in range(-k, k + 1): if x * x + y * y <= reach * reach: near.append(Vector2i(x, y))
+				near.sort_custom(func(x, y): return x.length_squared() < y.length_squared()); var next := {}
+				for x in range(-far, far + 1): for y in range(-far, far + 1):      # the nearest free place first: most are found at once
+					for e: Vector2i in near: if free.has(Vector2i(x, y) + e): next[Vector2i(x, y)] = true; break
+				free = next
+			while i < marks.size() and marks[i].a <= a + 0.001:
+				for e: Vector2i in free.keys(): if Fx.inside(marks[i], at + Vector3(e.x, 0, e.y) * step): free.erase(e)
+				i += 1
+			if free.is_empty(): out = a; break
+		n += 1; say(met[0] > 0 and out < 0 and parts < 330, "%s (%d): %d blows reach him, %d places left%s, %d parts, %.1f s" % [Spells.KING[id], c + 1, met[0], free.size(), "" if out < 0 else ", NO WAY OUT at %.2f" % out, parts, t])
+	say(n >= (74 if which == "" else 2), "%d great spells" % n)
+
 func _king() -> void:
 	# --- the crowd falls and leaves something
 	var before := w.get_tree().get_nodes_in_group("loot").size(); var xp: int = h.bag.xp + h.bag.level * 1000; w.herd.fill(50, [], 3, 1); var made: int = w.herd.made; say(made == 50, "%d monsters set out" % made); h.place(Vector3(-10.4, 0, 1.0))
@@ -146,7 +170,12 @@ func _king() -> void:
 		h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame; hurt += int(h.hp < h.top)
 		if is_instance_valid(k0.spell) and k0.spell != last: last = k0.spell; great += int(k0.spell.great)
 		if k % 200 == 100: k0.suffer(k0.top * 0.2, h.global_position)
-	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt]); k0.suffer(9999, h.global_position)
+	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt])
+	k0.calm(); k0.awake = true; var one := k0.top; k0.suffer(9999, h.global_position); say(not k0.dead and k0.act == 2 and k0.hp > one, "his second bar: %.0f after %.0f" % [k0.hp, one]); k0.suffer(9999, h.global_position); say(k0.hp == k0.top, "nothing hurts him while he rises"); await wait(2.6)
+	for k in 500:
+		h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame
+		if k == 200: k0.suffer(k0.top * 0.55, h.global_position)
+	say(k0.act == 2 and k0.greats > 4, "%d great spells in the second act, he knows %d" % [k0.greats - 4, k0.knows()]); k0.suffer(9999, h.global_position)
 	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
 	await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
 
