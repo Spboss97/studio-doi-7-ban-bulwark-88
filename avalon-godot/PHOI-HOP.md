@@ -274,3 +274,15 @@ Người dùng yêu cầu: "kiểm tra chuyển động của xương, cánh tay
 - **Bộ xương 159 của Rigify:** chưa dùng ở đây, vẫn đợi bản chung của Quản lý 2. Luật tay mới nằm trong `moves.py` nên dùng tiếp được. Ngón tay vẫn là bộ cũ.
 - **Khi trộn:** ai nặn lại trùm 2, 3, 5 đến 8 chỉ cần lấy `moves.py`, `bones.py` mới rồi nặn, tệp `.res` lấy của người đó. `TEP.txt` chưa làm lại.
 - **Chưa thử:** máy có card hình.
+
+## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
+
+Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
+
+| Việc | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| Động tác chiến đấu của sáu đồng đội | xong, Chủ Tọa báo đã vào main | f1d5c48 | |
+| Sửa khuỷu, cổ tay, xương đen, cách cầm vũ khí của 48 thân | xong, chờ trộn | 3a3e817 | 16 thân còn lỗi nhỏ, xem mục ngay trên |
+| Quái tinh anh không phải dáng người: hon_lanh, qua_sat, coc_dam, doi_do, dom_lua | làm tiếp theo | | có `die` riêng từ đầu |
+| Hoạt ảnh chết của 12 loài quái thường | đã nhận tin, làm sau quái tinh anh | | |
+| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | chờ bộ xương chung | | linh_khien đã nặn gần xong |
