@@ -145,8 +145,8 @@ class Human:
     def furband(s, pts, n, length, wide, col, bind, seed=0, mirror=False, droop=.55, out=None, w=None, spreadk=.022, bendto=(0, -1, 0), thick=.45, tipcol=None):
         g = np.random.default_rng(seed); P = np.asarray(pts, float); i = g.random(n) * (len(P) - 1.001); a = i.astype(int); f = (i - a)[:, None]; r = P[a] * (1 - f) + P[a + 1] * f; c = P.mean(0); o = unit(r - c) if out is None else (np.asarray(out)[a] if np.ndim(out) == 2 else np.tile(out, (n, 1))); r = r + g.normal(size=(n, 3)) * spreadk * .35; d = unit(o + g.normal(size=(n, 3)) * .45 + A(0, .1, 0)); q = locks(r, d, length * g.uniform(.7, 1.15, n), wide, thick, 4, 5, bendto, droop, .05, seed, col=hexc(col), vary=.18, norm=o, stuff=HAIR, tipcol=None if tipcol is None else hexc(tipcol)); s.M.add(q, bind, w=w(q) if w else None, mirror=mirror, soft=0); return q
 
-    def cape(s, y0, y1, wide=2.2, flare=.16, col='d8d0c0', folds=7, amp=.022, back=.0, lift=.022, inner=None, rows=30, cols=54, thick=.006, segs=4, a=None, tatter=0., stuff=CLOTH, slot=0, stiff=.55, base=None, bottom=None, bind='chest'):
-        """A cloak from the shoulders down the back on three swinging chains. Returns its grid of points and its weights."""
+    def cape(s, y0, y1, wide=2.2, flare=.16, col='d8d0c0', folds=7, amp=.022, back=.0, lift=.022, inner=None, rows=30, cols=54, thick=.006, segs=4, a=None, tatter=0., stuff=CLOTH, slot=0, stiff=.55, base=None, bottom=None, bind='chest', ways=3, reach=.62):
+        """A cloak from the shoulders down the back on three swinging chains, or more (ways). Returns its grid of points and its weights."""
         J, k, sk = s.J, s.k, s.sk; c = base if base is not None else s.trunk; half = wide / 2; t = np.linspace(0, 1, rows); u = np.linspace(-half, half, cols); T, U = np.meshgrid(t, u, indexing='ij'); ang = np.pi + U; ph = s.seed; ys = s.up(1.40) * 1.; top = np.zeros((cols, 3))
         for i, q in enumerate(u):
             d = A(np.sin(np.pi + q), 0, np.cos(np.pi + q)); top[i] = c.hit(A(d[0] * .5, y0 - .015 * k * np.cos(q) + .0 * abs(q), d[2] * .5 - .012 * k)[None], -d[None], lift)[0]
@@ -159,12 +159,12 @@ class Human:
             q = t[j]; base_ = top * (1 - min(q / t1, 1)) + sh * min(q / t1, 1); d = max(q - t1, 0) / (1 - t1); p = base_ + e * (flare * d ** .85 + .02 * smooth(0, .15, d))[None] if np.ndim(d) else base_ + e * (flare * d ** .85 + .02 * smooth(0, .15, d)); p = p + e * (amp * f * d ** .6)[:, None]; bot = y1 + (0 if bottom is None else bottom(u)); p[:, 1] = np.where(q <= t1, base_[:, 1], sh[:, 1] + (bot - sh[:, 1]) * d); G[j] = p
         if tatter: g = np.random.default_rng(3); n = np.interp(u, np.linspace(-half, half, 15), g.random(15)) + .35 * np.interp(u, np.linspace(-half, half, 41), g.random(41)); G[:, :, 1] += (tatter * n)[None] * smooth(.45, 1, t)[:, None]
         hy = G[..., 1]; ch = []
-        for i, q in enumerate((-half * .62, 0, half * .62)):
+        for i, q in enumerate(np.linspace(-half * reach, half * reach, ways)):
             m = int(np.interp(q, u, np.arange(cols))); r0 = int(round(t1 * (rows - 1))) if t1 > 0 else 0; pts = [G[int(round(v)), m] for v in np.linspace(max(r0 - 1, 0), rows - 1, segs + 1)]; ch.append(sk.chain('cape%d_' % i, bind, pts, .03, stiff=stiff, drag=.42, grav=.55, kind='cape'))
         for q in s.M.parts: q.w = np.pad(q.w, ((0, 0), (0, len(sk.names) - q.w.shape[1])))
 
         def weights(t_, u_):
-            W = np.zeros((len(t_), len(sk.names))); x = np.clip((u_ / half / .62 + 1), 0, 2); i0 = np.minimum(x.astype(int), 1); f_ = smooth(0, 1, x - i0); r0 = max(t1 - 1 / (rows - 1), 0); tt = (t_ - r0) / (1 - r0); hold = smooth(.05, -.02, tt); d = np.clip(tt, 0, .9999) * segs - .5; d = np.clip(d, 0, segs - 1); a0 = np.minimum(d.astype(int), segs - 2); fa = d - a0; n = np.arange(len(t_)); ids = np.array([[sk.i(b) for b in q] for q in ch])
+            W = np.zeros((len(t_), len(sk.names))); x = np.clip((u_ / half / reach + 1) * (ways - 1) / 2, 0, ways - 1); i0 = np.minimum(x.astype(int), ways - 2); f_ = smooth(0, 1, x - i0); r0 = max(t1 - 1 / (rows - 1), 0); tt = (t_ - r0) / (1 - r0); hold = smooth(.05, -.02, tt); d = np.clip(tt, 0, .9999) * segs - .5; d = np.clip(d, 0, segs - 1); a0 = np.minimum(d.astype(int), segs - 2); fa = d - a0; n = np.arange(len(t_)); ids = np.array([[sk.i(b) for b in q] for q in ch])
             for ci, cw in ((i0, 1 - f_), (i0 + 1, f_)):
                 for ai, aw in ((a0, 1 - fa), (a0 + 1, fa)): np.add.at(W, (n, ids[ci, ai]), cw * aw * (1 - hold))
             W[:, sk.i(bind)] += hold; return W
