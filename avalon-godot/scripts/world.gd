@@ -170,15 +170,15 @@ func _plants() -> void:
 		var ch := Vector2i(floori(x / 9.0), floori(z / 9.0))
 		if not sets[s].has(ch): sets[s][ch] = []
 		sets[s][ch].append([k, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.2), sc)), Vector3(x, y, z))])
-	var few := int(78000 * B.green)
+	var few := int(104000 * B.green)
 	for i in few:
-		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-10, 17); var g := Land.grassiness(x, z)
+		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-19, 17); var g := Land.grassiness(x, z)
 		if g * 1.15 - 0.12 > rng.randf() and free_at(Vector2(x, z)): add.call("g", rng.randi() % 4, x, z, Land.h(x, z), rng.randf_range(0.75, 1.25) * (0.7 + 0.45 * g))
 	for i in int(7000 * B.reed):   # reeds stand along the banks, in groups
 		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-12.5, 18); var d := Land.depth(x, z); var gr := Land._n.get_noise_2d(x * 2.2 + 90, z * 2.2)
 		if d > -0.13 and d < 0.42 and gr > 0.05 and rng.randf() < 0.62 and Land.trodden(x, z) < 0.1 and free_at(Vector2(x, z), 0.15): add.call("r", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.65, 1.05))
-	for i in int(1500 * B.fern):
-		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-8, 14)
+	for i in int(1900 * B.fern):
+		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-14, 14)
 		if Land.grassiness(x, z) > 0.55 and Land._n.get_noise_2d(x * 1.7 - 70, z * 1.7) > 0.12 and rng.randf() < 0.5 and free_at(Vector2(x, z), 0.05): add.call("f", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.6, 1.1))
 	var pads := []
 	for i in int(5000 * minf(B.lily, 1.0)):
@@ -254,7 +254,7 @@ func _leaf_picture() -> ImageTexture:
 func _camera(k: float) -> void:
 	if not free_cam: aim = aim.lerp(hero.global_position + Vector3(0, 0.7, 0), k); aim.x = clampf(aim.x, -17, 17)
 	cam.global_position = aim + Vector3(0, sin(deg_to_rad(43)), cos(deg_to_rad(43))) * far; cam.look_at(aim)
-	env.fog_depth_begin = far + B.near - 12.0; env.fog_depth_end = far + B.far - 4.0; env.volumetric_fog_density = B.vol * 0.55 * minf(1.0, 15.5 / far)   # the mist begins behind the hero, however far the camera stands: what he walks among stays clear
+	env.fog_depth_begin = far + B.near - 12.0; env.fog_depth_end = far + B.far - 16.0; env.volumetric_fog_density = B.vol * 0.55 * minf(1.0, 15.5 / far)   # the mist begins behind the hero, however far the camera stands: what he walks among stays clear
 	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:

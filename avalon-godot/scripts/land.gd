@@ -17,7 +17,7 @@ static var STREAMS := []; static var ROADS := []; static var PONDS := []; static
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
 static func read(p: Dictionary) -> void:
-	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" else -1.1)])
+	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" and int(p.get("land", 3)) != 9 else -1.1)])   # lava pools are never shallow
 	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
 	shift = int(p.seed) if p.has("land") else 0; DEEP = -0.02 if int(p.get("land", 3)) == 9 else 0.34; stone_bridges = int(p.get("land", 3)) in [5, 7, 8, 9, 10]
 	MOUNDS = p.get("mounds", []); cliff = p.cliff if p.get("cliff") != null else NAN

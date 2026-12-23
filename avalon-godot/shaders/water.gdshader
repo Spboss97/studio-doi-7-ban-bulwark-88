@@ -28,7 +28,7 @@ void fragment() {
 		vec2 q = p * 0.75 + vec2(t * 0.012, 0.0); float floe = fbm(q) + 0.34 * (1.0 - smoothstep(0.15, 0.75, deep)); float s = smoothstep(0.60, 0.63, floe), rim = s * (1.0 - smoothstep(0.63, 0.68, floe)), crk = 1.0 - smoothstep(0.0, 0.03, abs(fbm(p * 1.3 + 9.0) - 0.5));
 		vec3 ic = mix(vec3(0.42, 0.62, 0.74), vec3(0.80, 0.89, 0.95), smoothstep(0.3, 0.75, fbm(p * 2.0))) * (1.0 - 0.25 * crk) + rim * 0.12; ALBEDO = mix(ALBEDO, ic, s); ALPHA = mix(ALPHA, 0.97 * smoothstep(-0.02, 0.03, deep), s); foam = max(foam, s * 0.4); }
 	if (lava > 0.0) { // slow crust with fire in its cracks
-		vec2 q = p * 0.8 + vec2(t * 0.03, t * 0.05); q += (vec2(fbm(p * 0.7 + t * 0.03), fbm(p * 0.7 + 40.0 - t * 0.02)) - 0.5) * 1.6; float c1 = abs(fbm(q) - 0.5), c2 = abs(fbm(q * 2.3 + 7.0) - 0.5); float hot = max(1.0 - smoothstep(0.0, 0.10, c1), 0.7 * (1.0 - smoothstep(0.0, 0.06, c2))); hot = max(hot, 1.0 - smoothstep(0.05, 0.30, deep)); hot *= 0.8 + 0.2 * sin(t * 1.3 + p.x);
+		vec2 q = p * 0.8 + vec2(t * 0.03, t * 0.05); q += (vec2(fbm(p * 0.7 + t * 0.03), fbm(p * 0.7 + 40.0 - t * 0.02)) - 0.5) * 1.6; float c1 = abs(fbm(q) - 0.5), c2 = abs(fbm(q * 2.3 + 7.0) - 0.5); float hot = max(1.0 - smoothstep(0.0, 0.10, c1), 0.7 * (1.0 - smoothstep(0.0, 0.06, c2))); hot = max(hot, 0.85 * (1.0 - smoothstep(0.02, 0.16, deep))); hot *= 0.8 + 0.2 * sin(t * 1.3 + p.x);
 		ALBEDO = mix(srgb(foamc), srgb(middle), hot); EMISSION = mix(srgb(deepc) * 0.35, mix(srgb(middle), srgb(shallow), hot * hot), hot) * mix(0.25, 2.6, hot); ALPHA = smoothstep(-0.02, 0.03, deep); foam = 1.0; }
 	ROUGHNESS = mix(0.09, 0.6, foam); SPECULAR = 0.55; METALLIC = 0.0;
 }
