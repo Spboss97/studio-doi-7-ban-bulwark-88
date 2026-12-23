@@ -267,15 +267,15 @@ def writer(jobs):
 
 
 # ---------------------------------------------------------------- how many creatures are enough: a middling player clears the map with more and more of them
-COUNTS = [6, 9, 12, 16, 20, 25, 30, 36]
+COUNTS = {"thu-choi": [6, 9, 12, 16, 20, 25, 30, 36], "thu-do": [12, 16, 20, 25, 30, 36, 45, 60]}      # in what one usually wears by then; in everything the chapter has to give
 WANT = lambda chapter, stage: (95 - 2 * (chapter - 1)) - (8 + 0.5 * (chapter - 1)) * (stage > 5)      # of a hundred tries so many should be won: 95 at the beginning, 64 at the end
-def plays(): return [("thu-choi", k, n, r) for r in range(1, 5) for k in KEYS if int(k[-2:]) in (1, 2, 8, 9) for n in COUNTS] + [("thu-choi", k, 0, r) for r in (1, 2) for k in KEYS]
-def balance(v):      # per chapter: won of tried for each number, on the first maps and on the last; and the greatest number that is still won often enough
-    d = book.get("choi", {}).get(v, {}); rows = []; pick = {}
+def plays(): return [(j, k, n, r) for r in range(1, 4) for i in range(8) for j in COUNTS for k in KEYS if int(k[-2:]) in (1, 2, 8, 9) for n in COUNTS[j][i:i + 1]] + [(j, k, 0, r) for r in (1, 2) for j in COUNTS for k in KEYS]
+def balance(v, job):      # per chapter: won of tried for each number, on the first maps and on the last; and the greatest number that is still won often enough
+    d = {k: x for k, x in book.get("choi", {}).get(v, {}).items() if k.startswith(job + "/")}; rows = []; pick = {}
     for c in range(1, 11):
         for name, stages in (("đầu", (1, 2)), ("cuối", (8, 9))):
             cells = []; best = None; sound = True
-            for n in COUNTS:
+            for n in COUNTS[job]:
                 q = [x for k, x in d.items() if int(k.split("/")[1][1:3]) == c and int(k.split("/")[1][-2:]) in stages and int(k.split("/")[2]) == n and x["kq"] != "HETGIO"]
                 if len(q) < 4: cells.append("…"); sound = False; continue
                 won = 100 * sum(x["kq"] == "THANG" for x in q) / len(q); cells.append(f"{won:.0f}%")
@@ -294,12 +294,12 @@ def tests(jobs):      # rounds of ever new lots: first every map once, then agai
             if r <= j.get("vong", 1):
                 for k in KEYS: yield from ([(j["viec"], k, 0, r)] if j["viec"] in ("thu-di", "thu-dao") else [("thu-quai", k, n, r) for n in (100, 50)])
 def test(q, v):
-    job, key, n, lot = q; f = f"res://maps/{key}.json"; t = time.time(); extra = ["test", f, f"seed={lot * 1000 + 7}"] if job == "thu-di" else ["dao", "2", "6", f, f"lot={lot}"] if job == "thu-dao" else ["choi", f, f"lot={lot * 100 + n}"] + [f"con={n}"] * (n > 0) if job == "thu-choi" else ["quai", f, f"quai={n}", f"lot={lot * 1000 + n}"]
+    job, key, n, lot = q; f = f"res://maps/{key}.json"; t = time.time(); extra = ["test", f, f"seed={lot * 1000 + 7}"] if job == "thu-di" else ["dao", "2", "6", f, f"lot={lot}"] if job == "thu-dao" else ["choi", f, f"lot={lot * 100 + n}"] + [f"con={n}"] * (n > 0) + ["do=day"] * (job == "thu-do") if job in COUNTS else ["quai", f, f"quai={n}", f"lot={lot * 1000 + n}"]
     try: r = subprocess.run([GODOT, "--headless"] + ([] if job == "thu-di" else ["--fixed-fps", "60"]) + ["--path", str(ROOT), "--"] + extra, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=240, **LOW); out = r.stdout + r.stderr; code = r.returncode
     except subprocess.TimeoutExpired: out = ""; code = "quá giờ"
-    good = {"thu-di": "RESULT OK", "thu-dao": "DAO OK", "thu-choi": "CHOI {"}.get(job, "QUAI OK") in out; bad = [l[:200] for l in re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M)]
+    good = {"thu-di": "RESULT OK", "thu-dao": "DAO OK", "thu-choi": "CHOI {", "thu-do": "CHOI {"}.get(job, "QUAI OK") in out; bad = [l[:200] for l in re.findall(r"^FAIL.*|SCRIPT ERROR.*", out, re.M)]
     if version() != v or hold() == "dừng": return      # the game changed under its feet: this look counts for nothing
-    if job == "thu-choi" and (m := re.search(r"^CHOI (\{.*\})", out, re.M)):
+    if job in COUNTS and (m := re.search(r"^CHOI (\{.*\})", out, re.M)):
         x = json.loads(m[1])
         with lock: book.setdefault("choi", {}).setdefault(v, {})["/".join(map(str, q))] = {k: x[k] for k in ("kq", "con", "ha", "giay", "mat", "binh", "dong", "gap")}
         if x["kq"] == "HETGIO": bad.append(f"FAIL creatures nobody can reach {x['con_lai']} Cai {x['cai']}"[:200])
@@ -335,11 +335,13 @@ def report():
     t = [f"# Ca trực", "", f"Cập nhật {time.strftime('%H:%M ngày %d/%m')}. Ca trực đã làm {book['hours']:.1f} giờ từ {book['since']}. Bản game {v}.", "", "Lúc này: " + (f"tạm nghỉ vì {now['hold']}" if now["hold"] else "; ".join([f"người viết đang làm {now['writer']}"] * bool(now["writer"]) + [f"{now['tests']} người thử đang chạy"] * bool(now["tests"])) or "đã hết việc, chờ giao thêm"), "",
          "| Nhân viên | Việc | Đã xong | Ghi chú |", "|---|---|---|---|", f"| Người viết | 10 câu thoại cho từng NPC trên từng map | {have('loi-thoai')} / {len(talks())} | chưa đạt: {have('loi-thoai/chua-dat')} |", f"| Người viết | Chiêu riêng cho từng loài quái | {have('chieu')} / 132 | chưa đạt: {have('chieu/chua-dat')} |", f"| Người viết | Nhân vật mới cho từng map | {have('npc')} / 100 | chưa đạt: {have('npc/chua-dat')} |", f"| Người viết | Ý tưởng cho hoạ sĩ: NPC từng chương, quái tinh anh | {have('y-tuong')} / {len(IDEA)} | chưa đạt: {have('y-tuong/chua-dat')} |",
          f"| Người thử | Đi khắp map, đẩy vào từng vật | {len(n('thu-di'))} lượt | lỗi: {n('thu-di').count(0)} |", f"| Người thử | 6 người dân tự đi khắp map | {len(n('thu-dao'))} lượt | lỗi: {n('thu-dao').count(0)} |", f"| Người thử | 50 và 100 quái trên mỗi map | {len(n('thu-quai'))} lượt | lỗi: {n('thu-quai').count(0)} |", f"| Người đo | Tốc độ, chỉ đo khi không ai ngồi máy | {len(g)} map | " + (f"thấp nhất {min(g):.0f} FPS" if g else "chưa đo") + " |", ""]
-    if n("thu-choi"):
-        rows, pick = balance(v); real = [x for k, x in book.get("choi", {}).get(v, {}).items() if k.split("/")[2] == "0"]
-        t += ["", "## Bao nhiêu quái là vừa", "", f"Người chơi máy trung bình, 3 bình máu, đã đánh {len(n('thu-choi'))} trận. Mỗi ô là phần trăm trận dọn sạch được map.", "", "| Chương | " + " | ".join(f"{k} con" for k in COUNTS) + " | Cần đạt | Nên đặt |", "|---" * (len(COUNTS) + 3) + "|"] + rows
+    picks = {}
+    for job, what in (("thu-choi", "đồ thường theo chương"), ("thu-do", "đủ bộ của chương: di vật, hộ phù, sáu món tốt nhất, đã rèn")):
+        if not n(job): continue
+        rows, picks[job] = balance(v, job); real = [x for k, x in book.get("choi", {}).get(v, {}).items() if k.startswith(job + "/") and k.split("/")[2] == "0"]
+        t += ["", f"## Bao nhiêu quái là vừa: {what}", "", f"Người chơi máy trung bình, 3 bình máu, đã đánh {len(n(job))} trận. Mỗi ô là phần trăm trận dọn sạch được map.", "", "| Chương | " + " | ".join(f"{k} con" for k in COUNTS[job]) + " | Cần đạt | Nên đặt |", "|---" * (len(COUNTS[job]) + 3) + "|"] + rows
         if real: t += ["", f"Với số quái đang đặt trong game: thắng {sum(x['kq'] == 'THANG' for x in real)} / {len(real)} trận."]
-        save(CA / "so-quai.json", pick)
+    if picks: save(CA / "so-quai.json", picks)
     if f: t += ["", "## Lỗi tìm được ở bản này", ""] + [f"- {q['map']}" + (f", {q['so']} quái" if q["so"] else "") + f", lượt {q['luot']}: {q['loi'][0]}" for q in f[-40:]]
     t += ["", "Bài viết chỉ vào game sau khi quản lý đọc duyệt. Muốn dừng: bấm đúp `Dung-ca-truc.bat`."]; tmp = CA / "BAO-CAO.tam"; tmp.write_text("\n".join(t), encoding="utf8"); os.replace(tmp, CA / "BAO-CAO.md"); (CA / "loi.txt").write_text("\n".join(json.dumps(q, ensure_ascii=False) for q in f), encoding="utf8")
     with lock: book["tests"] = {k: x for k, x in book["tests"].items() if k == v}; book["choi"] = {k: x for k, x in book.get("choi", {}).items() if k == v}; save(BOOK, book)

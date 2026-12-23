@@ -30,6 +30,17 @@ func _ready_for(n: int) -> void:
 		if of: bag.add(of[n % of.size()], false); bag.wear(bag.things.size() - 1)
 	bag.goods["vp-thuoc_mau"] = 5; hero.carry(bag); hero.hp = hero.top
 
+## Everything a chapter can give him: its relic and its charm, which ring together, the best of the other six places, and all of it heated as often as one can by then.
+func full_gear(n: int) -> void:
+	_ready_for(n); var fine := 2 if n < 4 else 3
+	for place in Items.PLACES:
+		var id := "vk-" + String(Items.RES[n - 1][1]) if place == "vk" else "tb-" + String(Items.RES[n - 1][0]) if place == "phu" else ""
+		var r := fine
+		while id == "" and r >= 0: var of := Items.of_rank(r, [place]); r -= 1; id = of[n % of.size()] if of else ""
+		if id == "": continue
+		bag.add(id, false); bag.things[-1].forge = clampi((n + 1) / 3, 0, 3); bag.wear(bag.things.size() - 1)
+	hero.carry(bag); hero.hp = hero.top
+
 func rival(n: int, at: Vector2) -> Rival: var f := Rival.of(n, at, hero, world.herd); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); return f
 
 ## Where the side boss waits: where the map says it ("rival": [x, z]), or the widest place off the way that is far from where Cai comes in and from where he goes out. close: about so far from the start instead.

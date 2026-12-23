@@ -692,7 +692,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 	if done.looks < 400: say.call("nobody was looked at", str(done))
 	print("KINDS ", ",".join(kinds.keys())); print("QUAI %s: %d of %d set out, %d kinds, %d strolled, crossing %.1f s with %d dashes, at most %d hunted him, %d stuck, %d blows on him, he felled %d with %d hits, step %.1f ms, people %d, everybody looked at %d times%s" % ["OK" if bad.is_empty() else "BAD", herd.made, asked, kinds.size(), strolled, took, dashes, most, stuck, hurt, fell, herd.hits, done.spent / 1000.0 / maxi(done.frames, 1), folk.size(), done.looks, "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
 
-## A middling player clears the map: choi map.json [con=N] [lot=K] [phu=5]: goes to the nearest creature, strikes, steps aside from every other skill, drinks when he is low. As strong as one is by that chapter (Adventure._ready_for), with three flasks. The king and the side boss are away: they have their own trials.
+## A middling player clears the map: choi map.json [con=N] [lot=K] [do=day: with all the gear of that chapter]: goes to the nearest creature, strikes, steps aside from every other skill, drinks when he is low. As strong as one is by that chapter (Adventure._ready_for), with three flasks. The king and the side boss are away: they have their own trials.
 func _do_choi(_d: String) -> void:
 	var dt := 1 / 60.0; var n := -1; var lot := 1
 	for a in OS.get_cmdline_user_args():
@@ -702,12 +702,14 @@ func _do_choi(_d: String) -> void:
 		if a.begins_with("man="): plan["stage"] = int(a.substr(4))
 	var land := int(plan.get("land", plan.get("chapter", 3)))
 	seed(lot); var rng := RandomNumberGenerator.new(); rng.seed = lot; story.hud.king = null; creatures(n, true); for f in story.foes: herd.big.erase(f); f.queue_free()
-	story.foes.clear(); story._ready_for(land); hero.bag.goods["vp-thuoc_mau"] = 3; hero.wear(); hero.hp = hero.top; hero.set_physics_process(false); hero.place(Vector3(plan.start[0], 0, plan.start[1])); await get_tree().physics_frame
-	var made := herd.made; var elites := herd.all.filter(func(b): return b.elite).map(func(b): return [b.kind, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1), snappedf(off(b.at), 0.1)]); var t := 0; var lost := 0.0; var was := hero.hp; var drunk := 0; var most := 0; var met := {}; var goal: Beast = null; var far: PackedInt32Array; var asked := 0; var first := -1.0; var before := Vector2.INF; var held := 0; var turns := 0; var aside := 0; var way_ := Vector2.ZERO
+	story.foes.clear(); (story.full_gear if "do=day" in OS.get_cmdline_user_args() else story._ready_for).call(land); hero.bag.goods["vp-thuoc_mau"] = 3; hero.wear(); hero.hp = hero.top; hero.set_physics_process(false); hero.place(Vector3(plan.start[0], 0, plan.start[1])); await get_tree().physics_frame
+	var made := herd.made; var elites := herd.all.filter(func(b): return b.elite).map(func(b): return [b.kind, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1), snappedf(off(b.at), 0.1)]); var t := 0; var lost := 0.0; var was := hero.hp; var drunk := 0; var most := 0; var met := {}; var goal: Beast = null; var far: PackedInt32Array; var asked := 0; var first := -1.0; var before := Vector2.INF; var held := 0; var turns := 0; var aside := 0; var left_ := {}; var same := 0; var way_ := Vector2.ZERO
 	while not hero.down and herd.all.size() and t < 60 * 240:
 		var p := herd.here(); var hunt := herd.all.filter(func(b): return b.mood == "hunt" and b.at.distance_to(p) < 9.0); most = maxi(most, hunt.size()); if hunt and first < 0: first = t * dt
 		var foe: Beast = null
+		for b in left_.keys(): if not is_instance_valid(b) or left_[b] < t: left_.erase(b)
 		for b in (hunt if hunt else herd.all):
+			if left_.get(b, 0) > t and b.mood != "hunt" and herd.all.size() > left_.size(): continue      # over the water, out of his reach: later
 			if foe == null or Herd.spine(b, p).distance_to(p) - (1.5 if b == goal else 0.0) < Herd.spine(foe, p).distance_to(p) - (1.5 if foe == goal else 0.0): foe = b
 		for b in hunt:   # a skill is on its way: every other time he sees it early enough
 			if b.gathers() and not met.has(b.spell) and b.at.distance_to(p) < b.reaches() + 0.6: met[b.spell] = rng.randf() < 0.5
@@ -729,12 +731,14 @@ func _do_choi(_d: String) -> void:
 		else: held = maxi(0, held - 2)
 		before = p
 		if held > 25:   # somebody stands in his way: round him, now to one side, now to the other
-			held = 0; turns += 1; aside = 24; way_ = dir.rotated(1.3 if turns % 2 else -1.3); if turns % 3 == 0: hero.facing = atan2(dir.x, dir.y); hero.leap()
+			held = 0; turns += 1; aside = 24; same += 1
+			if same > 4: same = 0; left_[foe] = t + 1200
+			way_ = dir.rotated(1.3 if turns % 2 else -1.3); if turns % 3 == 0: hero.facing = atan2(dir.x, dir.y); hero.leap()
 		if aside > 0: aside -= 1; dir = way_
 		hero.step(dir, true, dt); await get_tree().physics_frame; t += 1; if hero.hp < was: lost += was - hero.hp
 		was = hero.hp
 	var end := "THUA" if hero.down else "THANG" if herd.all.is_empty() else "HETGIO"
-	print("CHOI ", JSON.stringify({"kq": end, "con": made, "ha": herd.fallen, "giay": snappedf(t * dt, 1), "mat": snappedf(lost / hero.top, 0.01), "binh": drunk, "dong": most, "gap": snappedf(first, 0.1), "tinh_anh": elites, "cap": hero.bag.level, "con_lai": herd.all.slice(0, 3).map(func(b): return [String(b.name), b.mood, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1)]), "cai": [snappedf(herd.here().x, 0.1), snappedf(herd.here().y, 0.1)], "vk": hero.bag.weapon()})); get_tree().quit()
+	print("CHOI ", JSON.stringify({"kq": end, "con": made, "ha": herd.fallen, "giay": snappedf(t * dt, 1), "mat": snappedf(lost / hero.top, 0.01), "binh": drunk, "dong": most, "gap": snappedf(first, 0.1), "tinh_anh": elites, "cap": hero.bag.level, "con_lai": herd.all.slice(0, 3).map(func(b): return [String(b.name), b.mood, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1)]), "cai": [snappedf(herd.here().x, 0.1), snappedf(herd.here().y, 0.1)], "vk": hero.bag.weapon(), "vang": hero.link, "mau": roundi(hero.top), "cong": roundi(hero.give.cong), "thu": roundi(hero.give.thu)})); get_tree().quit()
 
 func way_blocked(a: Vector2, b: Vector2) -> bool: return not herd.way.straight(a, b, 0.3)
 
