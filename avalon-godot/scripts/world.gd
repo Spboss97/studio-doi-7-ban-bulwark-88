@@ -72,8 +72,8 @@ func show_layers(n: int) -> void:
 
 # ---------------------------------------------------------------- light
 func _light() -> void:
-	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_split_1 = 0.46; sun.directional_shadow_blend_splits = true; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-	add_child(sun)   # one light that is the sun by day and the moon by night; heaven.gd moves it
+	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_fade_start = 0.96; sun.light_angular_distance = 0.0; sun.light_volumetric_fog_energy = 1.3; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(sun)   # one light that is the sun by day and the moon by night; heaven.gd moves it. Its one shadow picture reaches just as far as the camera sees (_camera): finer than two that reach too far, and half the work
 	var sky := Sky.new(); sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL; sky.radiance_size = Sky.RADIANCE_SIZE_128; pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
 	env.background_mode = Environment.BG_COLOR; env.background_color = B.bg; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = B.amb; env.ambient_light_energy = B.amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.12; env.tonemap_white = 5.0; env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.4; env.ssao_power = 1.4; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
@@ -320,7 +320,8 @@ func _camera(k: float) -> void:
 	var to := hero.global_position + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
 	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
-	cam.global_position = aim + Vector3(0, sin(up), cos(up)) * lerpf(far, minf(far, 6.2), close); cam.look_at(aim)
+	var away := lerpf(far, minf(far, 6.2), close); cam.global_position = aim + Vector3(0, sin(up), cos(up)) * away; cam.look_at(aim)
+	sun.directional_shadow_max_distance = clampf((away * sin(up) + 1.2) / sin(up - deg_to_rad(cam.fov / 2)) * 1.04, 10, 60)   # as far as the upper edge of the picture sees the ground
 	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
@@ -472,7 +473,7 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 	var off := {"nothing": func(_v): pass, "creatures": func(v): herd.visible = v, "their shadows": func(v): for q in skins: q.cast_shadow = int(v), "their moves": func(v): for o in bodies: o.process_mode = Node.PROCESS_MODE_INHERIT if v else Node.PROCESS_MODE_DISABLED, "the herd": func(v): herd.live = v, "sun shadow": func(v): sun.shadow_enabled = v, "lamp shadows": func(v): for l in lights: l.shadow_enabled = v, "lamps": func(v): for l in lamps: l[0].visible = v, "ssao": func(v): env.ssao_enabled = v, "volumetric": func(v): env.volumetric_fog_enabled = v, "fog volumes": func(v): for q in fogs: q.visible = v, "glow": func(v): env.glow_enabled = v, "particles": func(v): for q in drops: q.visible = v,
 		"msaa": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_DISABLED, "msaa 4 (2)": func(v): get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_2X, "land": func(v): layer[0].visible = v, "low plants": func(v): layer[1].visible = v, "water": func(v): layer[2].visible = v, "things": func(v): for q in trees: q.visible = v}
 	var soft := func(q: int) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(q)
-	off.merge({"sun's breadth": func(v): sun.light_angular_distance = 0.6 if v else 0.0, "blended splits": func(v): sun.directional_shadow_blend_splits = v, "filter 3 (2)": func(v): soft.call(3 if v else 2), "filter 3 (1)": func(v): soft.call(3 if v else 1), "breadth, filter 2": func(v): sun.light_angular_distance = 0.6 if v else 0.0; soft.call(3 if v else 2), "breadth, filter 1": func(v): sun.light_angular_distance = 0.6 if v else 0.0; soft.call(3 if v else 1), "second split": func(v): sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v else DirectionalLight3D.SHADOW_ORTHOGONAL, "leaves' shadows": func(v): for q in layer[1].find_children("*", "GeometryInstance3D", true, false): if q.has_meta("casts") or q.cast_shadow: q.set_meta("casts", 1); q.cast_shadow = int(v), "fine meshes (lod 3)": func(v): get_viewport().mesh_lod_threshold = 1.0 if v else 3.0})
+	off.merge({"filter 3 (2)": func(v): soft.call(3 if v else 2), "filter 3 (1)": func(v): soft.call(3 if v else 1), "leaves' shadows": func(v): for q in layer[1].find_children("*", "GeometryInstance3D", true, false): if q.has_meta("casts") or q.cast_shadow: q.set_meta("casts", 1); q.cast_shadow = int(v), "fine meshes (lod 3)": func(v): get_viewport().mesh_lod_threshold = 1.0 if v else 3.0})
 	var chosen := ",".join(words().slice(1)).split(",", false)   # why map.json "msaa,sun shadow": only these
 	for k in off:
 		if not chosen.is_empty() and not k in chosen: continue
