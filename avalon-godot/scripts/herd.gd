@@ -225,7 +225,7 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 			if l > full + 0.12: continue
 			var off := q / l if l > 0.001 else (b.at - o.at).normalized() if b.at.distance_squared_to(o.at) > 0.0001 else Vector2.RIGHT.rotated(b.get_index()); b.crowd = true
 			if l < full: s += off * (full - l) * 0.5
-			if l < full * 0.7 and b.long > 0 and (o.long == 0 or b.at.distance_squared_to(p) >= o.at.distance_squared_to(p)): b.back = 0.35; b.back_to = b.look * (1.0 if (b.at - o.at).dot(b.look) >= 0 else -1.0)
+			if l < full * 0.7 and b.long > 0 and (o.long == 0 or b.at.distance_squared_to(p) >= o.at.distance_squared_to(p) or o.jam > 0.3): b.back = 0.35; b.back_to = b.look * (1.0 if (b.at - o.at).dot(b.look) >= 0 else -1.0) * (-1.0 if fmod(b.jam, 0.5) > 0.25 else 1.0)   # something behind it: it tries the other way, and then the other one draws back too
 			var into := -b.want.dot(off); if into > 0: b.want += off * into
 			into = -b.v.dot(off); if into > 0: b.v += off * into
 	if hero.dash <= 0:
@@ -275,6 +275,8 @@ func _move(b: Beast, dt: float, _p: Vector2) -> void:
 		if not _stands(b, q, had) and b.long > 0 and b.crowd: q = _clear(b, old + b.look * (0.05 if (go + b.push).dot(b.look) >= 0 else -0.05))   # between a wall and another it can still go forwards or back
 		if not _stands(b, q, had): q = old; b.v *= 0.5
 	b.at = q; var went := (q - old).length() / dt; b.lazy = lerpf(b.lazy, went if b.want != Vector2.ZERO else minf(went, 0.4), 1.0 - exp(-10.0 * dt)); b.body.pace = b.lazy if b.lazy > 0.12 else 0.0
+	if b.back > 0: b.jam = b.jam + dt if went < 0.6 else b.jam
+	else: b.jam = maxf(0.0, b.jam - dt)
 	if b.want != Vector2.ZERO: b.stuck = b.stuck + dt if went < b.want.length() * 0.15 else maxf(0.0, b.stuck - dt)
 	var y := _floor(b, q); if b.fly: y = maxf(y, _floor(b, q + (q - old) * (0.22 / dt)))   # whoever flies rises before the bank comes
 	b.y = lerpf(b.y, y, 1.0 - exp((-30.0 if y > b.y else -18.0) * dt)); if b.fly: b.y = maxf(b.y, _floor(b, q) - 0.12)   # thrown against a bank, it goes up with the bank and not into it

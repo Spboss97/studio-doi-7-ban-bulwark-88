@@ -13,7 +13,7 @@ const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, fals
 const TA := {"soi": [0.60, 0.85]}
 static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
 static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
-var elite := false
+var elite := false; var jam := 0.0   # jam: how long it has tried to draw back in vain
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0
