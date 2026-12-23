@@ -3,7 +3,7 @@ extends Node3D
 ## Something to be taken: it hangs above a small ring of light in the colour of its rank. A chest, a barrel or a jar gives several of them.
 
 const NEAR := 1.7
-var id := ""; var thing: Thing; var lid: Thing; var clock := 0.0; var from := Vector3.ZERO; var to := Vector3.ZERO; var flying := 0.0; var turn_ := 0.0; var glows: Array[ShaderMaterial] = []; var taken := false; var holds := []; var opened := false; var key := ""
+var id := ""; var thing: Thing; var lid: Thing; var clock := 0.0; var from := Vector3.ZERO; var to := Vector3.ZERO; var flying := 0.0; var turn_ := 0.0; var glows: Array[ShaderMaterial] = []; var taken := false; var holds := []; var opened := false; var key := ""; var stays := INF
 
 static func drop(id_: String, from_: Vector3, to_: Vector3) -> Loot: var l := Loot.new(); l.id = id_; l.from = from_; l.to = Vector3(to_.x, Land.floor_at(to_.x, to_.z), to_.z); l.flying = 0.55 if from_ != to_ else 0.0; return l
 
@@ -33,6 +33,7 @@ func _glow(c: Color, r: float, beam: bool) -> void:
 func _process(dt: float) -> void:
 	clock += dt; for g in glows: g.set_shader_parameter("t", clock)
 	if is_box(): return
+	if clock > stays: remove_from_group("loot"); scale = Vector3.ONE * maxf(0.01, 1.0 - (clock - stays) * 2.0); if clock > stays + 0.5: queue_free()
 	if clock < flying: var x := clock / flying; position = from.lerp(to, x) + Vector3(0, 1.1 * sin(PI * x), 0)
 	elif not taken: position = to
 	thing.get_parent().rotation.y = clock * 1.1; thing.position.y += sin(clock * 2.6) * 0.0016 * minf(dt * 60.0, 3.0)

@@ -93,6 +93,8 @@ static func inside(b: Dictionary, p: Vector3) -> bool:
 		"cone": return d.length() < b.r + body and (absf(atan2(d.x, d.y)) < b.arg or d.length() < 0.5)
 	return d.length() < b.r + body
 
+static func spot(w: Node3D, from: Vector3) -> Vector3: return w.near_to(from) if w.has_method("near_to") else w.global_position      # long and wide bodies are hit where they are nearest
+
 func _hurt(b: Dictionary, who: Node3D) -> void:
 	struck.emit(who, b); if get("great"): b.king = true
 	if hurt > 0 and b.n > 0 and who.has_method("suffer"): who.suffer(hurt * b.n, b.get("from", b.at), b)
@@ -116,11 +118,11 @@ func scrub(x: float) -> void:
 	for b in blows:
 		if not b.done and age >= b.a:
 			b.done = true
-			for w in prey: if is_instance_valid(w) and inside(b, w.global_position): _hurt(b, w)
+			for w in prey: if is_instance_valid(w) and inside(b, spot(w, b.at)): _hurt(b, w)
 	for s in shots:
 		if s.done or age < s.a or age > s.a + s.d: continue
 		var q := _shot_at(s, age - s.a)
-		for w in prey: if is_instance_valid(w) and Vector2(w.global_position.x - q.x, w.global_position.z - q.z).length() < s.r + 0.25: s.done = true; _hurt(s, w); _burst(s, q); break
+		for w in prey: if is_instance_valid(w) and w.is_inside_tree() and Vector2(spot(w, q).x - q.x, spot(w, q).z - q.z).length() < s.r + 0.25: s.done = true; _hurt(s, w); _burst(s, q); break
 
 func _shot_at(s: Dictionary, t: float) -> Vector3:
 	var d: Vector3 = s.dir.rotated(Vector3.UP, s.bend * t); var v: Vector3 = s.from + (d * s.speed * t if s.bend == 0.0 else s.dir.rotated(Vector3.UP, s.bend * t * 0.5) * s.speed * t); v.y += s.lob * sin(PI * clampf(t / s.d, 0, 1)); return v

@@ -16,9 +16,9 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 		if s.fits(Vector2(p.x, p.z)): h.place(p, atan2(-sin(a), -cos(a))); return
 
 func run(world: Node3D, part := "") -> void:
-	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Foe.peace = true
+	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
-	var f: Foe = s.foes[1]
+	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
@@ -52,54 +52,59 @@ func _finds() -> void:
 	# --- he falls and wakes in the camp
 	h.safe = 0; h.suffer(9999, Vector3.ZERO); say(h.down, "he can fall"); await wait(4.0); say(not h.down and h.hp > 100 and Vector2(h.global_position.x - w.plan.start[0], h.global_position.z - w.plan.start[1]).length() < 0.6, "and wakes in the camp")
 
-func _blows(f: Foe) -> void:
-	# --- every weapon hurts
+func lone(kind: String, clan: int) -> Beast:      # one monster alone on the map
+	w.herd.clear_all(); var b: Beast = w.herd.add(kind, clan, Vector2(7.4, 0.9)); b.wait = 999.0; return b
+
+func _again(f: Beast) -> void: f.at = f.home; f.push = Vector2.ZERO; f.mood = "rest"; f.wait = 999.0; f.life = f.top; f.stun = 0.0
+
+func _blows(f: Beast) -> void:
+	f.top = 400.0      # --- every weapon hurts
 	for id in Items.ALL:
 		if Items.place(id) != "vk": continue
-		own(id); f.hp = f.top; f.dead = false; facing(f, 1.5 if Gear.kind_of(id) in ["cung", "gay"] else 1.15); h.facing = atan2(f.global_position.x - h.global_position.x, f.global_position.z - h.global_position.z); await wait(0.15); f.global_position = Vector3(f.home.x, Land.floor_at(f.home.x, f.home.y), f.home.y); f.push = Vector2.ZERO
-		var hp := f.hp; h.hit(); var k := 0
-		while f.hp >= hp and k < 60: await w.get_tree().process_frame; k += 1
-		if f.hp >= hp: say(false, "%s does not hurt: %s, %.2f m, dead %s, prey %s" % [id, h.move, h.global_position.distance_to(f.global_position), f.dead, f.is_in_group("prey")])
-		for j in 60: if h.strike >= 0: await w.get_tree().process_frame
+		own(id); _again(f); await wait(0.1); facing(f, 1.5 if Gear.kind_of(id) in ["cung", "gay"] else 1.15); h.facing = atan2(f.global_position.x - h.global_position.x, f.global_position.z - h.global_position.z); await wait(0.1)
+		var hp := f.life; h.hit(); var k := 0
+		while f.life >= hp and k < 60: await w.get_tree().process_frame; k += 1
+		if f.life >= hp: say(false, "%s does not hurt: %s, %.2f m, %s, prey %s" % [id, h.move, h.global_position.distance_to(f.global_position), f.mood, f.is_in_group("prey")])
+		f.life = f.top; for j in 60: if h.strike >= 0: await w.get_tree().process_frame; f.life = f.top
 		if h.body.hung["vk"].get_child(0).body.meta.get("kind", "") != Gear.kind_of(id): say(false, id + " is not in his hand")
 	say(true, "50 weapons tried on a monster")
 	# --- three blows, one after another, for every kind
+	f.top = 9999.0
 	for id in ["vk-thuong_cu", "vk-kiem_linh", "vk-dai_kiem", "vk-dao_san", "vk-cung_san", "vk-gay_den"]:
-		own(id); f.hp = 9999.0; f.top = 9999.0; facing(f, 1.3); await wait(0.9); var got := []; var c := func(m): got.append(m)
+		own(id); _again(f); facing(f, 1.3); await wait(0.9); var got := []; var c := func(m): got.append(m)
 		h.body.struck.connect(c)
 		for k in 90: h.hit(); await w.get_tree().process_frame; if got.size() >= Gear.BLOWS[h.kind].size() + 1: break
 		h.body.struck.disconnect(c); await wait(1.0); var want: Array = Gear.BLOWS[h.kind]; say(want.all(func(m): return m in got), "%s: %s" % [Items.KINDS[h.kind], ", ".join(got)])
-	f.top = 54.0; f.hp = 54.0
+	f.top = 54.0
 	# --- the bell throws back and stuns; with every resonance
 	for c in 11:
 		h.bag.worn.erase("phu"); if c > 0: own("vk-" + String(Items.RES[c - 1][1])); own("tb-" + String(Items.RES[c - 1][0]))
-		h.wait.bell = 0; f.hp = 54.0; f.stun = -1; facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun)
-		if h.link != c or f.hp >= 54.0 or stun < 0.2: say(false, "bell with resonance %d: link %d, monster %.0f, stun %.2f" % [c, h.link, f.hp, stun])
-	say(true, "the bell and ten resonances"); f.global_position = Vector3(f.home.x, f.global_position.y, f.home.y)
+		h.wait.bell = 0; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 30.0)
+		if h.link != c or least >= 54.0 or stun < 0.2: say(false, "bell with resonance %d: link %d, monster %.0f, stun %.2f" % [c, h.link, least, stun])
+	say(true, "the bell and ten resonances")
 
 func _foes() -> void:
-	# --- the monsters attack; each must land a blow on one who stands still
-	Foe.peace = false; own("vk-giao_dan"); h.bag.changed.emit()
-	for q in s.foes:
-		if q.king: continue
-		for o in s.foes: o.set_physics_process(o == q); o.awake = false
-		h.hp = 120.0; h.top = 120.0; h.down = false; facing(q, 2.2); q.cool = 0.2; var least := 120.0
-		for k in 420: await w.get_tree().process_frame; h.safe = 0.0; least = minf(least, h.hp); h.hp = maxf(h.hp, 60.0) if k % 60 == 0 else h.hp; if least < 119.0 and k > 60: break
-		say(least < 119.0, "%s strikes: he has %.0f of 120" % [Cast.beast_name(q.kind, q.clan), least]); if h.down: h.rise(h.global_position)
+	# --- one of every kind attacks him while he stands still: it uses all its skills, and some of them reach him
+	own("vk-giao_dan"); h.bag.changed.emit(); var clan := 0
+	for kind in Cast.KINDS:
+		clan = (clan + 5) % 11; Spells.peace = false; var b := lone(kind, clan); facing(b, 2.4); var hits := 0; var used := {}; var sum := 0.0; var last: Node = null
+		for k in 1500:
+			h.hp = h.top; h.safe = 0.0; h.slow = 0.0; var was := h.hp; await w.get_tree().process_frame; if h.hp < was: hits += 1; sum += was - h.hp
+			if h.down: h.rise(h.global_position)
+			if is_instance_valid(b.spell) and b.spell != last: last = b.spell; used[String(b.skills[(b.turn_ - 1) % b.skills.size()])] = 1
+			if used.size() == b.skills.size() and hits > 0 and not b.gathers() and k % 30 == 0: break
+		say(used.size() == b.skills.size() and hits > 0 and b.at.is_finite(), "%s: %s; %d hits, %.0f lost" % [b.called(), ", ".join(used.keys().map(func(q): return Spells.MOB.get(q, q))), hits, sum])
+	Spells.peace = true
 
 func _king() -> void:
-	# --- they fall and leave something
-	var sum := 0
-	for q in s.foes:
-		for o in s.foes: o.set_physics_process(o == q)
-		if q.king: continue
-		var before := w.get_tree().get_nodes_in_group("loot").size(); var xp: int = h.bag.xp + h.bag.level * 1000; q.suffer(999, h.global_position); await wait(0.1); sum += w.get_tree().get_nodes_in_group("loot").size() - before
-		if not q.dead or w.get_tree().get_nodes_in_group("loot").size() <= before or h.bag.xp + h.bag.level * 1000 <= xp: say(false, q.kind + " leaves nothing")
-	say(sum >= 11, "%d finds from eleven monsters, level %d" % [sum, h.bag.level])
+	# --- the crowd falls and leaves something
+	var before := w.get_tree().get_nodes_in_group("loot").size(); var xp: int = h.bag.xp + h.bag.level * 1000; w.herd.fill(50, [], 3, 1); var made: int = w.herd.made; say(made == 50, "%d monsters set out" % made); h.place(Vector3(-10.4, 0, 1.0))
+	for b in w.herd.all.duplicate(): b.suffer(999, b.global_position + Vector3(1, 0, 0))
+	await wait(0.2); var left := w.get_tree().get_nodes_in_group("loot").size() - before; say(left >= 20 and left <= 70 and w.herd.all.is_empty() and h.bag.xp + h.bag.level * 1000 > xp, "50 fall and leave %d finds, level %d" % [left, h.bag.level])
 	# --- the king
-	var k0: Foe = s.foes.filter(func(q): return q.king)[0]; k0.set_physics_process(true); h.hp = h.top; facing(k0, 3.0); k0.awake = true; var great := 0; var last: Node = null; Foe.peace = false
+	var k0: Foe = s.foes[0]; h.hp = h.top; facing(k0, 3.0); k0.awake = true; var great := 0; var last: Node = null; Spells.peace = false; var hurt := 0
 	for k in 900:
-		await w.get_tree().process_frame; h.hp = h.top; h.down = false
+		h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame; hurt += int(h.hp < h.top)
 		if is_instance_valid(k0.spell) and k0.spell != last: last = k0.spell; great += int(k0.spell.great)
 		if k % 200 == 100: k0.suffer(k0.top * 0.2, h.global_position)
-	say(great >= 1 and k0.rage >= 1, "the king used %d great spells and answered %d times" % [great, k0.rage]); k0.suffer(9999, h.global_position); await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
+	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt]); k0.suffer(9999, h.global_position); await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))

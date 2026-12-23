@@ -118,7 +118,7 @@ func _land(m: String) -> void:
 	var b := {"kind": "ring" if heavy else "cone", "at": at, "r": r, "turn": facing, "arg": 0.42 if m in NARROW else 1.35, "long": 0.0, "n": 1.0, "push": 0.55 if end else 0.25, "slow": el == "bang", "from": global_position}
 	if end or heavy: cast(Spells.finish(kind, el, global_position, facing, forge))
 	for f in get_tree().get_nodes_in_group("prey"):
-		if not Fx.inside(b, f.global_position): continue
+		if not Fx.inside(b, Fx.spot(f, global_position if not heavy else at)): continue
 		var crit: bool = rng.randf() * 100.0 < give.chi; var n: float = force * (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0); f.suffer(n, global_position, b); cast(Spells.spark(f.global_position + Vector3(0, 0.85, 0) - ahead * 0.2, el, end or crit))
 		if give.hut > 0: heal(n * give.hut / 100.0)
 

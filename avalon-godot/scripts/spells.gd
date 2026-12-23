@@ -124,6 +124,17 @@ func jaws(at: Vector3, size: float, a: float, el := "mau") -> void:      # two r
 static func mob(skill: String, from: Vector3, to: Vector3, tint_ := Color.WHITE, caster: Node3D = null) -> Spells:
 	var s := Spells.new(); s.tint = tint_; s.who = caster; s._set_up(from, to); s.name = skill; s._mob(skill); return s
 
+static var peace := false      # nobody attacks: for pictures and tests
+const RANGE := {"rend": 1.5, "shield": 1.5, "bash": 1.5, "twice": 1.5, "drain": 1.55, "cleave": 1.9, "scythe": 2.3, "hunger": 2.7, "lance": 2.6, "sonic": 2.4, "howl": 2.3, "bulwark": 1.8, "flare": 4.0, "rush": 5.0, "leap": 5.0, "charge": 5.5, "swoop": 5.5, "feather": 4.5, "trample": 5.0}      # from how far a monster uses it; the others from 6.2 metres
+## Whether the skill carries the monster itself: [from, to, when, how long, how high], or nothing.
+static func leap_of(s: String, from: Vector3, to: Vector3, spell: Spells, off := 0.8) -> Array:
+	match s:
+		"rush", "leap", "charge", "swoop", "feather", "trample": return [from, to.lerp(from, clampf(off / maxf(from.distance_to(to), off), 0, 1)), T, {"charge": 0.395, "trample": 0.43}.get(s, 0.32), {"leap": 1.5, "swoop": 0.9}.get(s, 0.0)]
+		"blink": return [from, spell.pt(to, 49), T + 0.12, 0.02, 0.0]
+		"shade": return [from, to + Vector3(sin(spell.aim), 0, -cos(spell.aim)) * 81 * PX, T + 0.12, 0.02, 0.0]
+		"kite": return [from, from + (from - to).normalized() * 0.9, T, 0.25, 0.0]
+	return []
+
 const T := 0.62      # how long a monster gathers itself before it lets go
 func _mob(skill: String) -> void:
 	var el: String = NATURE.get(skill, ""); var far := m.distance_to(p); var near := pt(m, 62) + DIN; omen(el, T)

@@ -140,10 +140,10 @@ static func gives(id: String, forge := 0) -> Dictionary:      # every heat adds 
 static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places)
 
 ## A find by chance. luck 0 to 3: a barrel, a monster, an iron chest, a golden one.
-static func roll(rng: RandomNumberGenerator, luck: int) -> String:
+static func roll(rng: RandomNumberGenerator, luck: int, where := "") -> String:
 	var W: Array = [[70, 26, 4, 0, 0], [46, 34, 16, 4, 0], [14, 36, 34, 14, 2], [0, 10, 40, 38, 12]][clampi(luck, 0, 3)]; var x := rng.randf() * 100.0; var r := 0
 	while r < 4 and x >= W[r]: x -= W[r]; r += 1
-	var all := of_rank(r); return all[rng.randi() % all.size()]
+	var all := of_rank(r).filter(func(k): return where == "" or place(k) == where); return all[rng.randi() % all.size()]
 
 # ---------------------------------------------------------------- pictures: one sheet, made by chup_vat.tscn -- atlas
 const CELL := 112; const WIDE := 12
