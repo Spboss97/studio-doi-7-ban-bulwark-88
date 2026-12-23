@@ -1,7 +1,7 @@
 class_name Joinery
 extends RefCounted
 ## What a cooper and a joiner make: casks of bent staves, boxes of nailed slats, tables, benches, chairs. Used in Sóng Ru; any map may set them down.
-## SEATS says where one can sit (E): Hero.sit() goes there, Seated bends the bones.
+## SEATS says where one can sit (E): Repose offers them.
 
 # kind -> material, what stops feet (size.y = 0: round), its offset, lights, 0: stands on the ground
 const KINDS := {
