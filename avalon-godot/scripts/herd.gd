@@ -26,9 +26,19 @@ func _lack(p: Vector2, turn: float, r: float, long: float, fly: bool) -> float:
 
 ## The point of its back that is nearest to p. Wolves and horses are as long as they look: whoever touches their breast or their back touches them.
 static func spine(b: Beast, p: Vector2) -> Vector2: return b.at if b.long == 0.0 else b.at + b.look * clampf((p - b.at).dot(b.look), -b.long, b.long)
-static func between(b: Beast, o: Beast) -> Vector2:   # from the nearest point of the one back to the other's
-	if b.long == 0.0 and o.long == 0.0: return b.at - o.at
-	var x := spine(b, o.at); var y := spine(o, x); return spine(b, y) - y
+static func between(b: Beast, o: Beast) -> Vector2:   # from the nearest point of the other's back to the nearest of this one's; seen from the other it is the same way, turned round, so that the two are never pushed to the same side
+	var d := b.at - o.at
+	if b.long == 0.0 and o.long == 0.0: return d
+	if o.long == 0.0: return spine(b, o.at) - o.at
+	if b.long == 0.0: return b.at - spine(o, b.at)
+	if d.length_squared() > (b.long + o.long + 2.0) * (b.long + o.long + 2.0): return d
+	var cr := b.look.cross(o.look)
+	if absf(cr) > 0.001 and absf(d.cross(o.look) / cr) <= b.long and absf(d.cross(b.look) / cr) <= o.long: return (d.normalized() if d.length_squared() > 0.0001 else (b.look - o.look).normalized()) * 0.02   # they lie across each other
+	var best := Vector2(99, 0)
+	for s: float in [1.0, -1.0]:
+		var x := b.at + b.look * b.long * s; var q := x - spine(o, x); if q.length_squared() < best.length_squared(): best = q
+		x = o.at + o.look * o.long * s; q = spine(b, x) - x; if q.length_squared() < best.length_squared(): best = q
+	return best
 
 func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float, me: Beast = null) -> float:   # a direction in which a long body fits here, if it can be without touching another; INF: none
 	var good := INF
@@ -175,7 +185,7 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 			if o == b: continue
 			var q := between(b, o); var l := q.length(); var full := b.r + o.r + 0.04
 			if l > full + 0.12: continue
-			var off := q / l if l > 0.02 else (b.at - o.at).normalized() if b.at.distance_squared_to(o.at) > 0.0001 else Vector2.RIGHT.rotated(b.get_index()); b.crowd = true
+			var off := q / l if l > 0.001 else (b.at - o.at).normalized() if b.at.distance_squared_to(o.at) > 0.0001 else Vector2.RIGHT.rotated(b.get_index()); b.crowd = true
 			if l < full: s += off * (full - l) * 0.5
 			var into := -b.want.dot(off); if into > 0: b.want += off * into
 			into = -b.v.dot(off); if into > 0: b.v += off * into
