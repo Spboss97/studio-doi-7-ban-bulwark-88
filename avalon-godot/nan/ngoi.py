@@ -8,9 +8,9 @@ def down(m, w, seat=.44, floor=False, bend=.10, look=(0, 0, 0), t=0.):
     m.trunk(p, .48 * f + (bend + (.24 if floor else 0)) * g + .012 * b, 0, 0, (.012 * (1 - g), y - .010 * (1 - g), z), .26 * f - (.16 if floor else .03) * g, 0, 0, (-.22 * f + look[0] * g - .02 * b, look[1] * g, look[2] * g)); m.leg(p, 'L', (.06 if floor else 0) * g, .03 + (.13 if floor else 0) * g, yaw=.2, knee=(.2, .6 * g, 1)); m.leg(p, 'R', (.03 if floor else 0) * g, -.03 + (.06 if floor else 0) * g, yaw=.22, knee=(-.2, .6 * g, 1)); return p
 
 
-def rest(m, p, S, w=1., out=0.):
+def rest(m, p, S, w=1., out=0., up=.132, fwd=.55):
     """Bàn tay để trên đùi."""
-    g = 1 if S == 'L' else -1; Q, a = p.glob('shin' + S); R, b = p.glob('thigh' + S); on = (a * .55 + b * .45 + A(g * out, .132, 0) * m.k) / m.k; hang = p.glob('arm' + S)[1] / m.k + A(g * .115, -.455, .06); m.hand(p, S, hang * (1 - w) + on * w + A(g * .04, .02, .05) * 4 * w * (1 - w), (g * .8, -.2, -.8), along=unit(A(-g * .30, -.9 + .75 * w, .1 + .85 * w)), palm=unit(A(-g * (1 - w), -w, -.1)), curl=.34)
+    g = 1 if S == 'L' else -1; Q, a = p.glob('shin' + S); R, b = p.glob('thigh' + S); on = (a * fwd + b * (1 - fwd) + A(g * out, up, 0) * m.k) / m.k; hang = p.glob('arm' + S)[1] / m.k + A(g * .115, -.455, .06); m.hand(p, S, hang * (1 - w) + on * w + A(g * .04, .02, .05) * 4 * w * (1 - w), (g * .8, -.2, -.8), along=unit(A(-g * .30, -.9 + .75 * w, .1 + .85 * w)), palm=unit(A(-g * (1 - w), -w, -.1)), curl=.34)
 
 
 def both_ways(m, C, name, pose, secs, a=1.3, b=1.15, **kw):
@@ -44,7 +44,7 @@ def mari_clips(m, C, mood):
         p = m.pose(); hy = m.J['hips'][1] / k; b = wave(t); g = smooth(0, 1, w); f = pulse(w, .05, .45, .55, 1.); e = smooth(0, .42, w); e2 = smooth(.22, .62, w)
         m.trunk(p, .20 * f + .05 * g + .012 * b, 0, 0, (.012 * (1 - g), -(hy - .235) * smooth(.05, 1, w) - .010 * (1 - g), -.14 * g), .10 * f - .02 * g, 0, 0, (.10 * f - .04 * g - .02 * b, .24 * wave(t, 1) * g, .04 * g))
         for S, x, z, q in (('L', .0, -.03, e2), ('R', .0, -.03, e)): m.leg(p, S, x * q, (.03 if S == 'L' else -.03) * (1 - q) + (-.36) * q, .05 * np.sin(PI * q), 1.45 * q, yaw=.2 * (1 - q) + .05 * q, knee=(.12 if S == 'L' else -.12, -.55 * g, 1))
-        for S in 'LR': rest(m, p, S, smooth(.35, 1., w), -.03)
+        for S in 'LR': rest(m, p, S, smooth(.35, 1., w), -.03, .175, .60)
         return m.skirts(p, sat=g, long=2.)
     both_ways(m, C, 'ngoi_cat', cat, 5.4, 1.5, 1.35)
     def ghe(t, w):

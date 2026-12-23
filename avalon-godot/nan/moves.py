@@ -92,12 +92,15 @@ class Mover:
                 o, x = D[own][k], D[oth][k]; g = o + (x - o) * share * smooth(0, .12, (x - o) @ d); away = smooth(.02, -.10, g @ d); return unit(dn + (g - dn) * (1 - .5 * away))
             up_ = led(0); lo_ = led(1); lo_ = unit(lo_ - d * min(lo_ @ d, 0.) * .8)
             if sat > 0:
-                th = D[own][0]; low_ = d[2] < -.2; to = unit(G0.T @ A(d[0] * .3, -.24, 1)) if low_ and floor else th; up_ = unit(up_ * (1 - sat) + to * sat); lo_ = unit(lo_ * (1 - sat) + (to if low_ else unit(to + G0.T @ A(0, -.35, 0))) * sat)
-                if long: lo_ = unit(lo_ * (1 - sat) + G0.T @ (unit(A(d[0] * .5, -.10, d[2])) if long > 1 else p.glob('shin' + own)[0] @ A(0, -1, 0) + A(d[0] * .25, 0, max(d[2], -.1) * .30)) * sat)
+                th = D[own][0]; low_ = d[2] < -.2; to = unit(G0.T @ A(d[0] * .3, -.24, 1)) if low_ and floor else unit(G0.T @ A(d[0] * .8, -.62, -.72)) if low_ and long > 1 else unit(G0.T @ A(d[0] * .55, -.85, .10)) if long > 1 and d[2] < .2 else th; up_ = unit(up_ * (1 - sat) + to * sat); lo_ = unit(lo_ * (1 - sat) + (to if low_ else unit(to + G0.T @ A(0, -.35, 0))) * sat)
+                if long: lo_ = unit(lo_ * (1 - sat) + G0.T @ (unit(A(d[0] * .8, -.35, d[2] * .8)) if long > 1 else p.glob('shin' + own)[0] @ A(0, -1, 0) + A(d[0] * .25, 0, max(d[2], -.1) * .30)) * sat)
                 if d[2] > .2: n = G0.T @ A(0, 1, 0); n = unit(n - th * (n @ th)); r = s.sk.off('sk%da' % i) - s.sk.off('thigh' + own); p.move('sk%da' % i, *(n * max(.088 * s.k - r @ n, 0) * sat))      # on the thigh, not in it
                 elif not low_: p.move('sk%da' % i, *(G0.T @ A(d[0] * .012, .045, 0) * sat * s.k))
             Ra = rot(ax, extra) @ aim_(dn, up_); Rb = Ra.T @ rot(ax, extra) @ aim_(dn, lo_); v = np.array([Rb[2, 1] - Rb[1, 2], Rb[0, 2] - Rb[2, 0], Rb[1, 0] - Rb[0, 1]]); a = np.arccos(np.clip((np.trace(Rb) - 1) / 2, -1, 1))
             p.R['sk%da' % i] = Ra; p.R['sk%db' % i] = rot(unit(v), min(a, 1.1)) if a > 1e-4 else np.eye(3)
+            if long > 1 and sat > 0:      # the hem comes to lie on the ground, not in it
+                H, o = p.glob('sk%db' % i); y = H @ dn; l = (s.J['shin'][1] - .1 * s.k) * 1.12; low = (.050 * s.k - o[1]) / l
+                if y[1] < low: f = unit(A(y[0], 0, y[2]) + G0 @ A(d[0], 0, d[2]) * .3); low = max(low, -.98); to = f * np.sqrt(1 - low * low) + A(0, low, 0); p.R['sk%db' % i] = p.glob('sk%da' % i)[0].T @ aim_(y, to) @ H
         return p
 
     # ---- going
