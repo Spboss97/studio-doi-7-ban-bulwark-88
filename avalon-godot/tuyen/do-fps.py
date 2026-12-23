@@ -2,10 +2,10 @@
 # "all" for the stage: every map of those chapters. Writes anh/fps-LO-HI-STAGE.txt, prints the slowest first. About 14 seconds a map.
 import re, subprocess, sys, pathlib
 sys.stdout.reconfigure(encoding="utf-8"); here = pathlib.Path(__file__).resolve().parent.parent; godot = here.parent / "Godot" / "Godot_v4.8-stable_win64_console.exe"
-lo, hi = map(int, sys.argv[1].split("-")); stage = sys.argv[2]; n = sys.argv[3] if len(sys.argv) > 3 else "100"; rows = []
-for c in range(lo, hi + 1):
-    for m in range(1, 11) if stage == "all" else [int(stage)]:
-        f = f"c{c:02}-m{m:02}"
+names = [a for a in sys.argv[1].split(",")] if "-m" in sys.argv[1] else []; lo, hi = (0, 0) if names else map(int, sys.argv[1].split("-")); stage = sys.argv[2]; n = sys.argv[3] if len(sys.argv) > 3 else "100"; rows = []
+for c in [names] if names else range(lo, hi + 1):      # or maps by name: do-fps.py c01-m07,c02-m06 phu
+    for m in names or (range(1, 11) if stage == "all" else [int(stage)]):
+        f = m if names else f"c{c:02}-m{m:02}"
         if not (here / "maps" / f"{f}.json").exists(): continue
         try: out = subprocess.run([str(godot), "--path", str(here), "--resolution", "1920x1080", "--", "fps", f"res://maps/{f}.json", f"quai={n}", "nhanh"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90).stdout
         except subprocess.TimeoutExpired: out = ""

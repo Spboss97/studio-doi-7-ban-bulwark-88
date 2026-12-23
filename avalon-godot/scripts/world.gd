@@ -395,7 +395,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai"], words().is_empty()); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai"] or "phu" in words(), words().is_empty()); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many > 0
 	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else "")); creatures(many)
@@ -448,6 +448,10 @@ func _do_shots(dir: String) -> void:
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
 	get_tree().quit()
 
+func beside(p: Vector2, off: float) -> Vector2:   # a free spot beside this one, first towards the camera
+	for k in 16: var q := p + Vector2(0, 1).rotated((k + 1) / 2 * (1 if k % 2 else -1) * TAU / 16) * off; if Hero.dry(q) and herd.way.room(q) > 0.3: return q
+	return p + Vector2(0, off)
+
 func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 	hint.visible = false; var a := words().slice(2)
 	if a[0] == "ta":   # look FILE map.json ta 1.6 FAR quai=50: beside the first elite, a little before it
@@ -455,6 +459,9 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 			if not b.elite: continue
 			var q: Vector2 = b.at + b.look.rotated(0.5) * (b.wide + float(a[1])); if not free_at(q, 0.3): q = b.at + b.look.rotated(-0.5) * (b.wide + float(a[1]))
 			a[0] = str(q.x); a[1] = str(q.y); print("elite ", b.called(), " life ", b.life, " skills ", b.skills); break
+	if a[0] == "phu":   # look FILE map.json phu 2 FAR: beside the side boss
+		Spells.peace = true
+		for f in story.foes: if f is Rival: var q := beside(f.flat(), f.wide + float(a[1])); a[0] = str(q.x); a[1] = str(q.y); print("rival ", f.tag.text, " at ", f.flat(), " room ", snappedf(herd.way.room(f.flat()), 0.01), " from the start %.1f from the exit %.1f" % [f.flat().distance_to(Vector2(plan.start[0], plan.start[1])), f.flat().distance_to(Vector2(plan.exit[0], plan.exit[1]))]); break
 	hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
@@ -557,7 +564,8 @@ func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for crea
 func _do_fps(_d: String) -> void:   # frames a second at four places; also the slowest hundredth of the frames, and what the processor needs beside the picture
 	var quick := "nhanh" in OS.get_cmdline_user_args(); await get_tree().create_timer(2.0 if quick else 3.0).timeout   # the first seconds build the shaders; nhanh: two places, two seconds each
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)
-	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]].slice(2 if quick else 0):
+	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]].slice(2 if quick else 0) + story.foes.filter(func(f): return is_instance_valid(f)).map(func(f): var o := beside(f.flat(), f.wide + 2.0); return ["trum-phu" if f is Rival else "trum", o.x, o.y, 1]):
+		hero.safe = 99.0
 		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.0 if quick else 1.5).timeout
 		var all := PackedFloat64Array(); var gpu := 0.0; var game := 0.0; var phys := 0.0; var t0 := Time.get_ticks_usec(); var t := t0
 		while t - t0 < (2000000 if quick else 4000000): await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
