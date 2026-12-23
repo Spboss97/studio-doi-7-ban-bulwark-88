@@ -101,7 +101,10 @@ func _make_room() -> void:   # nobody stands in another: whoever is free to go g
 	for o: Folk in others:
 		if o == self or absf(o.global_position.x - me.x) > 0.7 or absf(o.global_position.z - me.y) > 0.7: continue
 		var d := me - Vector2(o.global_position.x, o.global_position.z); var l := d.length(); if l < 0.62: s += (d / l if l > 0.01 else Vector2.RIGHT.rotated(get_index())) * (0.62 - l) * 0.5
+	if herd: for b in herd.all:
+		if absf(b.at.x - me.x) > 2.6 or absf(b.at.y - me.y) > 2.6: continue
+		var d := me - Herd.spine(b, me); var l := d.length(); var full := b.r + 0.36; if l < full: s += (d / l if l > 0.01 else Vector2.RIGHT) * (full - l) * 0.6
 	if s == Vector2.ZERO: return
-	s = s.limit_length(0.04)
+	s = s.limit_length(0.05)
 	for q: Vector2 in [me + s, me + s.rotated(1.2), me + s.rotated(-1.2)]: if _goes(q, me): global_position = Vector3(q.x, floor_.call(q.x, q.y), q.y); return
 var near_was := false

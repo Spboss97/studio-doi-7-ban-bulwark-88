@@ -73,9 +73,14 @@ def coil(prof, per=26, r=.012, col='c9a050', bind='7d5a2c', sides=5, stuff=WOOD,
 
 
 # ---- mặt
-def face(h, o, skin, detail=8000, line='4a1d1a', grin=0.):
+def face(h, o, skin, detail=8000, line='4a1d1a', grin=0., hollow=1.):
     """Đầu của head.py, thêm nét miệng mảnh cho lưới thưa vẫn rõ khoé cười. grin > 0: cười hở răng."""
-    with fine(1.): h.head(o, skin, detail)
+    was = Clay.ball      # hollow < 1: má bớt hõm (head.py khoét một hốc ở má người già hoặc gầy, dưới nắng xiên thành vết sẫm)
+    def ball(s, p, *a, **k): p = tuple(p); return was(s, (p[0] + .016 * (1 - hollow), p[1], p[2] + .014 * (1 - hollow)) if p == (.054, .046, .054) else p, *a, **k)
+    try:
+        if hollow < 1: Clay.ball = ball
+        with fine(1.): h.head(o, skin, detail)
+    finally: Clay.ball = was
     q = h.h['q']; my = .0375 - .006 * (q['long'] - 1); mw = .0252 * q['mouthw']; sm = q['smile'] + .35; x = np.linspace(-1.04, 1.04, 15); onto = lambda y, lift: h.h['clay'].hit(np.stack([x * mw, y, np.full(15, .14)], 1), A(0, 0, -1), lift)
     y0 = my - .0002 + .0044 * sm * np.abs(x) ** 2.2; lip = lambda y, r, bind: h.onhead(tube(onto(y, .0007), np.stack([r * (1 - np.abs(x / 1.04) ** 3 * .6), np.full(15, .0009)], 1), 4, ref=(0, 1, 0), cap=False, stuff=SKIN, col=C_(line)), bind)
     if grin <= 0: lip(y0, .0012, 'head'); return h.h

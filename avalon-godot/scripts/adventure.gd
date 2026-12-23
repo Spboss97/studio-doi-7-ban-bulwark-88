@@ -76,7 +76,7 @@ func _lay(q: Array, name_: String) -> void:
 	var holds: Array = q[4] if q.size() > 4 and q[4] is Array else _fill(q[0], int(q[4]) if q.size() > 4 else 0); var b := Loot.chest(q[0], at, turn, holds, name_); add_child(b); boxes.append(b)
 	if b.breaks(): b.broken.connect(_open)
 	else:
-		world.solid(b.to, turn, Vector2(0.86, 0.56)); way.block(Vector2(at.x, at.z), 0.5); if bag.done.has(name_): b.holds = []; b.open()
+		world.solid(b.to, turn, Vector2(0.86, 0.56)); way.block(Vector2(at.x, at.z), 0.5); world.roads.block(Vector2(at.x, at.z), 0.5); if bag.done.has(name_): b.holds = []; b.open()
 
 func _fill(box: String, luck: int) -> Array:      # what is in it when the map does not say
 	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", Items.roll(rng, 0)][rng.randi() % 7]]

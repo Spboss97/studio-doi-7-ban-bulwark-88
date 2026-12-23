@@ -1,5 +1,6 @@
 """The ten rivals, one for each chapter: sculpted at the size of a man, then made as large as they are. python3 rivals.py [phu_01 ...]
 Every one has: idle walk run attack1 attack2 attack3 (its three skills, each with the mark 'strike') howl stun hit die."""
+import re
 from beasts_men import *
 import arms as AR
 import people as PP
@@ -25,6 +26,15 @@ def finish_big(sk, M, C, name, big, pal, tall, foot, looks=None, lights=None, ra
 
 
 def pad(M): [setattr(z, 'w', np.pad(z.w, ((0, 0), (0, len(M.sk.names) - z.w.shape[1])))) for z in M.parts]
+def middle(M, half, mid):
+    """What hangs between two limbs follows the trunk, not one limb at one point and the other at the next. mid: the trunk bones it goes to, by nearness."""
+    sk = M.sk; N = sk.names; lim = [i for i, n in enumerate(N) if re.fullmatch(r'(q_)?(thigh|shin|foot|toe|arm|fore|hand|paw|hpaw)x?[LR]', n)]; mi = [sk.i(b) for b in mid]
+    for p in M.parts:
+        k = [i for i in lim if p.w[:, i].max() > .02]
+        if not {N[i][-1] for i in k} >= {'L', 'R'}: continue
+        for i in k: s = 1 if N[i][-1] == 'L' else -1; f = smooth(-half * .15, half, p.v[:, 0] * s); lost = p.w[:, i] * (1 - f); p.w[:, i] -= lost; d = np.stack([1 / (np.linalg.norm(p.v - sk.pos[j], axis=1) + .05) ** 4 for j in mi], 1); d /= d.sum(1, keepdims=True); p.w[:, mi] += d * lost[:, None]
+
+
 def ringat(c, ax, r, n=14, x=None): R = frame(ax) if x is None else frame(ax, x); a = np.arange(n) / n * TAU; return A(*c) + (R[:, 0] * np.sin(a)[:, None] + R[:, 1] * np.cos(a)[:, None]) * r
 def rope(P, r, col='b89a68', twist=60., closed=False, sides=6, **kw):
     """A rope of three strands along a path."""
@@ -494,6 +504,7 @@ def phu_04():
     T_ = [0, .28, .44, .54, .72, .84, 1]; act(m, C, 'attack2', 1.9, T_, [N, (-.36, 0, 0, 0, .05, -.06, -.12, 0, -.2, 0, .10, .04, 0, 0, .10, -.08, 0, .3), (.70, 0, 0, 0, -.22, .10, .30, 0, -.3, 0, .12, .10, 0, 0, .12, -.10, 0, .3), (.66, 0, 0, 0, -.22, .10, .30, 0, -.3, 0, .12, .10, 0, 0, .12, -.10, 0, .3), (.72, 0, 0, 0, -.23, .10, .32, 0, -.3, 0, .12, .10, 0, 0, .12, -.10, 0, .3), (.3, 0, 0, 0, -.1, .04, .1, 0, -.1, 0, .10, .08, 0, 0, .10, -.08, 0, .1), N], pair(T_, [r0, (.44, Y(1.76), .06), (.30, Y(.40), .62), (.32, Y(.62), .60), (.30, Y(.40), .62), (.36, Y(.7), .5), r0], [a0, (.2, 1, -.1), (0, -.9, .6), (0, -.5, .8), (0, -.9, .6), (-.2, -.6, 1), a0]), dict(strike=.82))
     T_ = [0, .30, .46, .72, .86, 1]; act(m, C, 'attack3', 2.0, T_, [N, (.45, 0, 0, 0, -.14, -.02, .1, 0, .3, 0, .11, .06, 0, 0, .11, -.06, 0, 0), (-.42, 0, 0, 0, -.03, .10, -.18, 0, -.35, 0, .13, .08, 0, 0, .13, -.06, 0, 0), (-.40, .10, 0, 0, -.03, .10, -.18, .15, -.35, 0, .13, .08, 0, 0, .13, -.06, 0, 0), (-.15, 0, 0, 0, -.02, .03, -.05, 0, -.1, 0, .10, .06, 0, 0, .10, -.05, 0, 0), N], pair(T_, [r0, (.20, Y(.98), .44), (.66, Y(1.12), .04), (.68, Y(1.16), .02), (.5, Y(1.0), .25), r0], [a0, (-1, -.2, .3), (.9, .1, .5), (.9, .2, .5), (.2, -.2, 1), a0], [(-.5, -.8, -.3), (0, 0, -1), (0, .2, 1), (0, .2, 1), (-.4, -.6, .2), (-.5, -.8, -.3)]), dict(strike=.90))
     T_ = [0, .22, .42, .66, 1]; act(m, C, 'howl', 1.8, T_, [N, (.4, 0, 0, 0, -.12, 0, .1, 0, .3, 0, .11, .06, 0, 0, .11, -.06, 0, 0), (-.35, .1, .05, 0, .03, 0, -.12, 0, -.5, .1, .11, .06, 0, 0, .11, -.06, 0, 0), (-.32, -.1, -.05, 0, .03, 0, -.12, 0, -.5, -.1, .11, .06, 0, 0, .11, -.06, 0, 0), N], pair(T_, [r0, (.30, Y(.85), .42), (.62, Y(1.58), .08), (.60, Y(1.64), .10), r0], [a0, (-.3, -.7, .8), (.5, 1, .1), (.3, 1, .1), a0], None, None, lambda p, t: p.turn('jaw', .5 * pulse(t, .25, .4, .7, .9))), dict(strike=.75)); daze(m, C, arms, 1., 1.6); flinch(m, C, arms); fall(m, C, None, 1.7)
+    middle(M, 0.16, ['hips', 'spine'])
     finish_big(sk, M, C, 'phu_04', 1.95, dict(main='4e4038', second='8a7462', metal='8a8478', cloth='4fd0b8', glow='ffb83a', pale='e8d8b8'), 1.55, 1.25, lights=[dict(bone='spine', off=[0, .02, .42], col='ffa83a', range=4.2, power=1.2)])
 
 
@@ -571,6 +582,7 @@ def phu_06():
     C.bake('stun', lambda t: (lambda p: (m.trunk(p, .38 + .05 * wave(t, 2), .10 * wave(t), .12 * wave(t, 1, .25), (0, -.02, 0), .08, 0, .10, (.35, .25 * wave(t, 1, .05), .2)), arms(p, t, 'stun'), m.leg(p, 'L'), m.leg(p, 'R'), m.skirts(p))[-1])(m.pose()), 1.8); C.bake('hit', lambda t: (lambda e, p: (m.trunk(p, .02 - .22 * e, .10 + .3 * e, 0, (0, 0, -.06 * e), -.06 * e, .08 * e, .05 * e, (.25 * e, -.2 * e, 0)), arms(p, 0., 'idle'), m.leg(p, 'L'), m.leg(p, 'R'), m.skirts(p))[-1])(pulse(t, 0, .16, .3, 1.), m.pose()), .5, False)
     def die(t): a = smooth(0, .3, t); b = smooth(.25, .9, t) ** 1.2; p = m.pose(); m.trunk(p, -.25 * a * (1 - b) + .55 * b, .2 * b, .25 * b, (0, .04 * a * (1 - b) - .50 * b, -.05 * a - .15 * b), -.20 * a * (1 - b) + .30 * b, .3 * b, .75 * b, (.3 * b, .3 * b, .2 * b)); R, q = p.glob('chest'); hold_(p, A(-.40, 1.05, .20) * (1 - b) + A(-.62, .40, .30) * b, A(*d0) * (1 - b) + A(-1, -.2, .6) * b); m.hand(p, 'L', A(*l0) * (1 - b) + A(.05, .55, .55) * b, (.7, -.2, -.5), curl=.4); m.leg(p, 'L'); m.leg(p, 'R'); return m.skirts(p)
     C.bake('die', die, 2.0, False)
+    middle(M, 0.14, ['hips', 'spine', 'chest'])
     finish_big(sk, M, C, 'phu_06', 1.62, dict(main='8c2f2c', second='2f6a68', metal='6b6058', cloth='b9ac8e', glow='7ff0d8', pale='d8bfa0'), 2.35, 1.35, looks=dict(wet=.55, moss_k=.25), lights=[dict(bone='chest', off=[.0, .25, .45], col='7ff0d8', range=3.6, power=.7)])
 
 
@@ -645,6 +657,7 @@ def phu_08():
         for S, s in (('L', 1), ('R', -1)): Q.fleg(p, S, .04 * a + .16 * b, 0, .16 * a + .20 * b, .3 * b); Q.hleg(p, S, .03 * a + .16 * b, 0, -.06 * a + .20 * b, .3 * b)
         p.turn('drum', .25 * c_, 0, -.55 * c_); p.move('drum', .10 * c_, .02 * c_, .06 * c_); return rider(trunk_(p, .22 * b, .5 * b, .3 * b, 0.), t, .5 * a * (1 - b), .3 * a * (1 - b), .85 * c_, .3 * c_)
     C.bake('die', die, 2.2, False)
+    middle(M, 0.2, ['q_hips', 'q_spine', 'q_chest'])
     finish_big(sk, M, C, 'phu_08', 1.62, dict(main='4a3426', second='8a7864', metal='6e7276', cloth='8a2a24', glow='8fd8ff', pale='e8dcc4'), 2.2, 1.45, looks=dict(frost=.24), speed=sp, lights=[dict(bone='head', off=[0, .1, .15], col='8fd8ff', range=2.6, power=.5)])
 
 

@@ -10,7 +10,7 @@ signal stung(who: Beast)
 const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, false, 0.0, 5], "cung_gai": [0.42, 0.0, false, 5.0, 3], "hon_lanh": [0.42, 0.0, true, 0.0, 3], "tu_si_suong": [0.46, 0.0, false, 4.4, 4], "qua_sat": [0.62, 0.0, true, 0.0, 2],
 	"linh_xuong": [0.44, 0.0, false, 0.0, 4], "coc_dam": [0.58, 0.0, false, 0.0, 5], "doi_do": [0.55, 0.0, true, 0.0, 2], "ky_si": [0.50, 0.95, false, 0.0, 7], "dom_lua": [0.42, 0.0, true, 4.0, 2], "nhen_dem": [0.72, 0.0, false, 0.0, 4]}
 # the elite of a kind, sculpted by itself (nhan-vat/ta_KIND): how wide, how long. It lives four times as long, strikes harder and has the skill of its kind's elite first.
-const TA := {"soi": [0.60, 0.85]}
+const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80]}
 static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
 static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
 var elite := false; var jam := 0.0   # jam: how long it has tried to draw back in vain

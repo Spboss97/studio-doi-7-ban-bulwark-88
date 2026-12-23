@@ -192,3 +192,29 @@ Mười năm trước, một người tên Cai ở lại giữ cửa cho bọn t
 ## Đồ rơi
 
 Mỗi trùm phụ để lại, lần đầu thắng: một vũ khí hoặc trang bị bậc sử thi hợp với nó, một mảnh chuông, vàng và kinh nghiệm. Đánh lại lần sau thì chỉ còn vàng, quặng và một món ngẫu nhiên.
+
+## Đánh thử
+
+- **`Dau-trum-phu.bat`**: gõ số chương 1 đến 10 là gặp ngay trùm đó, đứng gần chỗ Cai xuất phát. Cai được phát đồ và cấp hợp với chương ấy. Túi đồ thật của người chơi không bị đụng tới.
+- **`Bo-suu-tap.bat`**: xem từng con, từng động tác, ở cuối danh sách.
+- **`Kho-do.bat`**, mục "CHIÊU CỦA TRÙM PHỤ": xem riêng 30 chiêu.
+
+Trong game, mỗi con đứng ở đúng màn ghi trong bảng truyện ở trên. Muốn đặt chỗ đứng chính xác thì ghi `"rival": [x, z]` trong tệp map. Không ghi thì game tự chọn chỗ rộng nhất, xa lối vào và lối ra.
+
+Lần đầu thắng, mỗi con để lại:
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| Lưỡi hái gặt tên | Cung chim bão | Rìu Trăng Khuyết | Găng vuốt rồng | Chùy Chuông Nứt | Áo choàng trời sao | Mũ cận vệ Vua Mất | Găng băng | Giáp vảy rồng | Khiên trăng rằm |
+
+## Cho người làm game
+
+| Tệp | Có gì |
+|---|---|
+| `nan/rivals.py` | nặn mười thân, xương và động tác |
+| `scripts/rival.gd` | máu, đòn, nhịp nghỉ, luật riêng, map ở, đồ rơi |
+| `scripts/feats.gd` | hình, thời gian và vùng trúng của 30 chiêu |
+
+```bash
+godot --headless --path . --fixed-fps 30 -- quest rivals-3      # đánh thử con thứ ba; bỏ "-3" để thử cả mười
+```

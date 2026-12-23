@@ -17,6 +17,7 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 		if s.fits(Vector2(p.x, p.z)): h.place(p, atan2(-sin(a), -cos(a))); return
 
 func run(world: Node3D, part := "") -> void:
+	RenderingServer.render_loop_enabled = not part.begins_with("photo")      # nothing is drawn before the moment of the picture
 	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
@@ -168,4 +169,5 @@ func _photo(which: String) -> void:      # quest photo-3:1@1.2 DIR: a picture of
 	var n := int(which.get_slice(":", 0)); var k := int(which.get_slice(":", 1).get_slice("@", 0)); var t := float(which.get_slice("@", 1)); w.herd.clear_all(); w.hint.visible = false; var r := s.rival(n, s._den(w.plan)); own(["vk-giao_dan", "vk-dinh_ba", "vk-kich", "vk-gac_ngoc", "vk-sao_bang"][(n - 1) / 2]); await wait(0.2); _before(r, 3.4)
 	Spells.peace = false; r.awake = true; r.facing = r.to_him(); r.body.rotation.y = r.facing; h.safe = 99.0; await _await(r, k); var age := 0.0
 	while age < t: await w.get_tree().process_frame; age += w.get_process_delta_time()
-	await RenderingServer.frame_post_draw; w.get_viewport().get_texture().get_image().save_png("%s/tran-%02d.png" % [Array(OS.get_cmdline_user_args()).back(), n]); w.get_tree().quit()
+	w.get_tree().paused = true; RenderingServer.render_loop_enabled = true; for i in 3: await RenderingServer.frame_post_draw
+	w.get_viewport().get_texture().get_image().save_png("%s/tran-%02d.png" % [Array(OS.get_cmdline_user_args()).back(), n]); w.get_tree().quit()

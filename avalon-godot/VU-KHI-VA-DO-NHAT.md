@@ -56,7 +56,7 @@ Nhóm trong cảnh: `quai` và `prey` là những gì Cai đánh trúng được
 
 ```bash
 godot --headless --path . --fixed-fps 30 -- quest            # nhặt, rương, 12 loài dùng hết chiêu, trùm, 50 vũ khí
-godot --headless --path . --fixed-fps 30 res://kho-do.tscn -- test      # 202 mục của kho đều hiện và đánh được
+godot --headless --path . --fixed-fps 30 res://kho-do.tscn -- test      # 232 mục của kho đều hiện và đánh được
 ```
 
 `quest` chia được bốn phần chạy cùng lúc: `quest finds`, `quest foes`, `quest king`, `quest blows`. Kho cũng vậy: `test 1/3`, `test 2/3`, `test 3/3`.
