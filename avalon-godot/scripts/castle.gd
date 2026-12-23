@@ -255,6 +255,7 @@ static func build(w: Node3D) -> Dictionary:   # w: the world (world.gd). Gives b
 			var p := V(sg * q.x, q.y, q.z); w.lamp(p + V(0, 0.75, 0), Color("ff7a34"), 3.4, 9.0, q.z > -4 and q.z < 0); for i in 2: var fl := MeshInstance3D.new(); var fm := QuadMesh.new(); fm.size = Vector2(0.95, 1.35) * (1.0 - 0.2 * i); fl.mesh = fm; fl.material_override = w.sm("flame", {"seed": i * 3.7 + p.x + p.z, "power": 2.2}); fl.position = p + V(0.05 * i, 0.50, 0.04 * i); fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.layer[6].add_child(fl)
 		glow(root, V(sg * 11, 9, FRONT + 9), Color("ff7a40"), 3.2, 14); glow(root, V(sg * 22, 7, FRONT + 8), Color("ff6a34"), 3.6, 14); glow(root, V(sg * 6, 41, -20), Color("ff4a24"), 9.0, 18)
 	glow(root, V(0, 6.0, FRONT + 4.0), Color("ff5424"), 4.2, 11); glow(root, V(0, 22, FRONT + 7), Color("ff6a34"), 5.0, 15); glow(root, V(0, 31, -17), Color("8a7cff"), 7.0, 22)
+	glow(root, V(0, 7.0, 4.5), Color("b9b4ff"), 4.0, 14); glow(root, V(-5.5, 5.5, -7.5), Color("ff6a34"), 3.4, 10); glow(root, V(5.5, 5.5, -7.5), Color("ff6a34"), 3.4, 10)      # cold light on whoever stands in the ring, fire along his edges
 	for sg in [-1.0, 1.0]:   # what stops feet
 		w.solid(V(sg * 6.9, 0, -10.8), 0, Vector2(2.2, 6.6)); w.solid(V(sg * 19.6, 0, -0.5), 0, Vector2(0.8, 25)); w.solid(V(sg * 12.5, 0, 12.6), 0, Vector2(14.4, 0.7)); w.solid(V(sg * 14.0, 0, -13.0), 0, Vector2(14, 5))
 		for q in [-6.2, 0.0, 6.2]: w.solid(V(sg * 17.6, 0, q), 0, Vector2(2.1, 2.1))

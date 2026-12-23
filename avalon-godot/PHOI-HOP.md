@@ -91,6 +91,17 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+## MỞ ĐẦU báo xong: lâu đài hắc ám và Vua Không Tên (23/12, nhánh `claude/loving-goodall-lk81ur`)
+
+Phiên này làm phần mở đầu theo lời chủ, kịch bản ở [KICH-BAN-MO-DAU.md](KICH-BAN-MO-DAU.md). Chưa trộn vào `main`.
+
+- **Map mới:** `maps/mo-dau-hac-thanh.json`, hình nặn `scripts/castle.gd`, ba shader `shaders/castle*.gdshader`. Khoảng 190 nghìn tam giác, dựng 0,6 giây.
+- **Trùm 10:** `nan/boss_10.py` ra `nhan-vat/trum_10.res` (173.852 tam giác) và lưới nhẹ. Có thêm `attack3` cho đòn thường, và `talk`, `catch`, `blast` cho phim. `thu_trum`, `co_tay`, `soat` đều đạt.
+- **Chỗ tôi đã chạm trong tệp của bạn, xin xem lại khi trộn:**
+  - MAP: `world.gd` (map có `castle` thì dựng lâu đài, bỏ viền rừng và nước; lệnh chụp `canh`), `land.gd` (`isle`, `flat`, `edge`, `sea`), `biome.gd` (vùng đất 11, khóa `biome`), `maps/troi.json`, `nan/thu_trum.gd` (mốc của trùm 10).
+  - NHÂN VẬT: `foe.gd` (thân trùm có `attack3` thì dùng cho đòn thường), `adventure.gd` (map có `boss_face` thì trùm đứng quay về hướng ấy), `bosses.gd` (mục `trum_10`).
+- **Chưa thử:** tốc độ trên card hình thật.
+
 ## Nhờ nhau
 
 | Từ | Nhờ | Việc | Xong |
