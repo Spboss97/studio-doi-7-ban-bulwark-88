@@ -25,3 +25,28 @@ Các hàm có sẵn trong `scripts/land.gd`:
 Vật cản là `StaticBody3D`, nên `CharacterBody3D` với `move_and_slide()` sẽ không đi xuyên. Quái và NPC nên dùng hình va chạm bán kính 0,3 m trở lên.
 Nhân vật mẫu ở `scripts/hero.gd` chỉ để đi thử, cứ thay bằng nhân vật thật.
 Tên map và thứ tự: `maps/danh-sach.json`. Mỗi map là một file `maps/cCC-mMM.json` (CC: chương, MM: màn).
+
+## Ngày đêm và thời tiết (quái, NPC và nhân vật có thể hỏi)
+
+Mỗi map có một nút `Heaven` (`scripts/heaven.gd`), lấy bằng `get_tree().current_scene.heaven`.
+
+| Hỏi gì | Viết thế nào |
+|---|---|
+| Mấy giờ (0 đến 24) | `heaven.hour` |
+| Đang là đêm? | `heaven.is_night()` |
+| Thời tiết đang có | `heaven.kind` (ví dụ `"mua"`, `"bao_tuyet"`) |
+| Đất ướt bao nhiêu (0 đến 1) | `heaven.wetness` |
+| Tối bao nhiêu (0 đến 1, tính cả nhật thực) | `heaven.dark` |
+
+Ba tín hiệu để nghe: `night_came`, `day_came`, `weather_changed(kind)`. Ví dụ, sói chỉ ra khỏi hang ban đêm:
+
+```gdscript
+var heaven = get_tree().current_scene.heaven
+heaven.night_came.connect(func(): show())
+heaven.day_came.connect(func(): hide())
+```
+
+Trùm muốn gọi bão: `heaven.turn_to("dong", 3.0)` (đổi trong 3 giây).
+
+Giờ bắt đầu, thứ tự thời tiết và ý tưởng của từng map nằm trong `maps/troi.json`, sửa bằng Notepad được. Một ngày đêm trong game dài 12 phút, mỗi kiểu thời tiết kéo dài 100 giây; hai số này ở đầu `scripts/heaven.gd`.
+Khi chơi thử: phím **T** tua 1 giờ, phím **R** đổi sang thời tiết kế tiếp.

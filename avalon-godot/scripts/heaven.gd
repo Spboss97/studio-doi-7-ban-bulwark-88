@@ -136,7 +136,7 @@ func apply() -> void:
 	if absf(lit - sky_at) > 0.03: sky_at = lit; pm.energy_multiplier = lit   # what water and wet stones mirror
 	for a in air:
 		var share: float = maxf(now.air.get(a, 0.0), float(B.air.get(a, 0)) / MOST[a] if not a in ["rain", "snow"] else 0.0); var g: GPUParticles3D = air[a][0]; g.visible = share > 0.004; g.amount_ratio = clampf(share, 0.0, 1.0)
-		if air[a][2]: air[a][1].albedo_color = Color(air[a][3] * Color(0.42, 0.52, 0.74).lerp(Color.WHITE, day) * (1.0 + flash), air[a][3].a)
+		if air[a][2]: air[a][1].albedo_color = Color(air[a][3] * Color(0.55, 0.61, 0.74).lerp(Color.WHITE, day) * (1.0 + flash), air[a][3].a)
 	var flies: float = clampf(maxf(now.air.get("fireflies", 0.0), 0.45 if B.air.has("fireflies") else 0.0) * smoothstep(0.45, 0.95, dark) * (1.0 - now.air.get("rain", 0.0)), 0.0, 1.0)
 	for g in glow: g.visible = flies > 0.01; g.amount_ratio = flies
 	var seen: Color = Color(0.40, 0.56, 0.78).lerp(Color(0.50, 0.57, 0.65), c).lerp(tint * 0.9, 0.45 * low) * lerpf(0.36, 1.0, day) * (1.0 - 0.6 * ec) * (1.0 + flash * 0.5); seen = seen.lerp(mist, 0.25); RenderingServer.global_shader_parameter_set("g_sky", Vector3(seen.r, seen.g, seen.b))   # what puddles mirror
