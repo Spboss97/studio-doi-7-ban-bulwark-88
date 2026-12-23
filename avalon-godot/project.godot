@@ -81,3 +81,23 @@ g_wind={
 "type": "float",
 "value": 1.0
 }
+g_wet={
+"type": "float",
+"value": 0.0
+}
+g_rain={
+"type": "float",
+"value": 0.0
+}
+g_cloud={
+"type": "float",
+"value": 0.0
+}
+g_stars={
+"type": "float",
+"value": 0.0
+}
+g_aurora={
+"type": "float",
+"value": 0.0
+}

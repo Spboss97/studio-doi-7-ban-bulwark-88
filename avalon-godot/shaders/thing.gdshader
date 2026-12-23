@@ -6,8 +6,8 @@ uniform float window = 0.0;
 uniform float grounded = 1.0;  // darker towards the foot, where little light comes in
 uniform float mossy = 0.0;
 uniform float flicker = 0.12;
-varying vec3 lp; varying vec3 wp; varying float stuff; varying vec3 wn;
-void vertex() { lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; stuff = UV2.x; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+varying vec3 lp; varying vec3 wp; varying float stuff; varying vec3 wn; varying float shade;
+void vertex() { lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; stuff = UV2.x; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); shade = cloud_shade(wp.xz, TIME); }
 void fragment() {
 	if (window > 0.0 && before_hero(wp, CAMERA_POSITION_WORLD) * 1.08 > bayer(FRAGCOORD.xy)) discard;
 	vec3 col = srgb(COLOR.rgb); int s = int(stuff + 0.5); float rough = 0.85, metal = 0.0, spec = 0.3, moss = 0.0;
@@ -23,5 +23,7 @@ void fragment() {
 	if (g_snow > 0.0 && COLOR.a > 0.9) { float sn = g_snow * smoothstep(0.30, 0.72, wn.y + (fbm(wp.xz * 3.1 + wp.y) - 0.5) * 0.7) * (s == 5 ? 0.0 : 1.0) * (moss > 0.0 || s == 2 || s == 6 ? 1.0 : 0.6); col = mix(col, vec3(0.70, 0.77, 0.86), sn); rough = mix(rough, 0.8, sn); metal *= 1.0 - sn; }
 	float foot = grounded * (1.0 - smoothstep(-0.05, 0.55, lp.y)); col *= 1.0 - 0.45 * foot; AO = 1.0 - 0.4 * foot; AO_LIGHT_AFFECT = 0.25;
 	float own = 1.0 - COLOR.a; if (own > 0.01) EMISSION += srgb(COLOR.rgb) * own * 7.0 * (1.0 - flicker + flicker * sin(TIME * 7.0 + wp.x * 3.0) * sin(TIME * 11.3 + wp.z));
-	ALBEDO = col; ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec;
+	if (g_wet > 0.0) { float k = g_wet * (s == 5 ? 0.25 : 1.0) * (0.45 + 0.55 * smoothstep(-0.2, 0.7, wn.y)); col *= 1.0 - 0.26 * k; rough = mix(rough, 0.30, k * 0.75); spec = mix(spec, 0.5, k); }
+	if (g_aurora > 0.01) EMISSION += col * aurora_at(wp.xz, TIME) * 0.4 * smoothstep(0.0, 0.8, wn.y);
+	ALBEDO = col * shade; ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec;
 }

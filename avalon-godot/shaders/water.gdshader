@@ -16,6 +16,7 @@ void fragment() {
 	float e = 0.07, h = waves(p, t); vec2 slope = vec2(h - waves(p + vec2(e, 0.0), t), h - waves(p + vec2(0.0, e), t)) / e;
 	float hd = distance(p, hero_pos.xz), inwater = step(hero_pos.y, level + 0.04); // rings round the hero's legs
 	float ring = sin(hd * 17.0 - t * 9.0) * exp(-hd * 1.7) * inwater; slope += normalize(p - hero_pos.xz + 0.001) * ring * 0.9;
+	if (g_rain > 0.01) slope += drops_slope(p, t) * 3.0;
 	float d = smoothstep(0.0, 0.95, deep);
 	vec3 col = mix(srgb(shallow), srgb(deepc), d); col = mix(col, srgb(middle), smoothstep(0.5, 0.75, fbm(p * 0.35 + t * 0.02)) * 0.45 * d);
 	float edge = deep + (fbm(p * 2.2) - 0.5) * 0.12; float roll = fract(edge * 2.4 + t * 0.16);
@@ -30,5 +31,8 @@ void fragment() {
 	if (lava > 0.0) { // slow crust with fire in its cracks
 		vec2 q = p * 0.8 + vec2(t * 0.03, t * 0.05); q += (vec2(fbm(p * 0.7 + t * 0.03), fbm(p * 0.7 + 40.0 - t * 0.02)) - 0.5) * 1.6; float c1 = abs(fbm(q) - 0.5), c2 = abs(fbm(q * 2.3 + 7.0) - 0.5); float hot = max(1.0 - smoothstep(0.0, 0.10, c1), 0.7 * (1.0 - smoothstep(0.0, 0.06, c2))); hot = max(hot, 0.85 * (1.0 - smoothstep(0.02, 0.16, deep))); hot *= 0.8 + 0.2 * sin(t * 1.3 + p.x);
 		ALBEDO = mix(srgb(foamc), srgb(middle), hot); EMISSION = mix(srgb(deepc) * 0.35, mix(srgb(middle), srgb(shallow), hot * hot), hot) * mix(0.25, 2.6, hot); ALPHA = smoothstep(-0.02, 0.03, deep); foam = 1.0; }
+	if (lava < 0.5) { ALBEDO *= cloud_shade(p, t);
+		if (g_stars > 0.01) { vec2 q = p * 1.7, c = floor(q); float h = hash2(c + 5.0); vec2 o = fract(q) - 0.5 - (vec2(hash2(c + 2.0), hash2(c + 8.0)) - 0.5) * 0.7 + slope * 0.05; float st = step(0.62, h) * (1.0 - smoothstep(0.015, 0.05, length(o))) * (0.45 + 0.55 * sin(t * (1.0 + h * 2.0) + h * 40.0)); EMISSION += vec3(0.75, 0.85, 1.0) * max(st, 0.0) * g_stars * smoothstep(0.15, 0.4, deep) * (1.0 - foam) * 0.9; }   // stars in the still water
+		if (g_aurora > 0.01) EMISSION += aurora_at(p * 1.3 + slope * 0.6, t) * 0.22; }
 	ROUGHNESS = mix(0.09, 0.6, foam); SPECULAR = 0.55; METALLIC = 0.0;
 }

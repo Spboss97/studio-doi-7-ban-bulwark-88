@@ -1,6 +1,6 @@
 class_name Biome
 extends RefCounted
-## The ten lands: the colours of their ground, water and growth, their light, their air. A map names its land (1 to 10) and its light (sang, chieu, dem, bao).
+## The ten lands: the colours of their ground, water and growth, their light, their air. A map names its land (1 to 10) ; the hour and the weather come from heaven.gd.
 
 # ground: grass dark, grass, cool grass, dry grass | earth 1, 2 | trodden 1, 2 | rock 1, 2 ; water: shallow, deep, middle, foam
 const LANDS := {
@@ -14,17 +14,9 @@ const LANDS := {
 	8: {"grass": ["5a665f", "a7b3a6", "9db3b8", "c4c1a4"], "earth": ["565a60", "7b8086"], "trod": ["9aa3ab", "c3cbd2"], "rock": ["4e5863", "8a97a4"], "water": ["b4d6e2", "123c58", "3f7f9c", "f2fafc"], "moss": "8a9a90", "sun": "e6eeff", "sun_e": 1.18, "amb": "a2b4d2", "amb_e": 0.46, "fog": "c6d6e4", "near": 15.0, "far": 40.0, "bg": "bccbd8", "cinder": 0.0, "snow": 1.0, "ice": 1.0, "green": 0.3, "reed": 0.12, "fern": 0.0, "lily": 0.0, "flower": 0.0, "rubble": 0.2, "litter": ["", ""], "air": {"snow": 1300}, "trees": ["pine", "pine", "dead_tree"], "vol": 0.014},
 	9: {"grass": ["221c1a", "4a3c34", "3e3835", "6a4e3a"], "earth": ["211f21", "403b3d"], "trod": ["544b49", "7d716b"], "rock": ["2b2a2e", "5c5860"], "water": ["ffb03a", "e0390a", "ff6a14", "3a2420"], "moss": "4a3c34", "sun": "ffc49a", "sun_e": 1.75, "amb": "7c86b0", "amb_e": 0.68, "fog": "6a4c46", "near": 16.0, "far": 46.0, "bg": "4e352e", "cinder": 1.0, "lava": 1.0, "green": 0.10, "reed": 0.0, "fern": 0.0, "lily": 0.0, "flower": 0.0, "rubble": 1.0, "litter": ["", ""], "air": {"embers": 170, "ash": 160}, "trees": ["ash_tree", "basalt"], "vol": 0.016},
 	10: {"grass": ["2f5246", "8fbd96", "76adb0", "ccd2a4"], "earth": ["4b524a", "737a6e"], "trod": ["9aa19c", "cdd0ca"], "rock": ["6d7478", "b4bbbd"], "water": ["a8dbe0", "245f7e", "5fa7ba", "f4fbff"], "moss": "9fb0a0", "sun": "f4eeff", "sun_e": 1.55, "amb": "a9b8e6", "amb_e": 0.70, "fog": "c4d3ea", "near": 16.5, "far": 45.0, "bg": "b6c6e0", "cinder": 0.0, "paved": 1.0, "green": 1.0, "reed": 0.5, "fern": 0.6, "lily": 1.4, "flower": 2.4, "rubble": 0.0, "litter": ["dfe6ec", "c9d8d2"], "air": {"petals": 110, "fireflies": 90}, "trees": ["silver_tree", "silver_tree", "willow", "oak"], "vol": 0.013}}
-# light of the hour: sun tint, sun x, surroundings x, fog tint, how near the fog, lamps x, angle of the sun, weather x
-const HOURS := {"sang": [Color(1, 1, 1), 1.0, 1.0, Color(1, 1, 1), 1.0, 0.9, Vector3(0.62, -0.78, -0.30), 1.0], "chieu": [Color(1.0, 0.89, 0.77), 0.95, 0.90, Color(1.0, 0.90, 0.82), 1.0, 1.15, Vector3(0.84, -0.50, -0.26), 1.1], "dem": [Color(0.60, 0.74, 1.0), 0.62, 0.92, Color(0.48, 0.58, 0.78), 0.96, 1.5, Vector3(-0.52, -0.80, -0.32), 1.0], "bao": [Color(0.86, 0.88, 1.0), 0.60, 0.72, Color(0.66, 0.68, 0.76), 0.88, 1.35, Vector3(-0.70, -0.66, -0.28), 1.8]}
-
-static func of(plan: Dictionary) -> Dictionary:
-	var b: Dictionary = LANDS[int(plan.get("land", 3))].duplicate(true); var hour: String = plan.get("light", "sang"); var H: Array = HOURS[hour]; var night: bool = b.get("night", false)
-	if not plan.has("land"): H = [Color(1, 1, 1), 1.0, 1.0, Color(1, 1, 1), 1.0, 1.0, Vector3(0.66, -0.70, -0.30), 1.0]   # the first maps keep the light they were made in
-	elif night and hour == "dem": H = [Color(1, 1, 1), 0.85, 0.85, Color(0.8, 0.85, 0.95), 0.97, 1.4, H[6], 1.0]
-	elif night: H = [H[0].lerp(Color.WHITE, 0.4), 1.0, 0.95, Color(1, 1, 1), H[4], 1.25, H[6], H[7]]
-	b.sun = Color(b.sun) * H[0]; b.sun_e *= H[1]; b.amb = Color(b.amb); b.amb_e *= H[2]; b.fog = Color(b.fog) * H[3]; b.bg = Color(b.bg) * H[3]; b.near *= H[4]; b.far *= H[4]; b.lamps = H[5]; b.dir = H[6]; b.weather = H[7]; b.hour = hour
-	if b.get("lava", 0.0) > 0: b.sun_e = maxf(b.sun_e, 1.45); b.amb_e = maxf(b.amb_e, 1.05)   # black rock drinks the light
-	if plan.has("land") and int(plan.seed) % 2 == 0: b.dir.x = -b.dir.x   # half of the maps have the sun on the other side
+static func of(plan: Dictionary) -> Dictionary:   # the hour and the weather are laid over this by heaven.gd
+	var b: Dictionary = LANDS[int(plan.get("land", 3))].duplicate(true)
+	for k in ["sun", "amb", "fog", "bg"]: b[k] = Color(b[k])
 	return b
 
 static func v(c: String) -> Vector3: var q := Color(c); return Vector3(q.r, q.g, q.b)
@@ -32,7 +24,7 @@ static func v(c: String) -> Vector3: var q := Color(c); return Vector3(q.r, q.g,
 static func paint(b: Dictionary) -> void:   # what every shader must know
 	var set_ := func(k: String, x: Variant) -> void: RenderingServer.global_shader_parameter_set(k, x)
 	for i in 4: set_.call(["g_dark", "g_mid", "g_cool", "g_dry"][i], v(b.grass[i]))
-	set_.call("g_moss", v(b.moss)); set_.call("g_snow", b.get("snow", 0.0)); set_.call("g_wind", 1.0 + 0.45 * (b.weather - 1.0))
+	set_.call("g_moss", v(b.moss))
 
 static func ground(b: Dictionary) -> Dictionary: return {"earth1": v(b.earth[0]), "earth2": v(b.earth[1]), "trod1": v(b.trod[0]), "trod2": v(b.trod[1]), "rock1": v(b.rock[0]), "rock2": v(b.rock[1]), "paved": b.get("paved", 0.0), "cinder": b.cinder}
 static func water(b: Dictionary) -> Dictionary: return {"shallow": v(b.water[0]), "deepc": v(b.water[1]), "middle": v(b.water[2]), "foamc": v(b.water[3]), "lava": b.get("lava", 0.0), "ice": b.get("ice", 0.0)}

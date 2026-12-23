@@ -7,6 +7,7 @@ var layer: Array[Node3D] = []
 var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := Vector3.ZERO; var free_cam := false
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
+var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
 var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
@@ -49,20 +50,22 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _plants(); _air()
 	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    1–7: xem từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    T: tua 1 giờ    R: đổi thời tiết    1–7: xem từng lớp    Esc: chọn map"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
+	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and args[0] != "fps"; add_child(heaven)
+	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
 func show_layers(n: int) -> void:
 	for i in 7: layer[i].visible = i < n
-	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = B.sun_e if n > 6 else 0.55; sun.light_color = B.sun if n > 6 else Color.WHITE
+	ground_mat.set_shader_parameter("grass_on", 1.0 if n > 1 else 0.0); we.environment = env if n > 6 else plain; sun.shadow_enabled = n > 6; sun.light_energy = 0.55; sun.light_color = Color.WHITE; heaven.viewed = n > 6; if n > 6: heaven.apply()
 
 # ---------------------------------------------------------------- light
 func _light() -> void:
-	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3
-	add_child(sun); sun.look_at_from_position(Vector3.ZERO, B.dir)   # one sun, from the side and a little before the picture
-	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
+	sun.light_color = B.sun; sun.light_energy = B.sun_e; sun.shadow_enabled = true; sun.shadow_blur = 1.3; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 48; sun.light_angular_distance = 0.6; sun.light_volumetric_fog_energy = 1.3; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(sun)   # one light that is the sun by day and the moon by night; heaven.gd moves it
+	var sky := Sky.new(); sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL; sky.radiance_size = Sky.RADIANCE_SIZE_128; pm.sky_top_color = Color("5b7484"); pm.sky_horizon_color = Color("c9b08c"); pm.ground_bottom_color = Color("37413c"); pm.ground_horizon_color = Color("8d8470"); pm.sun_angle_max = 12; sky.sky_material = pm
 	env.background_mode = Environment.BG_COLOR; env.background_color = B.bg; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = B.amb; env.ambient_light_energy = B.amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 1.12; env.tonemap_white = 5.0; env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.4; env.ssao_power = 1.4; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.06; env.adjustment_contrast = 1.10
@@ -72,7 +75,7 @@ func _light() -> void:
 	we.environment = env; add_child(we)
 
 func lamp(p: Vector3, col: Color, energy: float, reach: float, shadow := true) -> void:
-	var l := OmniLight3D.new(); l.position = p; l.light_color = col; energy *= B.lamps; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
+	var l := OmniLight3D.new(); l.position = p; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.25; l.shadow_enabled = shadow; l.shadow_bias = 0.04; l.shadow_blur = 1.6; l.light_size = 0.08; l.light_volumetric_fog_energy = 1.6; l.distance_fade_enabled = true; l.distance_fade_begin = 34; l.distance_fade_length = 6; layer[6].add_child(l); lamps.append([l, energy, rng.randf() * 10, p])
 
 # ---------------------------------------------------------------- land, water, bridges
 func _land() -> void:
@@ -200,13 +203,13 @@ func _plants() -> void:
 # ---------------------------------------------------------------- fire, smoke, sparks, mist
 func _soft(c: Color) -> GradientTexture2D: var g := Gradient.new(); g.colors = PackedColorArray([c, Color(c, c.a * 0.45), Color(c, 0)]); g.offsets = PackedFloat32Array([0, 0.45, 1]); var t := GradientTexture2D.new(); t.gradient = g; t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5); return t
 
-func puffs(p: Vector3, n: int, life: float, size: float, rise: float, col: Color, add_ := false, box := Vector3(0.08, 0.02, 0.08), wind := 0.45, turb := 0.0, grow := true) -> void:
+func puffs(p: Vector3, n: int, life: float, size: float, rise: float, col: Color, add_ := false, box := Vector3(0.08, 0.02, 0.08), wind := 0.45, turb := 0.0, grow := true) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.position = p; g.amount = n; g.lifetime = life; g.preprocess = life; g.visibility_aabb = AABB(Vector3(-9, -3, -9), Vector3(18, 14, 18)); var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = box; m.direction = Vector3.UP; m.spread = 12; m.initial_velocity_min = rise * 0.7; m.initial_velocity_max = rise; m.gravity = Vector3(wind, 0, wind * 0.25); m.angle_min = 0; m.angle_max = 360; m.scale_min = 0.7; m.scale_max = 1.3
 	if grow: var c := Curve.new(); c.add_point(Vector2(0, 0.25)); c.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = c; m.scale_curve = ct
 	var gr := Gradient.new(); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); gr.offsets = PackedFloat32Array([0, 0.18, 1]); var gt := GradientTexture1D.new(); gt.gradient = gr; m.color_ramp = gt
 	if turb > 0: m.turbulence_enabled = true; m.turbulence_noise_strength = turb; m.turbulence_noise_scale = 2.5
 	var q := QuadMesh.new(); q.size = Vector2.ONE * size; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_texture = _soft(Color.WHITE); mt.albedo_color = col; mt.vertex_color_use_as_albedo = true; mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add_ else BaseMaterial3D.BLEND_MODE_MIX
-	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g)
+	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g); return g
 
 func _air() -> void:
 	for f0 in fires:
@@ -220,10 +223,9 @@ func _air() -> void:
 	for l in Land.STREAMS: for i in range(1, l.size(), 3): wet.append(Vector3(l[i].x, 0.5, l[i].y))
 	if not is_nan(Land.north): wet.append(Vector3(2, 0.6, Land.north))
 	if not is_nan(Land.south): wet.append(Vector3(5, 0.6, Land.south - 1))
-	if B.air.has("fireflies"):
+	if true:   # they fly in the night only
 		for x in [-13, 0, 13]: for z in [-6, 7]: wet.append(Vector3(x, 0.6, z))
-		var many: int = B.air.fireflies; for q in wet.slice(0, 10): puffs(q, many / 4, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45) if int(plan.get("land", 3)) != 10 else Color(0.7, 0.85, 1.0), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false)
-	for k in B.air: if k != "fireflies": weather(k, int(B.air[k] * B.weather))
+		var many: int = B.air.get("fireflies", 80); for q in wet.slice(0, 10): heaven.glow.append(puffs(q, many / 2, 7.0, 0.075, 0.12, Color(0.78, 0.95, 0.45) if int(plan.get("land", 3)) != 10 else Color(0.7, 0.85, 1.0), true, Vector3(3.2, 0.5, 1.8), 0.0, 0.35, false))
 	if B.get("lava", 0.0) > 0: for q in wet.slice(0, 9): lamp(Vector3(q.x, 0.7, q.z), Color("ff6a1e"), 1.7, 6.5, false)
 	var nt := NoiseTexture3D.new(); nt.width = 48; nt.height = 24; nt.depth = 48; nt.seamless = true; var n := FastNoiseLite.new(); n.frequency = 0.05; nt.noise = n
 	var banks := []
@@ -233,8 +235,8 @@ func _air() -> void:
 	for q in banks: var f := FogVolume.new(); f.size = q[1]; f.position = q[0]; f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID if q[1].x < 20 else RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = q[2]; m.albedo = B.fog.lightened(0.4); m.height_falloff = 1.1; m.edge_fade = 0.35; m.density_texture = nt; f.material = m; layer[6].add_child(f)
 
 ## What falls or drifts through the whole map: ash, leaves, embers, dust, snow, rain, petals.
-func weather(kind: String, n: int) -> void:
-	var F: Array = {"ash": [8.0, 0.055, Vector3(0.35, -0.75, 0.1), 0.5, Color(0.62, 0.60, 0.58, 0.8), false], "leaves": [9.0, 0.15, Vector3(0.8, -0.85, 0.2), 1.1, Color(B.litter[0] if B.litter[0] else "8a5a2c").lightened(0.15), false], "embers": [5.0, 0.05, Vector3(0.4, 0.85, 0.0), 0.9, Color(1.0, 0.45, 0.12), true], "dust": [9.0, 0.05, Vector3(0.3, -0.04, 0.05), 0.35, Color(B.fog.lightened(0.4), 0.5), true], "snow": [7.0, 0.06, Vector3(0.75, -1.25, 0.15), 0.45, Color(0.97, 0.98, 1.0, 0.95), false], "rain": [0.8, 0.02, Vector3(1.6, -13.0, 0.4), 0.0, Color(0.70, 0.80, 0.92, 0.34), false], "petals": [9.0, 0.10, Vector3(0.6, -0.7, 0.15), 0.9, Color(0.96, 0.90, 0.96), false]}[kind]
+func weather(kind: String, n: int) -> Array:   # the particles, their stuff, whether the light of the hour falls on them, their colour
+	var F: Array = {"ash": [8.0, 0.055, Vector3(0.35, -0.75, 0.1), 0.5, Color(0.62, 0.60, 0.58, 0.8), false], "leaves": [9.0, 0.15, Vector3(0.8, -0.85, 0.2), 1.1, Color(B.litter[0] if B.litter[0] else "8a5a2c").lightened(0.15), false], "embers": [5.0, 0.05, Vector3(0.4, 0.85, 0.0), 0.9, Color(1.0, 0.45, 0.12), true], "dust": [9.0, 0.05, Vector3(0.3, -0.04, 0.05), 0.35, Color(B.fog.lightened(0.4), 0.5), true], "snow": [7.0, 0.06, Vector3(0.75, -1.25, 0.15), 0.45, Color(0.97, 0.98, 1.0, 0.95), false], "rain": [0.8, 0.02, Vector3(1.6, -13.0, 0.4), 0.0, Color(0.70, 0.80, 0.92, 0.34), false], "petals": [9.0, 0.10, Vector3(0.6, -0.7, 0.15), 0.9, Color(0.96, 0.90, 0.96), false], "blizzard": [3.2, 0.07, Vector3(8.5, -1.9, 0.8), 0.6, Color(0.95, 0.97, 1.0, 0.85), false], "sand": [6.0, 3.6, Vector3(5.0, 0.05, 0.4), 0.3, Color(Color(B.earth[1]).lightened(0.45), 0.10), false], "steam": [6.0, 3.0, Vector3(0.4, 0.5, 0.1), 0.4, Color(0.86, 0.86, 0.90, 0.10), false]}[kind]
 	var g := GPUParticles3D.new(); g.amount = maxi(1, n); g.lifetime = F[0]; g.preprocess = F[0]; g.visibility_aabb = AABB(Vector3(-32, -12, -26), Vector3(64, 26, 52)); g.fixed_fps = 0 if kind == "rain" else 30; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; var up: float = -F[2].y * F[0]; var high := clampf(up * 0.5, 0.6, 4.6)
 	m.emission_box_extents = Vector3(25, high, 17); g.position = Vector3(-F[2].x * F[0] * 0.5, high + (0.4 if up > 0 else 0.0) + (up * 0.42 if up > 0 else 0.0), 0); m.direction = F[2].normalized(); m.spread = 4 if kind == "rain" else 14; var sp: float = F[2].length(); m.initial_velocity_min = sp * 0.75; m.initial_velocity_max = sp * 1.25; m.gravity = Vector3.ZERO; m.scale_min = 0.6; m.scale_max = 1.4
 	if F[3] > 0: m.turbulence_enabled = true; m.turbulence_noise_strength = F[3]; m.turbulence_noise_scale = 3.0; m.turbulence_influence_min = 0.04; m.turbulence_influence_max = 0.12
@@ -244,7 +246,7 @@ func weather(kind: String, n: int) -> void:
 	elif kind in ["leaves", "petals"]: q.size = Vector2(F[1], F[1] * 0.6); m.particle_flag_rotate_y = true; m.angle_min = 0; m.angle_max = 360; m.angular_velocity_min = -160; m.angular_velocity_max = 160; q.orientation = PlaneMesh.FACE_Y; mt.albedo_texture = _leaf_picture()
 	else: mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mt.albedo_texture = _soft(Color.WHITE)
 	if F[5]: mt.albedo_color = F[4] * (2.4 if kind == "embers" else 1.0)
-	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g)
+	q.material = mt; g.process_material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(g); return [g, mt, not F[5], mt.albedo_color]
 func _leaf_picture() -> ImageTexture:
 	var im := Image.create_empty(24, 16, false, Image.FORMAT_RGBA8)
 	for y in 16: for x in 24: var u := (x + 0.5) / 24.0; var w := absf((y + 0.5) / 8.0 - 1.0); var a := 1.0 if w < sin(PI * u) * 0.95 else 0.0; im.set_pixel(x, y, Color(1, 1, 1, a) * (0.8 if w < 0.12 else 1.0))
@@ -254,13 +256,12 @@ func _leaf_picture() -> ImageTexture:
 func _camera(k: float) -> void:
 	if not free_cam: aim = aim.lerp(hero.global_position + Vector3(0, 0.7, 0), k); aim.x = clampf(aim.x, -17, 17)
 	cam.global_position = aim + Vector3(0, sin(deg_to_rad(43)), cos(deg_to_rad(43))) * far; cam.look_at(aim)
-	env.fog_depth_begin = far + B.near - 12.0; env.fog_depth_end = far + B.far - 16.0; env.volumetric_fog_density = B.vol * 0.55 * minf(1.0, 15.5 / far)   # the mist begins behind the hero, however far the camera stands: what he walks among stays clear
 	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
 	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
-	var t := Time.get_ticks_msec() / 1000.0
-	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
+	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words()
+	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_camera(1 - exp(-7.0 * dt))
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -270,6 +271,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_LEFT: hero.hit()
 	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: get_tree().change_scene_to_file("res://menu.tscn")
 	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
+	if e is InputEventKey and e.pressed and e.keycode == KEY_T: heaven.skip += 1.0
+	if e is InputEventKey and e.pressed and e.keycode == KEY_R: heaven.turn_next(3.0)
 	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
 
 # ---------------------------------------------------------------- places for those who live here; the way on
@@ -287,7 +290,8 @@ func _title(ui: CanvasLayer) -> void:
 	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
 	if OS.get_cmdline_user_args().size() > 1: return
 	var t := Label.new(); t.text = "Chương %d · màn %d\n%s" % [n, s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
-	var w := create_tween(); w.tween_interval(2.6); w.tween_property(t, "modulate:a", 0.0, 1.2); w.tween_callback(t.queue_free)
+	if heaven.idea: var y := Label.new(); y.text = heaven.idea; y.add_theme_font_size_override("font_size", 21); y.add_theme_color_override("font_color", Color("efe9da")); y.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; y.custom_minimum_size = Vector2(860, 0); t.add_child(y); y.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); y.position.y += 64
+	var w := create_tween(); w.tween_interval(4.6); w.tween_property(t, "modulate:a", 0.0, 1.2); w.tween_callback(t.queue_free)
 
 # ---------------------------------------------------------------- pictures and tests
 func snap(file: String, frames := 40) -> void:
@@ -340,13 +344,27 @@ func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 		hero.place(Vector3(q.x, 0, q.y), 0.8); far = 19; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/tour-%d.png" % i, 45)
 	get_tree().quit()
 
+func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map through one day, then in its weathers (or in those named)
+	hint.visible = false; clock.position.y += 0; var only := Array(OS.get_cmdline_user_args()).filter(func(q): return not q.ends_with(".json")).slice(2); var p := Vector2(plan.start[0], plan.start[1]).lerp(Vector2(plan.exit[0], plan.exit[1]), 0.36); var o := p; var n := 0
+	for k in 200: if Hero.dry(o) and free_at(o, 0.2): break; o = p + Vector2(0, 0.15 * (k / 2) * (1 if k % 2 else -1))
+	hero.place(Vector3(o.x, 0, o.y), 0.8); far = 19; aim = hero.global_position + Vector3(0, 0.7, 0); var h0: float = heaven.hour; var jobs := []
+	if only.is_empty(): for h in [6.2, 9.0, 12.5, 16.5, 18.3, 19.2, 22.0, 5.0]: jobs.append([h, "quang"])
+	for k in only if only else heaven.list: jobs.append([h0 if not "@" in k else float(k.split("@")[1]), k.split("@")[0]])
+	for j in jobs:
+		for a in Heaven.KINDS[j[1]].get("air", {}): heaven.need(a)
+		heaven.set_now(j[0], j[1]); heaven.flash = 0.0
+		for i in 50: await get_tree().process_frame
+		if Heaven.KINDS[j[1]].has("bolts"): heaven.thunderbolt(Vector3(o.x + 4, 0, -10)); heaven.flash = 1.0
+		await get_tree().process_frame; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(dir + "/sky-%02d.jpg" % n, 0.9); print("sky %02d %.1f %s" % [n, j[0], j[1]]); n += 1
+	get_tree().quit()
+
 func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for creatures ", get_tree().get_nodes_in_group("cho_quai").size(), ", people ", get_tree().get_nodes_in_group("cho_nguoi").size()); get_tree().quit()   # the menu test ends here
 
 func _do_fps(_d: String) -> void:
 	await get_tree().create_timer(3.0).timeout   # the first seconds build the shaders
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
-	for q in [["trai", -11.6, 0.9], ["cau", -5.3, 0.0], ["bai-dat", 8.5, 0.6], ["ho", 2.0, -5.2]]:
-		hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout; var f := Engine.get_frames_drawn(); var t := Time.get_ticks_usec(); await get_tree().create_timer(4).timeout; print("fps ", q[0], " ", snappedf((Engine.get_frames_drawn() - f) * 1e6 / (Time.get_ticks_usec() - t), 0.1))
+	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]]:
+		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.5).timeout; var f := Engine.get_frames_drawn(); var t := Time.get_ticks_usec(); await get_tree().create_timer(4).timeout; print("fps ", q[0], " ", heaven.kind, " ", snappedf((Engine.get_frames_drawn() - f) * 1e6 / (Time.get_ticks_usec() - t), 0.1))
 	get_tree().quit()
 
 func _do_test(_d: String) -> void:
