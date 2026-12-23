@@ -11,8 +11,10 @@ Máy đo: RTX 3060, 1920x1080, 100 quái trên map. Yêu cầu: máy này luôn 
 3. **Chụp ảnh trước và sau, đặt cạnh nhau.** FPS tăng mà hình xấu đi là chưa đạt.
 4. **Đo ở chỗ nặng nhất và nhìn khung hình chậm nhất**, không chỉ nhìn số trung bình. Người chơi thấy cú giật, không thấy số trung bình.
 5. **Bài thử cũng có thể sai.** Bài thử quái từng báo "đạt" 174 trên 200 lượt trong khi phần soi va chạm không hề chạy: một biến đếm nằm trong hàm nhỏ bị chép ra bản riêng nên luôn bằng 0. Từ nay bài thử phải in ra nó đã soi bao nhiêu lần, và báo lỗi nếu số đó quá ít.
-6. **Báo đúng những gì đã thử.** Chưa thử thì ghi là chưa thử.
-7. **Bí thì xem người khác làm thế nào**, đọc tài liệu của Godot và bài nói của các hãng game, rồi đo lại trên game của mình.
+6. **Đoán xong phải đo.** Tôi tưởng 100 thân va chạm của quái làm chậm game, tắt thử thì không nhanh hơn. Đoán sai mà không đo là bỏ mất một thứ có ích.
+7. **Lỗi hiếm thì đổi hạt giống mà thử.** Nhân vật lún vào góc vật chỉ xảy ra ở 1 trên 16 lượt đi lang thang. In ra 14 bước cuối trước lúc lỗi thì thấy ngay: máy vật lý báo "không va gì" khi đang chạm góc. Đổi sang Jolt, 20 lượt sau không còn.
+8. **Báo đúng những gì đã thử.** Chưa thử thì ghi là chưa thử.
+9. **Bí thì xem người khác làm thế nào**, đọc tài liệu của Godot và bài nói của các hãng game, rồi đo lại trên game của mình.
 
 ## 2. Vì sao từ 31–42 FPS lên 91–105 FPS mà hình vẫn vậy
 
@@ -60,6 +62,9 @@ Màn hình nhanh hơn 75 Hz: vị trí của nhân vật và quái được làm
 
 - Quái và NPC mới gọi `steady()` sau khi tạo. Nhân vật chính thì không.
 - Đo cả lúc quái dồn đống. Hai con chồng nhau thì cả hai cùng bị đẩy ra và không bước tiếp vào nhau (`_apart` trong `herd.gd`).
+- Coi ngựa và sói là hình tròn thì chúng xuyên qua nhau. Thân dài phải tính theo cả chiều dài (`spine`, `between`). Phép tính nhìn từ hai phía phải cho cùng một kết quả, nếu không cả hai bị đẩy về cùng một phía.
+- Đường đi tính cho con to nhất trong nhóm, nếu không nó được chỉ vào khe hẹp hơn thân mình rồi kẹt ở đó.
+- Chỉ cho khoảng 9 con áp sát nhân vật cùng lúc, số còn lại đứng vòng ngoài. Hết dồn cục, và người chơi còn chỗ xoay xở.
 - Vật nào di chuyển trong `_physics_process` thì để hệ thống làm mượt lo; vật nào di chuyển trong `_process` thì tắt làm mượt cho nó.
 
 ### Người làm hình ảnh, hiệu ứng, thời tiết
