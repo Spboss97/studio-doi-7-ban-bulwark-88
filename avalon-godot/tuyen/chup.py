@@ -12,8 +12,8 @@ if "--sheets" not in v:
             if re.search("SCRIPT ERROR|SHADER ERROR|Parse Error", l): print(l)
     print(sum(q.count("album c") for q in text), "maps photographed in", round(time.time() - t), "s")
 from PIL import Image, ImageDraw
-for land in range(int(lo), int(hi) + 1):
-    m = [b for b in B if b["land"] == land]; w, h = 400, 225; s = Image.new("RGB", (w * 6, (h + 3) * ((len(m) + 1) // 2))); d = ImageDraw.Draw(s)
+for land in ([0] if "--only" in v else range(int(lo), int(hi) + 1)):   # --only: one sheet for all, called chuong-00
+    m = [b for b in B if land in (0, b["land"])]; w, h = 400, 225; s = Image.new("RGB", (w * 6, (h + 3) * ((len(m) + 1) // 2))); d = ImageDraw.Draw(s)
     for i, b in enumerate(m):
         for k in (1, 2, 3):
             f = out / f"{b['key']}-{k}.jpg"
