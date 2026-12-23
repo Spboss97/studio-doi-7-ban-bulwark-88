@@ -11,9 +11,9 @@ var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero
 
 static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
 	var f := Foe.new(); f.throne = clampi(chapter, 1, 10); f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_%02d" % f.throne; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
-	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * 1.5
+	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * clampf(2.8 / (float(f.body.body.meta.get("tall", 1.4)) * f.body.size), 1.15, 1.9)
 	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); f.top = 260.0 + 40.0 * chapter; f.hp = f.top; f.strength = 11.0 + 0.9 * chapter
-	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * 1.5 if not f.own else 1.1))); return f
+	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
 
 func _ready() -> void:
 	add_to_group("prey"); tag.text = NAMES[throne - 1]; tag.font_size = 46; tag.pixel_size = 0.0034; tag.outline_size = 12; tag.modulate = Color(Spells.CLANS[clan]).lightened(0.35); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.position.y = tall + 0.45; add_child(tag)

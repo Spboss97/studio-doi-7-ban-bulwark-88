@@ -85,7 +85,7 @@ void fragment() {
 #ifdef BURNS
 	if (gone > 0.0) { float w = f3(rp * 11.0) * 0.8 + 0.2 * small; float e = w - gone * 1.15 + 0.08; if (e < 0.0) discard; glow += srgb(gone_col) * 9.0 * (1.0 - smoothstep(0.0, 0.07, e)); }
 #endif
-	glow += (vec3(0.9, 0.55, 0.45) * (0.35 + 0.8 * pow(1.0 - face, 1.5))) * hurt;
+	glow += (vec3(0.9, 0.55, 0.45) * (0.07 + 0.95 * pow(1.0 - face, 2.0))) * hurt;
 	NORMAL = n; ALBEDO = col; ROUGHNESS = clamp(rough, 0.05, 1.0); METALLIC = clamp(metal, 0.0, 1.0); SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.45; EMISSION = glow;
 #ifdef SHEER
 	if (ghost > 0.0 && s != 13 && s != 12) { float w = f3(rp * vec3(7.0, 3.5, 7.0) - vec3(0.0, TIME * 0.30, 0.0)); float ri = pow(1.0 - face, 1.7); alpha *= clamp(1.0 - ghost + ri * 0.75 + (w - 0.45) * 0.5, 0.04, 1.0) * smoothstep(0.22, 0.75, rp.y + (w - 0.5) * 0.35); EMISSION += srgb(vec3(0.50, 0.80, 1.0)) * (ri * 0.9 + 0.22 * w) * ghost * power; METALLIC *= 0.3; }

@@ -5,7 +5,7 @@ extends Node3D
 
 const DIR := "res://vat-pham/"
 const POWER := [0.55, 1.0, 1.7, 2.7]
-static var store := {}; static var shader: Shader
+static var store := {}; static var shader: Shader; static var burns: Shader
 var body: Body; var id := ""; var look := MeshInstance3D.new(); var mat: ShaderMaterial; var lamp: OmniLight3D; var forge := 0; var light := Color.WHITE
 
 static func read(name_: String) -> Body:
@@ -28,6 +28,12 @@ static func make(id_: String, forge_ := 0) -> Thing:
 func heat(n: int) -> void:
 	forge = clampi(n, 0, 3); mat.set_shader_parameter("power", POWER[forge])
 	if lamp: lamp.light_energy = float(body.meta.light[2]) * POWER[forge]
+
+static func fade(m: ShaderMaterial, x: float) -> void:      # burns away, 0 whole to 1 gone; only then it wears the shader that can throw dots away
+	if burns == null: burns = load("res://shaders/actor_burns.gdshader")
+	if x > 0 and m.shader == shader: m.shader = burns
+	elif x <= 0 and m.shader == burns: m.shader = shader
+	m.set_shader_parameter("gone", x)
 
 func tip() -> float: return float(body.meta.get("tip", 1.0))
 func root() -> float: return float(body.meta.get("root", 0.4))

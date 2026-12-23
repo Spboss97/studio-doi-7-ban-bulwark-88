@@ -139,8 +139,8 @@ func die(burn := true) -> void:
 func _gone(x: float) -> void:
 	if x > 0 and mat.shader in [skin_shader, near_shader]: mat.shader = burn_shader
 	mat.set_shader_parameter("gone", x)
-	for q in worn: worn[q].material_override.set_shader_parameter("gone", x)
-	for q in hung: for t in hung[q].get_children(): if t is Thing: t.mat.set_shader_parameter("gone", x)
+	for q in worn: Thing.fade(worn[q].material_override, x)
+	for q in hung: for t in hung[q].get_children(): if t is Thing: Thing.fade(t.mat, x)
 	if deep: deep.set_shader_parameter("gone", x)
 	for o in lamps: o.light_energy = float(o.get_meta("power")) * (1.0 - x)
 

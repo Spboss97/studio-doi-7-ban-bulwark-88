@@ -51,6 +51,8 @@ void fragment() {
 		float f = sat(k * 4.0); float e = r + (fbm(p * 1.4 + seed) - 0.5) * 0.35; float b = 1.0 - smoothstep(0.86 * f - 0.05, 0.86 * f, e); float sp = sin(an * 3.0 + log(r + 0.05) * 7.0 + t * 2.2 + fbm(p * 2.0) * 3.0); ink = mix(c2 * 0.05, c2 * 0.32, smoothstep(-0.2, 0.9, sp)); cover = b * 0.86; glow = c1 * b * (pow(sat(sp), 6.0) * 0.30 + 0.35 * smoothstep(0.86 * f - 0.10, 0.86 * f, e));
 	} else if (what == 16) {    // leaves of light: a flower opens
 		float f = 1.0 - pow(1.0 - sat(k * 3.0), 3.0); float P = max(arg, 5.0); float a = an + t * 0.2; float pet = pow(abs(cos(a * P * 0.5)), 0.7); float e = r / max(f * (0.45 + 0.52 * pet), 0.001); float b = 1.0 - smoothstep(0.92, 1.0, e); float ed = smoothstep(0.80, 0.97, e) * b; float vein = line_(sin(a * P * 0.5) * r, 0.012) * b; glow = c1 * (ed * 1.3 + vein * 0.5 + b * 0.16); cover = b * 0.14;
+	} else if (what == 17) {    // something lies here: a quiet light, and four arcs that turn round it
+		float a = fract((an / PI2 + t * 0.05) * 4.0); float arc = smoothstep(0.10, 0.16, a) * (1.0 - smoothstep(0.84, 0.90, a)); float ed = line_(r - 0.90, px * 0.9) * arc; float dot_ = line_(length(vec2((a > 0.5 ? a - 1.0 : a) * 1.4, r - 0.90)) - 0.02, 0.02); glow = c1 * (ed * 1.3 + dot_ * 1.2 + line_(r - 0.70, px * 0.6) * 0.45) + mix(c2, c1, 0.4) * pow(1.0 - sat(r), 1.6) * (0.55 + 0.12 * sin(t * 2.4)); cover = in_ * 0.10;
 	}
 	ALBEDO = (ink * cover + glow * power) * fade; ALPHA = sat(cover * fade); if (ALPHA < 0.002 && dot(ALBEDO, vec3(1.0)) < 0.003) discard;
 }

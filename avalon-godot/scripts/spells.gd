@@ -18,6 +18,7 @@ var m := Vector3.ZERO; var p := Vector3.ZERO; var aim := 0.0; var who: Node3D; v
 
 static func skills_of(kind: String, clan_: int) -> Array:      # the three a monster of this clan knows, first the one it likes best
 	var l: Array = SKILLS[kind].duplicate(); if clan_ >= 6: l[1] = ELITE[kind]
+	if kind == "cung_gai" and clan_ in [2, 5]: l[0] = "fan"      # their archers let four arrows go at once
 	if clan_ % 2: l.reverse()
 	for i in (clan_ / 2) % 3: l.append(l.pop_front())
 	return l
@@ -302,7 +303,7 @@ static func finish(kind: String, el: String, at: Vector3, b: float, forge := 1) 
 		"dao": for g: float in [-1.0, 1.0]: s.slash(el, at + DIN, 1.25 * k, s.aim, 0.05 * maxf(g, 0), {tilt = g * 0.7, left = g > 0, sweep = 2.8})
 		"nang", "thuong": s.impact(el, at + d * (1.5 if kind == "nang" else 1.9), 0.8 * k, 0, kind == "nang")
 		"cung": s.sparks(1, 0, at + DIN * 1.4 + d * 0.6, 24, 0, 0.4, {el = el, speed = 3.5, grav = 0.0, grow = Vector2(0.09, 0.02), stretch = 1.8})
-		"gay": s.impact(el, at + d * 3.0, 1.0 * k, 0.12); s.shape(1, 2, at + d * 0.35, Vector4(0.10, 0.5, 3.2, 0.7), 0, 0.5, {el = el})
+		"gay": s.impact(el, at + d * 3.0, 1.0 * k, 0.12); s.shape(1, 2, at + d * 3.0, Vector4(0.34 * k, 0.60 * k, 3.6, 0.9), 0.04, 0.55, {el = el, env = Vector2(0.08, 0.7)})
 	return s
 
 ## An arrow, or the light of a staff: flies till it finds someone.

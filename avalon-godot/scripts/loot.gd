@@ -22,10 +22,10 @@ func _ready() -> void:
 		if thing.body.meta.has("lid"): lid = Thing.make("vp-" + String(thing.body.meta.lid), 1); add_child(lid); var h: Array = thing.body.meta.hinge; lid.position = Vector3(h[0], h[1], h[2])
 		if id.contains("ruong"): _glow(Color("ffd98a") if id == "vp-ruong_vang" else Color("8fc8ff") if id == "vp-ruong_sat" else Color("c9a878"), 0.62, id != "vp-ruong_go")
 		return
-	add_to_group("loot"); var r := Items.rank(id); var box := thing.look.mesh.get_aabb(); var big := maxf(box.size.x, maxf(box.size.y, box.size.z)); var s := clampf((1.25 if id.begins_with("vk-") else 0.62 if gear() else 0.42) / big, 0.5, 2.6); thing.scale = Vector3.ONE * s; thing.rotation = Vector3(0.0, 0.0, -0.5 if id.begins_with("vk-") else 0.0); thing.position = Vector3(0, 0.30 + box.size.y * s * 0.5, 0) - thing.basis * box.get_center(); _glow(Items.COLS[r], 0.42 if gear() else 0.26, gear() and r >= 2)
+	add_to_group("loot"); var r := Items.rank(id); var box := thing.look.mesh.get_aabb(); var big := maxf(box.size.x, maxf(box.size.y, box.size.z)); var s := clampf((1.25 if id.begins_with("vk-") else 0.62 if gear() else 0.42) / big, 0.5, 2.6); thing.scale = Vector3.ONE * s; thing.rotation = Vector3(0.0, 0.0, -0.5 if id.begins_with("vk-") else 0.0); thing.position = Vector3(0, 0.30 + box.size.y * s * 0.5, 0) - thing.basis * box.get_center(); _glow(Items.COLS[r], 0.46 if gear() else 0.30, gear() and r >= 2)
 
 func _glow(c: Color, r: float, beam: bool) -> void:
-	var m := Fx._mat("fx_ground"); var n := MeshInstance3D.new(); n.mesh = Fx.sheet; m.set_shader_parameter("what", 16); m.set_shader_parameter("size", Vector2(r, r)); m.set_shader_parameter("arg", 6.0); n.material_override = m; glows.append(m); if Fx.land: m.set_shader_parameter("land", Fx.land); m.set_shader_parameter("land_box", Fx.land_box)
+	var m := Fx._mat("fx_ground"); var n := MeshInstance3D.new(); n.mesh = Fx.sheet; m.set_shader_parameter("what", 17); m.set_shader_parameter("size", Vector2(r, r)); m.set_shader_parameter("arg", 6.0); n.material_override = m; glows.append(m); if Fx.land: m.set_shader_parameter("land", Fx.land); m.set_shader_parameter("land_box", Fx.land_box)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); add_child(n)
 	if beam: var b := MeshInstance3D.new(); b.mesh = Fx.grid; var q := Fx._mat("fx_shape"); q.set_shader_parameter("form", 1); q.set_shader_parameter("what", 2); q.set_shader_parameter("dim", Vector4(r * 0.34, r * 0.42, 2.6, 1.0)); q.set_shader_parameter("power", 0.38); b.material_override = q; b.custom_aabb = AABB(Vector3(-1, 0, -1), Vector3(2, 3, 2)); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(b); glows.append(q)
 	for g in glows: g.set_shader_parameter("c1", c.lightened(0.15)); g.set_shader_parameter("c2", c.darkened(0.45)); g.set_shader_parameter("k", 0.8)
@@ -51,7 +51,7 @@ func open() -> Array[Loot]:
 	if lid: create_tween().tween_property(lid, "rotation:x", -1.95, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if breaks():
 		remove_from_group("prey"); var s := Spells.new(); s._set_up(to, to + Vector3.BACK); s.sparks(12, 0, to + Vector3(0, 0.4, 0), 40, 0, 0.9, {c = [Color("9a6e42") if id == "vp-thung" else Color("a4553a"), Color("3a2616")], cone = 1.3, speed = 4.4, grav = 10.0, radius = 0.3, grow = Vector2(0.11, 0.09)}); s._smoke(to, 0.7, 0, Color("b0a48c"), Color("6a6050"), 0.7); s.jolt(0, 0.12); get_parent().add_child(s)
-		create_tween().tween_method(func(x: float): thing.mat.set_shader_parameter("gone", x), 0.35, 1.0, 0.35); get_tree().create_timer(0.4).timeout.connect(queue_free)
+		create_tween().tween_method(func(x: float): Thing.fade(thing.mat, x), 0.35, 1.0, 0.35); get_tree().create_timer(0.4).timeout.connect(queue_free)
 	else: for g in glows: g.set_shader_parameter("fade", 0.0)
 	return out
 

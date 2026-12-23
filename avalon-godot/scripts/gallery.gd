@@ -1,6 +1,6 @@
 extends Node3D
 ## The gallery: the sixteen people and the 132 monsters on a stone stage, with all their moves and their bones.
-## Mouse: drag turns, wheel nears. Arrows: up/down who, left/right clan or chapter. Space: next move. B: bones. G or Esc: back to the camp.
+## Mouse: drag turns, wheel nears. Arrows: up/down who, left/right clan or chapter. Space: next move. B: bones. K: weapons and skills (armory.gd). G or Esc: back to the camp.
 ## After "--": test [part/of] | shots DIR | herd [n]
 
 var cam := Camera3D.new(); var turn := 0.45; var tilt := 0.10; var far := 5.0; var body: Actor; var wide := 1.7; var ids := []; var who := 0; var kind := 0; var moves := []; var move := 0; var bones := MeshInstance3D.new(); var show_bones := false; var spin := true
@@ -51,7 +51,7 @@ func _fill() -> void:
 	var id: String = ids[who]; var n := 11 if beast(who) else 10 if id.begins_with("dan_") else 0
 	for i in n: row.add_child(_button(Cast.CLANS[i] if n == 11 else "Hồi %d" % (i + 1), i == kind, pick.bind(who, i)))
 	for i in moves.size(): acts.add_child(_button(Cast.MOVES.get(moves[i], moves[i]), i == move, go.bind(i)))
-	acts.add_child(_button("Xương (B)", show_bones, func(): show_bones = not show_bones; _fill())); acts.add_child(_button("Xoay", spin, func(): spin = not spin; _fill()))
+	acts.add_child(_button("Xương (B)", show_bones, func(): show_bones = not show_bones; _fill())); acts.add_child(_button("Xoay", spin, func(): spin = not spin; _fill())); acts.add_child(_button("Kho vũ khí và kỹ năng (K)", false, func(): get_tree().change_scene_to_file("res://kho-do.tscn")))
 	title.text = Cast.beast_name(id, kind) if beast(who) else Cast.PEOPLE[id][0]; sub.text = (Cast.KINDS[id][1] if beast(who) else Cast.PEOPLE[id][1]) + "    %d xương · %d động tác · %d dây vải, tóc" % [body.body.bones.size(), moves.size(), body.body.springs.size()]
 	for k in list.item_count: if list.get_item_metadata(k) == who: list.select(k); list.ensure_current_is_visible()
 
@@ -105,6 +105,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_LEFT: pick(who, posmod(kind - 1, n))
 		KEY_SPACE: go((move + 1) % moves.size())
 		KEY_B: show_bones = not show_bones; _fill()
+		KEY_K: get_tree().change_scene_to_file("res://kho-do.tscn")
 		KEY_G, KEY_ESCAPE: get_tree().change_scene_to_file("res://main.tscn")
 
 # ---------------------------------------------------------------- pictures

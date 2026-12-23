@@ -156,7 +156,7 @@ func _solid(p: Dictionary, o: Dictionary, n: Node3D, t: float, x: float) -> void
 	n.position = at; var b: Basis = o.get("basis", Basis(Vector3.UP, o.get("turn", 0.0)))
 	if o.has("spin"): b = b * Basis(o.get("axis", Vector3.UP), t * float(o.spin))
 	if o.has("swing"): b = b * Basis(Vector3.BACK, sin(t * 11.0) * float(o.swing) * (1.0 - x))
-	n.basis = b * Basis.from_scale(Vector3.ONE * s); n.mat.set_shader_parameter("gone", gone)
+	n.basis = b * Basis.from_scale(Vector3.ONE * s); Thing.fade(n.mat, gone)
 
 static func _place(q: Variant) -> Vector3: return q.call() if q is Callable else q.global_position + Vector3(0, 0.9, 0) if q is Node3D else q
 static func _up_to(d: Vector3) -> Basis:      # +y looks along d
