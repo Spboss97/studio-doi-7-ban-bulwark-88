@@ -43,6 +43,7 @@ func _skin(looks: Dictionary) -> void:
 	var v := PackedVector3Array(); for c in pal: v.append(Vector3(c.r, c.g, c.b))
 	mat.set_shader_parameter("pal", v)
 	for k in all: if k != "pal": mat.set_shader_parameter(k, Vector3(Color(all[k]).r, Color(all[k]).g, Color(all[k]).b) if all[k] is String else all[k])
+	if body.meta.has("face_map"): mat.set_shader_parameter("face_map", load(DIR + String(body.meta.face_map))); mat.set_shader_parameter("face_on", 1.0)
 	light = _light_mesh(); close = light == null; if close and mat.shader == skin_shader: mat.shader = near_shader
 	_wear(skin, light if light else body.mesh)
 	if clan: kit = MeshInstance3D.new(); _wear(kit, clan.mesh)
