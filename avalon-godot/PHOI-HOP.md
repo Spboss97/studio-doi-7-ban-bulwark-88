@@ -244,5 +244,7 @@ Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiế
 - **Tệp mới:** `scripts/king.gd`, `scripts/decree.gd`, `nan/khop.py` (khớp tay người: khuỷu cong ra sau, cổ tay thẳng).
 - **Chạm vào tệp chung, xin xem lại khi trộn:** `foe.gd` (hàm `_answer`), `hud.gd` (tên chiêu dưới thanh máu), `trial.gd` (`quest vua-...`), `armory.gd` (mục mới; và rót đầy thể lực trước khi gõ chuông, vì từ hồi thứ tư trở đi Cai hết hơi nên bài thử phòng xem đồ báo lỗi), `chup_chieu.gd` (`vua:CHIÊU@giây`), ba shader `fx_bolt`, `fx_ground`, `fx_shape` (đầu tia và luồng thuôn lại, cột sáng mềm mép và không còn đường nối: mọi chiêu trong game dùng chung).
 - **Đã thử:** `quest king` ở hai map, `quest blows` ở 30 hình một giây, `quest vua-*`, phòng xem đồ, map lâu đài: đều OK. **Có sẵn trên `main`:** `quest blows` ở 60 hình một giây báo 9 lỗi, ở 30 thì không.
+- **Nhờ Chủ Tọa:** đừng thêm chiêu cho trùm 10 vào `Spells.THRONES`. Luật "chín nhịp rồi dừng" khi viết trong `foe.gd` thì thử cả với `King`, vì ông đè `_answer`, `_second`, `_fall`, `suffer`, `think`. Lỗi `giua3L` ở `attack1` đã sửa.
+- **Lỗi thấy ở chiêu mới trong `crowns.gd`, chưa tìm nguyên nhân, không sửa:** phòng xem đồ (`kho-do.tscn -- test`) báo FAIL `roots`, `tail`, `beats`, `murder`.
 - **Lưới nhẹ:** 97.220 tam giác, trên mức 60.000. Mức chi tiết kế dưới chỉ còn 46.562 nhưng dáng lệch tới 8 cm, nên giữ mức này.
 - **Chưa làm:** phim ông ngã gục và thế giới đổi khác (phim làm sau cùng), xương Rigify 159 cho vua (chờ `nan/human.py`), người thật chơi thử, FPS trên card hình.
