@@ -33,7 +33,7 @@ const TREES := ["willow", "autumn_tree", "dead_tree", "oak", "hollow_oak", "appl
 static func words() -> Array: return Array(OS.get_cmdline_user_args()).filter(func(a): return not a.ends_with(".json") and not a.begins_with("quai="))   # what is asked for after "--", without the map and the number of creatures
 
 func sm(file: String, set_ := {}) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file)
+	var tall: bool = set_.get("window", 0.0) > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s%s.gdshader" % [file, "_window" if tall else ""]); set_.erase("window")   # window: may stand before the hero
 	for k in set_: m.set_shader_parameter(k, set_[k])
 	return m
 
@@ -64,7 +64,7 @@ func _who_casts() -> void:   # the land and all leaves stand in the sun's shadow
 	for n in layer[0].find_children("*", "GeometryInstance3D", true, false) + layer[1].find_children("*", "GeometryInstance3D", true, false): n.layers = 2
 	for n in layer[4].find_children("*", "MeshInstance3D", true, false):
 		var m: Material = n.material_override if n.material_override else n.mesh.surface_get_material(0)
-		if m is ShaderMaterial and m.shader.resource_path.ends_with("plant.gdshader"): n.layers = 2
+		if m is ShaderMaterial and m.shader.resource_path.contains("/plant"): n.layers = 2
 
 func show_layers(n: int) -> void:
 	for i in 7: layer[i].visible = i < n

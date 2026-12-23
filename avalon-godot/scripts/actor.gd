@@ -9,11 +9,13 @@ signal finished(move: String)
 const DIR := "res://nhan-vat/"
 const LOD := 0.4                 # below 1 the fine meshes thin out sooner: from the camp's camera nobody sees 190 000 triangles
 static var store := {}           # bodies already read
+static var lights := {}          # their light meshes
 static var frugal := true        # far and unseen bodies move less often
-static var sheer_shader: Shader; static var skin_shader: Shader; static var deep_shader: Shader
+static var sheer_shader: Shader; static var skin_shader: Shader; static var deep_shader: Shader; static var burn_shader: Shader
+const NEAR := 9.5                # metres from the camera: nearer than this it wears its fine mesh, farther the light one (nan/xa.gd)
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
-var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.3; var saved := 0.0; var tick := 0
+var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh
 
 static func read(name_: String) -> Body:
 	if not store.has(name_): store[name_] = load(DIR + name_ + ".res")
@@ -31,7 +33,7 @@ func _bones() -> void:
 	orbit = skel.find_bone("orbit")
 
 func _skin(looks: Dictionary) -> void:
-	if skin_shader == null: skin_shader = load("res://shaders/actor.gdshader"); sheer_shader = load("res://shaders/actor_sheer.gdshader"); deep_shader = load("res://shaders/actor_deep.gdshader")
+	if skin_shader == null: skin_shader = load("res://shaders/actor.gdshader"); sheer_shader = load("res://shaders/actor_sheer.gdshader"); deep_shader = load("res://shaders/actor_deep.gdshader"); burn_shader = load("res://shaders/actor_burns.gdshader")
 	var all: Dictionary = body.meta.get("looks", {}).duplicate(); var clan: Body = null
 	if variant >= 0: clan = read("%s-%02d" % [id, variant]); all.merge(clan.meta.looks, true); size = clan.meta.size; skel.scale = Vector3.ONE * size
 	all.merge(looks, true)
@@ -40,12 +42,16 @@ func _skin(looks: Dictionary) -> void:
 	var v := PackedVector3Array(); for c in pal: v.append(Vector3(c.r, c.g, c.b))
 	mat.set_shader_parameter("pal", v)
 	for k in all: if k != "pal": mat.set_shader_parameter(k, Vector3(Color(all[k]).r, Color(all[k]).g, Color(all[k]).b) if all[k] is String else all[k])
-	_wear(skin, body.mesh)
+	light = _light_mesh(); _wear(skin, light if light else body.mesh)
 	if clan: kit = MeshInstance3D.new(); _wear(kit, clan.mesh)
 	for l in body.meta.get("lights", []):   # a lantern, a burning skull: light that falls on the ground around
 		var at := BoneAttachment3D.new(); at.bone_name = l.bone; skel.add_child(at); var o := OmniLight3D.new(); at.add_child(o); o.position = Vector3(l.off[0], l.off[1], l.off[2]); o.light_color = pal[int(String(l.col).trim_prefix("slot"))] if String(l.col).begins_with("slot") else Color(l.col); o.omni_range = l.range; o.light_energy = l.power; o.set_meta("power", float(l.power)); o.distance_fade_enabled = true; o.distance_fade_begin = 14; o.distance_fade_length = 6; lamps.append(o)
 
 func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = LOD
+
+func _light_mesh() -> ArrayMesh:   # the light mesh, if there is one made from just this body
+	if not lights.has(id): var f := DIR + "xa/%s.res" % id; var m: ArrayMesh = load(f) if ResourceLoader.exists(f) else null; lights[id] = m if m and body.mesh and m.get_meta("of", 0) == body.mesh.surface_get_array_len(0) else null
+	return lights[id]
 
 func cover() -> Material:   # a see-through body is laid down twice: first its depth, then its light
 	if mat.shader != sheer_shader: return mat
@@ -103,6 +109,7 @@ func die(burn := true) -> void:
 	if burn: var t := create_tween(); t.tween_interval(player.get_animation("die").length + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
 
 func _gone(x: float) -> void:
+	if x > 0 and mat.shader == skin_shader: mat.shader = burn_shader
 	mat.set_shader_parameter("gone", x)
 	if deep: deep.set_shader_parameter("gone", x)
 	for o in lamps: o.light_energy = float(o.get_meta("power")) * (1.0 - x)
@@ -121,7 +128,8 @@ func settle() -> void:   # after a leap to another place: cloth and hair start a
 func _spare(dt: float) -> void:
 	look_in -= dt
 	if look_in < 0:
-		look_in = 0.3; var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
+		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
+		if light: skin.mesh = body.mesh if d < NEAR - (0.0 if skin.mesh == light else -1.0) else light
 		if n != thrift:
 			thrift = n; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if n > 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 			if springs: springs.active = n == 0
