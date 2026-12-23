@@ -191,6 +191,7 @@ func _lose() -> void:      # an arm falls off, with what it held
 	get_parent().add_child(Loot.drop(ARMS[lost - 1], global_position + Vector3(0, 2.0, 0), p))
 func _hide_arms() -> void: body.mat.set_shader_parameter("hide", (1 << lost) - 1)
 
+func lives() -> int: return 1
 func calm() -> void:      # he lets Cai go; everything is as it was
 	super.calm(); _drop(); stun = 0.0; dazed = false; weak = 1.0; body.hold(""); burning = false; rooted = false; haste = 1.0; lost = 0; turn_ = 0; quiet = 0.0
 	if who == 1: body.mat.set_shader_parameter("vein", body.body.meta.get("looks", {}).get("vein", 0.0))

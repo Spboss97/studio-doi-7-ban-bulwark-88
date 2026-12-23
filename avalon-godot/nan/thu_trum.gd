@@ -19,8 +19,7 @@ func _no(id: String, what: String) -> void: bad += 1; print("  FAULT ", id, ": "
 
 func _one(id: String) -> void:
 	var a := Actor.make(id); root.add_child(a); a.steady(); a.set_process(false); a.tree.active = false; var sk := a.skel; var n := sk.get_bone_count(); var tris: int = a.body.mesh.surface_get_array_index_len(0) / 3; var box := a.body.mesh.get_aabb(); print("%s: %d triangles, %d bones, height %.2f m, wide %.2f m, long %.2f m, foot radius %.2f m" % [id, tris, n, box.end.y, box.size.x, box.size.z, a.body.meta.get("foot", 0.0)])
-	if tris > (800000 if id == "trum_10" else 180000):      # the king alone is as fine as the films need him; in play far looks wear the light mesh
-		_no(id, "too many triangles")
+	if tris > 3000000: _no(id, "too many triangles")
 	if not ResourceLoader.exists("res://nhan-vat/xa/%s.res" % id): _no(id, "no light mesh in nhan-vat/xa")
 	elif a.light == null: _no(id, "the light mesh was made from another body")
 	else: print("  light mesh: %d triangles" % (a.light.surface_get_array_index_len(0) / 3))

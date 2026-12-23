@@ -15,7 +15,7 @@ Hai thanh máu, hai độ khó, mười lăm chiêu. Mỗi chiêu một động 
 | Bóng lặp lại | không | dưới nửa máu, Tam Trảm và Xuyên Nhật lặp lại một lần nữa sau 0,55 giây |
 | Khi còn 2/3 và 1/3 máu | Phán Quyết, rồi Quỳ Trước Ta | Hồi Chuông Thứ Mười |
 
-**Đứng Dậy (4,6 giây).** Hết thanh máu đầu, ông quỳ một gối, chống kiếm. Vành nhật tắt rồi cháy lại, ông đứng thẳng lên, thanh máu đầy trở lại. Lúc ấy không đánh được ông. Ở giây 2,85 ai đứng trong 4,6 mét bị hất ra. Hết thanh máu thứ hai ông mới chết.
+**Đứng Dậy (4,6 giây).** Hết thanh máu đầu, ông quỳ một gối, chống kiếm. Vành nhật tắt rồi cháy lại, ông đứng thẳng lên, thanh máu đầy trở lại. Lúc ấy không đánh được ông. Ở giây 2,85 ai đứng trong 4,6 mét bị hất ra. Hết thanh máu thứ hai ông mới chết. Cai gục hoặc bỏ chạy thì ông về lại mạng đầu, máu đầy.
 
 Ông không dùng lại ba chiêu vừa ra. Chiêu nào đã ra nhiều thì ít được chọn hơn, nên trận nào cũng thấy gần đủ bộ.
 
@@ -67,4 +67,4 @@ Hai thanh máu, hai độ khó, mười lăm chiêu. Mỗi chiêu một động 
 
 ## Nối với phim
 
-`king.gd` phát tín hiệu `risen` khi ông đứng dậy và `fallen` khi ông chết hẳn. Cảnh ông ngã gục và thế giới đổi khác bắt đầu từ `fallen`. Trận mở đầu chỉ dùng mạng thứ nhất.
+`king.gd` phát tín hiệu `rises` khi ông đứng dậy và `fallen` khi ông chết hẳn. Cảnh ông ngã gục và thế giới đổi khác bắt đầu từ `fallen`. Trận mở đầu chỉ dùng mạng thứ nhất.

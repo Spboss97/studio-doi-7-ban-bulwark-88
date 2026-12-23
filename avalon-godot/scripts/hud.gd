@@ -51,16 +51,16 @@ func paint(c: Control) -> void:
 		c.draw_rect(r, Color("b08a48") if q[2] <= 0 else Color(0.35, 0.35, 0.36), false, 1.6); _text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
 		p.x += SLOT + 12
 	if is_instance_valid(king) and king.awake and not king.dead:
-		var W_ := 620.0; var a := Vector2(c.size.x / 2 - W_ / 2, 58); _text(c, a + Vector2(0, -10), king.tag.text, 22, Color("f2d8a0"), W_, HORIZONTAL_ALIGNMENT_CENTER); c.draw_rect(Rect2(a - Vector2(2, 2), Vector2(W_ + 4, 16)), Color(0, 0, 0, 0.8)); c.draw_rect(Rect2(a, Vector2(W_ * king.late, 12)), Color("e8c48a")); c.draw_rect(Rect2(a, Vector2(W_ * king.hp / king.top, 12)), Color("a8201c"))
-		if king is King:      # two lives: a stone for each, and under the bar what he does now
-			for i in 2: var q := a + Vector2(W_ + 18 + i * 22, 6); c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -9), q + Vector2(8, 0), q + Vector2(0, 9), q + Vector2(-8, 0)]), Color("d8541c") if king.stage <= 2 - i else Color(0.12, 0.10, 0.10, 0.9))
-			if king.said > 0: _text(c, a + Vector2(0, 34), Decree.CALLED.get(king.doing, ""), 20, Color(1.0, 0.72, 0.42, minf(1.0, king.said)), W_, HORIZONTAL_ALIGNMENT_CENTER)
+		var W_ := 620.0; var a := Vector2(c.size.x / 2 - W_ / 2, 58); _text(c, a + Vector2(0, -10), king.tag.text, 22, Color("f2d8a0"), W_, HORIZONTAL_ALIGNMENT_CENTER); c.draw_rect(Rect2(a - Vector2(2, 2), Vector2(W_ + 4, 16)), Color(0, 0, 0, 0.8)); var two: bool = king.lives() > 1; if two and king.act == 1: c.draw_rect(Rect2(a, Vector2(W_, 12)), Color("5b1f78"))      # the second bar lies under the first
+		c.draw_rect(Rect2(a, Vector2(W_ * king.late, 12)), Color("e8c48a")); c.draw_rect(Rect2(a, Vector2(W_ * king.hp / king.top, 12)), Color("a8201c") if king.act == 1 else Color("8d34b8"))
+		if two: for i in 2: var z := a + Vector2(W_ / 2 - 14 + i * 28, 21); c.draw_colored_polygon(PackedVector2Array([z + Vector2(0, -7), z + Vector2(7, 0), z + Vector2(0, 7), z + Vector2(-7, 0)]), Color(0, 0, 0, 0.8)); c.draw_colored_polygon(PackedVector2Array([z + Vector2(0, -5), z + Vector2(5, 0), z + Vector2(0, 5), z + Vector2(-5, 0)]), [Color("a8201c"), Color("8d34b8")][i] if king.act <= i + 1 else Color("3a3436"))
+		if king is King and king.said > 0: _text(c, a + Vector2(0, 48), Decree.CALLED.get(king.doing, ""), 20, Color(1.0, 0.72, 0.42, minf(1.0, king.said)), W_, HORIZONTAL_ALIGNMENT_CENTER)      # what he does now
 		var on := {}; if king.stun > 0: on["choang"] = {left = king.stun, whole = maxf(king.stun, 99.0)}
 		if king.slow > 0: on["cham"] = {left = 1.0, whole = 99.0}
 		if king.rage > 0 or king is Rival and (king.haste > 1.05 or king.burning): on["no"] = {left = 1.0, whole = 99.0}
 		if king is Rival and king.weak > 1.0: on["giap"] = {left = 1.0, whole = 99.0}
 		if king is Rival and king.guard > 0: on["khien"] = {left = 1.0, whole = 99.0}
-		_signs(c, a + Vector2(0, 44 if king is King else 20), W_, on, 32.0, true)
+		_signs(c, a + Vector2(0, 56 if king is King else 32 if two else 20), W_, on, 32.0, true)
 
 ## The friend beside him: name, how close they are, life.
 func _friend(c: Control, o: Vector2, a: Ally) -> void:

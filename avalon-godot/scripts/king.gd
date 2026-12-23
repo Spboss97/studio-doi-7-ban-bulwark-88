@@ -4,7 +4,6 @@ extends Foe
 ## Every blow of a row takes aim anew and warns anew. He has two lives, one bar each. When the first is spent he kneels, the wheel behind his crown lights again, and he fights on with all he knows:
 ## more decrees, one hard upon the other, and below half of the second life his cuts leave an echo that strikes once more. The whole plan: TRUM-CUOI.md.
 
-signal risen      # his second life begins
 ## from how far he uses it (least, most), how gladly, from which life on
 const DECREES := {"attack3": [0.0, 3.8, 0.9, 1], "tram": [0.0, 4.6, 2.0, 1], "quy": [0.0, 7.5, 1.3, 1], "dam": [1.4, 8.0, 1.8, 1], "tuoc": [2.6, 8.8, 1.3, 1], "vanh": [1.8, 7.0, 1.4, 1], "buoc": [2.4, 12.0, 1.8, 1], "throne": [0.0, 9.0, 0.7, 1],
 	"xoay": [0.0, 4.4, 1.6, 2], "goi": [1.6, 12.0, 1.5, 2], "bao": [0.0, 5.2, 2.0, 2], "roi": [0.0, 11.0, 1.7, 2], "khoa": [1.8, 9.0, 1.4, 2], "eclipse": [0.0, 9.0, 0.8, 2], "chuong": [0.0, 7.0, 0.8, 2]}
@@ -12,7 +11,7 @@ const MOVE := {"throne": "attack1", "eclipse": "attack2"}      # the decrees tha
 const CHAIN := {"buoc": ["tram", "xoay"], "tuoc": ["quy", "tram"], "dam": ["xoay", "buoc"], "vanh": ["dam", "buoc"], "quy": ["dam", "roi"], "khoa": ["dam", "vanh"], "goi": ["roi", "buoc"], "attack3": ["dam", "tram"]}      # in his second life one may follow the other without a breath
 const REST := [2.0, 1.6, 1.5, 1.05]; const HASTE := [1.0, 1.06, 1.08, 1.17]; const BLADE := 1.95; const RISING := 4.6
 const LIVES := ["Vua Không Tên", "Vua Không Tên, Mặt Trời Đã Tắt"]; const LIFE := [620.0, 860.0]
-var stage := 1; var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var turning := 0.0; var next := ""; var used := {}
+var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var next := ""; var used := {}
 var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false
 
 func _ready() -> void:
@@ -20,7 +19,7 @@ func _ready() -> void:
 func _bones() -> Skeleton3D: var l := body.find_children("*", "Skeleton3D", true, false); return l[0] if l else null
 
 ## How fierce he is: 0 and 1 in his first life, 2 and 3 in his second; the greater of each below half.
-func wild() -> int: return (stage - 1) * 2 + int(hp < top * 0.5)
+func wild() -> int: return (act - 1) * 2 + int(hp < top * 0.5)
 
 func gathers() -> bool: return busy > 0 or turning > 0
 func faces() -> float: return toward
@@ -32,13 +31,13 @@ func after(t: float, what: Callable) -> void: later.append([t, what])
 
 func think(dt: float) -> void:
 	if dead: trail.visible = false; super.think(dt); return
-	busy -= dt; said -= dt; if turning > 0: turning -= dt; hp = minf(top, hp + top * dt / (RISING * 0.55)) if turning < RISING * 0.6 else hp; late = maxf(late, hp / top); stun = minf(stun, 0.0)
+	busy -= dt; said -= dt; if turning > 0: hp = minf(top, hp + top * dt / (RISING * 0.55)) if turning < RISING * 0.6 else hp; late = maxf(late, hp / top); stun = minf(stun, 0.0)
 	if busy > 0: stun = minf(stun, 0.0)      # what he has begun nobody rings away
 	for q in later.duplicate():
 		q[0] -= dt
 		if q[0] <= 0 and q in later: later.erase(q); (q[1] as Callable).call()
 	if walk_: walk_.t += dt; var x := clampf(walk_.t / walk_.d, 0.0, 1.0); var y := x * x * (3.0 - 2.0 * x); var p: Vector3 = (walk_.a as Vector3).lerp(walk_.b, y); global_position.x = p.x; global_position.z = p.z; if x >= 1.0: walk_ = {}
-	if owed and turning <= 0 and busy <= 0 and stun <= 0 and awake: owed = false; _let_go("chuong" if stage == 2 else "throne" if rage == 1 else "quy")
+	if owed and turning <= 0 and busy <= 0 and stun <= 0 and awake: owed = false; _let_go("chuong" if act == 2 else "throne" if rage == 1 else "quy")
 	super.think(dt); if sky >= 0: _fly(dt)
 	_edge(dt)
 
@@ -59,7 +58,7 @@ func girth() -> float: return minf(wide * 0.8, herd.need[1])
 ## What he does next: something that reaches Cai, and not one of the last three.
 func pick(d: float) -> String:
 	var l := []; var sum := 0.0
-	for n: String in DECREES: var w: Array = DECREES[n]; if stage >= int(w[3]) and d >= w[0] and d <= w[1] and not n in before: l.append(n); sum += _wish(n)
+	for n: String in DECREES: var w: Array = DECREES[n]; if act >= int(w[3]) and d >= w[0] and d <= w[1] and not n in before: l.append(n); sum += _wish(n)
 	var x := rng.randf() * sum
 	for n: String in l: x -= _wish(n); if x <= 0: return n
 	return ""
@@ -81,7 +80,7 @@ func _let_go(s: String) -> void:
 	if s in MOVE: rate = body.mark_of(a) / W
 	for q in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(q): b.append(an.get_marker_time(q) / rate)
 	busy = an.length / rate - 0.25; cool = busy + REST[wild()] * rng.randf_range(0.8, 1.2); toward = to_him(); body.play(a, rate); var d := gap()
-	if stage == 2 and CHAIN.has(s) and next == "" and rng.randf() < 0.45: next = CHAIN[s][rng.randi() % CHAIN[s].size()]; cool = busy + 0.12
+	if act == 2 and CHAIN.has(s) and next == "" and rng.randf() < 0.45: next = CHAIN[s][rng.randi() % CHAIN[s].size()]; cool = busy + 0.12
 	match s:
 		"throne", "eclipse": spell = Spells.king(s, global_position, here()); _send(spell, true)
 		"attack3": var e := _step(clampf(d - 2.4, 0.0, 1.5), b[0] - 0.30, 0.30); _put("attack3", b[0], {}, e)
@@ -95,7 +94,7 @@ func _let_go(s: String) -> void:
 			after(b[3] + 0.05, func(): _put("ve", 0.8, {graves = graves.duplicate()}))
 		"tuoc": _put("tuoc", b[0]); after(b[0] + 0.02, func(): _aim(); _put("doat", b[1] - b[0]))
 		"vanh": _put("vanh", 0.9 / rate, {pace = rate}); after(1.50 / rate, func(): _put("vanh", 0.3, {pace = rate, back = true}, global_position, global_position + ahead() * 4.0))
-		"quy": _put("quy", b[0]); after(b[0], func(): _aim(); _put("luong", b[1] - b[0], {fan = 1 if stage == 1 else 3}))
+		"quy": _put("quy", b[0]); after(b[0], func(): _aim(); _put("luong", b[1] - b[0], {fan = 1 if act == 1 else 3}))
 		"bao": _storm(0, b, 0.0)
 		"roi": sky = 0.0; fast = rate; land_at = Vector2.INF; _put("nhay", 0.46 / rate); for i in 5: after((0.55 + 0.14 * i) / rate, func(): _put("rinh", 0.3, {}, here()))
 		"khoa": _put("khoa", b[0], {beats = b})
@@ -134,7 +133,8 @@ func _appear(warn: float) -> void:
 	for k: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, PI]: var q := f + back.rotated(k) * 2.4; if fits(q): spot = q; break
 	global_position = Vector3(spot.x, Land.floor_at(spot.x, spot.y), spot.y); toward = to_him(); facing = toward; _put("hien", warn)
 
-func calm() -> void: super.calm(); _drop(); owed = false; next = ""
+func calm() -> void:      # he lets him go: his wounds close, and his first life is whole again
+	_drop(); awake = false; act = 1; top = LIFE[0]; hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3)
 func _drop() -> void:      # he lets fall what he had begun
 	later.clear(); busy = 0.0; sky = -1.0; for q in get_tree().get_nodes_in_group("evil"): if q is Decree and q.prey == [hero] and q.age < q.w: q.queue_free()
 	walk_ = {}; gone = false; body.visible = true
@@ -143,11 +143,8 @@ func suffer(n: float, from: Vector3, b := {}) -> void: if not gone and turning <
 
 func _answer() -> void: owed = true; cool = maxf(cool, 0.5); before = ["chuong"]      # the bell tolls as soon as he has ended what he does
 
-func _fall() -> void:
-	_drop()
-	if stage == 1: _second(); return
-	super._fall()
+func _fall() -> void: _drop(); super._fall()
 
 func _second() -> void:      # his first life is spent: he kneels, and stands up again
-	stage = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
-	body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; risen.emit()
+	_drop(); act = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
+	body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; rises.emit(self)
