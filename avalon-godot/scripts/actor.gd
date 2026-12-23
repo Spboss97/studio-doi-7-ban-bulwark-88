@@ -43,6 +43,7 @@ func _skin(looks: Dictionary) -> void:
 	var v := PackedVector3Array(); for c in pal: v.append(Vector3(c.r, c.g, c.b))
 	mat.set_shader_parameter("pal", v)
 	for k in all: if k != "pal": mat.set_shader_parameter(k, Vector3(Color(all[k]).r, Color(all[k]).g, Color(all[k]).b) if all[k] is String else all[k])
+	if body.meta.has("face_map"): mat.set_shader_parameter("face_map", load(DIR + String(body.meta.face_map))); mat.set_shader_parameter("face_on", 1.0)
 	light = _light_mesh(); close = light == null; if close and mat.shader == skin_shader: mat.shader = near_shader
 	_wear(skin, light if light else body.mesh)
 	if clan: kit = MeshInstance3D.new(); _wear(kit, clan.mesh)
@@ -125,6 +126,9 @@ func play(n: String, rate := 1.0) -> void:   # a blow, a gesture: once, over wha
 	var an := player.get_animation(clip(n)); acting = n; act_left = an.length / rate; act_t = 0.0; act_rate = rate; marks.clear()
 	for q in ["strike", "strike2", "strike3", "strike4"]:
 		if an.has_marker(q): marks.append(an.get_marker_time(q))
+
+## Takes up a move in the middle, as another body has left it. Call it once he stands in the world.
+func play_from(n: String, t: float, rate := 1.0) -> void: play(n, rate); if acting == n and t > 0.0: tree.advance(t / rate); act_t = t; act_left = maxf(act_left - t / rate, 0.0); marks = marks.filter(func(m): return m > t)
 
 func hold(n: String, fade := 0.3) -> void:   # a state that lasts: "talk", "work"; "" goes back
 	if dead: return

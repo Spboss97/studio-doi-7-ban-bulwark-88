@@ -147,6 +147,14 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 | `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
 | `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
 | Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
+## NHÂN VẬT báo: Mari và bà Nesta, làng chài Sóng Ru (24/12)
+
+- `mari`: động tác `idle`, `talk`, `walk`, `run`, `work` (đếm cá bằng ngón tay), `goi` (quỳ gọi Cai dậy).
+- `nesta`: động tác `idle`, `talk`, `walk`, `work` (vá lưới), `cham` (quỳ áp tay lên trán người ốm).
+- Cả hai đã có trong `Cast.PEOPLE`, bộ sưu tập và bản nhẹ `nhan-vat/xa/`; **chưa đặt lên map nào**. MAP đặt như Lunet: `["mari", x, y, góc, "idle"]`, `["nesta", x, y, góc, "work"]`, chừa 0,9 m quanh người vì váy đung đưa.
+- Xương dày hơn người thường (136 và 141): đủ đốt ngón tay, nửa khớp khuỷu, vai, háng, gối, cổ chân, và mười cơ mặt mỗi bên. Dành cho cảnh quay gần. Người đứng xa dùng bản nhẹ.
+- Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
+- Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 
 ## NHÂN VẬT báo: NPC mới Lunet (24/12)
 
@@ -251,3 +259,30 @@ Nhánh `claude/vigilant-cray-htdfy7`, gốc `e82acea`. Cả sáu đã có `run`,
 - **Chưa làm:** chưa vào `Ally.ALL`, chưa thử trong trận, chưa có hiệu ứng và tiếng, chưa đo FPS trên máy có card hình. `TEP.txt` chưa làm lại.
 - **Còn sót:** khi Edric quỳ, đầu vỏ gươm lún dưới đất.
 - **Lỗi gặp ở chỗ khác:** ở `559107e`, thử `quest gear` hỏng 4/4 lần: `FAIL tb-phu_oc (Hơi Thở Để Dành) drink: fired 0`. Chưa thử lại ở `e82acea`.
+
+## 24/12: Quản lý 1 giao bộ chiêu của Vua Không Tên (gửi Chủ Tọa)
+
+Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiết kế từng chiêu, số đo và cách né: [TRUM-CUOI.md](TRUM-CUOI.md).
+
+- **Gộp với luật 2 play của Chủ Tọa (`b1c6f02`):** `King` dùng chung `act`, `turning`, `rises`, `_second` của `Foe`; chỉ thay ruột. Ông không cần `great3` đến `great8`, `phase` hay `crowns.gd`: mười lăm chiêu của ông nằm trong `decree.gd`, động tác `day` là `phase` của ông.
+- **Hai mạng:** 620 rồi 860 máu. Mạng đầu 8 chiêu, mạng sau 15 chiêu. `foe.gd` tạo `King` khi trùm là số 10. Trận mở đầu chỉ dùng mạng đầu.
+- **Tệp mới:** `scripts/king.gd`, `scripts/decree.gd`, `nan/khop.py` (khớp tay người: khuỷu cong ra sau, cổ tay thẳng).
+- **Chạm vào tệp chung, xin xem lại khi trộn:** `foe.gd` (hàm `_answer`), `hud.gd` (tên chiêu dưới thanh máu), `trial.gd` (`quest vua-...`), `armory.gd` (mục mới; và rót đầy thể lực trước khi gõ chuông, vì từ hồi thứ tư trở đi Cai hết hơi nên bài thử phòng xem đồ báo lỗi), `chup_chieu.gd` (`vua:CHIÊU@giây`), ba shader `fx_bolt`, `fx_ground`, `fx_shape` (đầu tia và luồng thuôn lại, cột sáng mềm mép và không còn đường nối: mọi chiêu trong game dùng chung).
+- **Đã thử:** `quest king` ở hai map, `quest blows` ở 30 hình một giây, `quest vua-*`, phòng xem đồ, map lâu đài: đều OK. **Có sẵn trên `main`:** `quest blows` ở 60 hình một giây báo 9 lỗi, ở 30 thì không.
+- **Nhờ Chủ Tọa:** đừng thêm chiêu cho trùm 10 vào `Spells.THRONES`. Luật "chín nhịp rồi dừng" khi viết trong `foe.gd` thì thử cả với `King`, vì ông đè `_answer`, `_second`, `_fall`, `suffer`, `think`. Lỗi `giua3L` ở `attack1` đã sửa.
+- **Lỗi thấy ở chiêu mới trong `crowns.gd`, chưa tìm nguyên nhân, không sửa:** phòng xem đồ (`kho-do.tscn -- test`) báo FAIL `roots`, `tail`, `beats`, `murder`.
+- **Lưới nhẹ:** 97.220 tam giác, trên mức 60.000. Mức chi tiết kế dưới chỉ còn 46.562 nhưng dáng lệch tới 8 cm, nên giữ mức này.
+- **Chưa làm:** phim ông ngã gục và thế giới đổi khác (phim làm sau cùng), xương Rigify 159 cho vua (chờ `nan/human.py`), người thật chơi thử, FPS trên card hình.
+
+## MỞ ĐẦU báo: làng chài Sóng Ru có người ở (24/12, nhánh `claude/loving-goodall-lk81ur`)
+
+- Đã gộp Mari và bà Nesta (`6004190`) và đặt lên `maps/mo-dau-song-ru.json`: Mari ở mép nước cạnh chỗ Cai tỉnh dậy, bà Nesta vá lưới bên giàn lưới, thêm ba dân làng đi lại. Phép thử `test` và `dao` đều đạt.
+- Lời thoại: `maps/loi/mo-dau-song-ru.json`, theo COT-TRUYEN-MO-DAU.md mục 2.3 và 5. Không ai trong làng gọi Cai bằng tên.
+- **MAP:** `world.gd` nhận thêm khóa `"<id>/truyen"` trong tệp lời của map: các câu ấy nói một lần, đúng thứ tự, rồi mới tới chuyện vặt. Map không có khóa này thì như cũ. `ground.gdshader` có thêm `strata` (vách đá xếp vỉa), chỉ vùng đất 12 bật.
+- **Tay Cai:** Quản lý 2 làm, theo lời chủ dự án. Phiên này không đụng vào, chỉ gửi những lỗi đã soi thấy.
+- Chưa có: năm cảnh có kịch bản của Sóng Ru (kéo lưới, đêm quạ tới, chọn khắc tên). Lối từ phim mở đầu vào làng sẽ nối khi làm phim.
+
+### MỞ ĐẦU báo: thân thứ hai của Vua Không Tên
+
+- Có `trum_10_2`, vua tự đổi thân ở play 2 (xem cuối `TRUM-CUOI.md`). `foe.gd` thêm hàm `leash()`: trùm nào cần đuổi xa hơn 15 m thì viết đè. `Actor.play_from(tên, giây)` để một thân nối tiếp động tác của thân khác.
+- Bài `kho-do -- test` còn báo lỗi ở vài chiêu hồi hai của trùm 1, 3, 4, 7, 8 (`roots, hunt, order, tail, flood, beats, sword, murder`): không thuộc phần này, mình không sửa.
