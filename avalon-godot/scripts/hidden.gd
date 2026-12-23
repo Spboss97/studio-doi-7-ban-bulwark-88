@@ -84,7 +84,7 @@ func _process(dt: float) -> void:
 	var h: Vector2 = world.herd.here(); near = -1; var free: bool = world.near_one == null and world.partner == null and world.story.near == null and not world.hero.down
 	for i in doors.size():
 		var d: Dictionary = doors[i]; var l := h.distance_to(d.at); d.lamp.light_energy = move_toward(d.lamp.light_energy, 1.6 if l < 4.6 or d.key == "" else 0.0, dt * 1.6)
-		if d.key and l < 4.6 and not told.has(d.key) and not world.story.bag.silent and not world.story.bag.done.has(mark(d.key)): told[d.key] = 1; world.story.hud.tell(DOORS[d.kind][1], "vp-chia_khoa")
+		if d.key and l < 4.6 and not told.has(d.key) and not world.story.bag.silent and not world.story.bag.done.has(mark(d.key)): told[d.key] = 1; Sound.flat("bi-mat"); world.story.hud.tell(DOORS[d.kind][1], "vp-chia_khoa")
 		if free and minf(l, h.distance_to(d.front)) < REACH: near = i
 	ask.visible = near >= 0 and world.hint.visible and world.layer[4].visible
 	if ask.visible: var at: Vector2 = doors[near].at; ask.text = doors[near].text; ask.position = world.cam.unproject_position(Vector3(at.x, Land.h(at.x, at.y) + 2.0, at.y)) - Vector2(ask.size.x / 2, ask.size.y)

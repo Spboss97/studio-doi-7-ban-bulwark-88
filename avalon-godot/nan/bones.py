@@ -23,7 +23,7 @@ def between(a, b, most=9.):
 
 
 class Skel:
-    def __init__(s): s.names = []; s.parent = []; s.pos = []; s.cap = {}; s.springs = []; s.shields = []; s.meta = {}; s.was = {}; s.now = {}; s.full = None; s.old = {}      # old: where fingers were thought to be when only two bones and a thumb carried them; the wrist is still shared out that way
+    def __init__(s): s.frame = None; s.turns = {}; s.asked = {}; s.elbows = {}; s.bends = {}; s.rests = []; s.calls = {}; s.astray = 0.; s.names = []; s.parent = []; s.pos = []; s.cap = {}; s.springs = []; s.shields = []; s.meta = {}; s.was = {}; s.now = {}; s.full = None; s.old = {}      # old: where fingers were thought to be when only two bones and a thumb carried them; the wrist is still shared out that way
 
 
     def add(s, name, parent, pos, tail=None, r=.03, r2=None):
@@ -35,6 +35,11 @@ class Skel:
         for i in range(len(pts) - 1): got.append(s.add('%s%d' % (name, i + 1), parent if i == 0 else got[-1], pts[i], pts[i + 1], r))
         if spring: s.springs.append(dict(root=got[0], end=got[-1], tip=(A(*pts[-1]) - A(*pts[-2])).tolist(), r=r, **spring))
         return got
+
+    def resting(s, side, q):
+        """The stance an arm begins or ends a move in, when it is there: (elbow, turn of the hand)."""
+        if q is None: return None
+        near = [(np.linalg.norm(r[1] - q[2]) + (0 if r[2] is None or q[3] is None else .1 * np.linalg.norm(r[2] - q[3])), i) for i, r in enumerate(s.rests) if r[0] == side and (r[2] is None) == (q[3] is None)]; return s.rests[min(near)[1]][3:] if near and min(near)[0] < .09 else None
 
     def shield(s, bone, a, b, r): s.shields.append(dict(bone=bone, a=(A(*a) - s.at(bone)).tolist(), b=(A(*b) - s.at(bone)).tolist(), r=r))
     def i(s, n): return s.names.index(n)
@@ -109,7 +114,7 @@ class Pose:
 
     def keep(s, a, d, hint, Rp, fast=.40):
         """Where the elbow or knee points: to hint, but it swings there from where it was a frame ago and never flips over."""
-        h = hint - d * (hint @ d); far = np.linalg.norm(h) / max(np.linalg.norm(hint), 1e-9); old = s.sk.was.get(a); h = unit(h) if far > 1e-6 else unit(np.cross(d, (1, 0, 0)))
+        h = hint - d * (hint @ d); far = np.linalg.norm(h) / max(np.linalg.norm(hint), 1e-9); old = s.sk.was.get(a); fast = .32 if a[:3] == 'arm' else fast; h = unit(h) if far > 1e-6 else unit(np.cross(d, (1, 0, 0)))
         if old is not None:
             o = Rp @ old; o = o - d * (o @ d)
             if np.linalg.norm(o) > 1e-3: o = unit(o); w = np.arctan2(np.cross(o, h) @ d, o @ h); w = np.clip(w, -fast, fast) * smooth(.03, .30, far); h = o * np.cos(w) + np.cross(d, o) * np.sin(w)
@@ -117,7 +122,7 @@ class Pose:
 
     def swing(s, a, d, Rp, fast=.60):
         """Where a limb points: a place reached for may pass close by the shoulder, the arm still takes its time to come round."""
-        old = s.sk.was.get('>' + a)
+        old = s.sk.was.get('>' + a); fast = .45 if a[:3] == 'arm' else fast
         if old is not None:
             o = Rp @ old; w = np.arccos(np.clip(o @ d, -1, 1))
             if w > fast: x = d - o * (o @ d); x = x if np.linalg.norm(x) > 1e-3 else np.cross(o, (1, 0, .1)); d = o * np.cos(fast) + unit(x) * np.sin(fast)
@@ -161,13 +166,68 @@ class Later(dict):
     def values(s): return [s.get_(k) for k in s]
 
 
+WRIST = np.radians(59.)
+
+
+def point(R, z, loop, fast=.75):
+    """What a hand holds may roll later than it was told, but it points where the blow goes: R turned so that its long side looks along z (which itself is only spread where it leaps)."""
+    z = z.copy()
+    for _ in range(200):
+        w = np.arccos(np.clip((z[1:] * z[:-1]).sum(1), -1, 1)); bad = w > fast
+        if not bad.any(): break
+        m = np.zeros(len(z), bool); m[1:] |= bad; m[:-1] |= bad; a, b = (np.r_[z[-2:-1], z[:-1]], np.r_[z[1:], z[1:2]]) if loop else (np.r_[z[:1], z[:-1]], np.r_[z[1:], z[-1:]]); r = a + 2 * z + b; r = r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6)
+        if loop: m[0] = m[-1] = m[0] | m[-1]
+        else: m[0] = m[-1] = False
+        z[m] = r[m]
+    x = R[:, :, 2]; v = np.cross(x, z); c = (x * z).sum(1); K = np.zeros_like(R); K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -v[:, 2], v[:, 1], v[:, 2], -v[:, 0], -v[:, 1], v[:, 0]
+    return (np.eye(3) + K + K @ K / np.maximum(1 + c, .02)[:, None, None]) @ R
+
+
+def unbend(ask, loop, ends=(None, None)):
+    """Where an elbow goes through a whole move. ask: for every frame what each place round the shoulder-wrist line costs, and where these places are (seen from the ribs).
+    The road that costs least and does not jump; it begins and ends where the stance has it."""
+    C = np.array([q[0] for q in ask]); D = np.array([q[1] for q in ask]); K = len(C)
+    for i, e in ((0, ends[0]), (-1, ends[1])) if not loop else (): C[i] = C[i] * 8 if e is None else 60 * np.arccos(np.clip(D[i] @ e[0], -1, 1)) ** 2
+    if loop: C = np.concatenate([C, C, C]); D = np.concatenate([D, D, D])
+    V = C[0].copy(); back = np.zeros((len(C), C.shape[1]), int)
+    for k in range(1, len(C)): J = np.arccos(np.clip(D[k] @ D[k - 1].T, -1, 1)); q = V[None] + .9 * J ** 2 + 40 * np.maximum(J - .28, 0) ** 2; back[k] = q.argmin(1); V = q.min(1) + C[k]
+    i = int(V.argmin()); road = [i]
+    for k in range(len(C) - 1, 0, -1): i = back[k][i]; road.append(i)
+    r = D[np.arange(len(C)), road[::-1]]; r = r[K:2 * K] if loop else r
+    for _ in range(2): e = np.concatenate([r[-1:], r, r[:1]]) if loop else np.concatenate([2 * r[:1] - r[1:2], r, 2 * r[-1:] - r[-2:-1]]); r = .25 * e[:-2] + .5 * r + .25 * e[2:]
+    return list(r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6))
+
+
+def unwring(ask, loop, ends=(None, None), most=1.92, m=49):
+    """How a hand turns round its forearm through a whole move. ask: for every frame the turn wanted (any number of rounds), how much it matters, and whether it holds a shaft.
+    The road between -110 and 110 degrees that stays nearest to it without a jump: a fist may take a shaft the other way round before it is wrung."""
+    A_ = np.linspace(-most, most, m); w, wide, held = (np.array(q, float) for q in zip(*ask)); K = len(w); d = A_[None] - w[:, None]; c = wide[:, None] * (held[:, None] * (1.3 * np.sin(d) ** 2 + .30 * (1 - np.cos(d))) + (1 - held[:, None]) * .8 * (1 - np.cos(d))) + .5 * np.maximum(np.abs(A_) - 1.35, 0)[None] ** 2 + .015 * A_[None] ** 2
+    if loop: c = np.concatenate([c, c, c])
+    else:
+        for i, e in ((0, ends[0]), (-1, ends[1])):
+            if e is not None and e[1] is not None: c[i] = c[i] + 60 * (A_ - e[1]) ** 2
+    J = np.abs(A_[:, None] - A_[None]); J = 2.2 * J ** 2 + 60 * np.maximum(J - .50, 0) ** 2; V = c[0].copy(); back = np.zeros((len(c), m), int)
+    for k in range(1, len(c)): q = V[:, None] + J; back[k] = q.argmin(0); V = q.min(0) + c[k]
+    i = int(V.argmin()); road = [i]
+    for k in range(len(c) - 1, 0, -1): i = back[k][i]; road.append(i)
+    r = A_[np.array(road[::-1])]; r = r[K:2 * K] if loop else r
+    for _ in range(3): e = np.r_[r[-1:], r, r[:1]] if loop else np.r_[2 * r[:1] - r[1:2], r, 2 * r[-1:] - r[-2:-1]]; r = .25 * e[:-2] + .5 * r + .25 * e[2:]
+    return r
+
+
+ONLY = [q for q in os.environ.get('CHI', '').split(',') if q]      # CHI=run,attack1: only these moves (nan/thay.gd keeps the others)
+
+
 class Clips:
     def __init__(s, sk): s.sk = sk; s.all = Later(); s.run = []
 
     def bake(s, name, fn, secs, loop=True, fps=30, marks=None):
-        """NHANH=4: every move is baked by a copy of this program, four at a time. The numbers are the same."""
+        """NHANH=4: every move is baked by a copy of this program, four at a time. The numbers are the same.
+        The stance (idle) is baked here and now: the other moves ask where its elbows rest."""
+        if s.sk.full and re.match(r'(walk|run|sneak|hit|thrust|stab|slam)', name): fps = max(fps, 60)      # a heel leaves the ground faster than 30 pictures a second can tell
         most = int(os.environ.get('NHANH', 0))
-        if most < 2: return s.bake_(name, fn, secs, loop, fps, marks)
+        if ONLY and name not in ONLY: return
+        if most < 2 or name.startswith('idle'): return s.bake_(name, fn, secs, loop, fps, marks)
         while len(s.run) >= most: s.run.pop(0)()
         r, w = os.pipe(); pid = os.fork()
         if pid == 0:
@@ -188,13 +248,22 @@ class Clips:
 
     def bake_(s, name, fn, secs, loop=True, fps=30, marks=None):
         n = max(int(round(secs * fps)), 2); K = n + 1; Q = np.tile(I3, (K, len(s.sk.names), 1, 1)); T = np.zeros((K, len(s.sk.names), 3)); used = set(); moved = set()
-        sk = s.sk; sk.was, sk.now = {}, {}; ask = fn; fn = (lambda t: sk.full.drive(ask(t))) if sk.full else ask
-        for k in range(n if loop else 0): sk.now = {}; fn(k / n); sk.was = sk.now      # a turn that repeats begins as it ends
-        for k in range(K):
-            sk.now = {}; p = fn(k / n if not loop or k < n else 0.); sk.was = sk.now
-            for b, R in p.R.items(): Q[k, s.sk.i(b)] = R; used.add(b)
-            for b, t in p.t.items(): T[k, s.sk.i(b)] = t; moved.add(b)
-        sk.was, sk.now = {}, {}
+        sk = s.sk; sk.turns, sk.asked, sk.elbows, sk.bends = {}, {}, {}, {}; F = n if loop else K
+        for round_ in range(3):      # first the elbows see where the move takes them, then the hands; then it is played (and a turn that repeats begins as it ends)
+            sk.was, sk.now = ({}, {}) if not loop or round_ == 0 else (sk.was, {}); sk.astray = 0.; sk.short = (0., 0)
+            for k in range(F):
+                sk.now = {}; sk.calls = {}; sk.frame = k; p = fn(k / n); sk.was = sk.now
+                if round_ < 2: continue
+                if sk.full: p = sk.full.drive(p)
+                for b, R in p.R.items(): Q[k, s.sk.i(b)] = R; used.add(b)
+                for b, t in p.t.items(): T[k, s.sk.i(b)] = t; moved.add(b)
+            if round_ == 0: sk.elbows = {c: dict(zip(q, unbend(list(q.values()), loop and len(q) == F, [sk.resting(c[0], q.get(k)) for k in (0, F - 1)]))) for c, q in sk.bends.items()}; sk.asked = {}
+            if round_ == 1: sk.turns = {c: dict(zip(q, unwring(list(q.values()), loop and len(q) == F, [sk.resting(c[0], sk.bends.get(c, {}).get(k)) for k in (0, F - 1)]))) for c, q in sk.asked.items()}
+        if loop and name.startswith('idle'): sk.rests += [(c[0], q[0][2], q[0][3], sk.elbows[c][0], sk.turns.get(c, {}).get(0)) for c, q in sk.bends.items() if 0 in q]
+        if loop: T[n] = T[0]
+        sk.was, sk.now = {}, {}; sk.frame = None; sk.turns, sk.elbows = {}, {}
+        if sk.astray > 35: print('LỆCH', name, 'vật cầm quay khỏi hướng định sẵn %.0f độ' % sk.astray)
+        if sk.short[0] > .07: print('HỤT', name, 'tay đỡ cách cán %.0f cm lúc %.2f giây' % (sk.short[0] * 100, sk.short[1] / fps))
         if loop: Q[n] = Q[0]
         if sk.full:      # a new bone that never leaves its place needs no track
             for b in [b for b in used if b in sk.full.idle and np.abs(Q[:, sk.i(b)] - I3).max() < 1e-4]: used.discard(b)
@@ -208,8 +277,11 @@ class Clips:
         for i, b in enumerate(sk.names):      # fists, feet and what they hold turn no faster than a wrist can
             if re.match(r'(q_)?(hand|item|shield|arrow|foot|paw|hpaw|slate)x?[LR]?$', b) and (b in used or sk.names[sk.parent[i]] in used):
                 x = calm(Rotation.from_matrix(G[:, i]).as_quat(), loop)
-                if x is not None: G[:, i] = Rotation.from_quat(x).as_matrix(); used.add(b)
+                if x is not None: G[:, i] = point(Rotation.from_quat(x).as_matrix(), G[:, i, :, 2], loop) if b.startswith('item') else Rotation.from_quat(x).as_matrix(); used.add(b)
                 Q[:, i] = np.swapaxes(G[:, sk.parent[i]], 1, 2) @ G[:, i]
+                if sk.full and b[:4] == 'hand' and len(b) == 5:      # no wrist bends further than a wrist can
+                    d = unit(sk.off(b)); x = Q[:, i] @ d; a = np.arccos(np.clip(x @ d, -1, 1)); over = a > WRIST
+                    if over.any(): Q[over, i] = Rotation.from_rotvec(unit(np.cross(x[over], d)) * (a[over] - WRIST)[:, None]).as_matrix() @ Q[over, i]; G[:, i] = G[:, sk.parent[i]] @ Q[:, i]
             elif sk.parent[i] >= 0: G[:, i] = G[:, sk.parent[i]] @ Q[:, i]
         q = Rotation.from_matrix(Q.reshape(-1, 3, 3)).as_quat().reshape(K, -1, 4)
         for k in range(1, K): flip = (q[k] * q[k - 1]).sum(-1) < 0; q[k][flip] *= -1

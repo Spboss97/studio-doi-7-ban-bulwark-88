@@ -63,8 +63,9 @@ func _ready() -> void:
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
-	smooth(DisplayServer.screen_get_refresh_rate() > 75.0)
+	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
+	if args and args[0] == "am": await get_tree().process_frame; await SoundTrial.new().run(self); return
 	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args and has_method("_do_" + args[0]): await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
@@ -261,7 +262,7 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
-	if s: story.meet(f.id)
+	if s: story.meet(f.id); Sound.flat("noi")
 	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
@@ -274,10 +275,12 @@ func _company(dt: float) -> void:
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
 	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
 	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
+	if not partner and hint.visible and is_instance_valid(ally) and ally.down and ally.flat().distance_to(herd.here()) < 1.7 and not hero.down:
+		ask.visible = true; ask.text = "Giữ E · Đỡ %s dậy%s" % [ally.called(), "  %d%%" % roundi(ally.help * 50.0) if ally.help > 0 else ""]; var at := cam.unproject_position(ally.global_position); ask.position = at + Vector2(-ask.size.x / 2, 14); ask.add_theme_color_override("font_color", Color("bfe8a0")); return
 	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near and story.near.gear() else Color("ffe0a8"))
 	if Input.is_action_just_pressed("talk") and not hero.down:
 		if partner or near_one: talk()
-		elif hero.sits or not story.act(): repose.use()      # with nobody and nothing nearer, E sits him down and stands him up, as V does
+		elif not story.act(): repose.use() if hero.sits or repose.near else talk()
 	if Input.is_action_just_pressed("bag"): story.bag_()
 
 # ---------------------------------------------------------------- plants
@@ -422,7 +425,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -586,7 +589,7 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 		var a: PackedStringArray = w.split(":"); var p := a[1].split_floats(",")
 		if p.size() == 2: set_physics_process(true); cam.fov = 32; hero.place(Vector3(p[0], 0, p[1]), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0)
 		else: var q := a[2].split_floats(","); set_physics_process(false); set_process(false); far = 40.0; cam.fov = float(a[3]); cam.look_at_from_position(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); sun.directional_shadow_max_distance = 90; RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
-		if "ngoi" in a[0]: hero.stand(); hero.sit(repose.seats[int(a[0])]); hero.seat_k = 1.0; hero.body.settle()      # 3ngoi: he sits on the fourth seat
+		if "ngoi" in a[0]: hero.stand(true); repose.always = true; hero.sit(repose.seats[int(a[0])])      # 3ngoi: he sits on the fourth seat
 		if a.size() > 4:      # ... :MOVE@second@x,y,z : the first foe of the map stands there in that moment of the move
 			var o := a[4].split("@"); var at := o[2].split_floats(","); var b: Actor = story.foes[0].body; story.foes[0].set_physics_process(false); story.foes[0].set_process(false); story.foes[0].global_position = Vector3(at[0], at[1], at[2]); story.foes[0].rotation.y = 0; b.rotation.y = 0; b.set_process(false); b.tree.active = false; b.player.play(o[0]); b.player.seek(float(o[1]), true); b.player.pause(); b.settle()
 		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 14 if a.size() > 4 else 3)

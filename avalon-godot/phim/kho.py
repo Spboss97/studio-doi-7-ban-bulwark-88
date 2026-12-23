@@ -254,10 +254,10 @@ def sky_image(hidden=1., W=6144, shift=0., name='troi', up_=None, back=False):
 def sky(path, power=1.):
     w = bpy.context.scene.world or bpy.data.worlds.new('troi'); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(path, check_existing=True); b = nt.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = power; o = nt.nodes.new('ShaderNodeOutputWorld'); nt.links.new(e.outputs[0], b.inputs[0]); nt.links.new(b.outputs[0], o.inputs[0]); return b
 
-def sea(low=-15., size=60, reps=7, res=13, wave=1.6, wind=14., col=(.006, .012, .020), foam=.45, name='bien'):
+def sea(low=-15., size=60, reps=7, res=13, wave=1.6, wind=14., col=(.006, .012, .020), foam=.45, name='bien', rough=.07):
     me = bpy.data.meshes.new(name); me.from_pydata([(0, 0, 0)], [], []); ob = put(bpy.data.objects.new(name, me)); ob.location = (0, 0, low); m = ob.modifiers.new('song', 'OCEAN'); m.geometry_mode = 'GENERATE'; m.repeat_x = m.repeat_y = reps; m.spatial_size = size; m.size = 1.; m.resolution = m.viewport_resolution = res; m.wave_scale = wave; m.wind_velocity = wind; m.choppiness = 1.1; m.wave_scale_min = .02; m.use_foam = True; m.foam_layer_name = 'bot'; m.foam_coverage = .12
     ob.location = (-size * reps / 2 + size / 2, -size * reps / 2 + size / 2, low); mt = new_mat(name); n = N(mt); w = n('ShaderNodeNewGeometry'); f = n('ShaderNodeSeparateColor', n.attr('bot')); fine = n.noise(w, 3.2, 8., .65); fo = n.m('MULTIPLY', n.step(.05, .55, f), n.step(.38, .66, n.noise(w, 1.6, 8., .7))); fo = n.m('MULTIPLY', fo, foam); b = n('ShaderNodeBump', i={'Strength': .35, 'Distance': .12, 'Height': fine})
-    finish(n, n('ShaderNodeBsdfPrincipled', i={'Base Color': n.blend(fo, col, (.55, .58, .62)), 'Roughness': n.m('ADD', .07, n.m('MULTIPLY', fo, .6)), 'IOR': 1.33, 'Specular IOR Level': .6, 'Normal': b})); ob.data.materials.append(mt); ob.modifiers['song'].time = 1.; return ob
+    finish(n, n('ShaderNodeBsdfPrincipled', i={'Base Color': n.blend(fo, col, (.55, .58, .62)), 'Roughness': n.m('ADD', rough, n.m('MULTIPLY', fo, .6)), 'IOR': 1.33, 'Specular IOR Level': .6, 'Normal': b})); ob.data.materials.append(mt); ob.modifiers['song'].time = 1.; return ob
 
 # ------------------------------------------------ light
 def lamp(kind, at, col, power, size=.3, look=None, name='den'):

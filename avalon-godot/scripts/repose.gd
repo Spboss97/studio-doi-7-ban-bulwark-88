@@ -62,7 +62,7 @@ func _process(_dt: float) -> void:
 
 func _nearest(h: Vector2) -> Dictionary:
 	var body: Actor = world.hero.body; var best := REACH; var got := {}
-	if always or world.hero.seated or body.player.has_animation("sit_seat"):
+	if always or body.player.has_animation("sit_seat"):
 		for s in seats: if minf(h.distance_to(s.at), h.distance_to(s.front)) < best: best = minf(h.distance_to(s.at), h.distance_to(s.front)); got = s
 	if got or not (always or body.player.has_animation("sit_ground")): return got
 	for f: Vector2 in fires:

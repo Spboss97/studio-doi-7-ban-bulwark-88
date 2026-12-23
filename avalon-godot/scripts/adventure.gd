@@ -196,10 +196,11 @@ func scatter(ids: Array, at: Vector3, brief := false) -> void:      # brief: wha
 		var l := Loot.drop(ids[i], at + Vector3(0, 0.6, 0), p); if brief and not l.gear(): l.stays = 75.0
 		add_child(l)
 
-func _xp(n: int) -> void: if bag.gain(n): hud.shout("Cấp %d" % bag.level, 1.6); hero.heal(hero.top); hero.vigor = hero.full; hero.ills.put("manh"); hero.cast(Spells.shine(hero.global_position, Color("ffd070"), 1.2))
+func _xp(n: int) -> void: if bag.gain(n): Sound.flat("cap"); hud.shout("Cấp %d" % bag.level, 1.6); hero.heal(hero.top); hero.vigor = hero.full; hero.ills.put("manh"); hero.cast(Spells.shine(hero.global_position, Color("ffd070"), 1.2))
 
 func _open(b: Loot) -> void:
 	for l in b.open(): add_child(l)
+	Sound.at("vo" if b.breaks() else "ruong", b.to); if b.secret: Sound.flat("bi-mat")
 	if b.secret: bag.done[b.key] = 1; hud.shout("Tìm thấy rương ẩn  %d / %d" % [_found(), secrets.size()], 1.8)
 	if not b.breaks(): bag.done[b.key] = 1; unsaved = 1.0; hero.cast(Spells.shine(b.to, Color("ffcf70"), 0.8))
 
@@ -207,7 +208,7 @@ func act() -> bool:      # what E does here when nobody is there to talk to
 	if near == null or hero.down or hero.strike >= 0: return false
 	var l := near; near = null
 	if l.is_box():
-		if not l.secret and l.id in ["vp-ruong_sat", "vp-ruong_vang"] and not bag.take("vp-chia_khoa"): hud.tell("Rương khóa. Cần một chìa khóa.", "vp-chia_khoa"); return true
+		if not l.secret and l.id in ["vp-ruong_sat", "vp-ruong_vang"] and not bag.take("vp-chia_khoa"): hud.tell("Rương khóa. Cần một chìa khóa.", "vp-chia_khoa"); Sound.at("khoa", l.to); return true
 		hero.pick_up(); _open(l); return true
 	hero.pick_up(); _take(l); return true
 
@@ -216,8 +217,9 @@ func _take(l: Loot) -> void:
 	var id := l.id; get_tree().create_timer(0.24).timeout.connect(func(): _have(id))      # by then it may be gone itself
 
 func _have(id: String) -> void:
+	Sound.flat("vang" if id in ["vp-dong_vang", "vp-tui_vang"] else "bao" if Items.ALL.has(id) and Items.rank(id) >= 3 else "nhat")
 	if Items.ALL.has(id):
-		var bare := not bag.worn.has(Items.place(id)); bag.add(id); hud.tell(("Đã trang bị: " if bare else "Nhặt được: ") + Items.name_of(id), id)
+		var bare := not bag.worn.has(Items.place(id)); bag.add(id); Sound.flat("mac" if bare else "nhat"); hud.tell(("Đã trang bị: " if bare else "Nhặt được: ") + Items.name_of(id), id)
 		if Items.rank(id) >= 3: hero.cast(Spells.shine(hero.global_position, Items.col(id), 0.7))
 		if bag.resonance() and not met.has("r%d" % bag.resonance()): met["r%d" % bag.resonance()] = 1; hud.shout("Hộ phù và vũ khí cộng hưởng")
 		return

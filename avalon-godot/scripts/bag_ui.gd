@@ -15,7 +15,7 @@ func _label(t: String, size := 17, col := Color("e8e0d0"), wrap := 0) -> Label:
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wrap
 	return l
 func _button(t: String, f: Callable, on := false, off_ := false) -> Button:
-	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.disabled = off_; b.add_theme_font_size_override("font_size", 18); b.add_theme_stylebox_override("normal", _box(Color("8a5f28") if on else Color(0.14, 0.15, 0.17), GOLD if on else Color(1, 1, 1, 0.14), 1, 14)); b.add_theme_stylebox_override("hover", _box(Color("a87434") if on else Color(0.22, 0.235, 0.26), GOLD, 1, 14)); b.add_theme_stylebox_override("pressed", _box(Color("6a4518"), Color("ffd890"), 1, 14)); b.add_theme_stylebox_override("disabled", _box(Color(0.10, 0.105, 0.115), Color(1, 1, 1, 0.07), 1, 14)); b.pressed.connect(f); return b
+	var b := Button.new(); b.text = t; b.pressed.connect(func(): Sound.flat("nut")); b.focus_mode = Control.FOCUS_NONE; b.disabled = off_; b.add_theme_font_size_override("font_size", 18); b.add_theme_stylebox_override("normal", _box(Color("8a5f28") if on else Color(0.14, 0.15, 0.17), GOLD if on else Color(1, 1, 1, 0.14), 1, 14)); b.add_theme_stylebox_override("hover", _box(Color("a87434") if on else Color(0.22, 0.235, 0.26), GOLD, 1, 14)); b.add_theme_stylebox_override("pressed", _box(Color("6a4518"), Color("ffd890"), 1, 14)); b.add_theme_stylebox_override("disabled", _box(Color(0.10, 0.105, 0.115), Color(1, 1, 1, 0.07), 1, 14)); b.pressed.connect(f); return b
 
 func begin(h: Hero) -> BagUi:
 	hero = h; bag = h.bag; var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim); root.size = Vector2(1480, 800); root.set_anchors_preset(Control.PRESET_CENTER); root.position = Vector2(-740, -400); root.offset_left = -740; root.offset_top = -400; root.offset_right = 740; root.offset_bottom = 400; root.add_theme_stylebox_override("panel", _box(INK, Color("8a6a34"), 2)); add_child(root)
@@ -71,12 +71,13 @@ func fill() -> void:
 	title.text = "Túi đồ của Cai · Cấp %d" % bag.level + ("    Cộng hưởng hồi %d: %s" % [bag.resonance(), Spells.RESONANCE[bag.resonance() - 1]] if bag.resonance() else "")
 	_tell(); _doll()
 
-func choose(i: int) -> void: pick = i; bag.things[i].new = false; fill()
+func choose(i: int) -> void: Sound.flat("nut"); pick = i; bag.things[i].new = false; fill()
 func _wear(i: int) -> void:
+	Sound.flat("mac")
 	if bag.is_worn(i): bag.off(Items.place(bag.things[i].id))
 	else: bag.wear(i); _shine(Items.col(bag.things[i].id))
 	fill()
-func _forge() -> void: if bag.forge(pick): _shine(Color("ffb050")); fill()
+func _forge() -> void: if bag.forge(pick): Sound.flat("ren"); _shine(Color("ffb050")); fill()
 func _shine(c: Color) -> void: view.add_child(Spells.shine(Vector3.ZERO, c, 0.8))
 
 func _tell() -> void:      # the chosen thing
@@ -109,7 +110,7 @@ func _doll() -> void:
 		elif p == "vk": Gear.arm(doll, t.id, t.forge)
 		else: Gear.put(doll, t.id, t.forge)
 
-func open() -> void: bag = hero.bag; pick = -1 if bag.things.is_empty() else (bag.worn.get("vk", 0)); visible = true; hero.busy = true; get_tree().paused = true; fill()
-func close() -> void: visible = false; hero.busy = false; get_tree().paused = false; closed.emit()
+func open() -> void: Sound.flat("tui"); bag = hero.bag; pick = -1 if bag.things.is_empty() else (bag.worn.get("vk", 0)); visible = true; hero.busy = true; get_tree().paused = true; fill()
+func close() -> void: Sound.flat("tui-dong"); visible = false; hero.busy = false; get_tree().paused = false; closed.emit()
 func _process(_dt: float) -> void: if visible and doll: doll.rotation.y = lerp_angle(doll.rotation.y, turn, 0.2)
 func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode in [KEY_I, KEY_B, KEY_ESCAPE]): close(); get_viewport().set_input_as_handled()

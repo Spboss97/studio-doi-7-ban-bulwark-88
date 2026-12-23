@@ -11,7 +11,7 @@ const GLOWS := {                            # the bright and the deep colour of 
 static var pool := {}; static var sheet: ArrayMesh; static var grid: ArrayMesh; static var crowds := {}
 static var land: Texture2D; static var land_box := Vector4.ZERO; static var floor_ := Callable()      # the hills, when there are any
 static var shake := 0.0; static var quiet := false      # quiet: no lamps (many at once)
-var age := 0.0; var span := 0.0; var parts: Array[Dictionary] = []; var blows: Array[Dictionary] = []; var shots: Array[Dictionary] = []; var prey := []; var hurt := 10.0; var tint := Color.WHITE; var rate := 1.0; var stay := false; var by: Node3D; var seed_ := 0.0
+var age := 0.0; var span := 0.0; var parts: Array[Dictionary] = []; var blows: Array[Dictionary] = []; var shots: Array[Dictionary] = []; var prey := []; var hurt := 10.0; var tint := Color.WHITE; var rate := 1.0; var stay := false; var by: Node3D; var seed_ := 0.0; var cues: Array[Dictionary] = []; var hums := []      # cues: what is heard and when (Sound)
 
 # ---------------------------------------------------------------- the few meshes everything is bent from
 static func net(nx: int, ny: int) -> ArrayMesh:
@@ -82,10 +82,24 @@ func lamp(at: Vector3, a: float, d: float, el: String, energy := 3.0, reach := 5
 	if quiet: return
 	var l := OmniLight3D.new(); l.position = at + Vector3(0, 0.6, 0); l.light_color = pair(el, tint)[0]; l.omni_range = reach; var p := _add(l, null, a, d, {}); p.energy = energy * 0.55
 
+## Something is heard at second a. The same sound at the same place is not laid down twice.
+func cue(a: float, name_: String, at: Vector3, db := 0.0, from := 0.0) -> void:
+	for c in cues: if c.name == name_ and absf(c.a - a) < 0.6 and c.at.distance_to(at) < 0.8: c.a = minf(c.a, a); c.db = maxf(c.db, db); return
+	cues.append({a = a, name = name_, at = at, db = db, from = from, done = false})
+func gather(a: float, d: float, el: String, at: Vector3, db := 0.0) -> void:      # a spell gathers for d seconds: the sound rises for 1.1 seconds and is to be at its top when it strikes
+	if d < 0.2 or cues.any(func(c): return c.name.begins_with("gom-") and absf(c.a - a) < 0.5): return
+	cue(a + maxf(0.0, d - 1.1), "gom-" + (el if el else "phep"), at, db, maxf(0.0, 1.1 - d))
+func _hear() -> void:
+	for c in cues:
+		if c.done or age < c.a: continue
+		c.done = true; if age - c.a > 0.3: continue      # that moment is long past: somebody has turned the clock on
+		var n := Sound.at(c.name, c.at, c.db, c.from); if n and c.name.begins_with("gom-"): hums.append([n, c.a + 1.1 - c.from])
+func _exit_tree() -> void: for q in hums: if age < q[1]: Sound.stop(q[0])      # what he was about to do comes to nothing
+
 func jolt(a: float, much: float) -> void: parts.append({n = null, a = a, d = 0.05, much = much, on = false}); span = maxf(span, a + 0.1)
 
 # ---------------------------------------------------------------- what hurts. kind: ring, lane, cone
-func blow(kind: String, at: Vector3, r: float, a: float, o := {}) -> void: blows.append({kind = kind, at = at, r = r, a = a, turn = o.get("turn", 0.0), long = o.get("long", 0.0), arg = o.get("arg", PI), n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0), done = false}); blows[-1].merge(o); span = maxf(span, a + 0.05)      # hole: nothing happens nearer than this; gate: nor in this direction (middle, half its width)
+func blow(kind: String, at: Vector3, r: float, a: float, o := {}) -> void: blows.append({kind = kind, at = at, r = r, a = a, turn = o.get("turn", 0.0), long = o.get("long", 0.0), arg = o.get("arg", PI), n = o.get("n", 1.0), slow = o.get("slow", false), push = o.get("push", 0.0), done = false}); blows[-1].merge(o); var its := str(o.get("snd", o.get("el", ""))); cue(a, "no-" + (its if its else "phep"), at, -2.0 if r < 1.2 else 0.0); span = maxf(span, a + 0.05)      # hole: nothing happens nearer than this; gate: nor in this direction (middle, half its width)
 
 static func inside(b: Dictionary, p: Vector3) -> bool:
 	var d := Vector2(p.x - b.at.x, p.z - b.at.z).rotated(b.turn); var body := 0.22      # d.y: along the lane
@@ -112,7 +126,7 @@ func _process(dt: float) -> void:
 	if age > span + 0.05: queue_free()
 
 func scrub(x: float) -> void:
-	age = x
+	age = x; if cues and not stay and not quiet: _hear()
 	for p in parts:
 		var t := age - float(p.a); var on: bool = t >= 0 and t <= p.d
 		if p.n == null:
@@ -135,6 +149,7 @@ func _shot_at(s: Dictionary, t: float) -> Vector3:
 func _burst(s: Dictionary, q: Vector3) -> void:      # a shot that found someone ends there
 	for p in s.parts: p.d = minf(p.d, age - p.a)
 	sparks(1, 0, q, 24, age, 0.35, {el = s.el, speed = 4.0, grow = Vector2(0.09, 0.02), stretch = 1.0}); shape(3, 7, q, Vector4(0.6, 0, 0, 0), age, 0.22, {el = s.el})
+	if age < span + 1.0 and s.el: Sound.at("no-" + str(s.el), q, -5.0)
 
 func _show(p: Dictionary, t: float, x: float) -> void:
 	var o: Dictionary = p.get("o", {}); var n: Node3D = p.n; var fade := smoothstep(0.0, maxf(p.env.x, 0.001), x) * (1.0 - smoothstep(1.0 - maxf(p.env.y, 0.001), 1.0, x))

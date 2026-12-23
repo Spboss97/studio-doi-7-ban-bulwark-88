@@ -11,7 +11,6 @@ const BACK := 9.0; const PER_HIT := 3.0
 var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var gifts := Gifts.new(self); var crit := false; var known := {}
 const SNEAK := 1.35      # bent low (key Z or Ctrl): slow, hard to see, hardly to be heard (Herd._notices, Foe)
 var low := false; var sits := {}; var home_: Repose; var up_ := 0.0      # sits: the seat he is on; up_: he is just getting up
-var seated: Seated; var seat_k := 0.0; var laid: Array[Node3D] = []      # how he sits while nhan-vat/cai.res has no sit_seat of its own (seated.gd), and what then leans beside him
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
 const FORCE := {"thuong": 1.0, "kiem": 0.95, "nang": 1.65, "dao": 0.62, "cung": 0.95, "gay": 0.95, "tay": 0.55}
@@ -20,14 +19,13 @@ const NARROW := ["thrust", "stab"]; const HEAVY := ["smash", "slam"]
 var body: Actor; var facing := 0.0; var speed := 0.0; var strike := -1.0; var move := ""; var wading := false; var driven := false; var next := 0; var rest := 0.0; var asked := false; var dash := 0.0; var lean := 0.0; var turned := 0.0
 var busy := false                              # he talks, or looks into his bag, and stands still
 var bag := Bag.fresh(); var shown := {}; var kind := "thuong"; var el := ""; var give := {}; var link := 0; var streaks: Array[Streak] = []; var land_ := 0
-var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
+var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var trod := 0.0; var swung := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
 
 func _init() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.28; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.95; add_child(cs)
 
 func build() -> void:
 	body = Actor.make("cai"); body.tempo = 1.0; add_child(body); body.struck.connect(_land); body.finished.connect(_done)
-	if not body.player.has_animation("sit_seat"): seated = Seated.on(body)
 	for i in 2: streaks.append(Streak.new()); add_child(streaks[i])
 	carry(bag)
 
@@ -44,10 +42,10 @@ func wear() -> void:      # only what is new is put on
 		elif p == "vk": Gear.arm(body, t.id, t.forge)
 		else: Gear.put(body, t.id, t.forge)
 	kind = Gear.kind_of(bag.weapon()); el = Items.element(bag.weapon()); give = bag.stats(); link = bag.resonance(); next = 0; for s in streaks: s.tint(el, 0.8 + 0.15 * int(bag.at("vk").get("forge", 0)))
-	if laid: _lay_down(true)
 	var was := top; top = 120.0 + give.mau; hp = clampf(hp + maxf(top - was, 0.0), 1.0, top); whole.bell = 3.8 * (0.88 if link else 1.0) * (0.78 if link == 6 else 1.0); whole.dash = maxf(0.35, 0.9 * (1.0 - give.luot / 100.0) - (0.24 if link == 8 else 0.0))
 
 func place(p: Vector3, turn := 0.0) -> void:
+	slide = {}; body.position = Vector3.ZERO
 	global_position = Vector3(p.x, Land.floor_at(p.x, p.z), p.z); facing = turn; turned = turn; body.rotation = Vector3(0, turn, 0); velocity = Vector3.ZERO; shove = Vector2.ZERO; shoved = Vector2.ZERO; speed = 0; for s in streaks: s.line.clear()
 	reset_physics_interpolation(); body.settle()
 
@@ -77,30 +75,36 @@ func bend(on: bool) -> void:
 	if on and (down or busy or sits or wading): return
 	if on != low: low = on; body.bend(on)
 
+## He steps before the seat and sits down. The root of his body stays where his feet stand, meta "sit" metres before the seat, while he himself counts as being on it.
+var slide := {}      # his body on its way to a place beside himself: {a, b (none: to himself), wait, t, secs, then}
 func sit(s: Dictionary) -> void:
-	if down or busy or strike >= 0: return
+	if down or busy or strike >= 0 or sits or up_ > 0: return
+	var m := "sit_ground" if s.kind == "fire" else "sit_seat"; var was := body.global_position; var from := facing; var ahead: float = body.body.meta.get("sit", {}).get(m, 0.0) * body.size
 	bend(false); place(Vector3(s.at.x, 0, s.at.y), s.turn); sits = s
-	if s.kind != "fire" and seated: seated.tall = Repose.SEAT; seated.active = true
-	else: body.hold("sit_ground" if s.kind == "fire" else "sit_seat", 0.45)
+	if not body.player.has_animation(m + "_down"): body.hold(m, 0.45); return
+	var chair: bool = s.kind == "chair"; facing = from; turned = from
+	slide = {"a": was, "b": Vector3(s.at.x + sin(s.turn) * ahead, global_position.y, s.at.y + cos(s.turn) * ahead), "wait": 0.0, "t": 0.0, "secs": 0.28, "turn": [from, from + angle_difference(from, s.turn)], "then": func(): body.play(m + "_down"); body.hold(m, 0.6); body.rests(ahead + 0.21 if chair else 0.0, 0.98 if chair else 0.0)}; body.global_position = was
 
-func stand() -> void:      # he gets up before the seat
+## He gets up before the seat and takes the last step away from it. at_once: something throws him off.
+func stand(at_once := false) -> void:
+	if at_once and slide and not slide.has("b"): slide.wait = 0.0
 	if sits.is_empty(): return
-	var f: Vector2 = sits.front; sits = {}; up_ = 0.35; if not seated or not seated.active: body.hold("", 0.35)
-	place(Vector3(f.x, 0, f.y), facing)
+	var m := "sit_ground" if sits.kind == "fire" else "sit_seat"; var at := body.global_position; var f: Vector2 = sits.front; var turn := facing
+	if m == "sit_ground" and at.distance_to(global_position) > 0.1 and dry(Vector2(at.x, at.z)): f = Vector2(at.x, at.z)
+	var slow_ := not at_once and body.held == m and body.acting == "" and body.player.has_animation(m + "_up"); sits = {}; body.hold("", 0.35); body.off(); place(Vector3(f.x, 0, f.y), turn); up_ = 0.35
+	if slow_: up_ = body.length_of(m + "_up") / 1.25; body.play(m + "_up", 1.25)
+	elif body.acting.begins_with("sit_"): body.stop()
+	slide = {"a": at, "wait": up_ - 0.25 if slow_ else 0.0, "t": 0.0, "secs": 0.25}; body.global_position = at
 
-func _lay_down(on: bool) -> void:      # what he had in his hands leans against his shoulder, the shield hangs on his back
-	for q in laid: q.queue_free()
-	laid.clear(); body.hang("khien_nghi", "", null)
-	for q in ["vk", "vk2", "khien"]: if body.hung.has(q): body.hung[q].visible = not on
-	if not on: return
-	if body.hung.has("khien"):
-		var t: Thing = body.hung.khien.get_child(0); body.hang("khien_nghi", "chest", Thing.make(t.id, t.forge), Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.22), Vector3(0.0, -0.02, -0.255)))
-	for q in ["vk", "vk2"]:
-		if not body.hung.has(q): continue
-		var o: Thing = body.hung[q].get_child(0); var t := Thing.make(o.id, o.forge); var b := t.look.mesh.get_aabb(); var long := b.size.y > 1.5; var side := -1.0 if q == "vk" else 1.0
-		var foot := Vector3(side * 0.40, 0.01, 0.30) if long else Vector3(side * 0.36, 0.01, 0.34); var up := ((Vector3(side * 0.37, 1.05, 0.02) if long else Vector3(side * 0.30, 0.60, 0.02)) - foot).normalized(); var x := up.cross(Vector3.BACK).normalized(); var turn := Basis(x, up, x.cross(up)); var point := b.end.y if absf(b.end.y - o.tip()) < absf(b.position.y - o.tip()) else b.position.y; var low := b.position.y + b.end.y - point if long else point      # a long shaft stands on its foot, a short blade on its point
-		if low > (b.position.y + b.end.y) / 2: turn = turn * Basis(Vector3.RIGHT, PI)
-		t.transform = Transform3D(turn, foot - turn.y * low); body.add_child(t); laid.append(t)
+func _slide(dt: float) -> void:
+	if slide.is_empty(): return
+	if slide.wait > 0: slide.wait -= dt; body.global_position = slide.a; return
+	slide.t = minf(1.0, slide.t + dt / slide.secs); var k := smoothstep(0.0, 1.0, slide.t); body.global_position = (slide.a as Vector3).lerp(slide.get("b", global_position), k)
+	if slide.has("turn"): facing = lerpf(slide.turn[0], slide.turn[1], k); turned = facing
+	if slide.t >= 1.0:
+		var s := slide; slide = {}
+		if s.has("then"): s.then.call()
+		else: body.position = Vector3.ZERO
 
 func hit() -> void:   # asked for in the middle of a blow, the next one follows it
 	if down: return
@@ -123,23 +127,23 @@ func bell() -> void:
 	wait.bell = whole.bell; ills.put("chuong"); _do("bell"); gifts.on("bell"); if not kind in ["thuong", "gay"]: Gear.lend(body, "vp-chuong_tay")
 
 func _pay(what: String) -> bool:
-	if vigor < COST[what]: lacking.emit(); return false
+	if vigor < COST[what]: lacking.emit(); Sound.flat("cai-het"); return false
 	vigor -= COST[what]; return true
 
 func leap() -> void:
 	if down or wait.dash > 0 or (strike >= 0 and strike <= 0.55 and move != "pick"): return
 	if not _pay("dash"): return
-	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; gifts.on("dash"); cast(Spells.dash(global_position, facing, "gio"))
+	wait.dash = whole.dash; safe = 0.36 + (0.10 if link == 1 else 0.0); _do("dash"); dash = 0.34; gifts.on("dash"); Sound.at("cai-luot", global_position); cast(Spells.dash(global_position, facing, "gio"))
 
 func drink() -> void:
 	var id := "vp-thuoc_lon" if top - hp > 60 and bag.count("vp-thuoc_lon") > 0 else "vp-thuoc_mau" if bag.count("vp-thuoc_mau") > 0 else "vp-thuoc_lon" if bag.count("vp-thuoc_lon") > 0 else ""
 	if down or strike >= 0 or wait.drink > 0 or hp >= top - 0.5: return
 	if id == "": told.emit("Hết bình máu", "vp-thuoc_mau"); return
-	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"); gifts.on("drink"))
+	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Sound.at("cai-uong", global_position); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"); gifts.on("drink"))
 
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
-func _do(m: String) -> void: stand(); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
+func _do(m: String) -> void: stand(true); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
 func _put_back() -> void: if body.hung.has("bell"): Gear.lend(body, "")
 func _done(m: String) -> void: if m == move: move = ""; strike = -1.0; _put_back()
 
@@ -154,6 +158,7 @@ func _land(m: String) -> void:
 	if m in ["shoot", "volley", "cast"]: _aim()      # the one he aims at may have moved
 	land_ += 1; var ahead := Vector3(sin(facing), 0, cos(facing)); var forge: int = bag.at("vk").get("forge", 0); var end := last_blow and land_ == _marks(m)
 	if m == "bell":
+		Sound.at("cai-chuong", global_position)
 		var s := cast(Spells.bell(global_position, link, 1.0 + give.chuong / 100.0), power() * (1.15 if link else 1.0) * (1.23 if link == 7 else 1.0))
 		if link == 2: for q in get_tree().get_nodes_in_group("evil"): q.quell(s.m, 360 * Fx.PX)
 		return
@@ -175,7 +180,7 @@ func _land(m: String) -> void:
 func worth(f: Node3D) -> float: crit = rng.randf() * 100.0 < give.chi; return (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0) * gifts.more(f)
 func landed(f: Node3D, n: float) -> void:      # a blow or a shot of his has reached this one
 	if f is Loot: return
-	_gain(PER_HIT)
+	_gain(PER_HIT); Sound.at("trung-" + Sound.hide(f), f.global_position); if crit or n > 40.0: Sound.at("trung-nang", f.global_position)
 	if give.hut > 0: heal(n * give.hut / 100.0)
 	if crit: gifts.on("crit", f)
 
@@ -189,15 +194,15 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
-	stand(); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
+	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:
 		gifts.on("hurt")
 		if hp < top * 0.34: gifts.on("low")
-	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
+	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); Sound.at("cai-guc", global_position); fallen.emit()
 
-func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
+func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at); Sound.at("cai-day", at)
 
 func _physics_process(dt: float) -> void:
 	if driven: return
@@ -219,10 +224,6 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void: animate(minf(dt, 0.05))
 
 func animate(dt: float) -> void:
-	if seated and seated.active:
-		seat_k = move_toward(seat_k, 1.0 if sits else 0.0, dt / 0.45); seated.k = smoothstep(0.0, 1.0, seat_k)
-		if (seat_k > 0.4) != (laid.size() > 0) and body.hung.has("vk"): _lay_down(seat_k > 0.4)
-		if seat_k <= 0: seated.active = false; if laid: _lay_down(false)
 	gifts.clock += dt
 	for k in wait: wait[k] = maxf(0.0, wait[k] - dt)
 	safe = maxf(0.0, safe - dt); slow = maxf(0.0, slow - dt)
@@ -237,11 +238,20 @@ func animate(dt: float) -> void:
 	else:
 		rest += dt
 		if rest > 0.8: next = 0
+	_slide(dt)
 	var turn := angle_difference(turned, facing) / maxf(dt, 0.001); turned = facing; lean = lerpf(lean, clampf(-turn * speed * 0.010, -0.16, 0.16), 1.0 - exp(-8.0 * dt)); body.rotation = Vector3(0, facing, lean); body.pace = 0.0 if dash > 0 else speed; _trail(dt)
 
 func _trail(dt: float) -> void:   # the streak the edge draws through the air behind it
 	var on := move in blows() and not move in ["shoot", "volley", "cast", "raise"] and body.acting == move; var near := false
 	if on: for k in ["strike", "strike2"]: var an := body.player.get_animation(body.clip(move)); near = near or (an.has_marker(k) and absf(body.act_t - an.get_marker_time(k) + 0.02) < 0.15)
+	if on and near and not swung: Sound.at("vung-" + kind, global_position + Vector3(0, 1, 0), 2.0 if last_blow else 0.0)
+	swung = near; _tread(dt)
 	for i in 2:
 		var h: Node3D = body.hung.get(["vk", "vk2"][i]); if h == null: streaks[i].feed(dt, false, Vector3.ZERO, Vector3.ZERO); continue
 		var t: Thing = h.get_child(0); streaks[i].feed(dt, on and near, t.global_transform * Vector3(0, t.tip(), 0), t.global_transform * Vector3(0, lerpf(t.root(), t.tip(), 0.25), 0))
+
+func _tread(dt: float) -> void:      # a footfall every half stride of the walk he does
+	if speed < 0.4 or down or dash > 0: trod = 0.3; return
+	var how := "sneak" if low else "run" if speed > 3.6 else "walk"; if not body.player.has_animation(how): how = "walk"
+	trod += speed * dt; if trod < maxf(0.35, body.speed_of(how) * body.length_of(how) * 0.5): return
+	trod = 0.0; var w: Node = get_tree().current_scene; Sound.at(Sound.steps(w if w and "heaven" in w else null, global_position), global_position, -9.0 if low else 0.0 if speed > 3.6 else -4.0)

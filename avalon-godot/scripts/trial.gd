@@ -46,7 +46,6 @@ func _rests() -> void:
 	for q in all:
 		h.place(Vector3(q.front.x, 0, q.front.y)); await wait(0.15); if r.near.is_empty(): say(false, "nothing is offered at the %s %s" % [q.kind, q.front]); continue
 		r.use(); await wait(0.6); var there: Vector2 = hd.here(); if h.sits.is_empty() or h.sits.kind != q.kind or q.kind != "fire" and there.distance_to(h.sits.at) > 0.05: say(false, "he does not sit on the %s: %s" % [q.kind, h.sits])
-		if h.seated and q.kind != "fire" and (absf(h.seated.found.x - 0.135 - Repose.SEAT) > 0.03 or h.seated.found.y < 0.03 or h.seated.found.y > 0.17): say(false, "he does not rest on the %s at %s: hips and ankle at %s" % [q.kind, q.at, h.seated.found])
 		var before := there; Input.action_press("down"); await wait(0.9); Input.action_release("down"); var now: Vector2 = hd.here(); await wait(0.1)
 		if h.sits or now.distance_to(before) < 0.3 or not Hero.dry(now): say(false, "walking does not take him off the %s at %s" % [q.kind, q.at])
 	say(all.size() == r.seats.size() + r.fires.size(), "he has sat on all %d places, a fire among them" % all.size()); h.place(Vector3(all[0].front.x, 0, all[0].front.y)); await wait(0.15); r.use(); await wait(0.3); h.safe = 0; h.suffer(5.0, h.global_position + Vector3(1, 0, 0)); say(h.sits.is_empty(), "a blow takes him off his seat")
