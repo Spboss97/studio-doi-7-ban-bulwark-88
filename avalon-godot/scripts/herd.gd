@@ -73,14 +73,14 @@ func fill(n: int, places: Array, land: int, stage: int) -> void:
 		for t in 160:   # near its family first, then farther and farther
 			var q: Vector2 = c[g] + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * (1.2 + t * 0.09); var here_ := reach[way.cell(q)]
 			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9: continue
-			if all.all(func(b: Beast): return b.at.distance_to(q) > b.wide + wide + 0.25) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q; break
+			if all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.25 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q; break
 		if p == Vector2.INF:   # full around there: the first free place anywhere, and if the map holds no more of this size, one of the small ones comes instead
 			for small in ["", "hon_lanh"]:
 				if small and p == Vector2.INF: kind = small; K = Beast.KIN[kind]; wide = K[0] + K[1] * 0.55
 				for t in 900:
 					if p != Vector2.INF: break
 					var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
-					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > b.wide + wide + 0.12) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
+					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
 		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p); all.append(b); b.name = "%s_%02d_%d" % [b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; b.died.connect(_fell); b.body.struck.connect(_strikes.bind(b))

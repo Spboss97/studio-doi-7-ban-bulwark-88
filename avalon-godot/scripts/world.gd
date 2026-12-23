@@ -599,7 +599,7 @@ func _do_test(_d: String) -> void:
 				if n > 900: print("FAIL ", nm, " stuck at ", hero.global_position, " on the way to ", q); return 1
 		print("ok   ", nm, " in ", snappedf(steps * dt, 0.1), " s"); return 0
 	if plan.seed == 21: bad += walk.call("camp - bridge - gate", [Vector2(-11, 1.2), Vector2(-8.6, 0.1), Vector2(-2.3, 0), Vector2(5, 0.7), Vector2(13, -0.2), Vector2(19.0, 0.2)]); bad += walk.call("gate - bridge - camp", [Vector2(19.0, 0.2), Vector2(13, -0.2), Vector2(5, 0.7), Vector2(-2.3, 0), Vector2(-8.6, 0.1), Vector2(-11, 1.2)]); bad += walk.call("south road and small bridge", [Vector2(1.4, 0.4), Vector2(2.2, 4.2), Vector2(-2.4, 8.7), Vector2(-10.5, 9.9), Vector2(-14.4, 9.9), Vector2(-14.4, 4.6), Vector2(-14.0, 1.2)])
-	var n := 0; var seen := {}; rng.seed = 5
+	var n := 0; var seen := {}; rng.seed = 5; for a in OS.get_cmdline_user_args(): if a.begins_with("seed="): rng.seed = int(a.substr(5))   # other wanderings
 	for k in 140:   # wander: thrown in anywhere dry, pushing in changing directions
 		var p := Vector2(rng.randf_range(-19, 19), rng.randf_range(-8, 13)); hero.place(Vector3(p.x, 0, p.y))
 		if not Hero.dry(p) or Land.deck(p.x, p.y) > -9 or space.intersect_shape(probe, 1).size() < 0: continue
