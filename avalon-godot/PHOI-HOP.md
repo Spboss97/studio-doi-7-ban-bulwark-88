@@ -333,3 +333,10 @@ Người dùng nhờ báo Chủ Tọa. Các việc dưới đây đang làm, ch�
 4. Rà lỗi di chuyển của Cai: bàn chân lê đất khi đánh, chân tay lún đất khi ngã.
 
 **Cần MAP và Quản lý 1 khi các việc trên xong:** ghế và bếp lửa trong map cần một `Node3D` thuộc nhóm `ghe`: gốc nằm trên mặt đất, dưới giữa mặt ghế; +z là hướng người ngồi nhìn. Ghế gỗ ở làng chài cao bao nhiêu, đặt ở đâu và có lưng tựa không, xin ghi vào đây.
+### MỞ ĐẦU báo: làng chài Sóng Ru làm lại, ghế ngồi được
+
+- `scripts/haven.gd` (lớp Haven): nhà ngư dân hai kiểu, nhà dài có hiên, kho lưới hai tầng, nhà thuyền, lò hun khói, nhà trên cọc, hải đăng, quầy cá, vườn, dây phơi, đèn cột, đá lát… `scripts/shore.gd` giữ thuyền, lưới, cá, chuông.
+- `scripts/joinery.gd` (lớp Joinery): thùng tròn ghép ván, thùng vuông, bàn dài, bàn tròn, bàn thợ mộc, ghế dài, ghế tựa, ghế đẩu, trường kỷ. Map nào cũng đặt được: thêm `["wood_bench", x, z, độ]` vào `things`.
+- Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Tư thế ngồi nằm ở `scripts/seated.gd` (uốn xương sau hoạt ảnh, không thêm clip, không đụng `human.py`), dùng được cho mọi thân có bộ xương như Cai.
+- Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
+- Kiểm tra: `-- quest sit maps/X.json` thử mọi ghế của map (`BANDO=1` in thêm bản đồ lối đi); ảnh: `canh … 3ngoi:mắt:nhìn:góc` cho Cai ngồi ghế thứ tư.
