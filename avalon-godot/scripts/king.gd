@@ -12,7 +12,7 @@ const MOVE := {"throne": "attack1", "eclipse": "attack2"}      # the decrees tha
 const CHAIN := {"buoc": ["tram", "xoay"], "tuoc": ["quy", "tram"], "dam": ["xoay", "buoc"], "vanh": ["dam", "buoc"], "quy": ["dam", "roi"], "khoa": ["dam", "vanh"], "goi": ["roi", "buoc"], "attack3": ["dam", "tram"]}      # in his second life one may follow the other without a breath
 const REST := [2.0, 1.6, 1.5, 1.05]; const HASTE := [1.0, 1.06, 1.08, 1.17]; const BLADE := 1.95; const RISING := 4.6
 const LIVES := ["Vua Không Tên", "Vua Không Tên, Mặt Trời Đã Tắt"]; const LIFE := [620.0, 860.0]
-var stage := 1; var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var turning := 0.0; var next := ""
+var stage := 1; var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var turning := 0.0; var next := ""; var used := {}
 var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false
 
 func _ready() -> void:
@@ -59,10 +59,12 @@ func girth() -> float: return minf(wide * 0.8, herd.need[1])
 ## What he does next: something that reaches Cai, and not one of the last three.
 func pick(d: float) -> String:
 	var l := []; var sum := 0.0
-	for n: String in DECREES: var w: Array = DECREES[n]; if stage >= int(w[3]) and d >= w[0] and d <= w[1] and not n in before: l.append(n); sum += w[2]
+	for n: String in DECREES: var w: Array = DECREES[n]; if stage >= int(w[3]) and d >= w[0] and d <= w[1] and not n in before: l.append(n); sum += _wish(n)
 	var x := rng.randf() * sum
-	for n: String in l: x -= DECREES[n][2]; if x <= 0: return n
+	for n: String in l: x -= _wish(n); if x <= 0: return n
 	return ""
+
+func _wish(n: String) -> float: return DECREES[n][2] / (1.0 + 1.5 * used.get(n, 0))      # what he has shown often he shows less: every fight sees all he can do
 
 func _put(what: String, warn: float, more := {}, from := Vector3.INF, to := Vector3.INF) -> Decree:
 	var s := Decree.lay(what, global_position if from == Vector3.INF else from, here() if to == Vector3.INF else to, maxf(warn, 0.2), more); _send(s, true); s.hurt = strength; return s
@@ -74,7 +76,7 @@ func _step(most: float, a: float, d: float) -> Vector3:
 func _aim(free := 1.6) -> void: toward = to_him(); facing = lerp_angle(facing, toward, 0.35); if false: toward += free
 
 func _let_go(s: String) -> void:
-	turn_ += 1; before.append(s); if before.size() > 3: before.pop_front()
+	turn_ += 1; used[s] = used.get(s, 0) + 1; before.append(s); if before.size() > 3: before.pop_front()
 	var a: String = MOVE.get(s, s); var rate: float = HASTE[wild()]; var an := body.player.get_animation(body.clip(a)); var b := []; later.clear(); walk_ = {}; doing = s; said = 2.6
 	if s in MOVE: rate = body.mark_of(a) / W
 	for q in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(q): b.append(an.get_marker_time(q) / rate)
@@ -147,5 +149,5 @@ func _fall() -> void:
 	super._fall()
 
 func _second() -> void:      # his first life is spent: he kneels, and stands up again
-	stage = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
+	stage = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
 	body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; risen.emit()

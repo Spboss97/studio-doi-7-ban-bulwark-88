@@ -19,7 +19,7 @@ func _go() -> void:
 			hero.position = to; r.position = from; r.rotation.y = Fx.yaw(to - from); if n[1] == "roi": var kk := King.new(); kk.sky = float(q[1]); r.position.y = kk.height(); kk.free()
 			var bs := []; var an := r.player.get_animation(act)
 			for z in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(z): bs.append(an.get_marker_time(z))
-			more = Decree.all_of(n[1], from, to, bs, int(n[2]) if n.size() > 2 else 0); s = Spells.new(); r.set_process(false); r.tree.active = false; r.player.play(act); r.player.seek(minf(float(q[1]), an.length - 0.02), true); r.player.pause()
+			more = [[0.0, Spells.king(n[1], from, to)]] if King.MOVE.has(n[1]) else Decree.all_of(n[1], from, to, bs, int(n[2]) if n.size() > 2 else 0); s = Spells.new(); r.set_process(false); r.tree.active = false; r.player.play(act); r.player.seek(minf(float(q[1]), an.length - 0.02), true); r.player.pause()
 		for z in more: z[1].stay = true; add_child(z[1]); z[1].scrub(float(q[1]) - float(z[0])); z[1].set_process(false)
 		match n[0]:
 			"phu", "vua": pass
