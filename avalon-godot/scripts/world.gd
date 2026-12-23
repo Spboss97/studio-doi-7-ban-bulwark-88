@@ -145,7 +145,9 @@ func _things() -> void:
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
 		var kind: String = q[0]; var K: Array = KINDS[kind]; var tree := kind in TREES or kind in TURNED; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else (rng.randf() * TAU if tree else 0.0); var sc: float = q[4] if q.size() > 4 else 1.0; var y := INF if K[4] == 0 else (-0.35 if kind == "stilt_hut" else -0.36)
-		put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2]); var y0: float = Land.h(q[1], q[2]) if y == INF else y
+		var thing := put(bodies.call(kind), q[1], q[2], turn, K[1], sc, y, K[2])
+		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
+		var y0: float = Land.h(q[1], q[2]) if y == INF else y
 		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
 		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
 	var out: Array = plan.get("border", [])
