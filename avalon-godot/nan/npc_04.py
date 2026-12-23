@@ -81,21 +81,20 @@ def npc_04():
         ore(p, nest(p, 'R', -.06))
     common(m, C, arms, None, dict(stride=.58, lift=.07, lean=.07, sway=.034, width=.03, bob=.018), wspeed=1.05, secs=5.0)
 
-    def work(t):
-        """Thò tay vào thùng phải lấy cục quặng, giơ lên ánh nến soi, ném vòng qua thùng trái, rồi ngoảnh sang nghe chim."""
+    def work(tt):
+        """Thò tay vào thùng phải lấy cục quặng, giơ lên ánh nến soi, ném vòng qua thùng trái, ngoảnh sang nghe chim; rồi tay trái lấy nó ra, soi lại và ném về thùng cũ: hết vòng quặng nằm đúng chỗ ban đầu."""
+        back = tt >= .5; t = (tt * 2) % 1.; S_, O_ = ('L', 'R') if back else ('R', 'L'); s_ = -1. if back else 1.; X_ = A(s_, 1, 1)
         dp = pulse(t, .02, .13, .17, .28); up_ = pulse(t, .20, .32, .52, .58); th = pulse(t, .54, .60, .64, .74); bird = pulse(t, .74, .82, .92, .99)
-        p = m.pose(); m.trunk(p, .10 * dp - .05 * up_, -.16 * dp + .10 * up_ + .22 * th, -.17 * dp + .05 * th, (-.02 * dp + .02 * th, -.012 - .035 * dp, 0), .02, -.06 * dp + .08 * th, 0, (.22 * dp - .10 * up_ + .10 * th, -.40 * dp - .16 * up_ + .42 * th - .55 * bird, -.12 * dp + .10 * up_ - .16 * bird)); m.leg(p, 'L', .06, .07, yaw=.25); m.leg(p, 'R', .08, -.05, yaw=.35); rope(p, 'L')
-        G, o = p.glob('chest'); ropeR = (o + G @ (A(-X0 * k, up(1.12), zb + .022) - J['chest'])) / k; dn = nest(p, 'R') / k + A(.015, .105, .010); hi = A(-.175, 1.37, .46); go = A(.10, 1.36, .46); q = kf(t, (0, .03, .13, .17, .30, .52, .57, .61, .68, .80, 1.), np.zeros((11, 1))) * 0 + 0
-        seq = [(0, ropeR), (.04, ropeR + A(.06, .03, .10)), (.13, dn), (.17, dn), (.24, A(-.50, 1.22, .28)), (.32, hi), (.50, hi + A(.01, .01, 0)), (.545, hi + A(-.07, -.10, -.06)), (.60, go), (.66, go + A(.02, -.10, -.03)), (.80, ropeR + A(.05, .02, .08)), (.84, ropeR), (1., ropeR)]
+        p = m.pose(); m.trunk(p, .10 * dp - .05 * up_, s_ * (-.16 * dp + .10 * up_ + .22 * th), s_ * (-.17 * dp + .05 * th), (s_ * (-.02 * dp + .02 * th), -.012 - .035 * dp, 0), .02, s_ * (-.06 * dp + .08 * th), 0, (.22 * dp - .10 * up_ + .10 * th, s_ * (-.40 * dp - .16 * up_ + .42 * th) - .55 * bird, s_ * (-.12 * dp + .10 * up_) - .16 * bird)); m.leg(p, 'L', .06, .07, yaw=.25); m.leg(p, 'R', .08, -.05, yaw=.35); rope(p, O_)
+        G, o = p.glob('chest'); hold_ = (o + G @ (A(-s_ * X0 * k, up(1.12), zb + .022) - J['chest'])) / k; dn = nest(p, S_) / k + A(.015, .105, .010) * X_; hi = A(-.175, 1.37, .46) * X_; go = A(.10, 1.36, .46) * X_
+        seq = [(0, hold_), (.04, hold_ + A(.06, .03, .10) * X_), (.13, dn), (.17, dn), (.24, A(-.50, 1.22, .28) * X_), (.32, hi), (.50, hi + A(.01, .01, 0) * X_), (.545, hi + A(-.07, -.10, -.06) * X_), (.60, go), (.66, go + A(.02, -.10, -.03) * X_), (.80, hold_ + A(.05, .02, .08) * X_), (.84, hold_), (1., hold_)]
         i = max(j for j, e in enumerate(seq) if e[0] <= t); i = min(i, len(seq) - 2); f = smooth(seq[i][0], seq[i + 1][0], t); q = seq[i][1] * (1 - f) + seq[i + 1][1] * f; hold = 1 - pulse(t, .03, .06, .80, .84)
-        if hold > .5: rope(p, 'R')
-        else: ho = pulse(t, .10, .16, .20, .28); m.hand(p, 'R', q, (-.9, -.7, -.35), along=unit(mix(A(.15, .75, .65), A(-.15, -1, .15), max(ho, pulse(t, .03, .10, .16, .24)))), palm=unit(mix(A(.65, .1, -.75), A(.5, 0, .8), ho)), curl=.75 - .55 * pulse(t, .585, .60, .72, .80))
-        H0, oh = p.glob('handR'); tip = oh + H0 @ (h.d2 * A(-1, 1, 1) * .100 * k + A(.012, -.012, .030) * k); a, b = nest(p, 'R'), nest(p, 'L', -.02)
+        if hold > .5: rope(p, S_)
+        else: ho = pulse(t, .10, .16, .20, .28); m.hand(p, S_, q, A(-.9, -.7, -.35) * X_, along=unit(mix(A(.15, .75, .65), A(-.15, -1, .15), max(ho, pulse(t, .03, .10, .16, .24)))) * X_, palm=unit(mix(A(.65, .1, -.75), A(.5, 0, .8), ho)) * X_, curl=.75 - .55 * pulse(t, .585, .60, .72, .80))
+        H0, oh = p.glob('hand' + S_); tip = oh + H0 @ ((h.d2 * A(-1, 1, 1) * .100 * k + A(.012, -.012, .030) * k) * X_); a, b = nest(p, S_, -.06), nest(p, O_, -.02)
         if t < .14: z_ = a
         elif t < .595: z_ = mix(a, tip, smooth(.14, .18, t))
-        elif t < .70:
-            f = (t - .595) / .105; H1 = go * k + A(.05, .09, .06); z_ = H1 * (1 - f) + b * f + A(0, .34, .0) * 4 * f * (1 - f)
-        else: z_ = b + A(0, -.07, 0) * smooth(.70, .74, t)
-        if t > .985: z_ = nest(p, 'R', -.06)
-        ore(p, z_, eul(6. * max(t - .595, 0) / .105 if t < .70 else 0., .9 * wave(t, 5) * up_, 0)); return m.skirts(p)
-    C.bake('work', work, 7.0); finish(h, 'npc_04', C)
+        elif t < .70: f = (t - .595) / .105; H1 = go * k + A(.05, .09, .06) * X_; z_ = H1 * (1 - f) + b * f + A(0, .34, .0) * 4 * f * (1 - f)
+        else: z_ = b + A(0, -.04, 0) * smooth(.70, .74, t)
+        ore(p, z_, eul(TAU * (np.clip((t - .595) / .105, 0, 1) % 1.), .9 * wave(t, 5) * up_, 0)); return m.skirts(p)
+    C.bake('work', work, 14.0); finish(h, 'npc_04', C)
