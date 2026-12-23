@@ -528,10 +528,10 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			if slow[b] == 6: say.call("inside a thing", nm)
 			if not b.fly and not Land.open(p.x, p.z): say.call("in deep water or on rock", nm)
 			if not Land.EDGE.grow(0.1).has_point(Vector2(p.x, p.z)): say.call("outside the map", nm)
-			if absf(p.y - herd._floor(b, b.at)) > 0.35: say.call("not on the ground", nm)
+			var over := p.y - herd._floor(b, b.at); if over < -0.35 or over > (1.6 if b.fly else 0.35): say.call("not on the ground", nm + " by %.2f" % over)
 			for j in range(i + 1, herd.all.size()):
-				var o: Beast = herd.all[j]; var l := b.at.distance_to(o.at); if l < (b.wide + o.wide) * 0.6: var k := [b, o]; laps[k] = laps.get(k, 0) + 1; if laps[k] == 12: say.call("one inside another", nm + " and " + o.name)
-			if b.at.distance_to(h) < b.wide + 0.1: var k := [b, hero]; laps[k] = laps.get(k, 0) + 1; if laps[k] == 12: say.call("inside the hero", nm)
+				var o: Beast = herd.all[j]; var l := b.at.distance_to(o.at); var k := [b, o]; laps[k] = laps.get(k, 0) + 1 if l < (b.wide + o.wide) * 0.6 else 0; if laps[k] == 8: say.call("one inside another", nm + " and " + o.name)   # for two thirds of a second on end
+			var kh := [b, hero]; laps[kh] = laps.get(kh, 0) + 1 if b.at.distance_to(h) < b.wide + 0.1 else 0; if laps[kh] == 8: say.call("inside the hero", nm)
 			for f in folk: if b.at.distance_to(Vector2(f.position.x, f.position.z)) < b.wide + 0.2: say.call("inside a villager", nm)
 		cy.radius = 0.22; probe.transform = Transform3D(Basis.IDENTITY, hero.global_position + Vector3(0, 1, 0)); if space.intersect_shape(probe, 1): say.call("hero inside a thing", str(hero.global_position))
 		if not Hero.dry(h): say.call("hero in deep water", str(h))
