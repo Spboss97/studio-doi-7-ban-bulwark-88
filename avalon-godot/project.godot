@@ -101,3 +101,7 @@ g_aurora={
 "type": "float",
 "value": 0.0
 }
+g_sky={
+"type": "vec3",
+"value": Vector3(0.6, 0.7, 0.8)
+}

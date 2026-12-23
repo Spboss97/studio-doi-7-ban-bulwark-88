@@ -31,7 +31,7 @@ const KINDS := {
 	"dong": {"name": "Dông, sấm chớp", "cloud": 0.90, "mist": 0.32, "wind": 2.1, "wet": 1.0, "drift": 0.0, "bolts": 9.0, "hue": Color(0.86, 0.90, 1.0), "air": {"rain": 1.0, "leaves": 0.4}},
 	"nang_mua": {"name": "Nắng sau mưa", "cloud": 0.0, "mist": 0.12, "wet": 0.85, "drift": 0.40, "warm": 1.0, "wind": 0.8},
 	"tuyet": {"name": "Tuyết rơi", "cloud": 0.40, "mist": 0.20, "wind": 0.8, "lie": 0.62, "drift": 0.0, "air": {"snow": 1.0}},
-	"bao_tuyet": {"name": "Bão tuyết", "cloud": 0.70, "mist": 0.62, "wind": 2.6, "lie": 0.85, "drift": 0.0, "hue": Color(0.92, 0.96, 1.0), "air": {"snow": 0.7, "blizzard": 1.0}},
+	"bao_tuyet": {"name": "Bão tuyết", "cloud": 0.70, "mist": 0.62, "wind": 2.6, "lie": 0.85, "drift": 0.0, "hue": Color(0.92, 0.96, 1.0), "air": {"snow": 0.6, "blizzard": 1.0, "drift": 1.0}},
 	"tro": {"name": "Mưa tro", "cloud": 0.50, "mist": 0.35, "drift": 0.0, "hue": Color(0.98, 0.90, 0.84), "air": {"ash": 1.0}},
 	"tan_lua": {"name": "Bão tàn lửa", "cloud": 0.42, "mist": 0.22, "wind": 1.9, "drift": 0.0, "hue": Color(1.0, 0.80, 0.66), "air": {"embers": 1.0, "ash": 0.35}},
 	"sam_kho": {"name": "Sấm khô", "cloud": 0.75, "mist": 0.30, "wind": 1.7, "drift": 0.0, "bolts": 11.0, "hue": Color(0.96, 0.84, 0.90), "air": {"ash": 0.8, "embers": 0.5}},
@@ -42,7 +42,7 @@ const KINDS := {
 	"cuc_quang": {"name": "Cực quang", "day": "Trời quang", "wind": 0.7, "aurora": 1.0},
 	"trang_mau": {"name": "Trăng máu", "day": "Trời quang", "mist": 0.15, "wind": 0.7, "blood": 1.0},
 	"nhat_thuc": {"name": "Nhật thực", "night": "Trời quang", "wind": 0.5, "drift": 0.0, "eclipse": 1.0}}
-const MOST := {"rain": 2400, "snow": 1400, "blizzard": 1900, "ash": 760, "embers": 420, "leaves": 260, "dust": 260, "sand": 150, "petals": 420, "steam": 70}
+const MOST := {"rain": 2600, "snow": 2600, "blizzard": 2400, "drift": 70, "ash": 760, "embers": 420, "leaves": 260, "dust": 260, "sand": 150, "petals": 420, "steam": 70}
 
 static var book := {}
 var world: Node3D; var B := {}; var hour := 9.0; var kind := "quang"; var list: Array = ["quang"]; var at := 0; var idea := ""; var still := false; var viewed := true
@@ -105,16 +105,21 @@ func apply() -> void:
 	var H := _hours(); var day := daylight(); var c: float = now.cloud; var ec: float = now.eclipse * day; var bl: float = now.blood * (1.0 - day); var au: float = now.aurora * (1.0 - day); var warm: float = now.warm * day
 	var tint: Color = H[1].lerp(Color(0.86, 0.90, 1.0), c * 0.55 * day) * now.hue; tint = tint.lerp(Color(1.0, 0.40, 0.32), bl * 0.85).lerp(Color(1.0, 0.62, 0.40), ec * 0.8)
 	var power: float = B.sun_e * H[2] * (1.0 - 0.58 * c) * (1.0 - 0.86 * ec) * (1.0 + 0.10 * warm) * (1.0 + 0.15 * bl); var round_: float = B.amb_e * H[3] * (1.0 - 0.16 * c) * (1.0 - 0.34 * ec)
-	if B.get("lava", 0.0) > 0: power = maxf(power, 1.25 if H[2] > 0.3 else power); round_ = maxf(round_, 1.05)   # black rock drinks the light
-	var all: Color = B.amb.lerp(Color(0.62, 0.52, 0.78), ec * 0.6).lerp(Color(0.86, 0.56, 0.62), bl * 0.45)
+	var gloom: bool = B.get("night", false); var night := 0.0 if gloom else 1.0 - smoothstep(5.2, 6.0, hour) * (1.0 - smoothstep(18.6, 19.5, hour)); var low := 0.0 if gloom else maxf(1.0 - absf(hour - 6.3) / 1.2, 1.0 - absf(hour - 18.2) / 1.2); low = smoothstep(0.0, 1.0, clampf(low, 0.0, 1.0))
+	var white: float = B.get("snow", 0.0); var black: float = B.get("lava", 0.0)
+	if black > 0: power = maxf(power, 1.25 * smoothstep(0.05, 0.6, H[2])); round_ = maxf(round_, 1.05)   # black rock drinks the light
+	else: power *= 1.0 - (0.42 if white > 0 else 0.22) * night; round_ *= 1.0 - (0.30 if white > 0 else 0.08) * night
+	if white > 0: power *= 1.0 + 0.35 * low
+	var all: Color = B.amb.lerp(Color(0.34, 0.46, 0.82), night * 0.72).lerp(Color(0.60, 0.62, 0.92), low * 0.42).lerp(Color(0.62, 0.52, 0.78), ec * 0.6).lerp(Color(0.86, 0.56, 0.62), bl * 0.45)
 	var t := Time.get_ticks_msec() / 1000.0
 	if au > 0: all = all.lerp(Color(0.40, 0.95, 0.72).lerp(Color(0.70, 0.50, 1.0), 0.5 + 0.5 * sin(t * 0.21)), au * 0.42); round_ *= 1.0 + 0.16 * au
-	var mist: Color = B.fog * H[4] * now.hue; mist = mist.lerp(Color(0.42, 0.30, 0.38), ec * 0.75).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
+	var mist: Color = B.fog * H[4]; mist = mist.lerp(H[4] * B.fog.get_luminance() * 1.12, low * (0.75 if white > 0 else 0.35)) * now.hue; mist = mist.lerp(Color(0.42, 0.30, 0.38), ec * 0.75).lerp(Color(0.40, 0.18, 0.20), bl * 0.6); mist.a = 1.0
 	lamps = lerpf(H[5], 1.5, maxf(ec, c * 0.35)) * (1.0 if B.get("lava", 0.0) <= 0 else 1.15); dark = maxf(1.0 - day, ec)
 	if viewed:
 		var s: DirectionalLight3D = world.sun; s.light_color = tint; s.light_energy = power; s.shadow_opacity = 1.0 - 0.42 * c; s.light_angular_distance = 0.6 + 2.2 * c; s.basis = Basis.looking_at(_light_way(), Vector3.UP)
-		s.light_color = Color(B.sun) * tint
+		s.light_color = (B.sun * tint).lerp(Color(0.50, 0.66, 1.0) * now.hue, night * 0.85 * (1.0 - bl))   # the moon has its own colour, whatever the sun of the land is like
 	var e: Environment = world.env; e.ambient_light_color = all; e.ambient_light_energy = round_ + flash * 0.5; e.fog_light_color = mist; e.background_color = Color(B.bg) * H[4] * now.hue; e.volumetric_fog_albedo = mist.lightened(0.35)
+	e.adjustment_saturation = 1.06 - 0.24 * night * (1.0 - au) - 0.10 * c * day
 	var m: float = now.mist; var f: float = world.far
 	e.fog_depth_begin = f + B.near - 12.0 - 7.5 * m; e.fog_depth_end = f + lerpf(B.far - 16.0, 13.0, m); e.fog_density = lerpf(0.82, 0.90, m); e.volumetric_fog_density = B.vol * 0.55 * (1.0 + 2.6 * m + 0.8 * warm) * minf(1.0, 15.5 / f)   # the mist begins behind the hero, however far the camera stands: what he walks among stays clear
 	bolt.visible = flash > 0.02 and viewed; bolt.light_energy = flash * 2.6; strike.visible = flash > 0.25 and strike.mesh != null
@@ -122,9 +127,10 @@ func apply() -> void:
 	if absf(lit - sky_at) > 0.03: sky_at = lit; pm.energy_multiplier = lit   # what water and wet stones mirror
 	for a in air:
 		var share: float = maxf(now.air.get(a, 0.0), float(B.air.get(a, 0)) / MOST[a] if not a in ["rain", "snow"] else 0.0); var g: GPUParticles3D = air[a][0]; g.visible = share > 0.004; g.amount_ratio = clampf(share, 0.0, 1.0)
-		if air[a][2]: air[a][1].albedo_color = Color(air[a][3] * lerpf(0.55, 1.0, day), air[a][3].a)
+		if air[a][2]: air[a][1].albedo_color = Color(air[a][3] * Color(0.42, 0.52, 0.74).lerp(Color.WHITE, day) * (1.0 + flash), air[a][3].a)
 	var flies: float = clampf(maxf(now.air.get("fireflies", 0.0), 0.45 if B.air.has("fireflies") else 0.0) * smoothstep(0.45, 0.95, dark) * (1.0 - now.air.get("rain", 0.0)), 0.0, 1.0)
 	for g in glow: g.visible = flies > 0.01; g.amount_ratio = flies
+	var seen: Color = mist.lightened(0.25) * lerpf(0.42, 1.0, day) * (1.0 + flash * 0.8); seen = seen.lerp(tint * 0.95, 0.35 * maxf(low, warm)); RenderingServer.global_shader_parameter_set("g_sky", Vector3(seen.r, seen.g, seen.b))   # what puddles mirror
 	var gl := func(k: String, x: float) -> void: RenderingServer.global_shader_parameter_set(k, x)
 	gl.call("g_wet", wetness * (0.35 if B.get("snow", 0.0) > 0 else 1.0)); gl.call("g_rain", now.air.get("rain", 0.0)); gl.call("g_cloud", now.drift * day * (1.0 - ec)); gl.call("g_stars", (1.0 - day) * (1.0 - smoothstep(0.1, 0.5, c)) * (1.0 - m)); gl.call("g_aurora", au)
 	gl.call("g_snow", maxf(B.get("snow", 0.0), lying)); gl.call("g_wind", now.wind)

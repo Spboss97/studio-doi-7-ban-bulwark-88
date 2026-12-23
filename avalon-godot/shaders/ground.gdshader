@@ -32,15 +32,16 @@ void fragment() {
 	vec3 turf = mix(grass_low(p), grass_top(p), 0.10 + 0.26 * fine); col = mix(col, turf, g);
 	float cliffy = smoothstep(0.20, 0.42, steep + (fine - 0.5) * 0.10);
 	if (cliffy > 0.0) { vec2 q = vec2(wp.x * 0.9 + wp.z * 0.7, wp.y); float bed = fbm(vec2(q.x * 0.55, q.y * 3.2)), crack = fbm(vec2(q.x * 3.0, q.y * 0.9) + 20.0); vec3 rc = mix(srgb(rock1), srgb(rock2), smoothstep(0.25, 0.8, bed * 0.75 + fine * 0.4)); rc *= 1.0 - 0.5 * smoothstep(0.58, 0.70, crack); rc *= 0.7 + 0.35 * smoothstep(0.0, 1.6, wp.y); col = mix(col, rc, cliffy); g *= 1.0 - cliffy; }
-	float white = 0.0; if (g_snow > 0.0) { float s = g_snow * smoothstep(0.30, 0.55, 0.92 - steep * 1.6 - path * 0.62 + (n - 0.5) * 0.7 - (1.0 - g_snow) * 0.35); white = s; vec3 sc = mix(vec3(0.52, 0.63, 0.77), vec3(0.76, 0.81, 0.88), smoothstep(0.3, 0.7, fbm(p * 0.9 + 3.0))) * (0.92 + 0.12 * fine); col = mix(col, sc, s); }
+	float white = 0.0; vec3 mirror = vec3(0.0); if (g_snow > 0.0) { float s = g_snow * smoothstep(0.30, 0.55, 0.92 - steep * 1.6 - path * 0.62 + (n - 0.5) * 0.7 - (1.0 - g_snow) * 0.35); white = s; vec3 sc = mix(vec3(0.52, 0.63, 0.77), vec3(0.76, 0.81, 0.88), smoothstep(0.3, 0.7, fbm(p * 0.9 + 3.0))) * (0.92 + 0.12 * fine); col = mix(col, sc, s); }
 	float w = smoothstep(0.15, 0.85, wet + (n - 0.5) * 0.25); col *= mix(1.0, 0.50, w);
 	float e = 0.06; float h0 = relief(p, path); vec3 nn = normalize(NORMAL);
 	vec3 world_n = normalize((INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz + vec3(h0 - relief(p + vec2(e, 0.0), path), 0.0, h0 - relief(p + vec2(0.0, e), path)) / e * 0.16);
 	float pool = 0.0; if (g_wet > 0.0) { // rain darkens the ground and stands in its hollows
-		pool = smoothstep(0.56, 0.63, fbm(p * 0.62 + 17.0) + path * 0.07 - g * 0.30 - (1.0 - g_wet) * 0.20) * (1.0 - smoothstep(0.01, 0.06, steep)) * (1.0 - white) * (1.0 - w) * (1.0 - 0.5 * slab); col *= mix(1.0, 0.70, g_wet * (1.0 - g * 0.5) * (1.0 - white)); col = mix(col, col * 0.50, pool);
-		vec2 dr = g_rain > 0.01 ? drops_slope(p, TIME) * 1.4 : vec2(0.0); world_n = normalize(mix(world_n, vec3(dr.x, 1.0, dr.y), pool)); }
+		pool = smoothstep(0.56, 0.63, fbm(p * 0.62 + 17.0) + path * 0.07 - g * 0.30 - (1.0 - g_wet) * 0.20) * (1.0 - smoothstep(0.01, 0.06, steep)) * (1.0 - white) * (1.0 - w) * (1.0 - 0.5 * slab); col *= mix(1.0, 0.70, g_wet * (1.0 - g * 0.5) * (1.0 - white)); col = mix(col, col * 0.42, pool);
+		vec2 dr = g_rain > 0.01 ? drops_slope(p, TIME) * 1.4 : vec2(0.0); world_n = normalize(mix(world_n, vec3(dr.x, 1.0, dr.y), pool)); mirror = srgb(g_sky) * pool * (0.16 + 0.34 * smoothstep(0.30, 0.72, fbm(p * 0.42 + vec2(TIME * 0.03, 0.0) + dr * 0.25))) * (1.0 + (dr.x + dr.y) * 0.35); }
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
 	if (cinder > 0.0) { float cr = abs(fbm(p * 0.75 + 30.0) - 0.5), patch_ = smoothstep(0.52, 0.66, fbm(p * 0.21 + 80.0) + 0.22 * cinder - 0.075); float hot = (1.0 - smoothstep(0.004, 0.020, cr)) * patch_ * (1.0 - g) * (1.0 - slab) * (1.0 - 0.8 * smoothstep(0.2, 0.7, path)) * (0.55 + 0.45 * sin(TIME * 0.9 + p.x * 0.7 + p.y)); EMISSION = (vec3(1.0, 0.20, 0.03) * hot + vec3(1.0, 0.6, 0.2) * hot * hot * 0.6) * (0.35 + 0.65 * cinder) * 2.4; col *= 1.0 - 0.55 * (1.0 - smoothstep(0.01, 0.05, cr)) * patch_; }
+	EMISSION += max(mirror, vec3(0.0));
 	if (g_aurora > 0.01) EMISSION += (col * 0.8 + 0.03) * aurora_at(p, TIME) * 0.55;
 	ALBEDO = col * cloud_shade(p, TIME); ROUGHNESS = mix(mix(mix(0.95, 0.62, w * (1.0 - g * 0.6)), 0.55, g_wet * (1.0 - g) * (1.0 - white)), 0.07, pool); SPECULAR = mix(mix(0.25, 0.32, w), 0.5, max(pool, g_wet * slab * 0.8));
 }
