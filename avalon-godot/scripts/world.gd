@@ -433,7 +433,13 @@ func _do_shots(dir: String) -> void:
 	get_tree().quit()
 
 func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
-	hint.visible = false; var a := words().slice(2); hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
+	hint.visible = false; var a := words().slice(2)
+	if a[0] == "ta":   # look FILE map.json ta 1.6 FAR quai=50: beside the first elite, a little before it
+		for b in herd.all:
+			if not b.elite: continue
+			var q: Vector2 = b.at + b.look.rotated(0.5) * (b.wide + float(a[1])); if not free_at(q, 0.3): q = b.at + b.look.rotated(-0.5) * (b.wide + float(a[1]))
+			a[0] = str(q.x); a[1] = str(q.y); print("elite ", b.called(), " life ", b.life, " skills ", b.skills); break
+	hero.place(Vector3(float(a[0]), 0, float(a[1])), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); await snap(file, 2); get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
 	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
