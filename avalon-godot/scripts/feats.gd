@@ -29,13 +29,13 @@ static func whole(c: int, k: int, from: Vector3, to: Vector3, warn: float, beats
 func beat(i: int) -> float: return t[i] if i < t.size() else float(t[-1]) + 0.45 * (i - t.size() + 1)
 func circle(el: String, q: Vector3, r: float, a: float, o := {}) -> void: var d := minf(float(o.get("wait", w)), a); ring(el, q, r * M_, a - d, d, o)
 func strip(el: String, q: Vector3, b: float, half: float, long: float, a: float, o := {}) -> void:
-	var d := minf(float(o.get("wait", w)), a); ground(1, q, Vector2(half, long), a - d, d, {el = el, turn = turn_of(b), env = Vector2(0.10, 0.05)}); var e := {turn = turn_of(b), long = long}; e.merge(o); blow("lane", down(q), half, a, e)
+	var d := minf(float(o.get("wait", w)), a); gather(a - d, d, el, q); ground(1, q, Vector2(half, long), a - d, d, {el = el, turn = turn_of(b), env = Vector2(0.10, 0.05)}); var e := {turn = turn_of(b), long = long}; e.snd = el; e.merge(o); blow("lane", down(q), half, a, e)
 	if not o.get("bare", false): ground(14, q, Vector2(half * 1.5, long), a, 0.7, {el = el, turn = turn_of(b)}); jolt(a, 0.25)
 func sector(el: String, q: Vector3, b: float, r: float, half: float, a: float, o := {}) -> void:
-	var d := minf(float(o.get("wait", w)), a); ground(2, q, r, a - d, d, {el = el, turn = turn_of(b), arg = half, env = Vector2(0.12, 0.05)}); var e := {turn = turn_of(b), arg = half}; e.merge(o); blow("cone", q, r, a, e)
+	var d := minf(float(o.get("wait", w)), a); gather(a - d, d, el, q); ground(2, q, r, a - d, d, {el = el, turn = turn_of(b), arg = half, env = Vector2(0.12, 0.05)}); var e := {turn = turn_of(b), arg = half}; e.snd = el; e.merge(o); blow("cone", q, r, a, e)
 func band(el: String, q: Vector3, r0: float, r1: float, a: float, o := {}) -> void:      # a ring one can stand inside of; gate: Vector2(yaw, half its width)
 	var d := minf(float(o.get("wait", w)), a); var g := {el = el, hole = r0 / r1, env = Vector2(0.12, 0.05)}; if o.has("gate"): g.gate = o.gate
-	ground(18, q, r1, a - d, d, g); var e := {hole = r0}; e.merge(o); blow("ring", down(q), r1, a, e)
+	gather(a - d, d, el, q); ground(18, q, r1, a - d, d, g); var e := {hole = r0}; e.snd = el; e.merge(o); blow("ring", down(q), r1, a, e)
 func linger(q: Vector3, r: float, a: float, d: float, o: Dictionary, every := 0.45) -> void: for i in int(d / every): blow("ring", down(q), r, a + i * every, o)      # who stands in it feels it again and again
 func flames(q: Vector3, r: float, a: float, d: float, n := 20) -> void: sparks(8, 6, down(q) + Vector3(0, 0.1, 0), n, a, d, {el = "lua", radius = r * 0.8, rise = 1.3, grav = 0.0, late = maxf(0.1, d - 0.7), life = 0.7, grow = Vector2(0.30, 0.10), env = Vector2(0.05, 0.2)})
 

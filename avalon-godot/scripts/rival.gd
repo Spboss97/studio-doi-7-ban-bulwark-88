@@ -169,6 +169,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 		6: if not crew.is_empty(): k = 0.667
 		9: k = 1.5 if busy > 0 else 0.7
 		10: if guard > 0: hero.suffer(n * 0.6, global_position, {kind = "ring"}); _show_("guong"); return
+	if not Spells.peace and not awake: _wake()
 	quiet = 0.0; n *= k; var was := hp / top; awake = not Spells.peace; hp -= n; body.flash = 0.6; Number.show_(get_parent(), global_position + Vector3(0, tall * 0.85, 0), n, b.get("n", 1.0) > 1.4 or n > 28)
 	if b.get("slow", false): slow = 1.0
 	if hp <= 0: _fall(); return

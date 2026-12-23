@@ -40,7 +40,7 @@ func think(dt: float) -> void:
 	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
 		if awake and (hero.down or d > leash() or flat().distance_to(home) > leash()): calm()
-		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: awake = true; cool = maxf(cool, 0.8)
+		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
 	body.pace = pace; body.rotation.y = facing
@@ -50,6 +50,7 @@ func gathers() -> bool: return is_instance_valid(spell) and spell.age < (W if sp
 func faces() -> float: return atan2(spell.p.x - global_position.x, spell.p.z - global_position.z)      # where he looks while he does it
 func far(s: String) -> float: return Spells.RANGE.get(s, 6.2)      # from how far he uses it
 
+func _wake() -> void: awake = true; Sound.at("gam-" + Sound.voice(self), global_position)
 func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0; greats = 0; if act > 1: act = 1; top /= 1.2; hp = top; strength /= 1.2; glow.light_energy = 0.0; _shape(1)      # he lets him go, and his wounds close
 
 func _hunt(d: float, dt: float) -> float:
@@ -78,7 +79,7 @@ func _shift(by: Vector2) -> void:      # what he brushes against he slides along
 func _let_go(s: String) -> void:      # he gathers himself and strikes at where Cai stands now
 	turn_ += 1; var great := turn_ % (2 if act > 1 else 3) == 0; var all: Array = Spells.THRONES[throne - 1]; var known := knows(); var which := posmod(greats, known); if great: greats += 1      # the more he is hurt, the more he shows
 	cool = (rng.randf_range(2.2, 3.4) + (1.2 if great else 0.0)) * (0.78 if act > 1 else 1.0); var at := hero.global_position
-	spell = Spells.king(all[which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great); if great: cool = maxf(cool, spell.ends() + 0.5)
+	spell = Spells.king(all[which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great); if great: cool = maxf(cool, spell.ends() + 0.5); Sound.at("gam-" + Sound.voice(self), global_position, -4.0)
 	var a: String = ("great%d" % (which + 1) if which > 1 and body.player.has_animation("great%d" % (which + 1)) else ["attack1", "attack2"][which % 2]) if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else "attack3" if own and body.player.has_animation("attack3") else "attack1" if turn_ % 2 else "attack2"; if not body.player.has_animation(a): a = "attack1"
 	body.play(a, clampf(body.mark_of(a) / (W if great else T), 0.35, 1.8)); facing = atan2(at.x - global_position.x, at.z - global_position.z); leapt = [] if great else Spells.leap_of(s, global_position, at, spell, wide + 0.5)
 
@@ -97,7 +98,7 @@ func lives() -> int: return 2      # how many bars
 func knows() -> int:      # two great spells, four below half; as many again in the second act. What is new comes first
 	return mini((2 if act == 1 else 6) + (2 if hp < top * 0.5 else 0), Spells.THRONES[throne - 1].size())
 func _second() -> void:      # his first bar is empty: he rises again, whole and stronger
-	act = 2; top *= 1.2; hp = top; late = 0.0; rage = 0; greats = 4; turning = 2.4; cool = 2.9; stun = 0.0; slow = 0.0; leapt = []; body.visible = true; strength *= 1.2; if is_instance_valid(spell) and spell.age < W: spell.queue_free()
+	act = 2; top *= 1.2; hp = top; late = 0.0; rage = 0; greats = 4; Sound.at("doi-" + Sound.voice(self), global_position); turning = 2.4; cool = 2.9; stun = 0.0; slow = 0.0; leapt = []; body.visible = true; strength *= 1.2; if is_instance_valid(spell) and spell.age < W: spell.queue_free()
 	body.play("phase" if body.player.has_animation("phase") else "howl" if body.player.has_animation("howl") else "idle"); var el: String = Spells.CHAPTER[throne - 1]; var s := Spells.new(); s._set_up(global_position, global_position + Vector3.BACK); s.omen(el, 1.3, true); s.impact(el, global_position, 2.2, 1.3, true); s.ground(3, global_position, 5.5, 1.3, 0.9, {el = el}); s.shape(1, 2, global_position, Vector4(1.3, 1.7, 6.0, 1.0), 1.3, 1.1, {el = el, power = 0.9}); s.blow("ring", global_position, wide + 1.6, 1.3, {n = 0.0, push = 3.0}); _send(s)
 	_rage(1.3); if glow == null: glow = OmniLight3D.new(); glow.omni_range = 6.0; glow.position.y = tall * 0.55; add_child(glow)
 	glow.light_color = Fx.pair(el)[0]; glow.light_energy = 1.6; rises.emit(self)
@@ -123,6 +124,7 @@ func _shape(n: int) -> void:
 
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if dead or turning > 0: return
+	if not Spells.peace and not awake: _wake()
 	awake = not Spells.peace; hp -= n; body.flash = 0.6; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, b.get("n", 1.0) > 1.4 or n > 28); push = (flat() - Vector2(from.x, from.z)).normalized() * float(b.get("push", 0.2)) * 0.2
 	if b.get("slow", false): slow = 1.5
 	if hp <= 0 and act < lives(): _second()
@@ -130,10 +132,10 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	elif hp / top < [0.66, 0.33, -1.0][rage]:
 		rage += 1; _answer()
 
-func _answer() -> void: cool = maxf(cool, 1.6); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
+func _answer() -> void: cool = maxf(cool, 1.6); Sound.at("gam-" + Sound.voice(self), global_position); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
 
 func _fall() -> void:
-	hp = 0; dead = true; leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
+	hp = 0; dead = true; Sound.at("chet-" + Sound.voice(self), global_position, 4.0); Sound.victory(); leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
 	if throne == 8 and not self is Rival: _fly_off()      # the Crow Knight is not to die yet: he keeps his helmet on and is gone (he comes back in chapter 8)
 	else: body.die(true)
 	fallen.emit(self)

@@ -39,7 +39,7 @@ static func all_of(n: String, from: Vector3, to: Vector3, b: Array, rage := 0) -
 
 func embers(q: Vector3, n: int, a: float, d: float, o := {}) -> void: var e := {c = DUSK, cone = 1.3, speed = 5.0, grav = 4.0, grow = Vector2(0.09, 0.02), stretch = 1.2}; e.merge(o, true); sparks(1, 0, q, n, a, d, e)
 func dusk(d: float, r := 1.6) -> void:      # he gathers himself: the light of a sunken sun runs to him
-	ground(4, m, r, 0, d + 0.25, {c = DUSK, arg = 10.0, env = Vector2(0.15, 0.3)}); sparks(0, 2, m + HIGH, 44, 0, d, {c = DUSK, radius = r * 1.7, whirl = 4.0, late = d * 0.5, grow = Vector2(0.05, 0.13)}); lamp(m + HIGH, 0, d, "lua", 3.0, 6.0)
+	gather(0.0, d, "lua", m, 3.0); ground(4, m, r, 0, d + 0.25, {c = DUSK, arg = 10.0, env = Vector2(0.15, 0.3)}); sparks(0, 2, m + HIGH, 44, 0, d, {c = DUSK, radius = r * 1.7, whirl = 4.0, late = d * 0.5, grow = Vector2(0.05, 0.13)}); lamp(m + HIGH, 0, d, "lua", 3.0, 6.0)
 func arc(q: Vector3, r: float, b: float, a: float, o := {}) -> void:      # a cut: black within, burning at the rim
 	var e := {thin = 0.55, d = 0.40, power = 1.5}; e.merge(o, true); slash("lua", q, r, b, a, e); e.power = 1.1; e.thin = 0.78; e.d = float(e.d) * 0.8; slash("thanh", q + Vector3(0, 0.06, 0), r * 1.02, b, a + 0.03, e)
 func crack(q: Vector3, b: float, long: float, a: float, d := 2.4) -> void:      # the ground opens along b
@@ -61,7 +61,7 @@ func _decree(k: String) -> void:
 			for j in 4: var q := pt(m, (2.6 + 1.8 * j) * M_) + HIGH; shape(1, 2, q, Vector4(0.35 + 0.12 * j, 0.75 + 0.18 * j, 0.15, 1.0), w + 0.03 * j, 0.45, {c = GOLD, basis = Basis(Vector3.UP, turn_of(aim)) * Basis(Vector3.RIGHT, PI / 2), swell = Vector2(0.4, 1.4), env = Vector2(0.02, 0.8)}); _smoke(pt(m, (1.8 + 1.9 * j) * M_), 0.8, w + 0.03 * j, ASH, SOOT)
 			sparks(6, 0, m + HIGH, 40, w, 0.8, {c = GOLD, basis = Basis(Vector3.UP, turn_of(aim)) * Basis(Vector3.RIGHT, PI / 2), cone = 0.25, speed = 13.0, drag = 1.5, grow = Vector2(0.14, 0.03)}); lamp(pt(m, 4.0 * M_), w, 0.4, "thanh", 9.0, 9.0); jolt(w, 0.45)
 		"tan":      # he sinks into his own shadow
-			ground(10, m, 2.3, 0.05, w + 1.0, {env = Vector2(0.25, 0.35)}); sparks(0, 1, m + DIN * 0.6, 60, w * 0.3, w + 0.5, {c = VOID_, radius = 1.3, whirl = 6.0, rise = 1.4, grav = 0.0, grow = Vector2(0.14, 0.03)}); shape(1, 3, m, Vector4(1.3, 0.5, 3.4, 0.8), w - 0.2, 0.7, {c = VOID_, env = Vector2(0.2, 0.5)}); _smoke(m, 1.6, w, Color("3c2a5a"), SOOT)
+			cue(0.1, "gom-bong", m, 0.0, 0.4); ground(10, m, 2.3, 0.05, w + 1.0, {env = Vector2(0.25, 0.35)}); sparks(0, 1, m + DIN * 0.6, 60, w * 0.3, w + 0.5, {c = VOID_, radius = 1.3, whirl = 6.0, rise = 1.4, grav = 0.0, grow = Vector2(0.14, 0.03)}); shape(1, 3, m, Vector4(1.3, 0.5, 3.4, 0.8), w - 0.2, 0.7, {c = VOID_, env = Vector2(0.2, 0.5)}); _smoke(m, 1.6, w, Color("3c2a5a"), SOOT)
 		"hien":      # and steps out of Cai's
 			ground(10, m, 2.6, 0.0, w + 0.7, {env = Vector2(0.15, 0.35)}); shape(1, 3, m, Vector4(0.5, 1.4, 3.6, 0.8), w * 0.25, 0.7, {c = VOID_, env = Vector2(0.15, 0.6)}); sparks(0, 1, m + DIN * 0.5, 60, 0.05, w + 0.3, {c = VOID_, radius = 1.4, whirl = 7.0, rise = 1.7, grav = 0.0, grow = Vector2(0.14, 0.03)})
 			sector("bong", m, aim, 3.8, 1.35, w, {n = 1.25, fling = 1.2}); arc(m + HIGH, 3.7, aim, w - 0.05, {sweep = 2.6, left = true, tilt = -0.95, d = 0.42}); impact("bong", pt(m, 2.4 * M_), 1.1, w); embers(pt(m, 2.2 * M_) + HIGH * 0.3, 36, w, 1.0, {c = VOID_, speed = 7.0}); jolt(w, 0.35)

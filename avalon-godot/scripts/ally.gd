@@ -172,7 +172,7 @@ func _strikes(m: String) -> void:
 			guard = 4.0; hero.cast(Spells.shine(global_position, Color("ffcf70"), 0.8)); Fx.shake = maxf(Fx.shake, 0.2)
 			for b in herd.all: if b.at.distance_to(flat()) < 6.0 and not Spells.peace: b.taunt = 4.0; b.mood = "hunt"; b.wait = 0.0
 			return
-		var c := {"kind": "cone", "at": global_position, "r": 1.75, "turn": facing, "arg": 1.1, "long": 0.0, "n": 1.0, "push": 0.35, "slow": false, "from": global_position, "el": ""}; _hit(c, strength(), 3)
+		Sound.at("vung-nang", global_position); var c := {"kind": "cone", "at": global_position, "r": 1.75, "turn": facing, "arg": 1.1, "long": 0.0, "n": 1.0, "push": 0.35, "slow": false, "from": global_position, "el": ""}; _hit(c, strength(), 3)
 	else:
 		if is_instance_valid(foe): var to := spot(foe) - flat(); facing = atan2(to.x, to.y); body.rotation.y = facing
 		var ahead := Vector3(sin(facing), 0, cos(facing)); var s := Spells.bolt("arrow", "thanh" if m == "skill" else "", global_position + ahead * 0.5 + Vector3(0, 1.3, 0), facing)
@@ -182,7 +182,7 @@ func _strikes(m: String) -> void:
 func _prey() -> Array: return get_tree().get_nodes_in_group("prey").filter(func(q): return not q is Loot)
 func _hit(b: Dictionary, n: float, most: int) -> void:
 	var l := _prey().filter(func(q): return Fx.inside(b, Fx.spot(q, global_position))); l.sort_custom(func(x, y): return spot(x).distance_squared_to(flat()) < spot(y).distance_squared_to(flat()))
-	for q in l.slice(0, most): q.suffer(n, global_position, b); hits += 1; dealt += n; hero.cast(Spells.spark(q.global_position + Vector3(0, 0.85, 0), "", false))
+	for q in l.slice(0, most): Sound.at("trung-" + Sound.hide(q), q.global_position, -3.0); q.suffer(n, global_position, b); hits += 1; dealt += n; hero.cast(Spells.spark(q.global_position + Vector3(0, 0.85, 0), "", false))
 
 func suffer(n: float, _from: Vector3, _b := {}) -> void:
 	if down or safe > 0 or hero.down: return
