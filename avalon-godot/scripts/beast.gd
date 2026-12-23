@@ -10,10 +10,10 @@ signal stung(who: Beast)
 const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, false, 0.0, 5], "cung_gai": [0.42, 0.0, false, 5.0, 3], "hon_lanh": [0.42, 0.0, true, 0.0, 3], "tu_si_suong": [0.46, 0.0, false, 4.4, 4], "qua_sat": [0.62, 0.0, true, 0.0, 2],
 	"linh_xuong": [0.44, 0.0, false, 0.0, 4], "coc_dam": [0.58, 0.0, false, 0.0, 5], "doi_do": [0.55, 0.0, true, 0.0, 2], "ky_si": [0.50, 0.95, false, 0.0, 7], "dom_lua": [0.42, 0.0, true, 4.0, 2], "nhen_dem": [0.72, 0.0, false, 0.0, 4]}
 # the elite of a kind, sculpted by itself (nhan-vat/ta_KIND): how wide, how long. It lives four times as long, strikes harder and has the skill of its kind's elite first.
-const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80]}
+const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80], "hon_lanh": [0.60, 0.0], "qua_sat": [0.75, 0.0], "coc_dam": [1.05, 0.0]}
 static func has_elite(k: String) -> bool: return TA.has(k) and ResourceLoader.exists("res://nhan-vat/ta_%s.res" % k)
 static func measures(k: String, elite_: bool) -> Array: return TA[k] + KIN[k].slice(2) if elite_ else KIN[k]
-var ills := Ills.new(); var marks: Array[Sprite3D] = []; var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var taunt := 0.0; var jam := 0.0   # taunt: so long it must go for the friend who called it; jam: how long it has tried to draw back in vain
+var sore := 0; var ills := Ills.new(); var marks: Array[Sprite3D] = []; var elite := false; var pack := -1; var sees := 0.0; var hears := 0.0; var seen := 0.0; var taunt := 0.0; var jam := 0.0   # taunt: so long it must go for the friend who called it; jam: how long it has tried to draw back in vain
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0
@@ -43,7 +43,8 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 		push += (at - p).normalized() * minf(12.0 * float(b.get("push", 0.25)), 7.0) * (1.0 if long == 0.0 else 0.45) * (0.4 if elite else 1.0)
 	if ills.has("giap"): n *= 1.15
 	ills.after(b, n, 0.3)
-	life -= n; stung.emit(self); body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
+	life -= n; stung.emit(self); if life > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 500; Sound.at("dau-" + kind, global_position)      # not at every cut
+	body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
 	if b.get("slow", false): slow = 1.5; ills.put("cham", 1.5)
 	if bell: stun = 0.5; ills.put("choang", 0.5); leapt = []; body.visible = true; forget()
 	if life <= 0: _fall(); return
@@ -75,6 +76,7 @@ func _mark() -> void:   # small signs above its life: what clings to it
 		marks[i].texture = Ills.icon(ids[i]); marks[i].offset = Vector2((i - (ids.size() - 1) * 0.5) * 104.0, 0); marks[i].position = Vector3(0, tall + 0.62, 0)
 
 func _fall() -> void:
+	Sound.at("chet-" + kind, global_position, 2.0 if elite else 0.0)
 	mood = "dead"; ills.clear(); _mark(); want = Vector2.ZERO; leapt = []; body.visible = true; forget(); if bar: bar.visible = false
 	shape.set_deferred("disabled", true); remove_from_group("quai"); remove_from_group("prey"); body.die(); died.emit(self)
 	await get_tree().create_timer(body.player.get_animation("die").length + 2.1).timeout; queue_free()
@@ -86,6 +88,7 @@ func near_to(p: Vector3) -> Vector3:
 ## It has become aware of him: a mark over its head for a moment.
 func alarm() -> void:
 	if sees == 0.0: return      # one of a crowd set out for a test
+	Sound.at("keu-" + kind, global_position, 2.0 if elite else 0.0)
 	var l := Label3D.new(); l.text = "!"; l.font_size = 110; l.pixel_size = 0.0055; l.outline_size = 22; l.modulate = Color("ffc23a"); l.outline_modulate = Color(0.12, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = tall + 0.45; add_child(l)
 	var t := l.create_tween(); t.tween_property(l, "position:y", tall + 0.75, 0.18).set_trans(Tween.TRANS_BACK); t.tween_interval(0.55); t.tween_property(l, "modulate:a", 0.0, 0.25); t.tween_callback(l.queue_free)
 
@@ -94,7 +97,8 @@ func reaches() -> float: return maxf(Spells.RANGE.get(skills[turn_ % skills.size
 
 ## It gathers itself for the skill whose turn it is and strikes at where he stands now.
 func let_go(hero: Node3D, all_ := []) -> void:      # hero: whom it aims at; all_: whom it may hit
-	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = all_ if all_ else [hero]; spell.hurt = harm; spell.add_to_group("evil"); hero.get_parent().add_child(spell)
+	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; if elite or turn_ % 3 == 1: Sound.at("keu-" + kind, global_position)
+	var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = all_ if all_ else [hero]; spell.hurt = harm; spell.add_to_group("evil"); hero.get_parent().add_child(spell)
 	var a := "howl" if (s == "howl" or elite and s == Spells.ELITE[kind]) and body.player.has_animation("howl") else "attack1" if turn_ % 2 else "attack2"; body.play(a, clampf(body.mark_of(a) / Spells.T, 0.35, 1.8)); face_to = atan2(to.x - at.x, to.z - at.y); leapt = Spells.leap_of(s, global_position, to, spell, wide + 0.45)
 
 ## Some skills carry it to him, away from him, or through the shadow. True: it is on its way, nothing else moves it.

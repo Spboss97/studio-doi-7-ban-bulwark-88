@@ -9,7 +9,7 @@ var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := 
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
 var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
-var folk: Array[Folk] = []; var partner: Folk; var quiet := 0.0; var key := ""; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
+var folk: Array[Folk] = []; var partner: Folk; var seats: Array[Dictionary] = []; var quiet := 0.0; var key := ""; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
 var legend := Legend.new()                     # the tales told on the quiet hidden maps, and what is asked for (scripts/legend.gd)
 var repose := Repose.new()                     # fires, benches and chairs he can sit by (scripts/repose.gd)
 var hidden := Hidden.new()                     # the ways into the hidden maps and out of them (scripts/hidden.gd)
@@ -63,8 +63,9 @@ func _ready() -> void:
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
-	smooth(DisplayServer.screen_get_refresh_rate() > 75.0)
+	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
+	if args and args[0] == "am": await get_tree().process_frame; await SoundTrial.new().run(self); return
 	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args and has_method("_do_" + args[0]): await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
@@ -139,7 +140,7 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
-static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Shore.KINDS[kind]
+static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
 
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
@@ -166,7 +167,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
+		_: return Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
@@ -181,6 +182,8 @@ func _things() -> void:
 		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
 		var y0: float = Land.h(q[1], q[2]) if y == INF else y
 		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
+		for s in Joinery.SEATS.get(kind, []): var o := (Vector3(s[0], 0, s[1]) * sc).rotated(Vector3.UP, turn); if kind != "bench": seats.append({"kind": kind, "at": Vector3(q[1], y0, q[2]) + o, "turn": turn + s[2], "tall": s[3] * sc})
+		if kind in Haven.SMOKE: smokes.append([Vector3(q[1], y0, q[2]) + ((Haven.SMOKE[kind][0] as Vector3) * Vector3(-1.0 if kind == "fisher_house" and count[kind] % 2 == 0 else 1.0, 1, 1) * sc).rotated(Vector3.UP, turn), Haven.SMOKE[kind][1]])
 		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
 	if plan.get("castle", false): castle = Castle.build(self)
 	var out: Array = plan.get("border", [])
@@ -260,7 +263,7 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
-	if s: story.meet(f.id)
+	if s: story.meet(f.id); Sound.flat("noi")
 	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: "); hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
 func _company(dt: float) -> void:
@@ -274,9 +277,10 @@ func _company(dt: float) -> void:
 	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
 	if not partner and hint.visible and is_instance_valid(ally) and ally.down and ally.flat().distance_to(herd.here()) < 1.7 and not hero.down:
 		ask.visible = true; ask.text = "Giữ E · Đỡ %s dậy%s" % [ally.called(), "  %d%%" % roundi(ally.help * 50.0) if ally.help > 0 else ""]; var at := cam.unproject_position(ally.global_position); ask.position = at + Vector2(-ask.size.x / 2, 14); ask.add_theme_color_override("font_color", Color("bfe8a0")); return
-	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near.gear() else Color("ffe0a8"))
+	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near and story.near.gear() else Color("ffe0a8"))
 	if Input.is_action_just_pressed("talk") and not hero.down:
-		if partner or near_one or not story.act(): talk()
+		if partner or near_one: talk()
+		elif not story.act(): repose.use() if hero.sits or repose.near else talk()
 	if Input.is_action_just_pressed("bag"): story.bag_()
 
 # ---------------------------------------------------------------- plants
@@ -345,6 +349,7 @@ func _air() -> void:
 		for i in 2 if forge else 3: var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = size * (1.0 - 0.18 * i); f.mesh = m; f.material_override = sm("flame", {"seed": i * 3.7 + f0[1].x, "power": 2.0}); f.position = o.call(Vector3((i - 1) * 0.10, 0.74 if forge else 0.42, (0.55 if forge else 0.0) + 0.05 * i)); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(f)
 		if forge: puffs(o.call(Vector3(0, 3.55, 0)), 34, 5.5, 1.5, 0.75, Color(0.36, 0.38, 0.40, 0.34)); puffs(o.call(Vector3(0, 0.85, 0.8)), 9, 1.1, 0.035, 0.9, Color(1.0, 0.6, 0.2), true, Vector3(0.3, 0.1, 0.1), 0.2, 0.9, false)
 		else: puffs(o.call(Vector3(0, 1.45, 0)), 16, 3.6, 0.9, 0.65, Color(0.45, 0.45, 0.45, 0.13)); puffs(o.call(Vector3(0, 0.55, 0)), 22, 1.7, 0.045, 1.3, Color(1.0, 0.55, 0.15), true, Vector3(0.25, 0.1, 0.25), 0.3, 0.8, false)
+	for q in smokes: puffs(q[0], int(10 + 10 * q[1]), 5.0, 0.75 + 0.45 * q[1], 0.55, Color(0.88, 0.88, 0.87, 0.12 + 0.07 * q[1]), false, Vector3(0.06, 0.02, 0.06), 0.5)
 	var wet := []
 	for q in Land.PONDS: if q[4] < -0.8: wet.append(Vector3(q[0], 0.5, q[1]))
 	for l in Land.STREAMS: for i in range(1, l.size(), 3): wet.append(Vector3(l[i].x, 0.5, l[i].y))
@@ -420,7 +425,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -584,7 +589,8 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 		var a: PackedStringArray = w.split(":"); var p := a[1].split_floats(",")
 		if p.size() == 2: set_physics_process(true); cam.fov = 32; hero.place(Vector3(p[0], 0, p[1]), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0)
 		else: var q := a[2].split_floats(","); set_physics_process(false); set_process(false); far = 40.0; cam.fov = float(a[3]); cam.look_at_from_position(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); sun.directional_shadow_max_distance = 90; RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
-		await snap(dir + "/%s.png" % a[0], 3)
+		if "ngoi" in a[0]: hero.stand(true); repose.always = true; hero.sit(repose.seats[int(a[0])])      # 3ngoi: he sits on the fourth seat
+		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 3)
 	get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu

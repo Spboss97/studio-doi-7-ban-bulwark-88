@@ -1,0 +1,123 @@
+class_name SoundTrial
+extends RefCounted
+## Does everything that happens ask for its sound, and by a name that is on the list? godot --headless --fixed-fps 30 -- am [cai | quai | vua] res://maps/c03-m01.json ten=FILE (python tuyen/thu-am-thanh.py)
+## FILE: all names of tuyen/am-thanh.py, one on a line. No sound file is needed: each name stands for a fifth of a second of nothing.
+
+var w: Node3D; var h: Hero; var s: Adventure; var bad := 0; var names := {}; var all := {}
+
+func say(good: bool, text: String) -> void: print(("ok   " if good else "FAIL ") + text); bad += int(not good)
+func wait(t: float) -> void:
+	for i in ceili(t * 30.0): await w.get_tree().process_frame
+func own(id: String) -> void: h.bag.add(id, false); h.bag.wear(h.bag.things.size() - 1)
+func free_() -> void: h.strike = -1.0; h.move = ""; h.vigor = h.full; h.safe = 0.0; h.hp = h.top; for k in h.wait: h.wait[k] = 0.0
+
+## Does it, waits, and looks what was asked for. wanted: names; "vung-*" is any that begins so.
+func hears(text: String, wanted: Array, act: Callable, t := 0.3) -> void:
+	keep(); Sound.asked = {}; await act.call(); if t > 0: await wait(t)
+	var lack := wanted.filter(func(n): return not Sound.asked.keys().any(func(k): return k == n or n.ends_with("*") and k.begins_with(n.trim_suffix("*")))); say(lack.is_empty(), "%s: %s" % [text, wanted if lack.is_empty() else "not heard %s, only %s" % [lack, Sound.asked.keys()]])
+func keep() -> void: for k in Sound.asked: all[k] = all.get(k, 0) + Sound.asked[k]
+func on_list(n: String) -> bool: return names.has(n) or names.has(n + "-1")
+
+func run(world: Node3D) -> void:
+	w = world; h = w.hero; s = w.story; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.done = {}; seed(3); Spells.peace = true; w.herd.clear_all(); var file := ""
+	for a in OS.get_cmdline_user_args(): if a.begins_with("ten="): file = a.trim_prefix("ten=")
+	say(not is_instance_valid(Sound.me) and Sound.at("nhat", Vector3.ZERO) == 0, "without a loudspeaker there is no node and no fault")
+	for n in FileAccess.get_file_as_string(file).split("\n", false): names[n] = 1
+	say(names.size() > 250, "%d names on the list" % names.size())
+	Sound.fake = {"nothing": 1}; Sound.enter(w); await wait(0.6); say(is_instance_valid(Sound.me) and Sound.me.world == w, "the very first call is not lost"); var no := Sound.flat("nhat"); say(is_instance_valid(Sound.me) and no == 0 and Sound.me.tune == "" and Sound.me.loops.all(func(v): return not v.p.playing), "with no file at all nothing plays and nothing breaks")
+	Sound.fake = names; Sound.book = {}; Sound.streams = {}; Sound.note = true; await wait(0.6)
+	var part := "" if w.words().size() < 2 or w.words()[1].contains("=") else String(w.words()[1])
+	if part in ["", "cai"]: await _cai(); await _finds()
+	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _menu()
+	if part in ["", "vua"]: await _kings()
+	keep(); var off := all.keys().filter(func(k): return not on_list(k)); say(off.is_empty(), "every name asked for is on the list (%d)" % all.size() if off.is_empty() else "names that nobody makes: %s" % [off])
+	print("ASKED ", " ".join(all.keys()))
+	print("AM ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
+
+func _cai() -> void:
+	var a := Vector2(w.plan.start[0], w.plan.start[1]); h.place(Vector3(a.x, 0, a.y)); var n := 0; var was := h.global_position; var far := 0.0; Sound.asked = {}
+	for d in ["right", "left"]:
+		Input.action_press(d); Input.action_press("run")
+		for i in 60: await w.get_tree().process_frame; far += h.global_position.distance_to(was); was = h.global_position
+		Input.action_release(d); Input.action_release("run")
+	for k in Sound.asked: if k.begins_with("chan-"): n += Sound.asked[k]
+	say(n > 3 and far / n > 0.5 and far / n < 2.2, "%d footfalls on %.1f m, one every %.2f m" % [n, far, far / maxf(n, 1)]); await wait(0.5)
+	var grounds := {}; for x in range(-19, 19): for z in range(-11, 13): if Land.open(x, z): grounds[Sound.steps(w, Vector3(x, 0, z))] = 1
+	say(grounds.size() >= 3, "what is underfoot on this map: %s" % [grounds.keys()]); for k in grounds: all[k] = 1
+	var arms := {}; for id: String in Items.ALL: if id.begins_with("vk-"): arms[Gear.kind_of(id)] = id
+	for k in Hero.FORCE:
+		if k == "tay": h.bag.off("vk")
+		else: own(arms[k])
+		free_(); await hears("a blow with " + k, ["vung-" + ("gay" if k == "gay" else k)], func(): h.hit(), 0.9); h.next = 0
+	own("vk-thuong_cu"); free_(); await hears("the bell", ["cai-chuong"], func(): h.bell(), 1.2)
+	free_(); await hears("a dash", ["cai-luot"], func(): h.leap(), 0.6); free_(); h.vigor = 0.0; await hears("no strength left", ["cai-het"], func(): h.leap(), 0.0)
+	free_(); h.hp = 20.0; await hears("a draught", ["cai-uong"], func(): h.drink(), 0.9); free_(); await hears("he is hurt", ["cai-dau"], func(): h.suffer(5.0, Vector3.ZERO), 0.1)
+	free_(); await hears("he falls", ["cai-guc"], func(): h.suffer(9999.0, Vector3.ZERO), 0.1); await hears("he wakes in the camp", ["cai-day"], func(): await wait(3.4), 0.2); free_(); h.busy = false
+
+func _finds() -> void:
+	var p := h.global_position; await hears("gold", ["vang"], func(): s._have("vp-dong_vang"), 0.0); await hears("a herb", ["nhat"], func(): s._have("vp-thao_duoc"), 0.0); var red: String = Items.of_rank(3)[0]; await hears("something rare", ["bao"], func(): s._have(red), 0.0)
+	await hears("a chest", ["ruong"], func(): var b := Loot.chest("vp-ruong_go", p, 0.0, []); s.add_child(b); s._open(b)); await hears("a hidden chest", ["ruong", "bi-mat"], func(): var b := Loot.chest("vp-ruong_vang", p, 0.0, []); b.secret = true; b.key = "x"; s.add_child(b); s._open(b))
+	await hears("a barrel", ["vo"], func(): var b := Loot.chest("vp-thung", p, 0.0, []); s.add_child(b); s._open(b)); free_(); h.bag.goods.erase("vp-chia_khoa")
+	await hears("a locked chest", ["khoa"], func(): var b := Loot.chest("vp-ruong_sat", p, 0.0, []); s.add_child(b); s.near = b; s.act()); await hears("a level", ["cap"], func(): s._xp(500), 0.0)
+	h.busy = false; await hears("the bag opens", ["tui"], func(): s.bag_(), 0.1); for k in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang"]: h.bag.goods[k] = 999
+	await hears("a thing is chosen, put on, forged", ["nut", "mac", "ren"], func(): s.pack.choose(0); s.pack._wear(0); s.pack._forge(), 0.0); await hears("the bag closes", ["tui-dong"], func(): s.pack.close(), 0.0)
+	if w.folk: var f: Folk = w.folk[0]; h.place(f.global_position + Vector3(0, 0, 1.3)); await wait(0.2); await hears("somebody talks", ["noi"], func(): w.talk(), 0.0); w.talk(); h.place(p); await wait(0.3); h.busy = false
+	await hears("a shard of memory", ["ky-uc", "nhac-ky-uc"], func(): var m := Memory.new(); s.add_child(m); m.tell(1), 2.0); await hears("thunder", ["sam"], func(): Sound.later("sam", 0.3), 0.6)
+
+func _creatures() -> void:
+	for k: String in Sound.HIDE:
+		await hears("creature " + k, ["keu-" + k, "dau-" + k, "chet-" + k, "trung-" + Sound.HIDE[k]], func():
+			var b: Beast = w.herd.add(k, 0, Vector2(7.4, 0.9)); b.sees = 1.0; b.wait = 999.0; await wait(0.05); b.alarm(); b.suffer(1.0, h.global_position); h.landed(b, 1.0); b.suffer(9999.0, h.global_position), 0.1)
+	await hears("a hard blow", ["trung-nang"], func(): var b: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); h.landed(b, 99.0), 0.0); w.herd.clear_all(); await wait(0.2)
+	var b2: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); b2.wait = 999.0; h.place(Vector3(7.4, 0, 2.6), PI); free_(); await hears("a real blow of the spear", ["vung-thuong", "trung-thit"], func(): h.hit(), 0.8)
+	b2.life = 9999.0; b2.top = 9999.0; Spells.peace = false; h.safe = 99.0; await hears("a fight begins", ["nhac-danh-*"], func(): b2.mood = "hunt", 1.0); Spells.peace = true; w.herd.clear_all(); await wait(6.5); say(Sound.me.tune.begins_with("nhac-nen"), "after the fight the song of the land comes back: " + Sound.me.tune); h.safe = 0.0
+
+func _kings() -> void:
+	var at_ := Vector2(7.4, 0.9)
+	for c in range(1, 11):
+		var f := Foe.make(c, at_, h, w.herd); s.add_child(f); s.foes = [f] as Array[Foe]; h.place(Vector3(at_.x, 0, at_.y + 5.0)); h.safe = 999.0; await wait(0.1); var v := Sound.voice(f); var t := "nhac-trum-" + v
+		await hears("king %s wakes" % v, ["gam-" + v, t, "trung-" + Sound.THRONES[f.throne - 1]], func(): Spells.peace = false; f.suffer(1.0, h.global_position); h.landed(f, 1.0); f.cool = 99.0, 0.6)
+		await hears("his second life", ["doi-" + v, t + "-2"], func(): f.suffer(9999.0, h.global_position); f.cool = 99.0, 0.6)
+		await hears("he falls", ["chet-" + v, "nhac-thang"], func(): f.turning = 0.0; f.act = f.lives(); f.hp = 1.0; f.suffer(9999.0, h.global_position), 0.6)
+		Spells.peace = true; s.foes.clear(); f.queue_free(); for q in w.get_tree().get_nodes_in_group("evil"): q.queue_free()
+		Sound.me.won = 0.0; await wait(0.1)
+	for c in range(1, 11): var r := Rival.of(c, at_, h, w.herd); s.add_child(r); await hears("rival %d" % c, ["gam-" + Sound.voice(r)], func(): Spells.peace = false; r.suffer(1.0, h.global_position); Spells.peace = true, 0.0); r.queue_free(); await wait(0.05)
+
+func _spells() -> void:      # nothing is waited for: a spell knows from the start what will be heard
+	var a := Vector3(0, 0, 0); var b := Vector3(3, 0, 0); var l := []; var mute := []; var most := 0
+	for k in Spells.MOB: l.append(Spells.mob(k, a, b))
+	for t in Spells.THRONES: for k in t: l.append(Spells.king(k, a, b))
+	for c in range(1, 11): l.append(Spells.counter(c, a, b)); for k in 3: l.append(Feats.make(c, k, a, b, 1.0))
+	for k in Decree.CALLED: if not King.MOVE.has(k): for q in Decree.all_of(k, a, b, [1.0, 1.8, 2.6, 3.4]): l.append(q[1])      # throne and eclipse are among the spells above
+	for x: Spells in l:
+		if x.cues.is_empty(): mute.append(x.name)
+		most = maxi(most, x.cues.size()); for q in x.cues: all[q.name] = 1; if q.name.begins_with("gom-") and q.from > 1.05: say(false, "%s gathers without a sound" % x.name)
+	for x in l: x.free()
+	say(mute.is_empty(), "%d spells, all are heard; the richest has %d sounds" % [l.size(), most] if mute.is_empty() else "spells without a sound: %s" % [mute])
+
+func _land() -> void:
+	var was: Dictionary = w.plan.duplicate(); var b: Dictionary = w.B; var o := {}; var sad := []; var most := 0
+	for n in range(1, 13):
+		w.plan.land = n; w.plan.biome = n; w.B = Biome.of(w.plan)
+		for sky in [[12.0, "quang"], [1.0, "quang"], [12.0, "mua"], [12.0, "dong"], [12.0, "gio"], [1.0, "bao_tuyet"]]: w.heaven.set_now(sky[0], sky[1]); var q := Sound.me._airs(); most = maxi(most, q.size()); for k in q: o[k] = 1
+		if Sound.me._airs().is_empty(): sad.append(n)
+		all[Sound.me.songs()[-1]] = 1; if not on_list(Sound.me.songs()[-1]): say(false, "no song for land %d" % n)
+	for k in o: all[k] = 1
+	w.B = Biome.of({"land": 8}); var white := Sound.steps(w, h.global_position); w.B = b; var hall: Variant = w.castle; w.castle = {"x": 1}; var stone := Sound.steps(w, h.global_position); w.castle = hall; all[white] = 1; all[stone] = 1; say(white == "chan-tuyet" and stone == "chan-da", "in the snow and in a hall: %s, %s" % [white, stone])
+	w.plan = was; w.B = b; say(sad.is_empty() and o.size() > 15, "the twelve lands have %d sounds of their own, at most %d at once" % [o.size(), most])
+	w.heaven.set_now(12.0, "dong"); await wait(1.0); say(Sound.me.airs.size() <= Sound.LOOPS and Sound.me.loops.any(func(v): return v.name == "canh-mua-to" and v.p.playing), "in a storm: %s" % [Sound.me.airs.keys()]); w.heaven.set_now(12.0, "quang"); await wait(4.0)
+	say(not Sound.me.loops.any(func(v): return v.name == "canh-mua-to"), "the rain has faded"); await hears("nothing at all for a while", [], func(): Sound.hush(1.0), 0.8); say(Sound.at("nhat", h.global_position) == 0 and Sound.me.quiet < 0.1, "hushed"); await wait(1.0); say(Sound.me.quiet > 0.9, "and back")
+
+func _limits() -> void:
+	Sound.note = false; _still(); var p := h.global_position; var l := names.keys(); var got := 0; for n in l: got += int(Sound.at(n, p) > 0)
+	var busy: int = Sound.me.voices.filter(func(v): return v.p.playing).size(); say(busy <= Sound.SPACE and busy > 12 and Sound.me.voices.size() == Sound.SPACE and Sound.me.ears.size() == Sound.FLAT, "%d asked for at once, %d voices busy of %d" % [l.size(), busy, Sound.SPACE])
+	say(Sound.me.voices.all(func(v): return v.much >= 2), "what matters most is what is left"); _still(); await wait(0.1); var one := Sound.at("nhat", p); var two := Sound.at("nhat", p); await wait(0.1); var three := Sound.at("nhat", p); say(one > 0 and two == 0 and three > 0, "the same sound twice in one moment is heard once")
+	say(Sound.at("nhat", p + Vector3(60, 0, 0)) == 0, "too far away is not heard"); _still(); var g := Sound.at("gom-lua", p); Sound.stop(g); say(g > 0 and not Sound.me.voices.any(func(v): return v.n == g), "a spell that is broken off falls silent")
+
+func _still() -> void: for v in Sound.me.voices: v.p.stop(); v.n = 0      # the loudspeaker goes by real time, the test runs faster: it would still be playing
+
+func _menu() -> void:
+	Sound.note = true
+	var was: Dictionary = Sound.level.duplicate(); Sound.put_level("Nhac", 0.0, false); Sound.put_level("Tieng", 0.5, false); var i := AudioServer.get_bus_index("Nhac"); var j := AudioServer.get_bus_index("Tieng"); say(AudioServer.is_bus_mute(i) and absf(AudioServer.get_bus_volume_db(j) + 6.02) < 0.1, "the three levels reach the loudspeaker"); var f := "user://am-thanh-thu.cfg"; Sound.save_levels(f)
+	Sound.level = {"Nhac": 1.0, "Tieng": 1.0, "Canh": 1.0}; Sound.read_ = false; Sound.load_levels(f); say(Sound.level.Nhac == 0.0 and Sound.level.Tieng == 0.5 and Sound.level.Canh == was.Canh, "and are remembered: %s" % Sound.level); DirAccess.remove_absolute(ProjectSettings.globalize_path(f)); Sound.level = was; for b in was: Sound._set_level(b)
+	await hears("the menu", ["nhac-menu"], func(): Sound.menu(), 0.4)

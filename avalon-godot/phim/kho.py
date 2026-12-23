@@ -158,7 +158,7 @@ class Actor:
         s.mv = {k: np.frombuffer(d.b[m['at'][0]:m['at'][0] + m['at'][1]], 'f4').reshape(m['frames'], -1, 7) for k, m in h['moves'].items()}
         for p in h['parts']:
             v, n, f = d.get(p, 'v', 'f4', 3), d.get(p, 'n', 'f4', 3), d.get(p, 'ix', 'i4', 3); c = d.get(p, 'c', 'f4', 4); uv = d.get(p, 'uv', 'f4', 2); u2 = d.get(p, 'uv2', 'f4', 2); g = np.floor(u2[:, 0] / 512 + .001); r = u2[:, 0] - g * 512; sl = np.floor(r / 32 + .01).astype(int); kd = np.round(r - sl * 32).astype(int)
-            pal = lin(np.array(p['pal'])); col = lin(np.minimum(c[:, :3] * 2, 1.6)) * pal[np.clip(sl, 0, 15)]; own = np.maximum(u2[:, 1], 0); own[(kd == 9) | (kd == 13) | (kd == 6)] = 0; f = tris(v, n, f)
+            pal = lin(np.array(p['pal'])); col = lin(np.minimum(c[:, :3] * 2, 1.6)) * pal[np.clip(sl, 0, 15)]; own = np.maximum(u2[:, 1], 0); col = np.where(((kd == 0) & (col[:, 0] < col.max(1) * .99))[:, None], .55 * np.array([1., .97, .90]) * (.6 + .8 * np.clip(c[:, :3].mean(1, keepdims=True), 0, 1)), col) if name == 'elen' else col; own[(kd == 9) | (kd == 13) | (kd == 6)] = 0; f = tris(v, n, f)
             if p['name'] == 'than' and h.get('hide'): gone = np.array([(h['hide'] >> (int(q) - 1)) & 1 if q > .5 else 0 for q in g[f[:, 0]]], bool); f = f[~gone]
             k = kd[f[:, 0]]; ks = sorted(set(k.tolist())); me = mesh_of(name + '_' + p['name'], v @ C.T, f, n @ C.T, [stuff(q, power) for q in ks], np.searchsorted(ks, k), Mau=np.c_[col, np.ones(len(col))].astype('f4'), ao=c[:, 3].copy(), own=own.astype('f4'), rest=v.copy(), uv=np.c_[uv, uv[:, :1] * 0]); ob = put(bpy.data.objects.new(name + '_' + p['name'], me))
             q = s.parts[p['name']] = {'ob': ob, 'v': v, 'n': n, 'f': f, 'p': p}
@@ -237,16 +237,16 @@ def fbm(p, o=6, seed=0):
     for k in range(o): s = s + a * _vn(p, seed + k); t += a; a *= .5; p = p * 2.03 + 17.3
     return s / t
 SUN = np.array([0, .62, -.78]); SUN = SUN / np.linalg.norm(SUN); R_SUN = .165
-def sky_image(hidden=1., W=6144, shift=0., name='troi', up_=None):
+def sky_image(hidden=1., W=6144, shift=0., name='troi', up_=None, back=False):
     global SUN
-    if up_ is not None: SUN = np.array([0, math.sin(up_), -math.cos(up_)]); name += '_%02d' % round(math.degrees(up_))
+    if up_ is not None: SUN = np.array([0, math.sin(up_), math.cos(up_) if back else -math.cos(up_)]); name += '%s%02d' % ('b' if back else '_', round(math.degrees(up_)))
     path = os.path.join(TMP, '%s_%d_%03d.exr' % (name, W, round(hidden * 100)))
     if not os.path.exists(path):
-        H = W // 2; th = (np.arange(W) + .5) / W * 2 * np.pi - np.pi; ph = (np.arange(H) + .5) / H * np.pi - np.pi / 2; th, ph = np.meshgrid(th, ph); x, y, z = np.cos(ph) * np.cos(th), np.cos(ph) * np.sin(th), np.sin(ph); v = np.stack([x, z, -y], -1); up = v[..., 1]; cosa = np.clip(v @ SUN, -1, 1); ang = np.arccos(cosa); near = np.maximum(cosa, 0)
+        H = W // 2; th = np.pi - (np.arange(W) + .5) / W * 2 * np.pi; ph = (np.arange(H) + .5) / H * np.pi - np.pi / 2; th, ph = np.meshgrid(th, ph); x, y, z = np.cos(ph) * np.cos(th), np.cos(ph) * np.sin(th), np.sin(ph); v = np.stack([x, z, -y], -1); up = v[..., 1]; cosa = np.clip(v @ SUN, -1, 1); ang = np.arccos(cosa); near = np.maximum(cosa, 0)
         S = smooth; e3 = lambda a, b, k: np.asarray(a) * (1 - k[..., None]) + np.asarray(b) * k[..., None]
-        col = e3((.060, .020, .040), (.0045, .0050, .016), S(-.02, .55, up)); col += np.array([.55, .12, .06]) * (np.exp(-np.abs(up) * 9.) * (.25 + .75 * near ** 2))[..., None]; rng = np.random.default_rng(3); k = 9000; sx, sy = rng.integers(0, W, k), rng.integers(H // 2, H, k); m = rng.random(k) ** 6 * 5 + .12; col[sy, sx] += np.array([.8, .85, 1.]) * m[:, None]
+        col = e3((.060, .020, .040), (.0045, .0050, .016), S(-.02, .55, up)); col += np.array([.55, .12, .06]) * (np.exp(-np.abs(up) * 9.) * (.25 + .75 * near ** 2))[..., None]; rng = np.random.default_rng(3); k = 5200; sx, sy = rng.integers(0, W, k), rng.integers(H // 2, H, k); m = rng.random(k) ** 6 * 5 + .12; col[sy, sx] += np.array([.8, .85, 1.]) * m[:, None]
         p = np.stack([v[..., 0], v[..., 2]], -1) / (np.abs(up) + .16)[..., None]; w1 = fbm(p * 1.1 + 5, 4, 9); c = fbm(p * 1.5 + w1[..., None] * 1.3 + shift, 8, 1); cl = S(.44, .66, c) * S(0., .12, up); cl2 = S(.38, .52, c) * (1 - S(.52, .68, c)) * S(0., .1, up); cc = e3((.010, .007, .016), (.045, .018, .028), S(.4, .75, c)); cc += np.array([2.4, .52, .20]) * (cl2 * np.exp(-ang * 2.6))[..., None] + np.array([.40, .07, .05]) * np.exp(-ang * 2.1)[..., None] * .5
-        d = v - SUN; r_ = np.cross(SUN, [0, 1., 0]); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, SUN); a = np.arctan2(d @ r_, d @ u_); per = lambda f, s_: fbm(np.stack([np.cos(a) * f + 30, np.sin(a) * f + ang * 1.2 + 30], -1), 5, s_); ray = per(3.2, 4) * .6 + per(9., 5) * .4; o = np.maximum(ang - R_SUN, 0)
+        d = v - SUN; r_ = np.cross(SUN, [0, 1., 0]) * (-1 if SUN[2] > 0 else 1); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, SUN); a = np.arctan2(d @ r_, d @ u_); per = lambda f, s_: fbm(np.stack([np.cos(a) * f + 30, np.sin(a) * f + ang * 1.2 + 30], -1), 5, s_); ray = per(3.2, 4) * .6 + per(9., 5) * .4; o = np.maximum(ang - R_SUN, 0)
         cor = np.exp(-o * 38) * 7. + np.exp(-o * (5.5 + 6 * (1 - ray))) * S(.34, .70, ray) * 2.6 + np.exp(-o * 3.2) * .22; fire = e3((1., .20, .06), (1., .78, .55), np.exp(-o * 40)); col = col * (1 - (cl * .93)[..., None]) + cc * (cl * .93)[..., None]; col += fire * (cor * (1 - .70 * cl) * (ang > R_SUN))[..., None]
         disc = 1 - S(R_SUN - .0016, R_SUN + .0004, ang); col = col * (1 - (disc * hidden)[..., None]) + np.array([.0012, .001, .002]) * (disc * hidden)[..., None]; bead = np.exp(-((ang - R_SUN - .001) * 330) ** 2) * np.exp(-((a - .85) * 6) ** 2); col += np.array([90., 70., 48.]) * bead[..., None] * (1. if hidden > .5 else 2.); col = np.where(up[..., None] < -.02, col * 0 + np.array([.012, .006, .010]), col)
         im = bpy.data.images.new('t', W, H, float_buffer=True, alpha=False); im.pixels.foreach_set(np.concatenate([col, np.ones(col.shape[:2] + (1,))], -1).astype('f4').ravel()); im.filepath_raw = path; im.file_format = 'OPEN_EXR'; im.save(); bpy.data.images.remove(im)
@@ -254,10 +254,10 @@ def sky_image(hidden=1., W=6144, shift=0., name='troi', up_=None):
 def sky(path, power=1.):
     w = bpy.context.scene.world or bpy.data.worlds.new('troi'); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(path, check_existing=True); b = nt.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = power; o = nt.nodes.new('ShaderNodeOutputWorld'); nt.links.new(e.outputs[0], b.inputs[0]); nt.links.new(b.outputs[0], o.inputs[0]); return b
 
-def sea(low=-15., size=60, reps=7, res=13, wave=1.6, wind=14., col=(.006, .012, .020), foam=.45, name='bien'):
+def sea(low=-15., size=60, reps=7, res=13, wave=1.6, wind=14., col=(.006, .012, .020), foam=.45, name='bien', rough=.07):
     me = bpy.data.meshes.new(name); me.from_pydata([(0, 0, 0)], [], []); ob = put(bpy.data.objects.new(name, me)); ob.location = (0, 0, low); m = ob.modifiers.new('song', 'OCEAN'); m.geometry_mode = 'GENERATE'; m.repeat_x = m.repeat_y = reps; m.spatial_size = size; m.size = 1.; m.resolution = m.viewport_resolution = res; m.wave_scale = wave; m.wind_velocity = wind; m.choppiness = 1.1; m.wave_scale_min = .02; m.use_foam = True; m.foam_layer_name = 'bot'; m.foam_coverage = .12
     ob.location = (-size * reps / 2 + size / 2, -size * reps / 2 + size / 2, low); mt = new_mat(name); n = N(mt); w = n('ShaderNodeNewGeometry'); f = n('ShaderNodeSeparateColor', n.attr('bot')); fine = n.noise(w, 3.2, 8., .65); fo = n.m('MULTIPLY', n.step(.05, .55, f), n.step(.38, .66, n.noise(w, 1.6, 8., .7))); fo = n.m('MULTIPLY', fo, foam); b = n('ShaderNodeBump', i={'Strength': .35, 'Distance': .12, 'Height': fine})
-    finish(n, n('ShaderNodeBsdfPrincipled', i={'Base Color': n.blend(fo, col, (.55, .58, .62)), 'Roughness': n.m('ADD', .07, n.m('MULTIPLY', fo, .6)), 'IOR': 1.33, 'Specular IOR Level': .6, 'Normal': b})); ob.data.materials.append(mt); ob.modifiers['song'].time = 1.; return ob
+    finish(n, n('ShaderNodeBsdfPrincipled', i={'Base Color': n.blend(fo, col, (.55, .58, .62)), 'Roughness': n.m('ADD', rough, n.m('MULTIPLY', fo, .6)), 'IOR': 1.33, 'Specular IOR Level': .6, 'Normal': b})); ob.data.materials.append(mt); ob.modifiers['song'].time = 1.; return ob
 
 # ------------------------------------------------ light
 def lamp(kind, at, col, power, size=.3, look=None, name='den'):

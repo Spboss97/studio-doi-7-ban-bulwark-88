@@ -69,16 +69,30 @@ def fights(m, C):
         if t > .02: p.face('itemR', aim((0, 0, 1), (0, -1, 0), u, (0, .2, 1)))
     def pick(t, arms, S):
         """Down on one knee, a hand to the ground, up again."""
-        w = pulse(t, 0, .42, .52, 1.); g = 1 if S == 'L' else -1; p = m.pose(); m.trunk(p, .62 * w, g * -.25 * w, 0, (.02 * g * w, -.012 - .30 * w, .02 * w), .22 * w, 0, 0, (.05 * w, 0, 0)); m.leg(p, 'L', .03, .10 + .10 * w, yaw=.22); m.leg(p, 'R', .02, -.09 - .10 * w, 0, .75 * w, yaw=.26); arms(p, t * 0, 'idle'); b = near(p, m, S, (g * .105, -.468, .055)); q = b * (1 - w) + A(g * .10, .16, .46) * w; m.hand(p, S, q, (g * .6, -.1, -1), along=A(g * .1, -1, .1 + .55 * w), palm=(-g, .2, -.2), curl=.35 + .5 * smooth(.40, .48, t)); return m.skirts(p)
+        w = pulse(t, 0, .42, .52, 1.); g = 1 if S == 'L' else -1; p = m.pose(); m.trunk(p, .62 * w, g * -.25 * w, 0, (.02 * g * w, -.012 - .30 * w, .02 * w), .22 * w, 0, 0, (.05 * w, 0, 0)); m.leg(p, 'L', .03, .10, yaw=.22); m.leg(p, 'R', .02, -.09 - .17 * w, .20 * w * (1 - w), .75 * w, yaw=.26); arms(p, t * 0, 'idle'); b = near(p, m, S, (g * .105, -.468, .055)); q = b * (1 - w) + A(g * .10, .16, .46) * w; m.hand(p, S, q, (g * .6, -.1, -1), along=A(g * .1, -1, .1 + .55 * w), palm=(-g, .2, -.2), curl=.35 + .5 * smooth(.40, .48, t)); return m.skirts(p)
 
     styles = dict(kiem=dict(turn=-.22, hipy=-.16, looky=.16, bend=.05, feet=((.03, .13), (.05, -.13)), shift=.0), nang=dict(turn=-.06, hipy=-.10, looky=.06, bend=.02, feet=((.05, .09), (.05, -.08)), shift=.01), dao=dict(turn=-.06, hipy=-.10, looky=.05, bend=.20, nod=-.12, feet=((.06, .15), (.07, -.14)), shift=0.), cung=dict(turn=-.05, hipy=-.05, looky=.05, feet=((.025, .06), (.02, -.05)), shift=.01))
+    LAID = {'': dict(R=((-.50, .035, -.14), (-.55, 0, .83), None)), 'nang': dict(R=((-.50, .05, -.14), (-.55, 0, .83), (0, 1, 0))), 'kiem': dict(R=((-.42, .035, -.18), (-.35, 0, 1), (1, 0, 0))), 'dao': dict(R=((-.42, .03, -.18), (-.3, 0, 1), (1, 0, 0)), L=((.42, .03, -.18), (.3, 0, 1), (1, 0, 0))), 'cung': dict(L=((.44, .04, -.24), (.15, 0, 1), (1, 0, 0)))}      # by the fire, no edge towards it
+
+    def resting(arms, st):      # bent low or on a seat: the weapon as he always carries it; on the seat a free left hand lies on the thigh
+        def f(p, t, mode, g=0.):
+            arms(p, t if mode != 'sneak' else t, 'walk' if mode == 'sneak' else 'idle')
+            if mode == 'sit' and st in ('', 'nang'): lap(p, g, t)
+        return f
+    def lap(p, g, t):
+        b = p.glob('armL')[1] / k + A(.115, -.468, .055); R, q = p.glob('shinL'); R2, q2 = p.glob('thighL'); on = (q * .72 + q2 * .28) / k + A(.0, .098, .02); m.hand(p, 'L', b * (1 - g) + on * g + A(.04, .03, 0) * 4 * g * (1 - g), (.8, -.2, -.8), along=unit(A(.05, -1, .1) * (1 - g) + A(-.15, -.12, 1) * g), palm=unit(A(-1, 0, 0) * (1 - g) + A(0, -1, -.1) * g), curl=.42 * (1 - g) + .22 * g)
     was = m.o; walks = dict(m.sk.meta['speed'])
     for st, arms in (('kiem', kiem), ('nang', nang), ('dao', dao), ('cung', cung)):
         m.o = styles[st]; N = Named(C, '_' + st); lean = dict(kiem=.07, nang=.05, dao=.14, cung=.05)[st]
-        common(m, N, arms, None, dict(stride=.70, lift=.09, lean=lean), dict(speed=4.7, stride=.92, lean=dict(nang=.20).get(st, .27)), wspeed=1.55); flinch(m, N, arms); N.bake('pick', lambda t, arms=arms, st=st: pick(t, arms, 'R' if st == 'cung' else 'L'), .85, False, marks=dict(strike=.42))
+        common(m, N, arms, None, dict(stride=.70, lift=.09, lean=lean), dict(speed=4.7, stride=.92, lean=dict(nang=.20).get(st, .27)), wspeed=1.55); flinch(m, N, arms); low_and_sit(m, N, resting(arms, st), LAID[st]); N.bake('pick', lambda t, arms=arms, st=st: pick(t, arms, 'R' if st == 'cung' else 'L'), .85, False, marks=dict(strike=.42))
     m.o = was; m.sk.meta['speed'] = walks
 
     def spear(p, t, mode): m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6))
+    def staff(p, t, mode, g=0.):      # the spear stands on the ground beside him
+        if mode == 'sneak': m.grip(p, 'R', near(p, m, 'R', (-.09, -.36 + .01 * wave(t, 2), .10 + .05 * np.cos(TAU * t))), (.06, .30, .95), (0, 1, 0), elbow=(-.7, -.1, -1)); m.swing(p, t, 0, .7, 'L'); return
+        if mode == 'crouch': m.grip(p, 'R', near(p, m, 'R', (-.09, -.36, .12)), (.06, .34 + .006 * wave(t), .94), (0, 1, 0), elbow=(-.7, -.1, -1)); m.hand(p, 'L', near(p, m, 'L', (.10, -.42, .16)), curl=.45); return
+        m.grip(p, 'R', A(-.335 + .03 * g, 1.16 - .40 * g, .20 - .12 * g), (-.02, 1, .035), elbow=(-.7, -.6, -.6)); G, o = p.glob('itemR'); set_down(p, 'R', G, o + A(0, .40 * g, 0) * k); lap(p, g, t)      # his hand slides down the shaft
+    low_and_sit(m, C, staff, LAID[''])
     C.bake('pick', lambda t: pick(t, spear, 'L'), .85, False, marks=dict(strike=.42))
 
     # ---- one hand: a slash down across, one back, and the point
