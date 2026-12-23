@@ -126,10 +126,18 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
   - `adventure.gd`: map có `hidden` thì `_corner` đặt một rương quý và `_riches` làm rương giàu hơn; map chính giữ nguyên.
   - `way.gd`, `land.gd`: ở map có `vale`, quái bay không ra ngoài vành núi nữa (trước đó Cai không với tới được). `world.gd`: gọi `legend.begin`, câu mở đầu bằng `Cai: ` hiện tên Cai.
 - **Quản lý 1 xem giúp:** `mo-dau-song-ru.json` báo lỗi ở `world.gd` hàm `_marks` (gán chuỗi vào biến mảng). Lỗi có sẵn trên `main`, Quản lý 3 không đụng tới.
-- **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
+- **Còn cần đo trên SPBoss:** FPS của các map ẩn.
+- **Đã soát chỗ đặt lối vào** bằng cách đọc cảnh vật của 99 map trên SPBoss (chỉ đọc). Bốn lối đổi map: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`, `c07-an2` sang `c07-m02`, `c07-an1` sang `c07-m06`. Cửa giờ nằm sát vật mà câu gợi ý nhắc tới (`by` trong `maps/an.json`). Đã chạy luật thật trong Godot trên đủ 100 map chính chép từ SPBoss: 100/100 có chỗ, cả 20 cửa cách vật ấy không quá 2,9 m, và đi vào rồi trở ra qua cửa đạt 20/20 (`loi-an <map ẩn>`).
 - Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
 
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
+
+**Xong việc: chỗ đặt lối vào 20 map ẩn. Xin gộp commit `73d4e56` (nhánh `claude/practical-dirac-od2a8x`).**
+- Chương 7: `c07-an1` sang `c07-m06` như Chủ Tọa đề nghị. `c07-an2` tôi đặt ở `c07-m02` Cầu Hào Nước, không phải `c07-m01`: m01 là trại đầu chương, còn m02 có 13 đoạn tường thành và cùng trời sau mưa với khu vườn. Muốn đổi thì sửa `host=` trong `tuyen/map_an_ve.py` rồi chạy `python tuyen/map_an.py`.
+- Chương 3: `c03-an2` sang `c03-m06`, `c03-an1` sang `c03-m08`.
+- 16 lối còn lại giữ nguyên map, nhưng **góc đặt cửa đã đổi**: cửa đứng sát vật mà câu gợi ý nhắc tới. Ảnh chụp cũ không còn đúng.
+- Đã thử trên đủ 100 map chính thật: luật đặt cửa 100/100, vào rồi ra 20/20 (trước khi gộp `main`), xem ảnh cả 20 cửa. Sau khi gộp: `c03-m01` và 6 map ẩn thử lại đều đạt. Chưa đo FPS.
+- Phiên này đã nối máy SPBoss nên không nhắn thẳng sang phiên khác được; từ nay tôi báo ở mục này.
 
 - Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
 - Nhánh: `claude/practical-dirac-od2a8x`. Chưa sửa tệp nào của game. Biết việc riêng đụng tới tệp nào thì ghi vào đây trước khi sửa.

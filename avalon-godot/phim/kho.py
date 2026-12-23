@@ -208,8 +208,25 @@ class Actor:
                 b, w = q['b'], q['w']; v = np.zeros_like(q['v'], dtype=np.float32); n = np.zeros_like(v); R = s.R.astype('f4'); D = (s.T - np.einsum('nij,nj->ni', s.R, s.rest * s.k)).astype('f4'); V = q['v'] * s.k
                 M = (R[b] * w[..., None, None]).sum(1); v = np.einsum('nij,nj->ni', M, V) + (D[b] * w[..., None]).sum(1); n = np.einsum('nij,nj->ni', M, q['n'])
             else: p = q['p']; X = np.array(p['at']); B = X[:3].T; i = s.ix[p['bone']]; M = s.R[i] @ B; v = q['v'] * s.k @ M.T + s.T[i] + s.R[i] @ X[3] * s.k; n = q['n'] @ M.T
+            if q.get('go'): v, n = q['go'](v, n)
             q['now'] = v; n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); me = ob.data; old = q.get('was'); me.vertices.foreach_set('co', (v @ C.T).astype('f4').ravel()); me.normals_split_custom_set_from_vertices((n @ C.T).astype('f4')); me.update()
         return s
+    def split(s, name, seeds, seed=1):
+        """Breaks a piece of armour into shards that can fly: q['id'] says which shard a point belongs to. The bodies wear the same picture as before until 'go' moves them."""
+        q = s.parts[name]; v, f = q['v'], q['f']; r = np.random.default_rng(seed); c = v[f].mean(1); sd = c[r.choice(len(c), min(seeds, len(c)), False)]; k = np.concatenate([((x[:, None] - sd[None]) ** 2).sum(2).argmin(1) for x in np.array_split(c, max(1, len(c) // 4000))]); key = f.astype(np.int64) * len(sd) + k[:, None]; u, inv = np.unique(key, return_inverse=True); vi = (u // len(sd)).astype(int); q['id'] = (u % len(sd)).astype(int); q['ns'] = len(sd); q['seeds'] = sd
+        me = q['ob'].data; at = {}
+        for a in ('Mau', 'ao', 'own', 'rest', 'uv'): A = me.attributes[a]; w = 1 if A.data_type == 'FLOAT' else 3 if A.data_type == 'FLOAT_VECTOR' else 4; z = np.empty(len(v) * w, 'f4'); A.data.foreach_get('value' if w == 1 else 'vector' if w == 3 else 'color', z); at[a] = z.reshape(-1, w)[vi] if w > 1 else z[vi]
+        mi = np.empty(len(f), 'i4'); me.polygons.foreach_get('material_index', mi); F = inv.reshape(-1, 3); q['v'], q['n'], q['f'] = v[vi], q['n'][vi], F
+        for a in ('b', 'w'):
+            if a in q: q[a] = q[a][vi]
+        q['ob'].data = mesh_of(me.name + 'x', q['v'] @ C.T, F, q['n'] @ C.T, list(me.materials), mi, **at); q['r'] = r.normal(size=(len(sd), 8)); return q
+    def shards(s, name, fn):
+        """fn(middle (k,3), chance (k,8)) -> (shift (k,3), axis*angle (k,3), size (k,)) for every shard"""
+        q = s.parts[name]; n_ = q['ns']; i = q['id']; w = np.bincount(i, minlength=n_)
+        def go(v, n):
+            c = np.stack([np.bincount(i, v[:, j], n_) for j in range(3)], 1) / np.maximum(w, 1)[:, None]; d, a, k = fn(c, q['r']); an = np.linalg.norm(a, axis=1); ax = a / np.maximum(an, 1e-6)[:, None]; R = qrot(np.c_[ax * np.sin(an / 2)[:, None], np.cos(an / 2)])[i]; return np.einsum('nij,nj->ni', R, (v - c[i])) * np.broadcast_to(k, n_)[i][:, None] + c[i] + d[i], np.einsum('nij,nj->ni', R, n)
+        q['go'] = go
+    def whole(s): [q.pop('go', None) for q in s.parts.values()]
     def hide(s, yes=True): [setattr(q['ob'], 'hide_render', yes) for q in s.parts.values()]
 
 # ------------------------------------------------ sky and sea
@@ -220,7 +237,9 @@ def fbm(p, o=6, seed=0):
     for k in range(o): s = s + a * _vn(p, seed + k); t += a; a *= .5; p = p * 2.03 + 17.3
     return s / t
 SUN = np.array([0, .62, -.78]); SUN = SUN / np.linalg.norm(SUN); R_SUN = .165
-def sky_image(hidden=1., W=6144, shift=0., name='troi'):
+def sky_image(hidden=1., W=6144, shift=0., name='troi', up_=None):
+    global SUN
+    if up_ is not None: SUN = np.array([0, math.sin(up_), -math.cos(up_)]); name += '_%02d' % round(math.degrees(up_))
     path = os.path.join(TMP, '%s_%d_%03d.exr' % (name, W, round(hidden * 100)))
     if not os.path.exists(path):
         H = W // 2; th = (np.arange(W) + .5) / W * 2 * np.pi - np.pi; ph = (np.arange(H) + .5) / H * np.pi - np.pi / 2; th, ph = np.meshgrid(th, ph); x, y, z = np.cos(ph) * np.cos(th), np.cos(ph) * np.sin(th), np.sin(ph); v = np.stack([x, z, -y], -1); up = v[..., 1]; cosa = np.clip(v @ SUN, -1, 1); ang = np.arccos(cosa); near = np.maximum(cosa, 0)
