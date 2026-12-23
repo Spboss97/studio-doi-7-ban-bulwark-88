@@ -68,7 +68,7 @@ def sit(who, asker, rounds, name):   # one brief
         out = [f"{who} {name} round {i + 1}: {g['score']} walkable={g['walkable']} things={g['things']} faults={len(g['faults'])} {time.time() - t:.0f}s"] + ["   - " + f for f in g["faults"][:4]]
         if g.get("surveyor"): out.append(f"   ! the surveyor's own faults: {g['surveyor'][:4]}")
         print("\n".join(out), flush=True)
-        if best is None or rank(g) > rank(best): best = {**g, "round": i + 1}
+        if best is None or rank(g) > rank(best): best = {**g, "round": i + 1}; (HERE / "bai" / f"{who}-{name}-bo-cuc.json").write_text(text, encoding="utf8")
         if g["score"] >= 95 and g["walkable"] and not g.get("missing"): break
         msgs = msgs[:2] + [{"role": "assistant", "content": text}, {"role": "user", "content": "The engine tested your plan and found these faults:\n- " + "\n- ".join(g["faults"][:24]) + "\nWrite the whole plan again with every fault mended. Keep what was right."}]
     return {"brief": name, **best}
@@ -101,5 +101,8 @@ def main(v):
                 time.sleep(1)
         if "no usable GPU" in logf.read_text(errors="replace"): raise SystemExit("the model server does not use the graphics card; exam not held")
         exam(v[1], ask, rounds, briefs, 3)
+        if "--keep" in v:   # the maps of a candidate who passed go into the game
+            k = json.loads((HERE / "bai" / f"KQ-{v[1]}.json").read_text(encoding="utf8"))
+            for o in k["tasks"] if k["passed"] else []: (ROOT / "maps" / f"{o['brief']}.json").write_bytes((HERE / "bai" / f"{v[1]}-{o['brief']}-{o['round']}.json").read_bytes()); print("kept", o["brief"], "round", o["round"])
     finally: p.terminate(); p.wait(20)
 if __name__ == "__main__": main(sys.argv[1:])
