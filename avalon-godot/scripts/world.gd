@@ -348,7 +348,7 @@ var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
 	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); var so: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).so; many = 0 if words() else int(lerpf(so[0], so[1], (int(plan.get("stage", 1)) - 1) / 9.0))
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
-	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 32; tally.visible = many > 0
+	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tally.visible = many > 0
 	herd.count_changed.connect(func(n: int): tally.text = "Quái: %d" % n if n else ("Đã dọn sạch quái" if herd.made else "")); creatures(many)
 
 func creatures(n: int) -> void: many = n; tally.visible = n > 0; herd.fill(n, plan.get("spawns", []), int(plan.get("land", 3)), int(plan.get("stage", 1)))
@@ -475,10 +475,12 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 	var soft := func(q: int) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(q)
 	off.merge({"filter 3 (2)": func(v): soft.call(3 if v else 2), "filter 3 (1)": func(v): soft.call(3 if v else 1), "leaves' shadows": func(v): for q in layer[1].find_children("*", "GeometryInstance3D", true, false): if q.has_meta("casts") or q.cast_shadow: q.set_meta("casts", 1); q.cast_shadow = int(v), "fine meshes (lod 3)": func(v): get_viewport().mesh_lod_threshold = 1.0 if v else 3.0})
 	var chosen := ",".join(words().slice(1)).split(",", false)   # why map.json "msaa,sun shadow": only these
-	for k in off:
-		if not chosen.is_empty() and not k in chosen: continue
+	var heap := "heap" in chosen; if heap: hero.place(Vector3(2.0, 0, -5.2)); aim = hero.global_position   # why map.json "heap,...": at the pond, and what is switched off stays off
+	for k in chosen if heap else off.keys():
+		if k == "heap" or not chosen.is_empty() and not k in chosen: continue
 		off[k].call(false); await get_tree().create_timer(0.5).timeout; var sum := 0.0; var cpu := 0.0; var n := 0; var t := Time.get_ticks_msec(); while Time.get_ticks_msec() - t < 900: await get_tree().process_frame; sum += RenderingServer.viewport_get_measured_render_time_gpu(vp); cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp); n += 1
-		print("why without %-13s gpu %5.2f ms  cpu %5.2f ms  frame %5.2f ms  triangles %d  calls %d" % [k, sum / n, cpu / n, 900.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]); off[k].call(true)
+		print("why without %-13s gpu %5.2f ms  cpu %5.2f ms  frame %5.2f ms  triangles %d  calls %d" % [k, sum / n, cpu / n, 900.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		if not heap: off[k].call(true)
 	get_tree().quit()
 
 func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless --fixed-fps 60: creatures stroll, hunt, strike and fall while the hero crosses the map; everything is checked by feeling for it, not by what the herd believes
