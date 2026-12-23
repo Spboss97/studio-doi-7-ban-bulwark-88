@@ -51,13 +51,24 @@ Người dùng chốt: mọi nhân vật người dùng bộ xương "Human" c�
 
 Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không quay trong Godot. Chủ Tọa giữ khuôn mặt Cai cho phim.
 
+## THỨ TỰ VIỆC 24/12 (người dùng chốt)
+
+1. **Phim làm sau cùng**, khi mọi nhân vật đã xong. Chưa ai dựng phim lúc này.
+2. **Quản lý 1:** trùm cuối Vua Không Tên và bộ kỹ năng của ông.
+3. **Quản lý 2:** bộ xương chung trước, rồi Mari và bà Nesta.
+4. **Quản lý 3:** việc riêng, 20 map ẩn.
+5. **Quản lý 4:** 9 quái tinh anh còn lại.
+6. **Người mới:** chi tiết trùm 1 đến 9, theo [nan/PHIEU-TRUM.md](nan/PHIEU-TRUM.md).
+
+`nan/human.py` là của Quản lý 2. Ai cần sửa tệp này thì nói với Quản lý 2 trước.
+
 ## Đang làm
 
 | Việc | Ai | Tình trạng |
 |---|---|---|
 | 50 đến 100 quái trên cả 100 map, không kẹt, không xuyên nhau | MAP | đang sửa nốt các lượt còn lỗi |
 | Tốc độ | MAP | đo lại 23/12 khi quái đã có kỹ năng, mỗi chương một map: thấp nhất 80,3 FPS với 100 quái |
-| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP | trùm 1 có đủ động tác, đang sửa nốt; kế tiếp trùm 2 |
+| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP; trùm 10: Quản lý 1 | cả 10 đã có hình, xương, động tác. Trùm 4 đến 9 chưa xem trong game. Chi tiết: [nan/PHIEU-TRUM.md](nan/PHIEU-TRUM.md) |
 | 12 quái tinh anh `nhan-vat/ta_*` | hoạ sĩ của MAP | đang nặn con sói |
 | 10 NPC riêng từng chương `nhan-vat/npc_01` đến `npc_10` | hoạ sĩ của MAP | người 1 đã duyệt, đang làm người 2 và 3 |
 | 10 câu thoại cho mỗi NPC, một nhân vật mới cho mỗi map, chiêu riêng từng loài | ca trực trên máy SPBoss | đang chạy: `tuyen/ca-truc.py`, báo cáo `ca-truc/BAO-CAO.md`. MAP đọc duyệt rồi mới đưa vào game |
