@@ -82,11 +82,19 @@ func cover() -> Material:   # a see-through body is laid down twice: first its d
 
 func _anim(n: String) -> AnimationNodeAnimation: var a := AnimationNodeAnimation.new(); a.animation = n; return a
 
+## Standing and going bent low lie beside the upright ones, so that he sinks into it and rises out of it (bow_ 0..1).
+var bow_ := 0.0; var bends_: Array[AnimationNodeAnimation] = []
+func _bent(b: AnimationNodeBlendTree) -> String:
+	if not player.has_animation("sneak"): return "go"
+	bends_ = [_anim("crouch" if player.has_animation("crouch") else "sneak"), _anim("sneak")]; var line := AnimationNodeBlendSpace1D.new(); line.min_space = 0; line.max_space = 2; line.sync = true
+	for i in 2: line.add_blend_point(bends_[i], i, -1, "ab"[i])
+	b.add_node("go_low", line); b.add_node("bow", AnimationNodeBlend2.new()); b.connect_node("bow", 0, "go"); b.connect_node("bow", 1, "go_low"); return "bow"
+
 func _moves() -> void:
 	add_child(player); player.root_node = NodePath(".."); player.add_animation_library("", body.moves); rng.randomize(); next_blink = rng.randf_range(0.4, 4)
 	var b := AnimationNodeBlendTree.new(); var line := AnimationNodeBlendSpace1D.new(); line.min_space = 0; line.max_space = 2; line.sync = true; goers = [_anim("idle"), _anim("walk" if player.has_animation("walk") else "idle"), _anim("run" if player.has_animation("run") else ("walk" if player.has_animation("walk") else "idle"))]
 	for i in 3: line.add_blend_point(goers[i], i, -1, "abc"[i])
-	b.add_node("go", line); b.add_node("tempo", AnimationNodeTimeScale.new()); b.connect_node("tempo", 0, "go"); b.add_node("still", _anim("idle")); b.add_node("still_seek", AnimationNodeTimeSeek.new()); b.connect_node("still_seek", 0, "still"); b.add_node("hold", AnimationNodeBlend2.new()); b.connect_node("hold", 0, "tempo"); b.connect_node("hold", 1, "still_seek"); var last := "hold"
+	b.add_node("go", line); b.add_node("tempo", AnimationNodeTimeScale.new()); b.connect_node("tempo", 0, _bent(b)); b.add_node("still", _anim("idle")); b.add_node("still_seek", AnimationNodeTimeSeek.new()); b.connect_node("still_seek", 0, "still"); b.add_node("hold", AnimationNodeBlend2.new()); b.connect_node("hold", 0, "tempo"); b.connect_node("hold", 1, "still_seek"); var last := "hold"
 	for i in 2:   # two places for blows, so that one flows into the next
 		var o := AnimationNodeOneShot.new(); o.fadein_time = 0.09; o.fadeout_time = 0.16; b.add_node("a%d" % i, _anim("idle")); b.add_node("s%d" % i, AnimationNodeTimeScale.new()); b.connect_node("s%d" % i, 0, "a%d" % i); b.add_node("o%d" % i, o); b.connect_node("o%d" % i, 0, last); b.connect_node("o%d" % i, 1, "s%d" % i); last = "o%d" % i
 	b.connect_node("output", 0, last); tree.tree_root = b; tree.anim_player = NodePath("../" + String(player.name)); add_child(tree); tree.anim_player = tree.get_path_to(player) if is_inside_tree() else NodePath("../" + String(player.name)); tree.active = true; tree.set("parameters/tempo/scale", 1.0); tempo = rng.randf_range(0.92, 1.08)
@@ -105,6 +113,20 @@ func _loose() -> void:   # what looks and what swings
 	for i in body.springs.size():
 		var q: Dictionary = body.springs[i]; springs.set_root_bone_name(i, q.root); springs.set_end_bone_name(i, q.end); springs.set_extend_end_bone(i, true); var t := Vector3(q.tip[0], q.tip[1], q.tip[2]); springs.set_end_bone_length(i, maxf(t.length(), 0.02)); springs.set_end_bone_direction(i, _axis(t)); springs.set_stiffness(i, q.stiff); springs.set_drag(i, q.drag); springs.set_gravity(i, q.grav); springs.set_radius(i, q.r); springs.set_enable_all_child_collisions(i, q.get("kind", "") in ["cape", "scarf", "hair"])
 
+## His loose cloth lies on the ground, and hangs over the back of a chair instead of passing through it. back: how far behind his feet the back of the chair is (0: none), high: its height. off() takes both away.
+var props_: Array[Node3D] = []
+func rests(back := 0.0, high := 0.0) -> void:
+	off()
+	if springs == null: return
+	var g := SpringBoneCollisionPlane3D.new(); g.position_offset = Vector3(0, 0.012, 0); props_.append(g)
+	if back > 0:
+		for i in 5: var c := SpringBoneCollisionCapsule3D.new(); c.radius = 0.075; c.height = high; c.position_offset = Vector3((i - 2) * 0.115, high * 0.5, -back - 0.035); props_.append(c)
+		for y in [high, high - 0.12]: var c := SpringBoneCollisionCapsule3D.new(); c.radius = 0.07; c.height = 0.56; c.position_offset = Vector3(0, y - 0.03, -back - 0.045); c.rotation_offset = Quaternion(Vector3.BACK, PI / 2); props_.append(c)
+	for q in props_: springs.add_child(q)
+func off() -> void:
+	for q in props_: q.queue_free()
+	props_.clear()
+
 func _axis(t: Vector3) -> int: var i := t.abs().max_axis_index(); return i * 2 + (0 if t[i] > 0 else 1)
 
 ## The way he carries himself with this weapon: "kiem", "nang", "dao", "cung", or "" for the spear and the staff.
@@ -118,7 +140,8 @@ func bend(on: bool) -> void: low = on and player.has_animation("sneak"); take_st
 func walk_() -> String: return "sneak" if low else "walk"
 func take_stance(s: String) -> void:
 	stance = s
-	for i in 3: goers[i].animation = clip([("crouch" if player.has_animation("crouch") else "sneak") if low else "idle", walk_(), "run"][i])
+	for i in 3: goers[i].animation = clip(["idle", "walk", "run"][i])
+	for i in bends_.size(): bends_[i].animation = clip(["crouch" if player.has_animation("crouch") else "sneak", "sneak"][i])
 	if held != "": tree.tree_root.get_node("still").animation = clip(held)
 
 func speed_of(n: String) -> float: return float(body.meta.get("speed", {}).get(n, 1.3)) * size
@@ -131,6 +154,8 @@ func play(n: String, rate := 1.0) -> void:   # a blow, a gesture: once, over wha
 	for q in ["strike", "strike2", "strike3", "strike4"]:
 		if an.has_marker(q): marks.append(an.get_marker_time(q))
 
+func stop() -> void: acting = ""; marks.clear(); tree.set("parameters/o%d/request" % slot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)      # the gesture ends here
+
 func hold(n: String, fade := 0.3) -> void:   # a state that lasts: "talk", "work"; "" goes back
 	if dead: return
 	if n != "" and player.has_animation(n): tree.tree_root.get_node("still").animation = clip(n); tree.set("parameters/still_seek/seek_request", 0.0)
@@ -140,7 +165,7 @@ func hurt() -> void: flash = 1.0; play("hit")
 
 func die(burn := true) -> void:
 	if dead: return
-	hold("die", 0.14); dead = true; pace = 0; acting = ""
+	hold("die", 0.14); dead = true; rests(); pace = 0; acting = ""
 	for i in 2: tree.set("parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	if look: look.influence = 0
 	if burn: var t := create_tween(); t.tween_interval(player.get_animation("die").length + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
@@ -155,7 +180,7 @@ func _gone(x: float) -> void:
 
 func rise() -> void:
 	dead = false; _gone(0.0); if mat.shader == burn_shader: mat.shader = near_shader if close else skin_shader
-	hold("", 0.4)
+	hold("", 0.4); off()
 
 func look_to(who: Node3D, k := 0.8) -> void:
 	if look == null: return
@@ -201,6 +226,7 @@ func _process(dt: float) -> void:
 
 func live(dt: float) -> void:
 	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	if bends_: bow_ = move_toward(bow_, 1.0 if low else 0.0, dt / 0.32); tree.set("parameters/go_low/blend_position", minf(gait, 1.0)); tree.set("parameters/bow/blend_amount", smoothstep(0.0, 1.0, bow_))
 	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo if gait < 0.15 else clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt

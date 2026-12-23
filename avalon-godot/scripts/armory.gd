@@ -152,6 +152,7 @@ func _do_test(_d: String) -> void:      # everything is shown once: it must stan
 				var n_ := 0
 				for q in stage.get_children(): if q is Feats: n_ += q.parts.size(); good = good and q.span < 14.0      # the skill and all that follows it
 				good = good and n_ > 5
+			"king": good = spell.parts.size() >= 3 and spell.span > 0.5 and spell.span < 12.0      # the spells of the second act are long, and some have few but large parts
 			_: good = spell.parts.size() > 3 and spell.span > 0.5 and spell.span < 8.0
 		for f in 3: await get_tree().process_frame
 		if not good or info.get_child_count() < 2: bad += 1; print("FAIL ", e)

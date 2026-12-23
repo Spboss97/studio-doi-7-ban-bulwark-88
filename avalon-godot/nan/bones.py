@@ -161,11 +161,15 @@ class Later(dict):
     def values(s): return [s.get_(k) for k in s]
 
 
+WRIST = np.radians(59.)
+
+
 class Clips:
     def __init__(s, sk): s.sk = sk; s.all = Later(); s.run = []
 
     def bake(s, name, fn, secs, loop=True, fps=30, marks=None):
         """NHANH=4: every move is baked by a copy of this program, four at a time. The numbers are the same."""
+        if s.sk.full and re.match(r'(walk|run|sneak|hit|thrust|stab|slam)', name): fps = max(fps, 60)      # a heel leaves the ground faster than 30 pictures a second can tell
         most = int(os.environ.get('NHANH', 0))
         if most < 2: return s.bake_(name, fn, secs, loop, fps, marks)
         while len(s.run) >= most: s.run.pop(0)()
@@ -210,6 +214,9 @@ class Clips:
                 x = calm(Rotation.from_matrix(G[:, i]).as_quat(), loop)
                 if x is not None: G[:, i] = Rotation.from_quat(x).as_matrix(); used.add(b)
                 Q[:, i] = np.swapaxes(G[:, sk.parent[i]], 1, 2) @ G[:, i]
+                if sk.full and b[:4] == 'hand' and len(b) == 5:      # no wrist bends further than a wrist can
+                    d = unit(sk.off(b)); x = Q[:, i] @ d; a = np.arccos(np.clip(x @ d, -1, 1)); over = a > WRIST
+                    if over.any(): Q[over, i] = Rotation.from_rotvec(unit(np.cross(x[over], d)) * (a[over] - WRIST)[:, None]).as_matrix() @ Q[over, i]; G[:, i] = G[:, sk.parent[i]] @ Q[:, i]
             elif sk.parent[i] >= 0: G[:, i] = G[:, sk.parent[i]] @ Q[:, i]
         q = Rotation.from_matrix(Q.reshape(-1, 3, 3)).as_quat().reshape(K, -1, 4)
         for k in range(1, K): flip = (q[k] * q[k - 1]).sum(-1) < 0; q[k][flip] *= -1

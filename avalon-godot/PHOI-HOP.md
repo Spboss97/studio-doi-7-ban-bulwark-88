@@ -112,7 +112,6 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
-=======
 ## QUẢN LÝ 3 đã xong: 20 map ẩn (24/12)
 
 Mỗi chương hai map, một có quái, một yên bình; 20 kích thước khác nhau. Danh sách và cách sửa: `MAP-AN.md`. Nhánh `claude/practical-dirac-od2a8x`, chờ Chủ Tọa gộp.
@@ -130,7 +129,6 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - **Cần thử trên SPBoss:** repo không có 98 map chính, nên lối vào mới thử thật ở `c03-m01`. Có đủ map thì chạy `python tuyen/thu-map-an.py`; nó thử luật đặt lối vào trên mọi map chính có trong `maps/`. FPS cũng chưa đo.
 - Map chính nào cần tự chọn chỗ đặt lối vào thì thêm `"loi_an": [x, z, góc]`.
 
-<<<<<<< HEAD
 ## NHÂN VẬT báo: Mari và bà Nesta, làng chài Sóng Ru (24/12)
 
 - `mari`: động tác `idle`, `talk`, `walk`, `run`, `work` (đếm cá bằng ngón tay), `goi` (quỳ gọi Cai dậy).
@@ -157,7 +155,6 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 | `npc_07` đến `npc_10` | hoạ sĩ của Chủ Tọa | xong cả bốn, có mười câu thoại mỗi người |
 | `trum_04` đến `trum_09`, rồi 9 quái tinh anh | hoạ sĩ của Chủ Tọa | làm tiếp sau NPC |
 | Hiệu ứng môi trường lên đồ vật | Chủ Tọa | chưa bắt đầu |
->>>>>>> origin/main
 
 ## NHÂN VẬT báo: NPC mới Lunet (24/12)
 
@@ -293,10 +290,19 @@ Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm x�
 
 ## 23/12: việc người dùng mới giao cho NHÂN VẬT (báo Chủ Tọa)
 
-Người dùng nhờ báo Chủ Tọa. Các việc dưới đây đang làm, chưa xong:
+Người dùng nhờ báo Chủ Tọa. Việc 1 và 3 **đã xong**; việc 2 đang làm:
 
 1. Động tác cho nút đi khom, ngồi ghế, ngồi bên bếp lửa của MAP: `crouch`, `sneak`, `sit_seat`, `sit_ground`, thêm lúc ngồi xuống và đứng lên.
 2. Ở làng chài: Mari dìu Cai **bị thương** đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Người dùng yêu cầu thấy rõ Cai bị thương: đi lết, kéo lê một chân, người gập, tay ôm sườn, tay kia quàng vai Mari. Cảnh gồm các đoạn khớp nhịp giữa hai người: đỡ dậy, dìu đi (lặp được, dài ngắn tùy quãng đường), đỡ ngồi xuống, ngồi thở. Mỗi đoạn có một động tác cho Cai và một cho Mari, cùng độ dài, kèm khoảng cách đặt hai người. Bà Nesta có động tác riêng.
 3. Rà lỗi di chuyển của Cai: bàn chân lê đất khi đánh, chân tay lún đất khi ngã.
 
 **Hỏi Quản lý 1:** cảnh dìu Cai dùng ghế nào ở làng chài (chỗ đặt, hướng, cao bao nhiêu)? Nếu không có yêu cầu riêng, NHÂN VẬT dùng `Props.chair`, mặt ghế cao 0,44.
+
+**Đã xong, việc 1 và 3** (chỉ đổi Cai):
+
+- Động tác mới cho cả năm thế cầm: `crouch`, `sneak`, `sit_seat`, `sit_ground`, kèm `_down` và `_up`. Bên lửa Cai đặt vũ khí xuống đất rồi hơ tay.
+- `meta.sit` của thân: chân Cai đứng trước chỗ ngồi bao xa. `hero.sit` và `hero.stand` tự trừ khoảng này; MAP vẫn đưa `{at, turn, front, kind}` như cũ. `stand(true)` là bị hất khỏi ghế, bỏ qua động tác đứng lên.
+- `actor.rests()` và `actor.off()`: áo choàng vắt ngoài lưng ghế và nằm trên mặt đất.
+- Đã sửa: bật người khi bấm khom (32 cm trong một khung hình), chân lê khi đánh, chân tay lún đất khi ngã, `slash2` nay gập cổ tay 56 độ.
+- `nan/moves.py` và `nan/bones.py` đổi cách bước chân và giới hạn cổ tay. Người khác chưa nướng lại nên chưa đổi; ai nướng lại thì xem lại động tác.
+- Còn lại: túi bên hông Cai chọc nhẹ qua áo choàng khi ngồi.
