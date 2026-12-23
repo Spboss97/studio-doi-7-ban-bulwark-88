@@ -269,3 +269,11 @@ Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiế
 
 - Có `trum_10_2`, vua tự đổi thân ở play 2 (xem cuối `TRUM-CUOI.md`). `foe.gd` thêm hàm `leash()`: trùm nào cần đuổi xa hơn 15 m thì viết đè. `Actor.play_from(tên, giây)` để một thân nối tiếp động tác của thân khác.
 - Bài `kho-do -- test` còn báo lỗi ở vài chiêu hồi hai của trùm 1, 3, 4, 7, 8 (`roots, hunt, order, tail, flood, beats, sword, murder`): không thuộc phần này, mình không sửa.
+
+### MỞ ĐẦU báo: làng chài Sóng Ru làm lại, ghế ngồi được
+
+- `scripts/haven.gd` (lớp Haven): nhà ngư dân hai kiểu, nhà dài có hiên, kho lưới hai tầng, nhà thuyền, lò hun khói, nhà trên cọc, hải đăng, quầy cá, vườn, dây phơi, đèn cột, đá lát… `scripts/shore.gd` giữ thuyền, lưới, cá, chuông.
+- `scripts/joinery.gd` (lớp Joinery): thùng tròn ghép ván, thùng vuông, bàn dài, bàn tròn, bàn thợ mộc, ghế dài, ghế tựa, ghế đẩu, trường kỷ. Map nào cũng đặt được: thêm `["wood_bench", x, z, độ]` vào `things`.
+- Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Tư thế ngồi nằm ở `scripts/seated.gd` (uốn xương sau hoạt ảnh, không thêm clip, không đụng `human.py`), dùng được cho mọi thân có bộ xương như Cai.
+- Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
+- Kiểm tra: `-- quest sit maps/X.json` thử mọi ghế của map (`BANDO=1` in thêm bản đồ lối đi); ảnh: `canh … 3ngoi:mắt:nhìn:góc` cho Cai ngồi ghế thứ tư.

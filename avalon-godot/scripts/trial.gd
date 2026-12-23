@@ -22,6 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
+	if part == "sit": await _sit()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
@@ -33,6 +34,20 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
+
+func _sit() -> void:      # quest sit map.json: every seat of the map takes him, and lets him go where he can walk on
+	var n := 0; var seats: Array = w.seats; w.folk.clear()      # nobody comes by to talk
+	for q: Dictionary in seats:
+		var at := Vector2(q.at.x, q.at.z); var from := Vector2.INF
+		for k in 24:
+			var p := at + Vector2.from_angle(k * TAU / 12) * (0.75 if k < 12 else 0.98); if from == Vector2.INF and Hero.dry(p) and w.roads.room(p) > 0.30 and w.walked[w.roads.cell(p)] < Way.FAR and not w.folk.any(func(f): return p.distance_to(Vector2(f.global_position.x, f.global_position.z)) < Folk.NEAR): from = p
+		if from == Vector2.INF: say(false, "nobody gets to the seat at %.2f %.2f" % [at.x, at.y]); continue
+		h.place(Vector3(from.x, 0, from.y), 0.0); await wait(0.15); var seen: bool = w.near_seat.size() > 0 and w.ask.visible; await press("talk"); await wait(1.4); var me := h.global_position; var low: float = h.seated.found.x - 0.135; var knee: float = h.seated.found.y
+		var good: bool = seen and not h.seat.is_empty() and absf(low - h.seated.tall) < 0.03 and knee > 0.03 and knee < 0.16 and not h.body.hung.vk.visible and h.laid.size() == 1; await press("up" if n % 2 else "talk"); await wait(1.3); n += 1
+		say(good and h.seat.is_empty() and h.global_position.distance_to(Vector3(from.x, me.y, from.y)) < 0.7 and h.body.hung.vk.visible and h.laid.is_empty() and h.seat_k < 0.01, "seat %d at %.2f %.2f: asked %s, sits %.2f m high, his ankle %.2f, up again" % [n, at.x, at.y, seen, low, knee])
+	if OS.has_environment("BANDO"):
+		for z in range(-14, 34): print("%5.1f " % (z / 2.0), "".join(range(-38, 39).map(func(x): var p := Vector2(x, z) / 2.0; return "#" if w.roads.room(p) <= 0.3 else "." if w.walked[w.roads.cell(p)] < Way.FAR else "~")))      # . one can walk there, # one cannot, ~ shut off
+	say(n >= 1, "%d seats tried" % n); var q: Dictionary = seats[0]; h.place(q.at + Vector3(sin(q.turn), 0, cos(q.turn)) * 0.8); h.sit(q); await wait(1.4); Spells.peace = false; h.safe = 0.0; h.suffer(5.0, h.global_position); await wait(1.5); say(h.seat.is_empty() and h.body.hung.vk.visible, "a blow gets him up"); Spells.peace = true
 
 func _finds() -> void:
 	# --- the first chest

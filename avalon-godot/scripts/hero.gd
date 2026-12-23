@@ -19,11 +19,14 @@ var busy := false                              # he talks, or looks into his bag
 var bag := Bag.fresh(); var shown := {}; var kind := "thuong"; var el := ""; var give := {}; var link := 0; var streaks: Array[Streak] = []; var land_ := 0
 var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
 
+var seat := {}; var seat_t := 0.0; var seat_k := 0.0; var seat_from := Vector3.ZERO; var seated: Seated; var laid: Array[Node3D] = []      # where he sits (world.gd: seats) and for how long; below 0 he is getting up
+
 func _init() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.28; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.95; add_child(cs)
 
 func build() -> void:
 	body = Actor.make("cai"); body.tempo = 1.0; add_child(body); body.struck.connect(_land); body.finished.connect(_done)
+	seated = Seated.on(body)
 	for i in 2: streaks.append(Streak.new()); add_child(streaks[i])
 	carry(bag)
 
@@ -40,9 +43,11 @@ func wear() -> void:      # only what is new is put on
 		elif p == "vk": Gear.arm(body, t.id, t.forge)
 		else: Gear.put(body, t.id, t.forge)
 	kind = Gear.kind_of(bag.weapon()); el = Items.element(bag.weapon()); give = bag.stats(); link = bag.resonance(); next = 0; for s in streaks: s.tint(el, 0.8 + 0.15 * int(bag.at("vk").get("forge", 0)))
+	if seat: _lay_down(true)
 	var was := top; top = 120.0 + give.mau; hp = clampf(hp + maxf(top - was, 0.0), 1.0, top); whole.bell = 3.8 * (0.88 if link else 1.0) * (0.78 if link == 6 else 1.0); whole.dash = maxf(0.35, 0.9 * (1.0 - give.luot / 100.0) - (0.24 if link == 8 else 0.0))
 
 func place(p: Vector3, turn := 0.0) -> void:
+	_leave_seat()
 	global_position = Vector3(p.x, Land.floor_at(p.x, p.z), p.z); facing = turn; turned = turn; body.rotation = Vector3(0, turn, 0); velocity = Vector3.ZERO; shove = Vector2.ZERO; shoved = Vector2.ZERO; speed = 0; for s in streaks: s.line.clear()
 	reset_physics_interpolation(); body.settle()
 
@@ -154,18 +159,54 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
+	if seat and seat_t > 0: seat_t = -SIT * clampf(seat_t / SIT, 0.1, 1.0)      # nobody goes on sitting under blows
 	hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:
 		gifts.on("hurt")
 		if hp < top * 0.34: gifts.on("low")
-	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
+	if hp <= 0: _leave_seat(); hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); fallen.emit()
+
+# ---------------------------------------------------------------- a rest
+const SIT := 0.95      # seconds from standing beside the seat to sitting on it
+func sit(s: Dictionary) -> void:
+	if down or seat or strike >= 0 or seated == null: return
+	seat = s; seat_t = 0.001; seat_from = global_position; seated.tall = s.tall; dash = 0.0; velocity = Vector3.ZERO; shove = Vector2.ZERO; shoved = Vector2.ZERO; seated.active = true
+
+func stand_up() -> void: if seat and seat_t > SIT: seat_t = -SIT      # back to where he came from: there was room
+
+func _leave_seat() -> void: if seat: seat = {}; seat_t = 0.0; _lay_down(false)
+
+func _rest(dt: float) -> void:      # one step of sitting down, sitting, getting up
+	var was := global_position; var up := seat_t < 0; seat_t += dt
+	if up and seat_t >= 0: global_position = seat_from; speed = 0.0; _leave_seat(); return
+	var t := clampf(absf(seat_t) / SIT, 0.0, 1.0); global_position = seat_from.lerp(seat.at, smoothstep(0.0, 0.8, t)); facing = lerp_angle(facing, seat.turn, 1.0 - exp(-7.0 * dt)); seat_k = smoothstep(0.35, 1.0, t)
+	speed = Vector2(global_position.x - was.x, global_position.z - was.z).length() / dt * (1.0 - seat_k)
+	if seat_k > 0.3 and laid.is_empty(): _lay_down(true)
+	elif seat_k <= 0.3 and laid: _lay_down(false)
+
+func _lay_down(on: bool) -> void:      # what he had in his hands leans against his shoulder, the shield hangs on his back
+	for q in laid: q.queue_free()
+	laid.clear(); body.hang("khien_nghi", "", null)
+	for q in ["vk", "vk2", "khien"]: if body.hung.has(q): body.hung[q].visible = not on
+	if not on: return
+	if body.hung.has("khien"):
+		var t: Thing = body.hung.khien.get_child(0); body.hang("khien_nghi", "chest", Thing.make(t.id, t.forge), Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.22), Vector3(0.0, -0.02, -0.255)))
+	for q in ["vk", "vk2"]:
+		if not body.hung.has(q): continue
+		var o: Thing = body.hung[q].get_child(0); var t := Thing.make(o.id, o.forge); var b := t.look.mesh.get_aabb(); var long := b.size.y > 1.5; var side := -1.0 if q == "vk" else 1.0
+		var foot := Vector3(side * 0.40, 0.01, 0.30) if long else Vector3(side * 0.36, 0.01, 0.34); var up := ((Vector3(side * 0.37, 1.05, 0.02) if long else Vector3(side * 0.30, 0.60, 0.02)) - foot).normalized(); var x := up.cross(Vector3.BACK).normalized(); var turn := Basis(x, up, x.cross(up)); var point := b.end.y if absf(b.end.y - o.tip()) < absf(b.position.y - o.tip()) else b.position.y; var low := b.position.y + b.end.y - point if long else point      # a long shaft stands on its foot, a short blade on its point
+		if low > (b.position.y + b.end.y) / 2: turn = turn * Basis(Vector3.RIGHT, PI)
+		t.transform = Transform3D(turn, foot - turn.y * low); body.add_child(t); laid.append(t)
 
 func rise(at: Vector3) -> void: down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at)
 
 func _physics_process(dt: float) -> void:
 	if driven: return
+	if seat:
+		if not busy and seat_t > SIT and (Input.get_vector("left", "right", "up", "down").length() > 0.3 or ["hit", "bell", "dash"].any(func(a): return Input.is_action_just_pressed(a))): stand_up()
+		_rest(dt); return
 	var d := Vector2.ZERO if busy or down else Input.get_vector("left", "right", "up", "down"); step(d, Input.is_action_pressed("run"), dt)
 	if busy or down: return
 	if Input.is_action_just_pressed("hit"): hit()
@@ -176,6 +217,9 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void: animate(minf(dt, 0.05))
 
 func animate(dt: float) -> void:
+	if seated and seated.active:
+		if seat.is_empty(): seat_k = maxf(0.0, seat_k - dt * 4.0)
+		seated.k = seat_k; seated.active = seat_k > 0.0 or not seat.is_empty()
 	gifts.clock += dt
 	for k in wait: wait[k] = maxf(0.0, wait[k] - dt)
 	safe = maxf(0.0, safe - dt); slow = maxf(0.0, slow - dt)
