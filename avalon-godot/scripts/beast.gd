@@ -10,7 +10,7 @@ const KIN := {"soi": [0.36, 0.50, false, 0.0, 3], "linh_khien": [0.46, 0.0, fals
 # how fine its mesh stays (Actor.LOD for the hero and the people): at the camp's distance no triangle need be smaller than a dot or two of the picture; coming nearer brings the fine mesh back
 const FINE := {"soi": 0.215, "linh_khien": 0.321, "cung_gai": 0.319, "hon_lanh": 0.212, "tu_si_suong": 0.394, "qua_sat": 0.25, "linh_xuong": 0.354, "coc_dam": 0.394, "doi_do": 0.259, "ky_si": 0.239, "dom_lua": 0.353, "nhen_dem": 0.246}
 var body: Actor; var kind := ""; var clan := 0; var r := 0.4; var long := 0.0; var fly := false; var away := 0.0; var hp := 3
-var at := Vector2.ZERO; var v := Vector2.ZERO; var want := Vector2.ZERO; var home := Vector2.ZERO; var facing := 0.0; var look := Vector2.DOWN; var fix := Vector2.ZERO; var crowd := false; var tries := 0; var loose := 0.0; var side := Vector2.ZERO; var face_to := 0.0; var mood := "rest"; var wait := 0.0; var rest := 0.0; var goal := Vector2.ZERO; var stuck := 0.0; var push := Vector2.ZERO; var walk := 1.3; var run := 3.0; var wide := 0.4; var lazy := 0.0; var y := 0.0
+var at := Vector2.ZERO; var v := Vector2.ZERO; var want := Vector2.ZERO; var home := Vector2.ZERO; var facing := 0.0; var look := Vector2.DOWN; var fix := Vector2.ZERO; var crowd := false; var tries := 0; var loose := 0.0; var gap := INF; var side := Vector2.ZERO; var face_to := 0.0; var mood := "rest"; var wait := 0.0; var rest := 0.0; var goal := Vector2.ZERO; var stuck := 0.0; var push := Vector2.ZERO; var walk := 1.3; var run := 3.0; var wide := 0.4; var lazy := 0.0; var y := 0.0
 var shape := CollisionShape3D.new()
 
 static func make(kind_: String, clan_: int, p: Vector2) -> Beast:

@@ -4,6 +4,7 @@ extends Node3D
 ## Which kinds live on which map stands in maps/quai.json.
 
 signal count_changed(n: int)
+const RING := 9   # so many may press upon him at once (a horse counts for two); the others stand around and wait for their turn
 const SIGHT := 7.0; const LOSE := 13.0; const CALL := 4.5       # how far they see him; when they let him go; how far they call each other
 var way := Way.new(); var world: Node3D; var hero: Hero; var folk := []; var all: Array[Beast] = []; var tick := 0; var fallen := 0; var blows := 0; var hits := 0; var made := 0; var live := true; var reach: PackedInt32Array
 var maps := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var fresh := [[], [], []]; var job := -1; var turn := 0; var asked := 0.0   # ways to the hero for: small ones, big ones, those who fly
@@ -43,7 +44,7 @@ static func between(b: Beast, o: Beast) -> Vector2:   # from the nearest point o
 func _turn_for(p: Vector2, r: float, long: float, fly: bool, first: float, me: Beast = null) -> float:   # a direction in which a long body fits here, if it can be without touching another; INF: none
 	var good := INF
 	for i in 12:
-		var t := first + i * PI / 12.0; if _lack(p, t, r, long, fly) >= 0.0: continue
+		var t := first + i * PI / 12.0; if _lack(p, t, r, long, fly) >= (0.0 if long == 0.0 else -0.05): continue
 		if me == null or long == 0.0: return t
 		me.look = Vector2(sin(t), cos(t)); good = t if good == INF else good
 		if all.all(func(o: Beast): return o == me or absf(o.at.x - p.x) > 3.2 or between(me, o).length() > r + o.r + 0.06): return t
@@ -136,7 +137,7 @@ func _physics_process(dt: float) -> void:
 	if hero.dash <= 0: _hold_him(p)
 
 func _think(b: Beast, p: Vector2, dt: float) -> void:
-	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.want = Vector2.ZERO
+	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF
 	if b.mood == "rest" or b.mood == "stroll":
 		if d < SIGHT and way.room(p, true) > -0.5 and (d < 3.0 or way.straight(b.at, p, 0.1, true)): b.mood = "hunt"; _cry(b, b.kind)
 		elif b.mood == "rest":
@@ -172,8 +173,12 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 	if b.loose > 0: b.loose -= dt; b.want = b.side * b.walk
 	elif went_on(b): b.tries = 0
 	if d > 5.0: return
+	var before := 0
 	for o in all:   # someone is already in front: it stands behind, or steps round, instead of pushing
-		if o == b or absf(o.at.x - b.at.x) > 2.4 or absf(o.at.y - b.at.y) > 2.4 or o.at.distance_squared_to(p) > d * d: continue
+		if o == b or o.gap > d: continue
+		before += 1 if o.long == 0 else 2
+		if before > RING and d < 4.4: b.want = -to / maxf(d, 0.01) * b.walk * 0.7 if d < 3.4 else Vector2.ZERO; b.face_to = atan2(to.x, to.y); b.stuck = 0.0; break
+		if absf(o.at.x - b.at.x) > 3.0 or absf(o.at.y - b.at.y) > 3.0: continue
 		var q := between(o, b); var l := q.length()
 		if l < o.r + b.r + 0.25 and q.dot(g) > 0.6 * l: b.want = g.orthogonal() * (1.0 if b.get_index() % 2 else -1.0) * b.walk * 0.7 if randf() < 0.3 else Vector2.ZERO; b.face_to = atan2(to.x, to.y); break
 
