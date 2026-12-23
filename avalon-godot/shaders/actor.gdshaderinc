@@ -1,0 +1,82 @@
+// The skin of every actor. One surface, many stuffs: UV2.x = stuff + 32 * colour slot, UV2.y = own light.
+// COLOR.rgb = half the detail colour, COLOR.a = open sky (ambient occlusion). CUSTOM0 = the place at rest (so patterns stick) and worn edges.
+#include "common.gdshaderinc"
+uniform vec3 pal[16];                 // colours of the slots; slot 0 is plain white
+uniform vec3 rim_col = vec3(0.55, 0.68, 0.85);
+uniform float rim = 0.30;
+uniform float hurt = 0.0;             // a flash when struck
+uniform float gone = 0.0;             // 0 here, 1 burnt away
+uniform vec3 gone_col = vec3(1.0, 0.55, 0.2);
+uniform vec3 vein_col = vec3(1.0, 0.35, 0.05);  // glowing cracks
+uniform float vein = 0.0;
+uniform float frost = 0.0;
+uniform float moss_k = 0.0;
+uniform float stars = 0.0;
+uniform float wet = 0.0;
+uniform float ghost = 0.0;             // how much of the whole body is only light
+uniform float power = 1.0;            // how hard its lights burn
+varying vec3 rp; varying float edge; varying flat float kind; varying flat float slot; varying vec3 wn;
+
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(37.0, 17.0); vec2 a = i.xy + o * i.z, b = i.xy + o * (i.z + 1.0); return mix(mix(mix(hash2(a), hash2(a + vec2(1, 0)), f.x), mix(hash2(a + vec2(0, 1)), hash2(a + vec2(1, 1)), f.x), f.y), mix(mix(hash2(b), hash2(b + vec2(1, 0)), f.x), mix(hash2(b + vec2(0, 1)), hash2(b + vec2(1, 1)), f.x), f.y), f.z); }
+float f3(vec3 p) { return n3(p) * 0.55 + n3(p * 2.03 + 11.0) * 0.28 + n3(p * 4.1 + 5.0) * 0.17; }
+float cells(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0, e = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + vec2(hash2(i + g), hash2(i + g + 31.7)) - f; float q = dot(r, r); if (q < d) { e = d; d = q; } else if (q < e) e = q; } return sqrt(e) - sqrt(d); }
+
+void vertex() {
+	rp = CUSTOM0.xyz; edge = CUSTOM0.w; slot = floor(UV2.x / 32.0 + 0.01); kind = UV2.x - slot * 32.0; wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+#ifdef SHEER
+	int s = int(kind + 0.5); if (s == 13) { float up = max(UV2.y - 1.0, 0.0); VERTEX += (vec3(sin(TIME * 5.0 + rp.y * 9.0 + rp.x * 7.0), 0.0, cos(TIME * 4.3 + rp.y * 8.0)) * 0.05) * up; }
+#endif
+}
+
+// tilts the normal by a height known only at this pixel
+vec3 bumped(vec3 p, vec3 n, float h) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); return normalize(abs(d) * n - g + n * 1e-9); }
+
+void fragment() {
+	int s = int(kind + 0.5); vec3 col = srgb(min(COLOR.rgb * 2.0, vec3(1.6))) * srgb(pal[int(slot + 0.5)]); float ao = COLOR.a; float own = UV2.y; if (own < 0.0 && s != 6) { col = mix(col, srgb(min(COLOR.rgb * 2.0, vec3(1.6))) * srgb(pal[2]), clamp(-own + (f3(rp * 30.0) - 0.5) * 0.9 * smoothstep(0.0, 0.3, -own) * smoothstep(1.0, 0.7, -own), 0.0, 1.0)); own = 0.0; } float rough = 0.8, metal = 0.0, spec = 0.35, h = 0.0; vec3 glow = vec3(0.0); float px = length(fwidth(rp)); float near = 1.0 - smoothstep(0.0006, 0.0030, px); float mid = 1.0 - smoothstep(0.004, 0.016, px); vec3 n = NORMAL; float face = clamp(dot(n, VIEW), 0.0, 1.0); float big = f3(rp * 9.0), small = f3(rp * 46.0); float dirt = smoothstep(0.85, 0.35, ao); float alpha = 1.0;
+	if (s == 0) {          // wool and linen
+		float w = sin(UV.x * 3900.0) * sin(UV.y * 3900.0); float fold = f3(vec3(rp.x * 26.0, rp.y * 17.0, rp.z * 26.0)); h = w * 0.00006 * near + fold * 0.0042 * mid + small * 0.0006 * near;
+		col *= 0.80 + 0.34 * big; col *= 1.0 + 0.07 * w * near; col *= 0.90 + 0.22 * small; col = mix(col, col * vec3(0.60, 0.54, 0.47), dirt * 0.55 + 0.35 * smoothstep(0.62, 0.8, f3(rp * 5.0 + 9.0))); col = mix(col, col * 1.45 + 0.02, edge * 0.5); rough = 0.93; spec = 0.18; col += col * pow(1.0 - face, 3.0) * 0.55;
+	} else if (s == 1) {   // leather
+		float c = cells(rp.xy * 210.0 + rp.zz * 150.0); float cr = f3(rp * vec3(30.0, 64.0, 30.0)); h = (smoothstep(0.0, 0.35, c) * 0.00035) * near + cr * 0.0016 * mid; col *= 0.66 + 0.55 * big; col *= 0.86 + 0.2 * smoothstep(0.0, 0.4, c) * near + 0.1 * (1.0 - near); float worn = clamp(edge * 0.8 + smoothstep(0.60, 0.78, small + 0.1 * big) * 0.45, 0.0, 1.0); col = mix(col, col * 1.55 + vec3(0.020, 0.014, 0.008), worn); col *= 1.0 - 0.45 * dirt; rough = 0.52 + 0.20 * cr; spec = 0.42;
+	} else if (s == 2) {   // metal
+		float sc = n3(vec3(rp.x * 90.0 + rp.y * 420.0, rp.y * 60.0, rp.z * 380.0)); float dent = f3(rp * 24.0); h = dent * 0.0016 * mid + sc * 0.00012 * near; metal = 0.92; rough = 0.30 + 0.24 * big + 0.12 * sc * near; col *= 0.80 + 0.30 * big; float rust = smoothstep(0.55, 0.85, f3(rp * 15.0 + 4.0) + dirt * 0.55); col = mix(col, col * vec3(0.42, 0.33, 0.26), rust * 0.75); metal -= 0.35 * rust; rough += 0.28 * rust; col = mix(col, min(col * 1.6 + 0.08, vec3(0.97)), edge * 0.8); rough = mix(rough, 0.22, edge * 0.6); spec = 0.5; col *= 1.0 - 0.35 * dirt;
+	} else if (s == 3) {   // wood
+		float g = fbm(vec2(UV.x * 7.0, UV.y * 95.0)); float k = fbm(vec2(UV.x * 3.0 + 9.0, UV.y * 210.0)); h = g * 0.0016 * mid; col *= 0.55 + 0.75 * g; col *= 1.0 - 0.35 * smoothstep(0.58, 0.72, k); col = mix(col, col * 1.45, edge * 0.7); col *= 1.0 - 0.4 * dirt; rough = 0.68; spec = 0.3;
+	} else if (s == 4) {   // skin
+		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; SSS_STRENGTH = 0.22; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
+	} else if (s == 5) {   // hair and fur
+		float fw = fwidth(UV.y), k1 = 1.0 - smoothstep(0.0003, 0.0009, fw), k2 = 1.0 - smoothstep(0.0009, 0.0026, fw); float st = mix(0.5, n3(vec3(UV.y * 1300.0, UV.x * 14.0, 3.0)), k1), st2 = mix(0.5, n3(vec3(UV.y * 420.0, UV.x * 8.0, 9.0)), k2); h = st * 0.00022 * k1 + st2 * 0.0007 * k2; col *= 0.58 + 0.40 * st + 0.44 * st2; rough = 0.50 + 0.20 * st2; spec = 0.35; ao = max(ao, 0.34); col *= 1.0 - 0.5 * dirt; col += col * pow(1.0 - face, 2.0) * 0.5; BACKLIGHT = col * 0.25;
+	} else if (s == 6) {   // eye: UV is the angle from its axis
+		float r = length(UV) * 0.80; vec2 d = UV / max(length(UV), 0.001); n = normalize(mix(n, VIEW, 0.45)); vec3 iris = srgb(min(COLOR.rgb * 2.0, vec3(1.0))) * srgb(pal[int(slot + 0.5)]); float a = atan(d.y, d.x); float fi = n3(vec3(a * 9.0 + 40.0, r * 8.0, 1.0)) * 0.6 + n3(vec3(a * 26.0 + 90.0, r * 5.0, 7.0)) * 0.4; vec3 w = vec3(0.70, 0.66, 0.62) * (1.0 - 0.45 * smoothstep(0.55, 1.15, r)); w = mix(w, vec3(0.55, 0.20, 0.16), 0.22 * smoothstep(0.6, 1.2, r) * n3(vec3(a * 12.0, r * 9.0, 2.0)));
+		if (own < -0.5) { col = mix(w, vec3(0.60, 0.66, 0.70), 1.0 - smoothstep(0.38, 0.52, r)); } else { vec3 q = iris * (0.55 + 1.0 * fi) * mix(1.5, 0.75, smoothstep(0.18, 0.46, r)); q *= 1.0 + 0.8 * smoothstep(0.1, -0.5, UV.y); q = mix(q, q * 0.18, smoothstep(0.38, 0.50, r)); q = mix(vec3(0.004), q, smoothstep(0.17, 0.22, r)); col = mix(q, w, smoothstep(0.47, 0.54, r)); }
+		col *= mix(1.0, 0.42, smoothstep(0.12, 0.60, UV.y)); ao = max(ao, 0.8); glow += w * 0.05; rough = 0.06; spec = 0.6; float sh = 1.0 - smoothstep(0.05, 0.10, length(UV - vec2(0.17, 0.24))); glow += vec3(0.75, 0.80, 0.85) * sh * (own < -0.5 ? 0.3 : 0.9); if (own > 0.0) glow += iris * own * 6.0 * (1.0 - smoothstep(0.30, 0.62, r)) * power; own = 0.0;
+	} else if (s == 7) {   // bone, horn, teeth
+		float c = f3(rp * vec3(38.0, 90.0, 38.0)); h = c * 0.0020 * mid + small * 0.0008 * near; col *= 0.70 + 0.44 * c; col = mix(col, col * vec3(0.46, 0.36, 0.25), clamp(dirt * 0.95 + smoothstep(0.60, 0.72, f3(rp * 21.0 + 2.0)) * 0.45, 0.0, 1.0)); col = mix(col, col * 1.35, edge * 0.7); rough = 0.56; spec = 0.4;
+	} else if (s == 8) {   // stone, ice, gem
+		col *= 0.70 + 0.6 * big; h = big * 0.002 * mid; rough = 0.16 + 0.2 * small; spec = 0.8; glow += col * (0.10 + 0.9 * pow(1.0 - face, 2.5)); col = mix(col, vec3(1.0), edge * 0.25);
+	} else if (s == 9) {   // light
+		float w = 0.82 + 0.18 * sin(TIME * 3.0 + rp.y * 14.0); glow += col * (own > 0.0 ? own : 1.0) * 4.0 * w * power; own = 0.0; rough = 0.4;
+	} else if (s == 10) {  // feather: UV.x along the quill, UV.y across
+		float b = sin(UV.x * 900.0 + abs(UV.y - 0.5) * 60.0); float q = 1.0 - smoothstep(0.0, 0.06, abs(UV.y - 0.5)); h = b * 0.0002 * near - q * 0.0006 * mid; col *= 0.72 + 0.12 * b * near + 0.45 * n3(vec3(UV.x * 40.0, UV.y * 9.0, 3.0)); col = mix(col, col * 2.0 + 0.012, q * 0.6); rough = 0.58; spec = 0.28; float irid = pow(1.0 - face, 1.6); col += vec3(0.012, 0.025, 0.045) * irid; col *= 1.0 - 0.45 * dirt;
+	} else if (s == 11) {  // hide: scales, warts, shell of insects
+		vec3 fl = abs(normalize(cross(dFdx(rp), dFdy(rp)) + 1e-12)); fl = max(fl - 0.35, 0.0); fl /= fl.x + fl.y + fl.z; float c = 0.0; if (fl.x > 0.01) c += fl.x * cells(rp.yz * 70.0); if (fl.y > 0.01) c += fl.y * cells(rp.xz * 70.0); if (fl.z > 0.01) c += fl.z * cells(rp.xy * 70.0); float b = smoothstep(0.0, 0.42, c); h = b * 0.0020 * mid + small * 0.0008 * near; col *= 0.58 + 0.42 * b + 0.32 * big; rough = 0.34 + 0.25 * (1.0 - b) + 0.12 * small; spec = 0.55; col *= 1.0 - 0.45 * dirt;
+	} else if (s == 12) {  // ghost cloth
+		float w = f3(rp * vec3(8.0, 3.0, 8.0) - vec3(0.0, TIME * 0.35, 0.0)); glow += col * (0.35 + 1.5 * pow(1.0 - face, 2.0)) * (0.5 + w) * power; alpha = clamp(0.30 + 0.75 * pow(1.0 - face, 1.3) + 0.35 * (w - 0.5), 0.0, 1.0); alpha *= 1.0 - own; own = 0.0; rough = 0.9; h = w * 0.01 * mid;
+	} else {               // flame
+		float w = f3(vec3(rp.x * 9.0, rp.y * 5.0 - TIME * 2.4, rp.z * 9.0)); float up = max(own - 1.0, 0.0); float core = pow(face, 1.4); glow += mix(mix(col * col, col, 0.35 + 0.4 * core), vec3(1.0, 0.92, 0.70), core * core * 0.28 * (1.0 - up)) * (0.70 + 1.7 * core) * power; alpha = smoothstep(0.10, 0.45, core * (1.15 - up) + (w - 0.55) * (0.35 + up)); own = 0.0; col *= 0.1; rough = 1.0;
+	}
+	if (vein > 0.0 && s != 6 && s != 9 && s != 13) { vec3 q = rp * 6.5 + 3.0 + 0.55 * vec3(small, big, n3(rp * 17.0 + 5.0)); float r = abs(n3(q) - 0.5); float r2 = abs(n3(q * 2.3 + 7.0) - 0.5) + 0.06 * smoothstep(0.05, 0.30, r); float c = max(1.0 - smoothstep(0.008, 0.036, r), 0.7 * (1.0 - smoothstep(0.006, 0.045, r2))); r = min(r, r2); float beat = 0.7 + 0.3 * sin(TIME * 2.2 + rp.y * 6.0); glow += srgb(vein_col) * c * vein * 5.0 * beat * power; col = mix(col, col * 0.25, (1.0 - smoothstep(0.05, 0.13, r)) * min(vein, 1.0) * 0.85); }
+	if (frost > 0.0 && s != 6) { float up = smoothstep(-0.1, 0.8, wn.y + (small - 0.5) * 1.6); float k = clamp(up * 0.9 + 0.18 + edge * 0.4, 0.0, 1.0) * frost; col = mix(col, vec3(0.58, 0.78, 0.92) * (0.7 + 0.5 * small), k * 0.75); rough = mix(rough, 0.30, k); spec = mix(spec, 0.7, k); metal *= 1.0 - 0.6 * k; glow += vec3(0.10, 0.30, 0.48) * pow(1.0 - face, 3.0) * frost; }
+	if (moss_k > 0.0 && s != 6) { float up = smoothstep(0.15, 0.75, wn.y * 0.8 + (f3(rp * 13.0) - 0.42) * 1.8); float k = up * moss_k; col = mix(col, srgb(vec3(0.33, 0.43, 0.15)) * (0.5 + 1.0 * small), k); rough = mix(rough, 1.0, k); metal *= 1.0 - k; h += k * small * 0.004 * mid; }
+	if (stars > 0.0 && s != 6) { vec3 q = rp * 34.0; float d = hash2(floor(q.xy) + floor(q.z) * 17.0); float tw = 0.5 + 0.5 * sin(TIME * (1.0 + d * 3.0) + d * 40.0); float g = 1.0 - smoothstep(0.05, 0.28, length(fract(q) - 0.5)); glow += mix(vec3(0.45, 0.55, 1.0), vec3(1.0, 0.85, 1.0), d) * step(0.90, d) * g * tw * 6.0 * stars * power; glow += vec3(0.07, 0.04, 0.20) * big * pow(1.0 - face, 1.2) * stars; }
+	rough = mix(rough, rough * 0.45, wet); if (own > 0.0) glow += col * own * 5.0 * power;
+	if (mid > 0.0) n = bumped(VERTEX, n, h);
+	float r = pow(1.0 - face, 3.2); glow += srgb(rim_col) * r * rim * ao * (0.35 + 0.65 * smoothstep(-0.5, 0.8, wn.y)) * (0.25 + col) * (s == 10 ? 0.35 : 1.0);
+	if (gone > 0.0) { float w = f3(rp * 11.0) * 0.8 + 0.2 * small; float e = w - gone * 1.15 + 0.08; if (e < 0.0) discard; glow += srgb(gone_col) * 9.0 * (1.0 - smoothstep(0.0, 0.07, e)); }
+	glow += (vec3(0.9, 0.55, 0.45) * (0.35 + 0.8 * pow(1.0 - face, 1.5))) * hurt;
+	NORMAL = n; ALBEDO = col; ROUGHNESS = clamp(rough, 0.05, 1.0); METALLIC = clamp(metal, 0.0, 1.0); SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.45; EMISSION = glow;
+#ifdef SHEER
+	if (ghost > 0.0 && s != 13 && s != 12) { float w = f3(rp * vec3(7.0, 3.5, 7.0) - vec3(0.0, TIME * 0.30, 0.0)); float ri = pow(1.0 - face, 1.7); alpha *= clamp(1.0 - ghost + ri * 0.75 + (w - 0.45) * 0.5, 0.04, 1.0) * smoothstep(0.22, 0.75, rp.y + (w - 0.5) * 0.35); EMISSION += srgb(vec3(0.50, 0.80, 1.0)) * (ri * 0.9 + 0.22 * w) * ghost * power; METALLIC *= 0.3; }
+	ALPHA = alpha * (1.0 - gone);
+#endif
+}

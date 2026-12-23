@@ -1,9 +1,14 @@
 # Nguồn
 
-Toàn bộ mô hình, màu, shader, chuyển động và nhân vật trong dự án này được tạo bằng code trong `scripts/` và `shaders/`.
+Toàn bộ mô hình, màu, shader, chuyển động và nhân vật trong dự án này được tạo bằng code trong `scripts/`, `shaders/` và `nan/`.
+Các tệp `nhan-vat/*.res` (hình, xương, động tác của 16 nhân vật và 132 quái) do `nan/` nặn ra, không tải từ đâu về; cách dựng lại nằm trong `nan/DOC-TOI.md`.
 Không dùng ảnh, mô hình hay âm thanh của người khác.
 
 - Godot 4.8: giấy phép MIT, https://godotengine.org
+
+## Thư viện Python chỉ dùng lúc nặn (không đi kèm game)
+
+numpy, scipy, scikit-image (BSD-3), fast-simplification, trimesh, embreex (MIT). Chạy game không cần Python.
 
 ## Plugin (thư mục `addons/`, cài bằng `cai-plugin.ps1`)
 

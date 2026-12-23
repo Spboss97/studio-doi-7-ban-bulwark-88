@@ -8,6 +8,7 @@ var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := V
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var things := {}; var plan := {}; var fires := []; var smokes := []
+var folk: Array[Folk] = []; var partner: Folk; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
 # kind -> stuff, foot (radius, 0) or (width, depth), middle of the foot, lamps [place, colour, strength, reach, shadow], where: 0 dry land, 1 water
@@ -25,7 +26,8 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_F], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
+		if InputMap.has_action(a[0]): continue   # already there when he comes back from the gallery
 		InputMap.add_action(a[0])
 		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
@@ -34,10 +36,10 @@ func _ready() -> void:
 	for a in args: if a.ends_with(".json"): file = a
 	args = PackedStringArray(Array(args).filter(func(a): return not a.ends_with(".json"))); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make()
 	if args and args[0] == "grade": _grade(); return
-	_light(); _land(); _bridges(); _things(); _plants(); _air()
+	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đâm thương    Lăn chuột: phóng to    1–7: xem từng lớp"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD / mũi tên: đi    Shift: chạy    Space: đánh    Q: chuông    C: lướt    E: nói chuyện    G: bộ sưu tập    Lăn chuột: phóng to    1–7: từng lớp"; hint.position = Vector2(24, 860); hint.add_theme_font_size_override("font_size", 18); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args: await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 
@@ -134,6 +136,35 @@ func _things() -> void:
 			if d < 0.1 or i % 4 == 0: out.append([["willow", "autumn_tree", "dead_tree"][rng.randi() % 3] if d < 0.1 else "dead_tree", p.x, p.y])
 	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
 
+# ---------------------------------------------------------------- the people of the camp
+func _folk() -> void:   # plan.folk: [who, x, z, turn in degrees, what they do, places to stroll between]
+	for q in plan.get("folk", []):
+		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("chapter", 1))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []
+		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
+		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; layer[5].add_child(f); folk.append(f)
+		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
+
+func _talk_ui(ui: CanvasLayer) -> void:
+	for l in [ask, speaker, says]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffe0a8")); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ui.add_child(ask); ask.visible = false
+	var st := StyleBoxFlat.new(); st.bg_color = Color(0.07, 0.075, 0.08, 0.86); st.border_color = Color("b08a48"); st.set_border_width_all(2); st.set_corner_radius_all(6); st.content_margin_left = 28; st.content_margin_right = 28; st.content_margin_top = 16; st.content_margin_bottom = 18; st.shadow_color = Color(0, 0, 0, 0.45); st.shadow_size = 12; box.add_theme_stylebox_override("panel", st)
+	var v := VBoxContainer.new(); box.add_child(v); speaker.add_theme_font_size_override("font_size", 22); speaker.add_theme_color_override("font_color", Color("e8b860")); says.add_theme_font_size_override("font_size", 24); says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; says.custom_minimum_size = Vector2(900, 66); v.add_child(speaker); v.add_child(says)
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -56; box.visible = false; ui.add_child(box)
+
+func talk() -> void:   # begins to talk to who stands near, or goes on
+	var f := partner if partner else near_one
+	if f == null: return
+	var s := f.talk(); partner = f if s else null; hero.busy = s != ""; box.visible = s != ""; hero.body.look_to(f.body if s else null)
+	if s: speaker.text = f.who; says.text = s; hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
+
+func _company(dt: float) -> void:
+	near_one = null; var best := Folk.NEAR
+	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
+	if partner and partner.distance() > 3.6: partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
+	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
+	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
+	if Input.is_action_just_pressed("talk"): talk()
+
 # ---------------------------------------------------------------- plants
 func free_at(p: Vector2, r := 0.0) -> bool:
 	for q in taken: if p.distance_squared_to(q[0]) < (q[1] + r) * (q[1] + r): return false
@@ -208,20 +239,23 @@ func _air() -> void:
 
 # ---------------------------------------------------------------- every frame
 func _camera(k: float) -> void:
-	if not free_cam: aim = aim.lerp(hero.global_position + Vector3(0, 0.7, 0), k); aim.x = clampf(aim.x, -17, 17)
-	cam.global_position = aim + Vector3(0, sin(deg_to_rad(43)), cos(deg_to_rad(43))) * far; cam.look_at(aim)
+	var to := hero.global_position + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
+	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
+	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
+	cam.global_position = aim + Vector3(0, sin(up), cos(up)) * lerpf(far, minf(far, 6.2), close); cam.look_at(aim)
 	RenderingServer.global_shader_parameter_set("hero_pos", hero.global_position); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * (1 + 0.10 * w); l[0].position = l[3] + Vector3(w * 0.012, 0, sin(t * 7 + o) * 0.012)
-	_camera(1 - exp(-7.0 * dt))
+	_company(dt); _camera(1 - exp(-7.0 * dt))
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: far = maxf(4.0, far * 0.92)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: far = minf(24.0, far * 1.08)
 		if e.button_index == MOUSE_BUTTON_LEFT: hero.hit()
+	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
 	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
 
 # ---------------------------------------------------------------- pictures and tests
@@ -248,6 +282,15 @@ func _do_shots(dir: String) -> void:
 			hero.velocity = Vector3.ZERO; hero.speed = 0; hero.hit()
 			while hero.strike >= 0 and hero.strike < 0.50: await get_tree().process_frame
 		aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0); await snap(dir + "/%s.png" % q[0], 1); hero.driven = false
+	get_tree().quit()
+
+func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talks
+	hint.visible = false; hero.driven = true; var only := Array(OS.get_cmdline_user_args()).slice(2)
+	for i in folk.size():
+		if only and not str(i) in only: continue
+		var f := folk[i]; var at := Vector2(f.global_position.x, f.global_position.z); var d := Vector2.ZERO
+		for k: float in [0.7, 0.0, -0.7, 1.4, -1.4, 2.4, -2.4]: if d == Vector2.ZERO and Hero.dry(at + Vector2(sin(f.home + k), cos(f.home + k)) * 1.25): d = Vector2(sin(f.home + k), cos(f.home + k)) * 1.25
+		hero.place(f.global_position + Vector3(d.x, 0, d.y), f.home + PI); await get_tree().physics_frame; near_one = f; talk(); close = 1.0; aim = hero.global_position.lerp(f.global_position, 0.55) + Vector3(0, 0.9, 0); await snap(dir + "/noi-chuyen-%d.png" % i, 45); f.hush(); partner = null
 	get_tree().quit()
 
 func _do_tour(dir: String) -> void:   # six pictures from the start to the exit

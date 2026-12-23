@@ -1,0 +1,59 @@
+# Xưởng nặn nhân vật
+
+Mọi nhân vật trong `nhan-vat/` đều được nặn bằng code ở đây: khối đất sét số (SDF), lưới tam giác, xương, trọng số da, động tác, vải và tóc biết đung đưa. Không có ảnh hay mô hình tải về.
+
+## Dựng lại
+
+Cần Python 3.11 trở lên và Godot 4.8.
+
+```bash
+pip install numpy scipy scikit-image fast-simplification trimesh embreex
+```
+
+```bash
+cd nan && python3 people.py && python3 beasts.py
+```
+
+```bash
+godot --headless --path . -s nan/pack.gd
+```
+
+Lệnh thứ hai ghi số liệu thô vào `nan/ra/` (khoảng 330 MB, không đưa lên git). Lệnh thứ ba chạy ở thư mục `avalon-godot`, gói số liệu đó thành `nhan-vat/*.res`. Thêm tên vào cuối lệnh để chỉ dựng vài nhân vật, ví dụ `python3 beasts.py soi` rồi `-- soi soi-00`.
+
+## Các tệp
+
+| Tệp | Việc |
+|---|---|
+| `clay.py` | đất sét, ống, tấm, khối tiện, lông, tóc |
+| `bones.py` | bộ xương, trọng số da, tay chân với tới đích, ghi động tác từng khung |
+| `head.py`, `human.py`, `moves.py` | đầu, thân, quần áo, dáng đi của người |
+| `people.py` | Cai và 15 NPC |
+| `beasts.py`, `beasts_men.py` | 12 loài quái |
+| `clans.py` | 11 tộc: mỗi tộc có hình riêng (gạc cây, giáp, băng, than lửa, trăng sao, vương miện...), không chỉ đổi màu |
+| `pack.gd` | gói thành tệp Godot, tạo các mức chi tiết theo khoảng cách |
+| `../scripts/actor.gd`, `hem.gd` | chạy trong game: chuyển động tác, lò xo cho vải và tóc, vạt áo không lùi vào chân, bớt việc khi ở xa |
+| `soat.py` | soát da rách: tìm cạnh bị kéo dài khi xương cử động |
+
+## Kiểm tra
+
+```bash
+python3 nan/soat.py
+```
+
+```bash
+godot --headless --path . res://bo-suu-tap.tscn -- test
+```
+
+Phép thử thứ hai mở đủ 148 nhân vật và quái, soát từng động tác ở 60 khung hình một giây (không giật, không văng xương, vòng lặp khép kín), rồi cho từng con đi, đánh và gục.
+
+## Quy ước
+
+Nhân vật nhìn về +Z, bên trái là +X (đuôi `L`), đơn vị mét. Trong game chỉ cần:
+
+```gdscript
+var a := Actor.make("soi", 3)   # Lang xám · Tro Đỏ
+add_child(a)
+a.pace = a.speed_of("run")      # tự chuyển giữa đứng, đi, chạy
+a.play("attack1")               # tín hiệu struck báo đúng lúc đòn chạm
+a.die()
+```

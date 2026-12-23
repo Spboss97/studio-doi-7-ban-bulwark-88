@@ -10,6 +10,7 @@ bản M1-Bulwark88 của ChatGPT gộp với bản sửa C4/C4.1 của Claude.
 | `studio18-m2/` | Mã nguồn M2 (127 mục trong `MANIFEST-PATCHED.json`), các bản vá `.diff`, `apply-studio18-overlay.py`, `README-M2.txt` |
 | `tools/` | `g1-browser.cjs` (thử trình duyệt G1 bằng Node Playwright), `clip.cjs` (đo nút bị tràn), `summ.py` |
 | `kiem-thu-c1/` | Bộ thử 13 ca của Claude (`thu18/`); `cases18.py` đã sửa fixture `trace()` (thêm `repo`, `id`, `request.model`), bản gốc là `cases18.orig.py` |
+| `avalon-godot/` | Bản 3D bằng Godot 4.8: trại bên đầm lầy, Cai, 15 NPC và 132 quái có xương và động tác, phòng trưng bày (`Bo-suu-tap.bat`), xưởng nặn (`nan/DOC-TOI.md`) |
 | `ket-qua/` | Kết quả kiểm thử (JSON/JSONL) và ảnh chụp Chromium |
 
 Không lưu: file zip Windows (mô hình, runtime), HTML đã build, thư mục `build/`, `__pycache__`.
