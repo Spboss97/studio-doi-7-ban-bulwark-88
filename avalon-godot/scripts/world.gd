@@ -241,7 +241,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 		var who: String = q[0]; var vil := who.begins_with("dan_"); var a := Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
 		var f := Folk.make(a, Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small; f.id = who
-		if small and who not in OF_LAND: f.lines = []      # only the one of this land has a tale to tell first
+		if small and who not in OF_LAND: f.lines = chat.get(who + "/truyen", [])      # only the one of this land has a tale to tell first, and whoever has a "who/truyen" in the map's talks
 		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
 		if vil: f.roam_on(roads, folk, trail, herd)      # the villagers go where they like; the others stay where he can find them
 

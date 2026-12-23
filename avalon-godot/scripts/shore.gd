@@ -187,11 +187,12 @@ static func _house(m: MB, i: int) -> void:      # its door to +z; low walls, a d
 	for sg: float in [-1.0, 1.0]: m.box(T(V(wx + sg * 0.52, 1.06, D / 2 + 0.08), V(0, sg * 0.25, 0)), V(0.28, 0.60, 0.035), paint)
 	# the thatch: bundles in rows, thick at the eaves, with a rolled ridge
 	for sg: float in [-1.0, 1.0]:
-		var N := 9
+		var N := 13; var M := 38
 		for r in N:
-			for k in 21:
-				var t := r / (N - 0.6); var bow := 0.13 * sin(t * PI); var y := lerpf(H - 0.10, H + R, t) - bow; var z := sg * lerpf(D / 2 + 0.52, 0.05, t); var x := lerpf(-W / 2 - 0.42, W / 2 + 0.42, (k + 0.5 * (r % 2)) / 20.5) + m.r(-0.03, 0.03); var c := THATCH.lerp(GREYWOOD, m.r(0.1, 0.65)).darkened(m.r(0, 0.28) + (0.12 if r == 0 else 0.0))
-				m.tube([V(x, y + 0.30, z - sg * 0.24), V(x, y + 0.10, z), V(x + m.r(-0.03, 0.03), y - 0.12 + m.r(-0.04, 0.02), z + sg * 0.15)], [Vector2(0.12, 0.06), Vector2(0.135, 0.095), Vector2(0.11, 0.06)], c, MB.STRAW, 6, 0.14, Vector3.RIGHT)
+			for k in M:
+				var t := r / (N - 0.6); var bow := 0.13 * sin(t * PI); var y := lerpf(H - 0.10, H + R, t) - bow; var z := sg * lerpf(D / 2 + 0.52, 0.05, t); var x := lerpf(-W / 2 - 0.44, W / 2 + 0.44, (k + 0.5 * (r % 2)) / (M - 0.5)) + m.r(-0.025, 0.025)
+				var age := 0.5 + 0.28 * sin(x * 2.1 + r * 0.45 + i * 2.0) + 0.22 * sin(x * 5.3 - r * 1.1); var c := THATCH.lerp(GREYWOOD, clampf(0.25 + 0.45 * age + m.r(-0.08, 0.08), 0.0, 1.0)).darkened(m.r(0, 0.13) + (0.14 if r == 0 else 0.0)); var d := m.r(-0.05, 0.05)      # old and new straw lie in patches, not bundle by bundle
+				m.tube([V(x, y + 0.24, z - sg * 0.19), V(x + d * 0.3, y + 0.07, z), V(x + d, y - 0.14 + m.r(-0.05, 0.02), z + sg * 0.13)], [Vector2(0.062, 0.05), Vector2(0.076, 0.062), Vector2(0.066, 0.028)], c, MB.STRAW, 5, 0.10, Vector3.RIGHT)
 		m.sheet(func(a: float, b: float) -> Vector3: return V(lerpf(-W / 2 - 0.38, W / 2 + 0.38, a), lerpf(H - 0.12, H + R, b) - 0.13 * sin(b * PI) - 0.03, sg * lerpf(D / 2 + 0.46, 0.0, b)), 2, 6, TARRED, MB.STRAW, Vector2(W, R), V(0, -1, -sg))
 	m.tube([V(-W / 2 - 0.5, H + R + 0.09, 0), V(0, H + R + 0.05, 0), V(W / 2 + 0.5, H + R + 0.10, 0)], [0.17, 0.18, 0.17], THATCH.darkened(0.18), MB.STRAW, 9, 0.12)
 	for k in 5:      # ropes over it, a stone at each end

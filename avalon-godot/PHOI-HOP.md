@@ -256,3 +256,11 @@ Nhánh `claude/loving-goodall-lk81ur`, đã gộp `main` tới `7ba7c37`. Thiế
 - **Lỗi thấy ở chiêu mới trong `crowns.gd`, chưa tìm nguyên nhân, không sửa:** phòng xem đồ (`kho-do.tscn -- test`) báo FAIL `roots`, `tail`, `beats`, `murder`.
 - **Lưới nhẹ:** 97.220 tam giác, trên mức 60.000. Mức chi tiết kế dưới chỉ còn 46.562 nhưng dáng lệch tới 8 cm, nên giữ mức này.
 - **Chưa làm:** phim ông ngã gục và thế giới đổi khác (phim làm sau cùng), xương Rigify 159 cho vua (chờ `nan/human.py`), người thật chơi thử, FPS trên card hình.
+
+## MỞ ĐẦU báo: làng chài Sóng Ru có người ở (24/12, nhánh `claude/loving-goodall-lk81ur`)
+
+- Đã gộp Mari và bà Nesta (`6004190`) và đặt lên `maps/mo-dau-song-ru.json`: Mari ở mép nước cạnh chỗ Cai tỉnh dậy, bà Nesta vá lưới bên giàn lưới, thêm ba dân làng đi lại. Phép thử `test` và `dao` đều đạt.
+- Lời thoại: `maps/loi/mo-dau-song-ru.json`, theo COT-TRUYEN-MO-DAU.md mục 2.3 và 5. Không ai trong làng gọi Cai bằng tên.
+- **MAP:** `world.gd` nhận thêm khóa `"<id>/truyen"` trong tệp lời của map: các câu ấy nói một lần, đúng thứ tự, rồi mới tới chuyện vặt. Map không có khóa này thì như cũ. `ground.gdshader` có thêm `strata` (vách đá xếp vỉa), chỉ vùng đất 12 bật.
+- **Tay Cai:** Quản lý 2 làm, theo lời chủ dự án. Phiên này không đụng vào, chỉ gửi những lỗi đã soi thấy.
+- Chưa có: năm cảnh có kịch bản của Sóng Ru (kéo lưới, đêm quạ tới, chọn khắc tên). Lối từ phim mở đầu vào làng sẽ nối khi làm phim.
