@@ -11,11 +11,13 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
 	if not playing: rng.seed = 7
 	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
+	if real and not bag.done.has(Memory.key(10)):      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
+		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
 	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
 	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
-	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
+	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); f.facing = float(plan.get("boss_face", f.facing)); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
 	var i := 0; laid = plan.loot if plan.has("loot") else _hide(plan)
 	for q in laid: _lay(q, key + str(i)); i += 1
 	if not plan.has("secret") or plan.secret: _secrets(plan)
@@ -142,7 +144,12 @@ func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one 
 		if rng.randf() < 0.03: out.append("vp-chia_khoa")
 		if rng.randf() < (0.14 if f.clan >= 6 else 0.08): out.append(_roll(2 if f.clan >= 6 else 1))
 	scatter(out, f.global_position, not king); _xp(n); if not king: hero.gifts.on("kill", f)
+	if king: _recall(chapter)
 	if not king and f.clan == 3 and f.global_position.distance_to(hero.global_position) < 6.0: var s := Spells.clan(3, f.global_position, f.global_position); s.prey = [hero]; s.hurt = f.harm; s.add_to_group("evil"); add_child(s)      # the ash clan burns once more when it falls
+
+func _recall(n: int) -> void:      # the bell of this chapter rings again: one shard of the lost night comes back, the first time only
+	var k := Memory.key(n); if bag.done.has(k): return
+	bag.done[k] = 1; unsaved = 1.0; if n <= Memory.LINES.size(): var m := Memory.new(); add_child(m); m.tell(n)
 
 func _prize(f: Rival) -> void:      # a rival: the first time what he kept, later only gold and ore and something by chance
 	var first: bool = not bag.done.has(f.name); var out := ["vp-tui_vang", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_mau"]

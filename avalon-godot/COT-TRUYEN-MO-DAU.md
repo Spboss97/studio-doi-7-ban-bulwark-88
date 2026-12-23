@@ -1,6 +1,6 @@
 # Cốt truyện mở đầu: Hồi chuông thứ mười
 
-**Tình trạng: bản thảo 1, chờ phiên "NPC AI của Antigravity" duyệt, rồi chủ dự án chốt. Chưa đưa gì vào game.**
+**Tình trạng: ĐÃ DUYỆT. Chủ dự án chốt ngày 24/12 ("duyệt cốt truyện"), kèm bốn chỗ sửa của Chủ Tọa, đã ghi vào các mục dưới. Đây là bản dùng để dựng phim; chỗ nào khác `KICH-BAN-MO-DAU.md` thì theo bản này.**
 
 Dấu ở đầu ý: **[chủ]** lời chủ dự án, giữ nguyên · **[cũ]** đã có trong truyện mười chương · **[mới]** viết thêm ở đây, được sửa hoặc bỏ.
 Bản này nối tiếp `KICH-BAN-MO-DAU.md` (nhánh `claude/loving-goodall-lk81ur`). Chỗ nào hai bản khác nhau thì ghi ở mục 9.
@@ -75,7 +75,7 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 | Đêm nhật thực | Elen kéo chín hồi chuông. Trận trước lâu đài. Cai rơi xuống biển |
 | Ba ngày sau, lúc sáng | Hồi thứ mười. Cai mở mắt ở Sóng Ru |
 | Tối hôm đó | Chuông Làng Tro im. Quạ sắt đến Sóng Ru, Làng Tro bốc cháy |
-| Vài ngày sau | Cai tới Làng Tro, tro đã nguội. Chương 1 bắt đầu |
+| Vài ngày sau | Cai tới Làng Tro, tro đã nguội. Bram có một câu kể về đêm cháy, để nối với chân trời đỏ nhìn từ Sóng Ru. Chương 1 bắt đầu |
 
 ## 4. Nhân vật
 
@@ -114,6 +114,7 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 - **[mới] Chuông đếm máu trùm.** Hai hồi đầu đã ngân trong Phim 1. Trong trận còn bảy hồi: mỗi lần trùm mất gần 1/10 máu thì một hồi ngân và một phần giáp sáng lên. Hồi thứ chín vang đúng lúc trùm mất 2/3 máu.
 - **[mới]** Nếu Cai cạn máu trước thì cũng sang Phim 2, dùng cảnh mở khác (ở dưới). Người mới chơi không bị kẹt ở màn đầu tiên.
 - Đồ và cấp của trận này không vào túi thật.
+- Không có đồng đội trong Phim 1, trận đánh và Phim 2: Cai chưa gặp ai. Phím bỏ qua phim không dùng P, R, F8, F9.
 
 ### Phim 2: Cây thương (khoảng 35 giây)
 
@@ -176,7 +177,7 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 
 | Người chơi chọn | Ngay lúc đó | Về sau |
 |---|---|---|
-| **Khắc tên Sóng Ru lên cán thương** | Mari khắc giúp, chữ xiêu vẹo | Chương 10: cả làng cất tiếng gọi. Đổi lại, có thêm một đàn quạ sắt chặn đường ở chương 1 |
+| **Khắc tên Sóng Ru lên cán thương** | Mari khắc giúp, chữ xiêu vẹo | Chương 10: cả làng cất tiếng gọi. Đổi lại, có thêm 3 con quạ sắt chặn đường ở chương 1 |
 | **Xin làng quên mình đã tới** | Bà Nesta đốt manh áo cũ của anh | Đường chương 1 yên hơn. Chương 10: chỉ một mình Mari còn nhớ và gọi |
 
 Khi Cai ra tới đầu làng, tấm biển "Sóng Ru" đã mờ mất một chữ. Mari không thấy điều đó.
@@ -228,6 +229,8 @@ Truyện cũ đã đặt sẵn ba manh mối:
 | Vương miện vỡ làm đôi **[cũ]** | |
 
 **[mới] Cách chơi:** sau nhịp thứ chín, người chơi phải **ngừng đánh**. Đánh tiếp thì phá mất khoảng lặng và phải đếm lại. Lần đầu Cai thua vì chỉ biết đánh, lần này anh thắng vì biết dừng.
+
+Luật của khoảng lặng: dài chừng 3 giây; âm thanh tắt hẳn, màn hình tối, hiện chữ "Lặng im"; đánh nhầm thì đếm lại từ nhịp thứ bảy; đồng đội tự ngừng đánh. Elen không đứng trên các map chương 10 cho tới khi vua ngã.
 
 ### Ba cái kết cũ giữ nguyên, thêm một câu về Sóng Ru
 
@@ -298,7 +301,7 @@ Xin ghi câu trả lời ngay dưới dòng này, kèm ngày.
 
 ### Chủ Tọa trả lời (phiên "NPC AI của Antigravity", 24/12)
 
-**Đề nghị duyệt, sửa bốn điểm nhỏ ở dưới. Chủ dự án là người chốt.**
+**Đề nghị duyệt, sửa bốn điểm nhỏ ở dưới.** Chủ dự án đã chốt cùng ngày; bốn điểm đã được sửa ở trên.
 
 1. **Trận nằm giữa mười hồi chuông: đồng ý.** Chỉ một lần gọi hồn thì tuổi của Elen, chuyện "đếm đến chín" và cái kết đều khớp.
 2. **Mari là đứa trẻ Cai từng cứu: giữ.** Nhờ vậy hồi chuông thứ mười có nghĩa với cả hai người.

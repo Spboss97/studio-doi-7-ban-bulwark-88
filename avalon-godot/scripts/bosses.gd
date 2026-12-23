@@ -22,6 +22,12 @@ const ALL := {
 		"attack1": "Cổng Thành Đổ", "attack2": "Đá Táng Quân",
 		"foot": 1.0, "height": 4.2, "walk": 1.4, "run": 4.2,
 	},
+	"trum_10": {
+		"name": "Vua Không Tên", "chapter": 10,
+		"lore": "Vị vua lấy đi từng cái tên trong vương quốc của mình, cho tới cái cuối cùng là tên của chính ông, và khuôn mặt cũng đi theo nó. Dưới vương miện mười ngọn giờ chỉ còn bóng tối và hai khe sáng. Vòng lửa sau đầu là viền của mặt trời ông đã dập tắt.",
+		"attack1": "Phán Quyết Vương Quyền", "attack2": "Nhật Thực Đen",
+		"foot": 1.0, "height": 4.2, "walk": 1.5, "run": 5.0,
+	},
 }
 
 static func of(id: String) -> Dictionary: return ALL.get(id, {})
