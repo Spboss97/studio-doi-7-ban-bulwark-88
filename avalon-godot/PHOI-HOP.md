@@ -1,0 +1,92 @@
+# Bảng phối hợp
+
+Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đầu việc mới, sửa nó ngay khi việc đổi. Bảng nằm trên nhánh `main`.
+
+| Gọi tắt | Phiên | Nhánh |
+|---|---|---|
+| **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
+| **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
+
+## Ai giữ tệp nào
+
+Người giữ tệp được sửa thoải mái. Người kia cần đổi thì ghi vào mục "Nhờ nhau", hoặc sửa thật ít và báo lại.
+
+| MAP | NHÂN VẬT |
+|---|---|
+| `scripts/world.gd`, `land.gd`, `biome.gd`, `heaven.gd` | `scripts/hero.gd`, `actor.gd`, `gallery.gd`, `cast.gd`, `folk.gd` |
+| `scripts/herd.gd`, `beast.gd`, `way.gd` | `scripts/gear.gd`, `items.gd`, `bag.gd`, `loot.gd`, `thing.gd` |
+| `shaders/` của đất, cây, nước, vật | `scripts/fx.gd`, `spells.gd`, `shaders/fx*` |
+| `nan/xa.gd`, `nhan-vat/xa/` | `nan/` còn lại, `nhan-vat/`, `vat-pham/` |
+| `maps/`, `tuyen/` | |
+| `nan/bosses.py`, `boss_*.py`, `scripts/bosses.gd`, `nhan-vat/trum_*` (hoạ sĩ của MAP) | |
+
+## Hai phần nối với nhau thế nào
+
+| Việc | Cách nối |
+|---|---|
+| Quái chọn đòn | `Herd._think` gọi `b.body.play(...)`. Kỹ năng nào của `spells.gd` cũng gắn ở đây. |
+| Đòn của quái chạm | `Herd._strikes(move, b)`. Trừ máu nhân vật qua `hero.suffer(damage, from, blow)`. |
+| Đòn của nhân vật trúng quái | Gọi `Beast.hurt(blows, from)`, hoặc `Beast.suffer(damage, from, blow)` khi có máu bằng số. |
+| Tìm quái | Nhóm `quai`, hoặc `world.herd.all`. Vị trí `b.at`, thân dài `Herd.spine(b, p)` cho điểm gần nhất, bán kính `b.r`. Tia dò và `Area3D` thấy quái ở lớp va chạm 2. |
+| Quái chết, rơi đồ | Tín hiệu `Beast.died(who)`. |
+| Độ cao mặt đất, chỗ đi được | `Land.floor_at(x, z)`, `Land.open(x, z)`, `herd.way.room(p)`. |
+| Nhân vật và quái không xuyên nhau | `Herd._hold_him` lo. `hero.gd` không cần va chạm với lớp 2. Lướt thì được xuyên qua. |
+| Ngày đêm, thời tiết | `world.heaven` (xem `CHO-NGUOI-LAM-NHAN-VAT.md`). |
+
+## Luật chung
+
+1. Đẩy lên nhánh của mình ít nhất mỗi khi xong một phần chạy được. Việc chỉ nằm trên máy riêng thì bên kia không thử được.
+2. Trước khi viết một hệ thống mới, xem bên kia đã có chưa.
+3. Chỉ một phiên trộn vào `main`: MAP. Trộn xong MAP chạy đủ bài thử rồi mới đẩy.
+4. Đóng gói lại thân nào thì chạy lại `nan/xa.gd`.
+5. Tốc độ: 1080p, RTX 3060, 100 quái, không chỗ nào dưới 60 FPS. Bài học: `tuyen/BAI-HOC.md`.
+
+## Đang làm
+
+| Việc | Ai | Tình trạng |
+|---|---|---|
+| 50 đến 100 quái trên cả 100 map, không kẹt, không xuyên nhau | MAP | đang sửa nốt các lượt còn lỗi |
+| Tốc độ | MAP | đo mỗi chương một map: thấp nhất 79,5 FPS với 100 quái |
+| 10 trùm: hình, xương, động tác | hoạ sĩ của MAP | đang nặn trùm chương 1 đến 3 |
+| 50 vũ khí, 50 trang bị, 42 kỹ năng quái, 20 tuyệt chiêu trùm, túi đồ, nhặt đồ | NHÂN VẬT | đã đẩy, đã trộn với `claude/fps` 049f25c, bài thử của cả hai bên đạt. Cách dùng: [VU-KHI-VA-DO-NHAT.md](VU-KHI-VA-DO-NHAT.md) |
+| 10 trùm phụ, mỗi chương một con (`nhan-vat/phu_01` đến `phu_10`) | NHÂN VẬT | đang làm. Không đụng tới `trum_*` |
+
+## Nhờ nhau
+
+| Từ | Nhờ | Việc | Xong |
+|---|---|---|---|
+| MAP | NHÂN VẬT | Đẩy phần vũ khí, kỹ năng, túi đồ đang chạy được lên nhánh | xong |
+| MAP | NHÂN VẬT | Chuyển phần hay của `foe.gd` (máu, choáng, thanh máu, rơi đồ) sang `Beast`, để cả game có một loại quái | xong: `Beast.suffer`, `life`, `stun`, `slow`, thanh máu, tín hiệu `died`. `foe.gd` giờ chỉ còn là trùm |
+| MAP | NHÂN VẬT | Mỗi tuyệt chiêu trùm cho biết: các mốc thời gian của lấy đà, ra đòn, thu về; tay hay bộ phận nào tung chiêu. Hoạ sĩ làm động tác theo đó | xong: bảng cuối trang |
+| NHÂN VẬT | MAP | Xem lại các chỗ tôi phải sửa trong tệp của MAP: `beast.gd` (máu, choáng, chậm, kỹ năng), `herd.gd` (quái dùng kỹ năng của `Spells`, tối đa 2 con tung chiêu cùng lúc, tín hiệu `fell`), `way.gd` (`block`), `world.gd` (gọi `Adventure.begin`, phím H, I, E, chế độ `quest`, `play`) | |
+| NHÂN VẬT | MAP | Trùm chính có tệp `nhan-vat/trum_NN.res` là vào game ngay, không phải sửa code. Cần `attack1`, `attack2` có mốc `strike`, và `howl` | |
+| NHÂN VẬT | MAP | Đo lại tốc độ trên máy có card hình: 100 quái giờ có kỹ năng. Mỗi lúc chỉ 2 con tung chiêu nên tôi đoán ít đổi, nhưng ở đây không có card nên chưa đo được | |
+
+## Mốc thời gian của 20 tuyệt chiêu trùm
+
+Giây 0 là lúc trùm bắt đầu lấy đà và vòng cảnh báo hiện ra. `Foe` tự chỉnh tốc độ động tác để mốc `strike` đầu tiên rơi đúng giây 1,05. Hoạ sĩ chỉ cần giữ đúng khoảng cách giữa các mốc sau.
+
+| Chương | Tuyệt chiêu | Chạm lúc (giây) | Hiệu ứng tan hết | Bộ phận tung chiêu |
+|---|---|---|---|---|
+| 1 | Rừng Gai Thức Giấc | 1,05 · 1,42 | 3,2 | dậm hai chân trước, gai mọc theo ba luống |
+| 1 | Gạc Xé Trăng | 1,05 · 1,59 | 3,2 | nhảy, giáng cặp gạc xuống chỗ Cai |
+| 2 | Triều Ngược | 1,05 · 1,36 · 1,67 | 3,8 | quét mái chèo ba nhịp, ba đợt sóng ngang |
+| 2 | Đò Chở Vong | 1,05 · 1,35 | 3,5 | giơ cao đèn, hai con đò lao từ hai bên |
+| 3 | Cổng Thành Đổ | 1,05 · 1,47 | 3,4 | chém dọc, rồi cánh cổng đổ xuống |
+| 3 | Đá Táng Quân | 1,05 · 1,27 · 1,51 | 3,4 | đập khiên xuống đất, đá rơi giữa rồi hai bên |
+| 4 | Vũ Khúc Nọc Xanh | 1,05 rồi cứ 0,10 một nhịp tới 1,95 | 4,8 | đầu lắc xoáy, phun nọc mười điểm |
+| 4 | Vòng Siết Đáy Hồ | 1,05 · 1,68 | 4,5 | thân quấn vòng, siết hai lần |
+| 5 | Thập Tự Đỏ | 1,05 · 1,70 | 3,2 | giơ sách, vạch chữ thập bằng tay kia |
+| 5 | Lễ Cầu Hồn | 1,05 · 1,34 · 1,62 · 1,91 | 3,7 | rung chuông tay bốn tiếng |
+| 6 | Lồng Pha Lê | 1,05 · 1,59 | 4,2 | khép hai bàn tay, băng mọc quanh rồi giữa |
+| 6 | Bão Tuyết Mù | 1,05 · 1,65 | 3,8 | dang tay xoay người, gió ngang rồi gió dọc |
+| 7 | Đe Trời Sập | 1,05 · 1,17 · 1,51 | 3,9 | hai tay quật búa từ trên đầu |
+| 7 | Lưới Lôi Đình | 1,05 · 1,60 | 2,3 | chỉ búa lên trời, sét đánh theo luống lẻ rồi luống chẵn |
+| 8 | Bóng Quạ Bổ Nhào | 1,05 · 1,33 · 1,66 | 3,8 | phất áo choàng, đàn quạ lao đi rồi quay lại |
+| 8 | Móng Vuốt Đêm | 1,05 · 1,26 · 1,46 | 3,2 | ba nhát vuốt trái, giữa, phải |
+| 9 | Hỏa Tức Tận Thế | 1,05 · 1,22 · 1,38 · 1,55 · 1,71 | 4,3 | hàm phun lửa, đầu quét từ phải sang trái |
+| 9 | Mưa Tro Sao | 1,05 rồi cứ 0,17 một nhịp tới 2,09 | 4,5 | ngẩng đầu gầm, vỗ cánh, bảy ngôi sao rơi |
+| 10 | Phán Quyết Vương Quyền | 1,05 · 1,43 · 1,84 | 3,8 | giơ kiếm lên rồi cắm xuống đất, ba vòng kiếm |
+| 10 | Nhật Thực Đen | 1,05 · 1,30 · 1,55 · 1,79 | 3,5 | nâng vương miện che mặt trời, bốn luồng tối xoay |
+
+Lấy đà dài 1,05 giây. Thu về nên kéo dài tới khoảng 0,8 giây sau mốc cuối: đó là lúc người chơi được đánh trả.
