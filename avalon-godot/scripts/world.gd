@@ -551,7 +551,8 @@ func _do_look(file: String) -> void:   # one picture: look FILE map.json X Z FAR
 		Spells.peace = true
 		for f in folk:
 			if f.id != str(a[1]): continue
-			var q := beside(Vector2(f.position.x, f.position.z), 1.7); a[0] = str(q.x); a[1] = str(q.y); print("met ", f.id, " at ", f.position, " room ", snappedf(roads.room(Vector2(f.position.x, f.position.z)), 0.01))
+			for g in folk: if g != f: g.visible = g.position.distance_to(f.position) > 2.5
+			hero.visible = false; hero.place(Vector3(f.position.x + 1.6, 0, f.position.z), 0.8); far = float(a[2]); aim = f.position + Vector3(0, 0.95, 0); f.look_at(f.position + Vector3(0.25, 0, 1), Vector3.UP, true); f.set_process(false); f.set_physics_process(false); print("met ", f.id, " at ", f.position, " room ", snappedf(roads.room(Vector2(f.position.x, f.position.z)), 0.01)); await snap(file, 2); get_tree().quit(); return
 		if a[0] == "ai": print("FAIL nobody of that name here"); get_tree().quit(1); return
 	if a[0] == "phu":   # look FILE map.json phu 2 FAR: beside the side boss
 		Spells.peace = true
