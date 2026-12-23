@@ -4,6 +4,7 @@ import re
 from beasts_men import *
 import arms as AR
 import people as PP
+from scipy.spatial.transform import Rotation
 MAIL, SCALE = 14, 15
 RIVAL = {}
 def rival(f): RIVAL[f.__name__] = f; return f
@@ -332,7 +333,7 @@ def phu_07():
     SET = dict(R=((-.42, 1.02, .30), (-.22, .95, .45)), L=((.42, 1.04, .28), (.25, .95, .35)), xR=((-.52, .72, .16), (-.45, -.55, .70)), xL=((.54, .74, .20), (.30, .50, .85))); EL = dict(R=(-.8, -.3, -.7), L=(.8, -.3, -.7), xR=(-1, -.1, -.6), xL=(1, -.1, -.6)); FR = dict(R=(0, 0, 1), L=(.2, 0, 1), xR=(0, 1, .3), xL=(0, 1, 0))
     def put(p, o={}, w=0., t=0.):
         for i, T in enumerate(('R', 'L', 'xR', 'xL')):
-            at, d = o.get(T, SET[T]); at, d = A(*at), unit(A(*d)); f = A(*FR[T]); f = f - d * (f @ d); m.grip(p, T, at + A(0, .008 * wave(t, 1, .2 * i), 0) * w, d, f if np.linalg.norm(f) > .1 else (0, 1, 0), elbow=EL[T])
+            at, d = o.get(T, SET[T]); at, d = A(*at), unit(A(*d)); d = unit(d + A(0, .55 * smooth(.2, -.3, d[1]), 0)) if T[0] == 'x' else d; f = A(*FR[T]); f = f - d * (f @ d); m.grip(p, T, at + A(0, .008 * wave(t, 1, .2 * i), 0) * w, d, f if np.linalg.norm(f) > .1 else (0, 1, 0), elbow=EL[T])
         return p
     def arms(p, t, mode):
         if mode == 'idle': return put(p, {}, 1., t)
@@ -734,6 +735,14 @@ def fewer(q, faces, vs=None):
     return q
 
 
+def spare(C, name, S, most=.96):
+    """A wrist that bends too far for a frame or two of a move: the hand and what it holds give way to the forearm, to at most `most`."""
+    a = C.all[name]; i = C.sk.i('hand' + S); v0 = unit(C.sk.off('hand' + S))
+    for q in a['q']:
+        R = Rotation.from_quat(q[i]); v = R.apply(v0); b = np.arccos(np.clip(v @ v0, -1, 1))
+        if b > most: w = (Rotation.from_rotvec(unit(np.cross(v, v0)) * (b - most)) * R).as_quat(); q[i] = w if w @ q[i] >= 0 else -w
+
+
 @rival
 def phu_10():
     h = PP.cai_shape(); k, up, J, M = h.k, h.up, h.J, h.M; sk = h.sk; g = np.random.default_rng(10); hk = h.hk; pad(M); SIL = A(.80, .88, 1.)
@@ -766,7 +775,7 @@ def phu_10():
     oc = sk.at('orbit'); pad(M)
     for i in range(10):
         a = i / 10 * TAU; r = .80 + .06 * (i % 3); at = A(np.sin(a) * r, up(1.15) + (.32 if i % 2 else -.10) + .12 * np.sin(i * 2.4), np.cos(a) * r); o = np.array([(0, .21), (.055, .06), (.045, -.12), (.0, -.20), (-.040, -.10), (-.058, .05)]) * g.uniform(.80, 1.25) * A(g.uniform(.9, 1.3), 1); tl = rot((0, 0, 1), g.uniform(-.35, .35)); B = frame(unit(A(np.sin(a), g.uniform(-.2, .2), np.cos(a)))) @ tl; pn = slab(o, .014, .005, stuff=METAL, col=(1., 1.06, 1.18)); ed = tube(np.r_[np.column_stack([o * 1.02, 0 * o[:, 0]])], .0045, 5, closed=True, stuff=GLOW, slot=5, glow=.75); q = join([pn, ed]).map(B, at); q.group[:] = 1; M.add(q, 'orbit', soft=0)
-    m, C, arms = PP.cai_moves(h); m.o['feet'] = ((.03, .10), (.02, -.09)); N = (.02, -.10, 0, .02, -.01, 0, 0, -.12, 0, .10, .03, .10, 0, 0, .02, -.09, 0, 0); r0, d0 = (-.335, 1.16, .20), (-.02, 1, .035)
+    m, C, arms = PP.cai_moves(h); spare(C, 'slash2', 'R'); m.o['feet'] = ((.03, .10), (.02, -.09)); N = (.02, -.10, 0, .02, -.01, 0, 0, -.12, 0, .10, .03, .10, 0, 0, .02, -.09, 0, 0); r0, d0 = (-.335, 1.16, .20), (-.02, 1, .035)
     def keyed(ts, Rr, D, L, AL, PA=None): return lambda p, t: (m.grip(p, 'R', kf(t, ts, Rr), unit(kf(t, ts, D)), (0, 0, 1) if abs(unit(kf(t, ts, D))[1]) > .8 else (0, 1, 0), elbow=(-.7, -.4, -.7)), m.hand(p, 'L', kf(t, ts, L), (.7, -.5, -.6), along=kf(t, ts, AL), palm=kf(t, ts, PA or [(-.2, .9, .2)] * len(ts)), curl=.2))
     T1 = [0, .12, .24, .30, .42, .54, .60, .74, .84, .90, 1]; b0 = (.05, -.62, 0, -.02, -.07, -.08, .05, -.35, -.05, .7, .05, .20, 0, 0, .06, -.26, 0, .1); f1 = (.20, .40, 0, 0, -.12, .16, .10, .30, -.18, -.4, .05, .50, 0, 0, .05, -.30, 0, .6); b3 = (-.20, 0, 0, 0, .02, -.04, -.08, 0, -.1, 0, .05, .20, 0, 0, .06, -.26, 0, .2); f3 = (.42, .1, 0, 0, -.18, .18, .18, .1, -.25, -.1, .05, .50, 0, 0, .05, -.30, 0, .7)
     act(m, C, 'attack1', 2.3, T1, [N, b0, f1, f1, (.10, .90, 0, .02, -.08, .06, .05, .5, 0, -.6) + b0[10:], (.14, -.70, 0, 0, -.10, .12, .05, -.4, 0, .6) + f1[10:], (.12, -.8, 0, 0, -.10, .12, .05, -.45, 0, .7) + f1[10:], b3, f3, f3, N], keyed(T1, [r0, (-.44, 1.12, -.12), (-.16, 1.30, .58), (-.16, 1.28, .58), (.10, 1.25, .36), (-.52, 1.10, .24), (-.54, 1.08, .20), (-.22, 1.72, .02), (-.12, .98, .60), (-.12, .96, .58), r0], [d0, (.1, .15, 1), (.06, .02, 1), (.06, .02, 1), (.95, .2, .35), (-.90, .05, .55), (-1, 0, .3), (0, .55, -.9), (0, -.40, 1), (0, -.45, 1), d0], [(.24, .95, .12), (.18, 1.16, .32), (.34, 1.05, -.15), (.34, 1.05, -.15), (.36, 1.1, .10), (.22, 1.2, .35), (.2, 1.2, .35), (.18, 1.6, .22), (.20, 1.0, .45), (.20, .98, .45), (.24, .95, .12)], [(0, -.8, .6)] * 11), dict(strike=.55, strike2=1.22, strike3=1.90))
