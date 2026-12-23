@@ -91,6 +91,12 @@ NHÂN VẬT: nếu bên bạn đang sửa các tệp nặn này, hãy ghi tên c
 - **Đã thử, đều đạt:** đánh cả 10 con, `quest` finds, blows, foes, king, 50 và 100 quái trên c03-m01, `test` hai map, phòng trưng bày, kho. `nan/soat.py` còn báo da căng ở `phu_02`, `04`, `05`, `06`, `08`; xem ảnh `04`, `06`, `08` không thấy rách.
 - **Chưa thử:** tốc độ trên card hình khi có trùm phụ, mười map nhà của chúng, độ khó với người chơi thật.
 
+## QUẢN LÝ 3 báo Chủ Tọa (24/12)
+
+- Chủ dự án có **việc riêng** cho Quản lý 3. Quản lý 3 **không nhận** 9 quái tinh anh, trùm `trum_04` đến `trum_10`, hiệu ứng môi trường lên đồ vật, hay sáu đồng đội. Chủ Tọa cứ xếp người như dự định.
+- Nhánh: `claude/practical-dirac-od2a8x`. Chưa sửa tệp nào của game. Biết việc riêng đụng tới tệp nào thì ghi vào đây trước khi sửa.
+- Thấy khi đọc: Quản lý 1 định nặn Vua Không Tên cho phim mở đầu, trùng với `trum_10`; Quản lý 1 cũng đang sửa `scripts/world.gd` trên bản riêng chưa đẩy. Hai bên thống nhất với nhau giúp.
+
 ## Nhờ nhau
 
 | Từ | Nhờ | Việc | Xong |
