@@ -421,7 +421,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am", "ket"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -533,6 +533,8 @@ func _do_ban(_d: String) -> void:   # ban map.json, headless: Cai walks to the w
 	if met > 20: bad["%d steps inside Cai" % met] = 1
 	for q in bad.keys().slice(0, 4): print("FAIL ", q)
 	print("BAN %s: %s, %.0f m, at most %.1f m behind, left behind %d, too near %d" % ["OK" if bad.is_empty() else "BAD", story.bag.ally, walked_, worst, leaps, met]); get_tree().quit(int(not bad.is_empty()))
+
+func _do_ket(_d: String) -> void: await StuckTrial.new().run(self)      # ket map.json, headless: is there a place where he gets stuck?
 
 func _do_ruong(_d: String) -> void:   # ruong map.json, headless: can every chest be walked to, and the way out still? how well are the hidden ones hidden?
 	var bad := 0; var a := Vector2(plan.start[0], plan.start[1]); var far := roads.spread(a, 0.34); var l := []; if far[roads.cell(Vector2(plan.exit[0], plan.exit[1]))] == Way.FAR: bad += 1; print("FAIL the way out is shut")
