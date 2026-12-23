@@ -35,7 +35,7 @@ func say(what: String) -> void: var l: Array = SAYS[who][what]; sign_.text = l[r
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
 
 # ---------------------------------------------------------------- where he can stand, and how he gets there
-func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.16 if tight > 0 else 0.29, roads.room(me) + 0.0005)
+func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.16 if tight > 0 or lost > 0.4 else 0.26, roads.room(me) + 0.0005)
 func _put(q: Vector2) -> void: global_position = Vector3(q.x, lerpf(global_position.y, Land.floor_at(q.x, q.y), 0.35), q.y)
 
 ## A free spot beside Cai, behind him if there is one.
