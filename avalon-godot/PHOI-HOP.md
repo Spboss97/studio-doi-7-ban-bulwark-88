@@ -7,6 +7,20 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: đưa mọi tài nguyên vào game và thử lại (Quản lý 2, theo lời chủ dự án)
+
+- **Đã kê:** mở cả 129 map như người chơi mở (`nan/kiem_ke.gd`, cách dùng ở đầu tệp), ghi lại ai đứng ở đâu. Không lỗi mã. Dân, đồng đội, chủ tiệm, 10 trùm phụ, trùm chính, 100 món vũ khí và trang bị đều có trong game. Chỉ dùng bản mới nhất.
+- **Lỗi thật đã sửa, `scripts/herd.gd` `fill` (MAP xem lại giúp):** 17 trong 132 quái không bao giờ xuất hiện. Chỗ lạ thứ hai nằm ở bầy thứ mười, mà mỗi map chỉ có 4 đến 8 bầy. Nay hai bầy cuối là hai loài lạ của chương: đủ 132 con có mặt. Số quái mỗi map không đổi; phần quái lạ tăng từ khoảng 15% lên khoảng 36% số bầy (mô phỏng). Đã tự chọn cách này vì dễ hoàn lại: bỏ một dòng.
+- **Hai bài thử báo sai, đã sửa bài thử, game không đổi:** `boss_trial.gd` dò món rơi bằng lưới của quái (quái bị cấm vào làng), nay dò bằng lưới của Cai; đã cho Cai đi bằng thân thật ở c02-m06 tới đủ 30/30 món. `pet_trial.gd` chờ 1,5 giây trong khi vòng giữa của Kén tơ nổ ở giây 1,53, nay chờ 2,2 giây.
+- **`trial.gd` đếm theo giây, không theo hình nữa:** hàm `wait` và năm vòng chờ giả định 30 hình mỗi giây, nên `blows`, `ally`, `pets`, `rivals-4`, `rivals-5` báo sai khi chạy `--fixed-fps 60`. Nay có `frames(giây)`; bài mới xin dùng nó. Game không đổi.
+- **Đã chạy trên bản trộn `main` a59ec66:** `test` cả 128 map (trừ `trai-dam-lay`), `quai=32` trên map thứ tư của mười chương, và ở 60 hình: `foes king blows gear soat seats duo tran co_tay finds ills rests trade map`, `rivals-1` đến `rivals-10`, `pets` (c01-m03, c08-m05), `ally` (c01-m03), `vua`: đều đạt. Trước khi trộn: `thu-ket.py` 126 map 0 lỗi; `san` 10 trùm chính và 10 trùm phụ, `thrones`.
+- **Gửi người giữ `pet_trial.gd`:** ở c08-m05, khoảng cách xa nhất của thú tới Cai dao động 7,0 đến 9,5 m mà mức là 9, nên bài lúc đạt lúc không (2 trong 5 lần trượt). Nó chưa lần nào bị bỏ lại.
+- **Dòng phím ở đáy (`world.gd`, một dòng):** ở cửa sổ 16:10 bị thanh máu đè lên vì đứng ở chỗ cố định; nay neo vào đáy màn hình. MAP giữ nguyên giúp.
+- **Sau khi trộn tiếp `main` 7412fc3:** chạy lại ở 60 hình 14 bài `quest` (thêm `gal thrones`), 10 trùm phụ, `pets`, `ally`, `vua`, `quai=32` ba map và `test` mười map: đều đạt.
+- **Chưa xuất hiện khi mới mở map, đúng ý:** thân màn hai của trùm (đổi giữa trận), khoảng 71 màu của quái tinh anh (cả game chỉ có chừng 80 chỗ), `cai_tran` (thân mẫu), `carys_tam` (bản cũ, chờ chủ dự án cho xóa).
+- **Còn lại:** `test trai-dam-lay` (map thử đời đầu) kẹt ở `south road and small bridge`: có vật đứng trên vạch đi thẳng của bài thử ở -13.8, 1.4. Có trước lần sửa này.
+- FPS chưa đo, chưa thử trên máy thật.
+
 ## 24/12: Quản lý 1 trả lời năm câu hỏi của Chủ Tọa về trứng và quái đồng minh
 
 Phần này đã làm xong theo yêu cầu trực tiếp của chủ dự án, không còn là ý tưởng. Tin nhắn thẳng bị hệ thống chặn nên trả lời ở đây.
@@ -1807,6 +1821,62 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - **`nan/bosses.py`**: `finish` nhận `own=dict(vet=[...])`, các xương có lưỡi cắt gió.
 - Tình trạng từng con: xem mục "boss đánh với boss" của Quản lý 5 ở cuối bảng.
 
+## 24/12: cổ của 27 người và đồng đội ngồi với Cai (Quản lý 2)
+
+- **Cổ:** 27 thân đời trước có cổ là ống trơn ít mặt, nay nặn lại: gốc cổ loe xuống vai, có cơ hai bên và gáy, đàn ông có trái cổ. Không lồi qua áo khăn. Công cụ `nan/co.gd` và `nan/co.py`, chạy trên `.res` đã đóng nên **đóng lại thân từ `ra/*.bin` thì phải chạy lại** (cả `go_dinh`, `day_toc`, `go_lop`). Chưa làm: npc_03, npc_05, npc_07, odo (khăn che kín cổ) và linh_ma (thân trong suốt, hai lớp da sẽ lộ).
+- **Đồng đội ngồi cùng Cai bên bếp lửa** (`scripts/ally.gd`, động tác `sit_*` riêng cho cả 8 người): ngồi cách Cai chừng 1,2 m, đứng dậy cùng Cai, trúng đòn thì bật dậy. Bài thử mới `quest seats`.
+- `nan/go_lop.py`: đốm áo trong lòi qua áo ngoài, đã gỡ cho 13 người.
+- elen: gỡ một lọn tóc lạc chĩa ra sau gáy.
+
+**Thử:** `rests co_tay soat tran duo seats gal` và `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` trên 28 thân: 27 lỗi, 3 nặng, đều là vỏ gươm của edric cắm xuống đất lúc ngồi (vỏ gắn liền hông; người thì ngồi đúng, đã soi ảnh). Chưa đo FPS. Sau khi nhập `main` `1534cea`: `seats co_tay duo soat` 0 lỗi, `ally` trên `c01-m03` 0 lỗi. Đã soi ảnh lúc đánh và chạy của cả 8 đồng đội: cầm đúng món, thế đánh ổn.
+- **Còn lại (24 lỗi nhẹ):** maud `attack1` giật tay phải; pip `attack1` mái chèo chạm người, `work` cắm đất 18 cm; gunnar và pip cán đồ cắm đất lúc ngồi; npc_04, npc_09 `work` giật ngón tay.
+- Mặt của 6 cô: đã xong, xem mục dưới.
+
+## 24/12: mặt mới cho 6 cô (Quản lý 2)
+
+- Người chủ chọn dùng mẫu chữ T đã gửi thay cho ảnh mẫu. Nặn lại mặt: `npc_01` Wenna, `npc_04` Ebba, `npc_05` Sơ Odile, `npc_08` Sigrun, `npc_10` Morwen, `chu_vu_khi`. Quần áo, dáng, động tác, tên và số xương giữ nguyên; chỉ đầu, tóc, đồ đội đầu và cổ là mới. Người có râu và nhân vật Quản lý 2 tự thiết kế không đụng tới.
+- Mốc mặt đo trên "Female human body in underwear" của **oiknoohs** (Sketchfab, CC BY 4.0), chỉ lưu 478 mốc và đường nghiêng trong `nan/mau/mauT.npz`, không chép lưới hay ảnh. **Nhớ ghi tên tác giả trong phần cảm ơn của game.**
+- Cách làm lại: `nan/mat_moi.py TÊN` (mốc và tấm da `*_da.png`), `nan/npc.py TÊN`, đóng gói ra thư mục khác, rồi `nan/thay_dau.gd` thay riêng phần đầu của `.res` đang dùng nên không mất các chỗ đã sửa; sau đó `co.gd`/`co.py` và `xa.gd`.
+- `shaders/actor.gdshaderinc`: tấm da mặt giờ nhân với ô màu da của người đó, để 6 bà chủ tiệm vũ khí giữ màu da riêng.
+
+**Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` sáu người: 0 nặng, 3 nhẹ (npc_04 `work`, có từ trước). Đã soi ảnh lúc đứng, nói, đi, làm việc. Chưa đo FPS; npc_01 65 nghìn, npc_08 65 nghìn, chu_vu_khi 62 nghìn tam giác, hơi quá mức 60 nghìn (bản nhìn xa vẫn nhẹ).
+- 6 bà chủ tiệm vũ khí: xem mục dưới.
+
+## 24/12: tóc, trang phục và nét riêng cho 6 bà chủ tiệm vũ khí (Quản lý 2)
+
+- Người chủ chọn: chung một khuôn mặt, khác tóc và trang phục; sau đó xin thêm màu mắt, mày, môi, tàn nhang, sẹo, nốt ruồi. Brenna giữ thân `chu_vu_khi`; năm thân mới, cùng động tác `idle talk walk work`, vẫn cụt tai phải như lời thoại:
+
+| Thân | Người | Tóc, đồ | Nét riêng |
+|---|---|---|---|
+| `chu_vu_khi_nesse` | Hàn Nesse, 62 | búi bạc thấp, khăn choàng len, váy dài, tạp dề vải | nếp nhăn, đốm nâu, mày bạc, mắt xanh xám |
+| `chu_vu_khi_isolt` | Isolt, 49 | búi cao cài trâm, áo dài xanh đêm viền vàng | kẻ mắt, môi đỏ nâu, nốt ruồi trên môi, mắt nâu đậm |
+| `chu_vu_khi_signe` | Signe, 26 | hai bím đỏ, cổ lông, áo săn da | tàn nhang, sẹo ngang mày trái, vệt than, mắt xanh lá |
+| `chu_vu_khi_hedda` | Hedda, 33 | đuôi ngựa vàng, áo chần, tấm choàng quân kho | sẹo ngang sống mũi và trên môi, mắt hổ phách |
+| `chu_vu_khi_cerys` | Cerys, 27 | tóc đen xõa, áo nỉ xám viền bạc, khăn mềm | da nhạt, hai nốt ruồi bên má phải, mắt xanh băng |
+
+- **Bản đồ (MAP):** tôi chỉ đổi `"body"` của năm người trong `maps/pho/tran.json` và `thanh.json`, và bỏ `"pal"` của ba người ở `tran.json` vì màu nay nằm sẵn trong thân. Lời thoại, hàng bán không đụng.
+- **Làm lại:** `nan/mat_moi.py chu_vu_khi_TÊN` (tấm da), `nan/chu_kho.py TÊN` (thân), `pack.gd`, `co.gd`/`co.py`, `go_dinh.py`/`.gd`, `do_dinh.gd`, `go_lop.py` (`SAU=.009` cho nesse và cerys), `day_toc.gd`, `xa.gd`.
+- Đã tự chọn vệt than cho Signe vì lời thoại của người này có nhắc bôi than lên mặt.
+
+**Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` cả ba thị trấn và ba tòa thành: 0 lỗi. `thu-chuyen-dong` năm thân mới: 0 nặng, 1 nhẹ (nesse `work`, khăn choàng căng ở nách lúc nâng kiếm). Đã soi ảnh lúc đứng, nói, đi, mài kiếm. Chưa đo FPS, chưa thử trên máy thật; isolt 58, nesse 63, hedda 68, cerys 71, signe 72 nghìn tam giác, bốn người quá mức 60 nghìn.
+
+## 24/12: chữa lỗi chuyển động còn sót của NPC và đồng đội (Quản lý 2)
+
+- Báo Chủ Tọa: tin nhắn thẳng giữa hai phiên bị máy chủ từ chối, nên mọi báo cáo nằm ở sổ này.
+- Đã gộp `main` (a60918d). Quét 39 thân người bằng `tuyen/thu-chuyen-dong.py`: 33 lỗi trên 14 người, 3 lỗi nặng. Sau khi chữa còn 5 lỗi nhẹ trên 4 người, không còn lỗi nặng.
+- **Edric**: vỏ gươm cắm xuống đất 55 cm khi ngồi. Vỏ gươm nay có xương riêng (`vo`, xương thứ 211), lúc ngồi, quỳ, ngã thì nằm ngang sang trái, gươm trong vỏ đi theo. Vá luôn các đốm giáp lòi qua áo choàng.
+- Bram, Maud, Odo, Pip, lính gác, Gunnar, dì Carys: qua `nan/lanh.py` của Chủ Tọa. `npc_04`, `npc_07`, `npc_09`, chủ tạp hóa, trẻ gái: tay hết giật, chân đứng hết trượt khi làm việc.
+- Công cụ mới `nan/lanh_nguoi.py` (cách dùng ở đầu tệp) và `nan/bo_nhan.gd`: gỡ nhãn `mem` mà `lanh.py` để lại, vì nhãn ấy dành cho quái (đổi vật liệu da và cho thân uốn). **Ai chạy `lanh.py` cho người thì chạy thêm `python3 nan/lanh_nguoi.py TÊN:nhan`.** Đóng gói lại từ đầu một người trong danh sách trên thì phải chạy lại hai bước này.
+- Còn lại, đều nhẹ: dì Carys `diu_chay` ống chân giật 5 cm ở chỗ lặp; Gunnar đứng dậy cuốc chạm người 7 cm; `npc_02` quạt chạm người 4 cm (đứng, đi); `npc_07` khuỷu xòe một lúc khi tung bóng. `npc_02` để nguyên bản cũ vì chữa tự động làm chân trượt nặng hơn.
+- Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của tran-1/2/3 và thanh-1/2/3, đều đạt. Chưa đo FPS, chưa thử trên máy thật. Thân Cai, tên, độ dài và mốc của mọi động tác không đổi.
+
+### Sửa nốt các lỗi nhẹ (Quản lý 2, cùng ngày)
+
+- Hết cả 5 lỗi nhẹ ghi ở trên: dì Carys `diu_chay` (chân qua chỗ lặp), Gunnar đứng dậy (cuốc), `npc_02` (quạt lúc đứng và đi), `npc_07` (khuỷu lúc tung bóng). Thêm Nesse (`chu_vu_khi_nesse`): khăn choàng hết bị kéo giãn khi làm việc.
+- Quét lại 46 người sau khi gộp `main` f4b5aa5: người nào game đang dùng cũng 0 lỗi. Chỉ còn `carys_tam.res` (thân tạm cũ, 2 lỗi nhẹ): không cảnh nào gọi tới, sổ này ghi là đã xóa mà tệp vẫn còn trong kho. Em chưa xóa, xin Chủ Tọa quyết.
+- `nan/lanh_nguoi.py` có thêm việc `het tay lap nghieng em da` và ghi khóa động tác mịn hơn, vì ghi thô làm bàn chân đứng yên rung li ti.
+- Các `*.res` của `nan/lanh_nguoi.py`: đóng gói lại từ đầu thì chạy lại: `carys:lap:diu_chay:L gunnar:tay:sit_ground_up:ra npc_02:nghieng:idle:ca:R:x:12:1 npc_02:nghieng:walk:ca:R:z:-16:1 npc_07:tay:work:khuyu npc_07:chan:work chu_vu_khi_nesse:da`.
+- Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của sáu màn trấn và thành, đều đạt. Bản chép cũ phải `--import` lại sau khi gộp, không thì báo thiếu lớp `Brood`, `Pet`, `Nest`. Chưa đo FPS, chưa thử máy thật.
 ## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
 
 - **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.

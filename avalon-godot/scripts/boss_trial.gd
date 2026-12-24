@@ -45,7 +45,7 @@ func run(world: Node3D, part: String) -> void:
 	foes_left = w.herd.all.size()
 	if not real:
 		if not f.dead: say("he does not die", "act %d, %.0f of %.0f" % [f.act, f.hp, f.top])
-		await _wait(2.0); var away := way.spread(start, 0.30); var left := w.get_tree().get_nodes_in_group("loot")
+		await _wait(2.0); var away: PackedInt32Array = w.roads.spread(start, 0.30); var left := w.get_tree().get_nodes_in_group("loot")
 		var his := left.filter(func(l): return l is Loot and l.gear() and Vector2(l.to.x, l.to.z).distance_to(f.flat()) < 7.0)
 		if his.is_empty() and not (f.throne == 8 and not f is Rival): say("he leaves nothing", xy(f.flat()))
 		for l in left: if l is Loot and not _reaches(away, Vector2(l.to.x, l.to.z)): say("a find nobody gets to", "%s at %s" % [l.id, xy(Vector2(l.to.x, l.to.z))])

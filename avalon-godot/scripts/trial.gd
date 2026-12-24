@@ -8,7 +8,8 @@ var w: Node3D; var bad := 0; var s: Adventure; var h: Hero
 
 func say(good: bool, text: String) -> void: print(("ok   " if good else "FAIL ") + text); bad += int(not good)
 func wait(t: float) -> void:
-	for i in ceili(t * 30.0): await w.get_tree().process_frame
+	for i in frames(t): await w.get_tree().process_frame
+func frames(t: float) -> int: return ceili(t / w.get_process_delta_time() - 0.001)      # so many pictures are t seconds, whatever --fixed-fps says
 func press(a: String) -> void: Input.action_press(a); await wait(0.07); Input.action_release(a)
 ## Mari asks his name (only on mo-dau-song-ru.json): he does not remember, the world stands still till one is given, she goes on, and it is kept and shown.
 func _named() -> void:
@@ -67,6 +68,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
+	if part == "seats" or (part in ["", "ally"] and not w.repose.fires.is_empty()): await _ally_sits()
 	if part in ["", "ally"]: await _ally()
 	if part.begins_with("pets"): await PetTrial.new().run(self, part.trim_prefix("pets").trim_prefix("-"))
 	if part in ["", "gear"]: await _gear()
@@ -180,6 +182,23 @@ func open_() -> Vector2:      # the open ground nearest to (7.4, 0.9) with room 
 		if free - ring * 0.6 > most: most = free - ring * 0.6; best = p
 	_open = best; return best
 
+func _ally_sits() -> void:      # Cai sits down by the fire, and the friend beside him; both get up again
+	Spells.peace = true; w.herd.clear_all(); var r: Repose = w.repose; r.always = true; if r.fires.is_empty(): say(false, "no fire here"); return
+	for id: String in Ally.ALL:
+		if Ally.AFTER.has(id): s.bag.done[Memory.key(Ally.AFTER[id])] = 1
+		s.meet(id); s.invite(id); var a: Ally = w.ally; var f: Vector2 = r.fires[0]; h.driven = false
+		for i in 32:
+			var p := f + Vector2.from_angle(i * TAU / 32) * 1.9; if w.roads.room(p) > 0.36 and r._nearest(p).get("kind", "") == "fire": h.place(Vector3(p.x, 0, p.y)); break
+		a.home(); await wait(0.4); r.use(); await wait(0.5); if h.sits.is_empty(): say(false, "he himself does not sit"); continue
+		var t := 0.0; while a.part != "sit" and t < 14.0: await w.get_tree().physics_frame; t += 1 / 60.0
+		await wait(1.0); var gap: float = a.flat().distance_to(w.herd.here()); var to := f - a.flat(); var looks := absf(angle_difference(a.facing, atan2(to.x, to.y))); say(a.part == "sit" and a.body.held == "sit_ground" and gap > 0.8 and gap < 4.0 and looks < 0.2, "%s sits by the fire after %.1f s, %.1f m from Cai, %.2f m from its middle" % [id, t, gap, to.length()])
+		h.stand(); t = 0.0; while a.part != "" and t < 5.0: await w.get_tree().physics_frame; t += 1 / 60.0
+		await wait(0.3); say(a.part == "" and a.body.held == "" and w.roads.room(a.flat()) > 0.15, "and gets up with him, in %.1f s" % t)
+		await wait(1.5); a.home(); r.use(); t = 0.0; while a.part != "sit" and t < 14.0: await w.get_tree().physics_frame; t += 1 / 60.0
+		a.safe = 0.0; a.suffer(4.0, h.global_position); await wait(0.1); say(a.part == "" and a.body.held == "", "a blow throws them off that place"); h.stand(); await wait(1.5)
+		if Ally.AFTER.has(id): s.bag.done.erase(Memory.key(Ally.AFTER[id]))
+	s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); Spells.peace = false
+
 func _ally() -> void:
 	Spells.peace = true; w.herd.clear_all(); s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); say(w.ally == null and s.invite("bram") != "", "whom he has not met does not come")
 	for id: String in Ally.ALL:
@@ -252,14 +271,14 @@ func _habits() -> void:
 func _again(f: Beast) -> void: f.at = f.home; f.push = Vector2.ZERO; f.mood = "rest"; f.wait = 999.0; f.life = f.top; f.stun = 0.0
 
 func _blows(f: Beast) -> void:
-	f.top = 400.0      # --- every weapon hurts
+	f.top = 400.0; var fps := 1.0 / w.get_process_delta_time()      # --- every weapon hurts; all waiting is in seconds, so that it passes at 30, 60 and 120 pictures
 	for id in Items.ALL:
 		if Items.place(id) != "vk": continue
 		own(id); _again(f); await wait(0.1); facing(f, 1.5 if Gear.kind_of(id) in ["cung", "gay"] else 1.15); h.facing = atan2(f.global_position.x - h.global_position.x, f.global_position.z - h.global_position.z); await wait(0.1)
 		var hp := f.life; h.hit(); var k := 0
-		while f.life >= hp and k < 60: await w.get_tree().process_frame; k += 1
+		while f.life >= hp and k < 2.0 * fps: await w.get_tree().process_frame; k += 1
 		if f.life >= hp: say(false, "%s does not hurt: %s, %.2f m, %s, prey %s" % [id, h.move, h.global_position.distance_to(f.global_position), f.mood, f.is_in_group("prey")])
-		f.life = f.top; for j in 60: if h.strike >= 0: await w.get_tree().process_frame; f.life = f.top
+		f.life = f.top; for j in int(2.0 * fps): if h.strike >= 0: await w.get_tree().process_frame; f.life = f.top
 		if h.body.hung["vk"].get_child(0).body.meta.get("kind", "") != Gear.kind_of(id): say(false, id + " is not in his hand")
 	say(true, "50 weapons tried on a monster")
 	# --- three blows, one after another, for every kind
@@ -269,13 +288,13 @@ func _blows(f: Beast) -> void:
 		else: h.bag.worn.erase("vk"); h.bag.changed.emit()
 		_again(f); facing(f, 1.3); await wait(0.9); var got := []; var c := func(m): got.append(m)
 		h.body.struck.connect(c)
-		for k in 90: h.hit(); await w.get_tree().process_frame; if got.size() >= Gear.BLOWS[h.kind].size() + 1: break
+		for k in int(3.0 * fps): h.hit(); await w.get_tree().process_frame; if got.size() >= Gear.BLOWS[h.kind].size() + 1: break
 		h.body.struck.disconnect(c); await wait(1.0); var want: Array = Gear.BLOWS[h.kind]; say(want.all(func(m): return m in got), "%s: %s" % [Items.KINDS.get(h.kind, "tay không"), ", ".join(got)])
-	f.top = 240.0
+	f.top = 240.0; while h.strike >= 0: await w.get_tree().process_frame      # no bell in the middle of a blow
 	# --- the bell throws back and stuns; with every resonance
 	for c in 11:
 		h.bag.worn.erase("phu"); if c > 0: own("vk-" + String(Items.RES[c - 1][1])); own("tb-" + String(Items.RES[c - 1][0]))
-		h.wait.bell = 0; h.vigor = h.full; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in 50: await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 120.0)
+		h.wait.bell = 0; h.vigor = h.full; _again(f); await wait(0.1); facing(f, 2.0); await wait(0.1); await press("bell"); var stun := -1.0; var least := f.life; for k in int(1.67 * fps): await w.get_tree().process_frame; stun = maxf(stun, f.stun); least = minf(least, f.life); f.life = maxf(f.life, 120.0)
 		if h.link != c or least >= 240.0 or stun < 0.2: say(false, "bell with resonance %d: link %d, monster %.0f, stun %.2f" % [c, h.link, least, stun])
 	say(true, "the bell and ten resonances")
 
@@ -351,7 +370,7 @@ func _rivals(which: String) -> void:
 	for n in (range(1, 11) if which == "" else Array(which.split("+")).map(func(q): return int(q))):
 		w.herd.clear_all(); own("vk-giao_dan"); h.hp = h.top; h.down = false; var at := s._den(w.plan); var r := s.rival(n, at); await wait(0.1); _before(r, r.wide + 2.0); say(s.fits(at) and at.distance_to(Vector2(w.plan.start[0], w.plan.start[1])) > 7.0, "%d %s waits at %s, %.1f m from the start" % [n, r.tag.text, at, at.distance_to(Vector2(w.plan.start[0], w.plan.start[1]))])
 		Spells.peace = false; r.awake = true; var cost := {}; var first := {}; var used := {}; var k0 := -1; var last := 0
-		for f in 3600:      # two minutes at the most
+		for f in frames(120.0):      # two minutes at the most
 			if r.turn_ != last: last = r.turn_; k0 = int(String(r.spell.name).get_slice("-", 2)); used[k0] = int(used.get(k0, 0)) + 1; first[k0] = f if not first.has(k0) else first[k0]
 			h.hp = h.top; h.safe = 0.0; h.slow = 0.0; h.down = false; r.hp = r.top; r.quiet = 0.0; await w.get_tree().process_frame
 			if h.hp < h.top and k0 >= 0: cost[k0] = float(cost.get(k0, 0.0)) + h.top - h.hp
@@ -389,12 +408,12 @@ func _rule_of(n: int, r: Rival) -> void:
 			await _await(r, 2); var p0 := r.flat(); await wait(r.busy - 0.1); await wait(0.3); say(r.stun > 0.3 and p0.distance_to(r.flat()) > 2.0, "it runs %.1f m sideways and stands dazed" % p0.distance_to(r.flat()))
 		4:
 			await _await(r, 0); var hid := false; var hurt := 0.0
-			for f in 260: await w.get_tree().process_frame; if r.under: hid = true; hurt += _cut(r); h.safe = 99.0
+			for f in frames(8.67): await w.get_tree().process_frame; if r.under: hid = true; hurt += _cut(r); h.safe = 99.0
 			say(hid and hurt == 0.0 and not r.under and r.stun > 0 and is_equal_approx(_cut(r), 15.0), "below ground nothing touches it; missed three times it is dazed and bare")
 		5: await _await(r, 0); await wait(0.3); h.place(r.global_position + Vector3(sin(r.facing), 0, cos(r.facing)) * 2.4); h.strike = -1.0; h.wait.bell = 0.0; h.vigor = h.full; h.bell(); await wait(0.8); say(r.stun > 1.0 and r.later.is_empty(), "the bell breaks his skill: dazed %.1f s more" % r.stun)
 		6: r.suffer(r.hp - r.top * 0.59, h.global_position); await wait(0.1); var c := r.crew.size(); var a := _cut(r); for b in r.crew.duplicate(): b.suffer(9999, h.global_position)
 		7: r.suffer(r.hp - r.top * 0.24, h.global_position); await wait(0.8); var left := w.get_tree().get_nodes_in_group("loot").filter(func(q): return q.id in Rival.ARMS).size(); say(r.lost == 3 and r.haste > 1.35 and left == 3, "three arms lie there, he is %.2f times as quick" % r.haste)
-		8: await _await(r, 0); await wait(r.busy); say(r.stun > 0.2, "all four beats missed: dazed"); await _still(r); await _await(r, 0); for f in 110: h.safe = 0.0; h.hp = h.top; await w.get_tree().process_frame
+		8: await _await(r, 0); await wait(r.busy); say(r.stun > 0.2, "all four beats missed: dazed"); await _still(r); await _await(r, 0); for f in frames(3.67): h.safe = 0.0; h.hp = h.top; await w.get_tree().process_frame
 		9: var a := _cut(r); await _await(r, 1); var b := _cut(r); say(is_equal_approx(a, 7.0) and is_equal_approx(b, 15.0), "armour %.1f, belly %.1f" % [a, b])
 		10: h.safe = 0.0; r._guard(); await wait(0.2); h.hp = h.top; h.safe = 0.0; var a := _cut(r); var lost_ := h.top - h.hp; await wait(1.4); say(a == 0.0 and lost_ > 1.0 and r.stun > 0.5 and is_equal_approx(_cut(r), 10.0), "the mirror gives back %.1f, then stands open" % lost_)
 	if n == 6: await wait(0.3); say(r.crew.is_empty() and is_equal_approx(_cut(r), 10.0), "her crew is gone and she is bare again")

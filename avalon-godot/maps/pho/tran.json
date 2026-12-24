@@ -3,7 +3,7 @@
   "vu_khi": {
    "name": "Hàn Nesse",
    "title": "Chủ tiệm vũ khí",
-   "body": "chu_vu_khi",
+   "body": "chu_vu_khi_nesse",
    "like": "dan_0",
    "sex": "nu",
    "age": 62,
@@ -46,15 +46,7 @@
     "Ta ngủ úp cái tai lành xuống gối. Đỡ phải nghe.",
     "Mài dao thì đếm hai mươi lượt mỗi bên. Đếm sai thì mài lại từ đầu.",
     "Cây sồi kia sống lâu hơn mọi thanh kiếm ta từng bán."
-   ],
-   "pal": {
-    "1": "4a4438",
-    "2": "c9c2b2",
-    "3": "5b3a26",
-    "4": "4d5a63",
-    "5": "f2ddd0",
-    "6": "b9b4aa"
-   }
+   ]
   },
   "giap": {
    "name": "Gorran Thước Dây",
@@ -484,7 +476,7 @@
   "vu_khi": {
    "name": "Isolt Một Đời Kiếm",
    "title": "Chủ tiệm vũ khí",
-   "body": "chu_vu_khi",
+   "body": "chu_vu_khi_isolt",
    "like": "dan_0",
    "sex": "nu",
    "age": 49,
@@ -523,15 +515,7 @@
     "Mười năm bán giáo cho vua. Vua chưa trả đồng nào.",
     "Thử nhé. Không nặng về đầu, không nhẹ về tay. Thế mới gọi là cân.",
     "Hôm trước vớt được thanh kiếm dưới sông. Chuôi còn ấm. Tôi thả lại rồi."
-   ],
-   "pal": {
-    "1": "3d4a57",
-    "2": "cfc6b4",
-    "3": "6a4a34",
-    "4": "a8792e",
-    "5": "ffffff",
-    "6": "6a5a4c"
-   }
+   ]
   },
   "giap": {
    "name": "Hilde Khâu Buồm",
@@ -957,7 +941,7 @@
   "vu_khi": {
    "name": "Signe Săn Rồng",
    "title": "Chủ tiệm vũ khí",
-   "body": "chu_vu_khi",
+   "body": "chu_vu_khi_signe",
    "like": "dan_0",
    "sex": "nu",
    "age": 26,
@@ -993,15 +977,7 @@
     "Bán một cây nỏ, tặng một lời khuyên: đừng dùng nỏ.",
     "Có tiếng gì không? Không à? Đấy mới là đáng lo.",
     "Đêm qua trên đỉnh đỏ như mắt người mất ngủ."
-   ],
-   "pal": {
-    "1": "6b2f2a",
-    "2": "e0d8c4",
-    "3": "7a5236",
-    "4": "d9c9a0",
-    "5": "fff2ea",
-    "6": "b06a34"
-   }
+   ]
   },
   "giap": {
    "name": "Torvald",

@@ -61,7 +61,7 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    E take, talk    F forge, camp, save    I bag    M map    N quests    O nest    U great skill    Y order    F10 settings    Esc maps"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    E take, talk    F forge, camp, save    I bag    M map    N quests    O nest    U great skill    Y order    F10 settings    Esc maps"; hint.anchor_top = 1.0; hint.anchor_bottom = 1.0; hint.offset_left = 24; hint.offset_top = -26; hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
@@ -683,7 +683,9 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 	get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
-	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false
+	for c: CanvasLayer in find_children("*", "CanvasLayer", true, false): c.visible = false      # the land alone
+	clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	for q in [["-1", 0.16], ["-2", 0.5], ["-3", 0.84]]:
 		var p := a.lerp(b, q[1]); var o := p
 		if q[1] == 0.5 and plan.get("boss"): p = Vector2(plan.boss[0], plan.boss[1]); o = p
@@ -829,14 +831,17 @@ func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map thro
 func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for creatures ", get_tree().get_nodes_in_group("cho_quai").size(), ", people ", get_tree().get_nodes_in_group("cho_nguoi").size()); get_tree().quit()   # the menu test ends here
 
 func _do_fps(_d: String) -> void:   # frames a second at four places; also the slowest hundredth of the frames, and what the processor needs beside the picture
+	var parts: Parts = Parts.new().begin(self) if "phan" in OS.get_cmdline_user_args() else null      # phan: where on the main thread the time goes
 	var quick := "nhanh" in OS.get_cmdline_user_args(); await get_tree().create_timer(2.0 if quick else 3.0).timeout   # the first seconds build the shaders; nhanh: two places, two seconds each
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)
 	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]].slice(2 if quick else 0) + story.foes.filter(func(f): return is_instance_valid(f)).map(func(f): var o := beside(f.flat(), f.wide + 2.0); return ["trum-phu" if f is Rival else "trum", o.x, o.y, 1]):
 		hero.safe = 99.0
 		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.0 if quick else 1.5).timeout
 		var all := PackedFloat64Array(); var gpu := 0.0; var game := 0.0; var phys := 0.0; var t0 := Time.get_ticks_usec(); var t := t0
+		if parts: parts.sum = {}
 		while t - t0 < (2000000 if quick else 4000000): await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
 		var k := all.size(); all.sort(); print("fps %-8s %-10s %6.1f  slowest hundredth %6.1f  picture %5.2f ms  game %5.2f ms  steps %5.2f ms  near him %d" % [q[0], heaven.kind, k * 1e6 / (t - t0), 1000.0 / all[int(k * 0.99)], gpu / k, game / k, phys / k, herd.all.filter(func(o): return o.body.seen.is_on_screen()).size()])
+		if parts: print("    ", parts.told(k))
 	get_tree().quit()
 
 func _do_smooth(_d: String) -> void:   # run with --fixed-fps 120: whoever walks must go equally far from each picture to the next
@@ -875,6 +880,17 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 		print("why without %-13s gpu %5.2f ms  cpu %5.2f ms  frame %5.2f ms  triangles %d  calls %d" % [k, sum / n, cpu / n, 900.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		if not heap: off[k].call(true)
 	get_tree().quit()
+
+func _do_bay(_d: String) -> void:      # bay map.json quai=100: what a step of the herd costs, part by part, when all are after him
+	for b in herd.all: b.mood = "hunt"; b.wait = 99.0
+	for i in 240: hero.hp = hero.top; await get_tree().physics_frame
+	var near := {}; for b in herd.all: near.get_or_add(Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)), []).append(b)
+	var p := herd.here(); var part := func(name_: String, f: Callable) -> void:
+		var u := Time.get_ticks_usec(); for i in 20: for b in herd.all: f.call(b)
+		print("%-8s %6.1f us each, %6.2f ms for %d" % [name_, (Time.get_ticks_usec() - u) / 20.0 / herd.all.size(), (Time.get_ticks_usec() - u) / 20000.0, herd.all.size()])
+	print("after him: ", herd.all.filter(func(b): return b.mood == "hunt").size(), "  crowded: ", herd.all.filter(func(b): return b.crowd).size()); part.call("nothing", func(_b): pass); part.call("apart", func(b): herd._apart(b, near, p)); part.call("move", func(b): herd._move(b, 0.0001, p)); part.call("clear", func(b): herd._clear(b, b.at)); part.call("stands", func(b): herd._stands(b, b.at, 0.03)); part.call("turn_to", func(b): b.body.turn_to(b.facing, 0.0001)); part.call("place", func(b): b.global_position = b.global_position + Vector3(0.0001, 0, 0)); part.call("body", func(b): b._process(0.0001)); part.call("stir", func(b): for c in b.get_children(): if c is Stir: c._process(0.017)); part.call("think", func(b): if is_instance_valid(b): herd._think(b, p, 0.0001))
+	var u := Time.get_ticks_usec(); for i in 60: herd._physics_process(1 / 60.0)
+	print("a whole step %.2f ms" % ((Time.get_ticks_usec() - u) / 60000.0)); get_tree().quit()
 
 func _do_loan(_d: String) -> void: var b := Brawl.new(); await b.run(self); b.foes.clear()
 
