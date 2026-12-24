@@ -488,3 +488,132 @@ static func bole_skirt(m: MB, bark: Color) -> void:      # the swollen base; it 
 		mid.append(V(sum.x / maxf(1, n), 0, sum.z / maxf(1, n)) * smoothstep(0.35, 0.75, i / 13.0))
 	var o := V(m.r(0, 90), 0, 0); skin(m, 13, 40, func(i: int, j: int) -> Vector3: var a := TAU * j / 40; var h := i / 13.0; var y := lerpf(-0.2, 2.15, h); var r := lerpf(0.92, 0.17, pow(h, 0.62)); r *= 1.0 + 0.10 * (1 - h) * sin(a * 7 + h * 2.0 + o.x) + 0.05 * sin(a * 17 + h * 5) * (1 - 0.6 * h) + 0.05 * nz(V(cos(a) * 2, h * 4, sin(a) * 2) + o); var x := sin(a) * r; var in_: float = 0.55 * smoothstep(1.5, 0.9, pow(x / 0.29, 2) + pow((y - 0.6) / 0.5, 2)) if cos(a) > 0 else 0.0; return V(x, y, cos(a) * r - in_) + mid[i], func(i: int, j: int) -> Color: var a := TAU * j / 40; return dim(bark, 0.95 + 0.20 * sin(a * 7 + i / 13.0 * 2.0 + o.x) + 0.08 * sin(a * 17)), MB.BARK)
 	for i in 7: var a := TAU * i / 7 + 0.45; var d := V(sin(a), 0, cos(a)); m.tube([d * 0.74 + V(0, 0.40, 0), d * 0.94 + V(0, 0.14, 0), d * 1.20 + V(d.z, 0, -d.x) * 0.10 + V(0, 0.02, 0), d * 1.42 + V(0, -0.12, 0)], [0.17, 0.14, 0.08, 0.03], dim(bark, 0.95), MB.BARK, 8, 0.10)
+
+# ---------------------------------------------------------------- ice, black glass, fire under a crust
+## The colour of hot stone: 0 a cold crust, 1 the heart of the fire. It shines by itself only where it is hot.
+static func heat(k: float, cold := Color("1f1b1c")) -> Color:
+	k = clampf(k, 0, 1); var q := cold.lerp(Color("8f1c08"), smoothstep(0.0, 0.35, k)).lerp(Color("e8480c"), smoothstep(0.35, 0.72, k)).lerp(Color("ff9a30"), smoothstep(0.72, 1.0, k)); q.a = 1.0 - 0.34 * smoothstep(0.10, 0.95, k); return q
+## Plates of cooled lava that drift on what still glows between them. hot(t): how hot the seams are at t, 0 the middle, 1 the rim, which lies `sunk` lower.
+static func crust(m: MB, p: Vector3, R: float, plates: int, hot: Callable, sunk := 0.08, rows := 14, sides := 48) -> void:
+	var at := []; for i in plates: var a := i * 2.4 + m.r(-0.3, 0.3); at.append(Vector2(cos(a), sin(a)) * sqrt((i + 0.4) / plates) * R * m.r(0.9, 1.08))
+	var tint := []; for i in plates: tint.append(m.r(0.75, 1.35))
+	var look := func(q: Vector2) -> Vector3:
+		var a := 9.0; var b := 9.0; var who := 0; q += Vector2(nz(V(q.x * 5, 3, q.y * 5)), nz(V(q.x * 5, 9, q.y * 5))) * R * 0.09
+		for i in plates:
+			var d := q.distance_to(at[i])
+			if d < a: b = a; a = d; who = i
+			elif d < b: b = d
+		return V(b - a, who, a)
+	var place := func(i: int, j: int) -> Vector2: var a := TAU * j / sides; return Vector2(cos(a), sin(a)) * R * maxf(0.01, float(i) / rows)
+	skin(m, rows, sides, func(i: int, j: int) -> Vector3: var q: Vector2 = place.call(i, j); var e: Vector3 = look.call(q); var t := float(i) / rows; return p + V(q.x, R * 0.085 * smoothstep(0.0, 0.16 * R, e.x) + 0.012 * nz(V(q.x * 9, e.y, q.y * 9)) - sunk * t * t * t, q.y), func(i: int, j: int) -> Color: var e: Vector3 = look.call(place.call(i, j)); var h: float = hot.call(float(i) / rows); return heat(h * (1.0 - smoothstep(0.0, 0.15 * R, e.x)), dim(Color("2b2728"), tint[int(e.y)])), MB.STONE)
+
+## One facet of a gem between four corners (low left, low right, high left, high right): shallow scallops struck out of it, its own light on every point. col(place, edge, up).
+static func facet(m: MB, A: Vector3, B: Vector3, C: Vector3, D: Vector3, inside: Vector3, nt: int, scallops: int, deep: float, col: Callable, stuff: int) -> void:
+	var us := [0.0, 0.10, 0.36, 0.64, 0.90, 1.0]; var out := (B - A).cross(C - A).normalized(); if out.length() < 0.5: return
+	if out.dot(A + B + C + D - inside * 4) < 0: out = -out
+	var dents := []; for i in scallops: dents.append([Vector2(m.r(0.1, 0.9), m.r(0.0, 1.0)), m.r(0.22, 0.42), m.r(0.5, 1.0) * deep])
+	var tall := (C + D - A - B).length() / 2; var wide := maxf(0.02, (B - A).length()); var g := []
+	for i in nt + 1:
+		var t := float(i) / nt; var row := PackedVector3Array()
+		for u: float in us:
+			var q := A.lerp(B, u).lerp(C.lerp(D, u), t); var in_ := 0.0
+			for d in dents: var far: float = Vector2(u - d[0].x, (t - d[0].y) * tall / wide).length() / d[1]; if far < 1.0: in_ = maxf(in_, d[2] * (1.0 - far * far))
+			row.append(q - out * in_ * smoothstep(0.0, 0.2, minf(u, 1.0 - u)) * smoothstep(0.0, 0.12, minf(t, 1.0 - t)))
+		g.append(row)
+	var k := m.v.size(); var w := us.size()
+	for i in nt + 1:
+		for j in w: var nn: Vector3 = (g[i][mini(j + 1, w - 1)] - g[i][maxi(j - 1, 0)]).cross(g[mini(i + 1, nt)][j] - g[maxi(i - 1, 0)][j]).normalized(); nn = out if nn.length() < 0.5 else (nn if nn.dot(out) > 0 else -nn); var q: Vector3 = g[i][j]; m.point(q, nn, col.call(q, 1.0 if j == 0 or j == w - 1 else 0.0, float(i) / nt), Vector2(q.x + q.z, q.y), stuff)
+	for i in nt: for j in w - 1: var a := k + i * w + j; var b := a + w; m.tri(a, a + 1, b); m.tri(a + 1, b + 1, b)
+## A pillar of ice or a splinter of black glass, from p to top. flat: how thin it is across. lit(place, edge, up from 0 to 1) gives the colour.
+static func gem(m: MB, p: Vector3, top: Vector3, w: float, lit: Callable, sides := 6, flat := 1.0, scallops := 0, stuff := MB.LEATHER) -> void:
+	var d := top - p; var L := d.length(); d /= L; var x := V(1, 0, 0) - d * d.x; x = x.normalized() if x.length() > 0.1 else V(0, 0, 1); var y := d.cross(x); var a0 := m.r(0, TAU); var low := []; var high := []; var tip := top + (x * m.r(-1, 1) + y * m.r(-1, 1)) * w * 0.25; var nt := clampi(int(L / 0.17), 3, 9)
+	for i in sides: var a := a0 + TAU * (i + m.r(-0.2, 0.2)) / sides; var k := w * m.r(0.80, 1.10); var up := m.r(0.55, 0.86); var q := x * cos(a) * k + y * sin(a) * k * flat; low.append(p - d * 0.10 + q * 0.9); high.append(p + d * L * up + q * (1.0 - 0.24 * up))
+	for i in sides: var j := (i + 1) % sides; facet(m, low[i], low[j], high[i], high[j], p + d * L * 0.4, nt, scallops, w * 0.16, func(q: Vector3, e: float, t: float) -> Color: return lit.call(q, e, t * 0.75), stuff); facet(m, high[i], high[j], tip, tip, p + d * L * 0.4, 3, 0, 0, func(q: Vector3, e: float, t: float) -> Color: return lit.call(q, e, 0.75 + 0.25 * t), stuff)
+
+static func ice(m: MB, s: int) -> void:
+	var blue := Color("5e9fc4"); var o := V(s * 7.0, 0, 3); var hoar := Color("e4eff5")
+	var lit := func(q: Vector3, e: float, t: float) -> Color:
+		var crack := 1.0 - smoothstep(0.02, 0.13, absf(nz(q * 2.6 + o))); var mist := smoothstep(0.0, 0.7, nz(q * V(1.4, 0.7, 1.4) + o * 2)); var c := Color("2f6d92").lerp(blue, smoothstep(0.0, 0.55, t)).lerp(Color("a9d3e6"), 0.55 * mist + 0.35 * t); c = c.lerp(hoar, clampf(0.55 * e + 0.60 * crack + 0.8 * smoothstep(0.86, 1.0, t), 0, 0.9)); c.a = 1.0 - 0.055 * (1.0 - e) * (1.0 - crack); return c
+	for i in 9: var a := i * 2.4 + s; var d := V(cos(a), 0, sin(a)); var k := 0.085 * i; var top := d * (k + 0.12 * i) + V(0, [2.2, 1.7, 1.3, 1.5, 1.0, 0.8, 0.9, 0.6, 0.5][i], 0); gem(m, d * k, top, 0.24 - i * 0.014, lit, 6 if i < 5 else 5)
+	skin(m, 6, 30, func(i: int, j: int) -> Vector3: var a := TAU * j / 30; var t := i / 6.0; var R := 0.84 + 0.14 * nz(V(cos(a) * 1.6, s * 4.0, sin(a) * 1.6)); return V(cos(a) * R * t, 0.17 * (1 - t * t) + 0.05 * nz(V(cos(a) * t * 4, s, sin(a) * t * 4)) * (1 - t) - 0.05 * t * t, sin(a) * R * t), func(i: int, j: int) -> Color: return Color(Color("bcd6ea").lerp(Color("9cc0d8"), clampf(0.15 * i / 2.0 + 0.3 * nz(V(i, j * 0.4, s)), 0, 0.7)), 0.965), MB.STONE)
+	for i in 46:      # needles of rime, all leaning away from the ice
+		var a := m.r(0, TAU); var d := V(cos(a), 0, sin(a)); var p := d * m.r(0.42, 0.92); p.y = 0.10 * (1.0 - p.length()); var L := m.r(0.10, 0.26); m.tube([p, p + d * L * m.r(0.3, 0.8) + V(0, L, 0)], [m.r(0.012, 0.022), 0.001], hoar.lerp(blue, m.r(0, 0.4)), MB.LEATHER, 4, 0.0, Vector3.ZERO, false)
+
+static func obsidian(m: MB, s: int) -> void:
+	var o := V(s * 5.0, 2, 1); var glass := Color("17141d")
+	crust(m, V(0, 0.01, 0), 0.92, 17, func(t: float) -> float: return 1.0 - 0.95 * smoothstep(0.25, 0.92, t), 0.12, 13, 44)
+	for i in 9:
+		var a := i * 2.4 + s; var d := V(cos(a), 0, sin(a)); var k := 0.095 * i; var tone := m.r(0.8, 1.3); var lit := func(q: Vector3, e: float, t: float) -> Color:
+			var sheen := smoothstep(0.1, 0.7, nz(q * V(2.2, 1.1, 2.2) + o)); var c := dim(glass, tone).lerp(Color("5a4a78"), 0.42 * sheen).lerp(Color("a59ab8"), 0.55 * e); var warm := (1.0 - smoothstep(0.02, 0.34, q.y)) * (0.65 - 0.05 * i); c = c.lerp(Color("c23a0c"), clampf(warm, 0, 1) * 0.55); c.a = 1.0 - 0.05 * clampf(warm, 0, 1); return c
+		gem(m, d * k, d * (k + 0.16 * i) + V(0, [1.9, 1.5, 1.1, 1.35, 0.85, 0.7, 0.8, 0.5, 0.45][i], 0), 0.27 - i * 0.015, lit, 5, 0.62, 5, MB.LEATHER)
+	for i in 14: var a := m.r(0, TAU); var q := V(cos(a), 0.05, sin(a)) * m.r(0.6, 1.02); q.y = 0.02; var e := m.r(0, TAU); var w := m.r(0.03, 0.07); gem(m, q, q + V(cos(e) * w * 2.4, w * m.r(0.4, 1.8), sin(e) * w * 2.4), w, func(_q: Vector3, ed: float, _t: float) -> Color: return glass.lerp(Color("8a80a0"), 0.5 * ed), 4, 0.5)
+
+## Six-sided columns as cooling lava splits into: they stand wall to wall, each cracked across into drums.
+static func column6(m: MB, x: float, z: float, y0: float, tall: float, R: float, col: Color, loose := false, by: Array = []) -> void:      # by: how high the neighbour stands on each of its sides
+	var y := y0; var turn := PI / 6; var last := false; var lean := V(m.r(-1, 1), 0, m.r(-1, 1)) * (0.16 if m.rng.randf() < 0.3 else 0.03)
+	while not last:
+		var h := m.r(0.30, 0.56); last = y + h > tall - 0.16; if last: h = tall - y
+		var c := V(x + m.r(-0.010, 0.010), y, z + m.r(-0.010, 0.010)); var k := R * m.r(0.955, 1.0); var tone := dim(col, m.r(0.88, 1.12)); var ring := []      # height, how wide, how light
+		for q in [[0.0, 0.94, 0.45], [0.028, 1.0, 1.0], [h - 0.028, 1.0, 1.04], [h, 0.94, 0.55 if not last else 1.1]]: ring.append(q)
+		for i in 6:
+			var a := turn + TAU * i / 6; var b := turn + TAU * (i + 1) / 6; var pa := V(cos(a + 0.07), 0, sin(a + 0.07)); var pb := V(cos(b - 0.07), 0, sin(b - 0.07)); var out := (pa + pb).normalized(); var n0 := m.v.size(); var bow := m.r(-0.012, 0.010)
+			for q in ring:
+				var up := V(0, q[0], 0) + (V(0, 1, 0) * (pa * k).dot(lean) if last and q[0] > 0.1 else Vector3.ZERO); var u2 := V(0, q[0], 0) + (V(0, 1, 0) * (pb * k).dot(lean) if last and q[0] > 0.1 else Vector3.ZERO)
+				for e in 3: var p: Array = [pa * k * q[1] + up, (pa + pb) * 0.5 * k * q[1] + out * bow + (up + u2) / 2, pb * k * q[1] + u2]; m.point(c + p[e], out, dim(tone, q[2]), Vector2(0.0 if e == 1 else 0.7, q[0]), MB.ROCK)
+				var pc := V(cos(b + 0.07), 0, sin(b + 0.07)); var nn := V(cos(b), 0, sin(b)); var u3 := V(0, q[0], 0) + (V(0, 1, 0) * (pc * k).dot(lean) if last and q[0] > 0.1 else Vector3.ZERO)
+				m.point(c + pb * k * q[1] + u2, nn, dim(tone, q[2] * 1.22), Vector2(1, q[0]), MB.ROCK); m.point(c + pc * k * q[1] + u3, nn, dim(tone, q[2] * 1.22), Vector2(1, q[0]), MB.ROCK)
+			var hid: bool = by.size() == 6 and y + h < by[i]; var hid2: bool = hid and y + h < by[(i + 1) % 6]
+			for j in 3: for e in ([] if hid2 else [3] if hid else [0, 1, 3]): var f := n0 + j * 5 + int(e); m.tri(f, f + 1, f + 5); m.tri(f + 1, f + 6, f + 5)
+		if last:      # its head: worn at the rim, a little hollow, where the rain stands
+			var n0 := m.v.size(); m.point(c + V(0, h - 0.030, 0), Vector3.UP, dim(tone, 0.92), Vector2.ZERO, MB.ROCK)
+			for t: float in [0.55, 0.94]: for i in 13: var a := turn + TAU * (i / 2) / 6 + (0.07 if i % 2 else -0.07); var p: Vector3 = V(cos(a), 0, sin(a)) * k * t; m.point(c + p + V(0, h - 0.022 * (0.94 - t) / 0.39 + p.dot(lean), 0), (Vector3.UP - lean).normalized(), dim(tone, 0.98 if t < 0.9 else 1.2), Vector2(0.0 if t < 0.9 else 1.0, 0), MB.ROCK)
+			for i in 12: m.tri(n0, n0 + 1 + i, n0 + 2 + i); m.tri(n0 + 1 + i, n0 + 14 + i, n0 + 2 + i); m.tri(n0 + 2 + i, n0 + 14 + i, n0 + 15 + i)
+		if loose:      # it lies on its side, and its foot is seen
+			var under := []; for i in 12: var a := turn + TAU * (i / 2) / 6 + (0.07 if i % 2 else -0.07); under.append(c + V(cos(a), 0, sin(a)) * k * 0.94)
+			m.face(under, V(0, -1, 0), dim(tone, 0.95), MB.ROCK)
+		y += h
+static func basalt(m: MB, s: int, col: Color) -> void:
+	var R := 0.30; var step := R * sqrt(3.0); var high := {}
+	for i in range(-2, 3):
+		for j in range(-2, 3):
+			if absi(i + j) > 2: continue
+			var x := step * (i + j * 0.5); var z := step * j * sqrt(3.0) / 2; var k := Vector2(x, z).length(); var h := 2.25 - 1.05 * k + 0.28 * nz(V(i * 1.7, s * 5.0, j * 1.7)) + m.r(-0.18, 0.18); if k > 0.95: h -= 0.45
+			high[Vector2i(i, j)] = maxf(0.16, h)
+	for c: Vector2i in high:      # what its six neighbours hide is not built
+		var by := []; for d in [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0)]: by.append(high.get(c + d, -0.2))
+		var low: float = by.min()
+		column6(m, step * (c.x + c.y * 0.5), step * c.y * sqrt(3.0) / 2, minf(low, high[c] - 0.1) - (0.0 if low < 0 else 0.12), high[c], R * 1.005, col.lerp(Color("6a6468"), m.r(0, 0.55)), false, by)
+	for i in 3:      # drums that fell
+		var a := i * 2.2 + s + 0.5; var was := m.at; m.at = was * Transform3D(Basis.from_euler(V(m.r(1.35, 1.6), m.r(0, TAU), m.r(-0.2, 0.2))), V(cos(a) * 1.42, 0.17, sin(a) * 1.42)); column6(m, 0, 0, -0.16, 0.18, R * 0.72, col.lerp(Color("6a6468"), 0.3), true); m.at = was
+	for i in 7: var a := m.r(0, TAU); m.stone(V(cos(a), 0, sin(a)) * m.r(1.25, 1.55), V(0.10, 0.07, 0.09) * m.r(0.5, 1.5), dim(col, 1.25), 7)
+
+## A small chimney of lava that spat itself up: lumps and tongues that froze as they ran, and fire in its throat.
+static func vent(m: MB, s: int) -> void:
+	var prof := [Vector2(0.98, -0.08), Vector2(0.86, 0.03), Vector2(0.72, 0.13), Vector2(0.61, 0.26), Vector2(0.53, 0.39), Vector2(0.47, 0.49), Vector2(0.405, 0.525), Vector2(0.35, 0.48), Vector2(0.325, 0.37), Vector2(0.33, 0.24), Vector2(0.36, 0.14)]; var o := V(s * 9.0, 0, 0); var rows := 30; var cold := Color("373235")
+	var on := func(t: float, a: float, off := 0.0) -> Vector3:
+		var f := t * (prof.size() - 1); var i := mini(int(f), prof.size() - 2); var q: Vector2 = prof[i].cubic_interpolate(prof[i + 1], prof[maxi(i - 1, 0)], prof[mini(i + 2, prof.size() - 1)], f - i); var u := V(cos(a), 0, sin(a)); var outer := smoothstep(0.66, 0.4, t); var lump := nz(u * 1.9 + V(0, q.y * 4.5, 0) + o) * 0.6 + nz(u * 5.0 + V(0, q.y * 10.0, 0) + o) * 0.4; var rim := nz(u * 1.3 + o) * 0.10 + nz(u * 4.0 + o) * 0.045
+		return u * (q.x + lump * lerpf(0.03, 0.085, outer) + off) + V(0, q.y + rim * smoothstep(0.1, 0.5, t) * smoothstep(1.0, 0.8, t) + off * 0.5, 0)
+	skin(m, rows, 52, func(i: int, j: int) -> Vector3: return on.call(float(i) / rows, TAU * j / 52), func(i: int, j: int) -> Color:
+		var t := float(i) / rows; var a := TAU * j / 52; var u := V(cos(a), 0, sin(a)); var seam := 1.0 - smoothstep(0.02, 0.14, absf(nz(u * 2.6 + V(0, t * 5.0, 0) + o * 3)))
+		return heat(maxf(smoothstep(0.62, 0.95, t) * (0.72 + 0.25 * nz(u * 3 + V(0, t * 9, 0))), seam * smoothstep(0.18, 0.6, t) * 0.85), dim(cold, 0.8 + 0.35 * nz(u * 3.0 + V(0, t * 6, 0)) + 0.3 * smoothstep(0.35, 0.6, t))), MB.STONE)
+	crust(m, V(0, 0.17, 0), 0.40, 11, func(t: float) -> float: return 1.0 - 0.25 * t, 0.0, 9, 32)
+	for i in 9:      # tongues over the rim
+		var a := i * 2.4 + m.r(-0.2, 0.2); var end := m.r(0.08, 0.36); var path := []; var th := []; var c := []; var w := m.r(0.07, 0.13); var hot := 0.8 if i % 4 == 0 else 0.0
+		for k in 7: var t := k / 6.0; path.append(on.call(lerpf(0.60, end, t), a + 0.22 * sin(t * 4 + i) * t, -0.004)); th.append(Vector2(0.026 + 0.014 * sin(t * 9.0 + i), w * (0.55 + 0.35 * sin(t * 7.0 + i * 2) * t + 0.45 * t)) * (1.0 if k < 6 else 0.35)); c.append(heat(hot * smoothstep(0.35, 1.0, t), dim(cold, m.r(0.95, 1.2))))
+		m.tube(path, th, c, MB.STONE, 9, 0.05, V(cos(a), 0.6, sin(a)))
+	for i in 16: var a := m.r(0, TAU); var k := m.r(0.05, 0.11); m.stone(V(cos(a), 0, sin(a)) * m.r(0.86, 1.12), V(k, k * 0.65, k * 0.9), dim(cold, m.r(0.8, 1.2)), 7)
+
+## Fire that still eats a burnt trunk: glowing seams up the bark, black lips on both sides, ash about the roots. The trunk (Props.tree: seven rings of 13) is the first thing in m.
+static func embers(m: MB) -> void:
+	var on := func(a: float, h: float) -> Vector3: a = fposmod(a, 1.0) * 13; h = clampf(h, 0, 5.99); var i := int(h); var j := int(a) % 13; var u := a - int(a); return m.v[i * 14 + j].lerp(m.v[i * 14 + j + 1], u).lerp(m.v[(i + 1) * 14 + j].lerp(m.v[(i + 1) * 14 + j + 1], u), h - i)
+	var mid := func(h: float) -> Vector3:
+		var q := V(0, 0, 0)
+		for i in 13: q += on.call(i / 13.0, h) / 13.0
+		return q
+	for i in 9:
+		var a := i * 0.382 + m.r(-0.04, 0.04); var h := m.r(0.55, 2.2); var n := m.rng.randi_range(9, 17); var path := []; var th := []; var lip := []; var c := []; var w := m.r(0.016, 0.030); var o := m.r(0, 50); var ref := Vector3.ZERO
+		for k in n:
+			var t := k / float(n - 1); var p: Vector3 = on.call(a, h); var out: Vector3 = p - mid.call(h); out.y = 0; out = out.normalized(); if k == 0: ref = out
+			path.append(p + out * 0.006); var thin := sin(PI * lerpf(0.08, 0.98, t)); th.append(Vector2(0.012, w * thin * m.r(0.7, 1.3))); lip.append(Vector2(0.010, w * thin * 2.3 + 0.012)); c.append(heat(thin * (0.72 + 0.35 * nz(V(o, t * 6, 0))))); h += m.r(0.10, 0.22); a += m.r(-0.022, 0.022)
+		m.tube(path, lip, Color("0e0b0a"), MB.STONE, 6, 0.12, ref); m.tube(path, th, c, MB.STONE, 6, 0.0, ref)
+	skin(m, 6, 34, func(i: int, j: int) -> Vector3: var a := TAU * j / 34; var t := i / 6.0; var u := V(cos(a), 0, sin(a)); var R := 1.0 + 0.22 * nz(u * 1.5); return u * R * t + V(0, 0.15 * (1 - t) * (1 + t) + 0.04 * nz(u * t * 5) * (1 - t) - 0.04 * t, 0), func(i: int, j: int) -> Color: var a := TAU * j / 34; var u := V(cos(a), 0, sin(a)) * i / 6.0; return heat(0.85 * (1.0 - smoothstep(0.03, 0.12, absf(nz(u * 4.2 + V(0, 7, 0))))) * smoothstep(0.75, 0.3, i / 6.0), Color("6f6a68").lerp(Color("37322f"), 0.5 + 0.5 * nz(u * 3.0))), MB.STONE)

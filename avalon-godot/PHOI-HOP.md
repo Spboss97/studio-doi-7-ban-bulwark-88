@@ -790,6 +790,14 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - **Cho Chủ Tọa:** trẻ con: Wick (9 tuổi) và Colm (12) mượn thân `pip`; Nia (11) mượn `dan_0` kèm `"scale": 0.78`, game chưa đọc khóa này. Quan trấn thủ Osric mượn thân `edric`, nên trùng mặt với Edric ở chương 7; nếu có thân khác thì đổi giúp.
 - Đã thử: `giong.cast()` và `giong.english()` đọc đủ 36 người, không câu nào thiếu tiếng Anh. **Chưa thử:** hiện trong game (bảng hỏi đáp chưa có), và chưa dựng âm thanh.
 
+## Quản lý 4: năm món đồ còn thô ở chương 8, 9
+
+- `basalt`: 19 cột sáu cạnh đứng khít nhau, nứt ngang thành từng khúc, đầu cột mòn, vài khúc rơi dưới chân. `vent`: ống lửa có họng nóng, vỏ nứt phát sáng và lưỡi nham thạch đã nguội. `obsidian`: mảnh kính đen có vết ghè, đứng trên vỏ đất nứt đỏ thay cho đĩa cam phẳng. `ice_spikes`: vân nứt trắng trong băng, kim sương, chân phủ tuyết. `ash_tree`: vết than hồng chạy dọc thân, tro dưới gốc.
+- Mã mới ở cuối `relics.gd`; `props2.gd` chỉ đổi năm nhánh ấy. Tên, vùng chặn, đèn giữ nguyên, không phải sửa map nào.
+- **Nặng hơn trước** (tam giác một món, trước → nay): `basalt` khoảng 470 → 6.700, `ice_spikes` 405 → 5.800, `obsidian` 485 → 9.000, `vent` 3.600 → 10.200, `ash_tree` 3.900 → 6.800. `c09-an1` có hơn 40 cụm cột đá, nên khi đo FPS lại thì xem map ấy trước; cần nhẹ hơn thì bảo tôi làm bản `_far` như cây thông.
+- Đã thử: `quest foes`, `finds`, `blows`, `map` đều OK; đã xem ảnh `c04-an1`, `c08-an1`, `c09-an1`, `c09-an2`. **Chưa thử:** FPS.
+- Thấy mà không sửa vì không phải hàm của tôi: `Props.tree` để lộ mặt cắt ở đầu trên của rễ, nhìn gần cây cháy sẽ thấy.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -815,6 +823,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
 | Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
 | Ba tòa thành, phần 2: lời của 36 người, `maps/pho/thanh.json`, `maps/anh/thanh.json` | xong, chờ bảng hỏi đáp và chờ dựng giọng | commit có dòng này | `.gitignore` đang chặn `maps/anh/`, xem mục ngay trên |
+| Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
