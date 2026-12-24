@@ -7,6 +7,17 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Cây Sồi thôi bỏ trận, con Rết thôi kẹt trong hang (Quản lý 1, theo lời chủ dự án)
+
+Sửa trong `rival.gd`, dùng chung cho mười trùm phụ; trùm chương và nhà vua không đụng tới.
+
+- **Cây Sồi (`c02-m06`)**: chiêu đếm chín giữ nó đứng yên khoảng 6 giây, Cai né xa quá 15 m là nó bỏ trận, đầy máu, rồi lại mở đầu bằng đúng chiêu đó. Nay Cai ra xa quá 11 m thì nó thôi đếm và đuổi theo. Cắm rễ 3 giây mà không ai ở gần thì nó nhổ rễ đi tìm.
+- **Con Rết (`c09-m08`)**: hang chỉ thông ra ngoài bằng khe hẹp hơn thân nó. Nay khi đường rộng không có, trùm phụ lách theo khe từ 0,42 m, tự tìm đường trên cả map trong một luồng riêng. Có thể thấy thân trùm quệt vào đá ở khe hẹp.
+- **Buông trận**: Cai phải ở xa cộng dồn 3 giây trùm mới buông, rồi nó tự tìm đường về hang (trước đi thẳng nên có thể kẹt).
+- **Đồ rơi không tới được ở `c02-m06`**: đo lại không còn, đó là bài thử cũ dò nhầm lưới, `main` đã sửa.
+- Bài thử mới: `quest san-ve res://maps/<map>.json` (dụ trùm ra rồi chạy hẳn).
+- **Thấy thêm, chưa sửa:** Ma Mút (`c08-m08`) thường chết sau khoảng 10 giây khi Cai có điểm, mục tiêu trùm phụ là 25 đến 40 giây; bản trước cũng vậy. Con Rết bot thắng 15/16, hơi dễ. Cây Sồi trận trung bình khoảng 60 giây, hơi dài.
+
 ## 24/12: trùm chương và Vua Không Tên mạnh lên, vì Cai nay có điểm chỉ số (Quản lý 1, theo lời chủ dự án)
 
 Đo bằng `thu-trum.py --that --ne 90`: đồ đúng chương, ba bình máu, một mạng. Có điểm thì trùm chương quá dễ so với mục tiêu "thắng 1 đến 3 trong 5" trong `LICH-DEM.md`; trùm phụ (từ chương 2) vẫn khoảng 4 trong 5 nên **không đổi**. Trùm chương 1 không đổi, vì lúc đó Cai cấp 1, chưa có điểm.
@@ -30,7 +41,7 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 - Kết quả rất nhạy: đổi 5% máu và đòn có thể đổi 9/10 thành 3/10. Mỗi con số trên chỉ là vài chục trận, coi là khoảng chừng.
 - Trận mở đầu giữ nguyên như cũ (`prologue.gd` chia lại hệ số).
 - Máy đo có thêm `--diem manh|deu` và `--trum 120` (thử trùm mạnh 120%).
-- **Thấy thêm, chưa sửa:** `c02-m06` (Cây Sồi) bot hay hết giờ vì trùm bỏ về nhiều lần, và có lượt đồ rơi ở chỗ không tới được; `c09-m08` (Rết) 2 trong 15 lượt đứng lồng vào quái hoặc đứng yên không tới.
+- Lỗi Cây Sồi và con Rết thấy lúc đo: đã sửa, xem mục ngay trên.
 
 ## 24/12: bảng điểm chỉ số của Cai (Quản lý 1, theo lời chủ dự án)
 

@@ -20,6 +20,12 @@ const SPOILS := ["vk-luoi_hai", "vk-cung_gio", "vk-riu_trang", "tb-gang_vuot", "
 const ARMS := ["vk-kich", "vk-chuy_gai", "vk-riu_doi"]      # what the armour of the hundred drops with each arm
 
 var who := 1; var busy := 0.0; var later := []; var quiet := 0.0; var haste := 1.0; var got := 0; var under := false; var burning := false; var rooted := false; var lost := 0; var given := 0; var crew: Array[Beast] = []; var guard := 0.0; var guarded := false; var weak := 1.0; var toward := 0.0; var windup := 0.0; var glow_ := 0.0; var dazed := false; var arm := ""; var calls := 0
+var planted := 0.0; var tight := 0.0; var away := 0.0; var back := PackedInt32Array()      # tight: he squeezes through where the wide ways end; away: how long Cai has been too far off, soon added up, slowly forgotten; back: the ways to his lair
+const NARROW := 0.42; var paths := PackedInt32Array(); var found := PackedInt32Array(); var job := -1; var asked := 0.0      # paths: the narrow ways to Cai over the whole map, looked for beside the game as in herd.gd
+func _seek(dt: float) -> void:
+	asked -= dt; if job >= 0 and WorkerThreadPool.is_task_completed(job): WorkerThreadPool.wait_for_task_completion(job); job = -1; paths = found
+	if tight > 0 and job < 0 and asked <= 0: asked = 0.25; var p := here(); job = WorkerThreadPool.add_task(func(): found = herd.way.spread(p, NARROW))
+func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
 
 static func of(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Rival:
 	var f := Rival.new(); f.who = clampi(chapter, 1, 10); f.throne = f.who; var w: Array = WHO[f.who - 1]; var its := "phu_%02d" % f.who; f.kind = "soi"; f.clan = 0; f.hero = hero_; f.herd = herd_; f.home = at; f.own = true
@@ -28,10 +34,11 @@ static func of(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Rival:
 
 func _ready() -> void: super._ready(); tag.text = Called.fit(WHO[who - 1][0]); tag.modulate = Color("ffd9a0"); toward = facing
 
-func girth() -> float: return minf(wide * 0.55, herd.need[1])      # no more than the ways to the hero are made for, or he would be led where he does not fit
+func girth() -> float: return minf(wide * 0.55, NARROW if tight > 0 else herd.need[1])      # no more than the ways to the hero are made for, or he would be led where he does not fit
 func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(girth() - 0.05, herd.way.room(flat()) - 0.001)      # so large a body brushes past things, or it could not follow him between the trees
 func far(s: String) -> float: return WHO[who - 1][5][int(s)]
 func gathers() -> bool: return busy > 0
+func leash() -> float: return super.leash() if away > 3.0 else 40.0      # Cai may well run that far out of the way of a long skill: he comes after him first, and lets him go only when he stays away
 func faces() -> float: return toward
 func here() -> Vector2: return Vector2(hero.global_position.x, hero.global_position.z)
 func to_him() -> float: var d := here() - flat(); return atan2(d.x, d.y)
@@ -39,12 +46,15 @@ func warning() -> float: return maxf(0.6, float(WHO[who - 1][3]) / haste)
 
 func think(dt: float) -> void:
 	if dead: super.think(dt); return
+	tight -= dt; var off := gap() > super.leash() or flat().distance_to(home) > super.leash()
+	if not awake: away = 0.0
+	elif busy <= 0: away = away + dt if off else maxf(away - dt * 0.3, 0.0)
 	busy -= dt; windup -= dt; quiet += dt; guard -= dt
 	if dazed and stun <= 0: dazed = false; weak = 1.0; body.hold("")
 	for q in later.duplicate():
 		q[0] -= dt
 		if q[0] <= 0 and q in later: later.erase(q); (q[1] as Callable).call()      # what he does may wipe out the rest
-	_rule(dt); super.think(dt)
+	_seek(dt); _rule(dt); super.think(dt)
 
 func _rule(dt: float) -> void:
 	glow_ -= dt
@@ -52,7 +62,7 @@ func _rule(dt: float) -> void:
 		1: if burning and glow_ <= 0: glow_ = 1.0; _show_("chay", {on = self})
 		2:
 			if awake and quiet > 4.0 and stun <= 0 and hp < top:
-				if not rooted: rooted = true; glow_ = 0.0
+				if not rooted: rooted = true; glow_ = 0.0; planted = 0.0
 				hp = minf(top, hp + top * 0.03 * dt); if glow_ <= 0: glow_ = 1.2; _show_("re")
 		6: crew = crew.filter(func(b): return is_instance_valid(b) and b.life > 0)
 		10: if not hero.kind == arm or not body.hung.has("vk"): _mirror()
@@ -68,9 +78,20 @@ func _hunt(d: float, dt: float) -> float:
 	if who == 10 and cool <= 0 and not guarded and turn_ > 0:
 		guarded = true
 		if rng.randf() < 0.5: _guard(); return 0.0
-	if rooted and d > far(skills[turn_ % 3]): facing = lerp_angle(facing, to_him(), 1.0 - exp(-4.0 * dt)); return 0.0
+	if rooted and d > far(skills[turn_ % 3]):      # nobody near: he stands and heals a while, then he pulls up his roots and comes
+		planted += dt; if planted > 3.0: rooted = false; quiet = 0.0
+		facing = lerp_angle(facing, to_him(), 1.0 - exp(-4.0 * dt)); return 0.0
+	if tight <= 0.3 and d > 3.6 and herd.maps[1].size() and not herd.way.straight(flat(), here(), girth()):      # his lair may open only on ways too narrow for him, and Cai may stand behind such a one
+		tight = minf(tight, 0.0); if herd.way.lead(flat(), herd.maps[1], girth()) == flat(): tight = 1.5
+	if tight > 0 and d > 3.6 and paths.size() and not herd.way.straight(flat(), here(), girth()):
+		var to := herd.way.lead(flat(), paths, girth())
+		if to != flat() and (cool > 0 or d >= maxf(far(skills[turn_ % 3]), wide + 1.0)): return _go(to, body.speed_of("run" if body.player.has_animation("run") else "walk") * (0.7 if slow > 0 else 1.0), dt)
 	return super._hunt(d, dt)
-func _go(to: Vector2, v: float, dt: float) -> float: return super._go(to, v * minf(haste, 1.4), dt)
+func _go(to: Vector2, v: float, dt: float) -> float:
+	if not awake and to == home:      # the way back to his lair, round what stands between
+		if back.is_empty(): back = herd.way.spread(home, NARROW)
+		tight = 0.5; if not herd.way.straight(flat(), home, girth()): var l := herd.way.lead(flat(), back, girth()); to = l if l != flat() else home
+	return super._go(to, v * minf(haste, 1.4), dt)
 
 func _guard() -> void:      # the ring of glass closes: whoever strikes him now strikes himself
 	guard = 1.3; busy = 1.3; toward = to_him(); body.hold("guard", 0.12); _show_("guong"); after(1.3, func(): body.hold(""); _daze(1.5))
@@ -81,7 +102,7 @@ func _give(which: Variant, from: Vector3, to: Vector3, warn: float, beats := [],
 func _touched(whom: Node3D, b: Dictionary) -> void: if whom == hero and b.n > 0 and hero.safe <= 0 and not hero.down: got += 1
 
 func _let_go(s: String) -> void:
-	var k := int(s); turn_ += 1; guarded = false; var free_way := 0.0
+	var k := int(s); turn_ += 1; guarded = false; away = 0.0; var free_way := 0.0
 	if who * 10 + k in [32, 81]: free_way = _room_to_run(10.5 if k == 1 else clampf(gap() + 2.8, 5.0, 7.5)); if free_way < minf(gap(), 4.0): k = 0      # something stands between them: he does not run into it
 	if turn_ % 3 == 0:      # a new order, but never the same one twice in a row
 		for i in range(2, 0, -1): var j := rng.randi() % (i + 1); var x: String = skills[i]; skills[i] = skills[j]; skills[j] = x
@@ -102,7 +123,9 @@ func _let_go(s: String) -> void:
 	spell = _give(k, global_position, at, w, beats, more); _shout(0.8)
 	match j:
 		20:
-			for i in 9: after(w - 0.55 + 0.46 * i + (0.25 if i == 8 else 0.0), func(): _give("hat", global_position, hero.global_position, 0.85 if i == 8 else 0.62, [], {n = i + 1}))
+			for i in 9: after(w - 0.55 + 0.46 * i + (0.25 if i == 8 else 0.0), func():
+				if gap() > 11.0: later.clear(); busy = 0.3; cool = 1.0; return      # out of his reach: he stops counting and comes
+				_give("hat", global_position, hero.global_position, 0.85 if i == 8 else 0.62, [], {n = i + 1}))
 			busy = maxf(busy, w + 4.6)
 		40: _dig(w)
 		72:

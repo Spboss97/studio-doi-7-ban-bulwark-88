@@ -4,10 +4,11 @@ extends RefCounted
 ## san: a Cai whom nothing kills walks to him from the start, falls once, comes back, runs about and strikes until he is dead; everything is checked by feeling for it.
 ## bay (a word behind the map): he is put into a rock, and the trial must say so.
 ## san-ket (any map): a creature whose leap was cut off comes down again; Cai, pressed into a slope or a bank, gets out in some direction.
+## san-ve: Cai lures him out and runs away for good; he must let him go, find the way back to his lair and be whole.
 ## san-that: a middling Cai with the gear of that chapter, three flasks and one life; he sees every other skill early enough. Who wins, and how long does it take?
 
 const DT := 1 / 60.0
-var w: Node3D; var h: Hero; var s: Adventure; var f: Foe; var way: Way; var bad := {}; var rng := RandomNumberGenerator.new(); var t := 0; var real := false
+var w: Node3D; var h: Hero; var s: Adventure; var f: Foe; var way: Way; var bad := {}; var rng := RandomNumberGenerator.new(); var t := 0; var real := false; var luring := false
 var goal := Vector2.INF; var far := PackedInt32Array(); var asked := 0; var held := 0; var aside := 0; var way_ := Vector2.ZERO; var before := Vector2.INF; var turns := 0; var still := 0; var where := []; var laps := {}; var let_go := 0; var was_awake := false; var skills := {}; var seen := -1; var last := 0; var start := Vector2.ZERO; var seen_at := 0; var dodge := false
 
 func flat() -> Vector2: return Vector2(h.global_position.x, h.global_position.z)
@@ -33,6 +34,7 @@ func run(world: Node3D, part: String) -> void:
 	if not met: say("nobody gets to him", "at %s, he is at %s" % [xy(flat()), xy(f.flat())])
 	elif not f.awake: for i in 60: await _step(Vector2.ZERO)
 	if not f.awake: say("he does not wake", "Cai is %.1f m off" % f.gap())
+	if part == "san-ve": await _lured(); return
 	var came := t; var drunk := 0; var kq := "HETGIO"; var foes_left := 0
 	if not real: await _fight(14.0); await _falls()
 	was_awake = false; var began := t; var limit := 60 * (150 if real else 200)
@@ -81,6 +83,20 @@ func _presses(lot: int) -> void:
 func _reaches(away: PackedInt32Array, p: Vector2) -> bool:
 	for j in range(-4, 5): for i in range(-4, 5): var q := p + Vector2(i, j) * Way.CELL; if q.distance_to(p) < 1.25 and away[way.cell(q)] != Way.FAR: return true
 	return false
+
+func _lured() -> void:
+	luring = true; f.set_physics_process(true); var most := 0.0; var a := t; f.awake = true
+	while t - a < 60 * 25 and most < 9.0: h.hp = h.top; most = maxf(most, f.flat().distance_to(f.home)); await _step(_to(start) if f.gap() < 7.0 else Vector2.ZERO)
+	f.hp = f.top * 0.5; var gone := Vector2(w.plan.exit[0], w.plan.exit[1]); if f.flat().distance_to(start) > f.flat().distance_to(gone): gone = start
+	h.place(Vector3(gone.x, 0, gone.y)); var b := t; var off := -1.0; var home_ := -1.0
+	while t - b < 60 * 60 and home_ < 0:
+		h.hp = h.top; h.safe = 1.0; await _step(Vector2.ZERO); if f.gap() < 12.0: gone = start if gone != start else Vector2(w.plan.exit[0], w.plan.exit[1]); h.place(Vector3(gone.x, 0, gone.y))
+		if off < 0 and not f.awake: off = (t - b) * DT
+		if off >= 0 and f.flat().distance_to(f.home) < 0.6: home_ = (t - b) * DT
+	if off < 0: say("he never lets go", xy(f.flat()))
+	elif home_ < 0: say("he does not find his way home", "%s, home %s" % [xy(f.flat()), xy(f.home)])
+	if f.hp < f.top: say("he is not whole again", "%.0f of %.0f" % [f.hp, f.top])
+	print("VE ", w.key, " %s lured %.1f m, lets go after %.1f s, home after %.1f s" % [f.id, most, off, home_]); w.get_tree().quit(1 if bad else 0)
 
 func _wait(n: float) -> void: for i in int(n * 60): await _step(Vector2.ZERO)
 
@@ -157,7 +173,7 @@ func _look() -> void:
 	for b in w.herd.all: if not hid and not flies and not (f is Rival and b in (f as Rival).crew): lap("a creature inside him: " + b.name, b.leapt.is_empty() and f.leapt.is_empty() and b.at.distance_to(p) < (b.r + f.wide) * 0.5, 12, at)
 	for q in w.folk: lap("inside a villager: " + q.who, not hid and not flies and Vector2(q.position.x, q.position.z).distance_to(p) < f.wide * 0.6, 10, at)
 	where.append(p); if where.size() > 40: where.pop_front()
-	var calm_ := f.awake and not f.gathers() and f.stun <= 0 and f.turning <= 0 and f.leapt.is_empty() and f.gap() > 6.5 and not h.down and not hid; still = still + 1 if calm_ and where.size() > 1 and p.distance_to(where[-2]) < 0.05 else 0
+	var calm_ := f.awake and not f.gathers() and f.stun <= 0 and f.turning <= 0 and f.leapt.is_empty() and f.gap() > 6.5 and not h.down and not hid and not (f is Rival and (f as Rival).rooted); still = still + 1 if calm_ and where.size() > 1 and p.distance_to(where[-2]) < 0.05 else 0
 	if still == 25: say("he stands still and does not come", "%s, Cai at %s, room %.2f, straight %s" % [at, xy(flat()), way.room(p), way.straight(p, flat(), f.girth())])
-	if was_awake and not f.awake and not h.down: let_go += 1; if not real: say("he lets go in the middle of the fight", "%s, Cai at %s, home %s" % [at, xy(flat()), xy(f.home)])
+	if was_awake and not f.awake and not h.down: let_go += 1; if not real and not luring: say("he lets go in the middle of the fight", "%s, Cai at %s, home %s" % [at, xy(flat()), xy(f.home)])
 	was_awake = f.awake
