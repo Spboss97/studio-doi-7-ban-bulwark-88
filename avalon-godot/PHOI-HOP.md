@@ -1060,3 +1060,18 @@ Bảy món vật riêng, trong `scripts/vat_c01.gd` và `scripts/vat_c02.gd`:
 - `tuyen/thu-ket.py` không đọc biến môi trường `GODOT`, nên tôi gọi thẳng `-- ket` cho từng map.
 - **Đề nghị cho map chính trên SPBoss:** `c01_roof` ở c01-m04 và c01-m10, `c01_press` ở c01-m08, `c01_names` ở c01-m02; `c02_den` ở c02-m09, `c02_traps` ở c02-m08, `c02_oath` ở c02-m10.
 - Chưa đo FPS trên card đồ hoạ.
+
+## 24/12: làng chài Sóng Ru, ba chỗ còn trống (Quản lý 1)
+
+Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra như `c01_`):
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c00_gate` cùng `c00_cairn` | Cổng làng bằng hai xương sườn cá voi trên đường ra, biển gỗ khắc "SÓNG RU" với chữ U đã mờ (cảnh 5 của kịch bản); đống đá ở chân cổng | 12.352 + 4.920 |
+| `c00_shrine` | Miếu bằng chiếc thuyền dựng đứng cho người biển giữ lại: nến, thuyền đồ chơi, chín viên sỏi trắng còn chừa chỗ cho viên thứ mười | 20.372 |
+| `c00_wreck` | Xác tàu cổ nửa chìm ở đầu bãi phía tây | 15.980 |
+
+- Thêm 53.624 tam giác vào `maps/mo-dau-song-ru.json`, không dời vật cũ. Phép thử kẹt, `dao` 6 người 3 phút, `quest foes rests` và `test` đều đạt, bằng với map cũ.
+- **Cho phim (Chủ Tọa):** xác tàu nằm ở (-14,0; -5,7), cách chỗ Cai tỉnh dậy khoảng 4 m về phía tây, nên có thể lọt vào khung hình của phim bãi cát.
+- Va chạm của cổng chỉ ở chân trái; chân phải do `c00_cairn` chắn. Đặt cổng ở nơi khác thì phải đặt cả hai.
+- Chưa đo FPS trên card đồ hoạ.
