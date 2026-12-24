@@ -7,11 +7,11 @@ Hai thanh máu, hai độ khó, mười lăm chiêu. Mỗi chiêu một động 
 | | Mạng thứ nhất | Mạng thứ hai |
 |---|---|---|
 | Tên trên thanh máu | Vua Không Tên | Vua Không Tên, Mặt Trời Đã Tắt |
-| Máu | 620 | 860 |
+| Máu | 700 | 960 |
 | Số chiêu | 8 | 15 |
-| Nghỉ giữa hai chiêu | 2,0 giây, còn nửa máu thì 1,6 | 1,5 giây, còn nửa máu thì 1,05 |
+| Nghỉ giữa hai chiêu | 1,7 giây, còn nửa máu thì 1,35 | 1,3 giây, còn nửa máu thì 0,95 |
 | Tốc độ ra đòn | 1,0, còn nửa máu thì 1,06 | 1,08, còn nửa máu thì 1,17 |
-| Nối chiêu | không | 45% số lần ông nối thẳng sang chiêu hợp với chiêu vừa ra |
+| Nối chiêu | còn nửa máu: 25% số lần | 55% số lần ông nối thẳng sang chiêu hợp với chiêu vừa ra |
 | Bóng lặp lại | không | dưới nửa máu, Tam Trảm và Xuyên Nhật lặp lại một lần nữa sau 0,55 giây |
 | Khi còn 2/3 và 1/3 máu | Phán Quyết, rồi Quỳ Trước Ta | Hồi Chuông Thứ Mười |
 

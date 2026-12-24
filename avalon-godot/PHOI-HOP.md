@@ -237,6 +237,24 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Trùm khó hơn, theo yêu cầu của chủ dự án.** Commit `71812fb`, nhánh `claude/practical-dirac-od2a8x`.
+
+- **Mọi trùm (trừ Vua Không Tên có bộ riêng):** nổi giận khi sang thanh máu thứ hai (trùm phụ: khi còn nửa máu). Lúc ấy 45% số lần nối ngay một chiêu nữa, không bao giờ ba chiêu liền; và ngắm vào chỗ Cai đang chạy tới. Vòng báo hiện đúng chỗ đó, quay lại là thoát.
+- **Trùm phụ** (`rival.gd`, bảng `WHO`): máu gần gấp đôi, đòn đau hơn, nghỉ ngắn hơn. Bảng trong `TRUM-PHU.md` đã đổi theo.
+- **Trùm chương** (`foe.gd`, bảng `HARD`): mỗi chương một mức máu, đòn, nghỉ. Tăng mạnh ở chương 2, 4, 6, 9 vì trước đó luôn thua; chương 3 giảm sát thương còn 0,85 vì nó khó hơn cả chương 10.
+- **Vua Không Tên** (`king.gd`): máu 700 và 960 (trước 620 và 860), nghỉ ngắn hơn, mạng đầu còn nửa máu cũng biết nối chiêu.
+
+| Bot, đồ đúng chương, một mạng | Trùm phụ trước → sau | Trùm chương và lâu đài trước → sau |
+|---|---|---|
+| Giỏi (né 90%), 3 bình máu | 39/40 → 27/40 | 25/44 → 10/44 |
+| Vừa (né 50%), 3 bình máu | 29/30 → 29/30, trận dài gấp đôi | 21/33 → 8/33 |
+| Giỏi, 6 bình máu | chưa đo đủ | sau: 30/44, trùm nào cũng có lượt thắng |
+
+- **Đính chính báo cáo dưới:** số "0/5" của trùm chương ở đó sai lệch, vì bot đánh liên tục nên gần như không uống bình máu nào. Bot đã sửa; số ở bảng này mới đúng.
+- **Trùm đi vòng qua người đứng yên một chỗ** (`foe.gd` `_shift`), trước đây giẫm lên họ.
+- **Chỉnh độ khó:** sửa hai bảng trên rồi chạy `python3 tuyen/thu-trum.py --that --ne 90 --binh 6`. Muốn về như cũ: đặt `HARD` thành 1,0 hết và lấy lại `WHO` cũ.
+- `quest king rivals foes vua-tran` OK, `thu-trum.py` 21/21 sạch. Bot không dùng đồng đội, nấu ăn hay luật riêng của từng con. Chưa có người chơi tay.
+
 **Đã đưa quái và trùm vào chơi thử trên 100 map chính, map ẩn có quái và lâu đài; sửa bốn lỗi của trò chơi, mỗi lỗi có phép thử trước và sau.** Commit `afd257e`, nhánh `claude/practical-dirac-od2a8x`.
 
 | Lỗi | Ở đâu | Trước → sau |

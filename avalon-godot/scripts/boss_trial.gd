@@ -17,10 +17,12 @@ func lap(k: String, on: bool, most: int, at: String) -> void: laps[k] = laps.get
 
 func run(world: Node3D, part: String) -> void:
 	w = world; h = w.hero; s = w.story; way = w.herd.way; real = part == "san-that"; var lot := 1; for a in OS.get_cmdline_user_args(): if a.begins_with("lot="): lot = int(a.substr(4))
+	for a in OS.get_cmdline_user_args(): if a.begins_with("ne="): skill = float(a.substr(3))
+	var flasks := 3; for a in OS.get_cmdline_user_args(): if a.begins_with("binh="): flasks = int(a.substr(5))
 	if part == "san-ket": await _presses(lot); return
 	seed(lot); rng.seed = lot; s.rng.seed = lot; start = Vector2(w.plan.start[0], w.plan.start[1]); var out := Vector2(w.plan.exit[0], w.plan.exit[1])
 	if s.foes.is_empty(): print("FAIL no boss on this map"); w.get_tree().quit(1); return
-	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = 3; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
+	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
 	w.creatures(-1, true); var made: int = w.herd.made; for b in w.herd.all: if b.at.distance_to(f.home) < b.r + f.wide: say("a creature is set out inside him", "%s at %s" % [b.name, xy(b.at)])
 	if "bay" in OS.get_cmdline_user_args():      # the trial of this trial: he stands in the middle of a thing, and that must be found out
 		for c in w.solids.get_children(): if c is CollisionShape3D and way.room(Vector2(c.position.x, c.position.z)) < -0.5: f.home = Vector2(c.position.x, c.position.z); f.global_position = Vector3(f.home.x, 0, f.home.y); break
@@ -34,7 +36,7 @@ func run(world: Node3D, part: String) -> void:
 	if not real: await _fight(14.0); await _falls()
 	was_awake = false; var began := t; var limit := 60 * (150 if real else 200)
 	while t - began < limit and not f.dead and not (real and h.down):
-		if real and h.hp < h.top * 0.4 and h.bag.count("vp-thuoc_mau") > 0 and h.wait.drink <= 0 and h.strike < 0: h.drink(); drunk += 1
+		thirsty = real and h.hp < h.top * 0.45 and h.bag.count("vp-thuoc_mau") > 0 and h.wait.drink <= 0; if thirsty and h.strike < 0 and not h.down: h.drink(); drunk += 1; thirsty = false
 		await _bout()
 	var took := (t - began) * DT; if f.dead: kq = "THANG"
 	elif real and h.down: kq = "THUA"
@@ -93,13 +95,17 @@ func _step(d: Vector2) -> void:
 	if not real: h.hp = h.top; h.ills.clear()
 	if t % 6 == 0 and not f.dead: _look()
 
-var spot := Vector2.INF
+var spot := Vector2.INF; var skill := 0.5; var evade := false; var thirsty := false; var turn_side := 1.0      # skill: how many of his blows he sees early enough (ne=0.9: a good hand)
 func _bout() -> void:      # seven seconds he goes at him, four seconds he runs about
 	var me := flat(); var q := f.flat(); var d := me.distance_to(q); var run_ := t % 660 >= 420 and not real
-	if f.turn_ != seen: seen = f.turn_; seen_at = t; dodge = rng.randf() < 0.5
+	if f.turn_ != seen: seen = f.turn_; seen_at = t; dodge = rng.randf() < skill; evade = dodge and skill > 0.6
 	if real and dodge and f.gathers() and t - seen_at == 24 and h.wait.dash <= 0:
 		dodge = false; var side := (me - q).orthogonal().normalized() * (1.0 if rng.randf() < 0.5 else -1.0); if not Hero.dry(me + side * 2.0) or not way.straight(me, me + side * 2.0, 0.3): side = -side
 		h.facing = atan2(side.x, side.y); h.leap()
+	if real and evade and f.gathers() and h.strike < 0:      # a good hand does not strike on into a blow that is coming: he goes on out of its way
+		var out := (me - q).orthogonal().normalized() * turn_side + (me - q).normalized() * 0.7; if not Hero.dry(me + out * 0.6) or way.room(me + out * 0.6) < 0.3: turn_side = -turn_side; out = (me - q).orthogonal().normalized() * turn_side
+		await _step(out.limit_length(1.0)); return
+	if thirsty: await _step((me - q).normalized() if Hero.dry(me + (me - q).normalized() * 0.6) else Vector2.ZERO); return      # no more blows, back, and drink
 	if run_:
 		if spot == Vector2.INF or me.distance_to(spot) < 0.8:
 			for i in 60: var p := f.home + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2.0, 9.0); if way.room(p) > 0.4 and w.herd.reach[way.cell(p)] != Way.FAR: spot = p; break
