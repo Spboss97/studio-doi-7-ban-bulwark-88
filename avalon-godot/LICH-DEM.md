@@ -6,7 +6,7 @@ Lời chủ dự án: *"trong quá trình dựng game, toàn bộ là tiếng an
 - **Thêm chữ mới:** chữ giao diện (nút, thông báo, mô tả, mục tiêu nhiệm vụ, câu hỏi) thì ghi `Câu Việt|English` vào một tệp rồi chạy `python3 tuyen/chu_anh.py them TỆP`; lời thoại thì ghi vào tệp `maps/anh/` của nó. Viết thẳng tiếng Anh trong code cũng được. Giữ đúng `%d`, `%s` theo cùng thứ tự.
 - **Trước khi đẩy, hai bài này phải đạt:** `python3 tuyen/chu_anh.py` ra `CHU OK`, và `godot --headless --fixed-fps 30 --path . res://main.tscn -- quest chu res://maps/tran-1.json` (mở lần lượt mọi cửa sổ, đọc mọi chữ) ra `RESULT chu OK`.
 - **Phông chữ medieval** đã là mặc định: Grenze Gotisch cho tựa, tên và lời thoại (`giao-dien/chu/tua.tres`, `loi.tres`), Texturina cho mọi chữ khác. Đừng đặt phông khác.
-- **Khung trò chuyện mới** là `scripts/speech.gd` (chữ lớn, chân dung nhỏ ở góc dưới trái, lựa chọn trượt ra bên phải). Ai cần cho nhân vật nói thì dùng nó, đừng làm hộp chữ riêng.
+- **Khung trò chuyện mới** là `scripts/speech.gd` (tự to nhỏ theo độ dài câu, chữ hiện từng chữ một theo nhịp giọng đọc, chữ lớn, chân dung nhỏ ở góc dưới trái, lựa chọn trượt ra bên phải). Ai cần cho nhân vật nói thì dùng nó, đừng làm hộp chữ riêng.
 
 # VIỆC MỚI (24/12, sau khi gộp Quản lý 3 `b6f552e` và Quản lý 4 `92fbb78`) — bảng này mới nhất, đứng trước mọi bảng dưới
 

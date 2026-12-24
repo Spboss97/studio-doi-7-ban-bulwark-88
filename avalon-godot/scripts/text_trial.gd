@@ -41,5 +41,10 @@ func run(t: Object, w: Node3D) -> void:
 		if f[0] == "menu": for i in 10: o.show_land(i); await tour.call("menu %d" % i)
 		if f[0] == "armory": for i in range(0, o.all.size(), 3): o.show_(i); read(o, "armory %d" % i)
 		o.queue_free(); await w.get_tree().process_frame
+	# the window for talk: as large as what is said, and the letters come one after another
+	var sp := Speech.new(); root.add_child(sp); sp.show_("Bram", "Elder", "I swear."); var small := sp.goal; sp.show_("Bram", "Elder", "You have come back. ".repeat(12)); var big := sp.goal; var jump := 0; var was := 0; var turns := 0
+	while sp.typing() and turns < 2000: await w.get_tree().process_frame; turns += 1; var c := sp.words.visible_characters; if c >= 0: jump = maxi(jump, c - was); was = c
+	t.say(small.x < big.x * 0.6 and small.y < big.y - 60 and sp.now_ == big and big.y < 420 and sp.words.position.y + sp.words.size.y < big.y - 90, "a word has a small window %s, a tale a large one %s" % [small, big])
+	t.say(jump <= 2 and turns < 2000 and sp.words.visible_characters == -1, "letters come one by one, never more than %d in a frame, whole after %d frames" % [jump, turns]); sp.queue_free()
 	for k in left: print("FAIL ", left[k], ": ", k.replace("\n", "\\n").left(200))
 	t.say(left.is_empty() and n > 3000, "%d texts read, %d of them not English" % [n, left.size()])
