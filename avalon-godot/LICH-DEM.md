@@ -1,3 +1,40 @@
+# Đợt hai: đi tiếp khi xong phần của mình ở đợt một (Chủ Tọa xếp 24/12)
+
+Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nâng đồ hoạ cho mọi quản lý, từng map, từng quái, từng boss phụ, từng tinh anh; thêm xương, thêm chi tiết, tìm lỗi chuyển động; nhà, đồ vật, đất đá, đường, cây cối phải rõ và đẹp. **Không hỏi lại, không gọi SPBoss.** Xong một mục thì đẩy lên nhánh rồi làm mục kế.
+
+## Đợt một tới đâu (main 52239bc)
+
+| Người | Đã vào main | Còn lại |
+|---|---|---|
+| Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | lỗi hình của vua; trùm 8 cả hai thân |
+| Quản lý 2 | đồ vật, `phu_04`, động tác phim | `phu_05 phu_06`, `linh_xuong hon_lanh tu_si_suong`, bộ xương 159 cho Mari và bà Nesta |
+| Quản lý 3 | rà chỗ kẹt trên 120 map | đất, đá, đường, nước, cây cỏ; `phu_07 phu_08`; `doi_do dom_lua qua_sat`; bảng lỗi chuyển động |
+| Quản lý 4 | đủ 12 tinh anh, luật ngón tay | phế tích và đồ u ám, `phu_09 phu_10`, `soi nhen_dem coc_dam` |
+| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 9 đủ hai thân; ba phim nháp | trùm 5, 6, 7; phim bản hai |
+
+## Đợt hai: chia theo chương
+
+| Người | Map: soát và làm giàu | Tinh anh: soát, thêm xương và chi tiết | Hoạt ảnh chết riêng cho quái thường |
+|---|---|---|---|
+| **Quản lý 1** | chương 1, 2 và làng chài | `ta_linh_khien ta_cung_gai ta_ky_si` | `linh_khien cung_gai ky_si` |
+| **Quản lý 2** | chương 3, 4, 5 | `ta_linh_xuong ta_hon_lanh ta_tu_si_suong` | `linh_xuong hon_lanh tu_si_suong` |
+| **Quản lý 3** | chương 6, 7 | `ta_doi_do ta_dom_lua ta_qua_sat` | `doi_do dom_lua qua_sat` |
+| **Quản lý 4** | chương 8, 9 | `ta_soi ta_nhen_dem ta_coc_dam` | `soi nhen_dem coc_dam` |
+| **Chủ Tọa** | chương 10, lâu đài, ánh sáng và thời tiết mọi chương | | |
+
+**Với mỗi chương map**
+1. Chụp ở góc máy chơi ít nhất sáu chỗ: cửa vào, trại, chỗ trùm, đường chính, bờ nước, góc rìa. Trong kho có `cXX-an1`, `cXX-an2` cho mỗi chương; ai có bản chép map chính thì dùng thêm.
+2. Tìm chỗ trống, chỗ phẳng, vật lặp cạnh nhau, vật lơ lửng hoặc chìm, chỗ nhìn không ra là gì.
+3. Làm ba món vật **chỉ chương đó có**, theo đúng câu chuyện của vùng (xem `biome.gd`), để người chơi nhìn là biết đang ở chương nào. Tệp mới tên `scripts/vat_cXX.gd` để không giẫm lên nhau.
+4. Vật mới không chặn lối: chạy `python tuyen/thu-ket.py cXX`. Ghi số tam giác thêm vào mỗi map.
+5. Tệp map trong kho chỉ thêm vật, không dời vật cũ. Map chính nằm trên SPBoss: ghi đề nghị vào `PHOI-HOP.md`, Chủ Tọa đưa vào sau.
+
+**Với mỗi tinh anh:** mức 50 đến 90 nghìn tam giác; thêm xương ở hàm, tai, đuôi, ngón, dây, vải; nhìn từ máy chơi phải khác hẳn con thường.
+
+**Với hoạt ảnh chết:** mỗi loài ngã theo cách của nó, vũ khí rơi theo sau, nằm yên trên đất, không chìm quá 5 cm.
+
+---
+
 # Đợt nâng đồ hoạ (24/12, chủ dự án vừa giao; Chủ Tọa chia)
 
 Chủ dự án: "giao đều công việc cho tất cả quản lý… nâng cấp đồ hoạ cho từng map, từng quái, từng boss phụ và tinh anh. Thêm xương và thêm chi tiết, tìm lỗi chuyển động nữa. Tăng thêm chi tiết cho map, nhà và các vật phẩm khác phải rõ và đạt chất lượng tốt. Đất đá và đường, cây cối nữa."

@@ -62,64 +62,15 @@ static func rocks(s: int, big := 1.0) -> MB:
 	var m := MB.new(s); m.stone(Vector3(0, 0.28, 0) * big, Vector3(0.62, 0.62, 0.5) * big, GREY); m.stone(Vector3(0.62, 0.14, 0.18) * big, Vector3(0.38, 0.34, 0.34) * big, GREY); m.stone(Vector3(-0.5, 0.1, 0.32) * big, Vector3(0.32, 0.26, 0.28) * big, DARKS); m.stone(Vector3(0.15, 0.04, 0.55) * big, Vector3(0.2, 0.15, 0.17) * big, GREY); return m
 
 # ---------------------------------------------------------------- camp
-static func tent(s: int, lit := false) -> MB:   # ridge tent, its door to +z
-	var m := MB.new(s); var L := 1.55; var H := 1.95; var W := 1.4; var warm := func(u: float, w: float) -> Color: return glow(CANVAS.lerp(Color("e8b566"), 0.35 if lit else 0.0), (0.085 * smoothstep(0.0, 0.5, w) if lit else 0.0))
-	for sg in [-1.0, 1.0]:
-		m.sheet(func(u: float, w: float): var y := H * (1 - w); return Vector3(sg * W * w, y + 0.06 - 0.17 * sin(u * PI) * (1 - w * 0.6) - 0.10 * sin(w * PI), lerpf(-L, L, u) * (1 + 0.04 * w)), 12, 9, warm, MB.CLOTH, Vector2(3, 2.2), Vector3(sg, 0.6, 0))
-		m.sheet(func(u: float, w: float): return Vector3(sg * (W * w * (1 - 0.0 * u) * lerpf(1.0, 0.45, u)), H * (1 - w) * 1.0 + 0.03, L - 0.02 - (0.0 if u < 0.01 else 0.10 * sin(u * 5) - 0.38 * u * w)), 5, 8, CANVAS.darkened(0.08), MB.CLOTH, Vector2(1, 2), Vector3(0, 0, 1))   # door flaps, tied back
-		m.tube([Vector3(sg * 1.05, -0.1, L + 0.05), Vector3(0, H + 0.28, L + 0.05), Vector3(sg * -0.12, H + 0.45, L + 0.05)], [0.045, 0.035, 0.03], OLD, MB.WOOD, 6)
-		m.tube([Vector3(sg * 1.05, -0.1, -L - 0.05), Vector3(0, H + 0.28, -L - 0.05), Vector3(sg * -0.12, H + 0.45, -L - 0.05)], [0.045, 0.035, 0.03], OLD, MB.WOOD, 6)
-		for z in [-L, 0.0, L]: m.tube([Vector3(sg * W, 0.10, z), Vector3(sg * (W + 0.42), -0.02, z * 1.12)], [0.012, 0.012], ROPE, MB.STRAW, 4); m.tube([Vector3(sg * (W + 0.38), 0.16, z * 1.12), Vector3(sg * (W + 0.47), -0.1, z * 1.12)], [0.03, 0.02], DARKW, MB.WOOD, 5)
-	m.face([Vector3(-W, 0.02, -L), Vector3(W, 0.02, -L), Vector3(0, H, -L)], Vector3(0, 0, -1), CANVAS.darkened(0.1), MB.CLOTH); m.tube([Vector3(0, H + 0.05, -L - 0.2), Vector3(0, H, 0), Vector3(0, H + 0.05, L + 0.25)], [0.04, 0.04, 0.04], OLD, MB.WOOD, 6)
-	m.tube([Vector3(-0.55, 0.12, -1.0), Vector3(-0.55, 0.13, 0.7)], [Vector2(0.3, 0.09), Vector2(0.32, 0.1)], Color("6a4a3c"), MB.CLOTH, 9); m.tube([Vector3(-0.8, 0.26, -0.85), Vector3(-0.3, 0.26, -0.85)], [0.11, 0.11], Color("b7a37d"), MB.CLOTH, 8)
-	m.box(T(Vector3(0.65, 0.2, -0.7)), Vector3(0.45, 0.36, 0.4), OAK)
-	if lit: m.ball(Vector3(0.65, 0.5, -0.7), Vector3(0.09, 0.12, 0.09), glow(Color("ffb04a"), 0.9), MB.METAL, 8, 5)
-	return m
+static func tent(s: int, lit := false) -> MB: return Booth.tent(s, lit)   # ridge tent, its door to +z
 
-static func yurt(s: int) -> MB:   # round tent on a ring of poles, door to +z
-	var m := MB.new(s); var sides := 40; var R := 1.65; var prof := [[1.0, 0.0], [1.02, 0.5], [0.99, 1.05], [1.09, 1.10], [0.62, 1.72], [0.30, 2.2], [0.07, 2.62]]
-	m.sheet(func(u: float, w: float):
-		var a: float = -PI * 1.5 + 0.20 + u * (TAU - 0.40); var f: float = w * 6; var i := mini(int(f), 5); var t: float = f - i; var q := [lerpf(prof[i][0], prof[i + 1][0], t), lerpf(prof[i][1], prof[i + 1][1], t)]; var pole := absf(cos(a * 5)); var sag := 1.0 - 0.055 * pole * smoothstep(0.55, 0.75, w); return Vector3(cos(a) * R * q[0] * sag, q[1], sin(a) * R * q[0] * sag), sides, 48, func(u: float, w: float): return CANVAS2.lerp(CANVAS, 0.25 if w > 0.52 else 0.0).lerp(RED, 0.75 if w > 0.44 and w < 0.485 else 0.0), MB.CLOTH, Vector2(8, 3), Vector3.UP)
-	for sg in [-1.0, 1.0]: m.sheet(func(u: float, w: float): var a: float = PI / 2 + sg * (0.21 + 0.16 * u); return Vector3(cos(a) * (R + 0.05 + 0.10 * sin(u * 6) * w), 1.12 * (1 - w) + 0.02, sin(a) * (R + 0.07 + 0.16 * w * u)), 5, 6, CANVAS2.darkened(0.15), MB.CLOTH, Vector2(0.4, 1.1), Vector3(0, 0, 1))
-	for i in 10: var a := TAU * i / 10; var d := Vector3(cos(a), 0, sin(a)); m.tube([d * 0.02 + Vector3(0, 2.5, 0), d * -0.22 + Vector3(0, 2.95, 0)], [0.028, 0.02], OLD, MB.WOOD, 5)
-	m.tube([Vector3(0, 0.03, 0), Vector3(0, 0.05, 0)], [R * 0.94, R * 0.94], Color("4b392d"), MB.CLOTH, 20); m.ball(Vector3(0.1, 0.72, -0.3), Vector3(0.09, 0.12, 0.09), glow(Color("ffa840"), 0.9), MB.METAL, 8, 5); m.box(T(Vector3(0.1, 0.3, -0.3)), Vector3(0.4, 0.58, 0.4), OAK); return m
+static func yurt(s: int) -> MB: return Booth.yurt(s)   # round tent, its door to +z
 
 static func jar(m: MB, p: Vector3, s: float, col: Color) -> void: Wares.jar(m, p, s, col)
 
-static func stall(s: int) -> MB:   # goods to +z
-	var m := MB.new(s); var W := 1.25
-	for x in [-W, W]:
-		m.board(Vector3(x, -0.1, 0.62), Vector3(x * 1.02, 1.98, 0.66), 0.10, 0.10, OLD, Vector3.FORWARD); m.board(Vector3(x, -0.1, -0.55), Vector3(x, 2.35, -0.55), 0.10, 0.10, OLD, Vector3.FORWARD); m.board(Vector3(x, 1.95, 0.8), Vector3(x, 2.33, -0.65), 0.07, 0.07, OLD)
-	for i in 5: m.board(Vector3(-W - 0.12, 0.86, 0.12 + i * 0.145), Vector3(W + 0.12, 0.86 + m.r(-0.008, 0.008), 0.12 + i * 0.145), 0.138, 0.05, OAK)
-	for i in 9: var x := -W + 0.12 + i * 0.285; m.board(Vector3(x, 0.05, 0.68), Vector3(x + m.r(-0.02, 0.02), 0.82, 0.68), 0.265, 0.04, OAK.darkened(m.r(0, 0.22)), Vector3.FORWARD)
-	for y in [0.75, 1.35]: m.board(Vector3(-W, y, -0.45), Vector3(W, y, -0.45), 0.3, 0.04, OLD)
-	m.sheet(func(u: float, w: float): var scal := 0.10 * absf(sin(u * PI * 6)); var ww := minf(w / 0.85, 1.0); var z := lerpf(-0.72, 0.98, ww); var y := lerpf(2.42, 2.02, ww) - 0.09 * sin(ww * PI) - 0.05 * absf(sin(u * PI * 2)) * ww; return Vector3(lerpf(-W - 0.2, W + 0.2, u), y - (maxf(w - 0.85, 0) / 0.15) * (0.27 - scal), z + maxf(w - 0.85, 0) * 0.1), 36, 14, func(u: float, w: float): return RED if int(u * 12 + 0.01) % 2 else Color("d9c79f"), MB.CLOTH, Vector2(2.8, 2), Vector3(0, 1, 0.3))
-	var cols := [Color("a5603c"), Color("566b6b"), Color("8d7a55"), Color("6f4a3a")]
-	for i in 6: jar(m, Vector3(-1.05 + i * 0.41, 0.79 if i % 2 else 1.39, -0.42), m.r(0.75, 1.1), cols[i % 4])
-	for i in 3: jar(m, Vector3(-1.0 + i * 0.3, 0.88, 0.32 + m.r(-0.08, 0.1)), m.r(0.7, 1.0), cols[(i + 1) % 4])
-	m.tube([Vector3(0.2, 0.89, 0.42), Vector3(0.2, 1.0, 0.42)], [0.17, 0.22], ROPE.darkened(0.2), MB.STRAW, 12)
-	for i in 9: var a := i * 2.4; m.ball(Vector3(0.2 + cos(a) * 0.03 * i * 0.6, 1.02 + (0.05 if i < 3 else 0.0), 0.42 + sin(a) * 0.03 * i * 0.6), Vector3.ONE * 0.062, m.shade(Color("b5402e") if i % 3 else Color("c39a3c")), MB.LEATHER, 7, 5)
-	m.box(T(Vector3(0.62, 0.92, 0.36), Vector3(0, 0.3, 0)), Vector3(0.3, 0.07, 0.22), Color("5a2f2a"), MB.LEATHER); m.box(T(Vector3(0.64, 0.98, 0.36), Vector3(0, -0.2, 0)), Vector3(0.27, 0.06, 0.2), Color("35495a"), MB.LEATHER); m.tube([Vector3(0.9, 0.95, 0.5), Vector3(1.25, 0.95, 0.3)], [0.07, 0.07], Color("50708a"), MB.CLOTH, 9)
-	for i in 4: var x := -0.8 + i * 0.5; m.tube([Vector3(x, 1.93, 0.72), Vector3(x, 1.72, 0.74), Vector3(x + 0.02, 1.55, 0.74)], [0.012, 0.05, 0.02], [Color("7d6a3c"), Color("5f7038"), Color("7a7a40")], MB.STRAW, 6, 0.2)
-	return m
+static func stall(s: int) -> MB: return Booth.stall(s)   # goods to +z
 
-static func forge(s: int) -> MB:   # its mouth to +z
-	var m := MB.new(s)
-	var course := func(y: float, w: float, d: float, hh: float, hole: bool) -> void:
-		for side in 4:
-			var L: float = w if side % 2 == 0 else d; var x := -L / 2
-			while x < L / 2 - 0.02:
-				var b := minf(m.r(0.24, 0.44), L / 2 - x); var mid := x + b / 2; x += b
-				if L / 2 - x < 0.1: mid += (L / 2 - x) / 2; b += L / 2 - x; x = L / 2
-				if hole and side == 0 and absf(mid) < 0.40: continue
-				var p := Vector3(mid, y + hh / 2, d / 2 - 0.10) if side == 0 else Vector3(w / 2 - 0.10, y + hh / 2, mid) if side == 1 else Vector3(mid, y + hh / 2, -d / 2 + 0.10) if side == 2 else Vector3(-w / 2 + 0.10, y + hh / 2, mid)
-				m.box(Transform3D(Basis(Vector3.UP, PI / 2 * (side % 2) + m.r(-0.03, 0.03)), p + Vector3(m.r(-0.02, 0.02), 0, m.r(-0.02, 0.02))), Vector3(b * 0.98, hh * 0.97, 0.24), GREY.lerp(DARKS, m.r(0, 1)), MB.STONE, 0.035)
-	for i in 6: course.call(-0.1 + i * 0.22, 1.75, 1.35, 0.22, i in [3, 4, 5] or i == 2)
-	for i in 4: course.call(1.22 + i * 0.2, 1.6 - i * 0.27, 1.22 - i * 0.18, 0.2, false)
-	for i in 7: course.call(2.02 + i * 0.19, 0.66, 0.62, 0.19, false)
-	m.box(T(Vector3(0, 3.38, 0)), Vector3(0.84, 0.1, 0.8), DARKS, MB.STONE, 0.03); m.box(T(Vector3(0, 0.33, 0)), Vector3(1.4, 0.08, 1.05), Color("241c19"), MB.STONE); m.box(T(Vector3(0, 0.95, -0.32)), Vector3(1.2, 1.2, 0.1), Color("1c1614"), MB.STONE); m.box(T(Vector3(0, 1.26, 0.58)), Vector3(1.12, 0.2, 0.3), DARKS, MB.STONE, 0.04)
-	for i in 46: m.stone(Vector3(m.r(-0.42, 0.42), 0.40 + m.r(0, 0.10), m.r(-0.2, 0.5)), Vector3.ONE * m.r(0.05, 0.10), Color("2a2220") if i % 3 == 0 else glow(Color("ff6a1c").lerp(Color("ffb040"), m.r(0, 0.6)), m.r(0.35, 0.95)), 4)
-	return m
+static func forge(s: int) -> MB: return Mason.forge(s)   # its mouth to +z
 static func anvil(s: int) -> MB: return Wares.anvil(s)
 static func fire(s: int) -> MB: return Wares.fire(s)
 static func bench(s: int) -> MB: return Wares.bench(s)
@@ -132,27 +83,7 @@ static func barrels(s: int) -> MB: return Wares.barrels(s)
 static func trough(s: int) -> MB: return Wares.trough(s)
 static func lantern(s: int, ghost := false) -> MB: return Wares.lantern(s, ghost)   # the arm reaches to +x
 static func bridge(s: int, long: float, wide: float) -> MB: return Wares.bridge(s, long, wide)   # along +z from 0 to long
-static func hut(s: int) -> MB:   # on stilts in the lake
-	var m := MB.new(s); var F := 1.5
-	for x in [-1.5, 0.0, 1.5]:
-		for z in [-1.2, 1.2]: m.tube([Vector3(x * 1.06, -2.4, z * 1.06), Vector3(x, F + 0.1, z)], [0.12, 0.10], DARKW, MB.WOOD, 8, 0.05)
-	m.board(Vector3(-1.5, 0.2, 1.25), Vector3(0, F - 0.1, 1.25), 0.07, 0.07, OLD); m.board(Vector3(1.5, 0.2, 1.25), Vector3(0, F - 0.1, 1.25), 0.07, 0.07, OLD)
-	for i in 14: m.board(Vector3(-1.95 + i * 0.3, F, -1.5), Vector3(-1.95 + i * 0.3, F, 1.95), 0.285, 0.07, OLD)
-	for side in 4:
-		var q := T(Vector3(0, 0, -0.1), Vector3(0, PI / 2 * side, 0)); var w := 1.45 if side % 2 == 0 else 1.15; var d := 1.15 if side % 2 == 0 else 1.45; var k := int(w * 2 / 0.24)
-		for i in k:
-			var x := -w + (i + 0.5) * w * 2 / k; var door := side == 0 and absf(x + 0.55) < 0.33; var win := side == 0 and absf(x - 0.6) < 0.3
-			if door: continue
-			if win: m.box(q * T(Vector3(x, F + 0.36, d)), Vector3(0.24, 0.66, 0.06), OAK.darkened(m.r(0.1, 0.3))); m.box(q * T(Vector3(x, F + 1.4, d)), Vector3(0.24, 0.3, 0.06), OAK.darkened(m.r(0.1, 0.3)))
-			else: m.box(q * T(Vector3(x, F + 0.8, d)), Vector3(0.235, 1.56, 0.06), OAK.darkened(m.r(0.1, 0.35)))
-	m.box(T(Vector3(0.6, F + 0.97, 0.98)), Vector3(0.6, 0.56, 0.03), glow(Color("ffb14e"), 0.42), MB.SKIN); m.box(T(Vector3(0.6, F + 0.97, 1.07)), Vector3(0.05, 0.6, 0.05), DARKW); m.box(T(Vector3(0.6, F + 0.97, 1.07)), Vector3(0.62, 0.05, 0.05), DARKW); m.box(T(Vector3(-0.55, F + 0.7, 0.9)), Vector3(0.6, 1.4, 0.05), DARKW)
-	for sg in [-1.0, 1.0]:
-		for row in 6:
-			for i in 29: var t := row / 6.0; var y := lerpf(F + 1.42, F + 2.78, t); var z: float = sg * lerpf(1.62, 0.12, t) - 0.1; var x := -1.96 + i * 0.14 + m.r(-0.04, 0.04); m.tube([Vector3(x, y + 0.36, z - sg * 0.32), Vector3(x, y + 0.05, z + sg * 0.04), Vector3(x + m.r(-0.05, 0.05), y - 0.14 + m.r(-0.06, 0.05), z + sg * 0.2)], [Vector2(0.09, 0.05), Vector2(0.10, 0.07), Vector2(0.05, 0.02)], Color("a08a55").darkened(m.r(0, 0.4)), MB.STRAW, 6, 0.15, Vector3.RIGHT)
-	m.tube([Vector3(-2.0, F + 2.98, -0.1), Vector3(2.0, F + 2.98, -0.1)], [0.14, 0.14], Color("8a7446"), MB.STRAW, 8, 0.12)
-	for i in 8: m.board(Vector3(-0.95, -0.4 + i * 0.27, 2.35 - i * 0.055), Vector3(-0.4, -0.4 + i * 0.27, 2.35 - i * 0.055), 0.06, 0.05, OLD)
-	for x in [-0.95, -0.4]: m.tube([Vector3(x, -1.6, 2.6), Vector3(x, F + 0.35, 1.93)], [0.05, 0.04], OLD, MB.WOOD, 6)
-	return m
+static func hut(s: int) -> MB: return Booth.hut(s)   # on stilts in the lake
 static func pillar(s: int, tall: float, arch: float) -> MB:   # an old stone gatepost; arch: which way a piece of the broken arch still reaches
 	var m := MB.new(s); m.box(T(Vector3(0, 0.08, 0)), Vector3(1.05, 0.4, 1.05), DARKS, MB.STONE, 0.05); var y := 0.28
 	while y < tall:
