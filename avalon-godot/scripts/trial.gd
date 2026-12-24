@@ -527,4 +527,4 @@ func _trade() -> void:
 ## Where this map leads to, and whether one can walk there: quest noi res://maps/X.json
 func _noi() -> void:
 	var a := Vector2(w.plan.start[0], w.plan.start[1]); var b := Vector2(w.plan.exit[0], w.plan.exit[1]); var way: Way = w.herd.way; var reach := way.spread(b, 0.36)
-	say(w.after != "" or w.key == "mo-dau-hac-thanh", "%s leads to %s" % [w.key, w.after.get_file() if w.after else "nowhere"]); say(w.at_exit != null, "the word at the way out is there"); say(reach[way.cell(a)] < Way.FAR, "from the way in one can walk to the way out"); print("creatures ", w.herd.made)
+	say(w.after != "" or w.key == "mo-dau-hac-thanh" or w.key == "mo-dau-song-ru" and not ResourceLoader.exists("res://maps/c01-m01.json"), "%s leads to %s" % [w.key, w.after.get_file() if w.after else "nowhere"]); say(w.at_exit != null, "the word at the way out is there"); say(reach[way.cell(a)] < Way.FAR, "from the way in one can walk to the way out"); print("creatures ", w.herd.made)

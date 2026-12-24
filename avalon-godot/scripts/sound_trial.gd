@@ -28,7 +28,7 @@ func run(world: Node3D) -> void:
 	Sound.fake = names; Sound.book = {}; Sound.streams = {}; Sound.note = true; await wait(0.6)
 	var part := "" if w.words().size() < 2 or w.words()[1].contains("=") else String(w.words()[1])
 	if part in ["", "cai"]: await _cai(); await _finds()
-	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _menu()
+	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _menu(); _speech()
 	if part in ["", "vua"]: await _kings()
 	keep(); var off := all.keys().filter(func(k): return not on_list(k)); say(off.is_empty(), "every name asked for is on the list (%d)" % all.size() if off.is_empty() else "names that nobody makes: %s" % [off])
 	print("ASKED ", " ".join(all.keys()))
@@ -125,3 +125,11 @@ func _menu() -> void:
 func _strike() -> void:
 	s.trade.ui.bag = h.bag; s.trade.ui.pick = 0; h.bag.things[0].forge = 0; for g in Craft.fee(0, "vp-qu_01"): h.bag.goods[g] = 99
 	s.trade.ui.strike_()
+
+func _speech() -> void:      # what is said: the file is found by the line, creatures do not talk without end
+	Sound.note = true; var p := h.global_position; var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai-noi.json"))
+	say(Voice.file("quai-ky_si", q.ky_si.thay[0][0]) == "loi/quai-ky_si/572bb03e1ea5", "the same name as giong.py gives it")
+	Voice.free_at = 0.0; Voice.heard.clear(); for i in 60: Voice.fiend("ky_si", "thay", p)
+	say(Voice.heard.size() == 1, "of sixty that see him at once one speaks: %d" % Voice.heard.size()); say(Voice.fiend("ky_si", "chet", p, true) != "", "a boss is not kept waiting"); say(Voice.fiend("soi", "thay", p, true) == "", "a wolf says nothing")
+	var o := true; for k in q: for t in ["thay", "danh", "chet"]: o = o and q[k].has(t) and q[k][t].all(func(x): return x.size() == 2 and x[0] != "" and x[1] != "")
+	say(o and q.size() == 12, "%d creatures have words, each with its English" % q.size()); say(Voice.say("bram", "Không có tiếng này") == 0.0, "a line without a voice keeps nobody waiting")

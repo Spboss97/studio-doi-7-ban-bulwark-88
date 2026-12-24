@@ -759,6 +759,45 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - **Đồng đội đứng im khi đánh, đã sửa** (`scripts/ally.gd`): cỡ 1 trên 100 lượt, có người dân đứng chắn sát vách thì Edric hoặc Bram né mãi về phía vách, chân chạy mà không tới được quái. Nay kẹt quá 0,6 giây thì đổi phía né. Thử riêng 720 lượt đánh gần: không còn lượt nào đứng im.
 - **Chưa đo FPS**, chưa có người chơi thật đánh thử. `TEP.txt` chưa dựng lại.
 
+## 24/12: gió trên `soi`, `phu_09`, `phu_10` (Quản lý 4)
+
+Đo ở gió lặng và gió 2,6 (bão tuyết), gió từ bốn phía, lúc đứng, chạy và đánh; `phu_10` đo thêm ở gió 1,0 và 2,1.
+
+- **`soi`, `phu_09`:** đạt, không sửa. Lông, đuôi, râu ngả theo gió và không đâm vào thân nhiều hơn lúc lặng.
+- **`phu_10`: có lỗi, đã sửa** (`nan/rivals.py`, `nhan-vat/phu_10.res`). Gió từ sau lưng làm giữa áo choàng trượt vòng qua hông ra trước người, hở lưng. Bộ đỡ cũ hẹp và tròn nên vải lăn sang bên. Nay thêm bảy khối đỡ nằm ngang rộng 1,24 m làm lưng phẳng và một khối ở cổ cho khăn. Lưới, xương, động tác giữ nguyên, nên `xa/phu_10.res` không phải dựng lại.
+- Giữa áo choàng nằm trước bụng: 2 trên 204 khung hình trước khi sửa, 0 sau khi sửa. Giữa áo choàng bị thổi ra trước, bên cạnh người: 40 xuống 14. Gió ngẫu nhiên nên mỗi lần đo lệch vài khung.
+- **Quản lý 2 xem giúp `cai`:** cùng lỗi, nhẹ hơn. Bão 2,6 thổi từ sau lúc `stab` thì áo choàng lòi ra trước, hở lưng; `sweep` 2 trên 128 khung. Ở gió 2,1 chưa thấy. Cách sửa: `sk.shield` nằm ngang, nửa rộng khoảng 0,36 m, bán kính 0,10 đến 0,17 m, từ ngực xuống đùi (xem cuối hàm `phu_10`). Tôi không sửa vì `cai` không phải phần của tôi.
+- Còn lại: khăn của `phu_10` vẫn chạm ngực trong vài khung lúc đánh giữa bão; góc áo có lúc quạt ra bên hông.
+- Đạt: `quest rivals foes blows`. **Chưa đo FPS** (thêm tám khối đỡ), chưa thử trong trận thật có bão. `TEP.txt` chưa dựng lại.
+
+## 24/12: ngón út, và lỗi chuyển động nặng (Quản lý 4)
+
+- **Ngón út tay phải hết mở.** Gốc ở `fist()` trong `nan/nguoi159.py`: cán chéo nhiều thì ngón út chạm cán ngay đốt gốc và dừng ở đó. Nay ngón út được lún tối đa 5 mm khi cán chéo, bảng `nan/tay_nam.json` giải lại. Các ngón khác và ngón cái giữ nguyên từng số.
+- **Thân đã sửa:** `phu_10` (nặn lại); `phu_05`, `phu_06` chỉ thay đường của ngón tay, mọi xương khác giữ nguyên. Ở `phu_06` thay cả bàn tay phải, vì luật nắm tay chung đã đổi sau lần nặn cũ.
+- **`cai` chưa sửa**, vì Quản lý 2 đang giữ: lần nặn sau là tự hết, không phải làm gì thêm. Nhớ chép cả `tay_nam.json` nếu nặn ở thư mục riêng.
+- **"43 lỗi nặng" là số cũ.** Dò lại hôm nay: 82 thân, 203 lỗi, **2 lỗi nặng**, đều của họa sĩ (`trum_02 phase`, `trum_07 attack1`). Của tôi: 0. Bảng `nan/LOI-CHUYEN-DONG.md` đã làm mới.
+- **Ai thêm khối đỡ vải (`sk.shield`):** đặt trước các khối cũ. `nan/do_tay.gd` lấy khối cuối của mỗi xương làm thân người; tôi để sau nên `phu_10` bị báo nhầm 16 lỗi nặng, nay đã xếp lại. `phu_10` đo gió lại sau khi xếp: vẫn không khung nào áo nằm trước bụng.
+- Nhờ Quản lý 2 xem: cán vũ khí của `phu_06` to hơn vòng nắm, ngón tay lún vào cán (có từ trước).
+- `co_tay` báo `ta_coc_dam`: báo nhầm, cóc chống bàn tay xuống đất như chân trước.
+- Đạt: `quest rivals foes blows`.
+
+## Quản lý 4: ba tòa thành, phần 1 (hình khối và map)
+
+- `scripts/thanh.gd`, lớp `Thanh`, đủ 12 loại trong bảng: `tuong_thanh cong_thanh thap_goc thap_chuong dinh_thu dai_phun tuong_dai bao_cong vong_gac gia_vu_khi co_thanh cot_den_da`. Tôi thêm sáu loại vì map cần: `tuong_thap` và `tru_thap` (tường thấp phía nam, nhìn qua được), `chan_cong` (chân đá chắn hai bên cổng), `can_cong` (cần chắn sau cổng), `lo_duc` (lò đúc của Đồng Hoen), `hinh_nom` (bia tập của Cờ Trắng).
+- **Cùng một loại, ba bộ mặt.** `Thanh.city()` nhìn `Land.shift` (seed của map: 3401, 3702, 3903) rồi chọn đá, mái, kim loại, cờ và huy hiệu. Vì vậy **đừng đổi seed của ba map này**; nếu phải đổi thì sửa `CITY` trong `thanh.gd`.
+- **`cong_thanh` không tự chặn chân** (mỗi vật chỉ có một chân đế, mà cổng phải đi qua được). Mỗi cổng phải kèm hai `chan_cong` cách tâm 2,3 m; hàm `gate(x, z, hướng)` trong `map_thanh_ve.py` tự đặt.
+- **Đã tự chọn:** `bao_cong` là bức tường ghi công khắc tên, mỗi bia có vài tên bị đục bỏ, vì bảng không nói nó là gì và "những cái tên bị cạo" là mạch của truyện. Chuông mỗi thành một khác: Đồng Hoen xanh rỉ, Cờ Trắng chỉ còn cái đòn treo (chuông đã đúc thành gươm), Bạc Cuối Đường quả lắc bọc vải.
+- `tuyen/map_thanh_ve.py`: `ALL(Map, curve, blob, hall, ring)` trả về ba map, mỗi map có `make()`. Không cần thợ dời đồ của `map_an.py`; `make()` tự kiểm và ghi lỗi vào `.lost` (chồng nhau, đường hẹp dưới 1,6 m, người đứng trong đồ, nơi không đi tới được). Hiện cả ba `.lost` đều rỗng. Xem riêng: `python tuyen/map_thanh_ve.py`.
+- Trong map có thêm khóa `"city": true` và `spawns: []`. Tiệm dùng tên `tiem_*` của Quản lý 1, tôi chừa cho mỗi tiệm khoảng đất 4,6 × 3,8 m; mặt cửa hướng +z.
+
+**Chủ Tọa cần nối vào `world.gd`** (tôi đã thử đúng các dòng này ở bản riêng):
+1. `known`: trước `Shore.KINDS[kind]` cuối dòng, thêm `Thanh.KINDS[kind] if kind in Thanh.KINDS else`.
+2. `_make`: trước `Shore.make(kind, i) if kind in Shore.KINDS`, thêm `Thanh.make(kind, i) if kind in Thanh.KINDS else`.
+3. Chỗ đếm ba dáng: sau `kind in Relics.THREE`, thêm `or kind in Thanh.THREE`.
+4. Khói (không bắt buộc), ngay trước `if kind == "campfire" or kind == "forge"`: `if kind in Thanh.SMOKE: smokes.append([Vector3(q[1], y0, q[2]) + ((Thanh.SMOKE[kind][0] as Vector3) * sc).rotated(Vector3.UP, turn), Thanh.SMOKE[kind][1]])`.
+
+Đã thử ở bản riêng, tiệm tạm thay bằng `house`, người tạm thay bằng thân dân: `ket` ba map không lỗi, tới được cả 12 người và cửa ra; `quest map foes blows` đạt; đã xem ảnh từng thành. **Chưa thử:** với tiệm thật của `pho.gd` (chưa có trên nhánh nào), `map_pho.py`, và tốc độ khung hình. `quest map` chưa đi qua ba map này vì chúng chưa nằm trong danh sách của game.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -780,6 +819,9 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
 | 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | đã vào main, `hinh.res` đã dựng |
 | Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
+| Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
+| Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
+| Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -1091,3 +1133,41 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
 - **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
 - Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
+
+## 24/12: map chương 1 và 2 của Quản lý 1
+
+Bảy món vật riêng, trong `scripts/vat_c01.gd` và `scripts/vat_c02.gd`:
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c01_roof` | Vì kèo mái hầm sập xuống, một thanh gãy, than còn hồng trong khe nứt, ngói đá vỡ, móng ngựa vẫn đóng trên xà | 19.344 |
+| `c01_press` | Máy ép rượu vít gỗ, thùng ép bị lửa làm bung, rượu khô trên đá | 10.048 |
+| `c01_cider` | Cũng máy ép ấy ở vườn không cháy, đang ép táo | 17.034 |
+| `c01_names` | Giá biển tên của trẻ trong làng, mỗi em một quả táo; một móc trống, dây đứt, dăm gỗ còn mới ở dưới (khớp lời bà Hawen) | 22.728 |
+| `c02_den` | Hang sói mẹ dưới vòm rễ sồi, trong tối có hai đôi mắt nhỏ | 19.860 |
+| `c02_traps` | Giàn bẫy sắt của thợ săn, ai đó đã buộc hàm từng cái bằng dải lụa trắng; cây leo đang phủ lại | 16.736 |
+| `c02_oath` | Hai gạc hươu lớn dựng thành cổng, chín quả sồi đèn, quả thứ chín tắt; dải áo trắng buộc chỗ giao nhau | 22.826 |
+
+Đã đặt trong kho, chỉ thêm vào cuối danh sách. Số tam giác thêm: `c01-an1` 29.392, `c01-an2` 39.762, `c02-an1` 36.596, `c02-an2` 22.826.
+
+- Đạt cả 4 map: phép thử kẹt (0 lỗi, không ô kín mới, lối hẹp nhất 1,0 m), `dao`, `quest foes`. `quest finds` và `quest rests` trượt trên cả 4 map, và trượt y hệt khi bỏ vật mới, vì hai bài viết cho map mặc định.
+- `tuyen/thu-ket.py` không đọc biến môi trường `GODOT`, nên tôi gọi thẳng `-- ket` cho từng map.
+- **Đề nghị cho map chính trên SPBoss:** `c01_roof` ở c01-m04 và c01-m10, `c01_press` ở c01-m08, `c01_names` ở c01-m02; `c02_den` ở c02-m09, `c02_traps` ở c02-m08, `c02_oath` ở c02-m10.
+- Chưa đo FPS trên card đồ hoạ.
+
+## 24/12: làng chài Sóng Ru, ba chỗ còn trống (Quản lý 1)
+
+Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra như `c01_`):
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c00_gate` cùng `c00_cairn` | Cổng làng bằng hai xương sườn cá voi trên đường ra, biển gỗ khắc "SÓNG RU" với chữ U đã mờ (cảnh 5 của kịch bản); đống đá ở chân cổng | 12.352 + 4.920 |
+| `c00_shrine` | Miếu bằng chiếc thuyền dựng đứng cho người biển giữ lại: nến, thuyền đồ chơi, chín viên sỏi trắng còn chừa chỗ cho viên thứ mười | 20.372 |
+| `c00_wreck` | Xác tàu cổ nửa chìm ở đầu bãi phía tây | 15.980 |
+
+- Thêm 53.624 tam giác vào `maps/mo-dau-song-ru.json`, không dời vật cũ. Phép thử kẹt, `dao` 6 người 3 phút, `quest foes rests` và `test` đều đạt, bằng với map cũ.
+- **Cho phim (Chủ Tọa):** xác tàu nằm ở (-14,0; -5,7), cách chỗ Cai tỉnh dậy khoảng 4 m về phía tây, nên có thể lọt vào khung hình của phim bãi cát.
+- Va chạm của cổng chỉ ở chân trái; chân phải do `c00_cairn` chắn. Đặt cổng ở nơi khác thì phải đặt cả hai.
+- Chưa đo FPS trên card đồ hoạ.
+
+- Trả lời ba điều Chủ Tọa nhắn: tóc đã theo gió `Air` (`stiff` 0,75, có chắn ở sọ và cổ, chưa có chắn riêng ở vai), đã chạy `chup_gio.gd -- cai dong`; ảnh bản đồ `hinh/cai-dau.png` đã chụp lại; ảnh bước 1 ở `nan/mau/cai/buoc1-dau-than.jpg`.

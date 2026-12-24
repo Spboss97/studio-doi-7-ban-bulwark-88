@@ -208,10 +208,17 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
 
     def show(v, give=0.): p = body(v); arms(p, v, give); m.skirts(p); ghost(p); return upright(p, HANG)
 
+    def feet(t, T, K, v, secs):
+        """Between two poses a foot that has to go elsewhere is lifted and set down, first one, then the other; it does not slide."""
+        i = int(np.clip(np.searchsorted(T, t, 'right') - 1, 0, len(T) - 2)); x = (t - T[i]) / (T[i + 1] - T[i]); a, b = K[i], K[i + 1]; long_ = (T[i + 1] - T[i]) * secs > .34; first = 12 if a[1] <= b[1] else 16
+        for o in (12, 16):
+            q = smooth(*((.04, .54) if o == first else (.48, .98)) if long_ else (.05, .95), x); d = np.hypot(*(b[o:o + 2] - a[o:o + 2])); v[o:o + 4] = a[o:o + 4] + (b[o:o + 4] - a[o:o + 4]) * q; v[o + 2] += min(.08, .6 * d) * np.sin(PI * q)
+        return v
+
     def play_(name, secs, keys, marks=None, after=None):
         T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = [marks[q] for q in sorted(marks, key=marks.get)] if marks else []
 
-        def f(t): now.update(t=t * secs, beats=bt, secs=secs, ease=name == 'attack1'); return (after or (lambda p, t_: p))(show(kf(t, T, K), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), t * secs)
+        def f(t): now.update(t=t * secs, beats=bt, secs=secs, ease=name == 'attack1'); return (after or (lambda p, t_: p))(show(feet(t, T, K, kf(t, T, K), secs) if name.startswith('great') else kf(t, T, K), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), t * secs)
         C.bake(name, f, secs, False, marks=marks)
     N = pose_()
     def idle(t): now.update(t=t * 4.2, beats=[], secs=4.2); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.02 * b, y=.05 * s_, z=.014 * s_, hip=(.012 * s_, -.03 - .004 * b, 0), head=(-.03 * b, .16 * s_, .05 * wave(t, 1, .45)), at=(-.40, 1.16 + .008 * b, .20), u=(-.05 + .012 * s_, 1, .05), sl=.05 - .008 * b, lh=(.25, 1.04 + .014 * b, .36), curl=.30 + .16 * max(wave(t, 2, .1), 0), boat=.012 * wave(t, 1, -.08)))
@@ -321,7 +328,7 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
         for i in range(6):      # the robe spreads on the floor
             q_ = (i + .5) / 6 * TAU; d = A(np.sin(q_), 0, np.cos(q_))
             for b, L_ in (('sk%da' % i, None), ('sk%db' % i, sk.at('sk%db' % i)[1] - h.up(.055))):
-                G1, o = p.glob(b); e_ = G1 @ (sk.off('sk%db' % i) if L_ is None else A(0, -L_, 0)); L_ = np.linalg.norm(e_); r_ = (.10 if b[-1] == 'a' else .05) + .11 * (d[2] > .5)      # in front the cloth hangs through by its own weight
+                G1, o = p.glob(b); e_ = G1 @ (sk.off('sk%db' % i) if L_ is None else A(0, -L_, 0)); L_ = np.linalg.norm(e_); r_ = (.10 if b[-1] == 'a' else .05) + (.11 if b[-1] == 'a' else .27) * (d[2] > .5)      # in front the cloth hangs through by its own weight
                 if o[1] + e_[1] < r_: h1 = np.arcsin(np.clip((r_ - o[1]) / L_, -1, .8)); hz = unit(A(e_[0], 0, e_[2]) + .25 * L_ * d); p.face(b, align(unit(e_), hz * np.cos(h1) + A(0, np.sin(h1), 0)) @ G1)
         if rage:      # and so do the shadow's arms
             for S in 'LR':
@@ -351,8 +358,13 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
 
     def phase(t):
         t *= 2.4; now.update(t=t, beats=[1.42], secs=2.4, limp=smooth(.1, .9, t) * smooth(1.28, 1.45, t) * 0 + smooth(.1, .9, t) * (1 - smooth(1.26, 1.50, t))); q = smooth(1.28, 1.66, t); a = smooth(0, .62, t); b = smooth(.42, 1.04, t); tr = .012 * np.sin(t * 60) * pulse(t, .95, 1.1, 1.22, 1.3)
-        lo = down(a, b, lo_ - .10 + tr) if q < 1 else None; hi = arms(body(kf(np.clip((t - 1.38) / 1.02, 0, 1), TU, KU)), kf(np.clip((t - 1.38) / 1.02, 0, 1), TU, KU)) if q > 0 else None; p = hi if lo is None else lo if hi is None else mixp(lo, hi, q)
-        if 0 < q < 1: sole(p)
+        lo = down(a, b, lo_ - .10 + tr) if q < 1 else None; tu = np.clip((t - 1.38) / 1.02, 0, 1); vu = feet(tu, TU, KU, kf(tu, TU, KU), 1.02); hi = arms(body(vu), vu) if q > 0 else None
+        if lo is not None and hi is not None: ends = {S: (lo.glob('foot' + S)[1], hi.glob('foot' + S)[1]) for S in 'LR'}
+        p = hi if lo is None else lo if hi is None else mixp(lo, hi, q)
+        if 0 < q < 1:      # the burst throws him off his knees: both feet leave the ground and land under him
+            for S in 'LR':
+                a_, b_ = ends[S]; G_f = p.glob('foot' + S)[0]; o = p.glob('thigh' + S)[1]; kn = p.glob('shin' + S)[1]; p.limb('thigh' + S, 'shin' + S, 'foot' + S, a_ + (b_ - a_) * q + A(0, .10 * k * np.sin(PI * q) ** .7, 0), unit(kn - (o + p.glob('foot' + S)[1]) / 2 + 1e-6), end=G_f)
+            sole(p)
         m.skirts(p); ghost(p); return lay(upright(p, HANG))
 
     def sole(p):

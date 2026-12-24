@@ -20,6 +20,8 @@ const SEEN := {   # how far (metres) the light body may stray from the true one
 	"trum_02_2": 0.040,
 	"trum_05": 0.036,
 	"trum_05_2": 0.036,
+	"trum_07": 0.036,
+	"trum_07_2": 0.036,
 	"trum_08": 0.070,
 	"trum_08_2": 0.072,
 	"trum_09": 0.041,

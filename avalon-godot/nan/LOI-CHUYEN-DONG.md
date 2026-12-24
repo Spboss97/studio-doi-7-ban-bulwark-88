@@ -2,7 +2,7 @@
 
 Bài dò tự viết tệp này, đừng sửa bằng tay: `python3 tuyen/thu-chuyen-dong.py`. Chỉ dò lại thân mình vừa sửa: thêm tên, ví dụ `python3 tuyen/thu-chuyen-dong.py soi phu_01`.
 
-Đã dò 81 thân, 968 động tác, 148921 khung hình: **228 lỗi, 3 lỗi nặng**. Số đo đã quy về người cao 1,7 m.
+Đã dò 82 thân, 920 động tác, 143147 khung hình: **203 lỗi, 2 lỗi nặng**. Số đo đã quy về người cao 1,7 m.
 
 Máy chỉ đo được con số. Lỗi "nhẹ" có thể là cố ý (cú vung mạnh, con vật lết chân), nên xem hình rồi hãy sửa.
 
@@ -11,9 +11,9 @@ Máy chỉ đo được con số. Lỗi "nhẹ" có thể là cố ý (cú vung 
 | Quản lý 1 | 3 | 0 | 5 |
 | Quản lý 2 | 4 | 0 | 12 |
 | Quản lý 3 | 1 | 0 | 1 |
-| Quản lý 4 | 5 | 1 | 50 |
-| Chủ Tọa và họa sĩ (trùm chính) | 15 | 2 | 99 |
-| Chưa giao: Cai, đồng đội, dân làng | 12 | 0 | 58 |
+| Quản lý 4 | 6 | 0 | 24 |
+| Chủ Tọa và họa sĩ (trùm chính) | 16 | 2 | 100 |
+| Chưa giao: Cai, đồng đội, dân làng | 12 | 0 | 59 |
 
 ## Quản lý 1
 
@@ -90,7 +90,7 @@ Không thấy lỗi: `doi_do`, `dom_lua`, `phu_07`, `qua_sat`, `ta_doi_do`, `ta_
 
 ## Quản lý 4
 
-Không thấy lỗi: `phu_09`, `ta_nhen_dem`, `ta_soi`.
+Không thấy lỗi: `phu_09`, `ta_nhen_dem`.
 
 
 ### `coc_dam`
@@ -113,38 +113,14 @@ Không thấy lỗi: `phu_09`, `ta_nhen_dem`, `ta_soi`.
 |---|---|---|---|
 | attack1 | 1.40 | khuỷu xòe 114° so với chỗ nó tự buông (tay trái) | nhẹ |
 | cut1 | 0.10 | khuỷu xòe 133° so với chỗ nó tự buông (tay trái) | nhẹ |
-| dau_di | 1.33 | chân đang đứng mà trượt tổng cộng 44 cm (`footL`) | nhẹ |
-| die_cung | 1.87 | chân đang đứng mà trượt tổng cộng 63 cm (`toeL`) | nhẹ |
-| die_dao | 1.87 | chân đang đứng mà trượt tổng cộng 61 cm (`toeL`) | nhẹ |
-| die_kiem | 1.87 | chân đang đứng mà trượt tổng cộng 62 cm (`toeL`) | nhẹ |
-| die_nang | 1.87 | chân đang đứng mà trượt tổng cộng 60 cm (`toeL`) | nhẹ |
+| die_cung | 1.83 | chân đang đứng mà trượt tổng cộng 65 cm (`footL`) | nhẹ |
+| die_dao | 1.83 | chân đang đứng mà trượt tổng cộng 62 cm (`footL`) | nhẹ |
+| die_kiem | 1.83 | chân đang đứng mà trượt tổng cộng 63 cm (`footL`) | nhẹ |
+| die_nang | 1.83 | chân đang đứng mà trượt tổng cộng 62 cm (`footL`) | nhẹ |
 | die_tay | 1.87 | chân đang đứng mà trượt tổng cộng 66 cm (`toeL`) | nhẹ |
-| diu_day | 3.08 | chân đang đứng mà trượt tổng cộng 38 cm (`footL`) | nhẹ |
-| diu_di | 1.15 | chân đang đứng mà trượt tổng cộng 55 cm (`footL`) | nhẹ |
-| diu_ngoi | 1.13 | chân đang đứng mà trượt tổng cộng 52 cm (`footL`) | nhẹ |
-| dung_day | 0.48 | chân đang đứng mà trượt tổng cộng 65 cm (`toeL`) | nhẹ |
-| dung_day_cung | 0.48 | chân đang đứng mà trượt tổng cộng 69 cm (`toeL`) | nhẹ |
-| dung_day_dao | 0.48 | chân đang đứng mà trượt tổng cộng 60 cm (`toeL`) | nhẹ |
-| dung_day_kiem | 0.48 | chân đang đứng mà trượt tổng cộng 62 cm (`toeL`) | nhẹ |
-| dung_day_nang | 0.48 | chân đang đứng mà trượt tổng cộng 66 cm (`toeL`) | nhẹ |
-| dung_day_tay | 0.48 | chân đang đứng mà trượt tổng cộng 65 cm (`toeL`) | nhẹ |
-| phim_ghi | 0.37 | cẳng tay hoặc bàn tay lún vào người 5 cm (tay phải) | nhẹ |
-| phim_mo_mat | 3.00 | chìm đất 10 cm (`chest`) | nhẹ |
-| phim_mo_mat | 3.20 | khuỷu xòe 146° so với chỗ nó tự buông (tay phải) | nhẹ |
-| phim_nam | 3.20 | khuỷu xòe 146° so với chỗ nó tự buông (tay phải) | nhẹ |
-| phim_nam | 3.30 | chìm đất 10 cm (`chest`) | nhẹ |
-| phim_ngoi_day | 0.00 | chìm đất 10 cm (`chest`) | nhẹ |
-| phim_ngoi_day | 1.63 | khuỷu xòe 148° so với chỗ nó tự buông (tay phải) | nhẹ |
-| phim_tinh | 2.80 | khuỷu xòe 146° so với chỗ nó tự buông (tay phải) | nhẹ |
-| phim_tinh | 2.83 | chìm đất 10 cm (`chest`) | nhẹ |
 | slam | 0.40 | cẳng tay hoặc bàn tay lún vào người 7 cm (tay trái) | nhẹ |
 | slam | 0.95 | giật: `shinR` nhảy 8 cm trong một khung hình | nhẹ |
 | smash | 0.50 | cẳng tay hoặc bàn tay lún vào người 5 cm (tay trái) | nhẹ |
-| sneak | 0.32 | chân đang đứng mà trượt tổng cộng 51 cm (`footL`) | nhẹ |
-| sneak_cung | 0.32 | chân đang đứng mà trượt tổng cộng 51 cm (`footL`) | nhẹ |
-| sneak_dao | 0.32 | chân đang đứng mà trượt tổng cộng 51 cm (`footL`) | nhẹ |
-| sneak_kiem | 0.32 | chân đang đứng mà trượt tổng cộng 51 cm (`footL`) | nhẹ |
-| sneak_nang | 0.32 | chân đang đứng mà trượt tổng cộng 51 cm (`footL`) | nhẹ |
 | stab | 0.60 | giật: `shinR` nhảy 9 cm trong một khung hình | nhẹ |
 | sweep | 0.40 | cẳng tay hoặc bàn tay lún vào người 7 cm (tay trái) | nhẹ |
 | thrust | 0.00 | giật: `shinR` nhảy 7 cm trong một khung hình | nhẹ |
@@ -162,12 +138,14 @@ Không thấy lỗi: `phu_09`, `ta_nhen_dem`, `ta_soi`.
 
 | Động tác | Giây | Lỗi | Mức |
 |---|---|---|---|
-| run | cả động tác | chân trượt trên đất, trung bình 2.0 m/s | **nặng** |
-| attack2 | 0.80 | chìm đất 10 cm (`chest`) | nhẹ |
-| howl | 1.03 | da hoặc vải bị kéo giãn 19 cm giữa `head` và `head` | nhẹ |
-| idle | 2.13 | khuỷu xòe 67° so với chỗ nó tự buông (tay trái) | nhẹ |
-| run | 0.38 | bàn chân chìm 6 cm | nhẹ |
-| walk | 1.00 | khuỷu xòe 94° so với chỗ nó tự buông (tay trái) | nhẹ |
+| run | 0.92 | khựng ở chỗ lặp: `chanL2` đổi tốc độ đột ngột 2.6 m/s | nhẹ |
+| walk | 0.23 | khuỷu xòe 85° so với chỗ nó tự buông (tay phải) | nhẹ |
+
+### `ta_soi`
+
+| Động tác | Giây | Lỗi | Mức |
+|---|---|---|---|
+| walk | 0.40 | bàn chân chìm 5 cm | nhẹ |
 
 ## Chủ Tọa và họa sĩ (trùm chính)
 
@@ -283,6 +261,12 @@ Không thấy lỗi: `trum_04_2`, `trum_08`, `trum_08_2`.
 |---|---|---|---|
 | attack2 | 0.50 | chân đang đứng mà trượt tổng cộng 46 cm (`toeL`) | nhẹ |
 
+### `trum_06_2`
+
+| Động tác | Giây | Lỗi | Mức |
+|---|---|---|---|
+| attack2 | 0.50 | chân đang đứng mà trượt tổng cộng 46 cm (`toeL`) | nhẹ |
+
 ### `trum_07`
 
 | Động tác | Giây | Lỗi | Mức |
@@ -361,18 +345,18 @@ Không thấy lỗi: `anselm`, `bram`, `dan_0`, `dan_1`, `elen`, `gunnar`, `hien
 |---|---|---|---|
 | cut1 | 0.10 | khuỷu xòe 133° so với chỗ nó tự buông (tay trái) | nhẹ |
 | dau_di | 1.33 | chân đang đứng mà trượt tổng cộng 45 cm (`footL`) | nhẹ |
-| die_cung | 1.83 | chân đang đứng mà trượt tổng cộng 66 cm (`footL`) | nhẹ |
-| die_dao | 1.87 | chân đang đứng mà trượt tổng cộng 63 cm (`footL`) | nhẹ |
-| die_kiem | 1.83 | chân đang đứng mà trượt tổng cộng 65 cm (`footL`) | nhẹ |
-| die_nang | 1.83 | chân đang đứng mà trượt tổng cộng 63 cm (`footL`) | nhẹ |
+| die_cung | 1.87 | chân đang đứng mà trượt tổng cộng 64 cm (`toeL`) | nhẹ |
+| die_dao | 1.87 | chân đang đứng mà trượt tổng cộng 62 cm (`toeL`) | nhẹ |
+| die_kiem | 1.87 | chân đang đứng mà trượt tổng cộng 63 cm (`toeL`) | nhẹ |
+| die_nang | 1.87 | chân đang đứng mà trượt tổng cộng 62 cm (`toeL`) | nhẹ |
 | die_tay | 1.87 | chân đang đứng mà trượt tổng cộng 67 cm (`toeL`) | nhẹ |
-| diu_day | 3.08 | chân đang đứng mà trượt tổng cộng 38 cm (`footL`) | nhẹ |
+| diu_day | 3.08 | chân đang đứng mà trượt tổng cộng 39 cm (`footL`) | nhẹ |
 | diu_di | 1.15 | chân đang đứng mà trượt tổng cộng 56 cm (`footL`) | nhẹ |
-| diu_ngoi | 1.13 | chân đang đứng mà trượt tổng cộng 48 cm (`footL`) | nhẹ |
+| diu_ngoi | 1.13 | chân đang đứng mà trượt tổng cộng 50 cm (`footL`) | nhẹ |
 | dung_day | 0.48 | chân đang đứng mà trượt tổng cộng 66 cm (`toeL`) | nhẹ |
 | dung_day_cung | 0.48 | chân đang đứng mà trượt tổng cộng 70 cm (`toeL`) | nhẹ |
-| dung_day_dao | 0.48 | chân đang đứng mà trượt tổng cộng 62 cm (`footL`) | nhẹ |
-| dung_day_kiem | 0.48 | chân đang đứng mà trượt tổng cộng 64 cm (`footL`) | nhẹ |
+| dung_day_dao | 0.48 | chân đang đứng mà trượt tổng cộng 61 cm (`toeL`) | nhẹ |
+| dung_day_kiem | 0.48 | chân đang đứng mà trượt tổng cộng 63 cm (`toeL`) | nhẹ |
 | dung_day_nang | 0.48 | chân đang đứng mà trượt tổng cộng 67 cm (`toeL`) | nhẹ |
 | dung_day_tay | 0.48 | chân đang đứng mà trượt tổng cộng 66 cm (`toeL`) | nhẹ |
 | phim_ghi | 0.37 | cẳng tay hoặc bàn tay lún vào người 5 cm (tay phải) | nhẹ |
@@ -380,18 +364,18 @@ Không thấy lỗi: `anselm`, `bram`, `dan_0`, `dan_1`, `elen`, `gunnar`, `hien
 | phim_mo_mat | 3.20 | khuỷu xòe 146° so với chỗ nó tự buông (tay phải) | nhẹ |
 | phim_nam | 3.20 | khuỷu xòe 146° so với chỗ nó tự buông (tay phải) | nhẹ |
 | phim_nam | 3.30 | chìm đất 11 cm (`chest`) | nhẹ |
-| phim_ngoi_day | 0.00 | chìm đất 10 cm (`chest`) | nhẹ |
+| phim_ngoi_day | 0.00 | chìm đất 11 cm (`chest`) | nhẹ |
 | phim_ngoi_day | 1.63 | khuỷu xòe 148° so với chỗ nó tự buông (tay phải) | nhẹ |
 | phim_tinh | 2.80 | khuỷu xòe 146° so với chỗ nó tự buông (tay phải) | nhẹ |
-| phim_tinh | 2.83 | chìm đất 10 cm (`chest`) | nhẹ |
+| phim_tinh | 2.83 | chìm đất 11 cm (`chest`) | nhẹ |
 | slam | 0.40 | cẳng tay hoặc bàn tay lún vào người 7 cm (tay trái) | nhẹ |
 | slam | 0.95 | giật: `shinR` nhảy 8 cm trong một khung hình | nhẹ |
 | smash | 0.50 | cẳng tay hoặc bàn tay lún vào người 5 cm (tay trái) | nhẹ |
-| sneak | 0.32 | chân đang đứng mà trượt tổng cộng 50 cm (`footL`) | nhẹ |
-| sneak_cung | 0.32 | chân đang đứng mà trượt tổng cộng 50 cm (`footL`) | nhẹ |
-| sneak_dao | 0.32 | chân đang đứng mà trượt tổng cộng 50 cm (`footL`) | nhẹ |
-| sneak_kiem | 0.32 | chân đang đứng mà trượt tổng cộng 50 cm (`footL`) | nhẹ |
-| sneak_nang | 0.32 | chân đang đứng mà trượt tổng cộng 50 cm (`footL`) | nhẹ |
+| sneak | 0.32 | chân đang đứng mà trượt tổng cộng 52 cm (`footL`) | nhẹ |
+| sneak_cung | 0.32 | chân đang đứng mà trượt tổng cộng 52 cm (`footL`) | nhẹ |
+| sneak_dao | 0.32 | chân đang đứng mà trượt tổng cộng 52 cm (`footL`) | nhẹ |
+| sneak_kiem | 0.32 | chân đang đứng mà trượt tổng cộng 52 cm (`footL`) | nhẹ |
+| sneak_nang | 0.32 | chân đang đứng mà trượt tổng cộng 52 cm (`footL`) | nhẹ |
 | stab | 0.60 | giật: `shinR` nhảy 9 cm trong một khung hình | nhẹ |
 | sweep | 0.40 | cẳng tay hoặc bàn tay lún vào người 7 cm (tay trái) | nhẹ |
 | thrust | 0.00 | giật: `shinR` nhảy 8 cm trong một khung hình | nhẹ |
@@ -448,6 +432,7 @@ Không thấy lỗi: `anselm`, `bram`, `dan_0`, `dan_1`, `elen`, `gunnar`, `hien
 
 | Động tác | Giây | Lỗi | Mức |
 |---|---|---|---|
+| walk | cả động tác | `sk0b` rung bần bật (10 lần mỗi giây) | nhẹ |
 | work | 0.93 | giật: `fing2R` nhảy 5 cm trong một khung hình | nhẹ |
 | work | 7.97 | giật: `fing2R` nhảy 20° trong một khung hình | nhẹ |
 
