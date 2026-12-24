@@ -140,6 +140,17 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Phiếu `VAT-PHAM-MOI.md`, phần QL3 xong đủ 21 món** (`nan/vat_cay.py`, 21 tệp `vat-pham/vp-*.res`, tổng khoảng 1 MB).
+
+- Nguyên liệu: `hoa_suong mat_ong re_son tro_lua vo_soi long_gio noc_nhen mat_qua`. Cây hiếm: `co_01` đến `co_10`. Thực phẩm: `thit ca cu_rung`.
+- Mỗi món 2.136 đến 3.996 tam giác, đứng trên mặt đất, gốc (0,0,0). Đã xem ở ô 68 điểm ảnh, và xem 18 món mọc hoang (`Loot.growing`) từ trên xuống trong một cảnh thử riêng. Chưa xem trên bản đồ thật.
+- **Cần Chủ Tọa dựng lại `vat-pham/hinh.res`.** Tôi không dựng, đúng phiếu. Trước khi dựng, ô ảnh của 21 món trong túi sẽ trống: tấm cũ có 120 ô, danh sách nay cần 138.
+- Thử: `quest finds`, `quest foes`, `quest rivals` đạt, không lỗi script. Chưa đo FPS.
+- Đã tự chọn băng của Huyết băng thảo là đá đục, đỏ dần vào gốc cây, vì chất trong suốt có sẵn (vải ma) nhìn ra một khối đặc. Muốn băng trong thật thì phải thêm chất mới vào `actor.gdshaderinc`.
+- Đã tự chọn bầu đất và đá tảng làm bằng chất xương, vì chất đá có sẵn bóng như ngọc.
+- Nặn lại: `python3 nan/vat_cay.py [tên]`, rồi `nan/pack.gd -- vp-tên`.
+- Nhánh đã gộp `main` tới `4539223` (`f3ca7fd`).
+
 **Đợt hai, lô 7 xong: ba tinh anh, và cách chết của ba quái thường.**
 
 | Thân | Xương trước / sau | Tam giác trước / sau | Bản nhẹ trước / sau |
