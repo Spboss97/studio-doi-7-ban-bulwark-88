@@ -60,7 +60,7 @@ func _ready() -> void:
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
 	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống máu   1–8: thuốc   E: nhặt, nói   F: rèn, bào chế, nhận việc, lưu điểm hồi sinh   M: bản đồ   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F3: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
-	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
+	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
 	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
@@ -703,6 +703,19 @@ func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, an
 	get_viewport().disable_3d = true
 	if story.trade.bells: story.trade.ui.open("trai", 0); await snap(dir + "/trai.png", 6); story.trade.ui.close(); get_viewport().disable_3d = false; hint.visible = true; hero.place(story.trade.bells[0].global_position + Vector3(0.9, 0, 0.5), -2.0); far = 7; aim = hero.global_position + Vector3(0, 0.8, 0); await snap(dir + "/chuong.png", 12)
 	if story.garden: var l: Loot = story.garden[0]; hero.place(l.to + Vector3(0.9, 0, 0.3), -1.8); far = 6; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/hai.png", 12)
+	get_tree().quit()
+
+func _do_trace(dir: String) -> void:      # what feet leave behind, where he wades and on the ground
+	hint.visible = false; var wet_ := Vector2.INF; var dry := Vector2(plan.start[0], plan.start[1]); get_viewport().disable_3d = true
+	for r in range(4, 120): for k in 12:
+		var p := dry + Vector2(sin(k * TAU / 12), cos(k * TAU / 12)) * r * 0.25
+		if wet_ == Vector2.INF and Land.EDGE.has_point(p) and Land.depth(p.x, p.y) > 0.15 and Land.depth(p.x, p.y + 1.4) > 0.06 and Land.depth(p.x, p.y) < 0.33 and Land.deck(p.x, p.y) < -9 and Hero.dry(p): wet_ = p
+	Air.damp = 1.0; far = 6.5
+	for q in [["can", dry], ["loi", wet_]]:
+		if q[1] == Vector2.INF: continue
+		hero.place(Vector3(q[1].x, 0, q[1].y), PI); await _wait(0.4)
+		for i in 7: Traces.me.step(hero.global_position + Vector3(0.10 * (1 if i % 2 else -1), 0, 0.2 + (6 - i) * 0.42), PI, 1.0, 3.0, true); await _wait(0.12)
+		print("made ", Traces.me.made); aim = hero.global_position + Vector3(0, 0.1, 1.2); get_viewport().disable_3d = false; await snap(dir + "/%s.png" % q[0], 2); get_viewport().disable_3d = true
 	get_tree().quit()
 
 func _do_map(dir: String) -> void:      # the small map, the great one, all lands

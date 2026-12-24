@@ -233,7 +233,7 @@ func _process(dt: float) -> void:
 	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
 
 ## Wind takes what hangs loose; rain and wading make him dark and heavy, snow lies on him until he shakes it off by walking or fighting.
-var soak := 0.0; var line_ := 0.0; var white := 0.0; var sent_ := Vector3.ZERO; var phase_ := randf() * TAU; var feel := true
+var soak := 0.0; var line_ := 0.0; var white := 0.0; var sent_ := Vector3.ZERO; var phase_ := randf() * TAU; var gone_ := 0.0; var foot_ := 1.0; var feel := true
 func _weather(dt: float) -> void:
 	if not feel or not is_inside_tree() or thrift > 1: return
 	var p := global_position
@@ -246,6 +246,9 @@ func _weather(dt: float) -> void:
 	if not Land.hs.is_empty() and Land.deck(p.x, p.z) < -9: deep_ = clampf(Land.depth(p.x, p.z), 0.0, 2.0)
 	if p.y > 0.6: deep_ = 0.0      # it flies over the water
 	line_ = deep_ + 0.05 if deep_ > 0.03 and deep_ + 0.05 > line_ else move_toward(line_, 0.0, dt * (0.05 if Air.heat > 0 else 0.022))
+	if Traces.me and pace > 0.35 and thrift == 0 and not dead and p.y < 0.6 and acting != "leap":      # every step leaves something
+		gone_ += pace * dt; var stride := 0.62 * size * (1.0 + 0.10 * pace)
+		if gone_ > stride: gone_ = 0.0; foot_ = -foot_; var f := global_rotation.y; Traces.me.step(p + Vector3(cos(f), 0, -sin(f)) * 0.10 * size * foot_, f, size, pace, skel.find_bone("tail1") < 0)
 	var w := Vector3(soak, line_ / maxf(size, 0.1), white)
 	if w.distance_squared_to(sent_) > 0.0002 or (w == Vector3.ZERO and sent_ != w):
 		sent_ = w; for m in skel.get_children(): if m is MeshInstance3D: m.set_instance_shader_parameter("weather", w)

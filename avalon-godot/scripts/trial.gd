@@ -23,6 +23,7 @@ func run(world: Node3D, part := "") -> void:
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()
 	if part in ["", "map"]: await _map()
+	if part in ["", "air"]: await _air()
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
@@ -409,6 +410,18 @@ func beside(f: Folk) -> void:      # where F means this one, not somebody who st
 		h.place(p); await wait(0.1); if s.trade.npc == f: return
 
 ## The smith, the healer, the errand of the chapter and the bell where he wakes.
+func _air() -> void:      # what the weather does to bodies
+	Actor.frugal = false; await wait(0.5); var b := h.body; w.heaven.set_now(12.0, "quang" if Heaven.KINDS.has("quang") else Heaven.KINDS.keys()[0]); await wait(0.5); var calm := 0.0; var gale := 0.0
+	for i in 20: await wait(0.05); calm += b.springs.external_force.length()
+	w.heaven.set_now(12.0, "dong"); await wait(0.3)
+	for i in 20: await wait(0.05); gale += b.springs.external_force.length()
+	say(gale > calm * 1.5 and gale > 2.0, "a storm pulls at his cloak: %.2f, fair weather %.2f" % [gale / 20, calm / 20]); say(b.soak > 0.05, "rain wets him: %.2f" % b.soak)
+	var x := Vector2(Air.WAY.x, Air.WAY.y).normalized(); say(Air.help(-x) < 0.95 and Air.help(x) > 1.0, "against the storm %.2f of his pace, with it %.2f" % [Air.help(-x), Air.help(x)])
+	w.heaven.set_now(12.0, "tuyet"); await wait(2.0); say(b.white > 0.03, "snow lies on him: %.2f" % b.white); w.heaven.lying = 1.0; Air.lying = 1.0; h.hp = h.top; w.herd.clear_all(); var was: int = Traces.me.made.print + Traces.me.made.ring
+	for d in ["right", "down", "left", "up"]: Input.action_press(d); await wait(0.8); Input.action_release(d)
+	say(Traces.me.made.print + Traces.me.made.ring > was + 2, "his steps leave %d marks" % (Traces.me.made.print + Traces.me.made.ring - was))
+	say(w.folk.is_empty() or w.folk.any(func(f): return f.body.springs == null or f.body.springs.external_force.length() > 0.0 or f.body.thrift > 0), "the wind reaches the people too")
+
 func _map() -> void:      # M opens and closes the map, and he stands on it where he stands
 	var c: Chart = s.chart; say(c.corner.visible, "the small map is there"); var bad := 0; var r := RandomNumberGenerator.new(); r.seed = 4
 	for i in 12:
