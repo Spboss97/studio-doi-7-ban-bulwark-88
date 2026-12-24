@@ -906,3 +906,11 @@ Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
 - Đã tự chọn: giá bảy nến làm dạng vòng tròn thay vì bảy nhánh thẳng hàng, vì dạng thẳng hàng trùng với đồ thờ của một tôn giáo có thật.
 
 **Chủ Tọa xem giúp (Quản lý 1, 24/12):** `quest king` trên `main` 1dbaa2b báo `FAIL 50 fall and leave 75 finds` (mức cho phép ở `trial.gd` là 20 đến 70). Chạy `main` nguyên bản cũng vậy, nên là do luật rơi quặng và cây mới. Tôi không sửa mức này: nên bớt đồ rơi hay nới bài thử là do Chủ Tọa chọn.
+
+## 24/12: 18 vật phẩm mới, phần của Quản lý 1
+
+- Tệp nặn: `nan/vat_ren.py` (`python3 vat_ren.py [tên]`). Mười quặng `vp-qu_01` đến `vp-qu_10`, `vp-da_may`, `vp-dau_toi`, `vp-an_tho`, năm vật nhiệm vụ `vp-nv_01` đến `vp-nv_05`. Khoảng 1.000 đến 5.500 tam giác. Ngoài mức 1.500 đến 4.000 của phiếu: `an_tho` 574, `qu_08` 1.021 (hình khối đơn giản, không cần hơn), `qu_06` 5.518, `nv_03` 4.544, `nv_04` 4.007.
+- Đã xem ở ô 68 điểm ảnh: mỗi món một dáng, một màu, không lẫn nhau.
+- **Chủ Tọa cần làm khi gộp:** dựng lại `vat-pham/hinh.res`. Chưa dựng thì ảnh nhỏ của các món này trong túi bị trống, vì có tệp `.res` là game thôi mượn hình cũ (theo phiếu, tôi không tự dựng).
+- Đạt: `quest trade foes`, phòng trưng bày, `quest finds` trên map mặc định `trai-dam-lay`. Trên `c03-m01.json` bài `finds` trượt cả khi không có 18 món này, vì nó được viết cho map mặc định.
+- Tôi chưa xem chúng mọc trên map chương ở góc máy chơi.
