@@ -3,26 +3,26 @@ extends Control
 ## What is said, as it is shown: his words, large, that come one after another; small in the lower left corner the face of whoever speaks, alive, in a round frame, with his name and what he is; and what one may answer, above it at the right.
 ## scripts/world.gd has one for those who say a line and go on, scripts/menu_talk.gd one for those one stays with. The frames are painted by nan/khung.py (noi, anh, chon).
 
-const SIZE := Vector2(1300, 300); const FACE := 64.0; const LOW := 246.0      # LOW: the middle of the strip at the foot, where he who speaks is named
-const FAST := 62.0      # how many letters come in a second
+const WIDE := Vector2(620, 1300); const FACE := 64.0; const FOOT := 54.0; const HEAD := 36.0; const LETTER := 35; const MOST := 5      # it is as wide as what is said needs, between these two; FOOT: from the middle of the strip where he is named to the lower edge; MOST: so many lines, then the letters grow smaller
+const FAST := 34.0      # how many letters come in a second, one by one; with a voice as many as he needs to end with it
 static var hand: Font; static var on := false      # on: one stays and talks, so the bars, the map and the clock step aside
 var words := Label.new(); var name_ := Label.new(); var title := Label.new(); var bag: Bag
 var shade := TextureRect.new(); var card := Control.new(); var foot := HBoxContainer.new(); var portrait := TextureRect.new(); var ring := TextureRect.new(); var more := Label.new(); var list := Control.new()
-var view := SubViewport.new(); var eye := Camera3D.new(); var dolls := {}; var doll: Actor; var shown := 999.0; var life := 0.0; var passing := false; var at_ := Vector3.ZERO; var rows := []; var glow := 0.0; var over: AnimationPlayer
+var view := SubViewport.new(); var eye := Camera3D.new(); var dolls := {}; var doll: Actor; var shown := 999.0; var life := 0.0; var passing := false; var at_ := Vector3.ZERO; var rows := []; var glow := 0.0; var now_ := Vector2(620, 180); var goal := Vector2(620, 180); var back := Panel.new(); var line := Frame.rule(500); var pace := FAST; var paced := false
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = false
 	if hand == null: hand = load("res://giao-dien/chu/loi.tres")
 	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); g.colors = PackedColorArray([Color(0.01, 0.01, 0.02, 0.0), Color(0.01, 0.01, 0.02, 0.42), Color(0.01, 0.01, 0.02, 0.86)]); var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(0, 1); gt.width = 8; gt.height = 256
 	shade.texture = gt; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); shade.offset_top = -430; add_child(shade)
-	card.size = SIZE; add_child(card); var back := _pic("noi", SIZE); card.add_child(back)
-	portrait.position = Vector2(62, LOW - FACE / 2); portrait.size = Vector2(FACE, FACE); portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; portrait.pivot_offset = portrait.size / 2; var m := ShaderMaterial.new(); m.shader = Shader.new()
+	add_child(card); back.add_theme_stylebox_override("panel", Frame.of("noi", 170.0, Vector2.ZERO)); card.add_child(back)
+	portrait.size = Vector2(FACE, FACE); portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; portrait.pivot_offset = portrait.size / 2; var m := ShaderMaterial.new(); m.shader = Shader.new()
 	m.shader.code = "shader_type canvas_item;\nvoid fragment() { vec2 p = UV - 0.5; float r = length(p) * 2.0; vec3 c = texture(TEXTURE, UV).rgb; c *= 1.0 - 0.62 * smoothstep(0.55, 1.0, r); COLOR = vec4(c, 1.0 - smoothstep(0.985, 1.0, r)); }"
-	portrait.material = m; card.add_child(portrait); ring = _pic("anh", Vector2(FACE, FACE) * 1.5); ring.position = portrait.position + portrait.size / 2 - ring.size / 2; card.add_child(ring)
-	var line := Frame.rule(SIZE.x - 120); line.position = Vector2(60, LOW - 45); line.size = Vector2(SIZE.x - 120, 10); line.modulate.a = 0.75; card.add_child(line); foot.add_theme_constant_override("separation", 14); foot.size = Vector2(900, 40); card.add_child(foot); Frame.title(name_, 22); name_.size_flags_vertical = Control.SIZE_SHRINK_CENTER; foot.add_child(name_)
+	portrait.material = m; card.add_child(portrait); ring = _pic("anh", Vector2(FACE, FACE) * 1.5); card.add_child(ring)
+	line.custom_minimum_size = Vector2(10, 10); line.modulate.a = 0.75; card.add_child(line); foot.add_theme_constant_override("separation", 14); foot.size = Vector2(900, 40); card.add_child(foot); Frame.title(name_, 22); name_.size_flags_vertical = Control.SIZE_SHRINK_CENTER; foot.add_child(name_)
 	title.add_theme_font_override("font", hand); title.add_theme_font_size_override("font_size", 17); title.add_theme_color_override("font_color", Color("b89c6c")); title.size_flags_vertical = Control.SIZE_SHRINK_CENTER; foot.add_child(title)
 	words.add_theme_font_override("font", hand); words.add_theme_color_override("font_color", Color("f6ecd8")); words.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); words.add_theme_constant_override("shadow_offset_y", 2); words.add_theme_constant_override("line_spacing", 0); words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; words.clip_text = true; words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; words.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING; card.add_child(words)
-	more.text = "E  ◆"; Frame.title(more, 20, Color("ffd98a")); more.position = Vector2(SIZE.x - 112, LOW - 16); card.add_child(more); add_child(list)
+	more.text = "E  ◆"; Frame.title(more, 20, Color("ffd98a")); card.add_child(more); add_child(list)
 	for n in [back, ring, portrait, foot, card, list, shade]: n.mouse_filter = MOUSE_FILTER_IGNORE
 	view.own_world_3d = true; view.size = Vector2i(192, 192); view.msaa_3d = Viewport.MSAA_4X; view.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(view); portrait.texture = view.get_texture(); _studio(); visibility_changed.connect(_seen)
 
@@ -36,13 +36,29 @@ func _studio() -> void:      # a lamp before him, the evening behind him
 func show_(who: String, what: String, text: String, of: Actor = null, by := false) -> void:
 	text = Names.of(text); who = Names.of(who); what = Names.of(what)
 	var same := visible and name_.text == who and passing == by; passing = by; name_.text = who; title.text = what; words.text = text; title.visible = what != ""; more.visible = not by; shade.visible = not by
-	_face(of); foot.position = Vector2(62.0 + (FACE + 26.0 if of else 0.0), LOW - 20); words.position = Vector2(64, 38); var room := Vector2(SIZE.x - 128, LOW - 92); var n := 35; words.add_theme_font_size_override("font_size", n)
-	while n > 20 and hand.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room.x, n).y > room.y: n -= 1; words.add_theme_font_size_override("font_size", n)
-	words.size = room; shown = 0.0; words.visible_characters = 0
-	if not same: life = 0.0
-	visible = true; on = not by; _place()
+	_face(of); shown = 0.0; words.visible_characters = 0; pace = FAST; paced = false; goal = _need(text)
+	if not same: life = 0.0; now_ = goal * Vector2(0.9, 1.0)
+	visible = true; on = not by; _fit(); _place()
+
+## How large the window must be for this: a short word gets a small one, a long tale a wide and high one. Sets the letters too.
+func _need(t: String) -> Vector2:
+	var n := LETTER; var most := WIDE.y - 128.0; var one := hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x; var room := one + 8.0
+	if one > most: room = most
+	elif one > 900.0: room = maxf(one * 0.56, 760.0)      # two full lines rather than one long
+	var tall := func(m: int) -> float: return hand.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, room, m).y
+	while n > 20 and tall.call(n) > hand.get_height(n) * MOST + 2.0: n -= 1
+	words.add_theme_font_size_override("font_size", n)
+	var least := maxf(WIDE.x, name_.get_minimum_size().x + (title.get_minimum_size().x + 14.0 if title.visible else 0.0) + FACE + 26.0 + 62.0 + 150.0)
+	words.size = Vector2(maxf(room, least - 128.0), tall.call(n) + 6.0); return Vector2(clampf(room + 128.0, least, WIDE.y), words.size.y + HEAD + FOOT + 62.0)
+func _fit() -> void:      # everything in its place in a window of this size
+	var low := now_.y - FOOT; card.size = now_; back.size = now_; words.position = Vector2(64, HEAD + (now_.y - goal.y) * 0.5); line.position = Vector2(60, low - 45); line.size = Vector2(now_.x - 120, 10)
+	portrait.position = Vector2(62, low - FACE / 2); ring.position = portrait.position + portrait.size / 2 - ring.size / 2; foot.position = Vector2(62.0 + (FACE + 26.0 if portrait.visible else 0.0), low - 20); more.position = Vector2(now_.x - 112, low - 16)
 
 func typing() -> bool: return visible and shown < words.text.length()
+static func _cost(c: String) -> float: return 9.0 if c in ".!?…" else 4.0 if c in ",;:" else 1.0      # so many letters' time
+func _beats() -> float:
+	var n := 0.0; for c in words.text: n += _cost(c)
+	return n
 func finish() -> void: shown = 9999.0; words.visible_characters = -1
 
 func _face(of: Actor) -> void:
@@ -69,14 +85,19 @@ func _seen() -> void:
 	if not visible: life = 0.0; if doll: doll.process_mode = Node.PROCESS_MODE_DISABLED
 func _place() -> void:
 	var s := size if size.x > 0 else Vector2(1600, 900); var k := 1.0 - pow(1.0 - clampf(life / 0.34, 0.0, 1.0), 3.0); var z := minf(1.0, s.x / 1390.0) * (0.72 if passing else 1.0)
-	card.scale = Vector2(z, z); card.position = Vector2(s.x / 2 - SIZE.x * z / 2, s.y - SIZE.y * z - (188.0 if passing else 34.0) + (1.0 - k) * 46.0); card.modulate.a = k; shade.modulate.a = k
-	if not rows.is_empty(): list.position = Vector2(s.x / 2 + SIZE.x * z / 2, s.y - SIZE.y * z - 34.0 - 14.0); list.scale = Vector2(z, z)
+	card.scale = Vector2(z, z); card.position = Vector2(s.x / 2 - now_.x * z / 2, s.y - now_.y * z - (188.0 if passing else 34.0) + (1.0 - k) * 46.0); card.modulate.a = k; shade.modulate.a = k
+	if not rows.is_empty(): list.position = Vector2(s.x / 2 + WIDE.y * z / 2, s.y - now_.y * z - 34.0 - 14.0); list.scale = Vector2(z, z)
 
 func _process(dt: float) -> void:
 	if not visible: return
-	life += dt; _place(); view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if doll else SubViewport.UPDATE_DISABLED
-	if shown < words.text.length():
-		var c := words.text[int(shown)]; shown += dt * FAST * (0.22 if c in ".!?…" else 0.45 if c in ",;:" else 1.0); words.visible_characters = int(shown) if shown < words.text.length() else -1      # he draws breath where a sentence ends
+	life += dt; now_ = now_.lerp(goal, 1.0 - exp(-13.0 * dt)); if now_.distance_to(goal) < 0.5: now_ = goal
+	_fit(); _place(); view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if doll else SubViewport.UPDATE_DISABLED
+	if shown < words.text.length():      # one letter after another; he draws breath where a sentence ends
+		if not paced and is_instance_valid(Sound.me) and Sound.me.mouth.playing and Sound.me.mouth.stream: paced = true; pace = clampf(_beats() / maxf(Sound.me.mouth.stream.get_length() * 0.92, 0.3), 20.0, 70.0)
+		var left := dt * pace
+		while left > 0.0 and shown < words.text.length():
+			var c := words.text[int(shown)]; var cost := _cost(c); var part := minf(left / cost, floorf(shown) + 1.0 - shown + 0.0001); shown += part; left -= part * cost
+		words.visible_characters = int(shown) if shown < words.text.length() else -1
 	more.modulate.a = 0.0 if typing() or rows else 0.62 + 0.38 * sin(life * 4.5)
 	var speaks := typing() or is_instance_valid(Sound.me) and Sound.me.mouth.playing
 	if doll:
