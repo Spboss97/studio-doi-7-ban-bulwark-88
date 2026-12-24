@@ -171,8 +171,8 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
-	var bodies := func(kind: String) -> Array:   # at most two shapes of a kind are built, then turned and sized
-		var i: int = count.get(kind, 0) % 2; count[kind] = i + 1; var key := kind + str(i)
+	var bodies := func(kind: String) -> Array:   # at most two shapes of a kind (three of those in Wares.THREE) are built, then turned and sized
+		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE else 2); count[kind] = i + 1; var key := kind + str(i)
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]

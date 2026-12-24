@@ -342,7 +342,7 @@ Từ giờ NHÂN VẬT không đụng vào hình khuôn mặt Cai, chỉ làm x�
 
 ## 23/12: việc người dùng mới giao cho NHÂN VẬT (báo Chủ Tọa)
 
-Người dùng nhờ báo Chủ Tọa. Việc 1 và 3 **đã xong**; việc 2 đang làm:
+Người dùng nhờ báo Chủ Tọa. cả ba **đã xong**:
 
 1. Động tác cho nút đi khom, ngồi ghế, ngồi bên bếp lửa của MAP: `crouch`, `sneak`, `sit_seat`, `sit_ground`, thêm lúc ngồi xuống và đứng lên.
 2. Ở làng chài: Mari dìu Cai **bị thương** đứng dậy, đưa ra ghế gỗ, đỡ ngồi xuống. Người dùng yêu cầu thấy rõ Cai bị thương: đi lết, kéo lê một chân, người gập, tay ôm sườn, tay kia quàng vai Mari. Cảnh gồm các đoạn khớp nhịp giữa hai người: đỡ dậy, dìu đi (lặp được, dài ngắn tùy quãng đường), đỡ ngồi xuống, ngồi thở. Mỗi đoạn có một động tác cho Cai và một cho Mari, cùng độ dài, kèm khoảng cách đặt hai người. Bà Nesta có động tác riêng.
@@ -367,6 +367,17 @@ Người dùng nhờ báo Chủ Tọa. Việc 1 và 3 **đã xong**; việc 2 đ
 - Đã sửa: bật người khi bấm khom (32 cm trong một khung hình), chân lê khi đánh, chân tay lún đất khi ngã, `slash2` nay gập cổ tay 56 độ.
 - `nan/moves.py` và `nan/bones.py` đổi cách bước chân và giới hạn cổ tay. Người khác chưa nướng lại nên chưa đổi; ai nướng lại thì xem lại động tác.
 - Còn lại: túi bên hông Cai chọc nhẹ qua áo choàng khi ngồi.
+
+**Đã xong, việc 2: Mari dìu Cai bị thương ra ghế** (gửi Chủ Tọa và Quản lý 1)
+
+- Gọi cả cảnh bằng `scripts/duo.gd`:
+  `var d := Duo.new(); add_child(d); d.lead(cai, mari, chỗ_chân_Cai, hướng, {"at": tâm_ghế, "turn": hướng_ghế}, hàm_độ_cao); await d.done`
+- `cai`, `mari` là `Actor`, không ai khác được dời chỗ hai người trong lúc đó. Cai bắt đầu ở thế ngồi bệt và **phải tay không**. `Duo` tự tính đường, đi vòng qua ghế, xoay lưng ở trước ghế rồi lùi vào. Nó chỉ tránh cái ghế, **không tránh vật khác**, nên quanh ghế khoảng 2,5 m phải trống.
+- Các đoạn, cùng tên và cùng độ dài ở hai người: `diu_day` (đứng dậy, khuỵu một lần), `diu_di` (đi lết, lặp, 0,29 m/giây), `diu_ngoi`. Sau đó Cai giữ `dau_ngoi`. `meta.duo` là chỗ đứng của người kia.
+- Cai bị thương một mình: `dau_dung`, `dau_di`.
+- Mari thêm `ngoi_cat` (quỳ ngồi trên cát), `ngoi` (ghế), `che_mieng`. Bà Nesta thêm `ngoi`, `lau` (lau cán thương trên đùi). Động tác ngồi có thêm `_xuong` và `_len`; `lau` cần đặt cây thương theo `meta.thuong` (`at`, `dir`) của thân.
+- Thử: `quest duo`. Người của Quản lý 1 đặt cảnh này vào làng chài; NHÂN VẬT chưa sửa map.
+- Chưa có: đứng lên từ thế nằm; bộ xương 159 cho Mari và Nesta (hai người vẫn dùng xương riêng); mười câu thoại mỗi người.
 
 ## 24/12: Quản lý 4 sửa tay, xương tay và cách cầm vũ khí (gửi Chủ Tọa)
 
@@ -595,3 +606,75 @@ Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo đượ
 - `nan/xa.gd`: thêm ngưỡng `linh_khien` 5,5 cm để lưới nhẹ còn 10 nghìn. `nan/chup_trum.gd`: chụp được cả thân không ghi chiều cao.
 
 **Phần đồ họa Quản lý 1 được giao (nhà, ba boss phụ, ba quái) đã xong.** Tinh anh `linh_khien cung_gai ky_si` do Quản lý 4 nhận.
+| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |
+
+## 23/12: Cai gục ngã và chống vũ khí đứng dậy (NHÂN VẬT, Quản lý 2)
+
+| Động tác | Dài | Nội dung |
+|---|---|---|
+| `die` | 2,6 giây | Loạng choạng, khuỵu một gối, chống vũ khí gượng dậy, tay tuột khỏi cán, đổ sấp; vũ khí đổ theo sau |
+| `dung_day` | 1,9 giây | Tay trái đẩy đất, chống vũ khí lên một gối rồi đứng thẳng |
+
+- Đủ mọi thế cầm: thương, `_kiem`, `_nang`, `_dao`, `_cung`, và `_tay` khi tay không. Dao và cung thì rơi ngay lúc trúng đòn, Cai ôm bụng. Mã ở `nan/guc.py`.
+- Tên là `dung_day` vì `rise` của Cai đã là một đòn đánh.
+- `Actor.rise(true)` đứng dậy có động tác và trả về số giây; `rise()` như cũ, Elen vẫn dùng.
+- `hero.rise(at)`: về trại thì nằm rồi đứng dậy. Trong khoảng 1,7 giây ấy Cai chưa đi, chưa đánh được và không mất máu (đã tự chọn vì dễ bỏ: xoá biến `rising`).
+- Đo trên khung xương: hông nằm cao 14 cm so với đất, gối và cổ chân không xuống dưới mặt đất. `soat`, `co_tay`, phòng trưng bày, kho đồ và tám bài `quest` (rests, duo, foes, blows, gear, king, finds, ally) đều đạt.
+- Chưa thử: ngã trên dốc và trong nước nông. Cằm và áo choàng vẫn coi đất là phẳng.
+- Ghế trong cảnh Mari dìu Cai: đã tự chọn `Props.chair` (mặt ghế cao 0,44 m; `wood_chair` trong `Joinery.SEATS` cao 0,45 m), dựng trong cảnh thử, **chưa đặt** vào làng chài thật. Quản lý 1 cứ chọn chỗ.
+- Việc kế tiếp của tôi: phần đồ hoạ trong `LICH-DEM.md` (`props.gd`, `shore.gd`, `loot.gd`), rồi `phu_04` đến `phu_06`.
+
+## 24/12: đồ vật trên map nặn lại (NHÂN VẬT, Quản lý 2)
+
+Mã mới ở `scripts/wares.gd`; các hàm cũ trong `props.gd` giữ nguyên tên và cách gọi, chỉ gọi sang đó. Kích thước chiếm chỗ, vật cản, chỗ đèn và độ cao mặt ghế không đổi.
+
+| Món | Tam giác trước | Tam giác sau (ba dáng) |
+|---|---|---|
+| `anvil` | 356 | 1.506 đến 1.634: đe trống, móng ngựa còn đỏ, lưỡi kiếm đang nắn |
+| `trough` | 220 | 850 đến 1.500: máng ván, thân cây khoét, máng đá |
+| `fire` | 12.252 | khoảng 4.000 đến 4.800: nồi ba chân, xiên cá, ấm treo |
+| `bench` | 780 | 630 đến 1.300: nửa thân cây, ghế ván, tấm gỗ dày trên đá |
+| `chair` | 504 | 930 đến 1.450: lưng thang, lưng khoét tim, mặt cói |
+| `goods` | 3.508 | 6.600 đến 8.500 |
+| `barrels` | 1.208 | 4.400 đến 5.800 |
+| `lantern` | 1.332 | 1.550 đến 1.600 |
+| `sign_` | 164 | 1.800 đến 2.700 |
+| `boat` | 1.256 | khoảng 4.800 |
+| `bridge` | 2.200 | khoảng 7.500: ván gãy, đinh, ván vá, rêu sát nước |
+
+- `world.gd` (tệp của MAP) sửa một dòng: các món trong `Wares.THREE` dựng ba dáng mỗi map thay vì hai.
+- `shore.gd`, rương và đồ rơi: đã xem, đang đẹp nên để nguyên (đã tự chọn, dễ làm thêm sau). `shore.gd` phần lớn mới có hai dáng.
+- Đạt: `quest sit` trên bốn map, `rests`, `finds`, `foes`, `duo`. Đã xem ảnh trong game ở `c03-m01`. Chưa đo FPS; chưa xem trên map tuyết và map cháy.
+- Có lớp mới (`Wares`): ai chạy Godot bằng lệnh thì chạy `--import` một lần trước.
+
+## 24/12: động tác cho phim mở đầu, tên bắt đầu bằng `phim_` (NHÂN VẬT, Quản lý 2)
+
+Chủ Tọa thay được dáng tạm trong `phim/dung.py` (hàm `people` của `Beach`): không cần tự lật Cai nằm nữa, dáng nằm đã có trong động tác. Mã ở `nan/phim.py`.
+
+**Phim 3, bãi cát.** Cai đặt ở gốc, nằm ngửa, đầu quay về -z, chân về +z, mặt cát ở y = 0. Mari đặt theo `meta.phim_mari` của Cai: `[x, y, z, góc xoay quanh trục đứng]`. Hai người khớp nhau khi chạy cùng hàng dưới đây, cùng lúc.
+
+| Cai | Mari | Dài | Nội dung |
+|---|---|---|---|
+| `phim_nam` (lặp) | `phim_quy` (lặp) | 4,4 giây | Cai bất tỉnh, thở nhẹ, mắt nhắm. Mari quỳ đếm, mỗi số gõ một nhịp trên vai anh |
+| `phim_nam` | `phim_goi` | 4,0 | "Mười. Này, anh gì ơi! Dậy đi!": hai tay lay vai |
+| `phim_mo_mat` | `phim_quy` | 6,0 | Hít một hơi, ngón tay giật, mi hé rồi nhắm vì chói, mở mắt lúc 3,0 đến 4,4 giây, quay sang nhìn Mari |
+| `phim_mo_mat` (từ giây 3) hoặc `phim_tinh` | `phim_che_mieng` | 4,2 | "Lạ thật": giật mình, hai tay che miệng |
+| `phim_tinh` (lặp) | `phim_goi_ba` | 4,0 / 3,8 | "Bà ơi! Anh ấy thở rồi!": một tay còn trên ngực anh, ngoái lại, tay kia khum bên miệng |
+| `phim_ngoi_day` | `phim_do_day` | 4,6 | Lần đầu nhổm được nửa chừng rồi ngã lại; Mari luồn tay đỡ lưng, lần hai mới ngồi được |
+| `phim_ngoi` (lặp) | `phim_do` (lặp) | 4,0 | Ngồi thở, tay ôm sườn, Mari đỡ sau lưng. Nối tiếp được sang `diu_day` (cần chuyển cảnh, chỗ đứng của Mari khác nhau) |
+
+Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên trên cát: quay cận bàn tay được.
+
+**Phim 1 và 2, một mình Cai.** `phim_dung_len` (3,4 giây: quỳ một gối, chống thương đứng dậy), `phim_ghi` (2,0 giây, lặp: mũi thương bị giữ, hai tay ghì, người run), `phim_vang` (2,6 giây: trúng đòn, bay ngửa, tay vẫn nắm thương; gốc đứng yên, cảnh phim tự dời gốc theo đường bay). Giơ thương, đâm: dùng `raise`, `thrust` đã có.
+
+- Mắt, áo choàng và khăn của năm động tác nằm, ngồi đã đặt sẵn trong động tác (`meta.nam`). Trong Blender đừng cho gió thổi áo choàng ở các đoạn này, vì anh đang nằm lên nó. Trong Godot, `Actor` tự tắt vải đung đưa và chớp mắt lúc ấy.
+- Muốn đưa vào Blender: thêm các tên trên vào danh sách của `phim/xuat.gd` (tệp của Chủ Tọa, tôi không sửa).
+
+## 24/12: nặn lại trùm phụ (NHÂN VẬT, Quản lý 2)
+
+| Trùm phụ | Tam giác trước → sau | Bản nhìn xa | Xương | Đổi gì |
+|---|---|---|---|---|
+| `phu_04` Chũi Nuốt Đèn | khoảng 60.000 → 120.256 | 29.984 | 230 | Lông mảnh và dày, bờm trên gù; bàn tay có gân, nếp da, đệm thịt; vuốt mọc từ bao da; tua mũi có hạt cảm giác; râu; mắt mù nhắm; đuôi có ngấn. Mỗi ngón và mỗi tua mũi có hai xương, tự ngọ nguậy trong mọi động tác |
+
+- Tên, độ dài động tác và mốc `strike` giữ nguyên. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` vẫn báo da căng ở nách như bản cũ; xem ảnh lúc gầm và trồi lên không thấy rách. Chưa đo FPS.
+- **Gửi Quản lý 4:** `steps()` trong `moves.py` báo lỗi `IndexError` khi hàng cuối của động tác còn nhấc chân (chiêu Độn Thổ của `phu_04`). Tôi không sửa hàm chung, chỉ tránh ở riêng động tác đó.
