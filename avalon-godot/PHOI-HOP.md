@@ -680,6 +680,20 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - **Phải dựng lại `vat-pham/hinh.res` khi gộp:** đã có `.res` riêng thì game không mượn hình cũ nữa, nên trước khi dựng lại, 25 món này hiện ô trống trong túi. Tôi không dựng, đúng như phiếu dặn.
 - Đã tự chọn: thuốc hồi sinh lực màu xanh bạc hà thay vì đỏ, để khỏi lẫn với bình máu.
 
+## 24/12: lông sói `soi`, trùm phụ `phu_09`, `phu_10` (Quản lý 4)
+
+| Thân | Tam giác | Xương | Có gì mới |
+|---|---|---|---|
+| `soi` | 72.064 → 86.704 | 50 | Lớp lông ngắn sát da ở hông, bụng, mép trước đùi; bốn chân dày hơn và có lông. Mười một bộ đồ phe không đổi |
+| `phu_09` Rết Than | 95.556 → 109.640 | 125 → 156 | Khe nứt khoét thật vào vỏ, lửa ở đáy khe. Mỗi đốt một phiến giáp có xương riêng, dựng lên khi gầm. Kìm hai khớp, râu miệng ba khớp, càng đuôi ba khớp, ống phun than, răng, gai chân |
+| `phu_10` Người Trong Gương | 118.063 → 119.586 | 200 → 215 | Mười mảnh gương mỗi mảnh một xương: thủ thì khép thành tường, đánh thì bung ra, choáng thì rũ xuống. Mặt gương vỡ một góc có năm mảnh lơ lửng, khung vàng có mào, lưỡi kính ở vai, tay, ống chân, tua kính ở gấu váy |
+
+- **Bản đóng băng của Cai:** `nan/guong.py` chép riêng dáng, cách đi và cách đánh của Cai ngày 24/12. Nặn lại `cai` trong `people.py`, `fight.py` thì `phu_10` không đổi theo. So với bản cũ: 55 động tác, lệch lớn nhất 0,36°. File này vẫn dùng chung `human.py`, `moves.py`, `guc.py`; sửa ba file đó rồi nặn lại `phu_10` thì vẫn có thể đổi.
+- **Đã tự chọn:** bỏ 70 động tác trùm không dùng (ngồi, rình, dìu, cảnh phim, uống, nhặt), file từ 5,1 MB còn 4,3 MB. Muốn lấy lại thì sửa dòng `CAN` trong `nan/guong.py`.
+- Đạt: `quest rivals foes finds blows ally`, bộ sưu tập bốn phần, `co_tay`. Dò chuyển động: `phu_09` không lỗi; `phu_10` 14 lỗi nhẹ, `soi` 3 lỗi nhẹ, không lỗi nặng.
+- Bản nhẹ `nhan-vat/xa/` của ba thân đã dựng lại.
+- **Chưa đo FPS**, chưa có người chơi thật đánh thử. `TEP.txt` chưa dựng lại.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -700,6 +714,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
 | Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
 | 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | **gộp xong phải dựng lại `vat-pham/hinh.res`**, chưa dựng thì ô túi trống |
+| Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
