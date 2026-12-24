@@ -25,7 +25,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
 	if alone and not real: _ready_for(r)
 	add_child(trade); trade.begin(self); _grow(plan); if not "hai" in world.words(): world.lawn.clear()
-	if real and bag.called == "" and world.key != "mo-dau-song-ru" and OS.get_environment("CHUP") == "": _unnamed.call_deferred()
+	if real and bag.called == "" and world.key != "mo-dau-song-ru" and not Prologue.wanted() and OS.get_environment("CHUP") == "": _unnamed.call_deferred()
 	add_child(shop.begin(self)); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
 
 ## Who comes past the fishing village without a name is asked for one here: nobody goes on without.

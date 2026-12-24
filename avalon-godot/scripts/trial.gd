@@ -49,7 +49,8 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 
 func run(world: Node3D, part := "") -> void:
 	RenderingServer.render_loop_enabled = not part.begins_with("photo") and not (part == "ten" and part_(""))      # nothing is drawn before the moment of the picture
-	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
+	w = world; s = w.story; h = w.hero; if part.begins_with("mo"): await wait(0.3); await _opening(); print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0)); return
+	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "kiem" and h.body.hung.has("vk") and h.body.hung.has("ngu"), "he begins with a rusty sword in his hand and his own, that nobody can draw, at his hip")
 	if part.begins_with("san"): await BossTrial.new().run(w, part); return      # the boss of this map in his own place (scripts/boss_trial.gd)
 	var f := lone("linh_xuong", 0)
@@ -613,3 +614,26 @@ func _trade() -> void:
 func _noi() -> void:
 	var a := Vector2(w.plan.start[0], w.plan.start[1]); var b := Vector2(w.plan.exit[0], w.plan.exit[1]); var way: Way = w.herd.way; var reach := way.spread(b, 0.36)
 	say(w.after != "" or w.key == "mo-dau-hac-thanh" or w.key == "mo-dau-song-ru" and not ResourceLoader.exists("res://maps/c01-m01.json"), "%s leads to %s" % [w.key, w.after.get_file() if w.after else "nowhere"]); say(w.at_exit != null, "the word at the way out is there"); say(reach[way.cell(a)] < Way.FAR, "from the way in one can walk to the way out"); print("creatures ", w.herd.made)
+
+## The night the game begins with (prologue.gd): quest mo res://maps/mo-dau-hac-thanh.json mo-dau. Once by two thirds of his life, once by Cai's own fall ("quest mo-nga").
+func _opening() -> void:
+	var p: Prologue = w.get_node_or_null("mo-dau"); say(p != null, "the opening has begun"); if p == null: return
+	var own := FileAccess.get_file_as_string(Bag.FILE); var k: Foe = p.foe; var b := h.body; say(h.bag.silent and h.bag == s.bag, "what he wears tonight is written nowhere"); say(k is King and p.pieces.size() == 7, "the Nameless King before him, %d pieces of armour" % p.pieces.size())
+	while p.part == "mo": await w.get_tree().physics_frame
+	say(not h.busy and k.is_physics_processing() and not Spells.peace, "after %.1f s it is his turn" % p.t); var fall: bool = w.words().has("mo-nga"); h.safe = 0.0
+	if fall: h.suffer(99999.0, k.global_position)
+	else:
+		var heard := []
+		while p.part == "danh":
+			h.hp = h.top; k.suffer(k.top / 90.0, h.global_position); await w.get_tree().physics_frame
+			if not p.tolls in heard: heard.append(p.tolls)
+		say(p.tolls == 9 and heard.size() >= 7, "the bells of the fight: %s" % [heard]); say(k.hp > k.top * 0.28 and k.act == 1, "it ends with %.0f%% of his life left" % (100.0 * k.hp / k.top))
+	while p.part != "ket": await w.get_tree().physics_frame
+	say(not h.down and p.fell == fall, "the end comes, he stands"); var worn := -1; var low := 9.0; var seen := []
+	var after := Timer.new(); after.wait_time = 0.001; after.process_priority = 90; p.add_child(after); after.start()      # its turn comes when all have moved
+	after.timeout.connect(func(): if p.held and p.t > Prologue.P1 + 0.9: seen.append((p.spear.global_transform * Vector3(0, p.spear.tip() - 0.10, 0)).distance_to(p._fingers())))
+	while not p.over:
+		await w.get_tree().process_frame
+		if worn < 0 and p.t > Prologue.BLOW: worn = p.pieces.filter(func(q): return b.hung.has(q[0])).size()
+		if p.t < Prologue.BLACK: low = minf(low, h.global_position.y)
+	var far: float = seen.max() if seen else 9.0; say(seen.size() > 100 and far < 0.03, "the point stays between his two fingers: at most %.1f cm off" % (far * 100)); say(worn == 0, "of the armour %d pieces are left at the blow" % worn); say(b.hung.has("vk"), "the spear is still in his hand"); say(low < -5.0, "he falls to %.1f m" % low); say(FileAccess.get_file_as_string(Bag.FILE) == own, "his own bag is untouched")

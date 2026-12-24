@@ -154,7 +154,7 @@ static func name_of(id: String) -> String: return Names.of(ALL[id][0] if ALL.has
 static func rank(id: String) -> int: return ALL[id][1] if ALL.has(id) else Craft.MEALS[id][1] if Craft.MEALS.has(id) else GOODS[id][1] if GOODS.has(id) else 0
 static func col(id: String) -> Color: return COLS[rank(id)]
 static func place(id: String) -> String: return "vk" if id.begins_with("vk-") else id.trim_prefix("tb-").get_slice("_", 0)
-static func chapter(id: String) -> int: return ALL[id][4] if ALL.has(id) else 0
+static func chapter(id: String) -> int: return ALL[id][4] if ALL.has(id) and ALL[id][4] != AWAKE else 0
 static func element(id: String) -> String: return Thing.read(id).meta.get("element", "") if id != "" else ""
 
 static func gives(id: String, forge := 0, extra := []) -> Dictionary:      # every heat adds to what it is (Craft.adds), and a little to the rest; extra: what woke in it from +7 on
@@ -164,7 +164,7 @@ static func gives(id: String, forge := 0, extra := []) -> Dictionary:      # eve
 	for q in extra: d[q[0]] = d.get(q[0], 0) + q[1]
 	return d
 
-static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places and chapter(k) != AWAKE)      # his own sword is never found, given or sold
+static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places and ALL[k][4] != AWAKE)      # his own sword is never found, given or sold
 
 ## A find by chance. luck 0 to 3: a barrel, a monster, an iron chest, a golden one; 4 to 6: a chest hidden well, better, best. land: a relic only of a chapter he has been to. have: what he owns already, he rather finds something else.
 const ODDS := [[74, 22, 4, 0, 0], [50, 34, 14, 2, 0], [20, 38, 32, 10, 0], [0, 18, 46, 34, 2], [10, 38, 36, 15, 1], [0, 20, 44, 31, 5], [0, 0, 36, 52, 12]]
