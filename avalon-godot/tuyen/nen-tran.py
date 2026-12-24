@@ -44,15 +44,15 @@ def loud(x, sec): w = int(sec * RATE); return np.array([10 * math.log10(float((x
 def round_music(x, bpm):      # -> the part that goes round, and how good it is
     hop = 1024; F = bands(x, hop); T = len(F); up = np.maximum(np.diff(F, axis=0, prepend=F[:1]), 0).sum(1); up -= up.mean(); ac = np.fft.irfft(np.abs(np.fft.rfft(up, 2 * T)) ** 2)[:T]; at = lambda q: ac[np.round(q).astype(int)]
     best = max((float(at(p * np.arange(1, 25)).mean()), p) for p in np.arange(0.93, 1.07, 0.002) * 60 / bpm * RATE / hop); pulse, beat = best[0] / ac[0], best[1]
-    e = loud(x, hop / RATE)[:T]; ok = np.nonzero(e > np.median(e) - 9)[0]; first, last_ = int(ok[0]), int(ok[-1]); G = F - F.mean(0); G /= np.linalg.norm(G, axis=1, keepdims=True) + 1e-9; W = 100; top = (-9.0, 0, 0)
+    e = loud(x, hop / RATE)[:T]; ok = np.nonzero(e > np.median(e) - 9)[0]; first, last_ = int(ok[0]), int(ok[-1]); G = F - F.mean(0); G /= np.linalg.norm(G, axis=1, keepdims=True) + 1e-9; W = 100; top = (-9.0, 0, 0, 0.0)
     start = [i for i in range(first + 45, first + 700) if up[i] == up[max(0, i - 8):i + 9].max()]; start = sorted(start, key=lambda i: -up[i])[:40]
     for a in start:
         for bars in range(8, 200):
             mid = a + bars * 4 * beat
             if mid + W + 5 > last_: break
-            if mid - a < 0.55 * (last_ - first): continue
-            for b in range(int(mid) - 3, int(mid) + 5): q = float((G[a - 40:a + W] * G[b - 40:b + W]).sum(1).mean()) + 0.08 * (b - a) / (last_ - first); top = max(top, (q, a, b))
-    q, a, b = top
+            if mid - a < 0.62 * (last_ - first): continue
+            for b in range(int(mid) - 3, int(mid) + 5): q = float((G[a - 40:a + W] * G[b - 40:b + W]).sum(1).mean()); top = max(top, (q + 0.3 * (b - a) / (last_ - first), a, b, q))      # rather long than quite alike
+    _, a, b, q = top
     if b == 0: return None, pulse, 0.0
     a, b = a * hop, b * hop; m = np.abs(x.mean(1)); k = np.hanning(265); m = np.convolve(m, k / k.sum(), "same"); g = np.diff(m); L = RATE; A = g[a:a + L]; n = 3000; C = np.correlate(g[b - n:b + L + n], A, "valid"); b += int(np.argmax(C)) - n      # to the very moment
     f = RATE // 5; r = np.linspace(0, 1, f)[:, None]; y = x[a:b].copy(); y[:f] = y[:f] * np.sqrt(r) + x[b:b + f] * np.sqrt(1 - r); return y, pulse, q
@@ -69,7 +69,8 @@ def job(name, seed):
     if name.startswith("canh-"): return sfx(AIRS[name[5:]] + NOT, 35, seed)
     if name.startswith("sam-"): return sfx(CLAPS[int(name[4:]) - 1] + NOT, 11, seed)
     old = am.run; am.run = am.send
-    try: return am.music(*FIGHT[name[5:]], seed)
+    what, bpm, key, sec = FIGHT[name[5:]]
+    try: return am.music(what, bpm, key, sec + 25, seed)
     finally: am.run = old
 
 
@@ -83,7 +84,7 @@ def take(name, x):      # -> what goes into the game, how good, what was measure
         sp = np.abs(np.fft.rfft(x.mean(1))) ** 2; fr = np.fft.rfftfreq(len(x), 1 / RATE); deep = float(sp[fr < 250].sum() / sp.sum()); e = loud(x, 0.25); peak = int(np.argmax(e)) * 0.25; return am.level(x.mean(1), -16.0), deep - 0.3 * max(0.0, peak - 1.5), "%.1f s, below 250 Hz %.0f %%, loudest at %.1f s" % (len(x) / RATE, 100 * deep, peak)
     y, pulse, same = round_music(x, FIGHT[name[5:]][1])
     if y is None: return None, -9.0, "no two bars alike, pulse %.2f, %.0f s" % (pulse, len(x) / RATE)
-    e = loud(y, 1.0); hole = float(np.median(e) - e.min()); y = am.level(y, -20.0 if "danh" in name else -19.0); return y, pulse + same - max(0.0, hole - 8) / 12, "pulse %.2f, the bars alike %.2f, quietest second -%.1f dB, %.0f s" % (pulse, same, hole, len(y) / RATE)
+    e = loud(y, 1.0); hole = float(np.median(e) - e.min()); y = am.level(y, -20.0 if "danh" in name else -19.0); return y, pulse + same - max(0.0, hole - 5) / 10, "pulse %.2f, the bars alike %.2f, quietest second -%.1f dB, %.0f s" % (pulse, same, hole, len(y) / RATE)
 
 
 def keep(name, y): am.write(name, y.astype(np.float32), 0.35 if name.startswith("canh") else 0.45)
@@ -97,7 +98,7 @@ def main(a):
     if "PORT" in os.environ: am.PORT = int(os.environ["PORT"])
     os.environ.setdefault("CHO", "3600"); names = ["canh-" + k for k in AIRS] + ["sam-%d" % (i + 1) for i in range(len(CLAPS))] + ["nhac-" + k for k in FIGHT]; group = {"canh": "canh-", "sam": "sam-", "tran": "nhac-"}; want = [q for q in a if "=" not in q]
     pick = [n for n in names if n in want or any(q in group and n.startswith(group[q]) and not (am.OUT / (n + ".ogg")).exists() for q in want)]; first = 10 * int(opt.get("giong", 1)); c = am.server(); t0 = time.time()
-    todo = [(n, i + 1) for n in pick for i in range(int(opt.get("luot", 2 if n.startswith("nhac") else 3)))]; sent = []; got = {}; print(len(pick), "names,", len(todo), "takes", flush=True)
+    todo = [(n, i + 1) for n in pick for i in range(int(opt.get("luot", 3)))]; sent = []; got = {}; print(len(pick), "names,", len(todo), "takes", flush=True)
     try:
         while todo or sent:
             while todo and len(sent) < 4: n, i = todo.pop(0); sent.append((n, i, job(n, sum(ord(q) * (j + 7) for j, q in enumerate(n)) + 1000 * (first + i))))
