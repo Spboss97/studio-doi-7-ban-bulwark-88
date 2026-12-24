@@ -21,7 +21,9 @@ static func skin(m: MB, rows: int, sides: int, f: Callable, col: Callable, stuff
 		for j in sides: var q := (g[i][(j + 1) % sides] - g[i][(j - 1 + sides) % sides]).cross(g[mini(i + 1, rows)][j] - g[maxi(i - 1, 0)][j]).normalized(); nn.append(q); sum += q.dot(g[i][j] - mids[i])
 	var turn := -1.0 if sum < 0 else 1.0
 	for i in rows + 1:
-		for j in sides + 1: var e := j % sides; m.point(g[i][e], nn[i * sides + e] * turn, col.call(i, e), Vector2(o + mids[i].y, o + float(j) / sides), stuff)
+		for j in sides + 1:
+			var e := j % sides; var u := nn[i * sides + e] * turn; if u.length_squared() < 0.5: u = (mids[i] - mids[i - 1 if i else 1]).normalized()      # where all threads meet
+			m.point(g[i][e], u, col.call(i, e), Vector2(o + mids[i].y, o + float(j) / sides), stuff)
 	for i in rows:
 		for j in sides: var a := k + i * (sides + 1) + j; var b := a + sides + 1; m.tri(a, a + 1, b); m.tri(a + 1, b + 1, b)
 
@@ -321,3 +323,153 @@ static func plinth(m: MB, w: float, tall: float, col: Color) -> void:
 		if i == 0:
 			for row in 3: for c in 6: if m.rng.randf() < 0.8: var x := -u * 0.72 + c * u * 0.29; var y1 := y + h * (0.5 - row * 0.5); for e in [0.0, m.r(0.012, 0.022)]: var y2 := y1 + m.r(0.0, 0.02); m.face([V(x + e, y1 - 0.018, z + 0.003), V(x + e + 0.006, y1 - 0.018, z + 0.003), V(x + e + 0.006, y2, z + 0.003), V(x + e, y2, z + 0.003)], V(0, 0, 1), dim(col, 0.45), MB.STONE)
 	foot(m, w * 0.66, 10)
+
+# ---------------------------------------------------------------- whole things
+static func at_(p: Vector3, e := Vector3.ZERO) -> Transform3D: return Transform3D(Basis.from_euler(e), p)
+
+## A stone raised by hands: tall, split by frost, chiselled runes that glow. Gives its face back: f(angle, height).
+static func menhir(m: MB, tall: float, wx: float, wz: float, col: Color, split := 0.0) -> Callable:
+	var o := V(m.r(0, 90), m.r(0, 90), m.r(0, 90)); var lean := V(m.r(-0.06, 0.06), 0, m.r(-0.05, 0.02)); var planes := []
+	for i in 9: planes.append([V(m.r(-1, 1), m.r(-0.15, 0.35), m.r(-1, 1)).normalized(), m.r(0.72, 0.92)])
+	var f := func(a: float, h: float) -> Vector3:
+		var t := clampf(h / tall, -0.1, 1.0); var c := cos(a); var s := sin(a); var k := 1.0 / pow(pow(absf(c), 3.2) + pow(absf(s), 3.2), 1.0 / 3.2); var tip := sqrt(maxf(0, 1.0 - pow(maxf(0, (t - 0.80) / 0.20), 2.0))) if t > 0.80 else 1.0; tip = maxf(tip, 0.42); var u := V(s * k, (t - 0.5) * 2.0, c * k)
+		for q in planes: var over: float = V(u.x, u.y * 0.35, u.z).dot(q[0]) - q[1]; if over > 0: u -= q[0] * V(1, 0, 1) * over
+		var w := (1.0 - 0.24 * t + 0.08 * (1.0 - t)) * tip * (1.0 + 0.05 * nz(V(c * 1.6, h * 2.2, s * 1.6) + o) + 0.02 * nz(V(c * 6, h * 8, s * 6) + o)); return V(u.x * wx * w, h - split * maxf(0, sin(a - 1.0)) * smoothstep(0.75, 1.0, t), u.z * wz * w) + lean * h
+	var rows := 16; skin(m, rows, 30, func(i: int, j: int) -> Vector3: return f.call(TAU * j / 30, lerpf(-0.12, tall, i / float(rows))), func(i: int, j: int) -> Color: var h := lerpf(0, 1, i / float(rows)); var a := TAU * j / 30; return dim(col, (0.80 + 0.28 * h) * (1.0 + 0.16 * nz(V(cos(a) * 3, h * 4, sin(a) * 3) + o)) * (1.0 - 0.35 * smoothstep(0.45, 0.6, absf(nz(V(cos(a) * 1.5, h * 1.1, sin(a) * 1.5) - o))))))
+	var top := []; for j in 30: top.append(f.call(TAU * j / 30, tall))
+	face_(m, top, V(0, 1, 0), dim(col, 1.1), 0.04, o); return f
+static func runes(m: MB, f: Callable, from: float, to: float, n: int, col: Color) -> void:      # one under the other on the side of +z; cut into the stone, so each lies on it
+	var marks := [[[0, 0, 0, 1], [0, 1, 0.6, 0.65], [0, 0.65, 0.6, 0.3]], [[0, 0, 0, 1], [0, 0.95, 0.6, 0.7], [0, 0.6, 0.6, 0.35]], [[-0.4, 0, 0, 1], [0.4, 0, 0, 1], [-0.25, 0.45, 0.25, 0.45]], [[-0.35, 0, 0.35, 1], [0.35, 0, -0.35, 1]], [[-0.4, 0, -0.4, 1], [0.4, 0, 0.4, 1], [-0.4, 0.7, 0.4, 0.4]], [[0, 0, 0, 1], [-0.4, 0.6, 0, 1], [0.4, 0.6, 0, 1]]]
+	for i in n:
+		var h := lerpf(to, from, i / maxf(1, n - 1)); var s := 0.115; var mark: Array = marks[m.rng.randi() % marks.size()]
+		for q in mark:
+			var pts := []
+			for e in 4: var t := e / 3.0; pts.append(f.call(lerpf(q[0], q[2], t) * s * 1.7, h + lerpf(q[1], q[3], t) * s * 1.45) + V(0, 0, 0.002))
+			m.tube(pts, [0.010, 0.013, 0.013, 0.010], col, MB.STONE, 5)
+
+## A grave. s: 0 a round slab with a cross cut in it, 1 a ringed cross, 2 a slab that broke in two.
+static func grave(m: MB, s: int) -> void:
+	var G := Props.GREY; var k := m.r(0.92, 1.05); var lean := V(-0.08, 0.0, m.r(-0.07, 0.07)); var back := T3(V(0, 0, 0), lean)
+	if s == 1:
+		for q in [[V(0, 0.30, 0), V(0.20, 0.72, 0.15)], [V(0, 0.84, 0), V(0.155, 0.44, 0.13)], [V(-0.205, 0.80, 0), V(0.26, 0.15, 0.125)], [V(0.205, 0.80, 0), V(0.26, 0.15, 0.125)]]: block(m, back * at_(V(0, 0, 0)) * at_(q[0] * k), q[1] * k, G, 2, 0.008, 0.022)
+		var ring := []; for i in 21: var a := TAU * i / 20; ring.append(back * (V(cos(a) * 0.205, 0.80 + sin(a) * 0.205, 0) * k))
+		m.tube(ring, ring.map(func(_q): return Vector2(0.036, 0.030)), dim(G, 0.95), MB.STONE, 7, 0.05, V(0, 0, 1), false); m.ball(back * (V(0, 0.80, 0.07) * k), V(0.05, 0.05, 0.03), dim(G, 1.1), MB.STONE, 8, 5); block(m, at_(V(0, 0.02, 0)), V(0.44, 0.16, 0.30), dim(G, 0.85), 4)
+	else:
+		var W := 0.29; var T_ := 0.068; var o := V(m.r(0, 90), 0, 0); var H := (0.98 if s == 0 else 0.62) * k; var ups := 11
+		var edge := func(t: float) -> Vector2: return Vector2(W * (cos((t - 0.68) / 0.32 * PI / 2) if t > 0.68 else 1.0), 0) if s == 0 else Vector2(W, 0)
+		var spot := func(i: int, j: int) -> Vector3:
+			var a := TAU * j / 28; var t := float(i) / ups; var w: float = maxf(0.02, edge.call(minf(t, 0.985)).x); var h := -0.10 + (H + 0.10) * (0.68 + 0.32 * sin((t - 0.68) / 0.32 * PI / 2) if t > 0.68 and s == 0 else t); var q := 4.5; var c := cos(a); var e := sin(a); var r := 1.0 / pow(pow(absf(c), q) + pow(absf(e), q), 1.0 / q)
+			if s == 2: h -= (0.20 * maxf(0, sin(c * r * 2.2 + 0.4)) + 0.05 * absf(nz(V(c * r * 3, e, 2) + o))) * smoothstep(0.6, 1.0, t)
+			return back * (V(c * r * w, h, e * r * T_) * (1.0 + 0.010 * nz(V(c * 4, t * 6, e * 4) + o)))
+		skin(m, ups, 28, spot, func(i: int, j: int) -> Color: return dim(G, (0.82 + 0.22 * i / float(ups)) * (1.0 + 0.14 * nz(V(j * 0.3, i * 0.5, 0) + o)) * (1.08 if j % 7 == 3 else 1.0)))
+		if s == 2:
+			var ring := []; for j in 28: ring.append(spot.call(ups, j))
+			face_(m, ring, back.basis * V(0, 1, 0), dim(G, 1.15), 0.03, o); block(m, at_(V(0.12, 0.10, 0.30), V(-1.25, 0.5, 0.1)), V(0.54, 0.36, 0.12), G, 6, 0.010, 0.025, 3)
+		var z := T_ + 0.004; var line := func(x0: float, y0: float, x1: float, y1: float, w: float) -> void: var a := V(x0, y0, z); var b := V(x1, y1, z); var e := (b - a).cross(V(0, 0, 1)).normalized() * w; m.face([back * (a - e), back * (a + e), back * (b + e), back * (b - e)], back.basis * V(0, 0, 1), dim(G, 0.42), MB.STONE)
+		if s == 0: line.call(0, 0.42, 0, 0.80, 0.016); line.call(-0.12, 0.68, 0.12, 0.68, 0.016)
+		for i in (3 if s == 0 else 2): var y := 0.34 - i * 0.065; var x := -0.18; while x < 0.16: var w := m.r(0.02, 0.07); line.call(x, y, minf(x + w, 0.18), y + m.r(-0.004, 0.004), 0.007); x += w + 0.018
+	var earth := Color("4b3e31"); var o2 := V(m.r(0, 90), 0, 0)      # the mound, sunk in the middle, with a kerb of small stones
+	skin(m, 6, 26, func(i: int, j: int) -> Vector3: var a := TAU * j / 26; var t := i / 6.0; return V(cos(a) * 0.36 * (1 - t), 0.14 * sin(minf(t, 0.8) * PI * 0.62) + 0.030 * nz(V(cos(a) * 1.4 * (1 - t), 0, sin(a) * 2.4 * (1 - t)) * 2.0 + o2) - 0.03, 0.62 + sin(a) * 0.60 * (1 - t)), func(i: int, j: int) -> Color: return dim(earth, 0.85 + 0.12 * i / 3.0 + 0.2 * nz(V(cos(TAU * j / 26), 0, sin(TAU * j / 26)) * (6 - i) * 0.6 + o2)))
+	for i in 15: var a := TAU * i / 15 + m.r(-0.1, 0.1); if m.rng.randf() < 0.85: m.stone(V(cos(a) * 0.38, 0.03, 0.62 + sin(a) * 0.60), V(0.075, 0.06, 0.06) * m.r(0.7, 1.35), G.lerp(Props.DARKS, m.r(0, 1)), 8)
+	foot(m, 0.32, 7); ivy(m, func(a: float, h: float) -> Vector3: return back * V(clampf(cos(a) * 0.40, -0.29, 0.29) if s != 1 else cos(a) * 0.10, h, clampf(sin(a) * 0.4, -0.072, 0.072)), 2.2 + s, 0.55, 0.8, 34, 0.8)
+static func T3(p: Vector3, e: Vector3) -> Transform3D: return Transform3D(Basis.from_euler(e), p)
+
+## A sword stuck in the ground: q places its point's end, y up along it. How long the war is over shows on it.
+static func blade_(m: MB, q: Transform3D, long: float, w: float, col: Color, grip: Color, gold: Color) -> void:
+	var pts := [-0.12, long * 0.25, long * 0.5, long * 0.75, long]; var o := m.r(0, 90); var rust := Color("6e4a34"); var secs := [[-1.0, 0.0], [-0.35, 0.8], [0.0, 0.45], [0.35, 0.8], [1.0, 0.0]]
+	for f in [1.0, -1.0]:
+		var k := m.v.size()
+		for y: float in pts:
+			for x in secs: var nick: float = 1.0 - (0.16 * maxf(0, nz(V(x[0] * 3, y * 9, o))) if absf(x[0]) == 1 else 0.0); m.point(q * V(x[0] * w * nick, y, x[1] * w * 0.16 * f), q.basis * V(x[0] * 0.5 if x[0] != 0 else 0.0, 0, f), col.lerp(rust, 0.55 * smoothstep(0.1, 0.5, nz(V(x[0], y * 4, o + 9)) + 0.35 * (1 - y / long))) * (1.12 if absf(x[0]) == 1 else 0.8 if x[0] == 0 else 1.0), Vector2(y, x[0]), MB.METAL); m.c[-1].a = 1.0
+		for i in pts.size() - 1: for j in 4: var a := k + i * 5 + j; m.tri(a, a + 1, a + 5); m.tri(a + 1, a + 6, a + 5)
+	m.tube([q * V(-0.16, long + 0.03, 0), q * V(-0.10, long + 0.008, 0), q * V(0, long + 0.012, 0), q * V(0.10, long + 0.008, 0), q * V(0.16, long + 0.03, 0)], [0.024, 0.016, 0.024, 0.016, 0.024], Props.IRON, MB.METAL, 7); var hilt := []; var th := []
+	for i in 8: hilt.append(q * V(0, long + 0.02 + i * 0.032, 0)); th.append(0.021 if i % 2 else 0.0175)
+	m.tube(hilt, th, grip, MB.LEATHER, 7); m.ball(q * V(0, long + 0.27, 0), V(0.038, 0.034, 0.024), gold, MB.METAL, 8, 5)
+
+## A round shield of boards with an iron rim; it lies or leans as q says, its face to +y.
+static func shield(m: MB, q: Transform3D, R: float, col: Color, hurt := true) -> void:
+	var n := 7
+	for i in n:
+		var x0 := -R + 2 * R * i / n; var x1 := x0 + 2 * R / n - 0.006; var h0 := sqrt(maxf(0.0004, R * R - pow(x0, 2))); var h1 := sqrt(maxf(0.0004, R * R - pow(x1, 2))); var c := m.shade(col.lerp(Props.OLD, 0.15 + 0.5 * float(i % 3 == 1)), 0.10); var hi := 0.022 * (1.0 - pow((x0 + x1) / 2 / R, 2)); var lost := hurt and i == 5
+		var a := [V(x0, hi, -h0), V(x1, hi, -h1), V(x1, hi, h1 * (0.35 if lost else 1.0)), V(x0, hi, h0 * (0.2 if lost else 1.0))]; m.face(a.map(func(p): return q * p), q.basis * V(0, 1, 0), c, MB.WOOD, a.map(func(p): return Vector2(p.z, p.x))); m.face(a.map(func(p): return q * (p - V(0, 0.03, 0))), q.basis * V(0, -1, 0), dim(Props.OLD, 0.7), MB.WOOD, a.map(func(p): return Vector2(p.z, p.x)))
+	var ring := []; for i in 25: var a := lerpf(1.15, 1.15 + TAU - (0.55 if hurt else 0.0), i / 24.0); ring.append(q * V(cos(a) * R, 0, sin(a) * R))
+	m.tube(ring, ring.map(func(_q): return Vector2(0.018, 0.026)), Props.IRON, MB.METAL, 6, 0.04, q.basis * V(0, 1, 0)); m.tube([q * V(0, 0.01, 0), q * V(0, 0.032, 0), q * V(0, 0.062, 0), q * V(0, 0.082, 0)], [R * 0.33, R * 0.30, R * 0.18, 0.012], Props.IRON.lightened(0.08), MB.METAL, 12)
+	for i in 8: var a := TAU * i / 8; m.ball(q * V(cos(a) * R * 0.27, 0.030, sin(a) * R * 0.27), Vector3.ONE * 0.011, Props.IRON.lightened(0.25), MB.METAL, 5, 3)
+
+static func helm(m: MB, q: Transform3D, s: float, col: Color) -> void:      # it lies on its side in the grass
+	var o := m.r(0, 90); skin(m, 9, 22, func(i: int, j: int) -> Vector3: var a := TAU * j / 22; var t := i / 9.0; var r := cos(t * PI / 2 * 0.98) if t > 0.45 else 0.80 + 0.05 * t; r = minf(r, 0.80) * 1.2; var dent := 1.0 - 0.10 * maxf(0, nz(V(cos(a) * 2, t * 3, sin(a) * 2 + o))); return q * (V(cos(a) * 0.115 * r * dent, -0.10 + 0.27 * t, sin(a) * 0.135 * r * dent) * s), func(i: int, j: int) -> Color: var a := TAU * j / 22; return dim(col.lerp(Color("6e4a34"), 0.6 * smoothstep(0.15, 0.6, nz(V(cos(a) * 3, i * 0.4, sin(a) * 3 + o)))), 1.0 if i < 8 else 1.15), MB.METAL)
+	for sg in [-1.0, 1.0]: m.face([q * (V(sg * 0.012, 0.022, 0.134) * s), q * (V(sg * 0.075, 0.030, 0.108) * s), q * (V(sg * 0.078, 0.046, 0.106) * s), q * (V(sg * 0.012, 0.046, 0.134) * s)], q.basis * V(0, 0, 1), Color("0c0a09"), MB.LEATHER)
+	m.tube([q * (V(0, -0.09, 0.136) * s), q * (V(0, 0.06, 0.140) * s), q * (V(0, 0.14, 0.085) * s), q * (V(0, 0.172, 0) * s), q * (V(0, 0.13, -0.09) * s)], [0.011 * s, 0.013 * s, 0.014 * s, 0.014 * s, 0.008 * s], dim(col, 1.2), MB.METAL, 5)
+	var rim := []; for i in 17: var a := TAU * i / 16; rim.append(q * (V(cos(a) * 0.112, -0.098, sin(a) * 0.132) * s))
+	m.tube(rim, rim.map(func(_q): return 0.009 * s), dim(col, 1.15), MB.METAL, 5, 0.0, Vector3.ZERO, false); m.ball(q * (V(0, -0.02, 0) * s), V(0.095, 0.05, 0.11) * s, Color("0c0a09"), MB.LEATHER, 9, 5)
+
+## One joint of a backbone: a body, a spine that points up, two short wings.
+static func joint(m: MB, p: Vector3, along: Vector3, up: Vector3, s: float, col: Color, tall := 1.0) -> void:
+	var e := along.cross(up).normalized(); m.tube([p - along * s * 0.42, p - along * s * 0.30, p, p + along * s * 0.30, p + along * s * 0.42], [s * 0.36, s * 0.42, s * 0.31, s * 0.42, s * 0.36], dim(col, 0.95), MB.SKIN, 8, 0.05)
+	m.tube([p + up * s * 0.25, p + up * s * (0.25 + 0.55 * tall) - along * s * 0.15, p + up * s * (0.25 + 0.95 * tall) - along * s * 0.38], [Vector2(0.10, 0.20) * s, Vector2(0.08, 0.17) * s, Vector2(0.09, 0.11) * s], dim(col, 1.08), MB.SKIN, 6, 0.0, e)
+	for sg in [-1.0, 1.0]: m.tube([p + e * sg * s * 0.25 + up * s * 0.1, p + e * sg * s * 0.75 + up * s * 0.16 - along * s * 0.1], [s * 0.13, s * 0.07], dim(col, 1.0), MB.SKIN, 5)
+static func rib(m: MB, pts: Array, w: float, col: Color, broken := false) -> void:
+	var path := []; var th := []; var c := []; var n := 9; var end := 6 if broken else n
+	for i in end:
+		var t := i / float(n - 1) * (pts.size() - 1); var j := mini(int(t), pts.size() - 2); var f := t - j; var a: Vector3 = pts[maxi(j - 1, 0)]; var b: Vector3 = pts[j]; var d: Vector3 = pts[j + 1]; var e: Vector3 = pts[mini(j + 2, pts.size() - 1)]; path.append(b.cubic_interpolate(d, a, e, f)); var u := i / float(n - 1); th.append(Vector2(w * lerpf(1.0, 0.45, u), w * lerpf(0.75, 0.40, u) * 1.5)); c.append(dim(col, 0.88 + 0.22 * sin(PI * u)))
+	m.tube(path, th, c, MB.SKIN, 6, 0.05)
+
+# ---------------------------------------------------------------- old trees
+## A trunk grown of strands that twist about each other, and roots that go down between the stones.
+static func bole(m: MB, tall: float, R: float, strands: int, twist: float, col: Color) -> void:
+	m.tube([V(0, -0.2, 0), V(0, tall * 0.35, 0), V(0, tall, 0)], [R * 0.95, R * 0.62, 0.03], dim(col, 0.8), MB.BARK, 10, 0.05)
+	for i in strands:
+		var a := TAU * i / strands + m.r(-0.15, 0.15); var path := []; var th := []; var c := []; var far := m.r(1.9, 2.7)
+		for j in 9:
+			var t := j / 8.0; var e := a + twist * t; var d := V(cos(e), 0, sin(e))
+			if j == 0: path.append(d * R * far + V(0, -0.10, 0)); th.append(R * 0.12)
+			elif j == 1: path.append(d * R * (far * 0.62) + V(0, 0.04, 0)); th.append(R * 0.26)
+			else: var h := pow((t - 0.125) / 0.875, 1.25); path.append(d * R * lerpf(0.78, 0.03, h) + V(0, 0.10 + h * (tall - 0.10), 0)); th.append(lerpf(R * 0.46, 0.014, h))
+			c.append(dim(col, 0.85 + 0.25 * absf(sin(i * 2.3 + t * 3.0))))
+		m.tube(path, th, c, MB.BARK, 7, 0.10)
+
+## One bough: a stem that sinks and lifts its end, sprays of needles to both sides and hanging under it.
+static func bough(m: MB, l: MB, from: Vector3, d: Vector3, L: float, fall: float, lift: float, low: Color, high: Color, sprays: int, fine: float) -> void:
+	var at := func(t: float) -> Vector3: return from + d * L * t + V(0, -fall * L * t * (1.0 - 0.35 * t) + lift * L * t * t * t, 0)
+	m.tube([at.call(0.0), at.call(0.5), at.call(0.95)], [0.030 * sqrt(L), 0.018 * sqrt(L), 0.005], Color("4c3a2b"), MB.BARK, 5)
+	var e := d.cross(Vector3.UP).normalized()
+	for i in sprays:
+		var t := (i + 0.6) / sprays; var p: Vector3 = at.call(t); var g: Vector3 = (at.call(minf(t + 0.06, 1.0)) - at.call(maxf(t - 0.06, 0.0))).normalized(); var sg := 1.0 if i % 2 else -1.0; var w := L * 0.42 * sin(PI * (0.22 + 0.70 * t)) * l.r(0.8, 1.2); var col := l.shade(low.lerp(high, clampf(0.15 + 0.75 * t + l.r(-0.15, 0.15), 0, 1)), 0.12); var side := (e * sg + g * 0.75 + V(0, l.r(-0.35, 0.05), 0)).normalized()
+		for q in 2:
+			var h: Vector3 = (side + V(0, -0.45 * q, 0) + g * 0.35 * q).normalized(); var turn := h.cross(V(0, 1, 0)).normalized(); l.leaf(p, h * w * (1.0 - 0.25 * q), turn * w * fine, col.darkened(0.16 * q), 0.15 + 0.45 * t, (V(0, 0.9, 0) + d * 0.45 + h * 0.3).normalized())
+	var tip: Vector3 = at.call(0.93); l.leaf(tip, (d + V(0, lift - fall * 0.3, 0)).normalized() * L * 0.26, e * L * 0.05, high, 0.6, (V(0, 0.9, 0) + d * 0.5).normalized())
+
+static func pine(m: MB, l: MB, tall: float) -> void:
+	bole(m, tall * 0.97, 0.20, 7, 0.5, Color("54402f")); var tiers := 14
+	for j in tiers:
+		var t := j / float(tiers); var R := 1.42 * pow(1.0 - t, 0.80) + 0.16; var n := int(4 + 5 * (1.0 - t)); var y := lerpf(0.95, tall * 0.96, pow(t, 0.92))
+		for i in n: var a := TAU * (i + 0.5 * (j % 2)) / n + l.r(-0.2, 0.2); bough(m, l, V(0, y + l.r(-0.06, 0.06), 0), V(cos(a), 0, sin(a)), R * l.r(0.82, 1.12), 0.46 - 0.35 * t, 0.26, Color("1b3022"), Color("5b8052"), int(9 + 9 * R), 0.17)
+	for i in 5: var a := TAU * i / 5; l.leaf(V(0, tall * 0.94, 0), V(cos(a) * 0.07, 0.30, sin(a) * 0.07), V(-sin(a), 0, cos(a)) * 0.03, Color("5b8052"), 0.6, V(cos(a), 0.6, sin(a)).normalized())
+	for i in 5: var a := i * 2.4; m.tube([V(cos(a) * 0.13, 0.45 + i * 0.09, sin(a) * 0.13), V(cos(a) * 0.36, 0.42 + i * 0.09, sin(a) * 0.36)], [0.022, 0.006], Color("5d4a39"), MB.BARK, 5)      # dead stubs under the green
+	for i in 7: var a := i * 2.4 + 0.5; var t := l.r(0.35, 0.8); var R := 0.75 * (1.42 * pow(1 - t, 0.8)); var p := V(cos(a) * R, lerpf(0.95, tall, t) - R * 0.38, sin(a) * R); m.tube([p, p - V(0, 0.05, 0), p - V(0, 0.13, 0), p - V(0, 0.17, 0)], [0.012, 0.034, 0.028, 0.006], Color("7a5a3c"), MB.BARK, 6, 0.08)
+	foot(m, 0.42, 6, false)
+
+static func yew(m: MB, l: MB, tall: float) -> void:      # the graveyard tree: a red twisted trunk, green so dark it is near black, and berries
+	bole(m, tall * 0.92, 0.25, 8, 2.2, Color("6b4433")); var tiers := 17
+	for j in tiers:
+		var t := j / float(tiers); var R := 0.70 * sin(PI * (0.26 + 0.70 * t)) + 0.14; var n := 8 if t < 0.8 else 5
+		for i in n:
+			var a := TAU * (i + 0.5 * (j % 2)) / n + l.r(-0.2, 0.2); var d := V(cos(a), 0, sin(a)); var y := lerpf(0.55, tall * 0.90, t); bough(m, l, V(0, y, 0) + d * 0.05, d, R * l.r(0.85, 1.12), -0.50, 0.12, Color("142319"), Color("3d6142"), 10, 0.20)
+			if (i * 3 + j) % 5 == 0: var p := V(0, y + R * 0.38, 0) + d * R * 0.88; l.ball(p, V(0.026, 0.028, 0.026), Color(Color("b3262a"), 0.3), MB.SKIN, 6, 4)
+	foot(m, 0.45, 7, false)
+
+## The door in the hollow oak: thick lips of bark grown round a dark that goes in, with mushrooms and a sill worn smooth.
+static func hollow(m: MB, bark: Color) -> void:
+	bole_skirt(m, bark); var z := func(y: float) -> float: return lerpf(0.86, 0.50, clampf(y / 1.2, 0, 1))
+	var ring := func(k: float, a: float) -> Vector3: var y := 0.60 + sin(a) * 0.50 * k; var x := cos(a) * (0.29 - 0.07 * sin(a)) * k; return V(x, y, z.call(y))
+	skin(m, 5, 24, func(i: int, j: int) -> Vector3: var a := -TAU * j / 24; var t := i / 5.0; return ring.call(lerpf(1.06, 0.55, t), a) + V(0, 0, 0.05 - 0.30 * t), func(i: int, _j: int) -> Color: return dim(bark, [0.9, 0.5, 0.26, 0.14, 0.08, 0.05][i]), MB.BARK)
+	var back := []; for j in 16: back.append(ring.call(0.60, TAU * j / 16) - V(0, 0, 0.18))
+	m.face(back, V(0, 0, 1), Color("070504"), MB.LEATHER)
+	for q in [[1.10, 0.095, 1.0], [1.36, 0.065, 0.85], [1.58, 0.045, 0.75]]:
+		var path := []; var th := []; for i in 21: var a := -PI / 2 + TAU * i / 20; path.append(ring.call(q[0] * (1.0 + 0.04 * sin(a * 5 + q[0] * 9)), a) + V(0, 0, 0.05 - 0.09 * (q[0] - 1.1))); th.append(Vector2(q[1], q[1] * 1.15) * (1.0 + 0.22 * sin(a * 3.0 + q[0] * 5)))
+		m.tube(path, th, dim(bark, q[2] * 1.12), MB.BARK, 8, 0.08, V(0, 0, 1), false)
+	for i in 7: var a: float = [0.3, 0.55, 2.7, 2.95, 3.3, -0.1, 2.45][i]; var p: Vector3 = ring.call(1.42, a) + V(0, 0, 0.05); var s := m.r(0.05, 0.085); m.tube([p - V(0, 0.010, 0), p, p + V(0, 0.028, 0)], [Vector2(s * 0.7, s * 0.7), Vector2(s, s), Vector2(s * 0.45, s * 0.45)], [Color("d8c6a0"), Color("b9683a"), Color("a4512c")], MB.SKIN, 9)
+	foot(m, 0.85, 10, false)
+static func bole_skirt(m: MB, bark: Color) -> void:      # the swollen base
+	var o := V(m.r(0, 90), 0, 0); skin(m, 13, 40, func(i: int, j: int) -> Vector3: var a := TAU * j / 40; var h := i / 13.0; var y := lerpf(-0.2, 2.15, h); var r := lerpf(0.92, 0.27, pow(clampf(h * 1.12, 0, 1), 0.55)); r *= 1.0 + 0.10 * (1 - h) * sin(a * 7 + h * 2.0 + o.x) + 0.05 * sin(a * 17 + h * 5) * (1 - 0.6 * h) + 0.05 * nz(V(cos(a) * 2, h * 4, sin(a) * 2) + o); var x := sin(a) * r; var in_: float = 0.55 * smoothstep(1.5, 0.9, pow(x / 0.29, 2) + pow((y - 0.6) / 0.5, 2)) if cos(a) > 0 else 0.0; return V(x + 0.05 * h, y, cos(a) * r - in_), func(i: int, j: int) -> Color: var a := TAU * j / 40; return dim(bark, 0.95 + 0.20 * sin(a * 7 + i / 13.0 * 2.0 + o.x) + 0.08 * sin(a * 17)), MB.BARK)
+	for i in 7: var a := TAU * i / 7 + 0.45; var d := V(sin(a), 0, cos(a)); m.tube([d * 0.55 + V(0, 0.48, 0), d * 0.92 + V(0, 0.14, 0), d * 1.20 + V(d.z, 0, -d.x) * 0.10 + V(0, 0.02, 0), d * 1.42 + V(0, -0.12, 0)], [0.17, 0.14, 0.08, 0.03], dim(bark, 0.95), MB.BARK, 8, 0.10)
