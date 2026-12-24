@@ -221,6 +221,22 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đã đưa quái và trùm vào chơi thử trên 100 map chính, map ẩn có quái và lâu đài; sửa bốn lỗi của trò chơi, mỗi lỗi có phép thử trước và sau.** Commit `afd257e`, nhánh `claude/practical-dirac-od2a8x`.
+
+| Lỗi | Ở đâu | Trước → sau |
+|---|---|---|
+| Ngai lâu đài hắc ám là Kẻ Gác Cổng, không phải Vua Không Tên (có từ b013609, vì map có `boss` mà không có `king`) | `maps/mo-dau-hac-thanh.json`: thêm `king` | `quest vua-tran` hỏng → OK |
+| Nhân vật bị đẩy lọt vào sườn đá hay mép nước sâu vài phân thì kẹt hẳn, không hướng nào ra được. Bot chơi thử từng đứng chết một chỗ hết 240 giây ở `c04-m07` | `hero.gd`: `step` gọi `_back_to_dry` | c04-m07: 386/400 điểm kẹt → 0; nay 0 lỗi trên 128 map |
+| Thú đang nhảy mà bị chuông đánh choáng thì treo lơ lửng tới khi nó đi chỗ khác | `herd.gd` `_move` | 21/21 con treo → 0 |
+| Trùm đứng đè lên dân làng; trùm dồn nhân vật vào góc thì đứng lồng vào nhau | `folk.gd` `_make_room`, `herd.gd` `_hold_him` | mọi lượt từng hỏng chạy lại: không còn đè |
+
+- **Thử mới:** `python3 tuyen/thu-trum.py` (21 map có trùm: tới được chỗ trùm, trùm thức, ngã một lần rồi đánh lại, hết hai thanh máu, đồ rơi nhặt được, đường ra còn mở), thêm `--that` để đánh như người chơi vừa phải, `--ket` cho hai lỗi kẹt và treo. Mã: `scripts/boss_trial.gd`, một dòng gọi trong `trial.gd`.
+- **Đã chạy:** 21/21 trùm sạch; dọn quái 420 lượt (100 map chính mỗi map 4 lượt, 10 map ẩn có quái mỗi map 2 lượt; khoảng nửa đầu trên mã cũ, nửa sau trên mã đã sửa): thắng 405, thua 13, hết giờ 2 (một là lỗi kẹt ở trên; một là bot cầm kích không với được đốm lửa bay giữa suối `c04-m03`, không phải lỗi). `quest foes king rivals vua-tran pals` OK.
+- **Còn lại, không sửa:** thả 50 quái một lúc (trò chơi nhiều nhất 32) thì khoảng một lượt trong mười có hai con, hay một con và một dân làng, chồng lên nhau chưa tới một giây; mã cũ và mã mới như nhau (2/15 và 2/15). `-- test` trên map mẫu `trai-dam-lay` báo 1 lỗi có sẵn, vì có dân làng đi ngang đường thử.
+- **Độ khó, để Chủ Tọa quyết:** bot vừa phải, đồ đúng chương, ba bình máu, một mạng, mỗi trùm 5 lượt. Trùm phụ quá dễ: thắng 48/50, phần lớn trong 9 đến 15 giây. Trùm chương khó hơn nhiều: thắng 0/5 ở chương 1, 3, 5, 7, 8, 10; 1/5 ở chương 2 và lâu đài; 3/5 ở chương 4, 6, 9. Bot chỉ né một nửa số chiêu, nên người chơi thật có thể khác.
+- **Hỏi Chủ Tọa:** lâu đài đang có 20 quái quanh Vua Không Tên, theo luật chung. Muốn trận cuối chỉ có hai người thì thêm `"quai": 0` vào map đó. Tôi để nguyên.
+- Sáu thị trấn, thành phố và mười map ẩn yên bình vẫn không có quái, đúng thiết kế. Chưa có người chơi tay.
+
 **Đã đặt vật riêng của chương 1 đến 9 vào map chính: 36 vật trên 26 map, đủ danh sách trong LICH-DEM.md.** Chỉ thêm vào cuối `things`; vật cũ, đường, quái, người giữ nguyên từng con số.
 
 | Map | Vật (x; z) |
