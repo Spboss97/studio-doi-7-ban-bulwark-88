@@ -68,7 +68,8 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 		var to := global_position; global_position = Vector3(to.x, was.y, was.z) if dry(Vector2(to.x, was.z)) else Vector3(was.x, was.y, to.z) if dry(Vector2(was.x, to.z)) else was; velocity = Vector3.ZERO; shoved = Vector2.ZERO
 	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y + clampf(fy - Land.floor_at(was.x, was.z), -0.08, 0.08), fy, 1.0 - exp(-22.0 * dt));      # on a slope he goes along with the ground; only a sudden edge is softened
 	speed = Vector2(velocity.x, velocity.z).length()
-	if dir.length() > 0.1 and dash <= 0: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
+	if dash <= 0 and _holds(): facing = lerp_angle(facing, _to(mark), 1.0 - exp(-16.0 * dt))
+	elif dir.length() > 0.1 and dash <= 0: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
 
 ## Something pressed him a hand's breadth into the rock or over the bank, where no step goes any more: back to the nearest spot where he can stand.
 func _back_to_dry() -> void:
@@ -127,12 +128,23 @@ func hit() -> void:   # asked for in the middle of a blow, the next one follows 
 func _blow() -> void:
 	var l := blows(); last_blow = next == l.size() - 1; _aim(); _do(l[next]); next = (next + 1) % l.size()
 
-func _aim() -> void:   # he turns to the nearest enemy that stands roughly before him
-	var best: float = 7.5 if kind in ["cung", "gay"] else REACH.get(kind, 2.0) + 1.0; var to := INF
-	for f in get_tree().get_nodes_in_group("prey"):
-		var d: Vector3 = f.global_position - global_position; var l := Vector2(d.x, d.z).length(); var a := atan2(d.x, d.z)
-		if l < best and absf(angle_difference(facing, a)) < 1.25: best = l; to = a
-	if to != INF: facing = to
+## He chooses whom he strikes, on every side of him: the nearest one, but rather one that is after him than one that knows nothing of him, rather the one he struck last, and with a way key held the one that stands there. A barrel only when he looks at it and no creature is there.
+var mark: Node3D
+func _far() -> float: return 7.5 if kind in ["cung", "gay"] else REACH.get(kind, 2.0) + 1.0
+func _aim() -> void:
+	var d := Vector2.ZERO if driven or busy else Input.get_vector("left", "right", "up", "down"); var led := d.length() > 0.3; var wish := atan2(d.x, d.y) if led else facing
+	var old := mark if is_instance_valid(mark) else null; mark = null; var best := INF
+	for f: Node3D in get_tree().get_nodes_in_group("prey"):
+		var q := Fx.spot(f, global_position) - global_position; var l := Vector2(q.x, q.z).length(); if l > _far(): continue
+		var off := absf(angle_difference(wish, _to(f))); var hunts: bool = f.get("mood") == "hunt" or f.get("awake") == true
+		var ahead := absf(angle_difference(facing, _to(f))) < 1.25 or led and off < 1.25
+		if not ahead and (f is Loot or not hunts and l > 3.5): continue      # what sleeps far behind him he lets sleep
+		var n := l + off * (1.1 if led else 0.5) - (2.5 if hunts else 0.0) - (0.8 if f == old else 0.0) + (50.0 if f is Loot else 0.0)
+		if n < best: best = n; mark = f
+	if mark: facing = _to(mark)
+func _to(f: Node3D) -> float: return atan2(f.global_position.x - global_position.x, f.global_position.z - global_position.z)
+func _holds() -> bool:      # until the blow has landed he keeps his face to the one he strikes, wherever his feet go
+	return strike >= 0 and land_ < _marks(move) and is_instance_valid(mark) and mark.is_in_group("prey") and move in blows() and Fx.spot(mark, global_position).distance_to(global_position) < _far() + 1.5
 
 func bell() -> void:
 	if down or (strike >= 0 and move != "pick") or wait.bell > 0: return

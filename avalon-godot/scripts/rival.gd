@@ -12,9 +12,9 @@ const WHO := [
 	["Người Đánh Chuông Câm", 950, 19, 1.05, 1.35, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
 	["Nàng Mũi Tàu", 980, 19.5, 1.00, 1.35, [8.0, 6.5, 7.0], "Còn thủy thủ nào đứng quanh thì nàng còn được che chở."],
 	["Giáp Trăm Chủ", 990, 19.8, 0.95, 1.45, [3.8, 7.0, 8.0], "Cứ mất một phần tư sức, nó rơi một cánh tay, và những tay còn lại nhanh hơn."],
-	["Ma Mút Cõng Trống", 1480, 25.5, 0.95, 0.95, [5.0, 9.0, 4.4], "Gần, xa, gần, xa. Bước đúng cả bốn nhịp trống thì chính nó lạc nhịp."],
-	["Rết Than", 1540, 26.4, 0.90, 1.15, [7.0, 7.5, 7.5], "Lưng nó là giáp. Khi nó dựng mình lấy đà, cái bụng than lộ ra."],
-	["Cai Trong Gương", 1580, 27.2, 0.75, 1.0, [6.0, 7.5, 6.0], "Khi vòng gương khép lại, đòn của mình sẽ quay về mình. Chờ nó mở."]]
+	["Ma Mút Cõng Trống", 1330, 23, 0.95, 0.95, [5.0, 9.0, 4.4], "Gần, xa, gần, xa. Bước đúng cả bốn nhịp trống thì chính nó lạc nhịp."],
+	["Rết Than", 1350, 23.2, 0.90, 1.15, [7.0, 7.5, 7.5], "Lưng nó là giáp. Khi nó dựng mình lấy đà, cái bụng than lộ ra."],
+	["Cai Trong Gương", 1420, 24, 0.75, 1.0, [6.0, 7.5, 6.0], "Khi vòng gương khép lại, đòn của mình sẽ quay về mình. Chờ nó mở."]]
 const HOMES := {"c01-m07": 1, "c02-m06": 2, "c03-m07": 3, "c04-m09": 4, "c05-m06": 5, "c06-m08": 6, "c07-m05": 7, "c08-m08": 8, "c09-m08": 9, "c10-m03": 10}      # the map each of them haunts
 const SPOILS := ["vk-luoi_hai", "vk-cung_gio", "vk-riu_trang", "tb-gang_vuot", "vk-chuy_chuong", "tb-choang_sao", "tb-mu_vua", "tb-gang_bang", "tb-giap_vay", "tb-khien_trang"]      # left behind the first time
 const ARMS := ["vk-kich", "vk-chuy_gai", "vk-riu_doi"]      # what the armour of the hundred drops with each arm

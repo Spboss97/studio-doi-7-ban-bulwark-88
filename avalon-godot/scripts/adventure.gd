@@ -320,5 +320,5 @@ func fought(_b: Node3D) -> void:      # what falls beside a friend makes the two
 	var was := a.bond(); bag.friends[a.who] = int(bag.friends.get(a.who, 0)) + 1; if unsaved < 0: unsaved = 4.0
 	if a.bond() > was: hud.shout("%s thân thiết bậc %d" % [a.called(), a.bond()], 1.6); hud.tell("%s hồi nhanh hơn %d%%" % [Ally.ALL[a.who].skill, 5 * a.bond()], Ally.ALL[a.who].pic)
 
-func bag_() -> void: if not hero.down and not hero.busy: pack.open()
+func bag_() -> void: if not hero.down and not hero.busy and Engine.get_process_frames() - pack.shut > 2: pack.open()
 func _exit_tree() -> void: Fx.land = null; Fx.land_box = Vector4.ZERO; Fx.floor_ = Callable(); Fx.shake = 0.0; if bag: bag.save()

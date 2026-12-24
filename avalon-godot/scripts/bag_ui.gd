@@ -39,7 +39,7 @@ func begin(h: Hero) -> BagUi:
 	stats.columns = 2; stats.position = Vector2(60, 584); stats.add_theme_constant_override("h_separation", 30); stats.add_theme_constant_override("v_separation", 15); root.add_child(stats)
 	tabs.position = Vector2(536, 48); tabs.add_theme_constant_override("separation", 5); root.add_child(tabs); var sc := ScrollContainer.new(); sc.position = Vector2(545, 102); sc.size = Vector2(526, 546); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(sc); grid.columns = 6; grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6); var room := MarginContainer.new(); for m in ["left", "right", "top", "bottom"]: room.add_theme_constant_override("margin_" + m, 9)
 	sc.add_child(room); room.add_child(grid)
-	goods.position = Vector2(549, 683); goods.add_theme_constant_override("separation", 6); root.add_child(goods); info.position = Vector2(1110, 62); info.size = Vector2(316, 684); info.add_theme_constant_override("separation", 6); root.add_child(info)
+	goods.position = Vector2(549, 683); goods.add_theme_constant_override("separation", 6); root.add_child(goods); info.position = Vector2(1110, 62); info.size = Vector2(316, 684); info.add_theme_constant_override("separation", 6); root.add_child(info); x.move_to_front()      # the mouse asks the last one first, whatever z_index says: what lies over it would keep the click for itself
 	return self
 
 func _slot(p: String) -> void:      # what is worn there, or everything that could be
@@ -135,6 +135,7 @@ func _doll() -> void:
 		else: Gear.put(doll, t.id, Items.glow(t.forge))
 
 func open() -> void: Sound.flat("tui"); good = ""; bag = hero.bag; pick = -1 if bag.things.is_empty() else (bag.worn.get("vk", 0)); visible = true; hero.busy = true; get_tree().paused = true; fill()
-func close() -> void: Sound.flat("tui-dong"); visible = false; hero.busy = false; get_tree().paused = false; closed.emit()
+var shut := -9      # the picture in which it was closed: the key that shuts it must not open it again at once
+func close() -> void: Sound.flat("tui-dong"); visible = false; shut = Engine.get_process_frames(); hero.busy = false; get_tree().paused = false; closed.emit()
 func _process(_dt: float) -> void: if visible and doll: doll.rotation.y = lerp_angle(doll.rotation.y, turn, 0.2)
 func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode in [KEY_I, KEY_B, KEY_ESCAPE]): close(); get_viewport().set_input_as_handled()

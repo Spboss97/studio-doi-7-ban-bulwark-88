@@ -85,6 +85,8 @@ const ENDS := {"mo-dau-song-ru": ["Làng Chài Sóng Ru", "Mở đầu", 1, "c01
 	"tran-1": ["Thị Trấn Ngã Ba Sồi", "Thị trấn", 2, "c02-m01"], "thanh-1": ["Thành Đồng Hoen", "Thành", 4, "c04-m01"], "tran-2": ["Thị Trấn Bến Đèn", "Thị trấn", 6, "c06-m01"],
 	"thanh-2": ["Thành Cờ Trắng", "Thành", 7, "c07-m01"], "tran-3": ["Thị Trấn Chân Núi Khói", "Thị trấn", 9, "c09-m01"], "thanh-3": ["Thành Bạc Cuối Đường", "Thành", 10, "c10-m01"],
 	"mo-dau-hac-thanh": ["Hắc Thành Trên Vách Biển", "Hồi kết", 10, ""]}
+## Where nobody is attacked: the towns, the cities, the village where the story begins, and the quiet ones among the hidden maps. Everywhere else creatures live; in the castle there is only the king. The maps themselves say "quai": 0; quest dem looks whether both agree.
+static func safe(key: String) -> bool: return ENDS.has(key) and ENDS[key][3] != "" or Hidden.all().has(key) and not Hidden.all()[key].quai
 static func end_of(chapter: int, last := false) -> String:      # what comes before the first map of this chapter, or after its last
 	for k in ENDS: if ENDS[k][2] == chapter and (ENDS[k][3] == "") == last: return k
 	return ""

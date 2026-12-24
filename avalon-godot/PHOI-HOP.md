@@ -1899,3 +1899,9 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Trước đây dân đi dạo xuyên qua giữa trận. Nay trong `scripts/folk.gd`: trùm nào đang thức mà ở gần hơn 9 m thì dân chạy ra xa, đứng ngoài nhìn; trùm gục hoặc thôi đánh thì họ lại đi dạo.
 - Ba thân dân có thêm động tác `run` do `nan/dan_chay.gd` lấy từ Gunnar và Maud. Ai dựng lại `dan_0`, `dan_1`, `dan_2` thì chạy lại: `godot --headless --path . -s nan/dan_chay.gd`.
 - `quest san` và `quest dau` nay tự báo lỗi "people in the middle of the fight" khi có người ở gần trùm dưới 5 m quá 1,5 giây.
+
+### Cửa sổ, tự nhắm, map có quái, cân bằng boss (Quản lý 5, theo yêu cầu của chủ dự án)
+- **Nút Đóng của túi đồ, bàn rèn, nồi thuốc** trước đây không bấm được bằng chuột: khung bên phải thêm sau nên nuốt cú bấm (`z_index` chỉ đổi thứ tự vẽ, không đổi thứ tự nhận chuột). Phím I đóng túi xong lại mở ngay. Esc trong sổ nhiệm vụ thoát thẳng ra menu. Đã sửa cả ba. Thử: `quest cua` mở và đóng chín cửa sổ bằng chuột, phím riêng và Esc. Ai làm cửa sổ mới thì thêm vào danh sách trong `scripts/window_trial.gd`.
+- **Cai tự chọn mục tiêu** (`Hero._aim`): tìm mọi phía, ưu tiên con đang săn mình, con vừa đánh, và hướng phím đang giữ; giữ mặt về phía nó tới khi đòn chạm. Thùng gỗ chỉ khi không có quái. Thử: `quest nham`.
+- **Map có quái và map an toàn:** `Land.safe(key)`. An toàn: sáu thị trấn và thành, làng Sóng Ru, mười map ẩn yên bình. Sóng Ru trước đây có 8 quái, nay `"quai": 0`. Lâu đài chỉ có vua. Mọi map khác có quái. Menu và bản đồ ghi rõ. Bầy quái không còn nằm sát dân làng (`Herd._doors`). Thử: `quest dem`.
+- **Chỉ số boss** (`HARD` trong `foe.gd`, `WHO` trong `rival.gd`, `LIFE` trong `king.gd`) nay ghi thẳng máu và sức, tăng dần theo chương. `Foe.over` chỉ dùng khi boss đánh boss (`quest dau`): con chương sau đánh đau hơn và chịu nhẹ hơn. Cai không bị ảnh hưởng.

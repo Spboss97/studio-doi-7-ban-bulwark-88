@@ -204,6 +204,7 @@ func _process(dt: float) -> void:
 	if ask.visible: var m: Dictionary = marks[near]; var s := step(bag, m.of); ask.text = "E · " + str(s.get("act", "Đứng lại canh giữ")); ask.position = world.cam.unproject_position(m.node.position + Vector3(0, 1.3, 0)) - Vector2(ask.size.x / 2, ask.size.y)
 	for k in folk: var f: Array = folk[k]; if is_instance_valid(f[0]): f[1].position.y = 2.5 + 0.06 * sin(t * 2.4); f[1].visible = f[1].text != "" and world.partner != f[0] and world.near_one != f[0]
 
+func _input(e: InputEvent) -> void: if leaf and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE: journal(); get_viewport().set_input_as_handled()      # not out of the map
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo): return
 	if near >= 0 and e.keycode in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); touch(marks[near])

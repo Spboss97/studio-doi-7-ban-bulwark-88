@@ -13,15 +13,15 @@ Ba điều giữ cho cả mười con:
 | Chương | Trùm phụ | Độ khó | Máu | Đòn | Báo trước | Nghỉ giữa hai chiêu | Kiểu khó |
 |---|---|---|---|---|---|---|---|
 | 1 | Bù Nhìn Không Ngủ | ★ | 480 | 13 | 1,25 giây | 1,7 giây | tập nhìn vòng báo |
-| 2 | Sồi Rỗng Đếm Chín | ★ ★ | 600 | 15 | 1,20 giây | 1,6 giây | tập đếm nhịp |
-| 3 | Cua Cõng Mộ | ★ ★ | 560 | 14 | 1,15 giây | 1,7 giây | phải đánh từ phía sau |
-| 4 | Chũi Nuốt Đèn | ★ ★ ★ | 760 | 17 | 1,05 giây | 1,4 giây | biến mất dưới đất |
-| 5 | Người Đánh Chuông Câm | ★ ★ ★ | 860 | 18 | 1,05 giây | 1,35 giây | chuông đấu chuông |
-| 6 | Nàng Mũi Tàu | ★ ★ ★ | 900 | 19 | 1,00 giây | 1,35 giây | bị kéo lại gần |
-| 7 | Giáp Trăm Chủ | ★ ★ ★ ★ | 1000 | 20 | 0,95 giây | 1,25 giây | càng mất tay càng nhanh |
-| 8 | Ma Mút Cõng Trống | ★ ★ ★ ★ | 1300 | 23 | 0,95 giây | 1,15 giây | nhịp trống và húc dài |
-| 9 | Rết Than | ★ ★ ★ ★ ★ | 1250 | 23 | 0,90 giây | 1,15 giây | đất cháy lại lâu |
-| 10 | Cai Trong Gương | ★ ★ ★ ★ ★ | 900 | 22 | 0,75 giây | 1,0 giây | chính mình |
+| 2 | Sồi Rỗng Đếm Chín | ★ ★ | 540 | 14 | 1,20 giây | 1,6 giây | tập đếm nhịp |
+| 3 | Cua Cõng Mộ | ★ ★ | 640 | 15 | 1,15 giây | 1,7 giây | phải đánh từ phía sau |
+| 4 | Chũi Nuốt Đèn | ★ ★ ★ | 740 | 16,5 | 1,05 giây | 1,4 giây | biến mất dưới đất |
+| 5 | Người Đánh Chuông Câm | ★ ★ ★ | 950 | 19 | 1,05 giây | 1,35 giây | chuông đấu chuông |
+| 6 | Nàng Mũi Tàu | ★ ★ ★ | 980 | 19,5 | 1,00 giây | 1,35 giây | bị kéo lại gần |
+| 7 | Giáp Trăm Chủ | ★ ★ ★ ★ | 990 | 19,8 | 0,95 giây | 1,45 giây | càng mất tay càng nhanh |
+| 8 | Ma Mút Cõng Trống | ★ ★ ★ ★ | 1330 | 23 | 0,95 giây | 0,95 giây | nhịp trống và húc dài |
+| 9 | Rết Than | ★ ★ ★ ★ ★ | 1350 | 23,2 | 0,90 giây | 1,15 giây | đất cháy lại lâu |
+| 10 | Cai Trong Gương | ★ ★ ★ ★ ★ | 1420 | 24 | 0,75 giây | 1,0 giây | chính mình |
 
 **Từ 24/12, trùm phụ khó hơn (chủ dự án yêu cầu).** Máu gần gấp đôi, đòn đau hơn, nghỉ ngắn hơn. Còn nửa máu thì nó "nổi giận": gần nửa số lần nó nối ngay một chiêu nữa (không bao giờ ba chiêu liền), và nó ngắm vào chỗ người chơi đang chạy tới. Vòng báo hiện đúng chỗ đó, nên ai quay lại là thoát.
 

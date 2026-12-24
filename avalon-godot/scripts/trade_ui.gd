@@ -15,7 +15,7 @@ func begin(s: Node3D) -> TradeUi:
 	var x := ui._button("Đóng  (F)", close); x.position = Vector2(1130, 56); x.z_index = 1; root.add_child(x)
 	var sc := ScrollContainer.new(); sc.position = Vector2(49, 56); sc.size = Vector2(536, 564); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(sc); left.add_theme_constant_override("h_separation", 7); left.add_theme_constant_override("v_separation", 7); var room := MarginContainer.new(); for m in ["left", "right", "top", "bottom"]: room.add_theme_constant_override("margin_" + m, 9)
 	sc.add_child(room); room.add_child(left)
-	purse.position = Vector2(49, 646); purse.size = Vector2(538, 74); purse.add_theme_constant_override("h_separation", 3); purse.add_theme_constant_override("v_separation", 2); root.add_child(purse); right.position = Vector2(625, 60); right.size = Vector2(598, 654); right.add_theme_constant_override("separation", 5); root.add_child(right); return self
+	purse.position = Vector2(49, 646); purse.size = Vector2(538, 74); purse.add_theme_constant_override("h_separation", 3); purse.add_theme_constant_override("v_separation", 2); root.add_child(purse); right.position = Vector2(625, 60); right.size = Vector2(598, 654); right.add_theme_constant_override("separation", 5); root.add_child(right); x.move_to_front(); return self      # above what lies over it, or the click never reaches it
 
 func open(what_: String, bell_ := -1) -> void:      # ren: the anvil, thuoc: the kettle, trai: a campfire, with the bell that hangs there
 	if story.hero.down or story.hero.busy: return

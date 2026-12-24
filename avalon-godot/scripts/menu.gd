@@ -40,7 +40,7 @@ func show_land(i: int) -> void:
 		var box := VBoxContainer.new(); box.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 8); box.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(box)
 		var pic := TextureRect.new(); pic.texture = small(m.key); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.size_flags_vertical = SIZE_EXPAND_FILL; pic.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(pic)
 		var t := Label.new(); t.text = m.name if k < 0 else "%d. %s" % [number, m.name]; t.add_theme_font_size_override("font_size", 18); t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; t.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(t)
-		var kind := Label.new(); kind.text = (String(m.what) if k < 0 else "Trại" if k == 0 else "Sân trùm" if k == 9 else "Bãi săn") + "  ·  " + Heaven.brief(m.key); b.tooltip_text = Heaven.of(m.key).get("y", ""); kind.add_theme_font_size_override("font_size", 14); kind.modulate = GOLD if k in [-1, 0, 9] else Color(1, 1, 1, 0.55); kind.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(kind)
+		var kind := Label.new(); kind.text = (String(m.what) + "  ·  " + ("an toàn" if Land.safe(m.key) else "Sân trùm") if k < 0 else "Trại  ·  có quái" if k == 0 else "Sân trùm" if k == 9 else "Có quái") + "  ·  " + Heaven.brief(m.key); b.tooltip_text = Heaven.of(m.key).get("y", ""); kind.add_theme_font_size_override("font_size", 14); kind.modulate = GOLD if k in [-1, 0, 9] else Color(1, 1, 1, 0.55); kind.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(kind)
 	_hidden(i + 1)
 
 func show_songs() -> void:      # all pieces of the game, to be listened to here

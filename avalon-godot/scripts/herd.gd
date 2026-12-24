@@ -98,6 +98,11 @@ func _throne(used: Array, wide: float, rng: RandomNumberGenerator) -> Vector2:
 		var worth := minf(off, 6.0) * 2.0 + minf(room, 2.0) * 2.0 + (4.0 if chests.any(func(c): return c.distance_to(q) < 3.2) else 0.0); if worth > most: most = worth; best = q
 	return best
 
+## How far it is from here to the nearest of those who live on this map: packs do not lie down at their doors.
+func _doors(p: Vector2) -> float:
+	var d := 99.0; for f: Folk in folk: if is_instance_valid(f): d = minf(d, p.distance_to(Vector2(f.position.x, f.position.z)))
+	return d
+
 ## Sets out n creatures around the places the map keeps for them.
 func fill(n: int, places: Array, land: int, stage_: int) -> void:
 	clear_all(); stage = stage_; var rng := RandomNumberGenerator.new(); rng.seed = land * 100 + stage; var start := here(); var c := []
@@ -118,7 +123,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 			var best := Vector2.INF; var most := 3.0
 			for t in 160 + free.size():
 				var q: Vector2 = free[t] if t < free.size() else Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
-				if t >= free.size() and (way.room(q) < 0.9 or Land.deck(q.x, q.y) > -9) or reach[way.cell(q)] == Way.FAR or q.distance_to(start) < 9.0: continue
+				if t >= free.size() and (way.room(q) < 0.9 or Land.deck(q.x, q.y) > -9) or reach[way.cell(q)] == Way.FAR or q.distance_to(start) < 9.0 or _doors(q) < 6.0: continue
 				var off := 12.0; for o in chosen + bar: off = minf(off, q.distance_to(o))
 				off += rng.randf() + (1.5 if t < free.size() else 0.0); if off > most: most = off; best = q
 			if best != Vector2.INF: chosen.append(best)
@@ -131,7 +136,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 		var lord := i - (n - guards.size()); var g := i % c.size(); var middle: Vector2 = seats[lord] if lord >= 0 else c[g]; var kind: String = guards[lord][0] if lord >= 0 else fam[g][0]; var clans: Array = guards[lord][1] if lord >= 0 else fam[g][1]; var elite := i in chiefs or lord >= 0; var K := Beast.measures(kind, elite); var wide: float = K[0] + K[1] * 0.55; var p := Vector2.INF
 		for t in 160:   # near its family first, then farther and farther
 			var q: Vector2 = middle + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * (1.2 + t * 0.09); var here_ := reach[way.cell(q)]
-			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9: continue
+			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9 or play and t < 130 and _doors(q) < 4.5: continue
 			if all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.25 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q; break
 		if p == Vector2.INF:   # full around there: the first free place anywhere, and if the map holds no more of this size, one of the small ones comes instead
 			for small in ["", "hon_lanh"]:

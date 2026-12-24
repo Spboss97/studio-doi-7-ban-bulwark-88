@@ -54,6 +54,9 @@ func run(world: Node3D, part := "") -> void:
 	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "kiem" and h.body.hung.has("vk") and h.body.hung.has("ngu"), "he begins with a rusty sword in his hand and his own, that nobody can draw, at his hip")
 	if part == "dau": await DuelTrial.new().run(w); return      # two bosses against each other (scripts/duel_trial.gd)
+	if part == "cua": await preload("res://scripts/window_trial.gd").new().run(w); return      # every window shut with the mouse and with the keys
+	if part == "dem": await preload("res://scripts/count_trial.gd").new().run(self, w); return      # what lives on this map
+	if part == "nham": await preload("res://scripts/aim_trial.gd").new().run(self, w); return      # whom he strikes
 	if part.begins_with("san"): await BossTrial.new().run(w, part); return      # the boss of this map in his own place (scripts/boss_trial.gd)
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()

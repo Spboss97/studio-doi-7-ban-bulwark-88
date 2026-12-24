@@ -9,9 +9,9 @@ const NAMES := ["Grave Stag", "Old Ferryman", "Stone Knight", "Lake Serpent", "R
 const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10], ["linh_khien", 9]]
 const BY_LAND := [8, 1, 4, 7, 5, 2, 3, 6, 9, 10, 11]      # who guards the last bell of each chapter of the maps, by their number in NAMES; after the tenth the Gatekeeper, who stands before the tower at the end of chapter 10 (c10-m10), while the king waits in the Black Castle
 ## What each chapter's king has. Measured against Cai with: python tuyen/thu-trum.py --that --ne 90 --binh 6
-const HARD := [[360, 12.0, 1.0], [440, 13.8, 0.85], [490, 14.8, 1.0], [540, 15.8, 0.80], [600, 17.0, 0.95], [640, 18.0, 0.80], [690, 19.2, 1.0], [720, 19.6, 0.90], [860, 21.5, 0.85], [1000, 26.0, 1.0], [960, 23.5, 1.0]]      # chapter by chapter (the tenth is the Nameless King, whose lives stand in king.gd, the eleventh the Gatekeeper): life of the first act, what a skill costs Cai, how long he rests. Life and force only ever go up, so that no king is weaker than the one before him: quest dau (scripts/duel_trial.gd)
+const HARD := [[360, 12.0, 1.0], [440, 13.0, 0.85], [450, 13.1, 1.0], [540, 15.2, 0.80], [550, 15.3, 1.0], [640, 17.5, 0.80], [680, 18.3, 1.0], [720, 19.4, 0.90], [790, 20.2, 0.88], [1000, 26.0, 1.0], [890, 21.2, 1.0]]      # chapter by chapter (the tenth is the Nameless King, whose lives stand in king.gd, the eleventh the Gatekeeper): life of the first act, what a skill costs Cai, how long he rests. Life and force only ever go up, so that no king is weaker than the one before him: quest dau (scripts/duel_trial.gd)
 ## When one boss strikes another, the bell of the later chapter weighs more: UY for every chapter between them, for the one and against the other. Cai never feels it.
-const UY := 1.35
+const UY := 1.5
 func rank() -> int: return throne if self is Rival else [2, 6, 7, 3, 5, 8, 4, 1, 9, 11, 10][throne - 1]      # which chapter he belongs to; the king comes after the Gatekeeper
 static func over(by_: Foe, him: Foe) -> float: return pow(UY, clampi(by_.rank() - him.rank(), -3, 3))
 const SEES := 7.5; const T := Spells.T; const W := Spells.W
