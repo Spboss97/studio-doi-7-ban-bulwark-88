@@ -313,6 +313,71 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**ĐỢT BẢY: nhiệm vụ với vùng an toàn, rương và vàng, trùm sau khi Cai đi chậm lại.** Commit `53b3880`, nhánh `claude/practical-dirac-od2a8x`, đã gộp `main` tới `89ea362`. Mục "Bốn mức độ khó" ngay dưới là bản cũ: hai nhận xét "Vua Không Tên chưa khó nhất", "trùm phụ còn dễ" và "Lỗi hiếm còn lại" không còn đúng.
+
+**1. Nhiệm vụ và vùng an toàn** (62 nhiệm vụ phụ trên 86 map, 10 nhiệm vụ truyền thuyết)
+
+- Trước: 12 map sai. Người giao đứng ngoài vùng an toàn: `c01-m05 c02-m01 c05-m06 c07-m01 c08-m05 c08-m07 c09-m01 c09-m04 c10-m04 c10-m05`. Chỗ phải giữ nằm trong vùng an toàn: `c06-m05`. Người giao đứng sát cây nấm nên phím E hái nấm thay vì nói chuyện: `c01-m06`.
+- Sau: cả 86 map và 10 nhiệm vụ truyền thuyết đều đạt. Riêng `c05-m06` hỏng 1 trong 11 lần chạy (phím E không mở được lời thoại), chạy lại không gặp nữa, **chưa rõ nguyên nhân**.
+- **Có sửa `errand.gd`** (tệp của bạn, vì bảng việc giao sửa chỗ đặt): chỉ `people`, `_place`, `_watch` và bài thử `nv`. Người của nhiệm vụ giờ luôn được tính vào vùng an toàn, đứng cách cây hái được 2,4 m; chỗ giữ và chỗ quái ra nằm ngoài vùng an toàn. `nv` từ nay tự báo nếu sai lại.
+
+**2. Rương và vàng: đồ đang tới quá sớm.** Bài đo mới `tuyen/thu-cua-cai.py` mở cả 100 map bằng chính mã của game (rương, đồ rơi, quái, trùm), hai lượt. "Vừa" là người mở 7/10 rương thường, 4/10 rương ẩn, hạ 7/10 quái, làm nửa số nhiệm vụ phụ. Cộng dồn khi xong chương, chưa mua bán:
+
+| Xong chương | Thường / Khá / Quý / Sử thi / Truyền thuyết (vừa) | Vàng, vừa | Vàng, kỹ | Rèn một vũ khí tới, vừa / kỹ | Rèn cả 7 món tới, vừa / kỹ | Cấp, vừa / kỹ |
+|---|---|---|---|---|---|---|
+| 1 | 31 / 23 / 14 / 8 / 2 | 2117 | 3748 | +5 / +5 | +2 / +3 | 3 / 6 |
+| 2 | 53 / 45 / 29 / 12 / 3 | 4235 | 7526 | +6 / +6 | +3 / +4 | 6 / 9 |
+| 3 | 77 / 67 / 41 / 20 / 5 | 6193 | 11012 | +7 / +7 | +4 / +5 | 7 / 12 |
+| 4 | 91 / 99 / 61 / 28 / 6 | 8512 | 15155 | +8 / +8 | +5 / +5 | 9 / 15 |
+| 5 | 110 / 127 / 83 / 42 / 8 | 10728 | 19096 | +8 / +9 | +5 / +5 | 10 / 17 |
+| 6 | 128 / 163 / 107 / 57 / 10 | 13171 | 23481 | +9 / +10 | +5 / +6 | 11 / 20 |
+| 7 | 139 / 194 / 152 / 70 / 12 | 15712 | 28049 | +9 / +10 | +6 / +6 | 13 / 23 |
+| 8 | 151 / 230 / 182 / 90 / 14 | 18154 | 32410 | +9 / +10 | +6 / +6 | 14 / 25 |
+| 9 | 165 / 268 / 214 / 105 / 16 | 20904 | 37363 | +10 / +10 | +6 / +6 | 15 / 27 |
+| 10 | 176 / 302 / 257 / 118 / 17 | 23739 | 42496 | +10 / +10 | +6 / +7 | 17 / 30 |
+
+- **Vàng, quặng, giá rèn, cấp độ: vừa phải, đề nghị giữ.** Cấp của người chơi vừa gần đúng với cấp bài đo trùm giả định.
+- **Bậc đồ: thừa.** Trùm được cân cho người mặc đồ Khá ở chương 2 và 3, Quý ở 4 và 5, Sử thi từ 6. Thực tế xong chương 1 đã có khoảng 8 món Sử thi, và từ chương 4 trở đi bộ đồ gần như không tốt lên nữa. Khoảng một nửa số món Sử thi (54%) nằm trong rương ẩn.
+- **Đề nghị số mới** (tôi không sửa, vì tỉ lệ rơi bạn đang giữ): `Items.ODDS = [[90,10,0,0,0],[84,15,1,0,0],[74,23,3,0,0],[54,39,6.5,0.5,0],[70,27,3,0,0],[50,43,6.5,0.5,0],[25,60,13.5,1.5,0]]`, `LATER = 0.4`. Bậc trung bình của 7 món giáp và trang sức (0 Thường, 3 Sử thi), người chơi vừa, tính bằng mô phỏng:
+
+| Xong chương | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Trùm chương kế đang cân cho | 1 | 1 | 2 | 2 | 3 | 3 | 3 | 3 | 3 | |
+| Số hiện tại | 2,2 | 2,7 | 2,8 | 3,0 | 3,1 | 3,1 | 3,1 | 3,1 | 3,1 | 3,1 |
+| Số đề nghị | 1,2 | 1,5 | 1,7 | 2,1 | 2,2 | 2,3 | 2,5 | 2,5 | 2,6 | 2,7 |
+
+- **Cần bạn hoặc chủ dự án quyết:** trùm chương 1 đã rơi một vũ khí Truyền thuyết (`_relic`), nên về vũ khí thì từ chương 2 không còn gì tốt hơn để mong. Nếu muốn giữ, thì nên cho sáu chương đầu rơi bùa trước, vũ khí sau. Nếu giữ nguyên cả tỉ lệ rương hiện tại, trùm sẽ dễ hơn bảng dưới với người chơi thật; khi đó báo tôi cân lại theo đồ thật.
+
+**3. Trùm sau khi Cai đi bộ 2,1 m/giây.** Bot vừa, mức Khó, đủ sáu loại vũ khí, đồ và cấp giả định của chương. Chỉ đổi máu và đòn (`HARD` trong `foe.gd`, `WHO` trong `rival.gd`); nhịp nghỉ giữ nguyên so với lần cân trước.
+
+| Chương | Trùm chương, trước | Trùm chương, giờ | Trùm phụ, trước | Trùm phụ, giờ |
+|---|---|---|---|---|
+| 1 | 12/18, 29 giây | 10/20, 30 giây | 14/18, 30 giây | 15/21, 30 giây |
+| 2 | 8/18, 36 giây | 9/18, 38 giây | 14/18, 27 giây | 12/18, 28 giây |
+| 3 | 11/18, 27 giây | 7/18, 27 giây | 12/18, 36 giây | 12/18, 37 giây |
+| 4 | 11/18, 33 giây | 10/18, 32 giây | 13/18, 32 giây | 12/18, 36 giây |
+| 5 | 11/18, 30 giây | 12/18, 29 giây | 12/18, 27 giây | 14/18, 28 giây |
+| 6 | 10/18, 31 giây | 9/20, 30 giây | 13/18, 29 giây | 13/18, 27 giây |
+| 7 | 10/18, 29 giây | 11/20, 29 giây | 12/18, 28 giây | 13/18, 28 giây |
+| 8 | 7/18, 27 giây | 8/18, 28 giây | 15/18, 29 giây | 12/18, 30 giây |
+| 9 | 5/18, 31 giây | 6/18, 31 giây | 12/18, 26 giây | 13/21, 27 giây |
+| 10 | 6/18, 27 giây | 8/20, 26 giây | 13/18, 27 giây | 10/18, 29 giây |
+| Vua Không Tên | 4/17, 36 giây | 4/18, 36 giây | | |
+
+- Trùm phụ 25 đến 40 giây, thắng 68% (yêu cầu 60 đến 80%). Lẻ ra ngoài: Cai Trong Gương 10/18 (56%). Trùm chương 46% (yêu cầu 20 đến 60%); lẻ ra ngoài: chương 5, 12/18 (67%). Vua Không Tên khó nhất. Khó tăng dần nhưng chưa đều từng chương; 18 đến 21 trận mỗi trùm nên lệch hai, ba trận là may rủi.
+
+**Lỗi thật đã sửa thêm**
+
+- Trùm phụ đứng yên không tới đánh (`c08-m08`, `c09-m08`) và Chũi trồi lên ngay trong người Cai (`c04-m09`): hết gặp.
+- Đồ rơi có lúc nằm ở chỗ không ai tới được (`c04-m09`): hàm `scatter` trong `adventure.gd`, đồ luôn rơi vào chỗ Cai đi tới được.
+- `quest rivals` trong `TIEN-DO.md`: luật Cua đúng, bài thử nhìn sai lúc; đã sửa bài thử. Bài `ke` và `pets` cũng sửa cho khớp game mới (câu đang chạy chữ, Cai đi chậm, lò rèn cạnh chỗ xuất phát).
+
+**Đã thử sau khi gộp:** `king rivals foes do-kho vua-tran pals gear finds blows ills rests duo names gifts called ally chu`, `test c05-m03`, `thu-nhiem-vu.py`, CHU OK, TEN OK; `thu-trum.py --kho 3`: 21 trùm, lượt cuối chỉ còn lỗi đồ rơi nói trên, sửa xong chạy lại `c04-m09` và `c08-m08` ba lần đều đạt. `pets` đạt ở `c01-m03 c03-m07 c10-m08`. **Còn hỏng:** `pets` ở `c08-m05`, ba loài có lúc tụt lại 9,4 đến 9,9 m (giới hạn 9) rồi tự theo kịp; tôi chưa tìm nguyên nhân. **Chưa thử:** người thật chơi; bảng ba mức Dễ, Trung bình, Siêu khó chưa đo lại sau lần chỉnh này.
+
+**Đã tự chọn:** người của nhiệm vụ đứng cách cây 2,4 m thay vì dời cây, vì dễ quay lại.
+
+**Còn nhờ bạn:** đặt `Grade.choice()` vào Settings; thu lại giọng các câu đã sửa; quyết ba tên lệch sổ (Fitch the Fool, The Gravewarden Stag, Gatekeeper).
+
 **Bốn mức độ khó, cân sáu loại vũ khí, cân lại trùm.** Commit `a54552d`, nhánh `claude/practical-dirac-od2a8x`, đã gộp `main` tới `b0ec05d`. Số liệu đầy đủ: `DO-KHO.md`.
 
 - **Bốn mức** (chủ dự án yêu cầu): Dễ, Trung bình, Khó, Siêu khó, cho quái, tinh anh, trùm phụ, trùm chương, Vua Không Tên. Mọi số ở `scripts/grade.gd` (mới). Nút chọn ở màn hình đầu, góc phải trên; có hiệu lực từ map mở kế tiếp.
