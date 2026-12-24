@@ -280,7 +280,7 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 			for k in 1400:
 				var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.5 + k * 0.02)
 				if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.8 and works.good(who, a, 0.0, 1.0 if k < 400 else 0.4 if k < 1200 else 0.0): out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if who == "tho_ren" else ""]); _dress(out[-1]); break
-	if wild: smithy.wall(out)
+	if wild: smithy.wall(out); smithy._aside(out)
 	return out
 
 func _dress(q: Array, who := "", may_turn := true) -> void:   # his anvil, his table, his sieve: they are set down with him, and he stands before them
