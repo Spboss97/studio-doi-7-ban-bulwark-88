@@ -140,6 +140,22 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt đồ hoạ, lô 5 xong: cây cỏ. Phần map của tôi trong đợt một đã đủ.** Đã xem trước và sau ở góc máy chơi: `c02-an2`, `c03-an1`, `c07-an2`.
+
+| Món | Tam giác trước → sau | Đổi gì |
+|---|---|---|
+| tán cây (`crown`, cả các cây khác gọi chung) | 31.090 → 31.626 | ba lớp: lõi tối, chùm lá quanh cành, đọt non sáng; hình khối rõ thay vì lá rắc đều |
+| `willow` | 29.230 → 40.942 | có lá trên ngọn, hết trơ cành nhìn từ trên xuống |
+| `fern` | 792 → 1.222 | sống lá, mầm cuộn, lá già nâu; hết lỗ thủng giữa bụi; hết cảnh một bên lá sáng sai chiều |
+| `reed` | 339 → 622 | lá khô, lá gãy, bông có chóp, một bông đã bung |
+| `lily` | 70–126 → 540–612 | gân lá, mép cong, lá úa; hoa ba lớp có nhuỵ, hoặc nụ |
+| `flower` | 135 → 229–434 | bốn loài khác hẳn nhau: chuông xanh, mao lương, mao địa hoàng, cỏ chân ngỗng trắng |
+| `litter` | 4 → 16 | lá gập theo gân, đầu cong |
+
+- Cả map: cỏ và cây nhỏ thêm khoảng 5 đến 9 % tam giác (ví dụ `c02-an2` 3,37 → 3,68 triệu); cỏ, phần nặng nhất, giữ nguyên.
+- Không đổi thân gỗ, kích thước, tên hay vật cản. `quest finds`, `foes`, `rivals` đạt. Chưa đo FPS.
+- Đã tự chọn thêm lá cho liễu dù nặng hơn 40 %, vì map nhiều liễu nhất chỉ có 34 cây; bớt lại bằng một số ở `_limb`.
+
 **Đợt đồ hoạ, lô 4 xong: hai trùm phụ `phu_07`, `phu_08`.** Đồ thêm nằm ở tệp riêng `nan/linh_bay.py`, gọi từ hàm của tôi trong `rivals.py`.
 
 | Trùm phụ | Xương | Tam giác lưới nhẹ (dùng trong map) | Thêm gì |
