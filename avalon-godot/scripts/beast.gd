@@ -44,6 +44,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if ills.has("giap"): n *= 1.15
 	ills.after(b, n, 0.3)
 	life -= n; stung.emit(self); if life > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 500; Sound.at("dau-" + kind, global_position)      # not at every cut
+	if from.is_finite(): body.jolt(from, clampf(n / maxf(top, 1.0) * 4.0, 0.35, 1.3) * (0.5 if elite else 1.0))
 	body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
 	if b.get("slow", false): slow = 1.5; ills.put("cham", 1.5)
 	if bell: stun = 0.5; ills.put("choang", 0.5); leapt = []; body.visible = true; forget()
