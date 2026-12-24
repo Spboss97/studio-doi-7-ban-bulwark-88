@@ -1215,7 +1215,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Soi ba tòa thành (đợt năm) | xong, chờ trộn | commit có dòng này | sửa khe tường và cột cờ; 36 người đều nói chuyện được |
 | Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
 | Âm thanh từng khu, chuyển động trên 128 map | xong, chờ trộn | b2dd7c7 | 125 map lỗi nay còn 0 |
-| 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; bản AI phối lại đang chạy | commit có dòng này | xem mục ngay trên |
+| 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; đủ 20 bản AI phối lại (`am/nhac-ai-*`) | e86e91e | game tự dùng bản AI; bỏ tệp nào thì bài đó quay về bản đàn `nhac-co-` |
 | Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
