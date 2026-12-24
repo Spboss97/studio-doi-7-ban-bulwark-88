@@ -140,6 +140,20 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt đồ hoạ, lô 4 xong: hai trùm phụ `phu_07`, `phu_08`.** Đồ thêm nằm ở tệp riêng `nan/linh_bay.py`, gọi từ hàm của tôi trong `rivals.py`.
+
+| Trùm phụ | Xương | Tam giác lưới nhẹ (dùng trong map) | Thêm gì |
+|---|---|---|---|
+| `phu_07` | 71 → 114 | 38.158 → 91.358 | 15 thanh kiếm sau lưng mỗi thanh một xương, xoè ra khi gầm và khi bổ; tua mũ đuôi ngựa; mũ có chữ thập vàng, lỗ thở, đinh tán; huy hiệu, vết chém và dây khoá trên giáp ngực; giấy ghi tên người chết; mũ thủng đeo hông |
+| `phu_08` | 93 → 123 | 148.426 → 120.145 | mắt có mí, mặt nạ sắt có sừng, áo phủ có tua và chuông, bốn khiên, sọ treo, bó giáo gãy; người đánh trống có râu băng, vòng răng |
+
+- Chết: `phu_07` buông bốn vũ khí nằm phẳng xuống đất, không còn cây giáo dựng đứng.
+- Bài dò chuyển động: `phu_07` 3 lỗi → 0, `phu_08` 11 → 1 (nhẹ). Cả game 284 → 264, vẫn 37 lỗi nặng, không cái nào của tôi. Bảng `nan/LOI-CHUYEN-DONG.md` đã làm mới.
+- Đã chạy và đạt: `quest finds`, `quest foes`, `quest rivals`, phòng trưng bày đủ 4 phần. **`soat.py` vẫn báo `phu_08` có da bị kéo giãn lúc chết:** 35 cm, 200 cạnh, khuất trong lông chân sau; bản cũ là 43 cm, 730 cạnh.
+- Đã tự chọn `full=False` cho `phu_07`, vì mặt khuất sau mũ sắt nên không cần xương mặt (nếu để đủ thì thành 241 xương).
+- **Đính chính lô 3:** tôi ghi phòng trưng bày đã đạt là sai, lần đó gọi sai cách nên bài chưa chạy. Chạy đúng thì `qua_sat` và `doi_do` có lỗi ở `attack2` (đầu cánh nhảy hơn 0,5 m một khung hình). Đã sửa trong lô này, mốc `strike` giữ nguyên. Độ dài `die` cũng ghi lại cho đúng: quạ và dơi 1,35 giây, đốm lửa 1,5 giây.
+- Chưa đo FPS, chưa nhìn hai trùm này trong map thật.
+
 **Đợt đồ hoạ, lô 3 xong: ba quái `qua_sat`, `doi_do`, `dom_lua` nặn lại, cả 33 bộ đồ phe.** Mã nặn ở tệp riêng `nan/quai_bay.py`.
 
 | Quái | Xương | Tam giác lưới nhẹ (dùng trong map) | Thêm gì |
@@ -148,8 +162,8 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 | Dơi đỏ | 39 → 58 | 13.369 → 34.048 | mõm sói, mũi lá, răng nanh, tai rách hai khớp, ngón cánh hai khớp, màng thủng có gân, chân quắp |
 | Đốm lửa | 35 → 60 | 6.764 → 23.073 | sọ vỡ đỉnh, sừng gãy, xương sống và sườn trong lửa, bàn tay xương năm ngón, vòng cổ có khoá và xích |
 
-- Dáng chết của cả ba làm lại, không còn chìm đất. Tên động tác, độ dài đòn và mốc `strike` giữ nguyên (riêng `die` dài thêm 0,1 giây).
-- Đã chạy: bài dò chuyển động 0 lỗi, `soat.py`, phòng trưng bày, `quest foes` đều đạt. **Lưới nhẹ nặng gấp 2 đến 3 lần: nhờ Chủ Tọa đo FPS map đông quạ hoặc dơi.** Nếu nặng: tăng số của con ấy trong bảng `SEEN` ở `nan/xa.gd` rồi chạy lại tệp đó, lưới nhẹ sẽ thưa đi.
+- Dáng chết của cả ba làm lại, không còn chìm đất. Tên động tác, độ dài đòn và mốc `strike` giữ nguyên (riêng `die` có đổi, xem lô 4).
+- Đã chạy: bài dò chuyển động 0 lỗi, `soat.py`, `quest foes` đều đạt (phòng trưng bày: xem đính chính ở lô 4). **Lưới nhẹ nặng gấp 2 đến 3 lần: nhờ Chủ Tọa đo FPS map đông quạ hoặc dơi.** Nếu nặng: tăng số của con ấy trong bảng `SEEN` ở `nan/xa.gd` rồi chạy lại tệp đó, lưới nhẹ sẽ thưa đi.
 - Đã tự chọn đặt mã ra tệp riêng thay vì để trong `beasts.py`, vì hai tệp chung đang có người khác sửa.
 
 **Đợt đồ hoạ, lô 2 xong: dò lỗi chuyển động cho cả 75 thân. Bảng: `nan/LOI-CHUYEN-DONG.md`, chia sẵn theo người sửa.**

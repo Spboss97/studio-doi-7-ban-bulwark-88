@@ -37,6 +37,16 @@ def laid(p, tips, r):
     low = min(o[1] + (G @ A(*off))[1] for b, off in tips for G, o in (p.glob(b),)); p.move('root', 0, max(0., r - low), 0); return p
 
 
+def gust(F, C, k, upright, late):
+    """The blow with both wings, in place of the common one of flyclips: the wings come down over more pictures, their tips trail behind. late(p, S, s, w): what trails, w from -1 to 1."""
+    T = [0, .33, .54, .68, 1]
+    def fn(t):
+        v = kf(t, T, [(0, upright, 0, .15, .1), (.16, upright - .30, 0, 1.08, .2), (-.02, .05, .15, -.70, .85), (-.03, .02, .15, -.76, .6), (0, upright, 0, .15, .1)]); w1 = float(kf(max(t - .035, 0), T, [(.15,), (1.08,), (-.70,), (-.76,), (.15,)])[0]); p = Pose(F.sk); F.air(p, v[0] * k, .10 * k * pulse(t, .4, .52, .6, .9), v[1], 0, v[2], 0, 0, v[4], .3, .4)
+        for S, s in LR: w = v[3]; f = pulse(t, .33, .50, .68, .92); p.turn('wing1' + S, 0, -s * .75 * f, s * w); p.turn('wing2' + S, 0, -s * .30 * f, s * (w * .25 + w1 * .10)); p.turn('wing3' + S, 0, -s * .2 * f, s * (w * .10 + w1 * .20)); late(p, S, s, np.clip((w1 - w) * 1.4, -1, 1))
+        return p
+    C.bake('attack2', fn, 1.0, False, marks=dict(strike=.53))
+
+
 @bay
 def qua_sat():
     """The raven with an iron beak: a riveted mask, swords among its feathers, plates at the shoulders, talons of iron, a torn chain at one leg."""
@@ -105,7 +115,7 @@ def qua_sat():
         flap(p, t, amp, base, sweep, fold, twist, n); f = max(0, np.cos(TAU * (n * t - .05))) * fold + sweep * .5
         for S, s in LR: [p.turn('fan%d%s' % (i, S), .10 * np.sin(TAU * (n * t - .34)), s * f * (.42 - .28 * i), s * amp * (.26 - .05 * i) * np.sin(TAU * (n * t - .36 + .02 * i))) for i in range(3)]
         return p
-    F.air, F.flap = air2, flap2; flyclips(F, C, 1., .72, .60, .40, (2.2, 6.5)); tips = [('head', V(0, .078, .742) - J['head']), ('tail1', A(0, -.02, -.46)), ('chest', A(0, -.135, .03)), ('hips', A(0, -.100, 0))] + [('foot' + S, A(0, -.01, 0)) for S in 'LR'] + [('fan%d%s' % (i, S), A(s * .40 * np.cos(a), 0, -.40 * np.sin(a))) for S, s in LR for i, a in enumerate((.22, .62, 1.05))] + [('wing3' + S, A(0, -.02, 0)) for S in 'LR']
+    F.air, F.flap = air2, flap2; flyclips(F, C, 1., .72, .60, .40, (2.2, 6.5)); gust(F, C, 1., -.42, lambda p, S, s, w: [p.turn('fan%d%s' % (i, S), 0, 0, s * w * (.34 - .08 * i)) for i in range(3)]); tips = [('head', V(0, .078, .742) - J['head']), ('tail1', A(0, -.02, -.46)), ('chest', A(0, -.135, .03)), ('hips', A(0, -.100, 0))] + [('foot' + S, A(0, -.01, 0)) for S in 'LR'] + [('fan%d%s' % (i, S), A(s * .40 * np.cos(a), 0, -.40 * np.sin(a))) for S, s in LR for i, a in enumerate((.22, .62, 1.05))] + [('wing3' + S, A(0, -.02, 0)) for S in 'LR']
 
     def die(t):
         """Hit in the air it folds, turns over once and lies on its breast, one wing open, the other half shut; the beak ploughs in last."""
@@ -179,7 +189,7 @@ def doi_do():
 
     def air2(p, y=0., z=0., pitch=0., roll=0., neck=0., head=0., turn=0., jaw=0., tail=0., legs=.5, x=0.):
         air(p, y, z, pitch, roll, neck, head, turn, jaw, tail, legs, x); grab = smooth(.85, 1.25, legs); bite = smooth(.15, .8, jaw); [p.turn('toe%d%s' % (i, S), .55 - 1.25 * grab, 0, 0) for S in 'LR' for i in range(3)]; p.turn('tail2', tail * .6); p.turn('snout', -.16 * bite); p.turn('tongue', -.10 - .20 * bite); [p.turn('ear' + S, -.45 * bite) for S in 'LR']; return p
-    F.flap, F.air = flap, air2; flyclips(F, C, .85, .80, .42, .30, (2.4, 6.8), -.55); low = [('hips', A(0, -.095, 0)), ('chest', A(0, -.110, 0)), ('snout', A(0, -.02, .06)), ('jaw', A(0, -.03, .10))] + [('fin%db%s' % (i, S), (tips[i] - ray[i][8]) * A(s, 1, 1)) for i in range(4) for S, s in LR] + [('wing3' + S, A(0, -.02, 0)) for S in 'LR'] + [('foot' + S, A(0, -.03, 0)) for S in 'LR']
+    F.flap, F.air = flap, air2; flyclips(F, C, .85, .80, .42, .30, (2.4, 6.8), -.55); gust(F, C, .85, -.55, lambda p, S, s, w: [p.turn('fin%db%s' % (i, S), 0, 0, s * w * .30) for i in range(4)]); low = [('hips', A(0, -.095, 0)), ('chest', A(0, -.110, 0)), ('snout', A(0, -.02, .06)), ('jaw', A(0, -.03, .10))] + [('fin%db%s' % (i, S), (tips[i] - ray[i][8]) * A(s, 1, 1)) for i in range(4) for S, s in LR] + [('wing3' + S, A(0, -.02, 0)) for S in 'LR'] + [('foot' + S, A(0, -.03, 0)) for S in 'LR']
 
     def die(t):
         """It crumples, falls on its breast and the wings close over the ground like a dropped cloak."""
