@@ -19,9 +19,9 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Người | Vừa vào main | Làm tiếp |
 |---|---|---|
 | Quản lý 1 | trùm 8 hai thân, 18 vật phẩm (gộp tới b722868) | `ta_linh_khien ta_cung_gai ta_ky_si`: xem lại lúc chạy và đánh trong bão; map chương 1, 2, làng chài |
-| Quản lý 2 | chín món chương 3, 4, 5 | **Cai, trước hết.** Tóc mới có springs vì gió đã thổi tóc |
+| Quản lý 2 | **Cai mới: đầu liền da, tóc bay, tay mới. Chủ Tọa đã xem, đẹp, đã gộp (c2f0bfb)**, chờ chủ dự án duyệt | 1. Rẽ ngôi còn lộ một vệt da hồng chạy từ trán lên đỉnh: thu hẹp, cho chân tóc mọc sát. 2. Đường may ở vai áo da và khăn sau lưng thủng lỗ chỗ: vá. 3. Xuất lại Cai và `cai_giap` cho phim. 4. Rồi thêm chi tiết map chương 3, 4, 5 |
 | Quản lý 3 | gộp hết tới 5610c0f; `hinh.res` đã dựng lại | **Xem mục "Quản lý 3: đợt ba" ngay dưới** |
-| Quản lý 4 | 25 món thuốc, đồ ăn, vật nhiệm vụ; đồng đội đứng yên khi hết đường (gộp tới 16abc5e) | `phu_09 phu_10`: thêm xương, thêm chi tiết |
+| Quản lý 4 | 25 vật phẩm; `soi`, `phu_09`, `phu_10`; đồng đội không còn đứng im (gộp tới 7e6789f) | 1. Ngón út tay phải mở ra ở `stab`, `thrust` (mọi thân người). 2. 43 lỗi nặng còn trong `nan/LOI-CHUYEN-DONG.md`, trừ thân `trum_02 trum_07` của họa sĩ. 3. Map chương 8, 9: nhà, đồ vật nhìn gần |
 
 ### Quản lý 3: đợt ba (chủ dự án bảo giao, 24/12)
 
