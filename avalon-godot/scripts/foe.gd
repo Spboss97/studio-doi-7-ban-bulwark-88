@@ -48,7 +48,7 @@ func think(dt: float) -> void:
 	elif stun > 0: pass
 	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
-		if awake and (hero.down or d > leash() or flat().distance_to(home) > leash()): calm()
+		if awake and (hero.down or herd.world.smithy.holds(Vector2(hero.global_position.x, hero.global_position.z), 0.4) or d > leash() or flat().distance_to(home) > leash()): calm()
 		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)

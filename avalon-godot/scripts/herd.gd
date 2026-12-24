@@ -13,7 +13,8 @@ var maps := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var fr
 const SMALL := 0.50; var need := [0.42, 0.60, 0.50]   # the room their ways keep: as much as the widest of those who use them, or he would be led into a gap he does not fit
 
 func begin(world_: Node3D, solids: Node, folk_: Array) -> void:
-	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); hero.collision_mask &= ~2; reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
+	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); for y in world.smithy.yards: way.bar(y.poly)
+	hero.collision_mask &= ~2; reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
 
 func _homes() -> Array:   # where the people of the camp stand, and the ways they stroll
 	var out := []
@@ -231,6 +232,7 @@ func _think(b: Beast, p: Vector2, dt: float) -> void:
 	if mind.is_valid(): mind.call(b, p, dt); return
 	b.body.alert = 1.4 if b.mood == "hunt" else 1.0; var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
 	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
+	if b.mood == "hunt" and world.smithy.holds(p, 0.4): b.mood = "home"; b.wait = 12.0; b.seen = 0.0      # he is behind the wall of a yard: they let him go
 	if b.mood == "rest" or b.mood == "stroll":
 		if _notices(b, p, d, dt): b.mood = "hunt"; b.seen = 0.0; _cry(b, b.kind); b.alarm()
 		elif b.mood == "rest":

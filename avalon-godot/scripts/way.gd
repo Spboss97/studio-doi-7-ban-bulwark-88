@@ -43,6 +43,15 @@ func block(c: Vector2, r: float) -> void:
 		var k := j * nx + i; var d := spot(k).distance_to(c) - r; if d < air[k]: air[k] = d
 		if d < land[k]: land[k] = d
 
+## Creatures keep out of this place, on foot and in the air: inside it there is less than no room.
+func bar(poly: PackedVector2Array) -> void:
+	var box := Rect2(poly[0], Vector2.ZERO); for p in poly: box = box.expand(p)
+	box = box.grow(CAP); var a := cell(box.position); var b := cell(box.end)
+	for j in range(a / nx, b / nx + 1): for i in range(a % nx, b % nx + 1):
+		var k := j * nx + i; var p := spot(k); var d := CAP; for n in poly.size(): d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[n], poly[(n + 1) % poly.size()])))
+		if Geometry2D.is_point_in_polygon(p, poly): d = -d
+		air[k] = minf(air[k], d); land[k] = minf(land[k], d)
+
 ## How much room there is around this spot.
 func room(p: Vector2, fly := false) -> float:
 	var a := air if fly else land; var u := clampf((p.x - x0) / CELL, 0, nx - 1.001); var v := clampf((p.y - z0) / CELL, 0, nz - 1.001); var i := int(u); var j := int(v); u -= i; v -= j; var k := j * nx + i

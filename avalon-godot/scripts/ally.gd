@@ -35,10 +35,11 @@ static func level(n: int) -> int: return STEPS.filter(func(s): return n >= s).si
 static func can_come(id: String, b: Bag) -> bool: return ALL.has(id) and b.friends.has(id)
 
 static func make(id: String, w: Node3D, at: Vector2, turn := 0.0) -> Ally:
-	var a := Ally.new(); a.who = id; a.world = w; a.hero = w.hero; a.roads = w.roads; a.herd = w.herd; a.bag = w.story.bag; a.name = "dong_doi_" + id; a.add_to_group("ban"); a.body = Actor.make(id); a.add_child(a.body); a.body.steady(); a.body.struck.connect(a._strikes); a.facing = turn; a.body.rotation.y = turn; a.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); a._grow(); a.hp = a.top
+	var a := Ally.new(); a.who = id; a.world = w; a.hero = w.hero; a.roads = w.roads; a.herd = w.herd; a.bag = w.story.bag; a.name = "dong_doi_" + id; a.add_to_group("ban"); a.body = Actor.make(id); a.add_child(a.body); a.body.treads(); a.body.steady(); a.body.struck.connect(a._strikes); a.facing = turn; a.body.rotation.y = turn; a.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); a._grow(); a.hp = a.top
 	var l := a.sign_; l.font_size = 40; l.pixel_size = 0.0036; l.outline_size = 12; l.modulate = Color("f6e8c8"); l.outline_modulate = Color(0.05, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = float(a.body.body.meta.get("tall", 1.7)) + 0.35; l.visible = false; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.width = 900.0; a.add_child(l); return a
 
 func called() -> String: return ALL[who].name
+func _face(want: float, dt: float) -> void: var swift := (14.0 if foe else 6.0) * dt; facing += clampf(angle_difference(facing, want) * (1.0 - exp(-9.0 * dt)), -swift, swift)      # nobody spins round like a top
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func bond() -> int: return level(int(bag.friends.get(who, 0)))
 func whole() -> float: return ALL[who].cool * (1.0 - 0.05 * bond())
@@ -80,17 +81,35 @@ func _toward(to: Vector2, me: Vector2, dt: float) -> Vector2:
 	tight = 0.3; return (q - me).normalized() if q != me else roads.out(me)
 
 func _walk(d: Vector2, pace: float, me: Vector2, dt: float) -> float:      # one step, round those who stand there and along what is in the way; how far he came
+	return _step(_round_all(d, me), pace, me, dt)
+
+## Not in a fight: first he turns, then he goes, the way he looks; he takes a moment to come up to his pace and to stand still. The feet follow no other way of going. drive: his pace now.
+var drive := 0.0
+func _stroll(d: Vector2, v: float, me: Vector2, dt: float) -> float:
+	if d != Vector2.ZERO:
+		d = _round_all(d, me)
+		if not _goes(me + d * 0.16, me): var n := roads.out(me); var t := d - n * d.dot(n); if d.dot(n) < 0.0 and t.length() > 0.15: d = (t.normalized() + n * 0.10).normalized()
+		_face(atan2(d.x, d.y), dt); var e := absf(angle_difference(facing, atan2(d.x, d.y))); v *= clampf(cos(e) * 1.25 - 0.25, 0.0, 1.0) if drive > 0.4 else clampf((0.9 - e) / 0.5, 0.0, 1.0)
+	else: v = 0.0
+	drive = move_toward(drive, v, (5.0 if v > drive else 8.0) * dt)
+	if drive < 0.02: return 0.0
+	var went := _step(Vector2(sin(facing), cos(facing)), drive, me, dt); if went < drive * dt * 0.3: drive = move_toward(drive, 0.0, 12.0 * dt)
+	return went
+
+func _round_all(d: Vector2, me: Vector2) -> Vector2:
 	var side := Vector2.ZERO
 	for o in world.folk + herd.all + [hero]:
 		var at_: Vector2 = o.at if o is Beast else Vector2(o.global_position.x, o.global_position.z); var to := at_ - me; var full: float = (o.wide if o is Beast else 0.3) + 0.7
 		if absf(to.x) < full and absf(to.y) < full and to.length() < full and to.dot(d) > 0 and o != foe: side += d.orthogonal() * -side_ - to.normalized() * 0.6 * (full - to.length()) / full
-	if side != Vector2.ZERO: d = (d + side * 1.2).normalized()
+	return (d + side * 1.2).normalized() if side != Vector2.ZERO else d
+
+func _step(d: Vector2, pace: float, me: Vector2, dt: float) -> float:
 	var step := d * pace * dt; var q := me + step
 	if not _goes(q, me): var n := roads.out(me); q = me + step - n * minf(step.dot(n), 0.0) + n * 0.004
 	if not _goes(q, me): return 0.0
 	_put(q); return q.distance_to(me)
 
-func _make_room() -> void:      # nobody stands in another: he gives way to Cai, to people and to creatures
+func _make_room() -> float:      # nobody stands in another: he gives way to Cai, to people and to creatures
 	var me := flat(); var s := Vector2.ZERO; var h := Vector2(hero.global_position.x, hero.global_position.z); var d := me - h; var l := d.length()
 	if l < 0.64: s += (d / l if l > 0.01 else Vector2.RIGHT) * (0.64 - l)
 	for f in world.folk:
@@ -101,10 +120,11 @@ func _make_room() -> void:      # nobody stands in another: he gives way to Cai,
 	for o in herd.big:
 		if o.dead: continue
 		d = me - o.flat(); l = d.length(); if l < o.wide + 0.32: s += d / maxf(l, 0.01) * (o.wide + 0.32 - l)
-	if s == Vector2.ZERO: return
+	if s == Vector2.ZERO: return 0.0
 	s = s.limit_length(0.10)
 	for a: float in [0.0, 1.2, -1.2, 2.2, -2.2]:
-		var q := me + s.rotated(a); if _goes(q, me): _put(q); return
+		var q := me + s.rotated(a); if _goes(q, me): _put(q); return q.distance_to(me)
+	return 0.0
 
 # ---------------------------------------------------------------- whom he fights
 static func spot(f: Node3D) -> Vector2: return f.at if f is Beast else Vector2(f.global_position.x, f.global_position.z)
@@ -163,14 +183,21 @@ func _physics_process(dt: float) -> void:
 				var v := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var o := v.orthogonal(); d = o if o.dot(me - h) >= 0 else -o; if not _goes(me + d * 0.3, me): d = -d
 		if d != Vector2.ZERO and body.acting != "hit":
 			var v := maxf(body.speed_of("run"), minf(hero.speed + 0.5, 5.6)) if fast else maxf(body.speed_of("walk"), minf(hero.speed + 0.2, 2.8)); if gap > 7.0: v = maxf(v, 5.4)
+			var w := body.speed_of("walk"); if foe == null and v > w * 1.95: v = w * 1.95 if v < body.speed_of("run") * 0.62 else maxf(v, body.speed_of("run") * 0.75)      # legs walk or run; between the two they would slide
 			v *= Air.help(d)
-			var went := _walk(d, v, me, dt); pace = went / dt; if pace > 0.3: want = atan2(flat().x - me.x, flat().y - me.y)
+			var went := 0.0
+			if foe:
+				went = _walk(d, v, me, dt); drive = v
+				if went / dt > 0.3: want = atan2(flat().x - me.x, flat().y - me.y)
+			else: went = _stroll(d, v, me, dt); want = facing
+			pace = went / dt
 			lost = lost + dt if went < v * dt * 0.2 else maxf(0.0, lost - dt * 2.0)
+		elif foe == null and drive > 0.02: pace = _stroll(Vector2.ZERO, 0.0, me, dt) / dt
 		elif coming: lost += dt      # no way to him
 		else: lost = maxf(0.0, lost - dt)
 		if lost > 3.0: if gap > 3.0: leap_to_him(); return
 		if lost > 3.0: lost = 0.0; foe = null; look_in = 1.0
-	_make_room(); facing = lerp_angle(facing, want, 1.0 - exp(-9.0 * dt)); body.rotation.y = facing; body.pace = lerpf(body.pace, pace, 1.0 - exp(-12.0 * dt))
+	pace = maxf(pace, _make_room() / dt); _face(want, dt); body.rotation.y = facing; body.pace = lerpf(body.pace, pace, 1.0 - exp((-12.0 if foe else -30.0) * dt))
 
 # ---------------------------------------------------------------- Cai sits by a fire: he sits down there too
 var place_ := {}; var part := ""; var part_t := 0.0; var looked := 0.0      # place_: {at: where he stands before he sits, feet: where his feet stay while he sits, turn}; part: go, down, sit, up
@@ -203,10 +230,9 @@ func _sits(me: Vector2, dt: float) -> bool:
 			if not with_him or part_t > 8.0: _leave(); looked = 5.0 if with_him else 0.0; return false
 			var pace := 0.0; var off: float = me.distance_to(place_.at)
 			if off > 0.12:
-				var d := _toward(place_.at, me, dt); if d != Vector2.ZERO: pace = _walk(d, minf(body.speed_of("walk"), off / dt), me, dt) / dt
-				if pace > 0.3: want = atan2(flat().x - me.x, flat().y - me.y)
+				var d := _toward(place_.at, me, dt); if d != Vector2.ZERO: pace = _stroll(d, minf(body.speed_of("walk"), 0.25 + off * 2.0), me, dt) / dt; want = facing
 			elif absf(angle_difference(facing, want)) < 0.12: part = "down"; part_t = 0.0; place_.from = me; body.play("sit_ground_down"); body.hold("sit_ground", 0.6)
-			facing = lerp_angle(facing, want, 1.0 - exp(-9.0 * dt)); body.pace = lerpf(body.pace, pace, 1.0 - exp(-12.0 * dt)); body.rotation.y = facing; return true
+			_face(want, dt); body.pace = lerpf(body.pace, pace, 1.0 - exp(-12.0 * dt)); body.rotation.y = facing; return true
 		"down":
 			_put((place_.from as Vector2).lerp(place_.feet, smoothstep(0.0, 0.35, part_t)))
 			if part_t > body.length_of("sit_ground_down"): part = "sit"
@@ -214,7 +240,7 @@ func _sits(me: Vector2, dt: float) -> bool:
 			_put((place_.feet as Vector2).lerp(place_.at, smoothstep(place_.long - 0.3, place_.long, part_t)))
 			if part_t >= place_.long: place_ = {}; part = ""; return false
 	if part == "sit" and not with_him: part = "up"; part_t = 0.0; var rate := 1.6 if foe else 1.25; place_.long = body.length_of("sit_ground_up") / rate; body.hold("", 0.35); body.play("sit_ground_up", rate)
-	facing = lerp_angle(facing, want, 1.0 - exp(-9.0 * dt)); body.rotation.y = facing; body.pace = 0.0; lost = 0.0; return true
+	_face(want, dt); body.rotation.y = facing; body.pace = 0.0; lost = 0.0; return true
 
 func _away(p: Vector2, me: Vector2) -> Vector2:
 	var d := (me - p).normalized()

@@ -117,6 +117,14 @@ func _loose() -> void:   # what looks and what swings
 	var locks := body.springs.filter(func(q): return q.get("kind", "") == "hair")      # hair has a swing of its own: the wind blows into it
 	if locks: mane = SpringBoneSimulator3D.new(); skel.add_child(mane); _guard(mane); _swing(mane, locks)
 
+## His feet stay where he sets them (tread.gd). For people: it goes before the cloth, which the legs push.
+var tread: Tread; var runs := false
+func treads() -> void:
+	if tread: return
+	var t := Tread.new().about(self); if t.legs.is_empty(): t.free(); return
+	tread = t; skel.add_child(t); if hems: skel.move_child(t, hems[0].get_index())
+	elif springs: skel.move_child(t, springs.get_index())
+
 func _guard(to: SpringBoneSimulator3D) -> void:
 	for q in body.shields:
 		var c := SpringBoneCollisionCapsule3D.new(); to.add_child(c); var a := Vector3(q.a[0], q.a[1], q.a[2]); var e := Vector3(q.b[0], q.b[1], q.b[2]); c.radius = q.r; c.height = a.distance_to(e) + 2 * q.r; c.bone_name = q.bone; c.bone = skel.find_bone(q.bone); var y := (e - a).normalized() if a.distance_to(e) > 0.001 else Vector3.UP; c.position_offset = (a + e) / 2; c.rotation_offset = Quaternion(Vector3.UP, y) if absf(y.y) < 0.999 else Quaternion.IDENTITY
@@ -218,6 +226,7 @@ func _pinned() -> bool: return not dead and (acting in body.meta.get("nam", []) 
 func settle() -> void:   # after a leap to another place: cloth and hair start anew from there
 	if springs: springs.reset()
 	if mane: mane.reset()
+	if tread: tread.reset()
 
 ## Far away or out of sight a body costs less: 0 all, 1 cloth and hair stand still, 2 it moves every third frame, 3 every tenth.
 func _judge(dt: float) -> void:
@@ -230,6 +239,7 @@ func _judge(dt: float) -> void:
 		if n != thrift:
 			thrift = n; if not paced: tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if n > 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 			if limber: limber.active = n < 2
+			if tread: tread.active = n < 2
 			if springs: springs.active = n == 0 and not _pinned()
 			if mane: mane.active = n == 0
 			for h in hems: h.active = n == 0
@@ -298,13 +308,17 @@ func jolt(from: Vector3, k := 1.0) -> void: if limber and not dead: limber.jolt(
 
 func live(dt: float) -> void:
 	var pace := self.pace; var way := 1.0
+	if tread: tread.on = acting == "" and not dead and held in ["", "talk", "work"]
 	if limber and is_inside_tree() and not dead:      # he steps round instead of being turned like a statue, and goes backwards when he goes backwards
 		limber.feel(dt); var step := minf(absf(limber.rate) * 0.30 * size, speed_of(walk_()) * 0.8)
 		if absf(limber.rate) > 0.7 and step > pace: pace = step
 		elif limber.speed < -0.35 * maxf(pace, 0.4): way = -1.0
-	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); 
+	if tread and want > 1.0:      # half walking and half running is neither, and the feet slide: he walks fast, or he runs
+		runs = pace > (w + (r - w) * (0.42 if runs else 0.58)); want = 2.0 if runs else 1.0
+	gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	if bends_: bow_ = move_toward(bow_, 1.0 if low else 0.0, dt / 0.32); tree.set("parameters/go_low/blend_position", minf(gait, 1.0)); tree.set("parameters/bow/blend_amount", smoothstep(0.0, 1.0, bow_))
-	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo * alert if gait < 0.15 else way * clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
+	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo * alert if gait < 0.15 else way * clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 2.0 if tread else 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt
 		if not marks.is_empty() and act_t >= marks[0]: marks.pop_front(); struck.emit(acting)
