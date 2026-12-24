@@ -41,6 +41,7 @@ Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài �
 1. Chụp ở góc máy chơi ít nhất sáu chỗ: cửa vào, trại, chỗ trùm, đường chính, bờ nước, góc rìa. Trong kho có `cXX-an1`, `cXX-an2` cho mỗi chương; ai có bản chép map chính thì dùng thêm.
 2. Tìm chỗ trống, chỗ phẳng, vật lặp cạnh nhau, vật lơ lửng hoặc chìm, chỗ nhìn không ra là gì.
 3. Làm ba món vật **chỉ chương đó có**, theo đúng câu chuyện của vùng (xem `biome.gd`), để người chơi nhìn là biết đang ở chương nào. Tệp mới tên `scripts/vat_cXX.gd` để không giẫm lên nhau.
+   **Cách cắm:** không phải sửa `world.gd` hay danh sách nào. Đặt tên vật là `cXX_TÊN` (ví dụ `c10_bell`), viết trong `scripts/vat_cXX.gd` với bảng `KINDS` và hàm `make(kind, i)`; game tự tìm theo tên. Mẫu: `scripts/vat_c10.gd` (bồn nước trăng, chuông bạc vỡ, thuyền đưa tang vua), đã đặt ở `maps/c10-an1.json`. Lỗi dễ mắc: `for a in b: x; for c in d: y; z` trên một dòng thì `z` nằm trong vòng lặp con.
 4. Vật mới không chặn lối: chạy `python tuyen/thu-ket.py cXX`. Ghi số tam giác thêm vào mỗi map.
 5. Tệp map trong kho chỉ thêm vật, không dời vật cũ. Map chính nằm trên SPBoss: ghi đề nghị vào `PHOI-HOP.md`, Chủ Tọa đưa vào sau.
 
