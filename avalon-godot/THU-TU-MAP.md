@@ -1,6 +1,6 @@
-# Thứ tự 120 map để kiểm tra
+# Thứ tự 122 map để kiểm tra
 
-100 map cũ giữ nguyên thứ tự, số 1 đến 100. 20 map mới xen kẽ: 2A là map mới vào từ map 2. Mở `Chon-map.bat`, chọn chương, chọn map. Map ẩn chỉ mở từ lối trong map chính cho đến khi tìm ra.
+100 map cũ giữ nguyên thứ tự, số 1 đến 100. Làng Chài đứng trước map 1, Hắc Thành sau map 100. 20 map mới xen kẽ: 2A là map mới vào từ map 2. Mở `Chon-map.bat`, chọn chương, chọn map. Map ẩn chỉ mở từ lối trong map chính cho đến khi tìm ra.
 
 Bản có ô đánh dấu và chỗ ghi lỗi: `Thu-tu-map.html`.
 
@@ -8,6 +8,7 @@ Bản có ô đánh dấu và chỗ ghi lỗi: `Thu-tu-map.html`.
 
 | Số | Map | Tệp | Là gì | Giờ | Phải thấy được |
 |---|---|---|---|---|---|
+| Đầu | Làng Chài Sóng Ru | `mo-dau-song-ru` | Mở đầu, dẫn vào map 1 | 8:12 | Buổi sáng đầu tiên sau ba ngày trôi trên biển. |
 | 1 | Sân Giếng Làng Tro | `c01-m01` | Trại | 6:00 | Bình minh đầu tiên sau đêm cháy: khói lẫn trong sương, mặt trời lên đỏ quạch. |
 | 2 | Vườn Táo Cháy | `c01-m02` | Bãi săn | 8:30 | Nắng sớm dịu trên nửa vườn còn sống, gió cuốn lá táo cháy dở bay khắp lối. |
 | 2A | Vườn Táo Không Cháy | `c01-an2` | Map ẩn, vào từ Vườn Táo Cháy, yên bình | 7:30 | Trong vườn cháy vẫn có mùi táo chín, từ một nơi nào khác. |
@@ -173,3 +174,4 @@ Bản có ô đánh dấu và chỗ ghi lỗi: `Thu-tu-map.html`.
 | 98 | Lăng Mộ Hoàng Gia | `c10-m08` | Bãi săn | 23:18 | Ánh sáng lạ trải trên lăng mộ lúc gần nửa đêm. |
 | 99 | Cổng Sương | `c10-m09` | Bãi săn | 2:45 | Cổng Sương mở vào giờ tối nhất. |
 | 100 | Ngai Vua Cuối Cùng | `c10-m10` | Sân trùm: Vua Không Tên | 4:36 | Trận cuối bắt đầu trong đêm dài nhất và kết thúc lúc mặt trời mọc. |
+| Cuối | Hắc Thành Trên Vách Biển | `mo-dau-hac-thanh` | Hồi kết, trùm cuối Vua Không Tên, tới từ map 100 | 15:00 | Trăng nuốt mặt trời ngay trên vương miện của tòa thành. |

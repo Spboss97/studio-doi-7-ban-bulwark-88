@@ -24,6 +24,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "trade"]: await _trade()
 	if part in ["", "map"]: await _map()
 	if part in ["", "air"]: await _air()
+	if part.begins_with("noi"): _noi()
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
@@ -468,7 +469,7 @@ func _map() -> void:      # M opens and closes the map, and he stands on it wher
 		if at.distance_to(me) > 0.01 or mid.distance_to(c.leaf.size / 2) > 0.5 or not Rect2(Vector2.ZERO, c.great.size).has_point(c.put(c.great, me, true)): bad += 1
 	say(bad == 0, "wherever he goes both maps show him there")
 	var k := InputEventKey.new(); k.keycode = KEY_M; k.physical_keycode = KEY_M; k.pressed = true; Input.parse_input_event(k); await w.get_tree().create_timer(0.2, true).timeout; say(c.book.visible and w.get_tree().paused, "M opens the great map and the world waits")
-	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 130, "%d fields for all lands" % c.all.get_child_count())
+	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 132, "%d fields for all lands" % c.all.get_child_count())
 	Input.parse_input_event(k.duplicate()); await w.get_tree().create_timer(0.2, true).timeout; say(not c.book.visible and not w.get_tree().paused and not h.busy, "M closes it again"); c.mark(); say(s.bag.done.has("qua:" + w.key), "this land counts as visited")
 
 func _trade() -> void:
@@ -522,3 +523,8 @@ func _trade() -> void:
 			say(h.hp > 60.0, "five meals cooked and eaten"); t.ui.close(); h.ills.clear()
 		h.place(Vector3(old.x, 0, old.y)); Spells.peace = false; h.safe = 0.0; h.busy = false; h.suffer(99999.0, h.global_position); await wait(3.6); var p := Vector2(h.global_position.x, h.global_position.z); say(p.distance_to(bl.wake) < 0.6 and not h.down, "he falls and wakes by the bell, %.1f m from it" % p.distance_to(bl.wake)); Spells.peace = true; await wait(3.0)
 	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.done = {}
+
+## Where this map leads to, and whether one can walk there: quest noi res://maps/X.json
+func _noi() -> void:
+	var a := Vector2(w.plan.start[0], w.plan.start[1]); var b := Vector2(w.plan.exit[0], w.plan.exit[1]); var way: Way = w.herd.way; var reach := way.spread(b, 0.36)
+	say(w.after != "" or w.key == "mo-dau-hac-thanh", "%s leads to %s" % [w.key, w.after.get_file() if w.after else "nowhere"]); say(w.at_exit != null, "the word at the way out is there"); say(reach[way.cell(a)] < Way.FAR, "from the way in one can walk to the way out"); print("creatures ", w.herd.made)

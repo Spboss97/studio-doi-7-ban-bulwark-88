@@ -13,7 +13,7 @@ func _ready() -> void:
 	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
 	add_child(out); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); out.add_child(row)
 	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 5); row.add_child(left)
-	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 100 map, 20 map ẩn"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
+	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 122 map"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
 	for i in list.size():
 		var b := Button.new(); b.text = "%d.  %s" % [i + 1, list[i].name]; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.toggle_mode = true; b.custom_minimum_size.y = 50; b.add_theme_font_size_override("font_size", 21); _dress(b, Color(1, 1, 1, 0.03)); b.pressed.connect(show_land.bind(i)); left.add_child(b); tabs.append(b)
 	var fill := Control.new(); fill.size_flags_vertical = SIZE_EXPAND_FILL; left.add_child(fill); _loud(left); var q := Button.new(); q.text = "Thoát"; q.add_theme_font_size_override("font_size", 19); q.custom_minimum_size.y = 44; _dress(q, Color(1, 1, 1, 0.03)); q.pressed.connect(func(): get_tree().quit()); left.add_child(q)
@@ -38,12 +38,15 @@ func show_land(i: int) -> void:
 	land = i; head.text = "Chương %d · %s" % [i + 1, list[i].name]
 	for k in tabs.size(): tabs[k].set_pressed_no_signal(k == i)
 	for c in grid.get_children(): c.queue_free()
-	for k in list[i].maps.size():
-		var m: Dictionary = list[i].maps[k]; var b := Button.new(); b.custom_minimum_size = Vector2(0, 208); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.clip_contents = true; _dress(b, Color(1, 1, 1, 0.04)); b.pressed.connect(play.bind(m.key)); grid.add_child(b)
+	var row: Array = list[i].maps.duplicate(); var extra := Land.end_of(i + 1); if extra: row.insert(0 if i == 0 else row.size(), {"key": extra, "name": Land.ENDS[extra][0], "what": Land.ENDS[extra][1]})
+	var number := i * 10      # the hundred are counted through, as in Thu-tu-map.html
+	for m: Dictionary in row:
+		var k := -1; if not m.has("what"): number += 1; k = (number - 1) % 10
+		var b := Button.new(); b.custom_minimum_size = Vector2(0, 208); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.clip_contents = true; _dress(b, Color(1, 1, 1, 0.04)); b.pressed.connect(play.bind(m.key)); grid.add_child(b)
 		var box := VBoxContainer.new(); box.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 8); box.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(box)
 		var pic := TextureRect.new(); pic.texture = small(m.key); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.size_flags_vertical = SIZE_EXPAND_FILL; pic.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(pic)
-		var t := Label.new(); t.text = "%d. %s" % [k + 1, m.name]; t.add_theme_font_size_override("font_size", 18); t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; t.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(t)
-		var kind := Label.new(); kind.text = ("Trại" if k == 0 else "Sân trùm" if k == 9 else "Bãi săn") + "  ·  " + Heaven.brief(m.key); b.tooltip_text = Heaven.of(m.key).get("y", ""); kind.add_theme_font_size_override("font_size", 14); kind.modulate = GOLD if k in [0, 9] else Color(1, 1, 1, 0.55); kind.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(kind)
+		var t := Label.new(); t.text = m.name if k < 0 else "%d. %s" % [number, m.name]; t.add_theme_font_size_override("font_size", 18); t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; t.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(t)
+		var kind := Label.new(); kind.text = (String(m.what) if k < 0 else "Trại" if k == 0 else "Sân trùm" if k == 9 else "Bãi săn") + "  ·  " + Heaven.brief(m.key); b.tooltip_text = Heaven.of(m.key).get("y", ""); kind.add_theme_font_size_override("font_size", 14); kind.modulate = GOLD if k in [-1, 0, 9] else Color(1, 1, 1, 0.55); kind.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(kind)
 	_hidden(i + 1)
 
 func _hidden(n: int) -> void:      # the two hidden maps of this land: unknown until he has crept into them
