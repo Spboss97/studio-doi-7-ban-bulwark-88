@@ -3,7 +3,7 @@ extends AnimatableBody3D
 ## Someone who lives in a camp: works or strolls, turns to whoever comes near, and talks.
 
 const NEAR := 2.4
-var body: Actor; var id := ""; var who := ""; var lines := []; var at := 0; var home := 0.0; var facing := 0.0; var chore := ""; var beat := []; var goal := 0; var wait := 0.0; var talking := false; var hero: Node3D; var floor_: Callable
+var body: Actor; var person := {}; var id := ""; var who := ""; var lines := []; var at := 0; var home := 0.0; var facing := 0.0; var chore := ""; var beat := []; var goal := 0; var wait := 0.0; var talking := false; var hero: Node3D; var floor_: Callable
 
 ## chore: "" stands, or the name of a move done over and over. beat: two or more places to stroll between.
 static func make(actor: Actor, name_: String, lines_: Array, p: Vector2, turn: float, floor_at: Callable, chore_ := "", beat_ := []) -> Folk:

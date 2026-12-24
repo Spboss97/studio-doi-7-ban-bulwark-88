@@ -4,10 +4,10 @@ Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xo
 
 | Người | Việc, theo thứ tự |
 |---|---|
-| **Quản lý 1** | **1.** Năm thân chủ tiệm: `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nhận từ Quản lý 2). **2.** Tinh anh `ta_linh_khien ta_cung_gai ta_ky_si`: xem lúc chạy, đánh, ngã, cả trong gió bão, rồi sửa. **3.** Khi sáu map mới lên `main`: mở `tran-1..3`, soi từng góc, sửa chỗ trống, vật lơ lửng, cửa bị che |
+| **Quản lý 1** | **1.** Năm thân chủ tiệm: `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nhận từ Quản lý 2). **2.** Tinh anh `ta_linh_khien ta_cung_gai ta_ky_si`: xem lúc chạy, đánh, ngã, cả trong gió bão, rồi sửa. **3.** Sáu map mới đã ở `main`: mở `tran-1..3` (`godot --path . -- play res://maps/tran-1.json`), soi từng góc, sửa chỗ trống, vật lơ lửng, cửa bị che |
 | **Quản lý 2** | **1.** Làm nốt Carys. **2.** Năm thân còn lại: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Không còn phải làm `maps/anh/cu.json` và năm thân ở dòng trên |
-| **Quản lý 3** | **1.** `maps/anh/cu.json`: tiếng Anh cho mọi lời đã có trong kho (nhận từ Quản lý 2). **2.** Lời cho mười boss phụ `phu_01..10` và trùm gác cổng `trum_gac`. **3.** Thân `thanh_nien` (nam 18 đến 20 tuổi) cho Dewi, Ivo, Rhun, rồi đổi `who`. **4.** Khi `errand.gd` lên `main`: chơi thử 62 nhiệm vụ, sửa lời, số lượng, tiền thưởng chưa hợp |
-| **Quản lý 4** | **1.** Làm nốt cảnh Mari và Carys dìu Cai. **2.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **3.** Khi sáu map mới lên `main`: mở `thanh-1..3`, soi như Quản lý 1. **4.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ |
+| **Quản lý 3** | **1.** `maps/anh/cu.json`: tiếng Anh cho mọi lời đã có trong kho (nhận từ Quản lý 2). **2.** Lời cho mười boss phụ `phu_01..10` và trùm gác cổng `trum_gac`. **3.** Thân `thanh_nien` (nam 18 đến 20 tuổi) cho Dewi, Ivo, Rhun, rồi đổi `who`. **4.** `errand.gd` đã ở `main` (thử tự động: `godot --headless --path . -- nv res://maps/tran-1.json`, thêm `NV_NHU=c01-m02` để giả làm map khác): chơi thử 62 nhiệm vụ, sửa lời, số lượng, tiền thưởng chưa hợp |
+| **Quản lý 4** | **1.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **2.** Sáu map mới đã ở `main`: mở `thanh-1..3`, soi như Quản lý 1. **3.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ. **Gác lại:** cảnh Mari và Carys dìu Cai, chờ Quản lý 2 nặn xong Carys (chủ dự án bảo) |
 
 **Thân mới (Quản lý 1, 2, 3).** Tính nết và tuổi từng người ở `maps/pho/tran.json`, `maps/pho/thanh.json`. Đủ xương theo `BO-XUONG-NGUOI.md`, có `idle`, `talk`, `walk`, `work`, có bản nhẹ trong `nhan-vat/xa/`, đạt `co_tay` và `soat`. Một thân dùng cho nhiều người, khác nhau bằng `pal`. Người khác giới với thân thì xóa `body` của người đó để game dùng `like`. Có tệp là game tự dùng. Trẻ con: mặc kín, dáng trẻ con bình thường.
 
@@ -50,12 +50,12 @@ Lời chủ dự án: *"tạo thêm một nhân vật NPC phụ nữa, đó là 
 - **Mặc kín đáo, đúng nghề:** áo vải xanh biển cổ vuông vừa phải, áo chẽn da buộc dây, váy dài hai lớp, khăn choàng len, thắt lưng treo kéo, kim và cuộn chỉ. Không hở hang, không tạo dáng gợi dục, máy quay không soi người.
 - **Động tác:** `idle`, `talk`, `walk`, `work` (đứng khâu buồm). Đạt `co_tay`, `soat`, thử gió. Gửi ảnh cho Chủ Tọa trước khi làm chi tiết đồ mặc.
 
-### Cảnh hai dì cháu dìu Cai dậy (chủ dự án giao 24/12) → Quản lý 4 làm động tác
+### Cảnh hai dì cháu dìu Cai dậy (chủ dự án giao 24/12) → Quản lý 4 làm động tác, SAU KHI Quản lý 2 xong Carys
 
 Lời và từng hình ở `COT-TRUYEN-MO-DAU.md`, mục "Cảnh nối: Đỡ anh dậy". Hiện `nan/diu.py` và `scripts/duo.gd` cho **một mình Mari** đỡ được Cai dậy: đổi thành ba người.
 - `diu_thu`: Mari kéo, trượt chân trên cát, cả hai khuỵu xuống. `diu_day`: mỗi người một bên vai, cùng đứng lên theo nhịp đếm. `diu_di`: ba người đi. `diu_ngoi`: đặt Cai ngồi xuống ghế.
 - Tay phải bám đúng vai và lưng, không xuyên người, không trượt chân. Đo như bài `quest duo`: tay lệch dưới 16 cm.
-- Trong lúc chưa có `carys.res`, dựng tạm bằng thân `dan_0`, khi có thì đổi. Đây là cảnh chạy trong game, không phải phim.
+- Chờ có `carys.res` rồi mới làm, không dựng tạm. Đây là cảnh chạy trong game, không phải phim.
 
 ## Ai làm gì
 

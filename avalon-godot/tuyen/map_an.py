@@ -9,6 +9,8 @@ FOOT = 0.8; BEFORE = FOOT + 0.65      # scripts/hidden.gd: the way in, and where
 
 def kinds():      # the feet of all things, as scripts/world.gd has them: kind -> (radius for the surveyor, stands in water)
     s = (ROOT / "scripts" / "world.gd").read_text(encoding="utf8"); s = s[s.index("const KINDS := {"):s.index("const TREES")]; out = {}
+    for f in ("pho", "haven", "joinery", "shore", "thanh"):      # and those of the towns, the castle and the shore
+        t = (ROOT / "scripts" / f"{f}.gd").read_text(encoding="utf8"); s += "\n" + t[t.index("const KINDS := {"):]
     for m in re.finditer(r'"(\w+)": \["\w+", Vector2(?:\(([^)]*)\)|\.ZERO), Vector2(?:\([^)]*\)|\.ZERO), \[.*?\], ([01])\]', s):
         a, b = (float(v) for v in (m[2] or "0,0").split(",")); out[m[1]] = (a if b == 0 else math.hypot(a, b) / 2, m[3] == "1", (a, b))
     return out
@@ -36,8 +38,8 @@ def ring(kind, n, x, z, rx, rz=None, first=0.0, look=True, size=None, skip=()): 
 
 
 class Map:
-    def __init__(s, key, name, seed, vale, rim="da", ways=(), start=None, exit=None, mouths=None, streams=(), ponds=(), bridges=(), things=(), loot=(), folk=(), quai=0, loai=(), camp=None, tone=None, hour=9.0, sky=("quang",), idea="", host="", by=(), door="khe", hint="", talk=None, grow=1.0, stones=(), bank=None, stage=None, border=(), wild=1.0, plain=()):
-        s.__dict__.update({k: v for k, v in locals().items() if k != "s"}); s.land = int(key[1:3]); s.g = random.Random(seed)
+    def __init__(s, key, name, seed, vale, rim="da", ways=(), start=None, exit=None, mouths=None, streams=(), ponds=(), bridges=(), things=(), loot=(), folk=(), quai=0, loai=(), camp=None, tone=None, hour=9.0, sky=("quang",), idea="", host="", by=(), door="khe", hint="", talk=None, grow=1.0, stones=(), bank=None, stage=None, border=(), wild=1.0, plain=(), land=0):
+        s.__dict__.update({k: v for k, v in locals().items() if k != "s"}); s.land = land or int(key[1:3]); s.g = random.Random(seed)
 
     def out(s, x, z): return min(line((x, z), l) for l in s.vale)      # how far outside the walkable ground (below 0: inside)
     def water(s, x, z):      # how far from the nearest water, roughly

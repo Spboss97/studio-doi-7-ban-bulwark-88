@@ -22,6 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()
+	if part in ["", "cho"]: _cho()
 	if part in ["", "map"]: await _map()
 	if part in ["", "air"]: await _air()
 	if part.begins_with("noi"): _noi()
@@ -469,8 +470,30 @@ func _map() -> void:      # M opens and closes the map, and he stands on it wher
 		if at.distance_to(me) > 0.01 or mid.distance_to(c.leaf.size / 2) > 0.5 or not Rect2(Vector2.ZERO, c.great.size).has_point(c.put(c.great, me, true)): bad += 1
 	say(bad == 0, "wherever he goes both maps show him there")
 	var k := InputEventKey.new(); k.keycode = KEY_M; k.physical_keycode = KEY_M; k.pressed = true; Input.parse_input_event(k); await w.get_tree().create_timer(0.2, true).timeout; say(c.book.visible and w.get_tree().paused, "M opens the great map and the world waits")
-	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 132, "%d fields for all lands" % c.all.get_child_count())
+	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 138, "%d fields for all lands" % c.all.get_child_count())
 	Input.parse_input_event(k.duplicate()); await w.get_tree().create_timer(0.2, true).timeout; say(not c.book.visible and not w.get_tree().paused and not h.busy, "M closes it again"); c.mark(); say(s.bag.done.has("qua:" + w.key), "this land counts as visited")
+
+## The shops: every kind on every one of the six places has something to sell, prices hold, buying and selling move gold and things, nothing can be made to grow money.
+func _cho() -> void:
+	var shop: Shop = s.shop; var b := s.bag; var odd := []; var few := 99
+	for id in Items.ALL.keys() + Items.GOODS.keys():
+		if Shop.price(id) > 0 and Shop.worth_of(id) * 2 > Shop.price(id): odd.append(id)
+		if Items.rank(id) == 4 and Items.ALL.has(id) and Shop.price(id) > 0 or id.begins_with("vp-nv_") and Shop.price(id) > 0: odd.append(id)
+	for id in Craft.BREW.keys() + Craft.ELIXIR.keys():      # what is brewed from bought herbs must not sell for more than they cost
+		var cost := 0; var needs := Craft.needs(id); for k in needs: cost += Shop.price(k) * needs[k] if k != "vp-dong_vang" else int(needs[k])
+		if Shop.worth_of(id) > cost: odd.append([id, Shop.worth_of(id), cost])
+	say(odd.is_empty(), "prices hold %s" % [odd])
+	odd = []
+	for m in {"tran-1": 2, "thanh-1": 4, "tran-2": 6, "thanh-2": 7, "tran-3": 9, "thanh-3": 10}:
+		for k in Shop.KINDS:
+			for lv in [1, 9, 20, 40]:
+				var l := Shop.stock(k, m, {"tran-1": 2, "thanh-1": 4, "tran-2": 6, "thanh-2": 7, "tran-3": 9, "thanh-3": 10}[m], lv); few = mini(few, l.size())
+				for id in l: if Shop.price(id) <= 0 or l.count(id) > 1 or not (Items.ALL.has(id) or Items.GOODS.has(id)): odd.append([m, k, id])
+	say(odd.is_empty() and few >= 6, "every shelf is full, at least %d things on it %s" % [few, odd])
+	shop.open({"shop": "giap", "name": "thử"}, "thanh-1"); var g: String = shop.shelf().filter(func(k): return Items.ALL.has(k))[0]; shop.pick = g; b.goods["vp-dong_vang"] = Shop.price(g) - 1; say(not shop.buy(), "too little gold buys nothing"); b.goods["vp-dong_vang"] = 2000
+	var n := b.things.size(); shop.pick = g; say(shop.buy() and b.things.size() == n + 1 and b.count("vp-dong_vang") == 2000 - Shop.price(g) and g not in shop.shelf(), "bought %s for %d; it is gone from the shelf" % [Items.name_of(g), Shop.price(g)])
+	shop.turn(true); shop.pick = g; shop.at = b.things.size() - 1; var gold := b.count("vp-dong_vang"); say(shop.sell() and b.things.size() == n and b.count("vp-dong_vang") == gold + int(Shop.price(g) * Shop.BACK), "sold it again")
+	say(shop.mine().all(func(q): return q[1] < 0 or not b.is_worn(q[1])), "what he wears is not for sale"); b.goods["vp-thit"] = 5; shop.pick = "vp-thit"; shop.at = -1; say(shop.sell(5) and b.count("vp-thit") == 0, "five at a time"); shop.close(); say(not h.busy and not w.get_tree().paused, "he goes out again")
 
 func _trade() -> void:
 	var b := h.bag; for g in Items.GOODS: b.goods[g] = 9999
