@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent; s = importlib.util.spec_from_file_location("am_thanh", HERE / "am-thanh.py"); am = importlib.util.module_from_spec(s); s.loader.exec_module(am)
 OLD = json.loads((HERE / "nhac-co.json").read_text(encoding="utf8")); LEAST = 0.45; RATE = am.RATE
-BASE = "medieval melody played on piano, warm felt piano, acoustic grand piano, instrumental, high quality studio recording, no vocals, no drum kit, no guitar, no lute, no harp, no strings, "; TOWN = "lively medieval dance, strong rhythm, frame drum and tambourine, bright, energetic, "; LAND = "very slow, soft, sparse, low register, calm ambient background, long notes, stone chapel reverb, no percussion, "
-TAGS = {1: "solo piano, plaintive, burnt fields at dawn", 2: "piano with a soft wooden recorder, green forest, warm", 3: "solo piano, misty marsh, thoughtful", 4: "solo piano, deep mine, patient", 5: "solo piano, quiet abbey, solemn", 
-    6: "solo piano, flowing river at dusk, lonely", 7: "piano with a soft wooden recorder, old castle, noble", 8: "solo piano, clear cold mountain air, delicate", 9: "solo piano, dark embers, low and tense but quiet", 10: "piano with a soft wooden recorder, shining lake, tender and hopeful", 
-    11: "piano and wooden recorder, light frame drum, cheerful market day", 12: "piano, Greensleeves, light frame drum, merry dance", 13: "piano and wooden recorder, Scarborough Fair, sea breeze morning", 14: "solo piano, warm night, sleepy", 15: "solo piano, moonlit lake, dreamy, slow", 
-    16: "piano with a low wooden recorder, night fog on the river, very quiet", 17: "solo piano, night watch, lantern light, peaceful", 18: "solo piano, candle light, snow outside, still", 19: "piano and wooden recorder, light frame drum, tavern at night, merry", 20: "solo piano, lullaby, harbour at night, very soft"}
+BASE = "medieval folk instrumental, early music ensemble, acoustic, memorable melody, warm high quality studio recording, no vocals, no drum kit, "; TOWN = "lively medieval dance, strong rhythm, frame drum and tambourine, bright, energetic, "; LAND = "gentle, flowing, calm fantasy game background music, soft frame drum, stone hall reverb, "
+TAGS = {1: "lute melody, vielle, harp arpeggios, burnt fields at dawn, plaintive", 2: "lute melody, wooden recorder, harp arpeggios, green forest, warm", 3: "piano melody, soft vielle, misty marsh, thoughtful", 4: "psaltery melody, recorder, lute arpeggios, steady walking pace, old mine", 5: "harp melody, soft portative organ, quiet abbey, solemn", 
+    6: "harp melody, vielle, lute arpeggios, dark flowing river", 7: "piano melody, wooden recorder, old castle, noble pavane", 8: "piano melody, psaltery, clear cold mountain air, winter", 9: "piano melody, vielle, dark embers, brooding", 10: "piano melody, wooden recorder, harp arpeggios, shining lake, hopeful", 
+    11: "recorder melody, psaltery, lute strumming, Schiarazula Marazula, market day", 12: "piano melody, recorder, lute strumming, Greensleeves, dance", 13: "lute melody, wooden recorder, harp, Scarborough Fair, sea breeze morning", 14: "lute melody, vielle, harp, warm night, sleepy", 15: "piano melody, vielle, moonlit lake, dreamy", 
+    16: "low wooden recorder melody, lute, harp, night fog, quiet", 17: "piano melody, harp, night watch, lantern light, peaceful", 18: "harp melody, vielle, lute, candle light, snow outside", 19: "recorder melody, psaltery, lute strumming, tavern at night, merry", 20: "harp melody, recorder, lute, lullaby, harbour at night"}
 
 
 def lay(f):      # the old playing is handed to ComfyUI
@@ -26,22 +26,17 @@ def lay(f):      # the old playing is handed to ComfyUI
 
 
 def play(k, name, sec, melt, seed, codes=False):
-    q = OLD.get(str(k), {"quarter": 0.58})["quarter"]; bpm = 60 / q
+    q = OLD[str(k)]["quarter"]; bpm = 60 / q
     while bpm < 60: bpm *= 2
     return am.send({"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ace_step_1.5_turbo_aio.safetensors"}},
-        "2": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["1", 1], "tags": BASE + (TOWN if k in (11, 12, 13, 19) else LAND) + TAGS[k], "lyrics": "[Instrumental]", "seed": seed, "bpm": round(bpm), "duration": float(sec), "timesignature": "3", "language": "en", "keyscale": key(k), "generate_audio_codes": codes, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
+        "2": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["1", 1], "tags": BASE + (TOWN if k in (11, 12, 13, 19) else LAND) + TAGS[k], "lyrics": "[Instrumental]", "seed": seed, "bpm": round(bpm), "duration": float(sec), "timesignature": str(OLD[str(k)]["bar"]), "language": "en", "keyscale": key(k), "generate_audio_codes": codes, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
         "3": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["2", 0]}}, "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
         "9": {"class_type": "LoadAudio", "inputs": {"audio": name}}, "5": {"class_type": "VAEEncodeAudio", "inputs": {"audio": ["9", 0], "vae": ["1", 2]}},
         "6": {"class_type": "KSampler", "inputs": {"model": ["4", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["5", 0], "seed": seed, "steps": 12, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "denoise": melt}},
         "7": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["6", 0], "vae": ["1", 2]}}, **am.end_of("nhac-ai")})
 
 
-def key(k):      # the last note of the lowest voice, and whether the third above it is great or small
-    if str(k) not in OLD: return "G major"
-    v = OLD[str(k)]["voices"]; end = v[-1][-1][1] % 12; long = np.zeros(12)
-    for w in v:
-        for _, m, d in w: long[(m - end) % 12] += d
-    return "C C# D Eb E F F# G Ab A Bb B".split()[end] + (" major" if long[4] > long[3] else " minor")
+def key(k): o = OLD[str(k)]; return "C C# D Eb E F F# G Ab A Bb B".split()[o["final"]] + (" minor" if o["minor"] else " major")
 
 
 def notes(x, hop=4410, n=16384):      # which of the twelve notes sound, ten times a second

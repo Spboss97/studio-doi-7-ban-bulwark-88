@@ -1122,6 +1122,32 @@ Các map còn lại không thấy vật lơ lửng, chìm, cầu lệch, thiếu
 - **Quản lý 2:** nếu nặn lại `carys.py` thì chạy lại `nan/carys_diu.py` rồi `nan/thay.gd` (cách dùng ghi ở đầu tệp), không thì mất sáu động tác này.
 - **Chưa thử:** ngay trong làng chài, trên đất dốc, giọng đọc. Lúc dì quỳ, cây thương nằm trên cát sát mép váy, có lúc chạm qua.
 
+## Quản lý 4: âm thanh từng khu, chuyển động trên mọi map, nhạc nền và tiếng phố (24/12)
+
+**1. Đi thử đủ 128 map** (`python3 tuyen/thu-khu.py`; thả Cai đi khắp map, đo tiếng nghe được, chân, áo choàng, gió, tốc độ, lướt, lội nước).
+
+| Đo cùng một thước | Trước | Sau |
+|---|---|---|
+| Map có lỗi | 125/128 | 0/128 |
+| Map chỉ có một kiểu tiếng từ đầu tới cuối | 57 | 0 |
+| Map mà hai nơi khác nhau nhất nghe vẫn giống nhau | 53 | 0 |
+| Chân hở khỏi đất dốc | tới hơn 0,16 m | khoảng 0,1 m trở xuống |
+
+- `scripts/sound.gd`: mỗi map tự chia khu theo vật đang đứng ở đó (`PLACES`: rừng, mộ, nhà cháy, lò rèn, chợ, giếng, thư viện, băng, sân trùm...). Đi khoảng 10 m là tiếng nền đổi, trong hang và trong nhà có tiếng vang.
+- `hero.gd`, `ally.gd`: chân bám mặt dốc.
+
+**2. Nhạc nền: 20 bài không lời** (`scripts/songs.gd`). Mỗi vùng có bài riêng cho ban ngày và ban đêm; hết một bài thì nghỉ đúng 2 phút, chỉ còn tiếng thiên nhiên, rồi mới tới bài sau. Vùng hoang: êm, vừa phải. Phố và thành: nhanh hơn, có trống. Đánh nhau, trùm và ký ức vẫn dùng nhạc riêng rồi trả lại bài đang dở. Màn hình đầu có nút **Music**, bấm vào bài nào nghe bài đó.
+- Giai điệu: 20 điệu cổ được chơi lại nhiều, từ thế kỷ 13 tới 1651 (L'homme armé, Schiarazula Marazula, Greensleeves, Scarborough Fair, Belle qui tiens ma vie, La Mourisque...). Mỗi bài lặp vài vòng, mỗi vòng thêm một nhạc cụ, hòa âm đổi theo nhịp. Theo lời chủ dự án: bài đàn (lute, harp, psaltery) và bài **piano** xen kẽ ở mỗi nơi. `tuyen/nhac-co.py` tự tính ra tiếng, không lấy bản thu của ai.
+- `tuyen/nhac-ai.py` đưa 20 bài cho ACE-Step trong ComfyUI phối lại. Có `am/nhac-ai-NN.ogg` thì game dùng tệp đó, chưa có thì dùng `am/nhac-co-NN.ogg`.
+
+**3. Tiếng phố và làng** (`tuyen/tieng-pho.py`, cũng tự tính): tiếng nhiều người nói không rõ lời, tiếng ồn trắng êm, bước chân, xe; chuông 6, 12, 18 và 0 giờ; búa, vó ngựa, tiếng rao ở xa. Ngày và đêm khác nhau, càng gần đám đông càng rõ, mưa thì vắng.
+
+**4. Màn hình đầu:** nút Quit trên `main` bị đẩy ra khỏi mép dưới; đã thu gọn cột trái.
+
+**Đã thử:** `khu` 128 map, `am`, `quest map`, `quest boss`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Cần làm trên máy chủ dự án:** `python tuyen/am-thanh.py canh` để tạo các tiếng nền khác (gió, chim, nước...). Kho này công khai và giấy phép của các tiếng đó không cho đăng lại, nên chúng không nằm trong git. 33 tệp nhạc và tiếng phố thì có sẵn trong `am/`.
+**Việc của tôi còn lại trong `LICH-DEM.md`:** Mari và Carys dìu Cai, vết nứt đỏ ở c01-m07 và c01-m08, phép thử c07-m07: chưa làm, sau việc nhạc này.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1156,6 +1182,8 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Vật chương 8, 9 đứng lên vách đá (đợt năm, việc 2) | xong, chờ trộn | commit có dòng này | năm vật đã dời; xem mục ngay trên |
 | Soi ba tòa thành (đợt năm) | xong, chờ trộn | commit có dòng này | sửa khe tường và cột cờ; 36 người đều nói chuyện được |
 | Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
+| Âm thanh từng khu, chuyển động trên 128 map | xong, chờ trộn | b2dd7c7 | 125 map lỗi nay còn 0 |
+| 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; bản AI phối lại đang chạy | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
