@@ -1,4 +1,4 @@
-// Layers 4 to 6: made things and the hero. UV2.x says the stuff: 0 wood 1 stone 2 cloth 3 metal 4 bark 5 skin 6 straw 7 leather 8 cut stone 9 old timber (mason.gd) 10 rock (UV.x: how much of an edge it is). Colour alpha = 1 - its own light.
+// Layers 4 to 6: made things and the hero. UV2.x says the stuff: 0 wood 1 stone 2 cloth 3 metal 4 bark 5 skin 6 straw 7 leather 8 cut stone 9 old timber (mason.gd) 10 rock (UV.x: how much of an edge it is) 11 the cap of a mushroom (UV.x once round it; its own light only comes with the dark). Colour alpha = 1 - its own light.
 #include "common.gdshaderinc"
 uniform float grounded = 1.0;  // darker towards the foot, where little light comes in
 uniform float mossy = 0.0;
@@ -34,11 +34,14 @@ void fragment() {
 		float crack = (1.0 - smoothstep(0.004, 0.022, vein)) * smoothstep(0.44, 0.56, fbm(q * 0.9 + 3.0)) + 0.55 * (1.0 - smoothstep(0.003, 0.016, fork)) * smoothstep(0.5, 0.6, a), pit = smoothstep(0.62, 0.74, b); col *= 0.52 + 0.50 * a + 0.32 * b + 0.18 * c; col = mix(col, col * vec3(1.16, 1.02, 0.84), smoothstep(0.45, 0.7, fbm(q * 0.8 + 50.0))); col *= (1.0 - 0.62 * min(crack, 1.0)) * (1.0 - 0.28 * pit); col *= 1.0 + 0.22 * UV.x * c;
 		float spot = fbm(q * 3.4 + 77.0) + 0.16 * (c - 0.5), lich = smoothstep(0.585, 0.615, spot) * smoothstep(-0.1, 0.5, wn.y + 0.2) * smoothstep(0.42, 0.52, fbm(q * 0.7 + 21.0)); vec3 pale = mix(vec3(0.36, 0.40, 0.31), vec3(0.48, 0.36, 0.12), smoothstep(0.52, 0.60, fbm(q * 1.3 + 90.0))); col = mix(col, pale * (0.6 + 0.7 * c), lich * 0.75 * (1.0 - 0.6 * smoothstep(0.605, 0.66, spot)));
 		float high = 0.020 * a + 0.014 * b + 0.006 * c - 0.012 * min(crack, 1.0) - 0.008 * pit + 0.004 * lich; NORMAL = bumped(VERTEX, NORMAL, high); moss = 0.62; rough = 0.92; spec = 0.22; }
+	else if (s == 11) {     // a mushroom: fibres from the middle to the rim, darker where it turns under, damp on top
+		float round_ = 1.0 - clamp(wn.y, 0.0, 1.0), thread = fbm(vec2(UV.x * 46.0, UV.y * 1.3)), blot = fbm(lp.xz * 8.0 + lp.y * 5.0), top = smoothstep(0.35, 0.0, round_); col *= 0.50 + 0.42 * thread + 0.42 * blot; col = mix(col, col * vec3(1.22, 1.10, 0.92), top * 0.6); col *= mix(1.10, 0.50, smoothstep(0.30, 1.0, round_));
+		NORMAL = bumped(VERTEX, NORMAL, 0.012 * thread + 0.014 * blot); rough = 0.40 + 0.35 * blot; spec = 0.45; }
 	else { float a = fbm(lp.xy * 11.0 + lp.z * 9.0); col *= 0.75 + 0.45 * a; rough = 0.6; }
 	float m = smoothstep(0.25, 0.75, wn.y + (fbm(wp.xz * 2.4 + wp.y) - 0.5) * 1.5 - 0.25) * moss * mossy; col = mix(col, srgb(g_moss) * (0.6 + 0.7 * fbm(wp.xz * 12.0)), m); rough = mix(rough, 1.0, m); metal *= 1.0 - m;
 	if (g_snow > 0.0 && COLOR.a > 0.9) { float sn = g_snow * smoothstep(0.30, 0.72, wn.y + (fbm(wp.xz * 3.1 + wp.y) - 0.5) * 0.7) * (s == 5 ? 0.0 : 1.0) * (moss > 0.0 || s == 2 || s == 6 ? 1.0 : 0.6); col = mix(col, vec3(0.70, 0.77, 0.86), sn); rough = mix(rough, 0.8, sn); metal *= 1.0 - sn; }
 	float foot = grounded * (1.0 - smoothstep(-0.05, 0.55, lp.y)); col *= 1.0 - 0.45 * foot; AO = 1.0 - 0.4 * foot; AO_LIGHT_AFFECT = 0.25;
-	float own = clamp(1.0 - COLOR.a, 0.0, 1.0); if (own > 0.01) EMISSION += srgb(max(COLOR.rgb, vec3(0.0))) * own * 7.0 * (1.0 - flicker + flicker * sin(g_time * 7.0 + wp.x * 3.0) * sin(g_time * 11.3 + wp.z));
+	float own = clamp(1.0 - COLOR.a, 0.0, 1.0); if (s == 11) own *= 1.0 - smoothstep(0.24, 0.42, dot(g_sky, vec3(0.33))); if (own > 0.01) EMISSION += srgb(max(COLOR.rgb, vec3(0.0))) * own * 7.0 * (1.0 - flicker + flicker * sin(g_time * 7.0 + wp.x * 3.0) * sin(g_time * 11.3 + wp.z));
 	if (g_wet > 0.0) { float k = g_wet * (s == 5 ? 0.25 : 1.0) * (0.45 + 0.55 * smoothstep(-0.2, 0.7, wn.y)); col *= 1.0 - 0.26 * k; rough = mix(rough, 0.30, k * 0.75); spec = mix(spec, 0.5, k); }
 	if (g_aurora > 0.01) EMISSION += col * aurora_at(wp.xz, g_time) * 0.4 * smoothstep(0.0, 0.8, wn.y);
 	ALBEDO = col * shade; ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec;

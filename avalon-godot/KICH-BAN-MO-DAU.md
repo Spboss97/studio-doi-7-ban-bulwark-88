@@ -84,7 +84,7 @@ Khi Cai cạn máu trước: bỏ cảnh đâm thương. Cai quỳ một gối, 
 5. **Lựa chọn.** Khắc tên Sóng Ru lên bia: chương 10 làng được gọi tên trở lại. Để bia trống: chương 6 Cai thấy tên mình trên chính tấm bia ấy.
 6. **Lên đường.** Chân trời đỏ rực phía Làng Tro. Con hươu trắng hiện ra, gạc vướng sợi chỉ đỏ của Elen. Cai đi theo. Tấm biển đầu làng đã mất chữ.
 
-Nhân vật mới: **Mari** (cô gái làng chài, chừng 18 tuổi), **bà Nesta** (vá lưới, chữa bệnh).
+Nhân vật mới: **Mari** (cô gái làng chài, 20 tuổi), **bà Nesta** (vá lưới, chữa bệnh).
 
 ## Trả lại ở cuối game **[đề xuất]**
 

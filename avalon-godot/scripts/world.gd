@@ -287,6 +287,7 @@ func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
 	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
 	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
+	if partner == null and legend.on_it(): near_one = null
 	quiet -= dt
 	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); Voice.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
@@ -305,7 +306,7 @@ func free_at(p: Vector2, r := 0.0) -> bool:
 	for q in taken: if p.distance_squared_to(q[0]) < (q[1] + r) * (q[1] + r): return false
 	return true
 
-func scatter(kinds: Array, where: Dictionary, holder: Node3D, shadow: bool, sees := 0.0) -> void:   # where: chunk -> list of [kind, Transform3D]
+func scatter(kinds: Array, where: Dictionary, holder: Node3D, shadow: bool, sees := 0.0, bends := true) -> void:   # where: chunk -> list of [kind, Transform3D]
 	for ch in where:
 		for k in kinds.size():
 			var l: Array = where[ch].filter(func(q): return q[0] == k)
@@ -313,6 +314,19 @@ func scatter(kinds: Array, where: Dictionary, holder: Node3D, shadow: bool, sees
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = kinds[k]; mm.instance_count = l.size()
 			for i in l.size(): mm.set_instance_transform(i, l[i][1])
 			var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 0.6; holder.add_child(n)
+			if bends and holder == layer[1]:
+				var box_ := Rect2(l[0][1].origin.x, l[0][1].origin.z, 0, 0)
+				for q in l: box_ = box_.expand(Vector2(q[1].origin.x, q[1].origin.z))
+				lawn.append([mm, box_, l])
+
+var lawn := []      # [MultiMesh, where it stands, its plants]: until what grows wild has made room for itself
+## The grass gives way round p: gone where the thing stands, low about it, and lower still on the side of the eye (+z).
+func part(p: Vector2, r: float) -> void:
+	for b in lawn:
+		if not b[1].grow(r * 2.4).has_point(p): continue
+		for i in b[2].size():
+			var t: Transform3D = b[2][i][1]; var d := Vector2(t.origin.x, t.origin.z) - p; if d.y > 0: d.y *= 0.62
+			var far_ := d.length() / r; if far_ < 1.75: var k := lerpf(0.30, 1.0, smoothstep(0.95, 1.75, far_)) if far_ > 0.8 else 0.001; b[2][i][1] = Transform3D(t.basis * k, t.origin); b[0].set_instance_transform(i, b[2][i][1])
 
 func _tufts(add: Callable) -> void:   # where the grass ends: single tufts out on the bare earth, along the roads and in the joints of the paving, and taller ones that have gone to seed among the rest
 	var own := RandomNumberGenerator.new(); own.seed = 77 + Land.shift; var keep := rng; rng = own   # its own dice, so that nothing else on the map moves
@@ -361,7 +375,7 @@ func _plants() -> void:
 		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-10, 15); if Land.grassiness(x, z) > 0.45 and Land._n.get_noise_2d(x * 1.9 + 500, z * 1.9) > 0.02 and free_at(Vector2(x, z), 0.05): add.call("w", (rng.randi() % 2) + (2 if Land._n.get_noise_2d(x + 900, z) > 0.1 else 0), x, z, Land.h(x, z), rng.randf_range(0.8, 1.3))
 	for i in int(1500 * B.rubble):
 		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-12, 15); if Land.depth(x, z) < 0.1 and Land.deck(x, z) < -9 and rng.randf() > Land.trodden(x, z) * 0.8 and Land._n.get_noise_2d(x * 1.6 + 700, z * 1.6) > -0.1: add.call("s", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.7, 1.8))
-	scatter([1, 2, 3, 4].map(func(i): return Props2.flower(i).mesh(fm)), sets.w, layer[1], false); scatter([1, 2, 3].map(func(i): return Props2.rubble(i, Color(B.rock[1])).mesh(sm("thing", {"mossy": 0.5, "grounded": 0.0}))), sets.s, layer[1], true)
+	scatter([1, 2, 3, 4].map(func(i): return Props2.flower(i).mesh(fm)), sets.w, layer[1], false); scatter([1, 2, 3].map(func(i): return Props2.rubble(i, Color(B.rock[1])).mesh(sm("thing", {"mossy": 0.5, "grounded": 0.0}))), sets.s, layer[1], true, 0.0, false)
 	scatter([1, 2, 3, 4, 5, 6].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i, B.litter).mesh(lm)), sets.d, layer[1], false)
 	for s in sets: var n := 0; for ch in sets[s]: n += sets[s][ch].size(); things[s] = n
 	print("plants ", things)
@@ -708,7 +722,21 @@ func _do_khung(dir: String) -> void:      # every window, without the land behin
 	b.friends["bram"] = 9; story.party.open(); await snap(dir + "/ban.png", 4); story.party.close(); box.visible = true; speaker.text = "Bà Nesta"; says.text = "Cháu lại đây sưởi một lát. Gió đêm nay lạnh hơn mọi đêm."; await snap(dir + "/noi.png", 4); get_tree().quit()
 
 func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, and what grows here
-	hint.visible = false; var b := story.bag; for g in Items.GOODS: b.goods[g] = 3 + hash(g) % 9
+	hint.visible = false; var b := story.bag
+	if "hai" in words():      # only what grows wild: all of it at once, in the thickest grass of this map
+		var ids := []; for h in Craft.HERBS + [["vp-thao_duoc", "vp-nam_dem", "vp-cu_rung"]]: for id in h: if not id in ids: ids.append(id)
+		for k in 10: ids.append("vp-co_%02d" % (k + 1))
+		var at := Vector2.ZERO; var thick := -9.0; var way: Way = herd.way; var w := 6; var row := ceili(ids.size() / float(w))
+		for c in way.nx * way.nz:
+			if walked[c] == Way.FAR or c % 5 or (c / way.nx) % 3: continue
+			var p := way.spot(c); var g := 0.0
+			for k in w * row: var q := p + Vector2((k % w - w / 2.0 + 0.5) * 1.15, (k / w - row / 2.0) * 1.25); g += Land.grassiness(q.x, q.y) - 2.0 * float(Land.depth(q.x, q.y) > -0.05 or not free_at(q, 0.15))
+			if g > thick: thick = g; at = p
+		for l in story.garden: l.queue_free()
+		story.garden.clear()
+		for k in ids.size(): var q := at + Vector2((k % w - w / 2.0 + 0.5) * 1.15, (k / w - row / 2.0) * 1.25); story.sprout(ids[k], q, k * 0.9, "")
+		hero.place(Vector3(at.x, 0, at.y - 0.6), 0.0); hero.visible = false; far = 10; aim = Vector3(at.x, Land.h(at.x, at.y) + 0.3, at.y); print("HAI ", thick / ids.size(), " ", ids); await snap(dir + "/hai.png", 8); get_tree().quit(); return
+	for g in Items.GOODS: b.goods[g] = 3 + hash(g) % 9
 	b.goods["vp-dong_vang"] = 2400; b.done["den"] = 6; b.add("vk-kiem_bang", false); b.wear(b.things.size() - 1); b.add("tb-giap_vay", false); b.wear(b.things.size() - 1); b.add("tb-mu_qua", false)
 	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; story.trade.ui.ore = "vp-qu_06"
 	hero.wear(); await _wait(0.3); story.trade.ui.open("ren"); await snap(dir + "/ren.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-tl_03"; story.trade.ui.open("thuoc"); await snap(dir + "/thuoc.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-mon_ham"

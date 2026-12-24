@@ -1,3 +1,22 @@
+# ĐỢT NĂM: việc mới cho cả bốn quản lý (chủ dự án bảo giao 24/12) — bảng này mới nhất, đứng trước mọi bảng dưới
+
+Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xong món nào đẩy món đó lên nhánh mình, ghi vào `PHOI-HOP.md`, rồi làm món kế, không chờ hỏi. Không làm phim, không đo FPS, không đụng máy SPBoss.
+
+| Người | Việc, theo thứ tự |
+|---|---|
+| **Quản lý 1** | **1.** Năm thân chủ tiệm: `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nhận từ Quản lý 2). **2.** Tinh anh `ta_linh_khien ta_cung_gai ta_ky_si`: xem lúc chạy, đánh, ngã, cả trong gió bão, rồi sửa. **3.** Khi sáu map mới lên `main`: mở `tran-1..3`, soi từng góc, sửa chỗ trống, vật lơ lửng, cửa bị che |
+| **Quản lý 2** | **1.** Làm nốt Carys. **2.** Năm thân còn lại: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Không còn phải làm `maps/anh/cu.json` và năm thân ở dòng trên |
+| **Quản lý 3** | **1.** `maps/anh/cu.json`: tiếng Anh cho mọi lời đã có trong kho (nhận từ Quản lý 2). **2.** Lời cho mười boss phụ `phu_01..10` và trùm gác cổng `trum_gac`. **3.** Thân `thanh_nien` (nam 18 đến 20 tuổi) cho Dewi, Ivo, Rhun, rồi đổi `who`. **4.** Khi `errand.gd` lên `main`: chơi thử 62 nhiệm vụ, sửa lời, số lượng, tiền thưởng chưa hợp |
+| **Quản lý 4** | **1.** Làm nốt cảnh Mari và Carys dìu Cai. **2.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **3.** Khi sáu map mới lên `main`: mở `thanh-1..3`, soi như Quản lý 1. **4.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ |
+
+**Thân mới (Quản lý 1, 2, 3).** Tính nết và tuổi từng người ở `maps/pho/tran.json`, `maps/pho/thanh.json`. Đủ xương theo `BO-XUONG-NGUOI.md`, có `idle`, `talk`, `walk`, `work`, có bản nhẹ trong `nhan-vat/xa/`, đạt `co_tay` và `soat`. Một thân dùng cho nhiều người, khác nhau bằng `pal`. Người khác giới với thân thì xóa `body` của người đó để game dùng `like`. Có tệp là game tự dùng. Trẻ con: mặc kín, dáng trẻ con bình thường.
+
+**`cu.json` (Quản lý 3).** Khóa là đúng nguyên văn câu tiếng Việt. Nguồn: `maps/loi/*.json`, `maps/ke-an.json`, `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội, lời trùm. Chỉ viết câu chưa có trong bốn tệp `maps/anh/` khác. Kiểm bằng `python3 tuyen/giong.py ai`. Lời của 98 map chính còn nằm trên SPBoss, Chủ Tọa sẽ đưa vào kho sau, thành phần hai.
+
+**Lời boss (Quản lý 3).** Mỗi boss 3 câu mở trận, 2 câu lúc nổi giận, 1 câu lúc ngã, cả Việt và Anh, vào `maps/loi/boss-phu.json`: `{"phu_01": {"mo": [], "gian": [], "nga": []}}`. Con không có miệng người thì để trống. Trước chương 9 không lộ Cai là ai. Chủ Tọa nối vào game và đọc giọng.
+
+---
+
 # ĐỢT BỐN, việc gấp nhất: thị trấn, tòa thành, cửa hàng, nhiệm vụ phụ (chủ dự án giao 24/12)
 
 Lời chủ dự án: *"xây dựng thêm 3 map toà thành và 3 map thị trấn, xen kẽ các map chương. Trong thị trấn và toà thành có các cửa hàng tiện ích bán đồ tuỳ vật phẩm"*, *"thêm danh sách tương tác cho các NPC mới ở các toà thành và thị trấn"*, *"thêm nhiều nhiệm vụ phụ của cốt truyện rải rác khắp tất cả các chương"*, *"chia nhau giao việc cho từng quản lý"*.
