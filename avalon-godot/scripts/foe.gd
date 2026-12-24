@@ -125,7 +125,7 @@ func _leaping() -> void:
 	global_position.y = Land.floor_at(global_position.x, global_position.z) + float(leapt[4]) * sin(PI * x)
 	if x >= 1.0 and t > 0.1: leapt = []; body.visible = true
 
-func _send(s: Spells, great := false) -> void: s.prey = [hero]; s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.add_to_group("evil"); get_parent().add_child(s)
+func _send(s: Spells, great := false) -> void: s.prey = [hero]; s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.set_meta("whose", self); s.add_to_group("evil"); get_parent().add_child(s)
 
 func lives() -> int: return 2      # how many bars
 func knows() -> int:      # two great spells, four below half; as many again in the second act. What is new comes first
@@ -172,6 +172,7 @@ func _fall() -> void:
 	hp = 0; dead = true; Sound.at("chet-" + Sound.voice(self), global_position, 4.0); _cry("chet"); Sound.victory(); leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()
 	if throne == 8 and not self is Rival: _fly_off()      # the Crow Knight is not to die yet: he keeps his helmet on and is gone (he comes back in chapter 8)
 	else: body.die(true)
+	for q in get_tree().get_nodes_in_group("evil"): if q is Spells and q.has_meta("whose") and q.get_meta("whose") == self and not q.is_queued_for_deletion(): q.later.clear(); q.go_out()      # a long spell does not go on hurting him who has won
 	fallen.emit(self)
 
 func _fly_off() -> void:

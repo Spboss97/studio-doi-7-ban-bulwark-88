@@ -96,6 +96,11 @@ func _hear() -> void:
 		var n := Sound.at(c.name, c.at, c.db, c.from); if n and c.name.begins_with("gom-"): hums.append([n, c.a + 1.1 - c.from])
 func _exit_tree() -> void: for q in hums: if age < q[1]: Sound.stop(q[0])      # what he was about to do comes to nothing
 
+## Whoever did it is no more: what has begun goes out, nothing new begins, and nobody is hurt by it.
+func go_out(secs := 0.9) -> void:
+	prey = []; blows.clear(); cues.clear(); parts = parts.filter(func(q): return q.a <= age); shots = shots.filter(func(q): return q.a <= age); span = age
+	for q in parts: q.d = minf(q.d, age - q.a + secs); span = maxf(span, q.a + q.d)
+
 func jolt(a: float, much: float) -> void: parts.append({n = null, a = a, d = 0.05, much = much, on = false}); span = maxf(span, a + 0.1)
 
 # ---------------------------------------------------------------- what hurts. kind: ring, lane, cone
