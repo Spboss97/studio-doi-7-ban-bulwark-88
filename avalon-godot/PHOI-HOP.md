@@ -154,6 +154,16 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt năm, món 3: xong thân `thanh_nien`, Dewi, Ivo và Rhun đã dùng.**
+
+- `nan/thanh_nien.py`, `nhan-vat/thanh_nien.res`, `nhan-vat/xa/thanh_nien.res`: trai 18 đến 20, cao 1,75 m, tóc rối, áo khoác không tay buộc dây, khăn cổ, túi đeo chéo, giẻ lau giắt lưng. 176 xương (đủ 159 xương người, thêm vạt áo, túi, giẻ), 59.210 tam giác, bản nhẹ 29.600.
+- Động tác: `idle` (tay nắm dây túi), `talk`, `walk`, `run`, `work` (cúi lau đồ, rồi quệt mồ hôi trán).
+- `pal` có năm màu: 1 áo trong, 2 quần, 3 áo khoác, 4 khăn cổ và miếng vá, **5 tóc**. Dewi tóc đen, Ivo tóc nâu áo đỏ, Rhun tóc hung.
+- Đạt: `co_tay` (30° lúc đứng, 27° lúc làm), `do_tay`, `soat`, dò chuyển động 0 lỗi trên 920 khung, `thu-nhiem-vu.py`, phép thử phòng trưng bày (tạm thêm tên vào `Cast.PEOPLE` để thử, thử xong đã bỏ ra). Phần 2/4 của phòng trưng bày trên `main` còn báo `carys: no file`, chờ thân của Quản lý 2.
+- `nan/xa.gd`: thêm mức riêng cho `thanh_nien`, vì ở mức chung miệng bị lem.
+- Đã tự chọn: chưa thêm vào `Cast.PEOPLE`, vì bảng đó là người có tên và lời.
+- Quản lý 4 dùng được cho Lorcan (19 tuổi, `thanh-2`) và Eskil (20 tuổi) nếu muốn: đổi `like` hoặc `body` thành `thanh_nien`, thêm `pal`.
+
 **Đợt năm, món 1 và 2: xong tiếng Anh cho lời cũ và lời boss phụ.**
 
 - `maps/anh/cu.json`: 444 câu. Gồm 289 câu trong `maps/loi/`, `ke-an.json` mà `giong.py` đọc được, và 155 câu nằm trong mã: `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội `Ally.SAYS`. `giong.py ai` không còn câu nào thiếu, trừ người câm (`npc_05`, `anselm`, người trồng thuốc ở `c05-an2`) để `""`. Riêng câu cuối của người trồng thuốc là câu chị nói thành tiếng, nên có tiếng Anh.
