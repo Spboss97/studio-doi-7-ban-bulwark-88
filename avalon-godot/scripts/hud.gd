@@ -39,7 +39,7 @@ func paint(c: Control) -> void:
 	var potion := "vp-thuoc_mau" if b.count("vp-thuoc_mau") > 0 or b.count("vp-thuoc_lon") == 0 else "vp-thuoc_lon"; var p := Vector2(o.x + w + 26, H - 122)
 	var pal: Ally = hero.get_tree().get_first_node_in_group("ban"); var slots := [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]
 	if pal: slots.append([Ally.ALL[pal.who].pic, "R", pal.wait, pal.whole(), ""]); _friend(c, o + Vector2(0, -124), pal)
-	var thu: Pet = hero.get_tree().get_first_node_in_group("thu"); if thu: _pet(c, o + Vector2(0, -160 if pal else -124), thu); if Pet.age(int(thu.data.lv)) == 3: slots.append([Brood.pic_of("thu", thu.data), "U", thu.wait_, Pet.COOL, ""])
+	var thu: Pet = hero.get_tree().get_first_node_in_group("thu"); if thu: _pet(c, o + Vector2(0, -160 if pal else -124), thu); if Pet.age(int(thu.data.lv)) == 3: slots.append([Brood.pic_of("thu", thu.data), "U", thu.wait_, thu.cool(), ""])
 	for q in slots:
 		var r := Rect2(p, Vector2(SLOT, SLOT)); c.draw_style_box(Frame.cell(Items.rank(q[0]) if q[1] == "Space" and Items.ALL.has(q[0]) else -1, "", SLOT), r.grow(3)); var t := pic(q[0]) if q[0] else null; if t: c.draw_texture_rect(t, r.grow(-6), false)
 		var cost: float = {"Q": Hero.COST.bell, "C": Hero.COST.dash}.get(q[1], 0.0); var poor: bool = cost > hero.vigor
@@ -80,6 +80,7 @@ func _pet(c: Control, o: Vector2, a: Pet) -> void:
 	var w := 210.0; var k := clampf(a.life / a.top, 0, 1); _text(c, o, Cast.KINDS[a.kind][0], 17, Color(Spells.CLANS[a.clan]).lightened(0.35)); _text(c, o, "Cấp %d" % a.data.lv, 14, Color("ffd890"), w, HORIZONTAL_ALIGNMENT_RIGHT)
 	c.draw_rect(Rect2(o + Vector2(-2, 6), Vector2(w + 4, 17)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w, 9)), Color("1c2414")); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * k, 9)), Color("8a8f7a") if a.down else Color("4a9e8a") if k > 0.3 else Color("d8702e")); c.draw_rect(Rect2(o + Vector2(0, 19), Vector2(w * float(a.data.full) / 100.0, 2.5)), Color("d8b45a") if not a.hungry() else Color("e0402a"))
 	if a.down: _text(c, o + Vector2(0, 17), "đang nằm nghỉ", 12, Color.WHITE, w, HORIZONTAL_ALIGNMENT_CENTER)
+	elif a.order != "theo": _text(c, o + Vector2(0, 17), Pet.ORDERS[a.order], 12, Color("ffe6a0"), w, HORIZONTAL_ALIGNMENT_CENTER)
 
 ## His strength: the bell and the dash take of it. It turns red for a moment when it is not enough.
 func _vigor(c: Control, o: Vector2, w: float) -> void:

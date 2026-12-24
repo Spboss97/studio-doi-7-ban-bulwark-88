@@ -221,6 +221,8 @@ func _open(b: Loot) -> void:
 	if not b.breaks(): bag.done[b.key] = 1; unsaved = 1.0; hero.cast(Spells.shine(b.to, Color("ffcf70"), 0.8))
 
 func act() -> bool:      # what E does here when nobody is there to talk to
+	if brood.bond.keeps(): return true
+	if near == null and brood.bond.near(): brood.bond.open(); return true
 	if near == null or hero.down or hero.strike >= 0: return false
 	var l := near; near = null
 	if l.is_box():

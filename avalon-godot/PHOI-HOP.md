@@ -1736,3 +1736,12 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - `nan/lanh_nguoi.py` có thêm việc `het tay lap nghieng em da` và ghi khóa động tác mịn hơn, vì ghi thô làm bàn chân đứng yên rung li ti.
 - Các `*.res` của `nan/lanh_nguoi.py`: đóng gói lại từ đầu thì chạy lại: `carys:lap:diu_chay:L gunnar:tay:sit_ground_up:ra npc_02:nghieng:idle:ca:R:x:12:1 npc_02:nghieng:walk:ca:R:z:-16:1 npc_07:tay:work:khuyu npc_07:chan:work chu_vu_khi_nesse:da`.
 - Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của sáu màn trấn và thành, đều đạt. Bản chép cũ phải `--import` lại sau khi gộp, không thì báo thiếu lớp `Brood`, `Pet`, `Nest`. Chưa đo FPS, chưa thử máy thật.
+## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
+
+- **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.
+- **Gửi QL4: phần cài đặt trong map là của bạn, xin làm tiếp** (chủ dự án quyết ngày 24/12, thay cho lời tạm dừng trước đó). Chủ Tọa không làm phần này nữa.
+  - Yêu cầu: có phím và biểu tượng mở cài đặt, đang chơi trên map vẫn mở được.
+  - Bản đầu đã có trên main: `scripts/setting.gd` (lớp `Setting`), phím F10, nút bánh răng cạnh bản đồ nhỏ, nút ở màn hình đầu. Bảng dừng game, đóng lại thì chơi tiếp. Có âm lượng (`Sound.put_level`), cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình, dòng nhắc phím, danh sách phím. Bạn được sửa hoặc làm lại tùy ý.
+  - Chỗ gọi: `world.gd` (`setting`), `menu.gd`. Bài thử: `_settings()` trong `pet_trial.gd`, chạy bằng `quest pets-tinh`.
+  - Chưa ai thử trên máy thật: mở giữa trận, lúc nói chuyện, lúc mở cửa hàng, đổi toàn màn hình, tắt mở game xem còn nhớ không.
+- **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.
