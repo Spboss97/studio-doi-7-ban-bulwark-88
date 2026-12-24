@@ -1,5 +1,6 @@
 extends SceneTree
 ## Pictures of the bosses for checking, with everything that swings swinging. Needs a screen (xvfb-run). Bodies come from nhan-vat, so pack first.
+## As in the game, whoever stands near the camera wears his fine mesh and whoever stands far his light one.
 ## godot --path . --resolution 960x720 -s nan/chup_trum.gd -- OUTFOLDER JOB [JOB ...]
 ## JOB: ID,VIEW,MOVE,SECONDS   VIEW: truoc (front), nghieng (side), sau (back), cheo (from the front corner), game (the camera of the game, Cai beside), ganN (near, N degrees round), gocN (the game's camera, N degrees round)
 ##      SECONDS: one or several with + between them; several make one sheet, OUTFOLDER/ID-VIEW-MOVE.png
@@ -14,7 +15,7 @@ func _all() -> void:
 	quit()
 
 func _one(folder: String, q: PackedStringArray) -> void:
-	var view := q[1]; var move := q[2]; var game := view == "game" or view.begins_with("goc"); var shots: Array[Image] = []; act = Actor.make(q[0]); root.add_child(act); act.tempo = 1.0; act.rng.seed = 5; act.next_blink = 99; act.next_gaze = 99; var tall := float(act.body.meta.tall)
+	var view := q[1]; var move := q[2]; var game := view == "game" or view.begins_with("goc"); var shots: Array[Image] = []; act = Actor.make(q[0]); root.add_child(act); act.tempo = 1.0; act.rng.seed = 5; act.next_blink = 99; act.next_gaze = 99; var tall := float(act.body.meta.get("tall", 2.6))
 	if game: cai = Actor.make("cai"); root.add_child(cai); cai.position = Vector3(2.3, 0, 1.6); cai.rotation.y = -PI * 0.75
 	if game:
 		var g := deg_to_rad(28.0 if view == "game" else float(view.substr(3))); var e := deg_to_rad(43.0); cam.fov = 32; var at := Vector3(0.5, 0.9, 0.5); cam.look_at_from_position(at + Vector3(sin(g) * cos(e), sin(e), cos(g) * cos(e)) * 15.5, at)
@@ -26,7 +27,7 @@ func _one(folder: String, q: PackedStringArray) -> void:
 	elif move != "idle": act.play(move)
 	var now := 0.0
 	for s in q[3].split("+"):
-		await _pass(float(s) - now); now = float(s); RenderingServer.render_loop_enabled = true; for k in 2: await process_frame
+		await _pass(float(s) - now); now = float(s); act.look_in = -1.0; act._judge(0.0); RenderingServer.render_loop_enabled = true; for k in 2: await process_frame
 		await RenderingServer.frame_post_draw; shots.append(root.get_texture().get_image()); RenderingServer.render_loop_enabled = false
 	RenderingServer.render_loop_enabled = true; act.queue_free(); if cai: cai.queue_free(); cai = null
 	var w := shots[0].get_width(); var h := shots[0].get_height(); var cols := mini(shots.size(), 3); var out := shots[0]

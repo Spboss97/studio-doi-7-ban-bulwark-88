@@ -126,6 +126,27 @@ def ashore(p, tips, r=.05):
     low = min((lambda G: (G[1] + G[0] @ A(*off))[1])(p.glob(b)) for b, off in tips); p.move(p.sk.names[0], 0, max(0., r - low), 0); return p
 
 
+def lay(p, heads=('sk',), floor=.025):
+    """Khớp vạt áo nào thụt dưới đất thì trải nằm lên mặt đất, từ gốc tới ngọn."""
+    for n in p.sk.names:
+        if n.startswith(tuple(heads)):
+            G, q = p.glob(n)
+            if q[1] < floor: q = A(q[0], floor, q[2]); place(p, n, G, q)
+            a, b = p.sk.cap[n][:2] if n in p.sk.cap else (p.sk.at(n), p.sk.at(n)); d = G @ (A(*b) - A(*a)); L = np.linalg.norm(d)
+            if L > .02 and q[1] + d[1] < floor:      # ngọn vải còn chúc xuống: gập cho nằm theo mặt đất
+                y = max(floor - q[1], -L * .98); w = d * A(1, 0, 1); w = w if np.linalg.norm(w) > 1e-3 else G @ A(0, 0, 1) * A(1, 0, 1) + 1e-6; e = unit(w) * np.sqrt(L * L - y * y) + A(0, y, 0); d, e = d / L, e / L; x = np.cross(d, e); c = float(d @ e); K = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]); place(p, n, (np.eye(3) + K + K @ K / max(1 + c, .05)) @ G, q)
+    return p
+
+
+def clear(p, a, b, c, tips, floor=.02, axis=(0, 0, 1)):
+    """Chi a-b-c có đầu nào (tips: xương, điểm lệch) thụt dưới floor thì co chi lên vừa đủ, bàn chân giữ nguyên hướng."""
+    for _ in range(3):
+        low = min((lambda G: (G[1] + G[0] @ A(*off))[1])(p.glob(n)) for n, off in tips)
+        if low >= floor - .002: break
+        R, C0 = p.glob(c); A0, B0 = p.glob(a)[1], p.glob(b)[1]; p.limb(a, b, c, C0 + A(0, floor - low, 0), unit(B0 - (A0 + C0) / 2 + 1e-6), axis, R)
+    return p
+
+
 # ---------------------------------------------------------------- mắt nhìn từ xa, và phép đo vũ khí có xuyên qua thân không
 def deep_eye(c, look, r, L=.22, glow=.9, sides=8, flat=(1, 1), slot=5, **kw):
     """Mắt sáng có đuôi dài nằm sâu trong đầu. Lưới nhẹ (xa) xoá những cục nhỏ hơn chừng 12 cm: có cái đuôi này thì mắt không bị xoá."""
@@ -176,7 +197,7 @@ def collapse(m, C, N, hands, secs=1.9, back=False):
         if u < 1:
             lift = .75 * float(smooth(.05, .36, t)) * (not back); m.leg(p, 'L', v[10], v[11], v[12], v[13] * (1 - w) + lift, .2); m.leg(p, 'R', v[14], v[15], v[16], v[17] * (1 - w) + lift, .3)
             for b in [n + S for n in ('thigh', 'shin', 'foot', 'toe') for S in 'LR']: p.R[b] = blend(p.R.get(b, np.eye(3)), F.R.get(b, np.eye(3)), u)
-        ashore(p, [('toe' + S, A(0, 0, 0)) for S in 'LR'] + [('foot' + S, A(0, 0, -.04)) for S in 'LR'], .024 * m.k); hands(p, t); return m.skirts(p)
+        ashore(p, [('toe' + S, A(0, 0, 0)) for S in 'LR'] + [('foot' + S, A(0, 0, -.04)) for S in 'LR'], .024 * m.k); hands(p, t); return lay(m.skirts(p))
     C.bake('die', fn, secs, False)
 
 

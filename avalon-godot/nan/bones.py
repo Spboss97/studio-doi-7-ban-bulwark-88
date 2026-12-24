@@ -272,6 +272,10 @@ class Clips:
             for b in used:
                 x = calm(Rotation.from_matrix(Q[:, sk.i(b)]).as_quat(), loop, .5)
                 if x is not None: Q[:, sk.i(b)] = Rotation.from_quat(x).as_matrix()
+        for b in used:      # a hand that takes hold of a shaft closes its fingers over some frames, not in two
+            if re.match(r'(fing2?|thumb|f_[a-z]+_0\d_|thumb_0\d_)[LR]$', b):
+                x = calm(Rotation.from_matrix(Q[:, sk.i(b)]).as_quat(), loop, .36)
+                if x is not None: Q[:, sk.i(b)] = Rotation.from_quat(x).as_matrix()
         G = np.zeros_like(Q)
         for i, pa in enumerate(sk.parent): G[:, i] = Q[:, i] if pa < 0 else G[:, pa] @ Q[:, i]
         for i, b in enumerate(sk.names):      # fists, feet and what they hold turn no faster than a wrist can

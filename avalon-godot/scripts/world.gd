@@ -140,7 +140,9 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
-static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
+static func own_(kind: String) -> GDScript:      # things of one land only: c10_NAME lives in vat_c10.gd
+	return load("res://scripts/vat_%s.gd" % kind.left(3)) if kind.length() > 4 and kind[0] == "c" and kind[3] == "_" and kind.substr(1, 2).is_valid_int() else null
+static func known(kind: String) -> Array: return own_(kind).KINDS[kind] if own_(kind) else KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
 
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
@@ -167,7 +169,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
+		_: return own_(kind).make(kind, i) if own_(kind) else Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as its lowest root
 	var y := Land.h(x, z); for i in 8: var d := Vector2.from_angle(i * TAU / 8) * 0.75; y = minf(y, Land.h(x + d.x, z + d.y) + 0.10)
@@ -175,8 +177,8 @@ func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as
 
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
-	var bodies := func(kind: String) -> Array:   # at most two shapes of a kind are built, then turned and sized
-		var i: int = count.get(kind, 0) % (3 if kind in ["rocks", "stump", "fallen_log"] else 2); count[kind] = i + 1; var key := kind + str(i)
+	var bodies := func(kind: String) -> Array:   # two shapes of a kind (three of those that have them) are built, then turned and sized
+		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] else 2); count[kind] = i + 1; var key := kind + str(i)
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
@@ -614,7 +616,9 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 		if p.size() == 2: set_physics_process(true); cam.fov = 32; hero.place(Vector3(p[0], 0, p[1]), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0)
 		else: var q := a[2].split_floats(","); set_physics_process(false); set_process(false); far = 40.0; cam.fov = float(a[3]); cam.look_at_from_position(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); sun.directional_shadow_max_distance = 90; RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 		if "ngoi" in a[0]: hero.stand(true); repose.always = true; hero.sit(repose.seats[int(a[0])])      # 3ngoi: he sits on the fourth seat
-		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 3)
+		if a.size() > 4:      # ... :MOVE@second@x,y,z : the first foe of the map stands there in that moment of the move
+			var o := a[4].split("@"); var at := o[2].split_floats(","); var b: Actor = story.foes[0].body; story.foes[0].set_physics_process(false); story.foes[0].set_process(false); story.foes[0].global_position = Vector3(at[0], at[1], at[2]); story.foes[0].rotation.y = 0; b.rotation.y = 0; b.set_process(false); b.tree.active = false; b.player.play(o[0]); b.player.seek(float(o[1]), true); b.player.pause(); b.settle()
+		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 14 if a.size() > 4 else 3)
 	get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu

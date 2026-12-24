@@ -88,7 +88,7 @@ def linh_xuong():
         m = A(s, 1, 1); sk.add('ax' + S, 'chest', a0 * m, e0 * m, .04 * k); sk.add('bx' + S, 'ax' + S, e0 * m, h0 * m, .03 * k); sk.add('cx' + S, 'bx' + S, h0 * m, g0 * m, .03 * k); sk.add('ix' + S, 'cx' + S, g0 * m)
     pad(sk, M)
     # ---- đầu
-    n0 = len(M.parts); skull(h, tris=3400); boneeyes(h, .0112, .070, 1.25); h.onhead(orb_((0, .121, .043), A(.054, .0175, .032), 14, stuff=GLOW, slot=5, glow=1.1));   # khối sáng to trong sọ: nhìn từ xa mắt vẫn còn
+    n0 = len(M.parts); skull(h, tris=3400); boneeyes(h, .0112, .070, 1.25); h.onhead(orb_((0, .121, .043), A(.054, .0175, .032), 14, stuff=GLOW, slot=5, glow=1.1)); [h.onhead(deep_eye((s * .0325, .119, .086), (s * .20, .30, 1), .0195, .10, 1.6, flat=(1.05, .95))) for s in (1, -1)]   # khối sáng to trong sọ: nhìn từ xa mắt vẫn còn
     H_ = J['head']
     for p in M.parts[n0:]:
         v = (p.v - H_) / hk; y = v[:, 1]; p.col = p.col * (.12 + .88 * smooth(.6, 1.15, np.hypot(v[:, 0] / (.0125 + .25 * np.clip(.098 - y, 0, .03)), (y - .086) / .020)))[:, None] if p is M.parts[n0] else p.col; v[:, 1] = np.where(y < .100, .100 + (y - .100) * 1.42, y); v[:, 2] += .012 * smooth(.09, .02, y); v[:, 0] *= 1 - .10 * smooth(.10, .02, y); v[:, 1] += .010 * smooth(.02, .06, v[:, 0]) * smooth(.12, .15, y); p.v = v * hk + H_; renorm(p)

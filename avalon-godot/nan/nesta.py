@@ -25,7 +25,7 @@ def shuttle():
 
 
 def nesta():
-    h = Human(1.56, fem=1., headk=1.12, wide=.98, limb=.92, bust=.46, belly=.22, leg=.98, seed=733, full=False); k = h.k; J = h.J; up = h.up; M = h.M; sk = h.sk; lc.sink(h, .018); h.old = 1.; bust(h, 'nesta', FACE, 'b98b74', HAIR_, .30, lc.SCARF, 1)
+    h = Human(1.56, fem=1., headk=1.12, wide=.98, limb=.92, bust=.46, belly=.22, leg=.98, seed=733); k = h.k; J = h.J; up = h.up; M = h.M; sk = h.sk; lc.sink(h, .018); h.old = 1.; bust(h, 'nesta', FACE, 'b98b74', HAIR_, .30, lc.SCARF, 1)
     if os.environ.get('DAU'): xuong.them(h); m = Mover(h, 0., {}); C = xuong.Clips(sk); xuong.thu(C, m); finish(h, 'nesta_dau', C); return
     h.trousers(col='5e5646', low=.10, grow=.003, amp=.3, loose=0., tris=3000); h.boots(.15, SHOE, straps=0, grow=.005)
     # ---- váy lót lanh, váy len nâu, tạp dề vá
@@ -86,7 +86,7 @@ def nesta():
         """Quỳ bên người ốm: áp mu tay lên trán, chờ, gật đầu, vuốt nhẹ."""
         f_ = pulse(t, .06, .20, .62, .76); st = pulse(t, .66, .76, .90, .98); b = wave(t, 2); p = m.pose(); m.trunk(p, .40 + .010 * b + .06 * f_, .03 * wave(t, 1), 0, (0, -.440, .27), .08, 0, .010 * b, (.02 + .10 * f_ + .05 * np.sin(TAU * t * 5) * pulse(t, .60, .64, .74, .78), .05 * wave(t, 1), .08 * f_)); m.leg(p, 'L', .02, -.02, 0, 1.15, .2); m.leg(p, 'R', .03, -.05, 0, 1.15, .3)
         m.hand(p, 'L', mix(A(.17, .56, .36), A(.09 + .03 * st, .40, .66), max(f_, st)), (.9, -.2, -.6), along=(-.25, -.45, .85), palm=(-.10, -.85, -.42), curl=.22); right(p, (-.15, .56 + .004 * b, .34), up_=(.2, .3, .93)); return m.skirts(p)
-    C.bake('cham', cham, 6.0); sk.meta['tall'] = 1.54; finish(h, 'nesta', C)
+    C.bake('cham', cham, 6.0); import ngoi; ngoi.nesta_clips(m, C, dict(yen=lambda p, t: fc(p, smile=.22 + .1 * wv(t, 1), squint=.18), lau=lambda p, t: fc(p, smile=.10, squint=.40 + .15 * pulse(t, .62, .72, .86, .97), frown=.10, worry=.25 * pulse(t, .62, .72, .86, .97)))); sk.meta['tall'] = 1.54; finish(h, 'nesta', C)
 
 
 if __name__ == '__main__': nesta()

@@ -23,6 +23,7 @@ func run(world: Node3D, part := "") -> void:
 	var f := lone("linh_xuong", 0)
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "rests"]: await _rests()
+	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
@@ -34,6 +35,20 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("photo"): await _photo(part.get_slice("-", 1)); return
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
+
+## Mari lifts the wounded Cai, leads him to a chair and seats him (scripts/duo.gd): their hands stay together, nobody jumps, he sits on the chair.
+func _duo() -> void:
+	var c := Actor.make("cai"); var m := Actor.make("mari"); var d := Duo.new(); w.add_child(c); w.add_child(m); w.add_child(d); var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5}; var state := {"done": false}
+	for q in [c, m]: q.frugal = false
+	var at := func(a: Actor, b: String) -> Vector3: return a.skel.global_transform * a.skel.get_bone_global_pose(a.skel.find_bone(b)).origin
+	d.done.connect(func(): state.done = true); d.lead(c, m, o - Vector2(0.7, 0), 0.75, ch); await wait(0.3); var last := Vector3.INF; var leap := 0.0; var far := 0.0; var t := 0.0
+	while not state.done and t < 60:
+		await w.get_tree().process_frame; var dt := w.get_process_delta_time(); t += dt; var p: Vector3 = at.call(c, "head")
+		if last != Vector3.INF: leap = maxf(leap, p.distance_to(last) / dt)
+		last = p
+		if d.part in ["diu_day", "diu_di"]: far = maxf(far, at.call(c, "handL").distance_to(at.call(m, "handL")))
+	await wait(0.5); var hip: Vector3 = at.call(c, "hips"); say(state.done and far < 0.16 and leap < 2.5 and Vector2(hip.x, hip.z).distance_to(ch.at) < 0.05 and c.held == "dau_ngoi", "led to the chair in %.1f s, hands at most %.2f m apart, head at most %.1f m/s, he sits %.2f m from its middle" % [t, far, leap, Vector2(hip.x, hip.z).distance_to(ch.at)])
+	for q in [d, c, m]: q.queue_free()
 
 ## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
 func _rests() -> void:
@@ -62,7 +77,7 @@ func _rests() -> void:
 		out.append(l)
 	b.free(); h.low = false; Spells.peace = calm_; say(out[0][2] < 1.0 and out[1][2] >= 3.0 and out[1][1] >= 3.0 and out[1][0] > out[0][0] and out[1][0] < 3.0, "seconds until a creature is sure of him, 3 and 6 m before it, 1.7 and 1 m behind it: upright %s, bent low %s" % out)
 
-func _finds() -> void:
+func _finds() -> void:      # written for the map that the trial opens by itself; other maps hide other things
 	# --- the first chest
 	var box: Loot = s.boxes[0]; var n := h.bag.things.size(); var a := box.rotation.y; h.place(box.to + Vector3(sin(a), 0, cos(a)) * 1.0, a + PI); await wait(0.2); say(s.near == box, "the chest is within reach: " + s.label()); await press("talk"); await wait(1.2); say(box.opened and box.lid.rotation.x < -1.0, "its lid opens"); var lying := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.key == "" and not l.taken); say(lying.size() >= 3, "%d things jump out" % lying.size())
 	for k in 14:
@@ -87,10 +102,20 @@ func _finds() -> void:
 	for p in Items.PLACES: h.bag.off(p)
 	say(h.body.hung.is_empty() and h.body.worn.is_empty() and h.kind == "tay", "he can take off everything"); s.pack.close(); await wait(0.1); say(not w.get_tree().paused, "the bag closes")
 	# --- he falls and wakes in the camp
-	h.safe = 0; h.suffer(9999, Vector3.ZERO); say(h.down, "he can fall"); await wait(4.0); say(not h.down and h.hp > 100 and Vector2(h.global_position.x - w.plan.start[0], h.global_position.z - w.plan.start[1]).length() < 0.6, "and wakes in the camp")
+	h.safe = 0; h.suffer(9999, Vector3.ZERO); say(h.down, "he can fall"); await wait(2.9); var lies := h.body.skel.global_transform * h.body.skel.get_bone_global_pose(h.body.skel.find_bone("hips")).origin; say(lies.y - h.global_position.y < 0.30, "he lies on the ground, his hips %.2f m above it" % (lies.y - h.global_position.y)); await wait(1.1); say(h.rising > 0 and h.body.acting.begins_with("dung_day"), "he gets to his feet at the camp"); await wait(1.6); say(not h.down and h.rising == 0 and h.hp > 100 and Vector2(h.global_position.x - w.plan.start[0], h.global_position.z - w.plan.start[1]).length() < 0.6, "and wakes in the camp")
 
 func lone(kind: String, clan: int) -> Beast:      # one monster alone on the map
-	w.herd.clear_all(); var b: Beast = w.herd.add(kind, clan, Vector2(7.4, 0.9)); b.wait = 999.0; return b
+	w.herd.clear_all(); var b: Beast = w.herd.add(kind, clan, open_()); b.wait = 999.0; return b
+
+var _open := Vector2.INF
+func open_() -> Vector2:      # the open ground nearest to (7.4, 0.9) with room all round for two who fight; every map has its own
+	if _open.is_finite(): return _open
+	var best := Vector2(7.4, 0.9); var most := -1.0
+	for ring in 12: for i in (1 if ring == 0 else 12):
+		var p := Vector2(7.4, 0.9) + Vector2.from_angle(i * TAU / 12) * ring * 1.2; if not s.fits(p): continue
+		var free := 0; for r in [1.3, 2.4]: for j in 12: if s.fits(p + Vector2.from_angle(j * TAU / 12) * r): free += 1
+		if free - ring * 0.6 > most: most = free - ring * 0.6; best = p
+	_open = best; return best
 
 func _ally() -> void:
 	Spells.peace = true; w.herd.clear_all(); s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); say(w.ally == null and s.invite("bram") != "", "whom he has not met does not come")
@@ -194,6 +219,7 @@ func _king() -> void:
 	for b in w.herd.all.duplicate(): b.suffer(999, b.global_position + Vector3(1, 0, 0))
 	await wait(0.2); var left := w.get_tree().get_nodes_in_group("loot").size() - before; say(left >= 20 and left <= 70 and w.herd.all.is_empty() and h.bag.xp + h.bag.level * 1000 > xp, "50 fall and leave %d finds, level %d" % [left, h.bag.level])
 	# --- the king
+	if s.foes.is_empty(): say(true, "no king lives on this map"); return
 	var k0: Foe = s.foes[0]; h.hp = h.top; facing(k0, 3.0); k0.awake = true; var great := 0; var last: Node = null; Spells.peace = false; var hurt := 0
 	for k in 900:
 		h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame; hurt += int(h.hp < h.top)
