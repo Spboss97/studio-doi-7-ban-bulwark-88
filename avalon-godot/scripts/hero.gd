@@ -34,6 +34,7 @@ func carry(b: Bag) -> void:
 	shown.clear(); wear(); hp = top
 
 func wear() -> void:      # only what is new is put on
+	Gear.own(body, bag.count(Bag.OWN) > 0)
 	for p in Items.PLACES:
 		var t := bag.at(p); var k := "%s:%d" % [t.get("id", ""), t.get("forge", 0)]
 		if shown.get(p, ":0") == k: continue
@@ -65,7 +66,8 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 	velocity = Vector3(v.x, 0, v.y); var was := global_position; move_and_slide()
 	if not dry(Vector2(global_position.x, global_position.z)):   # a tree at the bank must not push him out; but along the bank it may, or he would be stuck between the two for good
 		var to := global_position; global_position = Vector3(to.x, was.y, was.z) if dry(Vector2(to.x, was.z)) else Vector3(was.x, was.y, to.z) if dry(Vector2(was.x, to.z)) else was; velocity = Vector3.ZERO; shoved = Vector2.ZERO
-	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y, fy, 1.0 - exp(-22.0 * dt)); speed = Vector2(velocity.x, velocity.z).length()
+	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y + clampf(fy - Land.floor_at(was.x, was.z), -0.08, 0.08), fy, 1.0 - exp(-22.0 * dt));      # on a slope he goes along with the ground; only a sudden edge is softened
+	speed = Vector2(velocity.x, velocity.z).length()
 	if dir.length() > 0.1 and dash <= 0: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
 
 ## Something pressed him a hand's breadth into the rock or over the bank, where no step goes any more: back to the nearest spot where he can stand.
@@ -170,6 +172,11 @@ func _works(id: String) -> void:
 			heal(q[1]); for k in q[0]: ills.put(k, q[0][k])
 		_: ills.put(Craft.LASTS[id][0], Craft.LASTS[id][1])
 	told.emit(Items.name_of(id) + ": " + Items.GOODS[id][2], id)
+
+## The tenth bell: the sword nobody could draw leaves its sheath. Once in the game, when the Nameless King stands up again (king.gd).
+func awaken() -> void:
+	if bag.count(Bag.OWN) < 1 or down: return
+	bag.awaken(); Sound.at("cai-chuong", global_position); Sound.flat("than-khi"); cast(Spells.shine(global_position, Color("ffe2a0"), 3.0)); told.emit("Thanh kiếm đã chịu rời vỏ: Kiếm Hồi Thứ Mười", "vk-kiem_muoi")
 
 func eat(id: String) -> void: var q: Array = Craft.MEALS[id]; heal(q[3]); for k in q[4]: ills.put(k, q[4][k])
 func pick_up() -> void: if strike < 0: _do("pick")

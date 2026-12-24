@@ -8,7 +8,7 @@ HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GODOT = os.e
 FLY = ('qua_sat', 'hon_lanh', 'doi_do', 'dom_lua')
 MEANT = {('phu_04', 'attack1'), ('phu_04', 'rise')}      # it digs itself in and comes up again
 WHEEL = ('quang', 'quang2')      # wheels of ten equal rays: a tenth of a turn, where the loop closes, cannot be seen
-CARRIED = {('phu_03', 'attack3')}   # the game carries it over the ground as fast as its legs run (rival.gd, 8.5 m/s)
+CARRIED = {('phu_03', 'attack3'), ('mari', 'diu_di'), ('mari', 'diu_thu')}   # the game carries it over the ground as fast as its legs run (rival.gd, 8.5 m/s); Mari leading Cai is moved by duo.gd (trial.gd measures her planted feet there), and in diu_thu her foot slips in the sand on purpose
 OWNER = [('Quản lý 1', r'phu_0[123]|linh_khien|cung_gai|ky_si'), ('Quản lý 2', r'phu_0[456]|(ta_)?linh_xuong|(ta_)?hon_lanh|tu_si_suong'), ('Quản lý 3', r'phu_0[78]|(ta_)?doi_do|(ta_)?dom_lua|(ta_)?qua_sat'), ('Quản lý 4', r'phu_09|phu_10|(ta_)?soi|(ta_)?nhen_dem|(ta_)?coc_dam'), ('Chủ Tọa và họa sĩ (trùm chính)', r'trum_.*')]
 def owner(n): return next((o for o, r in OWNER if re.fullmatch(r, n)), 'Chưa giao: Cai, đồng đội, dân làng')
 

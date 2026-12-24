@@ -2,13 +2,13 @@ class_name Chart
 extends CanvasLayer
 ## The map: a small round one in the corner on every land, and the great one under M, with all hundred lands on its second leaf. Cai stands on it where he stands in the world.
 
-class Leaf extends Control:      # what is drawn over the land: houses, trees, people, himself
+class Sheet_ extends Control:      # what is drawn over the land: houses, trees, people, himself
 	var chart: Chart; var great := false
 	func _draw() -> void: chart.paint(self, great)
 
 const SMALL := 196.0; const INKS := [[0.62, 0.52, 0.42], [0.55, 0.62, 0.36], [0.46, 0.55, 0.40], [0.58, 0.60, 0.44], [0.50, 0.56, 0.62], [0.60, 0.62, 0.56], [0.58, 0.54, 0.50], [0.82, 0.86, 0.90], [0.50, 0.34, 0.28], [0.46, 0.44, 0.54]]
 const CROWNS := ["6a5530", "8a7a30", "45592f", "5a6234", "46583c", "4a5c4a", "566038", "b4c4d0", "3c3230", "6a7490"]      # the crowns of the trees of each land
-var story: Node3D; var world: Node3D; var ui; var span := 13.0; var corner := Control.new(); var leaf := Leaf.new(); var ground := ColorRect.new(); var book := Control.new(); var here := Control.new(); var all := Control.new(); var great := Leaf.new(); var field := ColorRect.new(); var title: Label; var tabs: Array[Button] = []; var font: Font; var face: Texture2D
+var story: Node3D; var world: Node3D; var ui; var span := 13.0; var corner := Control.new(); var leaf := Sheet_.new(); var ground := ColorRect.new(); var book := Control.new(); var here := Control.new(); var all := Control.new(); var great := Sheet_.new(); var field := ColorRect.new(); var title: Label; var tabs: Array[Button] = []; var font: Font; var face: Texture2D
 var houses := []; var trees := []; var fires := []; var full := Rect2(); var next := 0.0; var bodies := []
 
 func _init() -> void: layer = 3; process_mode = Node.PROCESS_MODE_ALWAYS
@@ -37,7 +37,7 @@ func _read() -> void:      # houses and trees of this land
 		houses.append([p, k[1], deg_to_rad(float(q[3]) if q.size() > 3 and (q[3] is float or q[3] is int) else 0.0)])
 
 func _process(dt: float) -> void:
-	corner.visible = not story.hud.hide_ and world.clock.visible and not book.visible
+	corner.visible = not story.hud.hide_ and not Speech.on and world.clock.visible and not book.visible
 	if book.visible: return
 	next -= dt
 	if next < 0.0:      # who is near is looked up ten times a second, he himself moves in every picture
@@ -78,7 +78,7 @@ func paint(c: Control, big: bool) -> void:
 	for f in story.foes: if is_instance_valid(f) and not f.dead: _sign(c, _keep(put(c, _flat(f), big), mid, rim, big), Color("a01c14"), "!", big, f.tag.text.split("\n")[0])
 	var names := []
 	for f in world.folk:
-		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-thuong_cu", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
+		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-kiem_linh", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
 		if f.id == Craft.want(story.chapter) and story.trade.stage() < 2: _sign(c, p, Color("c89020"), "?", big)
 		elif trade: _icon(c, p, trade, big)
 		else: _dot(c, p, 4.5 if big else 3.6, Color("ffe08a"))

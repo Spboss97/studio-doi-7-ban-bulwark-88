@@ -9,7 +9,7 @@
    "like": "dan_0",
    "shop": "vu_khi",
    "hello": [
-    "Chạm vào thì được, vung thì ra sân. Mũi thương kia của anh ai mài mà lệch thế?",
+    "Chạm vào thì được, vung thì ra sân. Còn thanh bên hông anh kia, sao rút không ra?",
     "Lại là anh. Lưỡi còn sắc hay lại đem đi chặt củi rồi?"
    ],
    "ask": [
@@ -32,7 +32,7 @@
    "idle": [
     "Gươm tốt là gươm nằm yên trong vỏ mà người ta vẫn sợ.",
     "Đừng gõ lưỡi thép vào nhau trong tiệm tôi. Thép cũng biết giận.",
-    "Cán tần bì à? Gỗ ấy lì lắm. Thép gãy trước nó.",
+    "Vỏ tần bì à? Gỗ ấy lì lắm. Thép gãy trước nó.",
     "Có người mua gươm để treo tường. Tôi bán cho họ thanh cùn, giá gấp đôi.",
     "Dưới Mỏ Đồng Đỏ có tiếng búa mà không có thợ. Nghe bằng một tai cũng đủ rợn.",
     "Mẹ tôi rèn, bà tôi rèn. Tôi thì bán, vì tôi nói nhiều hơn cả hai người gộp lại.",
@@ -109,7 +109,7 @@
     [
      "Hỏi về đá may mắn",
      "Đá may mắn có thật. Bằng chứng là tôi bán được nó.",
-     "Nói đùa thôi. Thợ rèn bỏ vào lò cùng mũi thương, thép đỡ nứt. Tôi thấy tận mắt rồi."
+     "Nói đùa thôi. Thợ rèn bỏ vào lò cùng lưỡi kiếm, thép đỡ nứt. Tôi thấy tận mắt rồi."
     ]
    ],
    "idle": [
@@ -302,7 +302,7 @@
    "shop": "ren",
    "hello": [
     "Nói to lên! Búa đập ba mươi năm, tai tôi giờ chỉ nghe tiếng thép.",
-    "Đưa đây. Tôi nhìn mũi thương là biết anh vừa đi đâu về."
+    "Đưa đây. Tôi nhìn lưỡi kiếm là biết anh vừa đi đâu về."
    ],
    "ask": [
     [
@@ -311,9 +311,9 @@
      "Nhà nào cũng cắt người canh lửa. Cưới xin gì cũng phải chừa ra một người."
     ],
     [
-     "Hỏi về mũi thương",
-     "Lạ thật. Thép này không phải thép vùng nào tôi biết. Gõ vào nó, mấy cái búa của tôi cùng rung.",
-     "Có người giỏi hơn tôi tra mũi này. Giỏi hơn tôi chỉ có một ông, mà ông ấy xuống mỏ rồi không lên nữa."
+     "Hỏi về thanh kiếm bên hông",
+     "Lạ thật. Kiếm kẹt trong băng tôi còn rút được, thanh này thì chịu. Gõ vào vỏ, mấy cái búa của tôi cùng rung.",
+     "Người rèn thứ nằm trong này giỏi hơn tôi. Giỏi hơn tôi chỉ có một ông, mà ông ấy xuống mỏ rồi không lên nữa."
     ],
     [
      "Hỏi về Thợ Rèn Sấm",
@@ -328,7 +328,7 @@
     "Mỗi nhát búa là một chữ. Viết sai thì nung lại, viết tiếp.",
     "Đừng nhúng nước vội! Thép cũng cần một hơi để hiểu chuyện gì vừa xảy ra.",
     "Có hôm tôi đang đập, dưới đất có tiếng búa đập theo. Đúng nhịp mới sợ.",
-    "Đẽo cán thương khó hơn rèn mũi. Mũi thì sửa được, cán thì chỉ có một lần.",
+    "Đẽo vỏ kiếm khó hơn rèn lưỡi. Lưỡi thì sửa được, vỏ thì chỉ có một lần.",
     "Tạp dề này đỡ cho tôi bốn trăm vết bỏng. Tôi có đếm.",
     "Thằng bé Wick lại nhặt xỉ đồng chơi rồi. Nóng đấy! Nghe không? Nó không nghe.",
     "Mai quay lại, tôi cho xem một thứ. Hôm nay nó còn đang nguội."
@@ -383,7 +383,7 @@
    "body": "chu_thanh",
    "like": "dan_0",
    "hello": [
-    "Khách mang thương. Trong thành ta thì mũi thương chúc xuống, còn tay thì cứ để ấm. Mời vào.",
+    "Khách mang kiếm. Trong thành ta thì kiếm nằm trong vỏ, còn tay thì cứ để ấm. Mời vào.",
     "Cậu còn ở đây. Tốt. Thành này cần người biết đứng yên mà không sợ."
    ],
    "ask": [
@@ -417,7 +417,7 @@
     "Mỗi năm một làng phải dọn đi, giấy ghi là di dân. Chưa ai ở đó viết thư về.",
     "Tay ta cũng có vết bỏng. Không có thì thợ không nghe ta đâu.",
     "Mái đồng phải trăm năm mới xanh được thế kia. Ta kiên nhẫn học theo nó.",
-    "Cậu cầm thương như người gác cửa, không như người đi săn. Ta nhìn là biết.",
+    "Cậu đứng như người gác cửa, không như người đi săn. Ta nhìn là biết.",
     "Khi nào chuông kêu lại, ta sẽ cho cả thành nghỉ một ngày. Rồi hôm sau đúc tiếp."
    ]
   },
@@ -470,7 +470,7 @@
    "body": "tre_trai",
    "like": "pip",
    "hello": [
-    "Anh ơi, thương thật à? Cho em sờ một cái! Một ngón thôi!",
+    "Anh ơi, kiếm thật à? Cho em sờ một cái! Một ngón thôi!",
     "Anh lại tới! Em nhặt được cục xỉ hình con vịt, anh xem không?"
    ],
    "ask": [
@@ -539,7 +539,7 @@
     "Giáo thì xếp dọc, cung thì tháo dây, còn lính thì đừng tựa vào giá.",
     "Tôi biết tên từng thanh. Thanh này tên là Đừng Có Lại Gần.",
     "Ai cũng xin gươm. Chẳng ai xin đá mài.",
-    "Anh cầm thương cán gỗ mộc thế kia, không quấn da à? Trơn đấy. Không trơn? Lạ nhỉ.",
+    "Kiếm rút không ra mà anh vẫn đeo à? Nặng người thôi. Không nặng? Lạ nhỉ.",
     "Hồi bị vây, chúng tôi bắn cả chân bàn. Có trúng một đứa.",
     "Đêm trăng đừng đánh bóng gươm ngoài sân. Lóe một cái là quạ kéo tới.",
     "Thằng Eskil làm mất ba cái giáo tháng này. Nó bảo giáo tự đi.",
@@ -804,7 +804,7 @@
    "shop": "ren",
    "hello": [
     "Để thép lên bàn. Nói ít thôi. Tôi già rồi, chỉ còn đủ hơi cho cái bễ.",
-    "Vẫn cây thương ấy. Tốt. Đừng đổi."
+    "Vẫn thanh kiếm ấy bên hông. Tốt. Đừng tháo ra."
    ],
    "ask": [
     [
@@ -827,7 +827,7 @@
     "Ừ.",
     "Búa nhẹ, tay chắc. Ngược lại thì hỏng.",
     "Thằng Eskil hỏi tôi sao không cười. Tôi bảo đang cười đấy.",
-    "Gỗ tần bì. Người đẽo nó vuốt cán tám lần trước khi vạch. Người cẩn thận.",
+    "Gỗ tần bì. Người đẽo nó vuốt vỏ tám lần trước khi vạch. Người cẩn thận.",
     "Than ướt. Lại than ướt.",
     "Rèn cuốc thì ngủ ngon. Rèn gươm thì không.",
     "Bọn trẻ thích nhìn tia lửa. Tôi hay đập thừa vài nhát.",
@@ -1040,7 +1040,7 @@
     "Gươm bạc đẹp, mà mềm. Gươm thép xấu, mà về được tới nhà.",
     "Có người gửi gươm lại đây rồi xuống thuyền tay không. Tôi vẫn lau gươm cho họ.",
     "Đừng hỏi thanh nào mạnh nhất. Hỏi thanh nào anh cầm mà không nghĩ tới nó.",
-    "Cán tần bì đẽo tay, có một hàng vạch. Vạch cuối khắc dở. Vậy là có người còn nợ anh một nhát dao.",
+    "Vỏ tần bì đẽo tay, có một hàng vạch. Vạch cuối khắc dở. Vậy là có người còn nợ anh một nhát dao.",
     "Sương tan lúc trưa. Khi ấy từ cửa kho nhìn thấy được mái lâu đài. Tôi thường đóng cửa.",
     "Nỉ này là áo khoác cũ của cả thành góp lại.",
     "Ngày tôi sinh ra, mẹ tôi nghe mười hồi chuông. Bà bảo hồi cuối bà chỉ đoán.",
@@ -1087,7 +1087,7 @@
     "Hồi trẻ ta mơ làm hiệp sĩ. Giờ ta mơ làm cái ghế, có người tới ngồi.",
     "Đừng vội. Đảo ấy đợi mấy trăm năm rồi, đợi thêm được một chén trà.",
     "Khiên thì cầm bằng tay, nhưng giữ bằng chân.",
-    "Khi con về, ta sẽ đánh bóng cả cây thương. Miễn phí. Chỉ lần ấy thôi nhé."
+    "Khi con về, ta sẽ đánh bóng cả thanh kiếm. Miễn phí. Chỉ lần ấy thôi nhé."
    ]
   },
   "quang": {
@@ -1317,9 +1317,9 @@
      "Rồi hồi thứ mười, rất khẽ. Bà Aeronwy ngồi sụp xuống, bảo: \"Con bé làm được rồi.\""
     ],
     [
-     "Hỏi về mũi thương",
+     "Hỏi về thanh kiếm bên hông",
      "Mảnh thép này là của nhà vua thật. Cho nên kẻ kia gọi thì nó tắt. Thép có tính ấy, nhớ chủ cũ.",
-     "Còn cái cán thì chẳng nhớ ông vua nào cả. Nó chỉ nhớ người đẽo."
+     "Còn gỗ thì chẳng nhớ ông vua nào cả. Nó chỉ nhớ người đẽo. Thế nên nó mới giữ chặt lưỡi kiếm, không thả."
     ],
     [
      "Hỏi có mài lần cuối được không",
@@ -1337,7 +1337,7 @@
     "Thép tốt không sợ lửa. Nó sợ bị bỏ quên trong góc.",
     "Cậu có vẻ đang nghe cái gì đó. Đừng gật, tôi hiểu mà.",
     "Mai tôi sửa bản lề cổng bến. Cho kêu một tí. Để nghe thấy ai về.",
-    "Xong. Sắc rồi đấy. Giờ thì cất đi, và cầm lấy cái cán."
+    "Xong. Sắc rồi đấy. Còn thanh rút không ra kia thì đừng cố. Cứ đặt tay lên chuôi là được."
    ]
   },
   "thuoc": {
@@ -1465,7 +1465,7 @@
     "Mái chèo này thay ba lần cán, hai lần mái. Vẫn là mái chèo của bố tôi.",
     "Đêm tôi treo đèn đầu cầu. Không phải cho thuyền. Cho tôi, tôi sợ tối.",
     "Bốn người tôi chở về, ai cũng ngồi ngược, mặt quay lại phía đảo.",
-    "Anh về thì vẫy cây thương lên. Tôi nhìn ra ngay, tôi có đi đâu."
+    "Anh về thì giơ thanh kiếm lên. Tôi nhìn ra ngay, tôi có đi đâu."
    ]
   },
   "khach_1": {

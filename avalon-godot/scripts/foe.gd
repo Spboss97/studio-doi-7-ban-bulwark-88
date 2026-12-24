@@ -27,7 +27,14 @@ func _ready() -> void:
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
 func near_to(p: Vector3) -> Vector3: var q := Vector2(p.x, p.z) - flat(); q = q.limit_length(wide * 0.6); return global_position + Vector3(q.x, 0, q.y)
-func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001)
+func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001) and _spreads(p)
+## The Gatekeeper's gate reaches 3.3 m from him, its open leaves 4.0 m: he keeps so far from all that is tall that they never go through it.
+const TALL := ["throne", "column", "statue", "banner", "silver_tree", "oak", "willow"]; const LEAVES := 4.1; var tall_ones = null
+func _spreads(p: Vector2) -> bool:
+	if throne != 11: return true
+	if tall_ones == null: tall_ones = herd.world.plan.things.filter(func(t): return t[0] in TALL).map(func(t): return Vector2(t[1], t[2]))
+	for q: Vector2 in tall_ones: if p.distance_to(q) < minf(LEAVES, flat().distance_to(q) - 0.001): return false
+	return true
 
 func _physics_process(dt: float) -> void: think(dt)
 func think(dt: float) -> void:

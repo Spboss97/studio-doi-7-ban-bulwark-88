@@ -7,6 +7,22 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
+- Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.
+- Sửa ở `scripts/foe.gd` (`_spreads`, chỉ ngai 11): hắn giữ 4,1 m với ngai, cột, tượng, cờ, cây lớn. Quét lại: không còn vật cao nào trong tầm, hắn còn 105 m² để đi (trước 160). Riêng lúc đổi thân (5,1 m) và lúc ngã (5,2 m) cánh vẫn có thể chạm nếu hắn đứng sát mép.
+- `king`, `foes`, `blows`, `thrones-11` trên `c10-m10`: 0 lỗi. `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si` đã có thân riêng từ đợt năm (2).
+- Đã gộp `main` mới vào trận mở đầu: hiện "Người Giữ Cổng", không hiện "Cai". Bảng nhập tên từng bật lên giữa trận, đã chặn (`adventure.gd` dòng 28).
+
+## 24/12: trận mở đầu với nhà vua đã chơi được (Quản lý 1)
+**`scripts/prologue.gd`** (mới, nối từ `Entrance`), bắt đầu bằng nút "Bắt đầu câu chuyện" ở trang đầu, hoặc `godot --path . -- mo-dau res://maps/mo-dau-hac-thanh.json`. Lời thoại đúng `COT-TRUYEN-MO-DAU.md` mục 5.
+- Mở màn 14,4 giây (hai hồi chuông, bốn câu), Space bỏ qua. Rồi người chơi đánh: Cai mặc bảy món quý nhất và cầm cây thương cũ rèn hết mức, cấp 30, sáu bình máu. Mỗi phần mười máu vua mất là một hồi chuông và một món đồ sáng lên.
+- Hết 2/3 máu, hoặc Cai ngã trước: hồi thứ chín, vua kẹp mũi thương bằng hai ngón, nói câu của mình, thương tắt, giáp vỡ bốn nhịp, Cai văng qua vách xuống biển, "Ba ngày sau", sang `mo-dau-song-ru`.
+- Vua ở trận này có gấp 7 máu thân một và đánh mạnh 2,4 lần (`LIFE`, `FORCE` đầu tệp). Lúc Cai quay lại ở hồi kết số cũ giữ nguyên. Máy đánh thử: không né ngã sau 22 giây; né một nửa số đòn thì qua sau 61 đến 68 giây, máu còn 7 đến 22 %; né 80 % qua sau 127 giây.
+- Đồ trong trận nằm ở túi tạm, không ghi vào `tui-do.json` của người chơi.
+- **Lỗi nặng đã sửa:** `mo-dau-hac-thanh.json` trên `main` thiếu khóa `"king"`, nên trùm hiện ra là Kẻ Gác Cổng, không phải Vua Không Tên. Đã đặt lại.
+- **Chủ Tọa:** phim 1 đặt trước `Prologue.start`, phim 2 thay `_end()` tới `finish()` nếu muốn; hiện phần này chạy bằng cảnh trong game. Lời cần thu giọng: `maps/loi/mo-dau-hac-thanh.json`, tiếng Anh `maps/anh/mo-dau.json`. Tôi có thêm một nút vào `menu.gd`.
+- Thử: `quest mo` và `quest mo-nga` (kèm `mo-dau` ở cuối) 0 lỗi; `quest king` và `quest vua-tram` trên map này 0 lỗi. Chụp hình: `nan/chup_mo_dau.gd`. **Chưa có người chơi thật, chưa đo FPS.**
+
 ## 24/12: Đợt năm (3), Quản lý 1: soi từng góc ba thị trấn
 
 Đã chụp mỗi map 12 góc bằng máy quay của game, thêm hai đầu đường, rồi sửa trong `tuyen/map_tran_ve.py`:
@@ -1041,9 +1057,9 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 **Đã tự chọn:**
 - Carys đỡ bắp tay và lưng Cai, không quàng tay anh qua vai như Mari, vì tay phải anh còn nắm thương.
 - Áo choàng của Cai được dựng sẵn trong các đoạn ngồi đất (`meta.nam`), vì để tự đung đưa thì nó lật ra trước bụng. `nan/thay.gd` nay chép cả `meta.nam`.
-- Thân tạm là `nhan-vat/carys_tam.res` (`dan_0` bỏ giỏ, thêm động tác). Động tác dìu của Mari đã nướng lại trên thân Mari mới.
+- (Đã đổi 24/12: cảnh dùng `nhan-vat/carys.res` thật, `carys_tam.res` đã xóa, xem mục "kiểm map lần nữa" bên dưới.) Động tác dìu của Mari đã nướng lại trên thân Mari mới.
 
-**Quản lý 2, khi có thân Carys:** trong tệp nặn, sau `common(...)`, gọi `import diu; diu.carys_clips(m, C)`. Thân cần xương người thường và hai tay không. Có `carys.res` mang động tác `diu_day` là `Duo` tự dùng; lúc đó xóa `carys_tam.res`. Động tác đo theo người cao như `dan_0`, thân cao khác nhiều thì chạy lại `quest duo`.
+**(Đã làm xong 24/12, giữ lại để tra.) Quản lý 2, khi có thân Carys:** trong tệp nặn, sau `common(...)`, gọi `import diu; diu.carys_clips(m, C)`. Thân cần xương người thường và hai tay không. Có `carys.res` mang động tác `diu_day` là `Duo` tự dùng; lúc đó xóa `carys_tam.res`. Động tác đo theo người cao như `dan_0`, thân cao khác nhiều thì chạy lại `quest duo`.
 
 **Chưa thử:** giọng đọc, đất dốc, chạy ngay trong làng chài. Còn thấy: `do_tay` vẫn báo Cai ở `phim_ngoi_day` và `slam`, không thuộc cảnh này.
 
@@ -1068,6 +1084,61 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - Chưa làm: 16 người chưa có thân riêng (`body` để trống), đang dùng thân gần giống. Chưa nghe giọng đọc. Chưa chơi các nhiệm vụ phụ trong thành.
 
 **Lỗi chuyển động nặng.** Dò lại 85 thân, 1.076 động tác: chỉ còn một lỗi nặng, `trum_07_2` `attack1`, là thân của họa sĩ nên không sửa. Việc này hết. `nan/LOI-CHUYEN-DONG.md` đã cập nhật.
+
+## 24/12: Kiểm map lần nữa, và cảnh dìu Cai với thân mới (Quản lý 4, gửi Chủ Tọa)
+
+**Đã mở và thử 128 map:** 100 map chính, 20 map ẩn, ba thị trấn, ba tòa thành, hai map mở đầu. Mỗi map xem ba hình, thử trên máy cloud. Không đo FPS, không đụng máy SPBoss.
+
+| Phép thử | Kết quả |
+|---|---|
+| Chấm điểm và đi hết đường (`thu-tat-ca.py`) | 100 map, 100 điểm. Lượt cuối 99 qua ngay; `c09-m04` có một cây thuốc bị hai cây tôi dời kẹp lại, dời lại rồi thử riêng: qua |
+| Thử kẹt (`thu-ket.py`), gồm map ẩn, thị trấn, thành | 126 map, 0 lỗi; 10 map sửa sau cùng thử lại, 0 lỗi |
+| Rương ẩn của 100 map | 400 rương, 100 map qua |
+| `quest map` | qua |
+| `quest noi`, mỗi map một lượt | 108 map qua. 20 map ẩn báo "dẫn đi đâu không có", vì mở thẳng thì không có map kế; đường vào ra của chúng đã qua `quest an` |
+| `-- nv` ở 86 map có việc phụ | 85 qua; `c07-m07` lúc được lúc không, xem phần mã nguồn |
+| `quest king` ở mười map trùm | 10/10. `c10-m10`: vật gần The Gatekeeper nhất cách 11,1 m, cột gần nhất 14,1 m, cánh cửa dài chừng 7 m nên không chạm |
+| Dân đi lại (tự đo) ở 108 map | trước 5 map có người kẹt; sửa xong 0 |
+
+### Lỗi trong map: 47 tệp đã sửa
+
+Chỉ dời chỗ, giữ nguyên thứ tự, tên và số vật. Điểm vẫn 100.
+
+| Map | Lỗi | Sửa |
+|---|---|---|
+| c01-m02, m05, m06, m07, m08, m09, m10 | tán cây che đường, cầu hoặc sân trùm | đã sửa |
+| c02-m01, m02, m03, m05, m06, m07, m09, m10 | như trên; nặng nhất, có chỗ mất cả con đường | đã sửa |
+| c03-m03, m04, m05, m07 | liễu rủ che đường | đã sửa |
+| c06-m02, m06, m09 | liễu rủ che đường | đã sửa; `m09` còn 3 m |
+| c06-m05 | thùng gỗ tạo khe kẹt, `thu-ket` báo lỗi | đã sửa |
+| c07-m02, m03, m04, m05, m06 | cây thu che đường và cầu | đã sửa |
+| c08-m02 | một cây thông che đường | đã sửa |
+| c09-m04, m05, m06 | cây cháy che đường | đã sửa |
+| c10-m01, m02, m03, m04, m05, m06, m07, m09, m10 | cây bạc, liễu, sồi che đường | đã sửa; `m01` còn 7 m ở mé đường |
+| c02-an1, c03-an1, c04-an2, c05-an1, c08-an2, c09-an2 | vật riêng nằm trong vách đá hoặc nước | đã sửa |
+| c07-m02 (15,05; 8,15) | dân làng kẹt | đã sửa ở `scripts/folk.gd`, không phải lỗi map |
+| c03-m01 (−14,07; 1,82) | lối nam kẹt | trên `main` mới đã đi được; thử lại qua |
+
+Các map còn lại không thấy vật lơ lửng, chìm, cầu lệch, thiếu hình hay quá tối.
+
+`scripts/folk.gd`: người đứng sát vật cản quá thì không tìm được đường nữa và đứng mãi. Nay họ bước ra chỗ trống trước, thử mãi không được thì chọn chỗ khác.
+
+### Lỗi trong mã nguồn, chưa sửa vì là tệp của người khác
+
+| Chỗ | Lỗi | Đề nghị |
+|---|---|---|
+| `scripts/herd.gd:288`, `_apart` | hai con ngựa chạm nhau từ 2,9 m, nhưng chỉ tìm hàng xóm trong một ô 2,2 m, nên đôi khi lồng vào nhau | với thân dài tìm hai ô: `var far := 2 if b.long > 0 else 1`, hai vòng lặp chạy `range(-far, far + 1)`. Đo 48 lượt trên 8 map: trước 43 đạt, sau 47 |
+| `scripts/adventure.gd:66`, `_hide` | đồ nhặt có thể rơi đúng chỗ dân đứng: c05-m07 (−15,3; 2,9), c09-m08 (−15,5; −8,4) | thêm chỗ của `world.folk` vào `used`, như dòng 237 đã làm |
+| `scripts/sound.gd:155` gọi `world.him()` (`world.gd:84`) | mỗi lần đổi map báo lỗi script, vì map cũ đã rời cây | thêm `world.is_inside_tree()` vào điều kiện |
+| `scripts/errand.gd:281` (phép thử) | `c07-m07`, bà Gwladys: có người đi ngang đúng lúc bấm E thì E mở lời người kia. 1 lượt hỏng trong 3, sau đó 0 trong 6 | để phép thử bấm lại; người chơi thật chỉ cần bấm lần nữa |
+| c01-m07, c01-m08 | vết nứt đỏ vẽ đè lên mặt nước | nhẹ |
+
+### Cảnh Mari và Carys dìu Cai
+
+- `scripts/duo.gd` dùng `carys.res` thật, có đủ sáu động tác dìu. `carys_tam.res` đã xóa.
+- Tay Carys ngắn hơn thân tạm nên dì nắm cao hơn và nghiêng người vào. Cổ tay lệch cánh tay Cai nhiều nhất 13 cm. `quest duo` qua cả hai lượt; không khớp nào gãy.
+- **Quản lý 2:** nếu nặn lại `carys.py` thì chạy lại `nan/carys_diu.py` rồi `nan/thay.gd` (cách dùng ghi ở đầu tệp), không thì mất sáu động tác này.
+- **Chưa thử:** ngay trong làng chài, trên đất dốc, giọng đọc. Lúc dì quỳ, cây thương nằm trên cát sát mép váy, có lúc chạm qua.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -1094,6 +1165,9 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
 | Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
 | Ba tòa thành, phần 2: lời của 36 người, `maps/pho/thanh.json`, `maps/anh/thanh.json` | xong, chờ bảng hỏi đáp và chờ dựng giọng | commit có dòng này | `.gitignore` đang chặn `maps/anh/`, xem mục ngay trên |
+| Kiểm 128 map lần nữa; 47 tệp map; dân làng kẹt (`folk.gd`) | xong, chờ trộn | ac1ca27, 524957c, 1ce299d | năm lỗi mã nguồn chờ chủ tệp, xem mục "kiểm map lần nữa" ngay trên |
+| Cảnh Mari và Carys dìu Cai với thân mới | xong, chờ trộn | ac1ca27 | chưa thử trong làng chài |
+| **Hỏi Chủ Tọa:** xóa được `E:\AI\thu-ql4` (2,3 GB) và `%TEMP%\ql4-*.txt` trên máy SPBoss chưa? | chờ trả lời | | cả hai do Quản lý 4 tạo để thử, phần tôi không cần nữa; chưa xóa gì. Có ai đang dùng thì ghi vào đây |
 | Ba tòa thành, phần 3: đặt vừa tiệm thật, bỏ tên trùng với thị trấn | xong | commit có dòng này | Gộp cùng nhánh Quản lý 1; hai thân lệch giới, xem mục ngay trên |
 | Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
 | Cảnh Mari và Carys dìu Cai dậy (đợt năm, việc 1) | xong động tác và máy chạy cảnh, chờ trộn và chờ đặt vào làng | commit có dòng này | `quest duo` đạt; dùng thân tạm; xem mục ngay trên |
@@ -1488,3 +1562,49 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - Thử: `quest map` và thử kẹt của cả ba map đều qua, trên bản chép có nối `Pho`. Chưa thử được lời thoại trong game vì `map_pho.py` và danh sách hỏi chưa có.
 - **`.gitignore` chặn mất `maps/anh/`** (dòng `anh/` vốn dành cho ảnh chụp). Tôi thêm `!maps/anh/`. Quản lý 2, 3, 4: lấy dòng này trước khi đẩy tệp tiếng Anh, không thì git lặng lẽ bỏ qua.
 - **Chủ Tọa xem giúp:** `-- test` đang báo `FAIL south road and small bridge` ở `c03-m01`, Cai kẹt tại (−14,07; 1,82). `main` ở 135ab24 trở đi cũng báo đúng như vậy, và bản của tôi trước khi gộp cũng thế, nên không phải do thị trấn. Tôi không sửa vì map và phép thử là phần của Chủ Tọa.
+
+## 24/12: năm người của phố (`chu_thanh linh_gac chu_trang_suc tre_trai tre_gai`) và soát lỗi dính (Quản lý 2)
+
+**Xong, đã có trong `nhan-vat/` và `nhan-vat/xa/`.** Mỗi người đủ 159 xương, bốn động tác `idle talk walk work`, một tờ vẽ riêng (`TÊN_ve.png` màu, `TÊN_go.png` độ gồ). Cách làm theo lời chủ dự án: nặn thân chữ T, soát, rồi mới mặc quần áo.
+- Mã: `nan/than_t.py` (thân), `mat_moi.py` (mặt), `toc_moi.py` (tóc, râu), `ve_vai.py` (tờ vẽ), `thi_dan.py` (quần áo và động tác). Nặn lại: `RAYS=40 BPY=$(which python3) python3 nan/thi_dan.py TÊN`, rồi `pack.gd`, `xa.gd`.
+- Map đã ghi sẵn `body` nên không phải sửa gì; người mượn thân `dan_* pip edric` tự đổi sang thân mới.
+- Đã tự chọn áo choàng nhung, lông vai và dây ấn cho chủ thành, vì đứng cạnh dân thường phải nhận ra ngay; bé trai chân trần cầm kiếm gỗ, bé gái ôm búp bê, vì cả hai cần một thứ trong tay cho động tác `work`.
+
+**Soát lỗi dính (chủ dự án yêu cầu).** `nan/soat_dinh.py TÊN…` đo mọi động tác: tóc, tay, đồ cầm chìm vào áo; da và quần lòi ra khỏi vải. Hiện chỉ dùng cho năm người này, vì cần tệp `ra/TÊN_manh.npz` do `thi_dan.py` ghi ra.
+- Đã sửa: bím tóc chìm vào vai; khuỷu và bàn tay đâm vào hông, váy; da hông và ống quần lòi ra; đai bị áo nuốt; áo lưới sắt chìm vào ngực lính gác; lông áo choàng đâm qua vải.
+- **Cai:** gió từ bên phải không còn thổi áo choàng cắt ngang tay trái. Thêm vật chắn ở hai tay (`people.py`, `cai.res`). `xa/cai.res` chỉ chứa lưới nên không đổi. Dáng, mặt, động tác giữ nguyên.
+- Còn: mặt trong tay áo tì vào thân áo khi gập tay (cùng một tấm vải, nhìn ngoài không thấy); bàn chân bé gái trượt 12 cm lúc `work`.
+
+**Thử:** `soat co_tay tran`, bộ sưu tập, `test` của ba tòa thành; `thu-chuyen-dong` cho năm người. Chưa thử `cai` lại bằng `thu-chuyen-dong` sau khi thêm vật chắn (động tác không đổi). Chưa đo FPS.
+
+## 24/12: soát lỗi dính cho Mari, dì Carys, Cai và các nhân vật cũ (Quản lý 2)
+
+Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; sửa 36 người, chỉ đổi hướng khuỷu, bàn tay trong động tác. Tên, độ dài, mốc `strike` của động tác, mặt và quần áo giữ nguyên.
+
+- **Tay chìm vào áo:** số điểm chìm quá 8 mm giảm khoảng 93%. Rõ nhất: Nesta, Gunnar, Pip, Maud, người lái buôn, Carys lúc chạy. Khuỷu không được xòe quá tầm người thật (cùng luật với `nan/do_tay.gd`). Gunnar và Pip cầm cán hai tay: tay phụ trượt dọc cán về chỗ với tới.
+- **Cai:** 80 động tác. Đòn có vũ khí chỉ xoay khuỷu, chỗ nắm giữ nguyên. `swing` và `shoot` giữ bản gốc vì sửa thì khuỷu xòe hơn.
+- **npc_10:** tóc dài phủ lên tà áo, không chui vào trong rồi lòi ra dưới gấu nữa. Đã dựng lại `xa/npc_10.res`.
+- Không sửa `lunet bram dan_0 npc_02 npc_03`: máy có kêu nhưng nhìn Lunet, Bram và dan_0 không thấy dính; npc_02 và npc_03 chỉ xem bằng số, chưa nhìn ảnh.
+- **Quản lý 1:** đã sửa cả `chu_vu_khi chu_giap chu_duoc chu_tap_hoa chu_tro`, chỉ ở tệp `.res`, không đụng mã nguồn.
+
+**Quan trọng, nếu nặn lại một người:** chạy `pack.gd` xong phải gỡ lại, nếu không lỗi dính quay về:
+`python3 nan/go_dinh.py . TÊN` (đặt `RA=thư_mục` để lấy tệp `TÊN.json`), rồi `godot --headless --path . -s nan/go_dinh.gd -- thư_mục TÊN`. Riêng Maud, Edric, Gunnar, Pip dùng `MEM=1.7`; npc_10 chạy thêm `python3 nan/day_toc.py . npc_10`, rồi `xa.gd`.
+Đo lại: `python3 nan/soat_dinh_het.py TÊN...` (không cần nặn lại).
+
+**Thử:** `co_tay soat gal tran`, `test` của ba tòa thành, cảnh Mari dìu Cai (hai cổ tay cách nhau y như trước). `thu-chuyen-dong`: 28 lỗi, 1 nặng (có sẵn, npc_07 `work`), trước khi sửa là 23 lỗi, 1 nặng; Cai 36 lỗi nhẹ, trước là 35 (đo trước khi trả `swing`, `shoot` về bản gốc). Chưa đo FPS.
+
+**Còn:** Mari ngồi trên cát gối lún 11 cm; chân Mari trượt lúc dìu; lưới của dan_2 cắm xuống đất 25 cm; mép áo choàng của Cai vắt ngang người Mari khi dìu (có từ trước).
+
+
+## 24/12: sửa nốt các lỗi còn lại của đợt soát dính (Quản lý 2)
+
+- **Mari quỳ trên cát** (`ngoi_cat*`, các đoạn `phim_*` có quỳ): gối lún 8 đến 9 cm, nay khoảng 1 đến 3 cm (`phim_do_day` 4 cm). Riêng `ngoi_cat*` vạt váy rủ xuống cát thay vì lơ lửng.
+- **dan_2**: gậy dài quá, cắm xuống đất 25 cm; đã rút ngắn, đầu gậy vừa chạm đất. Có cả bản `xa/`.
+- **npc_07** `work`: vai trái giật 87° một khung hình (lỗi nặng duy nhất của nhóm); đã nắn lại đường khuỷu tay lúc cúi chào.
+- **Lỗi do chính đợt soát trước của tôi gây ra, đã sửa**: tay rời món đồ đang cầm hay chạm ở npc_07 (bóng), npc_09, chu_tap_hoa, gunnar và anselm (bút trên bảng). `go_dinh.py` nay biết đồ rời; `GIU=người:động_tác:L` giữ yên một tay. Còn hở 2 đến 3 cm: pip `attack1`, dan_1 `work`.
+- **Không phải lỗi**: chân Mari trượt ở `diu_di` là do game dời người còn máy soát thì không (`trial.gd` đo riêng); ở `diu_thu` là cố ý. Đã ghi vào danh sách miễn của `thu-chuyen-dong.py`. Áo choàng của Cai vắt ngang người Mari chỉ có trong bản thử tĩnh của tôi; chạy cảnh thật thì áo buông sau lưng.
+- Công cụ mới: `nan/chi_dong_tac.py` và `nan/thay_dong_tac.gd` nặn lại và thay riêng vài động tác, giữ nguyên lưới.
+
+- Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
+
+**Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.

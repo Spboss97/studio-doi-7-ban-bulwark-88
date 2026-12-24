@@ -286,7 +286,8 @@ func clear_of_others(b: Beast, q: Vector2) -> bool:
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
 func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false; b.by.clear()
-	for j in range(-1, 2): for i in range(-1, 2):
+	var far := 2 if b.long > 0 else 1      # a long body touches from farther than one field away
+	for j in range(-far, far + 1): for i in range(-far, far + 1):
 		for o: Beast in near.get(c + Vector2i(i, j), []):
 			if o == b: continue
 			var q := between(b, o); var l := q.length(); var full := b.r + o.r + 0.04

@@ -200,7 +200,7 @@ func _process(dt: float) -> void:
 		if not m.done and h.distance_to(m.at) < best: best = h.distance_to(m.at); near = i
 	if world.near_one or world.partner or story.near or story.hero.down or story.hero.busy or world.legend.near >= 0: near = -1
 	elif near >= 0: world.hidden.near = -1; world.hidden.ask.visible = false
-	ask.visible = near >= 0 and world.hint.visible and world.layer[4].visible; track.visible = lines.get_child_count() > 0 and world.hint.visible and not story.hud.hide_
+	ask.visible = near >= 0 and world.hint.visible and world.layer[4].visible; track.visible = lines.get_child_count() > 0 and not Speech.on and world.hint.visible and not story.hud.hide_
 	if ask.visible: var m: Dictionary = marks[near]; var s := step(bag, m.of); ask.text = "E · " + str(s.get("act", "Đứng lại canh giữ")); ask.position = world.cam.unproject_position(m.node.position + Vector3(0, 1.3, 0)) - Vector2(ask.size.x / 2, ask.size.y)
 	for k in folk: var f: Array = folk[k]; if is_instance_valid(f[0]): f[1].position.y = 2.5 + 0.06 * sin(t * 2.4); f[1].visible = f[1].text != "" and world.partner != f[0] and world.near_one != f[0]
 
