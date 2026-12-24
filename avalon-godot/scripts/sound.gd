@@ -14,7 +14,7 @@ const KINDS := {"loi/": [0, 3], "gom": [-9, 1], "no": [-4, 2], "vung": [-9, 1], 
 const OTHERS := [-6, 2]
 ## what a body sounds like when a blade meets it, by its kind and by its throne; the ten rivals after them
 const HIDE := {"soi": "thit", "linh_khien": "giap", "cung_gai": "xuong", "hon_lanh": "linh", "tu_si_suong": "thit", "qua_sat": "giap", "linh_xuong": "xuong", "coc_dam": "thit", "doi_do": "thit", "ky_si": "giap", "dom_lua": "linh", "nhen_dem": "thit"}
-const THRONES := ["thit", "xuong", "da", "giap", "thit", "da", "giap", "giap", "giap", "giap"]; const RIVALS := ["xuong", "xuong", "da", "thit", "thit", "xuong", "giap", "thit", "giap", "giap"]
+const THRONES := ["thit", "xuong", "da", "giap", "thit", "da", "giap", "giap", "giap", "giap", "giap"]; const RIVALS := ["xuong", "xuong", "da", "thit", "thit", "xuong", "giap", "thit", "giap", "giap"]
 const LENT := [8, 1, 3, 9, 5, 2, 7, 9, 4, 10]      # the rivals have no voices of their own yet: whose roar each of them borrows
 const CLAWS := {"linh_khien": "kiem", "linh_xuong": "kiem", "ky_si": "nang", "tu_si_suong": "gay", "cung_gai": "cung"}      # what they strike with; the others with claws
 
@@ -47,7 +47,7 @@ static func remember(seconds: float) -> void: _noted("nhac-ky-uc"); if _up(): me
 
 static func hide(f: Node3D) -> String:      # what a body is made of
 	return RIVALS[f.who - 1] if f is Rival else THRONES[f.throne - 1] if f is Foe else HIDE.get(f.kind, "thit") if f is Beast else "da"
-static func voice(f: Node3D) -> String: return "%02d" % (LENT[f.who - 1] if f is Rival else f.throne) if f is Foe else f.kind
+static func voice(f: Node3D) -> String: return "%02d" % (LENT[f.who - 1] if f is Rival else 3 if f.throne == 11 else f.throne) if f is Foe else f.kind
 static func steps(w: Node3D, p: Vector3) -> String:      # what is under his feet
 	if Land.deck(p.x, p.z) > -9: return "chan-da" if Land.stone_bridges else "chan-go"
 	if Land.depth(p.x, p.z) > 0.03: return "chan-nuoc"

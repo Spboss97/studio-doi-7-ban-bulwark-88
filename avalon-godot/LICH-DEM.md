@@ -12,6 +12,8 @@ Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xo
 
 ## Quản lý 5: video giới thiệu boss (chủ dự án giao 24/12)
 
+**Mới:** có trùm thứ 11, Kẻ Gác Cổng (`trum_gac`, `Foe.make(11, …)`, ngai số 11), đứng cuối map 100. Trong `scripts/entrance.gd` mới có một dòng tạm cho số 11; cảnh vào của trùm này là: cổng cháy đứng một mình giữa đường, ổ khóa sáng lên, rồi hắn bước ra vác cổng lên vai. Đoạn đổi thân: cổng nổ tung thành đôi cánh (động tác `phase`, nổ ở giây 1,3).
+
 Lời chủ dự án: *"khi bước vào bắt đầu đánh boss, sẽ có video giới thiệu boss. Với sự xuất hiện hoành tráng của boss"*, *"cùng với đó là video thay đổi boss từ play 1 đến play 2"*.
 
 **Dựng thẳng trong game** bằng thân, chiêu và ánh sáng có sẵn, không xuất tệp phim, không Blender: phim dựng rời để sau khi xong game.
