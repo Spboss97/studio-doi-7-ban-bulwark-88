@@ -762,6 +762,23 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - `co_tay` báo `ta_coc_dam`: báo nhầm, cóc chống bàn tay xuống đất như chân trước.
 - Đạt: `quest rivals foes blows`.
 
+## Quản lý 4: ba tòa thành, phần 1 (hình khối và map)
+
+- `scripts/thanh.gd`, lớp `Thanh`, đủ 12 loại trong bảng: `tuong_thanh cong_thanh thap_goc thap_chuong dinh_thu dai_phun tuong_dai bao_cong vong_gac gia_vu_khi co_thanh cot_den_da`. Tôi thêm sáu loại vì map cần: `tuong_thap` và `tru_thap` (tường thấp phía nam, nhìn qua được), `chan_cong` (chân đá chắn hai bên cổng), `can_cong` (cần chắn sau cổng), `lo_duc` (lò đúc của Đồng Hoen), `hinh_nom` (bia tập của Cờ Trắng).
+- **Cùng một loại, ba bộ mặt.** `Thanh.city()` nhìn `Land.shift` (seed của map: 3401, 3702, 3903) rồi chọn đá, mái, kim loại, cờ và huy hiệu. Vì vậy **đừng đổi seed của ba map này**; nếu phải đổi thì sửa `CITY` trong `thanh.gd`.
+- **`cong_thanh` không tự chặn chân** (mỗi vật chỉ có một chân đế, mà cổng phải đi qua được). Mỗi cổng phải kèm hai `chan_cong` cách tâm 2,3 m; hàm `gate(x, z, hướng)` trong `map_thanh_ve.py` tự đặt.
+- **Đã tự chọn:** `bao_cong` là bức tường ghi công khắc tên, mỗi bia có vài tên bị đục bỏ, vì bảng không nói nó là gì và "những cái tên bị cạo" là mạch của truyện. Chuông mỗi thành một khác: Đồng Hoen xanh rỉ, Cờ Trắng chỉ còn cái đòn treo (chuông đã đúc thành gươm), Bạc Cuối Đường quả lắc bọc vải.
+- `tuyen/map_thanh_ve.py`: `ALL(Map, curve, blob, hall, ring)` trả về ba map, mỗi map có `make()`. Không cần thợ dời đồ của `map_an.py`; `make()` tự kiểm và ghi lỗi vào `.lost` (chồng nhau, đường hẹp dưới 1,6 m, người đứng trong đồ, nơi không đi tới được). Hiện cả ba `.lost` đều rỗng. Xem riêng: `python tuyen/map_thanh_ve.py`.
+- Trong map có thêm khóa `"city": true` và `spawns: []`. Tiệm dùng tên `tiem_*` của Quản lý 1, tôi chừa cho mỗi tiệm khoảng đất 4,6 × 3,8 m; mặt cửa hướng +z.
+
+**Chủ Tọa cần nối vào `world.gd`** (tôi đã thử đúng các dòng này ở bản riêng):
+1. `known`: trước `Shore.KINDS[kind]` cuối dòng, thêm `Thanh.KINDS[kind] if kind in Thanh.KINDS else`.
+2. `_make`: trước `Shore.make(kind, i) if kind in Shore.KINDS`, thêm `Thanh.make(kind, i) if kind in Thanh.KINDS else`.
+3. Chỗ đếm ba dáng: sau `kind in Relics.THREE`, thêm `or kind in Thanh.THREE`.
+4. Khói (không bắt buộc), ngay trước `if kind == "campfire" or kind == "forge"`: `if kind in Thanh.SMOKE: smokes.append([Vector3(q[1], y0, q[2]) + ((Thanh.SMOKE[kind][0] as Vector3) * sc).rotated(Vector3.UP, turn), Thanh.SMOKE[kind][1]])`.
+
+Đã thử ở bản riêng, tiệm tạm thay bằng `house`, người tạm thay bằng thân dân: `ket` ba map không lỗi, tới được cả 12 người và cửa ra; `quest map foes blows` đạt; đã xem ảnh từng thành. **Chưa thử:** với tiệm thật của `pho.gd` (chưa có trên nhánh nào), `map_pho.py`, và tốc độ khung hình. `quest map` chưa đi qua ba map này vì chúng chưa nằm trong danh sách của game.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -785,6 +802,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
 | Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
 | Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
+| Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
