@@ -109,7 +109,13 @@ def castle_stuff(s):
     elif s == 4:
         g = n('ShaderNodeTexBrick', i={'Vector': uv, 'Scale': 1., 'Mortar Size': .02, 'Brick Width': .32, 'Row Height': .42, 'Color1': (.55, .55, .55, 1), 'Color2': (1.3, 1.3, 1.3, 1), 'Mortar': (.01, .01, .01, 1)}); em = n.mul(n('ShaderNodeVectorMath', col, g, operation='MULTIPLY'), 7.); rough = .15; k = 0.
     elif s == 5: bed = n.noise(n.mul(w, (.35, .35, 1.7)), 1., 6.); crack = n('ShaderNodeTexVoronoi', i={'Vector': n.mul(w, (.5, .5, .22)), 'Scale': 1.}, feature='DISTANCE_TO_EDGE'); col = n.mul(col, n.m('ADD', .25, n.m('MULTIPLY', n.m('ADD', bed, fine), .65))); col = n.mul(col, n.m('ADD', .35, n.m('MULTIPLY', n.step(0., .12, crack), .65))); h = n.m('ADD', n.m('MULTIPLY', bed, 1.), n.m('ADD', fine, n.step(0., .1, crack))); k = .9; D = .35; rough = n.m('ADD', .3, n.m('MULTIPLY', fine, .6))
-    elif s == 8: rough = .8; k = .3; h = n.noise(n.mul(uv, (240., 240., 1.)), 1., 2.); D = .01
+    elif s == 20: rough = .8; k = .3; h = n.noise(n.mul(uv, (240., 240., 1.)), 1., 2.); D = .01
+    elif s in (8, 9):      # every stone dressed by itself; 9: a moulding, with its joints
+        run = n.noise(n.mul(w, (2.2, 2.2, .18)), 1., 5.); chip = n.noise(w, 2.6, 6.); col = n.mul(col, n.m('ADD', .35, n.m('MULTIPLY', n.m('ADD', fine, chip), .75))); col = n.mul(col, n.m('SUBTRACT', 1., n.m('MULTIPLY', n.step(.52, .74, run), .6))); h = n.m('ADD', n.m('MULTIPLY', chip, .5), n.m('MULTIPLY', fine, .6)); rough = n.m('SUBTRACT', .85, n.m('MULTIPLY', n.step(.45, .7, run), .4)); k = .7; D = .035
+        if s == 9: x = n('ShaderNodeSeparateXYZ', uv); f_ = n.m('FRACT', n.m('DIVIDE', x, .62)); j = n.step(.0, .025, n.m('MINIMUM', f_, n.m('SUBTRACT', 1., f_))); col = n.mul(col, n.m('ADD', .15, n.m('MULTIPLY', j, .85))); h = n.m('ADD', h, j)
+    elif s == 10: em = n.mul((1., .035, .008), n.m('ADD', .1, n.m('MULTIPLY', n.noise(w, .8, 4.), 1.1))); rough = .9; k = 0.      # the hall behind the bars of the gate
+    elif s == 11: v = n('ShaderNodeTexVoronoi', i={'Vector': uv, 'Scale': 3.2}); em = n.mul((1., .16, .035), n.m('ADD', 1.2, n.m('MULTIPLY', v, 6.))); rough = .15; k = 0.      # the rose window
+    elif s == 12: em = n.mul(col, 9.); k = 0.      # coals, eyes, burning stones
     else: metal = .7; rough = n.m('ADD', .3, n.m('MULTIPLY', fine, .3))
     i = {'Base Color': col, 'Roughness': rough, 'Metallic': metal}
     if em: i['Emission Color'] = em; i['Emission Strength'] = 1.
@@ -138,7 +144,7 @@ def castle():
     d = Data('lau_dai'); out = {}
     for p in d.h['parts']:
         v, n, f = d.get(p, 'v', 'f4', 3) @ C.T, d.get(p, 'n', 'f4', 3) @ C.T, d.get(p, 'ix', 'i4', 3); c = lin(d.get(p, 'c', 'f4', 4)[:, :3]); u = d.get(p, 'uv', 'f4', 2); k = np.round(d.get(p, 'uv2', 'f4', 2)[f[:, 0], 0]).astype(int); f = tris(v, n, f)
-        if p['name'] == 'co': k[:] = 8
+        if p['name'] == 'co': k[:] = 20
         ks = sorted(set(k.tolist())); me = mesh_of(p['name'], v, f, n, [castle_stuff(q) for q in ks], np.searchsorted(ks, k), Mau=np.c_[c, np.ones(len(c))].astype('f4'), uv=np.c_[u, u[:, :1] * 0]); out[p['name']] = put(bpy.data.objects.new(p['name'], me))
     return out
 

@@ -1,7 +1,7 @@
 class_name Repose
 extends Node3D
 ## Where Cai can sit down: on the ground by every camp fire, on the benches of a map, and on the chairs that are set out in the safe place (by the people; where nobody lives, by the way in).
-## Key V sits him down and stands him up again; so does walking, a blow, a leap, or being hit. Animations that last: sit_ground (by the fire) and sit_seat (on a chair or bench, SEAT high).
+## Key E (or V) sits him down and stands him up again; so does walking, a blow, a leap, or being hit. Animations that last: sit_ground (by the fire) and sit_seat (on a chair or bench, SEAT high).
 ## A seat is offered only when Cai's body has the animation for it.
 
 const REACH := 1.5; const WARM := 2.5; const RING := 1.45      # RING: so far from the middle of the fire he sits
@@ -13,8 +13,10 @@ func begin(w: Node3D, ui: CanvasLayer) -> void:
 	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffd9a0")); ask.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for f in world.fires: if f[0] == "campfire": fires.append(Vector2(f[1].x, f[1].z))
 	for q in world.plan.things: if q[0] == "bench": _bench(q)
-	for q in world.seats: _seat(Vector2(q.at.x, q.at.z), q.turn, "bench" if q.kind in ["wood_bench", "settle"] else "chair")      # what the joiner made (scripts/joinery.gd)
-	if not world.plan.has("hidden") and world.castle.is_empty() and world.seats.size() < CHAIRS: _chairs()
+	for q in world.plan.things:      # what the joiner made to sit on (joinery.gd)
+		if q[0] == "bench": continue
+		for s in Joinery.SEATS.get(q[0], []): var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; var k: float = q[4] if q.size() > 4 and q[4] is float else 1.0; var o := Vector3(s[0], 0, s[1]).rotated(Vector3.UP, turn) * k; _seat(Vector2(q[1] + o.x, q[2] + o.z), turn + s[2], "chair" if q[0] in ["stool", "wood_chair", "settle"] else "bench")
+	if seats.size() < 6 and not world.plan.has("hidden") and world.castle.is_empty(): _chairs()
 
 func _bench(q: Array) -> void:      # two places on it; he looks to the fire, or to the side with more room
 	var c := Vector2(q[1], q[2]); var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0; var ahead := Vector2(sin(turn), cos(turn)); var side := Vector2(cos(turn), -sin(turn)); var way: Way = world.herd.way
@@ -24,8 +26,9 @@ func _bench(q: Array) -> void:      # two places on it; he looks to the fire, or
 	for s in [-0.36, 0.36]: _seat(c + side * s, turn, "bench")
 
 func _seat(p: Vector2, turn: float, kind: String) -> void:
-	for d in [0.0, 0.5, -0.5, 1.0, -1.0, 1.57, -1.57]:      # where he stands when he gets up
-		var f := p + Vector2(sin(turn + d), cos(turn + d)) * 0.72
+	for d in [0.0, 0.5, -0.5, 1.0, -1.0, 1.57, -1.57, 2.1, -2.1, 2.6, -2.6, PI]:      # where he stands when he gets up: before it if he can, else beside or behind it (a bench at a table)
+		var f := p + Vector2(sin(turn + d), cos(turn + d)) * (0.72 if absf(d) < 1.6 else 0.85)
+		if absf(d) > 1.6 and world.walked[world.roads.cell(f)] == Way.FAR: continue
 		if world.roads.room(f) > 0.30 and Hero.dry(f): seats.append({"at": p, "turn": turn, "front": f, "kind": kind}); return
 
 ## Chairs stand round the fire if there is one, else near the people: on free ground beside the way, never where they would shut it, or hide a chest or a door.
@@ -54,8 +57,8 @@ func _process(_dt: float) -> void:
 	if world == null: return
 	var hero: Hero = world.hero; near = {}
 	if not hero.sits and not hero.down and not hero.busy and hero.strike < 0 and not world.herd.all.any(func(b): return b.mood == "hunt"): near = _nearest(world.herd.here())
-	ask.visible = near.size() > 0 and world.hint.visible and world.layer[4].visible and world.near_one == null and world.partner == null
-	if ask.visible: ask.text = "V · " + {"fire": "Ngồi bên lửa", "chair": "Ngồi xuống ghế", "bench": "Ngồi xuống ghế gỗ"}[near.kind]; ask.position = world.cam.unproject_position(Vector3(near.at.x, Land.h(near.at.x, near.at.y) + 1.0, near.at.y)) - Vector2(ask.size.x / 2, ask.size.y)
+	ask.visible = near.size() > 0 and world.hint.visible and world.layer[4].visible and world.near_one == null and world.partner == null and world.story.near == null
+	if ask.visible: ask.text = "E · " + {"fire": "Ngồi bên lửa", "chair": "Ngồi xuống ghế", "bench": "Ngồi xuống ghế gỗ"}[near.kind]; ask.position = world.cam.unproject_position(Vector3(near.at.x, Land.h(near.at.x, near.at.y) + 1.0, near.at.y)) - Vector2(ask.size.x / 2, ask.size.y)
 
 func _nearest(h: Vector2) -> Dictionary:
 	var body: Actor = world.hero.body; var best := REACH; var got := {}
