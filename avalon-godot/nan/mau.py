@@ -52,15 +52,15 @@ def inside(h, m, p, lips_, hd, k):
     up_, lo_ = lips_; q = []; M = h.M
     for ids, g in ((up_, 1), (lo_, -1)):
         a = (p.v[ids] - hd) / k; t = smooth(MW, MW * .55, np.abs(a[:, 0])); R = [a, a + np.stack([0 * t, g * .0008 * t, -.0035 * t - .0006], 1), a + np.stack([-a[:, 0] * .05, g * .0035 * t, -.0075 * t - .001], 1), a + np.stack([-a[:, 0] * .10, g * .012 * t, -.0110 * t - .001], 1)]; n = len(a); G = np.array(R); i, j = np.meshgrid(np.arange(3), np.arange(n - 1), indexing='ij'); s = (i * n + j).ravel(); f = np.concatenate([np.stack([s, s + 1, s + n], 1), np.stack([s + 1, s + n + 1, s + n], 1)]); nn = unit(np.tile(A(0, -g * .8, .6), (4 * n, 1))); V = G.reshape(-1, 3); c = np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]); f = np.where((np.einsum('ij,ij->i', c, nn[f[:, 0]]) > 0)[:, None], f[:, ::-1], f)
-        z = Part(hd + V * k, f, nn, stuff=SKIN); z.col = np.concatenate([p.col[ids] * A(.80, .55, .55), np.tile(hexc('8c4440'), (n, 1)), np.tile(hexc('6a2c2a'), (n, 1)), np.tile(hexc('2c1010'), (n, 1))]); M.add(z, w=np.tile(p.w[ids], (4, 1)))
-    y0, z0 = m.line(0.), (p.v[up_[len(up_) // 2]] - hd)[2] / k; c = orb((0, 0, 0), 1., 16, stuff=SKIN, col=hexc('1c0908')); c.v = c.v * A(.024, .020, .010) + A(0, y0 - .001, z0 - .036); c.n = -c.n; c.f = c.f[:, ::-1]; c.map(None, hd, k); c.w = np.zeros((len(c.v), len(h.sk.names))); jw = smooth(y0 + .006, y0 - .010, (c.v[:, 1] - hd[1]) / k); c.w[:, h.sk.i('jaw')] = jw; c.w[:, h.sk.i('head')] = 1 - jw; M.add(c, w=c.w)
+        z = Part(hd + V * k, f, nn, stuff=SKIN); z.col = np.concatenate([p.col[ids] * A(.80, .55, .55), np.tile(hexc('8c4440'), (n, 1)), np.tile(hexc('6a2c2a'), (n, 1)), np.tile(hexc('2c1010'), (n, 1))]); z.flesh = True; M.add(z, w=np.tile(p.w[ids], (4, 1)))
+    y0, z0 = m.line(0.), (p.v[up_[len(up_) // 2]] - hd)[2] / k; c = orb((0, 0, 0), 1., 16, stuff=CLOTH, col=hexc('1c0908')); c.v = c.v * A(.024, .020, .010) + A(0, y0 - .001, z0 - .036); c.n = -c.n; c.f = c.f[:, ::-1]; c.map(None, hd, k); c.w = np.zeros((len(c.v), len(h.sk.names))); jw = smooth(y0 + .006, y0 - .010, (c.v[:, 1] - hd[1]) / k); c.w[:, h.sk.i('jaw')] = jw; c.w[:, h.sk.i('head')] = 1 - jw; M.add(c, w=c.w)
     for g, wid, tall, dz, y_, bone in ((1, (.0084, .0066, .0074, .0068, .0066), .0086, .0100, y0 + .0016, 'head'), (-1, (.0056, .0060, .0068, .0068, .0070), .0072, .0125, y0 - .0052, 'jaw')):
         T = []
         for s in (1, -1):
             x = 0.
-            for i, w_ in enumerate(wid): th = (x + w_ / 2) / .0245; x += w_; P = A(s * .0235 * np.sin(th), y_ - g * .0004 * (i == 1), z0 - dz - .0215 * (1 - np.cos(th)) * 1.15); T.append(box((0, 0, 0), (w_ * .97, tall * (1, .93, 1.02, .88, .85)[i], .0046), None, .0017, stuff=BONE, col=hexc('d9cdb6') * (1 - .03 * i)).map(rot((0, 1, 0), s * th), P))
-        M.add(join(T).map(None, hd, k), bone, soft=0)
-    t = orb((0, 0, 0), 1., 16, stuff=SKIN, col=hexc('a5524c')); t.v = t.v * A(.0165, .0050, .017) + A(0, y0 - .0078, z0 - .030); M.add(t.map(None, hd, k), 'jaw', soft=0)
+            for i, w_ in enumerate(wid): th = (x + w_ / 2) / .0245; x += w_; P = A(s * .0235 * np.sin(th), y_ - g * .0004 * (i == 1), z0 - dz - .0215 * (1 - np.cos(th)) * 1.15); T.append(box((0, 0, 0), (w_ * .97, tall * (1, .93, 1.02, .88, .85)[i], .0046), None, .0017, stuff=BONE, col=hexc('f4ecdc') * (1 - .03 * i)).map(rot((0, 1, 0), s * th), P))
+        T = join(T).map(None, hd, k); T.mouth = 'teeth_T' if g > 0 else 'teeth_B'; M.add(T, bone, soft=0)
+    t = orb((0, 0, 0), 1., 16, stuff=SKIN, col=hexc('a5524c')); t.v = t.v * A(.0165, .0050, .017) + A(0, y0 - .0078, z0 - .030); t = t.map(None, hd, k); t.mouth = 'tongue'; M.add(t, 'jaw', soft=0)
 
 
 def like(h, name, o, skin, detail=42000):
@@ -86,10 +86,10 @@ def like(h, name, o, skin, detail=42000):
     u, c, a = m.at(v); yy, xx = np.mgrid[0:m.skin.shape[0], 0:m.skin.shape[0]] / m.skin.shape[0]; Y_, X_ = BOX[1] - yy * BOX[2], xx * BOX[2] - BOX[0]; tone = lambda lo, hi, w_: m.skin[(Y_ > lo) & (Y_ < hi) & (np.abs(X_) < w_) & (m.skin[..., 3] > .9)][:, :3].mean(0); m.brow = tone(.138, .150, .03); m.tone = mix(tone(.008, .020, .03), m.brow, .5); base = mix(m.tone, m.brow, smooth(.05, .13, v[:, 1])[:, None]); front = smooth(.05, .40, skin_.n[:, 2]) * smooth(-.01, .02, v[:, 2]); t_ = (smooth(-.022, .004, v[:, 1]) * smooth(-.03, .03, v[:, 2]))[:, None]; skin_.col = mix(base * (.96 + .08 * fbm(v, 30)[:, None]), c, t_ * a[:, None] ** 2); skin_.uv = np.where((front > 0)[:, None], u + 40, u * 0 + 1); m.front = front
     if getattr(h, 'old', 0):      # nếp trán phía trên tấm da
         y_, x_ = v[:, 1], v[:, 0]; wr = sum(np.exp(-((y_ - c_ - .0035 * np.cos(x_ * 60 + c_ * 90) * .6) / .0011) ** 2) * smooth(.052, .030, np.abs(x_ - o_)) for c_, o_ in ((.1545, .0), (.1615, .004), (.1690, -.005), (.1765, .003))) * smooth(.03, .06, v[:, 2]); skin_.v = skin_.v - skin_.n * (wr * .0011 * k)[:, None]; v = (skin_.v - hd) / k; skin_.col = skin_.col * (1 - .16 * wr)[:, None]; n_ = normals(v, skin_.f); skin_.n = n_ * np.sign((n_ * skin_.n).sum())
-    import xuong; v, W, lips_ = mouth(m, sk, skin_, v, W, hd, k); W = xuong.mat(sk, m.all, v, W, hd, k)
+    import xuong; v, W, lips_ = mouth(m, sk, skin_, v, W, hd, k); W = (xuong.mat159(sk, m, W, k) if sk.full else xuong.mat(sk, m.all, v, W, hd, k)); skin_.flesh = True
     skin_.w = W; h.M.parts.append(skin_); inside(h, m, skin_, lips_, hd, k)
     for q in new[1:]:
-        if q.stuff[0] == EYE: continue
+        if q.stuff[0] == EYE or getattr(q, 'mouth', None): continue
         q.col = q.col * 0 + hexc('4a3024')
         q.w = np.pad(q.w, ((0, 0), (0, len(sk.names) - q.w.shape[1]))); q.v = hd + m.pull((q.v - hd) / k) * k; w = m.eye[None] * A(1, 1, 1); x = (q.v - hd) / k; g = np.sign(x[:, :1]); d = x - m.eye * np.c_[g, g * 0 + 1, g * 0 + 1]; r = np.linalg.norm(d, axis=1, keepdims=True); q.v = hd + (m.eye * np.c_[g, g * 0 + 1, g * 0 + 1] + d / r * np.maximum(r, ER_ + .0012)) * k; h.M.parts.append(q)
     for S, g in (('L', 1), ('R', -1)):
