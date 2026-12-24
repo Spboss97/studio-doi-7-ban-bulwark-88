@@ -154,6 +154,16 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt năm, món 4: đã chơi thử 62 nhiệm vụ phụ. Cả bốn món của Quản lý 3 xong.**
+
+- **Chạy được hết.** Bài thử `nv` trên 86 map thật có dính tới nhiệm vụ (chép riêng ngoài kho): 86/86 `NV OK`. Đây là máy tự làm từng bước, chưa có người chơi tay.
+- **Cảnh canh giữ** (11 cảnh): cho bot `choi` đứng canh với đồ đúng chương, mỗi cảnh ba lượt, thắng 32/33. Máu mất tăng đều từ khoảng 35% (chương 1) lên 50% (chương 9). `c10-treo-chuong` thua một lượt nên bớt từ 10 xuống 9 con, đo lại thắng 6/6.
+- **Tiền và kinh nghiệm: giữ nguyên.** Mỗi việc trả 65 đến 340 vàng, khoảng nửa tiền công việc chính của chương. Làm đủ 62 việc thì cuối game hơn khoảng 9 cấp (ước tính).
+- **Quà: đổi 23 nhiệm vụ.** Trước đó việc chỉ nhặt đồ lại cho Ấn thợ cả (giá 480), còn việc đánh khó cho Bình máu. Giờ việc khó được quà lớn. `c02-vong-da` không còn cho Ấn thợ cả, chuyển sang `c05-luoi-chuong`.
+- **Lời: sửa 6 câu, cả bản tiếng Anh.** Năm câu nhắc nói lệch với bước đang làm (ví dụ đang chờ gặp bác Tomos mà vẫn nhắc hái lá). `c09-rong-khoc` nói bốn đốt sống mà chỉ có ba. Chưa thu tiếng nên không phải thu lại.
+- **Dòng việc:** viết hoa đầu dòng ở bước chạm và giữ; `c03-den-cua-bo` giờ ghi rõ hồn lạnh ở Bến Thuyền Mục và ở đó đủ con.
+- **Nhờ Chủ Tọa, trong `errand.gd` (tôi không sửa):** `told()` ở bước `nhat` hiện sai tên quái: "quạ mỏ sắt · rừng thẳm đánh rơi", vì `Cast.KINDS[...]` là mảng nên rơi vào `beast_name(foe, 0)`. Đổi thành `Cast.KINDS[s.foe][0].to_lower()` thì ra "quạ mỏ sắt". Nhiệm vụ `nhat` cũng chưa nói tìm ở đâu.
+
 **Đợt năm, món 3: xong thân `thanh_nien`, Dewi, Ivo và Rhun đã dùng.**
 
 - `nan/thanh_nien.py`, `nhan-vat/thanh_nien.res`, `nhan-vat/xa/thanh_nien.res`: trai 18 đến 20, cao 1,75 m, tóc rối, áo khoác không tay buộc dây, khăn cổ, túi đeo chéo, giẻ lau giắt lưng. 176 xương (đủ 159 xương người, thêm vạt áo, túi, giẻ), 59.210 tam giác, bản nhẹ 29.600.
