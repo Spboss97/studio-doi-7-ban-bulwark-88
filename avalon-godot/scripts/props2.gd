@@ -65,7 +65,7 @@ static func make(kind: String, s: int) -> Array:
 				if i != 2: l.sheet(func(u: float, w: float): return o + V(0, 0, 0.04) + d * (0.5 + u * (far - 0.6)) + e * (0.05 + w * 0.42 * (1.0 - 0.6 * absf(sin(u * 9 + i)) * w)), 10, 4, Color("a89a7c", 0.05), MB.CLOTH, Vector2(1, 1), V(0, 0, 1))
 		"haystack":
 			for j in 6: m.tube([V(0, j * 0.24 - 0.1, 0), V(0, j * 0.24 + 0.2, 0)], [[0.95, 1.0, 0.95, 0.8, 0.55, 0.28][j], [1.0, 0.96, 0.84, 0.62, 0.36, 0.05][j]], Color("a98f4e"), MB.STRAW, 16, 0.07)
-			for i in 90: var a := m.r(0, TAU); var y := m.r(0, 1.2); var rr := 1.0 - y * y * 0.55; m.blade(V(cos(a) * rr, y, sin(a) * rr), 0.02, V(cos(a), m.r(-0.6, 0.3), sin(a)) * m.r(0.1, 0.28), 0.012, Color("8a7440"), Color("c4ab66"), 2, 0.0)
+			for i in 90: var a := m.r(0, TAU); var y := m.r(0, 1.2); var rr := 1.0 - y * y * 0.55; m.blade(V(cos(a) * rr, y, sin(a) * rr), 0.02, V(cos(a), m.r(-0.6, 0.3), sin(a)) * m.r(0.1, 0.28), 0.012, Color("6f5c30"), Color("9a844c"), 2, 0.0)
 			m.tube([V(0.5, 0, 0.75), V(0.25, 1.7, 0.35)], [0.025, 0.025], Props.OLD, MB.WOOD, 6)
 		"scarecrow":
 			m.board(V(0, -0.2, 0), V(0, 1.9, 0), 0.09, 0.09, Props.OLD, V(0, 0, 1)); m.board(V(-0.8, 1.38, 0), V(0.8, 1.42, 0), 0.07, 0.07, Props.OLD); m.tube([V(0, 0.75, 0), V(0, 1.1, 0), V(0, 1.48, 0)], [Vector2(0.27, 0.17), Vector2(0.22, 0.15), Vector2(0.2, 0.12)], Color("6e4a35"), MB.CLOTH, 10, 0.08)
