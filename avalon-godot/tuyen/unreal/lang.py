@@ -88,8 +88,8 @@ def build():
                 for e in ((-.2, .2) if j < 3 else (0,)): g = R.uniform(.7, 1.15); s.stamp('stone', STONE, rot(R.rand() * 6), [p[0] + e + R.normal(0, .05), p[1] + R.normal(0, .07), float(h(p)) + z], np.array([.23, .18, .14]) * g, D.GREY * R.uniform(.65, 1.05) * [.95, .93, .88], .25)
     w.one('drywall', s, z=0.); rocks = T(6, lambda i: D.rock(i + 1)); sa = np.arctan2(STAIR[1], STAIR[0])
     for a in np.arange(0, 2 * np.pi, .125):
-        if abs((a - sa + np.pi) % (2 * np.pi) - np.pi) < .22 or f2(np.array(a), np.array(0.), 1.1, 3) < .40: continue
-        for r, z in ((10.6, 0.), (9.4, .9)): e = R.uniform(-.7, .7); p = MILL + np.array([np.cos(a) * 1.12, np.sin(a)]) * (r + e); i = R.randint(6); w.one('rock_%d' % i, rocks[i], p, R.rand() * 6, float(h(p)) - .1, R.uniform(.7, 1.35))
+        if abs((a - sa + np.pi) % (2 * np.pi) - np.pi) < .22 or f2(np.array(a), np.array(0.), 1.1, 3) < .36: continue
+        for r, z in ((11.2, 0.), (10.3, .8), (9.5, 1.7)): e = R.uniform(-.7, .7); p = MILL + np.array([np.cos(a) * 1.12, np.sin(a)]) * (r + e); i = R.randint(6); w.one('rock_%d' % i, rocks[i], p, R.rand() * 6, float(h(p)) - .45, R.uniform(1.0, 1.7))
     BA, CR, WO, BE = D.barrel(), D.crate(), D.woodpile(), D.bench()
     for k in HOUSES:      # what stands about a house
         L = HOUSES[k][3]['L'] / 2; M = rot(turn[k])[:2, :2]; o = AT[k]

@@ -46,6 +46,9 @@ def smoke_stuff():
     uv, ti, wp = E(unreal.MaterialExpressionTextureCoordinate, -900, 0), E(unreal.MaterialExpressionTime, -900, 200), E(unreal.MaterialExpressionObjectPositionWS, -900, 400); a = custom(m, NOISE + 'float h = 1 - U.y; float x = U.x - .5; float o = dot(O.xy, .013); x += (f.n(float3(h * 2.2 - T * .16, o, T * .05)) - .5) * .55 * h - .14 * h * h; float w = lerp(.05, .30, h); float s = exp(-x * x / (w * w)); float d = f.b(float3(x * 5, h * 5 - T * .30, o)) ; return saturate(s * smoothstep(.22, .62, d) * smoothstep(0, .06, h) * pow(1 - h, 1.3) * .55);', ['U', 'T', 'O'], 1, -500, 100); link(uv, '', a, 'U'); link(ti, '', a, 'T'); link(wp, '', a, 'O'); mel.connect_material_property(a, '', P.MP_OPACITY)
     c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.42, .40, .38, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
 
+def put_(s, k, x):
+    try: s.set_editor_property('override_' + k, True); s.set_editor_property(k, x)
+    except Exception as e: say('%s: %s' % (k, e))
 class Later(Exception): pass
 KNOWN = sorted([*KIND, *LEAFY, 'water'], key=len, reverse=True)
 def dress(name, mats):      # every setting once: each change makes Unreal build the mesh anew
@@ -84,11 +87,11 @@ def build():
         a = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([D.place(q) for q in at], False, True); count += len(at)
         if name.startswith(('tuft', 'leaves')): c.set_editor_property('cast_shadow', not name.startswith('leaves')); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     say('%d copies stand' % count)
-    a = actors.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(unreal.Vector(-.66, -.42, -.56))); a.set_actor_label('Sun'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(7.0); c.set_editor_property('atmosphere_sun_light', True); c.set_editor_property('use_temperature', True); c.set_editor_property('temperature', 4300.0); c.set_editor_property('light_source_angle', 1.2)
-    actors.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector()); a = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 1000)); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); a.light_component.set_editor_property('real_time_capture', True); a.light_component.set_intensity(1.3)
+    a = actors.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(unreal.Vector(-.66, -.42, -.56))); a.set_actor_label('Sun'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(6.0); c.set_editor_property('atmosphere_sun_light', True); c.set_editor_property('use_temperature', True); c.set_editor_property('temperature', 5600.0); c.set_editor_property('light_source_angle', 1.2)
+    actors.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector()); a = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 1000)); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); a.light_component.set_editor_property('real_time_capture', True); a.light_component.set_intensity(3.2)
     a = actors.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0)); f = a.component; f.set_editor_property('fog_density', .012); f.set_editor_property('fog_height_falloff', .12); f.set_editor_property('enable_volumetric_fog', True); actors.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector())
     v = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector()); v.set_editor_property('unbound', True); s = v.get_editor_property('settings')
-    for k, x in dict(auto_exposure_min_brightness=.9, auto_exposure_max_brightness=2.5, auto_exposure_bias=.0, bloom_intensity=.4, vignette_intensity=.25, ambient_occlusion_intensity=.6).items(): s.set_editor_property('override_' + k, True); s.set_editor_property(k, x)
+    for k, x in dict(auto_exposure_min_brightness=1.2, auto_exposure_max_brightness=1.8, auto_exposure_bias=.35, local_exposure_shadow_contrast_scale=.75, color_saturation=unreal.Vector4(.86, .86, .86, 1), bloom_intensity=.4, vignette_intensity=.25, ambient_occlusion_intensity=.6).items(): put_(s, k, x)
     v.set_editor_property('settings', s)
     for l, power, wide in [(q, 14, 9) for q in M['lamps']] + [(q, 30, 8) for q in M['hearth']]: a = actors.spawn_actor_from_class(unreal.PointLight, U3(l)); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(power); c.set_light_color(unreal.LinearColor(1, .52, .2, 1)); c.set_attenuation_radius(wide * 100); c.set_editor_property('source_radius', 6.0)
     sm = smoke_stuff(); card = lib.load_asset('/Engine/BasicShapes/Plane')
@@ -100,16 +103,22 @@ def build():
 class Shots:      # looks through each camera, waits until the light has settled, takes the picture, counts frames
     def __init__(s): s.i, s.t, s.step, s.n, s.fps = 0, time.time(), 'wait', 0, []; s.h = unreal.register_slate_post_tick_callback(s.tick); s.cams = sorted([a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Canh_')], key=lambda a: a.get_actor_label()); s.look()
     def look(s): a = s.cams[s.i]; levels.pilot_level_actor(a); levels.editor_set_viewport_realtime(True); levels.editor_set_game_view(True); unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(a.get_actor_location(), a.get_actor_rotation()); s.t = time.time(); s.step = 'wait'; s.n = 0
+    def quiet(s):      # no shader or texture is still being made
+        try: return unreal.AssetRegistryHelpers.get_asset_registry() and s.warm()
+        except Exception: return time.time() - s.t > 45
+    def warm(s):      # frames come steadily: the last 20 all under a tenth of a second
+        s.beat = getattr(s, 'beat', []) + [time.time()]; b = s.beat[-21:]; s.beat = b; return len(b) == 21 and b[-1] - b[0] < 2
     def tick(s, dt):
         try:
             past = time.time() - s.t
-            if s.step == 'wait' and past > (45 if s.i == 0 else 12): s.step = 'count'; s.t = time.time(); s.n = 0
+            if s.step == 'wait' and (past > 12 and s.quiet() or past > 200): s.step = 'count'; s.t = time.time(); s.n = 0
             elif s.step == 'count':
                 s.n += 1
                 if past > 4: s.fps.append(s.n / past); s.file = '%s/huong_%d.png' % (OUT, s.i); os.path.exists(s.file) and os.remove(s.file); unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, s.file, s.cams[s.i]); s.step = 'shoot'; s.t = time.time()
-            elif s.step == 'shoot' and ((os.path.exists(s.file) and past > 3) or past > 60):
+            elif s.step == 'shoot' and ((os.path.exists(s.file) and past > 3) or past > 90):
                 say('picture %d %s fps %.0f' % (s.i, os.path.exists(s.file), s.fps[-1])); s.i += 1
                 if s.i < len(s.cams): s.look()
+                elif not getattr(s, 'again', 0) and not os.path.exists(OUT + '/huong_0.png'): s.again = 1; s.i = 0; s.cams = s.cams[:1]; s.look()
                 else:
                     open(OUT + '/fps.txt', 'w').write(' '.join('%.0f' % q for q in s.fps)); unreal.unregister_slate_post_tick_callback(s.h); say('DONE'); s.step = 'end'
                     if '-LangGiu' not in LINE: unreal.SystemLibrary.quit_editor()
