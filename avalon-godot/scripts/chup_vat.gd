@@ -64,7 +64,7 @@ func _dress(out: String, specs: PackedStringArray) -> void:
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(out)
 
 func _shooting(c: Actor, clip: String) -> void:
-	if c.get_meta("clip", "idle") in ["shoot", "volley"]: c.acting = c.get_meta("clip"); c.act_t = c.player.get_animation(clip).length * float(c.get_meta("at"))
+	if c.get_meta("clip", "idle") in ["shoot", "shoot2", "volley"]: c.acting = c.get_meta("clip"); c.act_t = c.player.get_animation(clip).length * float(c.get_meta("at"))
 
 func _light() -> void:
 	var e := WorldEnvironment.new(); var v := Environment.new(); v.background_mode = Environment.BG_COLOR; v.background_color = Color("2b3138"); v.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color("6b85a0"); sm.sky_horizon_color = Color("d4c8b4"); sm.ground_bottom_color = Color("2a2724"); sm.ground_horizon_color = Color("8b7f70"); sky.sky_material = sm; v.sky = sky; v.ambient_light_energy = 0.9; v.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; v.tonemap_mode = Environment.TONE_MAPPER_AGX; v.tonemap_exposure = 1.3; v.glow_enabled = true; v.glow_intensity = 0.5; e.environment = v; add_child(e)

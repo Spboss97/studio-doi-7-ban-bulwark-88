@@ -89,6 +89,13 @@ func cue(a: float, name_: String, at: Vector3, db := 0.0, from := 0.0) -> void:
 func gather(a: float, d: float, el: String, at: Vector3, db := 0.0) -> void:      # a spell gathers for d seconds: the sound rises for 1.1 seconds and is to be at its top when it strikes
 	if d < 0.2 or cues.any(func(c): return c.name.begins_with("gom-") and absf(c.a - a) < 0.5): return
 	cue(a + maxf(0.0, d - 1.1), "gom-" + (el if el else "phep"), at, db, maxf(0.0, 1.1 - d))
+func sign(n: String, db := 0.0) -> void:      # the sound of just this skill, when it strikes; what strikes again later is heard once more, but softer
+	n = "chieu-" + n; if quiet or not Sound.note and Sound.takes(n).is_empty(): return
+	var l := []; for b in (blows if blows else shots): l.append([float(b.a), b.at if b.has("at") else b.from])
+	l.sort_custom(func(x, y): return x[0] < y[0]); var warned: Variant = get("w"); var place: Variant = get("m"); if l.is_empty(): l = [[warned if warned != null else Spells.T, place if place != null else position]]
+	var was := -9.0; var k := 0; if o_ghost(): db -= 8.0
+	for q in l: if q[0] - was >= 0.7 and k < 4: cue(q[0], n, q[1], db - (6.0 if k else 0.0)); was = q[0]; k += 1
+func o_ghost() -> bool: var o = get("o_"); return o is Dictionary and o.has("ghost")
 func _hear() -> void:
 	for c in cues:
 		if c.done or age < c.a: continue

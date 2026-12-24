@@ -22,7 +22,7 @@ static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
 	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
 
 func _ready() -> void:
-	add_to_group("prey"); tag.text = NAMES[throne - 1]; tag.font_size = 46; tag.pixel_size = 0.0034; tag.outline_size = 12; tag.modulate = Color(Spells.CLANS[clan]).lightened(0.35); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.position.y = tall + 0.45; add_child(tag); if own: Heft.on(self)
+	add_to_group("prey"); tag.text = NAMES[throne - 1]; tag.font_size = 46; tag.pixel_size = 0.0034; tag.outline_size = 12; tag.modulate = Color(Spells.CLANS[clan]).lightened(0.35); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.position.y = tall + 0.45; add_child(tag); Stir.of(self); if own: Heft.on(self)
 
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
@@ -52,7 +52,7 @@ func think(dt: float) -> void:
 		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
-	body.pace = pace; body.rotation.y = facing
+	body.pace = pace; body.turn_to(facing, dt)
 	if leapt.is_empty(): global_position.y = lerpf(global_position.y, Land.floor_at(global_position.x, global_position.z), 1.0 - exp(-14.0 * dt))
 
 func gathers() -> bool: return is_instance_valid(spell) and spell.age < (W if spell.great else T) + 0.35
@@ -61,7 +61,7 @@ func far(s: String) -> float: return Spells.RANGE.get(s, 6.2)      # from how fa
 
 func _wake() -> void:
 	if Entrance.due(self): Entrance.begin(self); return      # the first time he shows himself (scripts/entrance.gd)
-	awake = true; Sound.at("gam-" + Sound.voice(self), global_position); _cry("thay")
+	awake = true; roared = Time.get_ticks_msec(); called_ = roared + 1500.0; ached = called_; Sound.at("gam-" + Sound.voice(self), global_position); _cry("thay")
 func _cry(when: String) -> void: Voice.cry(self, id, when, 3.4, when != "danh")
 func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0; greats = 0; if act > 1: act = 1; top /= 1.2; hp = top; strength /= 1.2; glow.light_energy = 0.0; _shape(1)      # he lets him go, and his wounds close
 
@@ -105,7 +105,9 @@ func _shift(by: Vector2) -> void:      # what he brushes against he slides along
 func _let_go(s: String) -> void:      # he gathers himself and strikes at where Cai stands now
 	turn_ += 1; var great := turn_ % (2 if act > 1 else 3) == 0; var all: Array = Spells.THRONES[throne - 1]; var known := knows(); var which := posmod(greats, known); if great: greats += 1      # the more he is hurt, the more he shows
 	cool = (rng.randf_range(2.2, 3.4) + (1.2 if great else 0.0)) * (0.78 if act > 1 else 1.0) * breath; var at := aims(); if follows(): cool = T + 0.45
-	spell = Spells.king(all[which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great); if great: cool = maxf(cool, spell.ends() + 0.5); Sound.at("gam-" + Sound.voice(self), global_position, -4.0); _cry("danh")
+	spell = Spells.king(all[which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great)
+	if great: cool = maxf(cool, spell.ends() + 0.5); _roar(-4.0); _cry("danh")
+	else: _shout()
 	var a: String = ("great%d" % (which + 1) if which > 1 and body.player.has_animation("great%d" % (which + 1)) else ["attack1", "attack2"][which % 2]) if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else _blow(); if not body.player.has_animation(a): a = "attack1"
 	body.play(a, clampf(body.mark_of(a) / (W if great else T), 0.35, 1.8)); facing = atan2(at.x - global_position.x, at.z - global_position.z); leapt = [] if great else Spells.leap_of(s, global_position, at, spell, wide + 0.5)
 
@@ -125,7 +127,18 @@ func _leaping() -> void:
 	global_position.y = Land.floor_at(global_position.x, global_position.z) + float(leapt[4]) * sin(PI * x)
 	if x >= 1.0 and t > 0.1: leapt = []; body.visible = true
 
-func _send(s: Spells, great := false) -> void: s.prey = [hero]; s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.set_meta("whose", self); s.add_to_group("evil"); get_parent().add_child(s)
+func _send(s: Spells, great := false) -> void: s.prey = [hero]; s.hurt = strength * (1.3 if great else 1.0); s.great = great; s.set_meta("whose", self); s.add_to_group("evil"); _sign(s); get_parent().add_child(s)
+
+func _sign(s: Spells) -> void:      # every skill has a sound of its own when it strikes
+	var n := String(s.name); if n != "": s.sign("dap_%02d" % throne if n == "combo" else n if s.great or n.begins_with("phu-") else "t_" + n)
+var roared := -9e9
+func _roar(db: float) -> void:      # his great roar only now and then, else it wears out; between two of them a short cry
+	var now := Time.get_ticks_msec(); if now - roared < 9000.0: _shout(1.0); return
+	roared = now; called_ = now + 2000.0; Sound.at("gam-" + Sound.voice(self), global_position, db)
+var called_ := 0.0; var ached := 0.0
+func _ache() -> void: if hp > 0 and Time.get_ticks_msec() > ached: ached = Time.get_ticks_msec() + 1200.0; Sound.at("dau-" + Sound.voice(self), global_position, 3.0)
+func _shout(how := 0.65) -> void: if rng_v.randf() < how and Time.get_ticks_msec() > called_: called_ = Time.get_ticks_msec() + 1500.0; Sound.at("keu-" + Sound.voice(self), global_position, 5.0)      # a short cry when he strikes
+static var rng_v := RandomNumberGenerator.new()      # not his own dice: what is heard changes nothing of what he does
 
 func lives() -> int: return 2      # how many bars
 func knows() -> int:      # two great spells, four below half; as many again in the second act. What is new comes first
@@ -159,14 +172,15 @@ func _shape(n: int) -> void:
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if dead or turning > 0: return
 	if not Spells.peace and not awake: _wake()
-	awake = not Spells.peace; hp -= n; body.flash = 0.6; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, b.get("n", 1.0) > 1.4 or n > 28); push = (flat() - Vector2(from.x, from.z)).normalized() * float(b.get("push", 0.2)) * 0.2
+	awake = not Spells.peace; hp -= n; body.jolt(from, clampf(n / 40.0, 0.12, 0.55)); body.flash = 0.6; _ache()
+	Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, b.get("n", 1.0) > 1.4 or n > 28); push = (flat() - Vector2(from.x, from.z)).normalized() * float(b.get("push", 0.2)) * 0.2
 	if b.get("slow", false): slow = 1.5
 	if hp <= 0 and act < lives(): _second()
 	elif hp <= 0: _fall()
 	elif hp / top < [0.66, 0.33, -1.0][rage]:
 		rage += 1; _answer()
 
-func _answer() -> void: cool = maxf(cool, 1.6); Sound.at("gam-" + Sound.voice(self), global_position); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
+func _answer() -> void: cool = maxf(cool, 1.6); _roar(-1.0); _send(Spells.counter(throne, global_position, hero.global_position), true); if body.player.has_animation("howl"): body.play("howl")
 
 func _fall() -> void:
 	hp = 0; dead = true; Sound.at("chet-" + Sound.voice(self), global_position, 4.0); _cry("chet"); Sound.victory(); leapt = []; body.visible = true; remove_from_group("prey"); if is_instance_valid(spell) and spell.age < W: spell.queue_free()

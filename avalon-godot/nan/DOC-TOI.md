@@ -72,3 +72,7 @@ godot --headless --path . -s nan/xa.gd
 ```
 
 Vì sao, và các bài học khác: [BAI-HOC.md](../tuyen/BAI-HOC.md).
+
+## Làm mềm và chữa lỗi chuyển động
+
+Quái, tinh anh, boss phụ: sau `pack.gd` và `xa.gd` chạy `python3 nan/mem.py TÊN`, rồi `python3 nan/lanh.py TÊN`, rồi dò lại bằng `python3 tuyen/thu-chuyen-dong.py TÊN`. Xem đầu mỗi tệp để biết nó làm gì.

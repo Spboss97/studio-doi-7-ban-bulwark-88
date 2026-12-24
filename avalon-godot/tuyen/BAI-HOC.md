@@ -122,3 +122,7 @@ Trong game: phím **F** hiện FPS, bấm tiếp để chọn tối đa 60, tố
 - **Ảnh ra đòn:** chờ một khung hình sau khi tạo nhân vật rồi mới `play`, nếu không cây động tác chưa sẵn sàng và ảnh chỉ ra dáng đứng.
 - **Cổ tay:** đo bằng `nan/co_tay.gd`, xem bằng `nan/anh_tay.gd`. Đạt số mà chưa xem ảnh ra đòn thì chưa xong.
 - **Quái và đồng đội:** quái nhắm Cai. Chỉ một con thỉnh thoảng quay sang đồng đội, trừ khi Bram gọi. Chiêu nhắm vào Cai không trúng đồng đội.
+
+## Từ điển có khóa là node đã xóa (24/12)
+
+`for b in tu_dien` mà khóa là node đã bị `free` thì có thể **lặp vô tận** (đo được: 128 khóa, vòng lặp không dừng) hoặc bỏ sót khóa. Game đứng hình, không báo lỗi. Hãy dùng `get_instance_id()` làm khóa, hoặc xóa khóa ngay khi vật thể biến mất. Mã chơi thật đã rà ngày 24/12, không có chỗ nào mắc.
