@@ -13,7 +13,7 @@ const PLACE_NAMES := {"vk": "Vũ khí", "khien": "Khiên", "mu": "Mũ", "giap": 
 
 # id: [name, rank, what it gives, story, chapter of a relic]
 const ALL := {
-	"vk-thuong_cu": ["Thương cũ", 0, {"cong": 0}, "Gỗ tần bì của cha. Trong mũi thương còn một mảnh thanh kiếm đã nung chảy.", 0],
+	"vk-kiem_muoi": ["Kiếm Hồi Thứ Mười", 4, {"cong": 30, "chi": 12, "nhanh": 8, "mau": 30}, "Thanh kiếm cha đẽo vỏ, đã chịu rời vỏ. Mười dấu trên lưỡi là mười hồi chuông; dấu cuối cùng sáng nhất.", AWAKE],
 	"vk-giao_dan": ["Giáo dân binh", 0, {"cong": 3}, "Cả làng góp sắt mới đủ rèn hai mươi cây. Mười chín cây kia không ai mang về.", 0],
 	"vk-giao_xuong": ["Giáo xương rồng", 3, {"cong": 12, "chi": 6}, "Một đốt sống rồng, chiếc xương sườn cuối cùng vẫn còn nóng.", 0],
 	"vk-dinh_ba": ["Đinh ba đầm sương", 1, {"cong": 5, "mau": 6}, "Người đánh cá trả nó cho hồ, sáng sau hồ lại đặt nó trước cửa nhà ông.", 0],
@@ -116,7 +116,9 @@ const ALL := {
 	"tb-phu_vuong": ["Vương Miện Vỡ", 4, {"thu": 5, "cong": 5, "mau": 12}, "Hai nửa ghép lại vừa khít. Riêng chỗ khắc tên đứa trẻ vẫn còn hở.", 10],
 }
 # what is counted, not worn: [name, rank, what it is for]
+const AWAKE := 99      # the chapter of his own sword: it is nowhere to be found, it wakes at his hip (Hero.awaken)
 const GOODS := {
+	"vp-kiem_ngu": ["Kiếm Hồi Thứ Mười, còn ngủ", 4, "Kẹt cứng trong vỏ gỗ tần bì, không ai rút ra được. Cai vẫn đeo nó bên hông."],
 	"vp-manh_chuong": ["Mảnh chuông", 2, "Dùng để rèn vũ khí và trang bị."], "vp-quang_sao": ["Quặng sao", 2, "Đá Camlann nóng như than, dùng để rèn."], "vp-tui_vang": ["Túi vàng", 1, "Vàng của những người không trở lại."], "vp-dong_vang": ["Đồng vàng", 0, "Thợ rèn và lái buôn nhận nó."],
 	"vp-thuoc_mau": ["Bình máu", 0, "Hồi 42 máu."], "vp-thuoc_lon": ["Bình máu lớn", 1, "Hồi 80 máu."], "vp-thuoc_xanh": ["Bình sương", 1, "Đầy năng lượng, hồi chuông và lướt ngay lập tức."], "vp-thuoc_giai": ["Thuốc giải", 1, "Hết chậm, hồi 20 máu."], "vp-thao_duoc": ["Thảo dược", 0, "Lái buôn bào chế thành thuốc máu."], "vp-nam_dem": ["Nấm đêm", 0, "Bào chế thuốc năng lượng và thuốc mắt quạ."], "vp-da_kinh": ["Đá kinh nghiệm", 1, "Ký ức của người đi trước."], "vp-chia_khoa": ["Chìa khóa", 1, "Mở được rương sắt và rương vàng."], "vp-cuon_giay": ["Thư cũ", 1, "Một mẩu chuyện của người đã qua đây."],
 	# for the smith
@@ -148,11 +150,11 @@ static func worth(id: String, forge := 0, extra := []) -> float:
 	for k in g: n += WEIGHT[k] * g[k]
 	return n
 
-static func name_of(id: String) -> String: return ALL[id][0] if ALL.has(id) else Craft.MEALS[id][0] if Craft.MEALS.has(id) else GOODS[id][0]
+static func name_of(id: String) -> String: return Names.of(ALL[id][0] if ALL.has(id) else Craft.MEALS[id][0] if Craft.MEALS.has(id) else GOODS[id][0])
 static func rank(id: String) -> int: return ALL[id][1] if ALL.has(id) else Craft.MEALS[id][1] if Craft.MEALS.has(id) else GOODS[id][1] if GOODS.has(id) else 0
 static func col(id: String) -> Color: return COLS[rank(id)]
 static func place(id: String) -> String: return "vk" if id.begins_with("vk-") else id.trim_prefix("tb-").get_slice("_", 0)
-static func chapter(id: String) -> int: return ALL[id][4] if ALL.has(id) else 0
+static func chapter(id: String) -> int: return ALL[id][4] if ALL.has(id) and ALL[id][4] != AWAKE else 0
 static func element(id: String) -> String: return Thing.read(id).meta.get("element", "") if id != "" else ""
 
 static func gives(id: String, forge := 0, extra := []) -> Dictionary:      # every heat adds to what it is (Craft.adds), and a little to the rest; extra: what woke in it from +7 on
@@ -162,7 +164,7 @@ static func gives(id: String, forge := 0, extra := []) -> Dictionary:      # eve
 	for q in extra: d[q[0]] = d.get(q[0], 0) + q[1]
 	return d
 
-static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places)
+static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places and ALL[k][4] != AWAKE)      # his own sword is never found, given or sold
 
 ## A find by chance. luck 0 to 3: a barrel, a monster, an iron chest, a golden one; 4 to 6: a chest hidden well, better, best. land: a relic only of a chapter he has been to. have: what he owns already, he rather finds something else.
 const ODDS := [[74, 22, 4, 0, 0], [50, 34, 14, 2, 0], [20, 38, 32, 10, 0], [0, 18, 46, 34, 2], [10, 38, 36, 15, 1], [0, 20, 44, 31, 5], [0, 0, 36, 52, 12]]
@@ -182,4 +184,4 @@ static func picture(id_: String) -> Texture2D:
 	if order.is_empty(): var l := pictured(); for i in l.size(): order[l[i]] = i
 	if sheet == null or not order.has(id): return null
 	var a := AtlasTexture.new(); a.atlas = sheet; a.region = Rect2(order[id] % WIDE * CELL, order[id] / WIDE * CELL, CELL, CELL); return a
-static func pictured() -> Array: return ALL.keys() + GOODS.keys().filter(func(k): return not LIKE.has(k)) + ["vp-chuong_tay", "vp-ruong_go", "vp-ruong_sat", "vp-ruong_vang"] + LIKE.keys().filter(func(k): return shape(k) == k)      # new ones only at the end: the sheet is made in this order
+static func pictured() -> Array: return ALL.keys() + GOODS.keys().filter(func(k): return not LIKE.has(k) and k != "vp-kiem_ngu") + ["vp-chuong_tay", "vp-ruong_go", "vp-ruong_sat", "vp-ruong_vang"] + LIKE.keys().filter(func(k): return shape(k) == k) + ["vp-kiem_ngu"]      # new ones only at the end: the sheet is made in this order

@@ -25,7 +25,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
 	if alone and not real: _ready_for(r)
 	add_child(trade); trade.begin(self); _grow(plan); if not "hai" in world.words(): world.lawn.clear()
-	if real and bag.called == "" and world.key != "mo-dau-song-ru" and OS.get_environment("CHUP") == "": _unnamed.call_deferred()
+	if real and bag.called == "" and world.key != "mo-dau-song-ru" and not Prologue.wanted() and OS.get_environment("CHUP") == "": _unnamed.call_deferred()
 	add_child(shop.begin(self)); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
 
 ## Who comes past the fishing village without a name is asked for one here: nobody goes on without.
@@ -35,7 +35,7 @@ func _unnamed() -> void: await get_tree().create_timer(0.8).timeout; Called.open
 func _ready_for(n: int) -> void:
 	bag.level = 1 + 2 * (n - 1); var fine := clampi(n / 2, 0, 4)
 	for place in Items.PLACES:
-		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "thuong")
+		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "kiem")
 		if of: bag.add(of[n % of.size()], false); bag.wear(bag.things.size() - 1)
 	bag.goods["vp-thuoc_mau"] = 5; hero.carry(bag); hero.hp = hero.top
 
@@ -64,7 +64,7 @@ func _den(plan: Dictionary, close := 0.0) -> Vector2:
 
 ## Where things are hidden when the map does not say it: chests with their back to something, a weapon where fighters lie, gear and herbs beside the ways, barrels near the camp.
 func _hide(plan: Dictionary) -> Array:
-	var out := []; var r := RandomNumberGenerator.new(); r.seed = hash(key); var stage := int(plan.get("stage", 1)); var land := int(plan.get("land", 1)); var reach: PackedInt32Array = world.herd.reach; var start := Vector2(plan.start[0], plan.start[1]); var used := [start, Vector2(plan.exit[0], plan.exit[1])]
+	var out := []; var r := RandomNumberGenerator.new(); r.seed = hash(key); var stage := int(plan.get("stage", 1)); var land := int(plan.get("land", 1)); var reach: PackedInt32Array = world.herd.reach; var start := Vector2(plan.start[0], plan.start[1]); var used := [start, Vector2(plan.exit[0], plan.exit[1])]; for f in world.folk: used.append(Vector2(f.position.x, f.position.z))
 	var find := func(low: float, high: float, apart: float, from_: float, near_: Array) -> Vector2:      # a spot with that much room, that far from the start and from what is hidden already
 		for k in 900:
 			var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); if near_ and k < 500: p = near_[k % near_.size()] + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.8, 1.7)

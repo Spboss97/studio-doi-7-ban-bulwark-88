@@ -36,6 +36,10 @@ window/vsync/vsync_mode=2
 
 enabled=PackedStringArray("res://addons/beehave/plugin.cfg", "res://addons/dialogic/plugin.cfg", "res://addons/gloot/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
 
+[gui]
+
+theme/custom_font="res://giao-dien/chu/thuong.tres"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

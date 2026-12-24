@@ -15,7 +15,7 @@
    "Đêm làng cháy, lửa tràn tới đúng bờ rào kia. Rồi có một kỵ sĩ áo lông quạ nhảy xuống ngựa.",
    "Hắn cởi áo choàng mà dập lửa, dập tới sáng. Đi cùng bọn đốt làng mà lại cứu một vườn táo, ta nghĩ mãi không ra.",
    "Cai: Hắn có nói gì không?",
-   "Hắn hỏi gốc cuối hàng là của ai. Ta bảo, của con trai ông thợ đẽo cán thương. Hắn đứng đó lâu lắm.",
+   "Hắn hỏi gốc cuối hàng là của ai. Ta bảo, của con trai ông thợ đẽo vỏ kiếm. Hắn đứng đó lâu lắm.",
    "Sáng ra, tấm biển tên dưới gốc ấy đã bị cạo nhẵn. Vết dao còn mới, mà người cạo thì tay run.",
    "Ta quên mất tên thằng bé rồi. Lạ nhỉ, ta chưa từng quên đứa nào."
   ],
@@ -48,7 +48,7 @@
   "title": "Lời thề mọc gạc",
   "wonder": "huou",
   "lines": [
-   "Đừng rút thương. Ban ngày ta có gạc, ban đêm ta chỉ còn chừng này thôi.",
+   "Đừng rút kiếm. Ban ngày ta có gạc, ban đêm ta chỉ còn chừng này thôi.",
    "Mười năm trước, một cô gái áo trắng chạy qua đây, chân rớm máu. Ta được lệnh bắt cô ấy về.",
    "Cô ấy không xin tha. Cô ấy chỉ hỏi: anh có em gái không?",
    "Ta bẻ cung, chỉ cho cô ấy lối ra, rồi thề không để ai đuổi theo qua khu rừng này.",
@@ -133,7 +133,7 @@
    "Đêm ấy người ta chở tới lò một thanh kiếm gãy, bắt thầy tôi nấu chảy trước khi trời sáng. Tôi lo phần đếm.",
    "Vào lò bảy mảnh. Rót ra khuôn rồi cân lại, chỉ còn nặng bằng sáu.",
    "Thầy bảo tôi đếm sai. Cả đời thầy chưa bao giờ bảo tôi đếm sai.",
-   "Hôm sau thầy tra mũi cho một cây thương cán tần bì, rồi dặn tôi đừng kể với ai là mũi thương ấy biết hát.",
+   "Hôm sau thầy rèn một thanh kiếm ngắn, tra vào chuôi và vỏ gỗ tần bì, rồi dặn tôi đừng kể với ai là thanh kiếm ấy biết hát.",
    "Cai: Thép ấy nghe lời ai?",
    "Thép nghe kẻ đã ra lệnh đúc nó. Còn gỗ chỉ nghe người đẽo. Anh nhớ nắm cho chắc phần gỗ."
   ],
@@ -158,7 +158,7 @@
    ],
    "remind": "Chờ một cột sáng lên rồi hãy gõ. Gõ nhầm thì nó giận, phải nghe lại từ đầu.",
    "thanks": [
-    "Nghe rõ không? \"Mảnh thứ bảy ta gửi vào thương của con trai bạn ta. Để có ngày nó đâm trả kẻ đã đúc ra nó.\"",
+    "Nghe rõ không? \"Mảnh thứ bảy ta gửi vào thanh kiếm của con trai bạn ta. Để có ngày nó đâm trả kẻ đã đúc ra nó.\"",
     "Vậy là tôi đếm đúng. Bao nhiêu năm nay tôi cứ ngờ đôi mắt mình."
    ]
   }
@@ -388,7 +388,7 @@
    "Vì em chưa kịp lớn. Em là chín năm chị Elen đã cho đi, mỗi hồi chuông một năm.",
    "Chị ấy không khóc đâu. Chị ấy chỉ sợ anh biết rồi thì không chịu về.",
    "Em không về với chị ấy được nữa. Nhưng còn người nhớ thì em không mất.",
-   "Lúc ông vua không tên giữ lấy mũi thương, anh đừng đánh nữa. Đếm với em nhé: bảy, tám, chín...",
+   "Lúc ông vua không tên quỵ xuống rồi đứng lên, anh đặt tay vào thanh kiếm rút không ra ấy. Đếm với em nhé: bảy, tám, chín...",
    "Rồi im lặng. Nhịp thứ mười là của anh."
   ],
   "after": [

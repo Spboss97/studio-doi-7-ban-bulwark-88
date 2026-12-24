@@ -2,7 +2,7 @@ class_name Duo extends Node3D
 ## Mari tries to lift the wounded Cai alone, slips, and calls; Carys, her aunt, comes running; they count to three, lift him together, lead him to a chair and seat him (nan/diu.py).
 ## All three bodies are placed by this node, so their hands stay on each other.
 ## var d := Duo.new(); parent.add_child(d); d.says.connect(...); d.lead(cai, mari, Vector2(x, z), facing, {"at": seat, "turn": its front}, ground, carys, from); await d.done
-## cai, mari and carys are Actors that nobody else moves. He starts sitting on the ground: at is where his feet are, facing as he looks. He may hold his spear, or nothing.
+## cai, mari and carys are Actors that nobody else moves. He starts sitting on the ground: at is where his feet are, facing as he looks. His own sword hangs at his hip (Gear.own), his hands are empty.
 ## carys: may be left out, then she is made here (d.carys). from: where she comes running from; left out: 7 m behind them.
 signal done
 signal began(part: String)      # "diu_thu", "diu_cho", "diu_den", "diu_day", "diu_di", "diu_ngoi"

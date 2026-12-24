@@ -22,13 +22,13 @@ static func adds(id: String, forge: int) -> Dictionary:
 
 static func pity(t: Dictionary) -> float: return 0.0 if t.forge >= TOP else CHANCE[t.forge] * PITY * int(t.get("luck", 0))
 static func chance(t: Dictionary, ore_ := "vp-qu_01", help := "") -> float: return 0.0 if t.forge >= TOP else minf(100.0, CHANCE[t.forge] + pity(t) + ORES.get(ore_, 0.0) + HELPS.get(help, 0.0))
-static func pct(x: float) -> String: return ("%d%%" % roundi(x)) if absf(x - roundf(x)) < 0.04 else ("%.1f%%" % x).replace(".", ",")
+static func pct(x: float) -> String: return ("%d%%" % roundi(x)) if absf(x - roundf(x)) < 0.04 else ("%.1f%%" % x)
 
 static func extra(t: Dictionary, rng: RandomNumberGenerator) -> Array:      # one more gift, of a kind the thing does not have among its extra ones
 	var have: Array = t.get("extra", []).map(func(q): return q[0]); var pool := EXTRA.keys().filter(func(k): return not k in have and (k != "hut" or Items.place(t.id) == "vk")); var k: String = pool[rng.randi() % pool.size()]
 	return [k, roundi(rng.randf_range(EXTRA[k][0], EXTRA[k][1]) * (1.0 + 0.15 * maxi(0, t.forge - EXTRA_FROM)))]
 
-static func num(x: float) -> String: return ("%+d" % roundi(x)) if absf(x - roundf(x)) < 0.05 else ("%+.1f" % x).replace(".", ",")
+static func num(x: float) -> String: return ("%+d" % roundi(x)) if absf(x - roundf(x)) < 0.05 else ("%+.1f" % x)
 static func tell(k: String, x: float) -> String: return "%s%s %s" % [num(x), "" if k == "mau" else "%", Items.GIVES[k]]
 
 # ---------------------------------------------------------------- the healer: what comes out -> what goes in

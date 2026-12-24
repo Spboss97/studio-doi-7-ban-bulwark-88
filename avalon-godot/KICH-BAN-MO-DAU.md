@@ -1,5 +1,7 @@
 # Kịch bản mở đầu: Người Biển Trả Lại
 
+> **Đổi ngày 24/12 [chủ]:** cây thương trong mọi cảnh dưới đây nay là **Tenthbell, thanh kiếm ngắn vỏ gỗ tần bì**. Nhà vua làm tắt lưỡi rồi đẩy kiếm vào vỏ cho kẹt cứng; Cai rơi xuống biển với kiếm trong vỏ bên hông. Bản đúng là `COT-TRUYEN-MO-DAU.md`.
+
 Tình trạng: bản nháp chờ chủ dự án duyệt. Chưa dựng gì trong game.
 Dấu **[chủ]**: do chủ dự án yêu cầu, không tự đổi. Dấu **[đề xuất]**: thêm vào để nối truyện hoặc để chơi được, có thể bỏ.
 

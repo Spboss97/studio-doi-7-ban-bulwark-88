@@ -7,6 +7,22 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
+- Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.
+- Sửa ở `scripts/foe.gd` (`_spreads`, chỉ ngai 11): hắn giữ 4,1 m với ngai, cột, tượng, cờ, cây lớn. Quét lại: không còn vật cao nào trong tầm, hắn còn 105 m² để đi (trước 160). Riêng lúc đổi thân (5,1 m) và lúc ngã (5,2 m) cánh vẫn có thể chạm nếu hắn đứng sát mép.
+- `king`, `foes`, `blows`, `thrones-11` trên `c10-m10`: 0 lỗi. `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si` đã có thân riêng từ đợt năm (2).
+- Đã gộp `main` mới vào trận mở đầu: hiện "Người Giữ Cổng", không hiện "Cai". Bảng nhập tên từng bật lên giữa trận, đã chặn (`adventure.gd` dòng 28).
+
+## 24/12: trận mở đầu với nhà vua đã chơi được (Quản lý 1)
+**`scripts/prologue.gd`** (mới, nối từ `Entrance`), bắt đầu bằng nút "Bắt đầu câu chuyện" ở trang đầu, hoặc `godot --path . -- mo-dau res://maps/mo-dau-hac-thanh.json`. Lời thoại đúng `COT-TRUYEN-MO-DAU.md` mục 5.
+- Mở màn 14,4 giây (hai hồi chuông, bốn câu), Space bỏ qua. Rồi người chơi đánh: Cai mặc bảy món quý nhất và cầm cây thương cũ rèn hết mức, cấp 30, sáu bình máu. Mỗi phần mười máu vua mất là một hồi chuông và một món đồ sáng lên.
+- Hết 2/3 máu, hoặc Cai ngã trước: hồi thứ chín, vua kẹp mũi thương bằng hai ngón, nói câu của mình, thương tắt, giáp vỡ bốn nhịp, Cai văng qua vách xuống biển, "Ba ngày sau", sang `mo-dau-song-ru`.
+- Vua ở trận này có gấp 7 máu thân một và đánh mạnh 2,4 lần (`LIFE`, `FORCE` đầu tệp). Lúc Cai quay lại ở hồi kết số cũ giữ nguyên. Máy đánh thử: không né ngã sau 22 giây; né một nửa số đòn thì qua sau 61 đến 68 giây, máu còn 7 đến 22 %; né 80 % qua sau 127 giây.
+- Đồ trong trận nằm ở túi tạm, không ghi vào `tui-do.json` của người chơi.
+- **Lỗi nặng đã sửa:** `mo-dau-hac-thanh.json` trên `main` thiếu khóa `"king"`, nên trùm hiện ra là Kẻ Gác Cổng, không phải Vua Không Tên. Đã đặt lại.
+- **Chủ Tọa:** phim 1 đặt trước `Prologue.start`, phim 2 thay `_end()` tới `finish()` nếu muốn; hiện phần này chạy bằng cảnh trong game. Lời cần thu giọng: `maps/loi/mo-dau-hac-thanh.json`, tiếng Anh `maps/anh/mo-dau.json`. Tôi có thêm một nút vào `menu.gd`.
+- Thử: `quest mo` và `quest mo-nga` (kèm `mo-dau` ở cuối) 0 lỗi; `quest king` và `quest vua-tram` trên map này 0 lỗi. Chụp hình: `nan/chup_mo_dau.gd`. **Chưa có người chơi thật, chưa đo FPS.**
+
 ## 24/12: Đợt năm (3), Quản lý 1: soi từng góc ba thị trấn
 
 Đã chụp mỗi map 12 góc bằng máy quay của game, thêm hai đầu đường, rồi sửa trong `tuyen/map_tran_ve.py`:
@@ -220,6 +236,22 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
+
+**Đã đưa quái và trùm vào chơi thử trên 100 map chính, map ẩn có quái và lâu đài; sửa bốn lỗi của trò chơi, mỗi lỗi có phép thử trước và sau.** Commit `afd257e`, nhánh `claude/practical-dirac-od2a8x`.
+
+| Lỗi | Ở đâu | Trước → sau |
+|---|---|---|
+| Ngai lâu đài hắc ám là Kẻ Gác Cổng, không phải Vua Không Tên (có từ b013609, vì map có `boss` mà không có `king`) | `maps/mo-dau-hac-thanh.json`: thêm `king` | `quest vua-tran` hỏng → OK |
+| Nhân vật bị đẩy lọt vào sườn đá hay mép nước sâu vài phân thì kẹt hẳn, không hướng nào ra được. Bot chơi thử từng đứng chết một chỗ hết 240 giây ở `c04-m07` | `hero.gd`: `step` gọi `_back_to_dry` | c04-m07: 386/400 điểm kẹt → 0; nay 0 lỗi trên 128 map |
+| Thú đang nhảy mà bị chuông đánh choáng thì treo lơ lửng tới khi nó đi chỗ khác | `herd.gd` `_move` | 21/21 con treo → 0 |
+| Trùm đứng đè lên dân làng; trùm dồn nhân vật vào góc thì đứng lồng vào nhau | `folk.gd` `_make_room`, `herd.gd` `_hold_him` | mọi lượt từng hỏng chạy lại: không còn đè |
+
+- **Thử mới:** `python3 tuyen/thu-trum.py` (21 map có trùm: tới được chỗ trùm, trùm thức, ngã một lần rồi đánh lại, hết hai thanh máu, đồ rơi nhặt được, đường ra còn mở), thêm `--that` để đánh như người chơi vừa phải, `--ket` cho hai lỗi kẹt và treo. Mã: `scripts/boss_trial.gd`, một dòng gọi trong `trial.gd`.
+- **Đã chạy:** 21/21 trùm sạch; dọn quái 420 lượt (100 map chính mỗi map 4 lượt, 10 map ẩn có quái mỗi map 2 lượt; khoảng nửa đầu trên mã cũ, nửa sau trên mã đã sửa): thắng 405, thua 13, hết giờ 2 (một là lỗi kẹt ở trên; một là bot cầm kích không với được đốm lửa bay giữa suối `c04-m03`, không phải lỗi). `quest foes king rivals vua-tran pals` OK.
+- **Còn lại, không sửa:** thả 50 quái một lúc (trò chơi nhiều nhất 32) thì khoảng một lượt trong mười có hai con, hay một con và một dân làng, chồng lên nhau chưa tới một giây; mã cũ và mã mới như nhau (2/15 và 2/15). `-- test` trên map mẫu `trai-dam-lay` báo 1 lỗi có sẵn, vì có dân làng đi ngang đường thử.
+- **Độ khó, để Chủ Tọa quyết:** bot vừa phải, đồ đúng chương, ba bình máu, một mạng, mỗi trùm 5 lượt. Trùm phụ quá dễ: thắng 48/50, phần lớn trong 9 đến 15 giây. Trùm chương khó hơn nhiều: thắng 0/5 ở chương 1, 3, 5, 7, 8, 10; 1/5 ở chương 2 và lâu đài; 3/5 ở chương 4, 6, 9. Bot chỉ né một nửa số chiêu, nên người chơi thật có thể khác.
+- **Hỏi Chủ Tọa:** lâu đài đang có 20 quái quanh Vua Không Tên, theo luật chung. Muốn trận cuối chỉ có hai người thì thêm `"quai": 0` vào map đó. Tôi để nguyên.
+- Sáu thị trấn, thành phố và mười map ẩn yên bình vẫn không có quái, đúng thiết kế. Chưa có người chơi tay.
 
 **Đã đặt vật riêng của chương 1 đến 9 vào map chính: 36 vật trên 26 map, đủ danh sách trong LICH-DEM.md.** Chỉ thêm vào cuối `things`; vật cũ, đường, quái, người giữ nguyên từng con số.
 

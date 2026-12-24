@@ -14,8 +14,8 @@ static func cell(rank: int, light := "", side := 76.0) -> Frame:
 	var f := Frame.new(); f.pic = art("o_trong" if rank == -1 else "o_khoa" if rank == -2 else "o_%d" % rank); f.cut = 34.0; f.scale = clampf(side / 160.0, 0.3, 0.6); f.set_content_margin_all(5)
 	if light: f.over = of(light, 44.0, Vector2.ZERO, f.scale, 16.0 * f.scale)
 	made[k] = f; return f
-static func title(l: Label, size: int, col := Color("ffe2a4")) -> Label:      # letters as a carver would cut them
-	if face == null: var v := FontVariation.new(); v.base_font = load("res://giao-dien/chu/Alegreya.ttf"); v.variation_opentype = {"wght": 700}; face = v
+static func title(l: Label, size: int, col := Color("ffe2a4")) -> Label:      # black letter, as a scribe would write a heading; all else is written in thuong.tres (project.godot)
+	if face == null: face = load("res://giao-dien/chu/tua.tres")
 	l.add_theme_font_override("font", face); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); l.add_theme_constant_override("shadow_offset_y", 2); return l
 static func rule(wide: float) -> TextureRect: var t := TextureRect.new(); t.texture = art("vach"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(wide, 10); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; return t
 static func field(at: Vector2, size: Vector2) -> Panel: var p := Panel.new(); p.position = at; p.size = size; p.add_theme_stylebox_override("panel", of("o_lom", 32.0)); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; return p

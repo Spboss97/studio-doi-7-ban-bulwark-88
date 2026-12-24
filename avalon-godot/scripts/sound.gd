@@ -241,10 +241,10 @@ func _process(dt: float) -> void:
 	clock += dt; hushed = maxf(0.0, hushed - dt); var q := move_toward(quiet, 0.0 if hushed > 0 else 1.0, dt * 2.5)
 	if q != quiet: quiet = q; for b in BUSES: _set_level(b)
 	if world and not is_instance_valid(world): _leave()
-	if world and world.is_inside_tree(): var c := get_viewport().get_camera_3d(); ear.global_transform = Transform3D(c.global_basis if c else Basis.IDENTITY, world.him() + Vector3(0, 1.4, 0))      # it is Cai who hears, left and right are those of the picture
+	if is_instance_valid(world) and world.is_inside_tree(): var c := get_viewport().get_camera_3d(); ear.global_transform = Transform3D(c.global_basis if c else Basis.IDENTITY, world.him() + Vector3(0, 1.4, 0))      # it is Cai who hears, left and right are those of the picture
 	tick -= dt; if tick <= 0: tick = 0.25; _look()
 	var wet := move_toward(echo.wet, (hall if world else 0.0) * 0.5, dt * 0.25); if wet != echo.wet: echo.wet = wet; AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Tieng"), 0, wet > 0.004)
-	if world and world.is_inside_tree() and not get_tree().paused: _town(dt)
+	if is_instance_valid(world) and world.is_inside_tree() and not get_tree().paused: _town(dt)
 	if world and not get_tree().paused: smith -= dt; if smith <= 0: smith = rng.randf_range(1.6, 2.4) if rng.randf() < 0.6 else rng.randf_range(5.0, 9.0); _hammer()
 	_mix(decks, dt, 0.3 if tune == "" or quiet_song(tune) else 0.7); _mix(loops, dt, 0.45)
 	if world and not get_tree().paused: growl -= dt; if growl <= 0: growl = rng.randf_range(4.0, 9.0); _growl()
