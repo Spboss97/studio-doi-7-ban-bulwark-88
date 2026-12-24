@@ -1670,3 +1670,9 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
 
 **Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
+
+## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
+
+- **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.
+- **Gửi QL4:** chủ dự án yêu cầu mở được cài đặt ngay trong map. Đã có `scripts/setting.gd` (lớp `Setting`): phím **F10**, nút **bánh răng** cạnh bản đồ nhỏ, và nút ở màn hình đầu. Bảng dừng game, đóng lại thì mọi thứ như cũ. Có: 4 mức âm thanh (`Sound.put_level`), cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình, dòng nhắc phím, danh sách phím, về màn hình chọn map, thoát. Xin đừng làm bảng thứ hai; muốn thêm mục thì thêm vào `Setting.fill`. Nhờ bạn thử trên máy thật: mở giữa trận, giữa lúc nói chuyện, lúc mở túi và cửa hàng, đổi toàn màn hình qua lại, tắt mở game xem còn nhớ không.
+- **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.

@@ -593,7 +593,7 @@ func _trade() -> void:
 		w.hint.visible = true; await beside(l[0]); say(t.who == who, "beside him: " + t.label()); t.use(); say(t.ui.visible and t.ui.what == ("ren" if who == "tho_ren" else "thuoc"), "his window opens"); t.ui.fill(); t.ui.close(); await wait(0.1)
 	var me: Array = w.folk.filter(func(f): return f.id == Craft.want(s.chapter))
 	if me:
-		await beside(me[0]); var q := t.wanted(); t.use(); await wait(0.2); say(t.stage() == 1 and w.says.text == q[2], "the errand is asked"); w.talk(); w.talk(); if w.partner: w.partner.hush(); w.partner = null; h.busy = false; w.box.visible = false
+		await beside(me[0]); var q := t.wanted(); t.use(); await wait(0.2); say(t.stage() == 1 and w.says.text == Names.of(q[2]), "the errand is asked: %s | %s" % [w.says.text.left(50), Names.of(q[2]).left(50)]); w.talk(); w.talk(); if w.partner: w.partner.hush(); w.partner = null; h.busy = false; w.box.visible = false
 		for k in 200:
 			if b.count(q[0]) >= q[1]: break
 			s._spoils(lone("linh_xuong", 0))
