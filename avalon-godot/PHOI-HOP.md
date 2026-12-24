@@ -1215,6 +1215,18 @@ Thêm 58 tệp vào `am/trum/` (0,5 MB), do `tuyen/tieng-trum.py` tính ra (bả
 **Đã thử:** `thu-am-thanh.py` cả 8 phần, `quest chu map boss`, `chu_anh.py` đều đạt; game đọc được mọi tệp mới. **Chưa thử:** nghe bằng tai trong game, FPS; đoạn mở đầu và lúc boss đáp xuống chưa xem lại bằng mắt sau khi đổi tên tiếng.
 **Vẫn chưa có tệp:** sấm (`sam-`), tiếng nền thiên nhiên (`canh-`, trừ phố và làng), nhạc trận, nhạc trùm và nhạc màn hình đầu (`nhac-`): chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
 
+## Quản lý 4: thử tiếng quái và Cai ngay trong map
+
+Người chơi máy điều khiển Cai 45 giây trên mỗi map `c01-m03 c02-m04 c03-m05 c06-m04 c07-m05 c08-m05`, quái đặt như khi chơi thật; thu lại âm thanh game phát ra (`--write-movie`) và đo từng tiếng.
+
+- **Gặp đủ 12 loài**, loài nào cũng có tiếng kêu, đau, chết; bước chân có ở 10 loài biết đi hoặc bay. Bước của Cai đổi đúng theo cỏ, đất, đá, gỗ, tuyết, nước.
+- **Độ rõ:** đòn trúng, đau, chết cao hơn nhạc và tiếng nền chừng 17 tới 22 dB, bước của Cai chừng 11 dB, bước của quái ở gần 4 tới 8 dB; tinh anh đi ở xa trên 15 m chìm dưới nhạc.
+- **Không tiếng nào bị mất chỗ**, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); mức chặn chống rè chỉ chạm khoảng 1 % thời gian.
+- **Đã sửa:** Cai kêu đau dồn dập (có lúc cách nhau 0,27 giây), nay cách ít nhất 0,9 giây (`hero.gd`).
+- **Ghi nhận, không phải lỗi:** quái hầu như chỉ dùng chiêu; đòn thường (`vung-tay`, `vung-nang`) chỉ xảy ra khi đã có hai con khác đang ra chiêu.
+- **Còn thiếu:** câu nói của quái (`am/loi/quai-*`) chưa có tệp giọng trong kho, nên hiện chữ mà không có tiếng.
+- **Chưa thử:** nghe bằng tai người, FPS trên máy thật.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1254,6 +1266,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 | Tiếng 12 loài quái thường, bước chân của chúng, tiếng vung vũ khí | xong, chờ trộn | commit có dòng này | 147 tệp; xem mục ngay trên; chưa đo FPS |
 | Tiếng của Cai (bước chân, giọng, chuông), đồ vật, nút bấm; hai chỗ gọi tên tiếng sai | xong, chờ trộn | commit có dòng này | 58 tệp; xem mục ngay trên; chưa đo FPS |
+| Thử tiếng quái và Cai trong sáu map; giãn tiếng đau của Cai | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
