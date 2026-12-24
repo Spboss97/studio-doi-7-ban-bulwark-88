@@ -7,6 +7,18 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: góc rèn cho mọi thợ rèn (Quản lý 2, theo lời chủ dự án)
+
+- **Trước đây:** 97 trong 101 thợ rèn ở trại gõ búa vào khoảng không, không lò, không đe; nơi có đe thì đe lệch khỏi búa.
+- **Nay (`scripts/smithy.gd`, mới):** map có sẵn đe thì thợ rèn được đặt đúng trước đe. Map chưa có thì game tự tìm chỗ quanh trại rồi dựng lò đá có ống bễ, đe, thùng nước, đống than, giá đồ nghề; chỗ hẹp thì bỏ than và giá. 95 map có góc rèn mới (90 đủ bộ, 5 bản gọn).
+- **Không đụng tệp map nào.** Chỗ dựng cố định theo từng map, chỉ nhận khi lối ra, rương, bếp lửa, người và chỗ quái ra vẫn đi tới được. Trong `world.gd` chỉ thêm một biến và hai lời gọi `smithy.settle`; `sound.gd` một chỗ, để có tiếng lò và tiếng búa.
+- **Ai thêm vật vào map (MAP, Quản lý 1, Quản lý 3):** muốn tự đặt lò thì để `anvil` cách thợ rèn dưới 14 m, thợ sẽ tự tới đó và góc rèn không dựng nữa.
+- **Lời thoại:** `maps/loi/chuong.json` có `tho_ren`, 11 câu, kèm tiếng Anh. Chưa thu giọng.
+- **Thợ giáp ở `thanh-1`** không còn gõ búa vào không khí: anh ta chỉ đứng bán.
+- **Bài thử mới `nan/thu_ren.gd`:** mỗi nhát búa trúng giữa đe, Cai tới được thợ rèn, đường ra còn thông.
+- **Đã chạy:** `thu-ket.py` 126 map, 0 lỗi; `quest gear finds rests trade foes soat seats map co_tay`, `pets` c01-m03, `quai=32` hai map, `test` mười hai map: đều đạt.
+- **Đang chạy lúc ghi:** quét lại `thu_ren.gd` cả 129 map trên bản cuối, `san` bốn map có trùm, `thu-map-an.py`, `ally`. FPS chưa đo, chưa thử trên máy thật.
+
 ## 24/12: đưa mọi tài nguyên vào game và thử lại (Quản lý 2, theo lời chủ dự án)
 
 - **Đã kê:** mở cả 129 map như người chơi mở (`nan/kiem_ke.gd`, cách dùng ở đầu tệp), ghi lại ai đứng ở đâu. Không lỗi mã. Dân, đồng đội, chủ tiệm, 10 trùm phụ, trùm chính, 100 món vũ khí và trang bị đều có trong game. Chỉ dùng bản mới nhất.

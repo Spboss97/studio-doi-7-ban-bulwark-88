@@ -178,7 +178,7 @@ func _enter(w: Node3D) -> void:
 	_leave(); world = w; at_menu = false; spots.clear(); growl = rng.randf_range(4.0, 8.0)
 	for f in w.fires: spots.append(["canh-lua", Vector2(f[1].x, f[1].z), 7.0])
 	for q in w.plan.get("things", []): if q[0] == "vent": spots.append(["canh-soi-suc", Vector2(q[1], q[2]), 6.0])
-	places = lay_out(w.plan.get("things", [])); if w.plan.get("boss"): places.append(["san-trum", Vector2(w.plan.boss[0], w.plan.boss[1]), 4.0, 1.0])      # where the king waits the air is another
+	places = lay_out(w.plan.get("things", []) + w.smithy.things); if w.plan.get("boss"): places.append(["san-trum", Vector2(w.plan.boss[0], w.plan.boss[1]), 4.0, 1.0])      # where the king waits the air is another
 	hall = 0.0; ear.make_current(); last.clear()
 
 ## Which places this map has, by what stands together: [kind, middle, how far its things reach, 0 to 1 how much of such a place it is].

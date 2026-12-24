@@ -13,6 +13,7 @@ var folk: Array[Folk] = []; var partner: Folk; var quiet := 0.0; var key := ""; 
 var menu := MenuTalk.new(); var errand := Errand.new(); var aside_ := 0.0      # who has more to say than one line; what people ask for (scripts/menu_talk.gd, errand.gd); how long a word of his own still stands there
 var legend := Legend.new()                     # the tales told on the quiet hidden maps, and what is asked for (scripts/legend.gd)
 var repose := Repose.new()                     # fires, benches and chairs he can sit by (scripts/repose.gd)
+var smithy := Smithy.new()                     # where the smith works: his hearth, anvil and tools (scripts/smithy.gd)
 var hidden := Hidden.new()                     # the ways into the hidden maps and out of them (scripts/hidden.gd)
 var castle := {}                               # the dark castle, if this map has it (scripts/castle.gd)
 var story := Adventure.new()                   # monsters, chests, the bag (scripts/adventure.gd)
@@ -221,7 +222,7 @@ func _trail() -> Array:   # the shortest way through the map, from where he come
 	return out
 
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
-	if plan.has("folk"): trail = _trail(); return plan.folk
+	if plan.has("folk"): trail = _trail(); return smithy.settle(self, plan.folk.duplicate(), false)
 	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1)); trail = _trail()
 	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3) and roads.room(p) > 0.5 and walked[roads.cell(p)] < Way.FAR and trail.all(func(q): return p.distance_to(q) > 1.1)
 	for q in plan.get("people", []):
@@ -255,7 +256,7 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 			for k in 600:
 				var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.5 + k * 0.02)
 				if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.8: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if who == "tho_ren" else ""]); break
-	return out
+	return smithy.settle(self, out)
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
 	var talks := "res://maps/loi/%s.json" % key; var chat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(talks)) if FileAccess.file_exists(talks) else {}      # who -> ten lines of small talk
