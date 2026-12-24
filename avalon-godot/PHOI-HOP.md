@@ -590,6 +590,34 @@ Dò bằng `tuyen/thu-chuyen-dong.py`: `cai coc_dam phu_09 phu_10` trước có 
 - **Gửi Quản lý 3:** `sneak*`, `dau_di`, `diu_*` là động tác đi, thân dời theo gốc. Bộ dò đang coi là đứng yên nên báo trượt 38 đến 56 cm. Nên tính như `walk`.
 - Chưa đo FPS. Chưa xem lại phim mở đầu với động tác mới của Cai. `TEP.txt` chưa dựng lại; người gộp dựng.
 
+## 24/12: map chương 8 và 9, sáu món riêng (Quản lý 4)
+
+Đã chụp mỗi map trong kho sáu chỗ ở góc máy chơi. Thấy: `c08` lặp cột băng, cửa vào và nửa dưới trống, không có gì cho biết đây là Camlann; `c09-an1` tên Lò Ấp Trứng Rồng mà không có trứng; `c09-an2` lặp nấm. Không thấy vật lơ lửng hay chìm.
+
+| Món | Tam giác | Chuyện |
+|---|---|---|
+| `c08_drum` | 16.800 | trống trận của lữ đoàn băng, có sừng ở hai đầu xà; dáng hai thì mặt trống đã rách |
+| `c08_knight` | 10.200 đến 10.900 | hiệp sĩ Camlann đóng băng: một người quỳ tựa kiếm, một người đứng cầm khiên và thương |
+| `c08_mammoth` | 9.200 đến 10.800 | sọ ma mút nửa chìm trong tuyết, ngà bọc đai sắt, chuông treo giữa hai ngà; dáng hai gãy một ngà |
+| `c09_nest` | 23.000 | ổ trứng rồng: cành cháy và xương đan vòng, năm quả trứng có vảy, một quả đã nở |
+| `c09_chain` | 12.900 | cột bazan từng xích rồng, mắt xích cuối còn đỏ, còng đã trống |
+| `c09_crown` | 23.400 | đầu tượng vua đội vương miện, nửa mặt vỡ, bên trong chỉ có lửa ("Dưới vương miện không có ai") |
+
+Mỗi món có hai dáng, ở `scripts/vat_c08.gd` và `scripts/vat_c09.gd`.
+
+| Map | Thêm | Tam giác thêm |
+|---|---|---|
+| `c08-an1` | sọ ma mút ở cửa vào, trống cạnh lửa trại, ba hiệp sĩ dọc đường | khoảng 59.000 |
+| `c08-an2` | trống sau suối, một hiệp sĩ | 26.900 |
+| `c09-an1` | hai ổ trứng, trụ xích, đầu vua | 82.400 |
+| `c09-an2` | đầu vua ở cửa vào, ổ trứng, trụ xích | 59.400 |
+
+- **Thử:** `thu-ket.py` với 480 điểm: bốn map không lỗi. Chỗ hẹp nhất 1,0 m; ở `c09-an1` trước đó là 1,2 m. Hai ô kín của `c09-an1` đã có từ trước. `quest finds foes` OK, `test` với `c09-an1` OK. Chỉ thêm vật, không dời vật cũ.
+- **Cần biết:** rương giấu do game tự chọn chỗ theo khoảng trống, nên vài rương trên bốn map này đổi chỗ.
+- **Đã tự chọn:** đặt đầu vua ngay cửa `c09-an2`, vì sau bụi đá làm lối tới thảo dược chỉ còn 0,68 m.
+- **Đề nghị cho map chính trên SPBoss:** `c08-m08` (nhà của ma mút) nên có `c08_mammoth` và `c08_drum`; `c08-m09` rải hai đến ba `c08_knight`; `c09-m08` Nghĩa Địa Rồng nên có `c09_nest` và `c09_chain`; map trùm chương 9 nên có `c09_crown`. `c09_crown` chỉ dùng từ chương 9 trở đi vì nó nói trước chuyện nhà vua.
+- **Còn lại:** chưa đo FPS. Ba đống lửa ở `c08-an1` và năm hạt giống ở `c09-an1` theo `COT-TRUYEN-AN.md` chưa có trong mã; ai đặt thì tránh các vật mới này.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -606,6 +634,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Phế tích và đồ u ám: 21 món dựng lại, ba dáng cho bảy món | xong, chờ trộn | c738672 | xem mục "phế tích và đồ u ám" ngay trên; chưa đo FPS |
 | Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | 5d519f4 | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
 | Lỗi chuyển động nặng của `cai coc_dam phu_09 phu_10`; `pine yew` bản nhẹ | xong, chờ trộn | commit có dòng này | xem mục "lỗi chuyển động của Cai" ngay trên; chưa đo FPS |
+| Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
