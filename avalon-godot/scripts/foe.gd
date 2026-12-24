@@ -50,7 +50,9 @@ func gathers() -> bool: return is_instance_valid(spell) and spell.age < (W if sp
 func faces() -> float: return atan2(spell.p.x - global_position.x, spell.p.z - global_position.z)      # where he looks while he does it
 func far(s: String) -> float: return Spells.RANGE.get(s, 6.2)      # from how far he uses it
 
-func _wake() -> void: awake = true; Sound.at("gam-" + Sound.voice(self), global_position); _cry("thay")
+func _wake() -> void:
+	if Entrance.due(self): Entrance.begin(self); return      # the first time he shows himself (scripts/entrance.gd)
+	awake = true; Sound.at("gam-" + Sound.voice(self), global_position); _cry("thay")
 func _cry(when: String) -> void: if not self is Rival: Voice.cry(self, "trum_%02d" % throne, when, 3.4, when != "danh")      # the ten rivals have no words of their own yet
 func calm() -> void: awake = false; hp = top; late = 1.0; rage = 0; greats = 0; if act > 1: act = 1; top /= 1.2; hp = top; strength /= 1.2; glow.light_energy = 0.0; _shape(1)      # he lets him go, and his wounds close
 

@@ -4,7 +4,7 @@ extends Node3D
 
 const LAYERS := ["1-nen-dat", "2-co-va-cay-thap", "3-nuoc", "4-cau", "5-cay-va-do-vat", "6-nhan-vat", "7-anh-sang-va-suong"]
 var layer: Array[Node3D] = []
-var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := Vector3.ZERO; var free_cam := false
+var hero := Hero.new(); var cam := Camera3D.new(); var far := 15.5; var aim := Vector3.ZERO; var free_cam := false; var film: Entrance
 var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := Environment.new(); var we := WorldEnvironment.new()
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
@@ -462,6 +462,7 @@ func _camera(k: float) -> void:
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
 	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
 	var away := lerpf(far, minf(far, 6.2), close); cam.global_position = aim + Vector3(0, sin(up), cos(up)) * away; cam.look_at(aim)
+	if film: film.look(cam)
 	if Fx.shake > 0.01: var t := Time.get_ticks_msec() * 0.001; cam.h_offset = sin(t * 71.0) * Fx.shake * 0.10; cam.v_offset = sin(t * 83.0 + 1.0) * Fx.shake * 0.10
 	else: cam.h_offset = 0.0; cam.v_offset = 0.0
 	sun.directional_shadow_max_distance = clampf((away * sin(up) + 1.2) / sin(up - deg_to_rad(cam.fov / 2)) * 1.04, 10, 60)   # as far as the upper edge of the picture sees the ground
