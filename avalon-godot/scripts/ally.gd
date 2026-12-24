@@ -49,7 +49,7 @@ func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completio
 
 # ---------------------------------------------------------------- where he can stand, and how he gets there
 func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.16 if tight > 0 or lost > 0.4 else 0.26, roads.room(me) + 0.0005)
-func _put(q: Vector2) -> void: global_position = Vector3(q.x, lerpf(global_position.y, Land.floor_at(q.x, q.y), 0.35), q.y)
+func _put(q: Vector2) -> void: var was := global_position; var fy := Land.floor_at(q.x, q.y); global_position = Vector3(q.x, lerpf(was.y + clampf(fy - Land.floor_at(was.x, was.z), -0.08, 0.08), fy, 0.35), q.y)
 
 ## A free spot beside Cai, behind him if there is one.
 static func beside(w: Node3D, r := 1.5) -> Vector2:

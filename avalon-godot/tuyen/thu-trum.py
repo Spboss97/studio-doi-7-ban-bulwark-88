@@ -1,6 +1,7 @@
 """Every boss in his own place, with the creatures of his map: python tuyen/thu-trum.py [--that] [--lot 3] [--side 4] [c05 | c03-m07 ...]
 The ten maps cNN-m10, the ten a side boss haunts (Rival.HOMES) and the Black Castle. Without --that: a Cai whom nothing kills, and every fault of the ground, the way and the fight is looked for (scripts/boss_trial.gd).
 With --that: a middling Cai of that chapter with one life; how often does he win, and in how many seconds?
+--ne 90: he sees 90 of 100 blows early enough and steps out of their way (50 if not said). --binh 6: with six flasks, not three.
 With --ket (all maps that have a file, or those named): creatures whose leap was cut off, and Cai pressed into a slope or a bank."""
 import json, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -24,15 +25,17 @@ if ket:
 
 def run(q, *more):
     k, lot = q
-    try: r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "--fixed-fps", "60", "--", "quest", "san-that" if that else "san", f"res://maps/{k}.json", f"lot={lot}", *more], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=170); out = r.stdout + r.stderr
+    try: r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "--fixed-fps", "60", "--", "quest", "san-that" if that else "san", f"res://maps/{k}.json", f"lot={lot}", f"ne={opt('--ne', 50) / 100}", f"binh={opt('--binh', 3)}", *more], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=170); out = r.stdout + r.stderr
     except subprocess.TimeoutExpired as e: out = (e.stdout or b"").decode("utf8", "replace") + "\nFAIL no answer in 170 s"
     m = re.search(r"^TRAN (.*)$", out, re.M); return k, lot, json.loads(m[1]) if m else {}, re.findall(r"^(?:FAIL|SCRIPT ERROR:?) (.*)$", out, re.M) + ([] if m else ["no result"])
 
 
-t = time.time(); wrong = 0
+t = time.time(); wrong = 0; seen = []
 if not that: caught = any("no room" in b for b in run((maps[0], 1), "bay")[3]); wrong += not caught; print("ok   " if caught else "FAIL ", "a boss put into a rock is found out")      # does this test see anything at all?
 with ThreadPoolExecutor(opt("--side", 4)) as ex:
     for k, lot, o, bad in ex.map(run, [(k, n + 1) for k in maps for n in range(opt("--lot", 3 if that else 1))]):
-        wrong += bool(bad); print("FAIL" if bad else "ok  ", k, lot, " ".join(f"{a}={o.get(a)}" for a in ("ten", "kq", "con", "con_lai", "giay", "thanh", "mau", "tren", "chieu", "binh", "cai", "buong")), flush=True)
+        seen.append((k, o)); wrong += bool(bad); print("FAIL" if bad else "ok  ", k, lot, " ".join(f"{a}={o.get(a)}" for a in ("ten", "kq", "con", "con_lai", "giay", "thanh", "mau", "tren", "chieu", "binh", "cai", "buong")), flush=True)
         for q in bad[:10]: print("       ", q[:220], flush=True)
+if that:
+    for k in maps: l = [o for a, o in seen if a == k and o]; print(f"{k:18s} won {sum(o['kq'] == 'THANG' for o in l)}/{len(l)}  {sum(o['giay'] for o in l) / max(1, len(l)):4.0f} s  left of him {sum(max(0, o['mau']) / o['tren'] + (o['thanh'] == 1 and k not in homes) for o in l) / max(1, len(l)):.2f} bars  drunk {sum(o['binh'] for o in l) / max(1, len(l)):.1f}  Cai {sum(o['cai'][0] / o['cai'][1] for o in l) / max(1, len(l)):.0%}")
 print(f"{len(maps)} maps, {wrong} runs with a fault, {time.time() - t:.0f} s"); sys.exit(int(wrong > 0))

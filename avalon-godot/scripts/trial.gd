@@ -66,7 +66,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
-	if part in ["", "ally", "seats"]: await _ally_sits()
+	if part == "seats" or (part in ["", "ally"] and not w.repose.fires.is_empty()): await _ally_sits()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)

@@ -237,6 +237,24 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Trùm khó hơn, theo yêu cầu của chủ dự án.** Commit `71812fb`, nhánh `claude/practical-dirac-od2a8x`.
+
+- **Mọi trùm (trừ Vua Không Tên có bộ riêng):** nổi giận khi sang thanh máu thứ hai (trùm phụ: khi còn nửa máu). Lúc ấy 45% số lần nối ngay một chiêu nữa, không bao giờ ba chiêu liền; và ngắm vào chỗ Cai đang chạy tới. Vòng báo hiện đúng chỗ đó, quay lại là thoát.
+- **Trùm phụ** (`rival.gd`, bảng `WHO`): máu gần gấp đôi, đòn đau hơn, nghỉ ngắn hơn. Bảng trong `TRUM-PHU.md` đã đổi theo.
+- **Trùm chương** (`foe.gd`, bảng `HARD`): mỗi chương một mức máu, đòn, nghỉ. Tăng mạnh ở chương 2, 4, 6, 9 vì trước đó luôn thua; chương 3 giảm sát thương còn 0,85 vì nó khó hơn cả chương 10.
+- **Vua Không Tên** (`king.gd`): máu 700 và 960 (trước 620 và 860), nghỉ ngắn hơn, mạng đầu còn nửa máu cũng biết nối chiêu.
+
+| Bot, đồ đúng chương, một mạng | Trùm phụ trước → sau | Trùm chương và lâu đài trước → sau |
+|---|---|---|
+| Giỏi (né 90%), 3 bình máu | 39/40 → 27/40 | 25/44 → 10/44 |
+| Vừa (né 50%), 3 bình máu | 29/30 → 29/30, trận dài gấp đôi | 21/33 → 8/33 |
+| Giỏi, 6 bình máu | chưa đo đủ | sau: 30/44, trùm nào cũng có lượt thắng |
+
+- **Đính chính báo cáo dưới:** số "0/5" của trùm chương ở đó sai lệch, vì bot đánh liên tục nên gần như không uống bình máu nào. Bot đã sửa; số ở bảng này mới đúng.
+- **Trùm đi vòng qua người đứng yên một chỗ** (`foe.gd` `_shift`), trước đây giẫm lên họ.
+- **Chỉnh độ khó:** sửa hai bảng trên rồi chạy `python3 tuyen/thu-trum.py --that --ne 90 --binh 6`. Muốn về như cũ: đặt `HARD` thành 1,0 hết và lấy lại `WHO` cũ.
+- `quest king rivals foes vua-tran` OK, `thu-trum.py` 21/21 sạch. Bot không dùng đồng đội, nấu ăn hay luật riêng của từng con. Chưa có người chơi tay.
+
 **Đã đưa quái và trùm vào chơi thử trên 100 map chính, map ẩn có quái và lâu đài; sửa bốn lỗi của trò chơi, mỗi lỗi có phép thử trước và sau.** Commit `afd257e`, nhánh `claude/practical-dirac-od2a8x`.
 
 | Lỗi | Ở đâu | Trước → sau |
@@ -1596,6 +1614,8 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - **Cổ:** 27 thân đời trước có cổ là ống trơn ít mặt, nay nặn lại: gốc cổ loe xuống vai, có cơ hai bên và gáy, đàn ông có trái cổ. Không lồi qua áo khăn. Công cụ `nan/co.gd` và `nan/co.py`, chạy trên `.res` đã đóng nên **đóng lại thân từ `ra/*.bin` thì phải chạy lại** (cả `go_dinh`, `day_toc`, `go_lop`). Chưa làm: npc_03, npc_05, npc_07, odo (khăn che kín cổ) và linh_ma (thân trong suốt, hai lớp da sẽ lộ).
 - **Đồng đội ngồi cùng Cai bên bếp lửa** (`scripts/ally.gd`, động tác `sit_*` riêng cho cả 8 người): ngồi cách Cai chừng 1,2 m, đứng dậy cùng Cai, trúng đòn thì bật dậy. Bài thử mới `quest seats`.
 - `nan/go_lop.py`: đốm áo trong lòi qua áo ngoài, đã gỡ cho 13 người.
-- **Việc của MAP, chưa sửa:** `quest ally` báo 8 lỗi "keeps near him", bản cũ của tôi cũng báo y vậy. Đồng đội theo đúng; chính Cai (máy lái) kẹt ở (15.2, 1.35) gần lối ra map đầu, khe ở đó chỉ rộng 0,32 m mỗi bên trong khi đường đi tính 0,36 m.
+- elen: gỡ một lọn tóc lạc chĩa ra sau gáy.
 
-**Thử:** `rests co_tay soat tran duo seats gal` và `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` trên 28 thân: 27 lỗi, 3 nặng, đều là vỏ gươm của edric cắm xuống đất lúc ngồi (vỏ gắn liền hông; người thì ngồi đúng, đã soi ảnh). Chưa đo FPS.
+**Thử:** `rests co_tay soat tran duo seats gal` và `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` trên 28 thân: 27 lỗi, 3 nặng, đều là vỏ gươm của edric cắm xuống đất lúc ngồi (vỏ gắn liền hông; người thì ngồi đúng, đã soi ảnh). Chưa đo FPS. Sau khi nhập `main` `1534cea`: `seats co_tay duo soat` 0 lỗi, `ally` trên `c01-m03` 0 lỗi. Đã soi ảnh lúc đánh và chạy của cả 8 đồng đội: cầm đúng món, thế đánh ổn.
+- **Còn lại (24 lỗi nhẹ):** maud `attack1` giật tay phải; pip `attack1` mái chèo chạm người, `work` cắm đất 18 cm; gunnar và pip cán đồ cắm đất lúc ngồi; npc_04, npc_09 `work` giật ngón tay.
+- **Đang chờ người chủ:** ảnh mẫu 4 chiều cho 6 cô phải nặn lại mặt (npc_01, npc_04, npc_05, npc_08, npc_10, chu_vu_khi). Phiên này không có công cụ vẽ ảnh.
