@@ -18,7 +18,7 @@ def harp():
 
 def npc_10():
     h = Human(2.02, fem=1., headk=.98, wide=.90, limb=.84, bust=.75, seed=311); k = h.k; J = h.J; up = h.up; M = h.M; SK = 'dccfcb'; hd = J['head']; hk = h.hk; g = np.random.default_rng(10)
-    face(h, dict(jaw=.86, chin=1.02, brow=.7, nose=1.06, nosew=.80, bridge=.35, cheek=1.12, thin=.35, age=.04, fem=1., eye=1.12, open=.78, iris='a9c6e8', haircol=HAIRC, browcol='a9adbb', browthick=.6, lips='a8808a', lip=1.05, mouthw=.92, long=1.06), SK, hollow=.3)
+    face(h, dict(jaw=.86, chin=1.02, brow=.7, nose=1.06, nosew=.80, bridge=.35, cheek=1.12, thin=.35, age=.04, fem=1., eye=1.12, open=.78, iris='a9c6e8', haircol=HAIRC, browcol='a9adbb', browthick=.6, lips='a8808a', lip=1.05, mouthw=.92, long=1.06), SK, hollow=.3, mat='npc_10')
     cl = h.h['clay']
     # tóc: hai lớp dải dài từ đường ngôi xuống tận gót, năm chuỗi khớp sau lưng
     h.onhead(H.cap(h.h, H.fringe(.176, .094, .0), .006, 2200, C_(HAIRC) * .70)); XS = np.array([.20, .10, 0, -.10, -.20]); chs = []

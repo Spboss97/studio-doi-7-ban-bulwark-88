@@ -20,7 +20,7 @@ def helmet():
 
 def npc_08():
     h = Human(1.86, fem=.55, headk=1.10, wide=1.20, belly=.30, limb=1.16, bust=.7, seed=283); k = h.k; J = h.J; up = h.up; M = h.M; SK = 'd8a68c'; hd = J['head']; hk = h.hk
-    face(h, dict(jaw=1.06, chin=1.02, brow=.95, nose=1.12, nosew=1.12, bridge=.4, cheek=1.12, fat=.35, age=.50, fem=.55, eye=1.02, open=.80, iris='7fb0cc', haircol='cdbb92', browcol='b7a578', browthick=1.2, lips='a4625a', lip=.95, mouthw=1.05, ruddy=1.8), SK, hollow=.2)
+    face(h, dict(jaw=1.06, chin=1.02, brow=.95, nose=1.12, nosew=1.12, bridge=.4, cheek=1.12, fat=.35, age=.50, fem=.55, eye=1.02, open=.80, iris='7fb0cc', haircol='cdbb92', browcol='b7a578', browthick=1.2, lips='a4625a', lip=.95, mouthw=1.05, ruddy=1.8), SK, hollow=.2, mat='npc_08')
     cl = h.h['clay']; g = np.random.default_rng(8)
     # tóc vàng tro chải lệch về hai bím to rủ trước ngực, đuôi bím đóng băng
     line = H.fringe(.172, .092, .028); h.onhead(H.cap(h.h, line, .006, 2200, C_('b39f72') * .75))

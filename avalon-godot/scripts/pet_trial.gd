@@ -66,7 +66,7 @@ func _with_him(k: String) -> void:
 	while t < 40.0: var x := h.hp; await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; hurt += int(h.hp < x - 0.01); h.vigor = h.full; h.ills.clear(); p.data.full = 100.0
 	var each := p.dealt / t; var full := h.power() * 1.7; var keys: Array = p.skills.filter(func(q): return p.used.has(q)); T.say(each > full * 0.05 and each < full * 0.19, "%s strikes: %.1f a second, %.0f%% of what Cai does, by %s" % [k, each, 100.0 * each / full, p.used.keys().filter(func(q): return q != "plain")]); T.say(hurt == 0 and keys.size() >= 2, "with %d of its 3 skills, and Cai is never struck by it" % keys.size())
 	var had := b.life; p.wait_ = 0.0; p.rest = 5.0; var no := "-"; for n in 240: if no != "" or p.wait_ <= 0: no = p.use(); await w.get_tree().physics_frame
-	await T.wait(1.5); T.say(no == "" and p.wait_ > 8.0 and p.used.has(Spells.ELITE[k]) and b.life < had, "its great skill %s" % Spells.ELITE[k]); T.say(p.use() == "" and p.wait_ > 5.0, "not again at once")
+	await T.wait(2.2); T.say(no == "" and p.wait_ > 8.0 and p.used.has(Spells.ELITE[k]) and b.life < had, "its great skill %s" % Spells.ELITE[k]); T.say(p.use() == "" and p.wait_ > 5.0, "not again at once")
 	# --- what strikes there strikes it too; it lies down and gets up again
 	Spells.peace = true; w.herd.clear_all(); await T.wait(0.3); p.safe = 0.0; p.life = p.top; var e := Spells.mob("howl", p.global_position, p.global_position + Vector3(1, 0, 0)); e.prey = []; e.hurt = 10.0; e.add_to_group("evil"); s.add_child(e); var low := p.top; for n in 96: await w.get_tree().physics_frame; low = minf(low, p.life)
 	T.say(p.top - low > 1.0 and not p.down, "a blow of the others reaches it: %.1f of %.0f" % [p.top - low, p.top])

@@ -51,7 +51,7 @@ void fragment() {
 		float g = fbm(vec2(UV.x * 7.0, UV.y * 95.0)); float k = fbm(vec2(UV.x * 3.0 + 9.0, UV.y * 210.0)); h = g * 0.0016 * mid; col *= 0.55 + 0.75 * g; col *= 1.0 - 0.35 * smoothstep(0.58, 0.72, k); col = mix(col, col * 1.45, edge * 0.7); col *= 1.0 - 0.4 * dirt; rough = 0.68; spec = 0.3;
 	} else if (s == 4) {   // skin
 		ao = max(ao, 0.42 * smoothstep(0.0, 0.04, abs(rp.x)));      // skin under hair is not black when the wind lifts the hair (the mouth, in the middle, stays dark)
-		vec4 fm = vec4(0.0); if (face_on > 0.5 && UV.x > 39.5) { fm = texture(face_map, UV - 40.0); col = mix(col, fm.rgb, fm.a); ao = mix(ao, 1.0, fm.a * 0.7); dirt *= 1.0 - fm.a * 0.8; }
+		vec4 fm = vec4(0.0); if (face_on > 0.5 && UV.x > 39.5) { fm = texture(face_map, UV - 40.0); if (slot > 0.5) fm.rgb *= srgb(pal[int(slot + 0.5)]); col = mix(col, fm.rgb, fm.a); ao = mix(ao, 1.0, fm.a * 0.7); dirt *= 1.0 - fm.a * 0.8; }
 		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; h += dot(fm.rgb, vec3(0.33)) * fm.a * 0.0011 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
 #ifdef NEAR_BY
 			SSS_STRENGTH = 0.22;   // light under the skin: only up close, for one such face makes the card draw the whole picture in two parts
