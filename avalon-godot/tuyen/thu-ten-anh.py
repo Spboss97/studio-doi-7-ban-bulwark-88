@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent; MAPS = ROOT / "maps"
 BOOK = T.book(T.IN); ALL = {**BOOK, **T.book(T.ONLY)}
 SMALL = set("the a an of old and in on to one with at by who that from".split())
 # names of the old story and of small things, which have no label of their own in the game
-FREE = set("God Grandmother Gran Nan Father Mister Old Penns June Pan Stand Tabby Courage Ginger Tea Onion Millet Stubborn Promise Chime".split())      # how one calls one's own, a month, a cat, a blade, a drink, a boat
+FREE = set("God Grandmother Gran Nan Father Mister Old Penns June Pan Stand Tabby Courage Ginger Tea Onion Millet Stubborn Promise Chime Hard Ready".split())      # how one calls one's own, a month, a cat, a blade, a drink, a boat
 # places that people of the land call by a plain word; their whole name stands on the signs
 PLAIN = {"Đầm Sương": "marsh", "Tu Viện Lặng": "abbey", "Bến Đò Đen": "here", "Mỏ Đồng Đỏ": "copper", "Sóng Ru": "village", "Mồ Tập Thể": "stones"}
 words = lambda s: [w for w in re.findall(r"[A-Za-zÀ-ÿ]+", s.replace("’s", "").replace("'s", "")) if w.lower() not in SMALL]
@@ -30,6 +30,7 @@ def main():
             if not en or PLAIN.get(k, "-") in has: continue
             if not any(w.lower() in has for w in want): print(f"{f}: '{k}' is '{BOOK[k]}': {vi} => {en}"); bad += 1
             elif len(want) > 1 and k in PLACES and not all(w.lower() in has for w in want): print(f"{f}: place '{k}' is '{BOOK[k]}': {vi} => {en}"); bad += 1
+        if f == "giao-dien.json" and not en.endswith("."): continue      # what stands on buttons, skills and quests: titles, all in capitals
         for m in re.finditer(r"(?<=[a-z,;] )[A-Z][a-zà-ÿ]+(?:'s)?", en):
             w = m[0].removesuffix("'s")
             if w not in KNOWN and w not in FREE and w != "I" and w not in vi: print(f"{f}: '{w}' is not in the book: {vi} => {en}"); bad += 1
