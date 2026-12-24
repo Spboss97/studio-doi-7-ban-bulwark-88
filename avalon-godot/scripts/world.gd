@@ -68,6 +68,7 @@ func _ready() -> void:
 	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args and args[0] == "am": await get_tree().process_frame; await SoundTrial.new().run(self); return
+	if args and args[0] == "khu": await get_tree().process_frame; await PlaceTrial.new().run(self); return
 	if args and args[0] == "quest": await get_tree().process_frame; await Trial.new().run(self, args[1] if args.size() > 1 else ""); return
 	if args and has_method("_do_" + args[0]): await get_tree().process_frame; call("_do_" + args[0], args[1] if args.size() > 1 else "")
 

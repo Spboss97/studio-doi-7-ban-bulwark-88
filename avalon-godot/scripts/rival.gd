@@ -5,16 +5,16 @@ extends Foe
 
 ## name, life, what a skill costs Cai, seconds of warning, seconds of rest between two skills, from how far he uses each of the three, what Cai notices about him
 const WHO := [
-	["Bù Nhìn Không Ngủ", 240, 10, 1.25, 2.6, [3.4, 6.5, 7.0], "Rơm khô bén lửa rất nhanh. Cháy rồi thì nó hung hơn, nhưng cũng dễ gãy hơn."],
-	["Sồi Rỗng Đếm Chín", 300, 11, 1.20, 2.4, [7.5, 7.0, 4.8], "Đừng để nó đứng yên quá lâu. Rễ cắm xuống là vết thương liền lại."],
-	["Cua Cõng Mộ", 340, 12, 1.15, 2.3, [4.5, 7.5, 6.0], "Càng và mai trước cứng như đá mộ. Vòng ra sau lưng nó."],
-	["Chũi Nuốt Đèn", 380, 14, 1.05, 2.1, [9.0, 7.5, 5.5], "Nó trồi lên ba lần. Tránh được lần thứ ba thì nó chóng mặt, bụng hở ra."],
-	["Người Đánh Chuông Câm", 430, 15, 1.05, 2.0, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
-	["Nàng Mũi Tàu", 470, 16, 1.00, 1.9, [8.0, 6.5, 7.0], "Còn thủy thủ nào đứng quanh thì nàng còn được che chở."],
-	["Giáp Trăm Chủ", 540, 17, 0.95, 1.8, [3.8, 7.0, 8.0], "Cứ mất một phần tư sức, nó rơi một cánh tay, và những tay còn lại nhanh hơn."],
-	["Ma Mút Cõng Trống", 620, 19, 0.95, 1.7, [5.0, 9.0, 4.4], "Gần, xa, gần, xa. Bước đúng cả bốn nhịp trống thì chính nó lạc nhịp."],
-	["Rết Than", 660, 20, 0.90, 1.6, [7.0, 7.5, 7.5], "Lưng nó là giáp. Khi nó dựng mình lấy đà, cái bụng than lộ ra."],
-	["Cai Trong Gương", 640, 21, 0.75, 1.2, [6.0, 7.5, 6.0], "Khi vòng gương khép lại, đòn của mình sẽ quay về mình. Chờ nó mở."]]
+	["Bù Nhìn Không Ngủ", 480, 13, 1.25, 1.7, [3.4, 6.5, 7.0], "Rơm khô bén lửa rất nhanh. Cháy rồi thì nó hung hơn, nhưng cũng dễ gãy hơn."],
+	["Sồi Rỗng Đếm Chín", 600, 15, 1.20, 1.6, [7.5, 7.0, 4.8], "Đừng để nó đứng yên quá lâu. Rễ cắm xuống là vết thương liền lại."],
+	["Cua Cõng Mộ", 560, 14, 1.15, 1.7, [4.5, 7.5, 6.0], "Càng và mai trước cứng như đá mộ. Vòng ra sau lưng nó."],
+	["Chũi Nuốt Đèn", 760, 17, 1.05, 1.4, [9.0, 7.5, 5.5], "Nó trồi lên ba lần. Tránh được lần thứ ba thì nó chóng mặt, bụng hở ra."],
+	["Người Đánh Chuông Câm", 860, 18, 1.05, 1.35, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
+	["Nàng Mũi Tàu", 900, 19, 1.00, 1.35, [8.0, 6.5, 7.0], "Còn thủy thủ nào đứng quanh thì nàng còn được che chở."],
+	["Giáp Trăm Chủ", 1000, 20, 0.95, 1.25, [3.8, 7.0, 8.0], "Cứ mất một phần tư sức, nó rơi một cánh tay, và những tay còn lại nhanh hơn."],
+	["Ma Mút Cõng Trống", 1300, 23, 0.95, 1.15, [5.0, 9.0, 4.4], "Gần, xa, gần, xa. Bước đúng cả bốn nhịp trống thì chính nó lạc nhịp."],
+	["Rết Than", 1250, 23, 0.90, 1.15, [7.0, 7.5, 7.5], "Lưng nó là giáp. Khi nó dựng mình lấy đà, cái bụng than lộ ra."],
+	["Cai Trong Gương", 900, 22, 0.75, 1.0, [6.0, 7.5, 6.0], "Khi vòng gương khép lại, đòn của mình sẽ quay về mình. Chờ nó mở."]]
 const HOMES := {"c01-m07": 1, "c02-m06": 2, "c03-m07": 3, "c04-m09": 4, "c05-m06": 5, "c06-m08": 6, "c07-m05": 7, "c08-m08": 8, "c09-m08": 9, "c10-m03": 10}      # the map each of them haunts
 const SPOILS := ["vk-luoi_hai", "vk-cung_gio", "vk-riu_trang", "tb-gang_vuot", "vk-chuy_chuong", "tb-choang_sao", "tb-mu_vua", "tb-gang_bang", "tb-giap_vay", "tb-khien_trang"]      # left behind the first time
 const ARMS := ["vk-kich", "vk-chuy_gai", "vk-riu_doi"]      # what the armour of the hundred drops with each arm
@@ -86,7 +86,7 @@ func _let_go(s: String) -> void:
 	if turn_ % 3 == 0:      # a new order, but never the same one twice in a row
 		for i in range(2, 0, -1): var j := rng.randi() % (i + 1); var x: String = skills[i]; skills[i] = skills[j]; skills[j] = x
 		if skills[0] == s: skills.reverse()
-	var at := hero.global_position; var w := warning(); var a := "attack%d" % (k + 1); var m1 := body.mark_of(a); var rate := clampf(m1 / w, 0.45, 2.2); w = m1 / rate; var beats := []; var an := body.player.get_animation(body.clip(a))
+	var at := aims(); var w := warning(); var a := "attack%d" % (k + 1); var m1 := body.mark_of(a); var rate := clampf(m1 / w, 0.45, 2.2); w = m1 / rate; var beats := []; var an := body.player.get_animation(body.clip(a))
 	for q in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(q): beats.append(an.get_marker_time(q) / rate)
 	toward = atan2(at.x - global_position.x, at.z - global_position.z); busy = an.length / rate; windup = w; got = 0; var more := {}; var j := who * 10 + k
 	match j:
@@ -112,7 +112,8 @@ func _let_go(s: String) -> void:
 		92: for i in 3: after(maxf(0.0, float(beats[i]) - 0.75), func(): toward = to_him(); _give("nham", global_position, hero.global_position, 0.75))
 		100: _own_blows(w)
 	if j != 100: body.play(a, rate)
-	cool = busy + float(WHO[who - 1][4]) / haste * rng.randf_range(0.85, 1.15); facing = toward if leapt.is_empty() else facing; quiet = minf(quiet, 3.0)
+	cool = busy + float(WHO[who - 1][4]) / haste * rng.randf_range(0.85, 1.15); if follows(): cool = busy + 0.35
+	facing = toward if leapt.is_empty() else facing; quiet = minf(quiet, 3.0)
 
 func _room_to_run(most: float) -> float:
 	var d := (here() - flat()).normalized(); var l := 1.0
