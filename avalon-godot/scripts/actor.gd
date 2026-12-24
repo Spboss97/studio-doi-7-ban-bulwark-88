@@ -16,7 +16,7 @@ const NEAR := 9.5                # metres from the camera: nearer than this it w
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var worn := {}; var hung := {}; var stance := ""; var goers: Array[AnimationNodeAnimation] = []
 var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
-var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
+var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var mane: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
 
 static func read(name_: String) -> Body:
 	if not store.has(name_): store[name_] = load(DIR + name_ + ".res")
@@ -105,13 +105,20 @@ func _loose() -> void:   # what looks and what swings
 	if body.springs.is_empty(): return
 	var skirt := body.springs.filter(func(q): return q.get("kind", "") == "skirt")
 	if skirt: hems.append(Hem.new().about(skel, skirt)); skel.add_child(hems[0])
-	springs = SpringBoneSimulator3D.new(); skel.add_child(springs)
-	for q in body.shields:
-		var c := SpringBoneCollisionCapsule3D.new(); springs.add_child(c); var a := Vector3(q.a[0], q.a[1], q.a[2]); var e := Vector3(q.b[0], q.b[1], q.b[2]); c.radius = q.r; c.height = a.distance_to(e) + 2 * q.r; c.bone_name = q.bone; c.bone = skel.find_bone(q.bone); var y := (e - a).normalized() if a.distance_to(e) > 0.001 else Vector3.UP; c.position_offset = (a + e) / 2; c.rotation_offset = Quaternion(Vector3.UP, y) if absf(y.y) < 0.999 else Quaternion.IDENTITY
-	springs.setting_count = body.springs.size()
+	springs = SpringBoneSimulator3D.new(); skel.add_child(springs); _guard(springs)
+	_swing(springs, body.springs.filter(func(q): return q.get("kind", "") != "hair"))
 	if skirt: hems.append(Hem.new().about(skel, skirt)); hems[1].before = hems[0]; skel.add_child(hems[1])
-	for i in body.springs.size():
-		var q: Dictionary = body.springs[i]; springs.set_root_bone_name(i, q.root); springs.set_end_bone_name(i, q.end); springs.set_extend_end_bone(i, true); var t := Vector3(q.tip[0], q.tip[1], q.tip[2]); springs.set_end_bone_length(i, maxf(t.length(), 0.02)); springs.set_end_bone_direction(i, _axis(t)); springs.set_stiffness(i, q.stiff); springs.set_drag(i, q.drag); springs.set_gravity(i, q.grav); springs.set_radius(i, q.r); springs.set_enable_all_child_collisions(i, q.get("kind", "") in ["cape", "scarf", "hair"])
+	var locks := body.springs.filter(func(q): return q.get("kind", "") == "hair")      # hair has a swing of its own: the wind blows into it
+	if locks: mane = SpringBoneSimulator3D.new(); skel.add_child(mane); _guard(mane); _swing(mane, locks)
+
+func _guard(to: SpringBoneSimulator3D) -> void:
+	for q in body.shields:
+		var c := SpringBoneCollisionCapsule3D.new(); to.add_child(c); var a := Vector3(q.a[0], q.a[1], q.a[2]); var e := Vector3(q.b[0], q.b[1], q.b[2]); c.radius = q.r; c.height = a.distance_to(e) + 2 * q.r; c.bone_name = q.bone; c.bone = skel.find_bone(q.bone); var y := (e - a).normalized() if a.distance_to(e) > 0.001 else Vector3.UP; c.position_offset = (a + e) / 2; c.rotation_offset = Quaternion(Vector3.UP, y) if absf(y.y) < 0.999 else Quaternion.IDENTITY
+
+func _swing(on: SpringBoneSimulator3D, all: Array) -> void:
+	on.setting_count = all.size()
+	for i in all.size():
+		var q: Dictionary = all[i]; on.set_root_bone_name(i, q.root); on.set_end_bone_name(i, q.end); on.set_extend_end_bone(i, true); var t := Vector3(q.tip[0], q.tip[1], q.tip[2]); on.set_end_bone_length(i, maxf(t.length(), 0.02)); on.set_end_bone_direction(i, _axis(t)); on.set_stiffness(i, q.stiff); on.set_drag(i, q.drag); on.set_gravity(i, q.grav); on.set_radius(i, q.r); on.set_enable_all_child_collisions(i, q.get("kind", "") in ["cape", "scarf", "hair"])
 
 ## His loose cloth lies on the ground, and hangs over the back of a chair instead of passing through it. back: how far behind his feet the back of the chair is (0: none), high: its height. off() takes both away.
 var props_: Array[Node3D] = []
@@ -122,10 +129,15 @@ func rests(back := 0.0, high := 0.0) -> void:
 	if back > 0:
 		for i in 5: var c := SpringBoneCollisionCapsule3D.new(); c.radius = 0.075; c.height = high; c.position_offset = Vector3((i - 2) * 0.115, high * 0.5, -back - 0.035); props_.append(c)
 		for y in [high, high - 0.12]: var c := SpringBoneCollisionCapsule3D.new(); c.radius = 0.07; c.height = 0.56; c.position_offset = Vector3(0, y - 0.03, -back - 0.045); c.rotation_offset = Quaternion(Vector3.BACK, PI / 2); props_.append(c)
-	for q in props_: springs.add_child(q)
-	for i in body.springs.size(): if not body.springs[i].get("kind", "") in ["cape", "scarf", "hair"]: springs.set_collision_count(i, 1); springs.set_collision_path(i, 0, springs.get_path_to(g))      # chains, strings and rags lie on the ground too
+	for q in props_.duplicate():
+		springs.add_child(q)
+		if mane: var o: Node3D = q.duplicate(); mane.add_child(o); props_.append(o)
+	var loose := body.springs.filter(func(q): return q.get("kind", "") != "hair")
+	for i in loose.size(): if not loose[i].get("kind", "") in ["cape", "scarf"]: springs.set_collision_count(i, 1); springs.set_collision_path(i, 0, springs.get_path_to(g))      # chains, strings and rags lie on the ground too
 func off() -> void:
-	if springs and props_: for i in body.springs.size(): if not body.springs[i].get("kind", "") in ["cape", "scarf", "hair"]: springs.set_collision_count(i, 0)
+	if springs and props_:
+		var loose := body.springs.filter(func(q): return q.get("kind", "") != "hair")
+		for i in loose.size(): if not loose[i].get("kind", "") in ["cape", "scarf"]: springs.set_collision_count(i, 0)
 	for q in props_: q.queue_free()
 	props_.clear()
 
@@ -199,6 +211,7 @@ func look_to(who: Node3D, k := 0.8) -> void:
 func _pinned() -> bool: return not dead and (acting in body.meta.get("nam", []) or held in body.meta.get("nam", []))
 func settle() -> void:   # after a leap to another place: cloth and hair start anew from there
 	if springs: springs.reset()
+	if mane: mane.reset()
 
 ## Far away or out of sight a body costs less: 0 all, 1 cloth and hair stand still, 2 it moves every third frame, 3 every tenth.
 func _judge(dt: float) -> void:
@@ -211,6 +224,7 @@ func _judge(dt: float) -> void:
 		if n != thrift:
 			thrift = n; if not paced: tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if n > 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 			if springs: springs.active = n == 0 and not _pinned()
+			if mane: mane.active = n == 0
 			for h in hems: h.active = n == 0
 
 func _spare(dt: float) -> void:
@@ -240,6 +254,7 @@ func _weather(dt: float) -> void:
 	if not feel or not is_inside_tree() or thrift > 1: return
 	var p := global_position
 	if springs and springs.active: springs.external_force = Air.at(p, phase_) * (1.0 - 0.45 * soak) if not dead else Vector3.ZERO
+	if mane and mane.active: mane.external_force = Air.at(p, phase_ + 1.7) * 0.75 * (1.0 - 0.6 * soak) if not dead else Vector3.ZERO      # his hair: wet hair clings
 	var k := clampf(Air.wind - 1.5, 0.0, 1.2) if not dead and held == "" else 0.0; var to := global_basis.orthonormalized().inverse() * Vector3(Air.WAY.x, 0, Air.WAY.y) * k * (0.055 if pace > 0.3 else 0.03)      # he leans into a storm
 	skel.rotation.x = lerpf(skel.rotation.x, -to.z, 1.0 - exp(-3.0 * dt)); skel.rotation.z = lerpf(skel.rotation.z, to.x, 1.0 - exp(-3.0 * dt))
 	soak = move_toward(soak, 1.0 if Air.rain > 0.05 else 0.0, dt * (Air.rain / 14.0 if Air.rain > 0.05 else (0.05 if Air.heat > 0 else 0.022)))

@@ -48,13 +48,15 @@ void fragment() {
 	} else if (s == 3) {   // wood
 		float g = fbm(vec2(UV.x * 7.0, UV.y * 95.0)); float k = fbm(vec2(UV.x * 3.0 + 9.0, UV.y * 210.0)); h = g * 0.0016 * mid; col *= 0.55 + 0.75 * g; col *= 1.0 - 0.35 * smoothstep(0.58, 0.72, k); col = mix(col, col * 1.45, edge * 0.7); col *= 1.0 - 0.4 * dirt; rough = 0.68; spec = 0.3;
 	} else if (s == 4) {   // skin
+		ao = max(ao, 0.42 * smoothstep(0.0, 0.04, abs(rp.x)));      // skin under hair is not black when the wind lifts the hair (the mouth, in the middle, stays dark)
 		vec4 fm = vec4(0.0); if (face_on > 0.5 && UV.x > 39.5) { fm = texture(face_map, UV - 40.0); col = mix(col, fm.rgb, fm.a); ao = mix(ao, 1.0, fm.a * 0.7); dirt *= 1.0 - fm.a * 0.8; }
 		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; h += dot(fm.rgb, vec3(0.33)) * fm.a * 0.0011 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
 #ifdef NEAR_BY
 			SSS_STRENGTH = 0.22;   // light under the skin: only up close, for one such face makes the card draw the whole picture in two parts
 #endif
 	} else if (s == 5) {   // hair and fur
-		float fw = fwidth(UV.y), k1 = 1.0 - smoothstep(0.0003, 0.0009, fw), k2 = 1.0 - smoothstep(0.0009, 0.0026, fw); float st = mix(0.5, n3(vec3(UV.y * 1300.0, UV.x * 14.0, 3.0)), k1), st2 = mix(0.5, n3(vec3(UV.y * 420.0, UV.x * 8.0, 9.0)), k2); h = st * 0.00022 * k1 + st2 * 0.0007 * k2; col *= 0.58 + 0.40 * st + 0.44 * st2; rough = 0.50 + 0.20 * st2; spec = 0.35; ao = max(ao, 0.34); col *= 1.0 - 0.5 * dirt; col += col * pow(1.0 - face, 2.0) * 0.5; BACKLIGHT = col * 0.25;
+		float fw = fwidth(UV.y), k1 = 1.0 - smoothstep(0.0003, 0.0009, fw), k2 = 1.0 - smoothstep(0.0009, 0.0026, fw); float st = mix(0.5, n3(vec3(UV.y * 1300.0, UV.x * 14.0, 3.0)), k1), st2 = mix(0.5, n3(vec3(UV.y * 420.0, UV.x * 8.0, 9.0)), k2); h = st * 0.00022 * k1 + st2 * 0.0007 * k2; col *= 0.58 + 0.40 * st + 0.44 * st2; rough = 0.50 + 0.20 * st2; spec = 0.35; ao = max(ao, 0.34); col *= 1.0 - 0.5 * dirt; col += col * pow(1.0 - face, 2.0) * 0.5; BACKLIGHT = col * 0.25; if (UV.x > 30.0) { spec = 0.04; rough = 0.78; BACKLIGHT = col * 0.06; }   // fine locks (nan/cai_dau.py): no white glare along them when a light stands behind
+		if (!FRONT_FACING) { spec = 0.08; rough = 0.85; if (UV.x > 30.0) { ao = max(ao, 0.9); col = max(col, srgb(vec3(0.40, 0.22, 0.13)) * (0.75 + 0.5 * st2)); BACKLIGHT = col * 0.3; glow += col * 0.12; } else col *= 0.62; }   // the inner side of a lock that the wind turns over
 	} else if (s == 6) {   // eye: UV is the angle from its axis
 		float r = length(UV) * 0.80; vec2 d = UV / max(length(UV), 0.001); n = normalize(mix(n, VIEW, 0.45)); vec3 iris = srgb(clamp(COLOR.rgb * 2.0, vec3(0.0), vec3(1.0))) * srgb(pal[int(slot + 0.5)]); float a = atan(d.y, d.x); float fi = n3(vec3(a * 9.0 + 40.0, r * 8.0, 1.0)) * 0.6 + n3(vec3(a * 26.0 + 90.0, r * 5.0, 7.0)) * 0.4; vec3 w = vec3(0.70, 0.66, 0.62) * (1.0 - 0.45 * smoothstep(0.55, 1.15, r)); w = mix(w, vec3(0.55, 0.20, 0.16), 0.22 * smoothstep(0.6, 1.2, r) * n3(vec3(a * 12.0, r * 9.0, 2.0)));
 		if (own < -0.5) { col = mix(w, vec3(0.60, 0.66, 0.70), 1.0 - smoothstep(0.38, 0.52, r)); } else { vec3 q = iris * (0.55 + 1.0 * fi) * mix(1.5, 0.75, smoothstep(0.18, 0.46, r)); q *= 1.0 + 0.8 * smoothstep(0.1, -0.5, UV.y); q = mix(q, q * 0.18, smoothstep(0.38, 0.50, r)); q = mix(vec3(0.004), q, smoothstep(0.17, 0.22, r)); col = mix(q, w, smoothstep(0.47, 0.54, r)); }
@@ -91,7 +93,7 @@ void fragment() {
 	if (weather.z > 0.0 && s != 6 && s != 9 && s != 12 && s != 13) { float up = smoothstep(0.25, 0.80, wn.y + (small - 0.5) * 0.9 + (big - 0.5) * 0.5); float k = up * weather.z * (s == 4 ? 0.35 : 0.9) * smoothstep(0.25, 0.7, ao); col = mix(col, vec3(0.80, 0.86, 0.92), k); rough = mix(rough, 0.9, k); metal *= 1.0 - k; }
 	rough = mix(rough, rough * 0.45, wet); if (own > 0.0) glow += col * own * 5.0 * power;
 	if (mid > 0.0) n = bumped(VERTEX, n, h);
-	float r = pow(1.0 - face, 3.2); glow += srgb(rim_col) * r * rim * ao * (0.35 + 0.65 * smoothstep(-0.5, 0.8, wn.y)) * (0.25 + col) * (s == 10 ? 0.35 : 1.0);
+	float r = pow(1.0 - face, 3.2); glow += srgb(rim_col) * r * rim * ao * (0.35 + 0.65 * smoothstep(-0.5, 0.8, wn.y)) * (0.25 + col) * (s == 10 ? 0.35 : s == 5 && !FRONT_FACING ? 0.06 : s == 5 && UV.x > 30.0 ? 0.25 : 1.0);
 #ifdef BURNS
 	if (gone > 0.0) { float w = f3(rp * 11.0) * 0.8 + 0.2 * small; float e = w - gone * 1.15 + 0.08; if (e < 0.0) discard; glow += srgb(gone_col) * 9.0 * (1.0 - smoothstep(0.0, 0.07, e)); }
 #endif

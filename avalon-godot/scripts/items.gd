@@ -149,7 +149,7 @@ static func worth(id: String, forge := 0, extra := []) -> float:
 	return n
 
 static func name_of(id: String) -> String: return ALL[id][0] if ALL.has(id) else Craft.MEALS[id][0] if Craft.MEALS.has(id) else GOODS[id][0]
-static func rank(id: String) -> int: return ALL[id][1] if ALL.has(id) else Craft.MEALS[id][1] if Craft.MEALS.has(id) else GOODS[id][1]
+static func rank(id: String) -> int: return ALL[id][1] if ALL.has(id) else Craft.MEALS[id][1] if Craft.MEALS.has(id) else GOODS[id][1] if GOODS.has(id) else 0
 static func col(id: String) -> Color: return COLS[rank(id)]
 static func place(id: String) -> String: return "vk" if id.begins_with("vk-") else id.trim_prefix("tb-").get_slice("_", 0)
 static func chapter(id: String) -> int: return ALL[id][4] if ALL.has(id) else 0

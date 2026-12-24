@@ -8,7 +8,7 @@ func _init() -> void: layer = 5; visible = false; process_mode = Node.PROCESS_MO
 
 func begin(s: Node3D) -> Party:
 	story = s; var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.5); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
-	root.add_theme_stylebox_override("panel", s.pack._box(BagUi.INK, BagUi.GOLD, 2, 26)); add_child(root); root.add_child(rows); rows.add_theme_constant_override("separation", 12); return self
+	root.add_theme_stylebox_override("panel", Frame.of("khung", 215.0, Vector2(46, 42))); add_child(root); root.add_child(rows); rows.add_theme_constant_override("separation", 12); return self
 
 func open() -> void:
 	if story.hero.down or story.hero.busy: return
@@ -18,12 +18,12 @@ func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pres
 
 func fill(why := "") -> void:
 	for q in rows.get_children(): rows.remove_child(q); q.queue_free()
-	var P: BagUi = story.pack; var bag: Bag = story.bag; var top := HBoxContainer.new(); rows.add_child(top); var t := P._label("Đồng đội đi cùng", 28, Color("f2e2c0")); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t); top.add_child(P._button("Đóng  (P)", close))
+	var P: BagUi = story.pack; var bag: Bag = story.bag; var top := HBoxContainer.new(); rows.add_child(top); var t := Frame.title(P._label("Đồng đội đi cùng"), 30); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t); top.add_child(P._button("Đóng  (P)", close))
 	rows.add_child(P._label("Chỉ một người đi cùng Cai. Đổi người khi quanh đây không có quái đuổi theo.", 16, Color(1, 1, 1, 0.6)))
 	var roll := ScrollContainer.new(); roll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; roll.custom_minimum_size = Vector2(980, minf(620.0, root.get_viewport_rect().size.y - 250.0)); rows.add_child(roll); var list := VBoxContainer.new(); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; list.add_theme_constant_override("separation", 10); roll.add_child(list)      # eight are more than the screen holds
 	for id in Ally.ALL:
-		var a: Dictionary = Ally.ALL[id]; var met: bool = bag.friends.has(id); var on: bool = bag.ally == id; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", P._box(Color(0.16, 0.13, 0.08) if on else Color(0.10, 0.105, 0.115), BagUi.GOLD if on else Color(1, 1, 1, 0.12), 2 if on else 1, 14)); card.add_child(h); list.add_child(card)
-		var pic := TextureRect.new(); pic.texture = Items.picture(a.pic); pic.custom_minimum_size = Vector2(72, 72); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic.modulate = Color.WHITE if met else Color(0.25, 0.25, 0.28); h.add_child(pic)
+		var a: Dictionary = Ally.ALL[id]; var met: bool = bag.friends.has(id); var on: bool = bag.ally == id; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", Frame.of("bang" if on else "o_lom", 32.0, Vector2(20, 14))); card.add_child(h); list.add_child(card)
+		h.add_child(P._framed(a.pic, 80, "o_chon" if on else "", met))
 		var v := VBoxContainer.new(); v.custom_minimum_size.x = 640; h.add_child(v); v.add_child(P._label("%s · %s" % [a.name, a.role], 22, Color("f0dcb4") if met else Color(1, 1, 1, 0.45)))
 		if met:
 			var n := int(bag.friends[id]); var k := Ally.level(n); v.add_child(P._label(a.does, 17, Color("e8e0d0"), 640)); v.add_child(P._label("R · %s: %s Hồi chiêu %d giây." % [a.skill, a.tells, roundi(a.cool * (1.0 - 0.05 * k))], 17, Color("9fd0ff"), 640))
