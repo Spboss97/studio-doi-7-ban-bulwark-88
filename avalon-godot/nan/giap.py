@@ -122,10 +122,10 @@ class Gauntlet:
         return out
 
     def bend(s, p, S, curl=.3, hold=0., point=0., splay=0.):
-        """curl 0 flat .. 1.25 a fist; hold 1: closed round the shaft; point 1: the first finger stretched."""
+        """curl 0 flat .. 1.25 a fist; hold 1: closed round the shaft; point 1: the first finger stretched, 2: the first two, a blade held between them."""
         M = np.diag([-1., 1, 1]); f = np.clip(curl / 1.25, 0, 1); put = lambda n, R: p.R.__setitem__(n + S, R if S == 'L' else M @ R @ M); zt, b, d = -s.T[:, 2], s.T[:, 1], s.T[:, 0]
         for i, n in enumerate(s.NAMES):
-            c = f * (1 - (point if i == 0 else 0)) * (.90 + .07 * i) + .03 * i * (f > .02); free = A(1.22 * c + .05, 1.50 * c + .06, .85 * c + .04); w = free * (1 - hold) + A(*s.lock[i]) * hold
+            c = f * (1 - np.clip(point - i, 0, 1) * (i < 2)) * (.90 + .07 * i) + .03 * i * (f > .02); free = A(1.22 * c + .05, 1.50 * c + .06, .85 * c + .04); w = free * (1 - hold) + A(*s.lock[i]) * hold
             put(n + '1', rot(b, (1.4 - i) * (.030 + .085 * splay) * (1 - hold) * (1 - .8 * f) * s.side) @ rot(zt, w[0])); put(n + '2', rot(zt, w[1])); put(n + '3', rot(zt, w[2]))
         G = np.eye(3); q = max(hold, smooth(.45, 1., f) * .92)
         for j in range(3):

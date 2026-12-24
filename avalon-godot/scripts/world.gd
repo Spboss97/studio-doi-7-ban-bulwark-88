@@ -169,10 +169,14 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"dead_tree": return Props.tree("snag", [63, 68][i])
 		_: return Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
+func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as its lowest root
+	var y := Land.h(x, z); for i in 8: var d := Vector2.from_angle(i * TAU / 8) * 0.75; y = minf(y, Land.h(x + d.x, z + d.y) + 0.10)
+	return y
+
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
-	var bodies := func(kind: String) -> Array:   # at most two shapes of a kind are built, then turned and sized
-		var i: int = count.get(kind, 0) % 2; count[kind] = i + 1; var key := kind + str(i)
+	var bodies := func(kind: String) -> Array:   # two shapes of a kind (three of those that have them) are built, then turned and sized
+		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] else 2); count[kind] = i + 1; var key := kind + str(i)
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
@@ -194,7 +198,7 @@ func _things() -> void:
 			var d := Land.depth(p.x, p.y)
 			if d < 0.1: out.append([B.trees[rng.randi() % B.trees.size()], p.x, p.y])
 			elif i % 4 == 0 and int(plan.get("land", 3)) in [3, 6]: out.append(["dead_tree", p.x, p.y])
-	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(Land.h(q[1], q[2]), -0.75))
+	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(_foot(q[1], q[2]), -0.75))
 
 # ---------------------------------------------------------------- the people of the camp
 const GUESTS := {"c03-m01": "lunet"}      # someone met on one map only
@@ -297,6 +301,23 @@ func scatter(kinds: Array, where: Dictionary, holder: Node3D, shadow: bool, sees
 			for i in l.size(): mm.set_instance_transform(i, l[i][1])
 			var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 0.6; holder.add_child(n)
 
+func _tufts(add: Callable) -> void:   # where the grass ends: single tufts out on the bare earth, along the roads and in the joints of the paving, and taller ones that have gone to seed among the rest
+	var own := RandomNumberGenerator.new(); own.seed = 77 + Land.shift; var keep := rng; rng = own   # its own dice, so that nothing else on the map moves
+	for i in int(9000 * minf(B.green, 1.0)):
+		var x := own.randf_range(-27, 27); var z := own.randf_range(-19, 17); var g := Land.grassiness(x, z); var t := Land.trodden(x, z); var lone := Land._n.get_noise_2d(x * 2.6 + 410, z * 2.6)
+		if Land.depth(x, z) > -0.05 or Land.h(x, z) > 0.7 or Land.deck(x, z) > -9: continue
+		if g > 0.75:
+			if own.randf() < 0.16 and free_at(Vector2(x, z)): add.call("g", 4 + own.randi() % 2, x, z, Land.h(x, z), own.randf_range(0.8, 1.2))
+		elif lone > lerpf(0.02, 0.34, t) and own.randf() < 0.75 and free_at(Vector2(x, z)):
+			for j in own.randi_range(2, 6): var q := Vector2(x, z) + Vector2.from_angle(own.randf() * TAU) * own.randf_range(0.0, 0.16); add.call("g", own.randi() % 4 if own.randf() < 0.75 else 5, q.x, q.y, Land.h(q.x, q.y), own.randf_range(0.38, 0.85) * (1.0 - 0.45 * t))
+	for q in plan.get("things", []):   # and round the foot of what lies in the grass
+		if not q[0] in ["rocks", "stump", "fallen_log"]: continue
+		var sc: float = q[4] if q.size() > 4 else 1.0; var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0
+		for i in 60 if q[0] == "fallen_log" else 26:
+			var a := own.randf() * TAU; var o := Vector2(own.randf_range(-1.6, 1.6), own.randf_range(0.24, 0.55) * (1.0 if i % 2 else -1.0)) if q[0] == "fallen_log" else Vector2.from_angle(a) * own.randf_range(0.62, 1.0); o *= sc
+			var p := Vector2(q[1], q[2]) + o.rotated(-turn); if Land.depth(p.x, p.y) < -0.03 and Land.trodden(p.x, p.y) < 0.5 and Land.grassiness(p.x, p.y) > own.randf() * 0.6: add.call("g", own.randi() % 6, p.x, p.y, Land.h(p.x, p.y), own.randf_range(0.45, 0.9))
+	rng = keep
+
 func _plants() -> void:
 	var gm := sm("plant", {"grassy": 1.0, "sway": 0.13, "lucent": 0.35}); var rm := sm("plant", {"sway": 0.34, "lucent": 0.4}); var fm := sm("plant", {"sway": 0.12, "lucent": 0.35}); var lm := sm("plant", {"sway": 0.0, "push": 0.0, "lucent": 0.1})
 	var sets := {"g": {}, "r": {}, "f": {}, "l": {}, "d": {}}
@@ -307,7 +328,8 @@ func _plants() -> void:
 	var few := int(104000 * B.green)
 	for i in few:
 		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-19, 17); var g := Land.grassiness(x, z)
-		if g * 1.15 - 0.12 > rng.randf() and free_at(Vector2(x, z)): add.call("g", rng.randi() % 4, x, z, Land.h(x, z), rng.randf_range(0.75, 1.25) * (0.7 + 0.45 * g))
+		if pow(g, 1.7) * 1.08 - 0.03 > rng.randf() and free_at(Vector2(x, z)): add.call("g", rng.randi() % 4, x, z, Land.h(x, z), rng.randf_range(0.75, 1.25) * (0.52 + 0.63 * g))
+	_tufts(add)
 	for i in int(7000 * B.reed):   # reeds stand along the banks, in groups
 		var x := rng.randf_range(-27, 27); var z := rng.randf_range(-12.5, 18); var d := Land.depth(x, z); var gr := Land._n.get_noise_2d(x * 2.2 + 90, z * 2.2)
 		if d > -0.13 and d < 0.42 and gr > 0.05 and rng.randf() < 0.62 and Land.trodden(x, z) < 0.1 and free_at(Vector2(x, z), 0.15): add.call("r", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.65, 1.05))
@@ -327,7 +349,7 @@ func _plants() -> void:
 	for i in int(1500 * B.rubble):
 		var x := rng.randf_range(-26, 26); var z := rng.randf_range(-12, 15); if Land.depth(x, z) < 0.1 and Land.deck(x, z) < -9 and rng.randf() > Land.trodden(x, z) * 0.8 and Land._n.get_noise_2d(x * 1.6 + 700, z * 1.6) > -0.1: add.call("s", rng.randi() % 3, x, z, Land.h(x, z), rng.randf_range(0.7, 1.8))
 	scatter([1, 2, 3, 4].map(func(i): return Props2.flower(i).mesh(fm)), sets.w, layer[1], false); scatter([1, 2, 3].map(func(i): return Props2.rubble(i, Color(B.rock[1])).mesh(sm("thing", {"mossy": 0.5, "grounded": 0.0}))), sets.s, layer[1], true)
-	scatter([1, 2, 3, 4].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i, B.litter).mesh(lm)), sets.d, layer[1], false)
+	scatter([1, 2, 3, 4, 5, 6].map(func(i): return Props.grass(i).mesh(gm)), sets.g, layer[1], false); scatter([1, 2, 3].map(func(i): return Props.reed(i).mesh(rm)), sets.r, layer[1], true); scatter([1, 2, 3].map(func(i): return Props.fern(i).mesh(fm)), sets.f, layer[1], true); scatter([1, 2, 3, 4].map(func(i): return Props.lily(i).mesh(lm)), sets.l, layer[2], false); scatter([1, 2].map(func(i): return Props.litter(i, B.litter).mesh(lm)), sets.d, layer[1], false)
 	for s in sets: var n := 0; for ch in sets[s]: n += sets[s][ch].size(); things[s] = n
 	print("plants ", things)
 
@@ -425,7 +447,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am", "ket"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -538,6 +560,8 @@ func _do_ban(_d: String) -> void:   # ban map.json, headless: Cai walks to the w
 	for q in bad.keys().slice(0, 4): print("FAIL ", q)
 	print("BAN %s: %s, %.0f m, at most %.1f m behind, left behind %d, too near %d" % ["OK" if bad.is_empty() else "BAD", story.bag.ally, walked_, worst, leaps, met]); get_tree().quit(int(not bad.is_empty()))
 
+func _do_ket(_d: String) -> void: await StuckTrial.new().run(self)      # ket map.json, headless: is there a place where he gets stuck?
+
 func _do_ruong(_d: String) -> void:   # ruong map.json, headless: can every chest be walked to, and the way out still? how well are the hidden ones hidden?
 	var bad := 0; var a := Vector2(plan.start[0], plan.start[1]); var far := roads.spread(a, 0.34); var l := []; if far[roads.cell(Vector2(plan.exit[0], plan.exit[1]))] == Way.FAR: bad += 1; print("FAIL the way out is shut")
 	for b in story.boxes:
@@ -590,7 +614,9 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 		if p.size() == 2: set_physics_process(true); cam.fov = 32; hero.place(Vector3(p[0], 0, p[1]), 0.8); far = float(a[2]); aim = hero.global_position + Vector3(0, 0.7, 0); _camera(1.0)
 		else: var q := a[2].split_floats(","); set_physics_process(false); set_process(false); far = 40.0; cam.fov = float(a[3]); cam.look_at_from_position(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); sun.directional_shadow_max_distance = 90; RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 		if "ngoi" in a[0]: hero.stand(true); repose.always = true; hero.sit(repose.seats[int(a[0])])      # 3ngoi: he sits on the fourth seat
-		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 3)
+		if a.size() > 4:      # ... :MOVE@second@x,y,z : the first foe of the map stands there in that moment of the move
+			var o := a[4].split("@"); var at := o[2].split_floats(","); var b: Actor = story.foes[0].body; story.foes[0].set_physics_process(false); story.foes[0].set_process(false); story.foes[0].global_position = Vector3(at[0], at[1], at[2]); story.foes[0].rotation.y = 0; b.rotation.y = 0; b.set_process(false); b.tree.active = false; b.player.play(o[0]); b.player.seek(float(o[1]), true); b.player.pause(); b.settle()
+		await snap(dir + "/%s.png" % a[0], 30 if "ngoi" in a[0] else 14 if a.size() > 4 else 3)
 	get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu

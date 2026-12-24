@@ -76,7 +76,7 @@ def ALL(Map, curve, blob, hall, ring):
         idea="Bốn cồn cát nối bằng ván tàu vớt. Mỗi xác tàu bị cạo mất tên, và đêm nào sương cũng về điểm danh.", hint="Người trong xóm chài thề là còn một bãi tàu nữa, phía sau bãi tàu.")
     add("c06-an2", "Nhà Người Gác Đèn", 1602, [curve([[-5.0, 1.4, 1.9], [-1, -.4, 3.6], [3.0, -.2, 3.2], [5.2, 1.6, 1.7]], 3)], rim="nuoc", mouths=[[-5.0, .2, 40], [5.5, .4, -40]], host="c06-m04", by=["net_rack"], door="ham", hour=5.2, sky=["mua_phun", "quang", "suong"], wild=0, tone={"flower": .6},
         ways=[[[-4.2, 1.4, .55], [0, 1.4, .55], [4.6, 1.7, .55]]], things=[("lighthouse", -1.2, -2.2, 0, .95), ("house", 2.6, -1.7, -10, .62), ("campfire", .6, .2), ("bench", 2.2, .5, -80), ("net_rack", -3.4, .1, 60, .8), ("barrels", 4.6, -.4, -40, .8), ("lantern", -3.0, 2.2), ("lantern", 3.0, 2.2), ("boat", -3.8, 5.2, 10), ("dock", .6, 4.6, 0), ("crates", .7, -2.9, 0, .8)],
-        folk=[["dan_1", 1.4, 1.0, -150, "talk"]], loot=[box(SAT, -.9, 2.2, 170, 2), lie("vp-thuoc_lon", 1.3, -.5), lie("vp-thuoc_xanh", 1.7, 2.1), lie(THU, -1.2, .3)],
+        folk=[["dan_1", 1.4, 1.0, -150, "talk"]], loot=[box(SAT, -.9, 2.2, 170, 2), lie("vp-thuoc_lon", -.3, 1.4), lie("vp-thuoc_xanh", 1.7, 2.1), lie(THU, -1.2, .3)],
         idea="Hòn đảo bé bằng một mái nhà, đủ cho một ngọn đèn, một bếp lửa và một người thức. Trời gần sáng, mưa bay.", hint="Bên giàn phơi lưới gần hải đăng thoảng mùi cháo cá, mà chẳng thấy người gác đèn đâu.")
 
     # ---------------------------------------------------------------- 7 Lâu Đài Đổ

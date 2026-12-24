@@ -167,11 +167,11 @@ class Mover:
             if own: p.held = getattr(p, 'held', {}); p.held[side] = (g0, u0, u, p.glob('item' + side)[1])
         if own: p.face('item' + side, aim((0, 0, 1), (0, -1, 0), u, front))
         elif getattr(p, 'held', None): q = min((np.linalg.norm(np.cross(p.glob('item' + side)[1] - h[3], h[2])) for h in p.held.values())) / s.k; s.sk.short = max(getattr(s.sk, 'short', (0., 0)), (q, s.sk.frame or 0))
-        q = GH.T @ u; q = q * (1 if q @ zt > 0 else -1); p.hold[side] = float((q @ d2) / max(q @ zt, .5))      # all three joints of every finger close on it (nguoi159.py)
+        q = GH.T @ u; z_ = float(q @ zt); p.hold[side] = float((q @ d2) * z_ / max(z_ * z_, .25))      # all three joints of every finger close on it (nguoi159.py). A shaft lying along the palm has no slant to one side: there the number goes through nought, it does not leap from one end to the other
         return s.curl(p, side, curl)
 
-    def skirts(s, p, extra=0., sat=0., floor=False):
-        """The small bones round the hips follow the legs, so cloth never cuts into a thigh. sat: how far he sits: the front lies on the thighs, the back under them, or spread on the floor."""
+    def skirts(s, p, extra=0., sat=0., floor=False, long=0.):
+        """The small bones round the hips follow the legs, so cloth never cuts into a thigh. sat: how far he sits: the front lies on the thighs, the back under them, or spread on the floor. long: a skirt past the knees: 1 it hangs down from them, 2 (kneeling) it lies on the ground before and behind."""
         if not s.sk.has('sk0a'): return p
         G0 = p.glob('hips')[0]; D = {}
         for S in 'LR':
@@ -183,11 +183,15 @@ class Mover:
                 o, x = D[own][k], D[oth][k]; g = o + (x - o) * share * smooth(0, .12, (x - o) @ d); away = smooth(.02, -.10, g @ d); return unit(dn + (g - dn) * (1 - .5 * away))
             up_ = led(0); lo_ = led(1); lo_ = unit(lo_ - d * min(lo_ @ d, 0.) * .8)
             if sat > 0:
-                th = D[own][0]; low_ = d[2] < -.2; to = unit(G0.T @ A(d[0] * .3, -.24, 1)) if low_ and floor else th; up_ = unit(up_ * (1 - sat) + to * sat); lo_ = unit(lo_ * (1 - sat) + (to if low_ else unit(to + G0.T @ A(0, -.35, 0))) * sat)
+                th = D[own][0]; low_ = d[2] < -.2; to = unit(G0.T @ A(d[0] * .3, -.24, 1)) if low_ and floor else unit(G0.T @ A(d[0] * .8, -.62, -.72)) if low_ and long > 1 else unit(G0.T @ A(d[0] * .55, -.85, .10)) if long > 1 and d[2] < .2 else th; up_ = unit(up_ * (1 - sat) + to * sat); lo_ = unit(lo_ * (1 - sat) + (to if low_ else unit(to + G0.T @ A(0, -.35, 0))) * sat)
+                if long: lo_ = unit(lo_ * (1 - sat) + G0.T @ (unit(A(d[0] * .8, -.35, d[2] * .8)) if long > 1 else p.glob('shin' + own)[0] @ A(0, -1, 0) + A(d[0] * .25, 0, max(d[2], -.1) * .30)) * sat)
                 if d[2] > .2: n = G0.T @ A(0, 1, 0); n = unit(n - th * (n @ th)); r = s.sk.off('sk%da' % i) - s.sk.off('thigh' + own); p.move('sk%da' % i, *(n * max(.088 * s.k - r @ n, 0) * sat))      # on the thigh, not in it
                 elif not low_: p.move('sk%da' % i, *(G0.T @ A(d[0] * .012, .045, 0) * sat * s.k))
             Ra = rot(ax, extra) @ aim_(dn, up_); Rb = Ra.T @ rot(ax, extra) @ aim_(dn, lo_); v = np.array([Rb[2, 1] - Rb[1, 2], Rb[0, 2] - Rb[2, 0], Rb[1, 0] - Rb[0, 1]]); a = np.arccos(np.clip((np.trace(Rb) - 1) / 2, -1, 1))
             p.R['sk%da' % i] = Ra; p.R['sk%db' % i] = rot(unit(v), min(a, 1.1)) if a > 1e-4 else np.eye(3)
+            if long > 1 and sat > 0:      # the hem comes to lie on the ground, not in it
+                H, o = p.glob('sk%db' % i); y = H @ dn; l = (s.J['shin'][1] - .1 * s.k) * 1.12; low = (.050 * s.k - o[1]) / l
+                if y[1] < low: f = unit(A(y[0], 0, y[2]) + G0 @ A(d[0], 0, d[2]) * .3); low = max(low, -.98); to = f * np.sqrt(1 - low * low) + A(0, low, 0); p.R['sk%db' % i] = p.glob('sk%da' % i)[0].T @ aim_(y, to) @ H
         return p
 
     # ---- going
