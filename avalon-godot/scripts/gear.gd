@@ -13,6 +13,11 @@ static func fit(a: Actor, ids: Array, forge := 1) -> void:
 	for id in ids: if String(id).begins_with("vk-"): arm(a, id, forge)
 	for id in ids: if String(id).begins_with("tb-"): put(a, id, forge)
 
+## His own sword, asleep in its sheath: at the left hip, the hilt before him, the tip behind; short enough to be in nobody's way.
+const HIP := Transform3D(Basis(Vector3(-0.09, -0.22, 0.97), Vector3(0.09, -0.97, -0.22), Vector3(0.99, 0.06, 0.08)), Vector3(0.212, 0.045, 0.10))
+static func own(a: Actor, there: bool) -> void:
+	if there != a.hung.has("ngu"): a.hang("ngu", "hips", Thing.make("vp-kiem_ngu") if there else null, Transform3D(HIP.basis.orthonormalized(), HIP.origin))
+
 static func kind_of(id: String) -> String: return Thing.read(id).meta.get("kind", "thuong") if id != "" else "tay"
 static func place_of(id: String) -> String: return "vk" if id.begins_with("vk-") else String(Thing.read(id).meta.get("slot", ""))
 
