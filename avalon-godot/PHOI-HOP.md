@@ -7,6 +7,20 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Cai với đủ 51 vũ khí, mọi động tác chiến đấu (Quản lý 1, theo lời chủ dự án)
+Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, quần áo giữ nguyên, chỉ thay động tác. Đo từng khung hình của 51 vũ khí và 50 trang bị trong mọi động tác.
+- **Tay cầm:** cán trong nắm tay từng lệch tới 86° (swing, smash, rise, stab, thrust, slam, cut3), tay phụ rời cán 16 cm. Các mốc của từng đòn được dò lại bằng số đo (`nan/chinh.json`, `moves.tuned`). Số đo cuối ở dưới.
+- **Chắn tay cắt vào ngón trỏ** ở 15 kiếm, dao, đại kiếm: `Gear.LIFT` nâng chúng lên trong nắm tay. **Cán quá dày** ở 33 món: `nan/vua_tay.gd` vuốt còn 17 mm chỗ tay nắm. Nặn lại món nào thì chạy lại tệp này cho món đó.
+- **Thêm động tác còn thiếu** (`nan/them.py`): tay không có đủ bộ riêng (đứng, đi, chạy, ngồi, ngã, chuông, `punch1`, `punch2`, `kick`), trước đây Cai cầm cây thương vô hình; lướt và uống riêng cho từng loại vũ khí (`dash_*`, `drink_*`); cung có phát bắn quỳ `shoot2`. Thân nào không có các tên này (tấm gương `phu_10`) thì `rival.gd` tự bỏ qua.
+- **Động tác mềm hơn** (`m.soft`, chỉ Cai): hông đi trước, ngực theo sau, rồi vai, khuỷu, cổ tay; tay không cầm gì trễ sau thân; đi và chạy có ngực xoay ngược hông (trước 3 đến 5°, nay 10 đến 18°); đứng yên có nhịp thở và dồn trọng tâm.
+- **Vũ khí không chìm xuống đất** khi ngã, dậy, ngồi (`scripts/off_ground.gd`, tự gắn trong `Gear.arm`); trước có món chìm 50 cm.
+- **Khuỷu tay khi đâm:** `thrust` từng xòe khuỷu 177° (hạng nặng trong `thu-chuyen-dong`); tay hạ xuống ngang sườn, nay khuỷu sát thân, không còn lỗi nặng nào.
+- **Số đo trên bản cuối (trong game, 2189 dáng):** cán lệch trong nắm tay nhiều nhất 42° ở `cut1`, các đòn khác từ 32° trở xuống; tay phụ cách cán 0 đến 2 cm ở mọi đòn hai tay của đại kiếm, búa, rìu, và 1 đến 5 cm lúc `thrust` chạm. `thu-chuyen-dong cai`: 36 lỗi nhẹ, 0 nặng (bản gốc 34 nhẹ, phần lớn là trượt chân lúc ngã, dậy, rón rén).
+- **Đã thử, đều đạt:** `quest gear blows duo rests ills foes king chu`, `quest mo` ở map mở đầu, `CHU OK`, `TEN OK`. `quest blows` nay thử thêm tay không.
+- **Còn lại, nhỏ:** `dai_lua` chạm bắp tay phải 3 đến 4 cm; cánh cung chạm đùi trái 3 đến 5 cm khi bắn; đoản kiếm trái `dao_bong` chạm đùi khi cúi nhặt; vũ khí nặng chạm đùi khi nằm hoặc đứng dậy. **Quản lý 2:** da bắp tay còn dúm ở `volley` (0,34) và đùi giãn ở `kick` (2,2 lần), cần chỉnh trọng số da chứ không phải động tác.
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, chưa đối chiếu được với Mixamo (mạng phiên này chặn).
+- Ai dựng lại Cai từ nguồn: sau `thay.gd` phải chạy lại `go_dinh.py` và `go_dinh.gd` (tay khỏi áo). Chụp thử bằng `nan/chup_don.gd`.
+
 ## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
 - Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.
 - Sửa ở `scripts/foe.gd` (`_spreads`, chỉ ngai 11): hắn giữ 4,1 m với ngai, cột, tượng, cờ, cây lớn. Quét lại: không còn vật cao nào trong tầm, hắn còn 105 m² để đi (trước 160). Riêng lúc đổi thân (5,1 m) và lúc ngã (5,2 m) cánh vẫn có thể chạm nếu hắn đứng sát mép.

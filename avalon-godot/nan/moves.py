@@ -63,7 +63,7 @@ class Mover:
     def curl(s, p, side, a, b=None, thumb=None):
         g = 1 if side[-1] == 'L' else -1; b = a * 1.1 if b is None else b; ax = A(0, .25 * 0, 1); p.R['fing' + side] = rot((0, .12 * g, 1), -g * a); p.R['fing2' + side] = rot((0, .12 * g, 1), -g * b); p.R['thumb' + side] = eul(0, 0, -g * (a * .35 if thumb is None else thumb)) @ eul(0, -g * (a * .30 if thumb is None else thumb), 0); return p
 
-    soft = False      # True (Cai): hips lead, the chest follows, then the arms, last what they hold; nothing stops dead (24/12)
+    soft = False      # True (Cai): hips lead, the chest follows, then the arms; nothing stops dead (24/12)
     secs = 1.; drag = (0., 0.)      # how long the move is; how far the chest has just turned and bent: free arms come after it
 
     def way(s, t, times, vals, late=0.):
@@ -248,9 +248,16 @@ def common(m, C, arms, talk, walk=dict(), run=None, idle=None, secs=4.2, wspeed=
     """The moves everyone has: idle, talk, walk, sometimes run. arms(p, t, mode) places the hands."""
     k = m.k; st = m.o
 
+    def easy_(t):
+        """He stands as a man does (m.soft): breath lifts the chest first and the shoulders a moment later, his weight goes from one leg to the other, the head keeps level."""
+        z = lambda n, ph=0.: wave(t, n, ph) - wave(0., n, ph)      # all begins where the blows begin
+        p = m.pose(); b = z(2, -.05) * breath; b2 = z(2, -.10) * breath; w = z(1) + .18 * z(3, .2); l = z(1, -.06); a = st.get('feet', ((.012, .02), (.012, -.03)))
+        m.trunk(p, -.020 * b + st.get('bend', 0), st.get('turn', 0) + .009 + .034 * l, -.005 - .030 * w, (.016 * w + .005 + st.get('shift', .012), -.010 - .003 * (z(2, .25) + 2) * float(smooth(0, .15, t) * (1 - smooth(.85, 1, t))), st.get('hipz', 0) + .005 * z(1, .2)), .006 * z(1, .1), st.get('hipy', 0) - .020 * w, .022 * w + st.get('hipr', .02), (st.get('nod', 0) + .020 * b2, .067 + .05 * z(1, .3) - .02 * l + st.get('looky', 0), .012 * w + st.get('tilt', 0)))
+        m.leg(p, 'L', a[0][0], a[0][1], yaw=.22); m.leg(p, 'R', a[1][0], a[1][1], yaw=.30); m.drag = (.10 * (l - z(1, -.16)), .06 * b2); arms(p, t, 'idle'); m.drag = (0., 0.); return m.skirts(p)
+
     def idle_(t):
         p = m.pose(); b = wave(t, 1) * breath; w = wave(t, 1, .13) * .5 + .5 * wave(t, 2, .4) * .3; m.trunk(p, .018 * b + st.get('bend', 0), st.get('turn', 0) + .02 * w, -.012 * w, (.012 * w + st.get('shift', .012), -.010 - .003 * b, st.get('hipz', 0)), 0, st.get('hipy', 0), .018 * w + st.get('hipr', .02), (st.get('nod', 0) - .02 * b, .07 * wave(t, 1, .3) + st.get('looky', 0), .02 * w + st.get('tilt', 0))); a = st.get('feet', ((.012, .02), (.012, -.03))); m.leg(p, 'L', a[0][0], a[0][1], yaw=.22); m.leg(p, 'R', a[1][0], a[1][1], yaw=.30); arms(p, t, 'idle'); return m.skirts(p)
-    C.bake('idle', idle or idle_, secs)
+    C.bake('idle', idle or (easy_ if m.soft else idle_), secs)
 
     def talk_(t):
         p = m.pose(); b = wave(t, 2); e = wave(t, 3, .2) * .5 + wave(t, 5) * .3; m.trunk(p, .02 * b + st.get('bend', 0) + .02, .05 * wave(t, 1), -.02 * wave(t, 1, .1), (.012 * wave(t, 1), -.010, 0), 0, 0, .02 * wave(t, 1, .1), (.05 * e + st.get('nod', 0) * .3, .10 * wave(t, 1, .2), .05 * wave(t, 2, .1))); a = st.get('feet', ((.012, .02), (.012, -.03))); m.leg(p, 'L', a[0][0], a[0][1], yaw=.22); m.leg(p, 'R', a[1][0], a[1][1], yaw=.30); (talk or arms)(p, t, 'talk'); j = max(0, np.sin(TAU * t * 9)) * (.55 + .45 * np.sin(TAU * t * 4 + 1)); p.turn('jaw', .16 * j); return m.skirts(p)
