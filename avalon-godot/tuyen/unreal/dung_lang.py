@@ -1,0 +1,108 @@
+"""Run inside Unreal, beside Nguon/ made by lang.py: brings the village in, dresses it, lights a low autumn sun, saves the level /Game/Avalon/Oakheart, takes one picture for each of the four cameras (Anh/*.png), measures frames a second (Anh/fps.txt), closes.
+UnrealEditor.exe AvalonThu.uproject -ExecCmds="py E:/AI/Avalon-Unreal/dung_lang.py"   (add -LangGiu to keep the window open; -LangChup to skip building and only take pictures)"""
+import json, math, os, random, sys, time, traceback
+import unreal
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); SRC = HERE + '/Nguon'; ROOT = '/Game/Avalon'; OUT = HERE + '/Anh'; os.makedirs(OUT, exist_ok=True)
+import dung_map as D
+from dung_map import lib, mel, actors, levels, tools, custom, link, NOISE
+M = json.load(open(SRC + '/map.json')); LINE = unreal.SystemLibrary.get_command_line(); NOTE = open(OUT + '/nhat-ky.txt', 'a')
+def say(s): NOTE.write('%s %s\n' % (time.strftime('%H:%M:%S'), s)); NOTE.flush(); unreal.log('AVALON ' + s)
+U3 = lambda v: unreal.Vector(v[0] * 100, v[2] * 100, v[1] * 100)
+# stuff: roughness, metallic, height of the grain in cm (HLSL; p in cm, u in metres along the grain), how deep it bites
+W_ = 'f.b(float3(u.x * 1.6, u.y * 34, s)) * .8 + f.b(float3(u.x * .7, u.y * 6, s + 4)) * .3'; ST = 'f.b(p * .035) * .8 + f.b(p * .16) * .35 + f.b(p * .6) * .12'
+KIND = dict(plank=(.82, 0, W_, .9), timber=(.86, 0, W_, 1.), shingle=(.86, 0, W_, 1.), char=(.95, 0, W_, 1.), thatch=(.96, 0, 'f.b(float3(u.x * 1.8, u.y * 62, 1)) + f.b(float3(u.x * .8, u.y * 17, 7)) * .5', 1.6), rope=(.95, 0, 'f.b(p * .8)', .5), bark=(.96, 0, 'f.b(float3(u.x * 3, u.y * 24, 2)) + f.b(p * .1) * .4', 1.8), charbark=(.93, 0, 'f.b(float3(u.x * 9, u.y * 30, 2))', 1.8), birch=(.8, 0, 'f.b(float3(u.x * 14, u.y * 3, 2))', .5), cut=(.9, 0, 'f.b(p * .3)', .4),
+    stone=(.9, 0, ST, 1.5), cobble=(.74, 0, ST, 1.3), rock=(.93, 0, ST + ' + f.b(p * .009) * .8', 2.4), mortar=(.97, 0, 'f.b(p * .4)', .8), plaster=(.94, 0, 'f.b(p * .02) * .9 + f.b(p * .09) * .3 + f.b(p * .7) * .1', .9), earth=(.95, 0, 'f.b(p * .02) * .7 + f.b(p * .1) * .4 + f.b(p * .45) * .25', 2.6), cloth=(.95, 0, 'f.b(p * .03) + sin(p.x * 9) * sin(p.y * 9) * .06', .6), metal=(.48, .8, 'f.b(p * .12)', .4), dark=(1, 0, '.5', 0), coal=(.95, 0, 'f.b(p * .5)', .6), glow=(.6, 0, '.5', 0), fruit=(.45, 0, 'f.b(p * .2)', .1))
+LEAFY = dict(leaf=(10, .30), grass=(16, .35), straw=(0, .25))
+def material(n):
+    path = ROOT + '/Mat/L_' + n
+    if lib.does_asset_exist(path): lib.delete_asset(path)
+    m = tools.create_asset('L_' + n, ROOT + '/Mat', unreal.Material, unreal.MaterialFactoryNew()); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('used_with_nanite', True)
+    def num(v, prop): c = E(unreal.MaterialExpressionConstant, -200, 300); c.set_editor_property('r', v); mel.connect_material_property(c, '', prop)
+    vc = E(unreal.MaterialExpressionVertexColor, -1100, 0); wp = E(unreal.MaterialExpressionWorldPosition, -1100, 250); ti = E(unreal.MaterialExpressionTime, -1100, 700)
+    if n == 'water':
+        c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.01, .02, .02, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); num(.05, P.MP_ROUGHNESS); mel.recompile_material(m); return m
+    if n in LEAFY:
+        wind, thin = LEAFY[n]; m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); col = custom(m, NOISE + 'return pow(max(V.rgb, 0), 2.2) * (.75 + .6 * f.n(W * .004));', ['V', 'W'], 3, -500, 0); link(vc, '', col, 'V'); link(wp, '', col, 'W'); mel.connect_material_property(col, '', P.MP_BASE_COLOR)
+        k = E(unreal.MaterialExpressionMultiply, -200, 150); k.set_editor_property('const_b', thin * 2); link(col, '', k, 'A'); mel.connect_material_property(k, '', P.MP_SUBSURFACE_COLOR); num(.8, P.MP_ROUGHNESS)
+        if wind:
+            up = 'saturate(L.z / 45)' if n == 'grass' else 'saturate((L.z - 12) / 700)'; lp = E(unreal.MaterialExpressionLocalPosition, -1100, 900); w = custom(m, NOISE + 'float g = f.n(float3(W.xy * .0016 - T * float2(.5, .14), 0)); float s = sin(T * 2.4 + W.x * .021 + W.y * .017); float a = %s; return float3(float2(.9, .4) * (g * g + s * .18 * (.3 + g)), s * .05) * a * a * %d;' % (up, wind), ['W', 'T', 'L'], 3, -500, 600); link(wp, '', w, 'W'); link(ti, '', w, 'T'); link(lp, '', w, 'L'); mel.connect_material_property(w, '', P.MP_WORLD_POSITION_OFFSET)
+        mel.recompile_material(m); return m
+    rough, metal, grain, deep = KIND[n]; uv = E(unreal.MaterialExpressionTextureCoordinate, -1100, 400); no = E(unreal.MaterialExpressionVertexNormalWS, -1100, 550); code = NOISE + 'struct Q { float h(float3 p, float2 u) { float s = 0; F f; return %s; } } q; ' % grain
+    col = custom(m, code + 'float h = q.h(W, U); float d = f.b(W * .006) ; float3 c = pow(max(V, 0), 2.2) * lerp(.55, 1.45, smoothstep(.22, .72, h)); c *= .8 + .45 * d; return c;', ['V', 'W', 'U'], 3, -500, 0)
+    for a, o, i in ((vc, '', 'V'), (wp, '', 'W'), (uv, '', 'U')): link(a, o, col, i)
+    mel.connect_material_property(col, '', P.MP_BASE_COLOR)
+    r = custom(m, code + 'return saturate(%f + .16 * (.5 - q.h(W, U)));' % rough, ['W', 'U'], 1, -500, 300); link(wp, '', r, 'W'); link(uv, '', r, 'U'); mel.connect_material_property(r, '', P.MP_ROUGHNESS)
+    if metal: num(metal, P.MP_METALLIC)
+    if deep:      # bumps out of the same grain: how the height changes from one pixel to the next (Mikkelsen)
+        m.set_editor_property('tangent_space_normal', False); b = custom(m, code + 'float h = q.h(W, U) * %f; float3 dx = ddx(W), dy = ddy(W); float hx = ddx(h), hy = ddy(h); float3 a = cross(dy, N), b = cross(N, dx); float k = dot(dx, a); float3 g = sign(k) * (hx * a + hy * b); float far = saturate(1.4 - length(dx) * .55); return normalize(max(abs(k), 1e-5) * N - g * far);' % deep, ['W', 'U', 'N'], 3, -500, 500)
+        for a, i in ((wp, 'W'), (uv, 'U'), (no, 'N')): link(a, '', b, i)
+        mel.connect_material_property(b, '', P.MP_NORMAL)
+    if n in ('coal', 'glow'): g = custom(m, NOISE + 'return pow(max(V, 0), 2.2) * saturate(1 - A) * %f * (.7 + .6 * f.n(float3(W.xy * .03, T * 1.7)));' % (60 if n == 'glow' else 14), ['V', 'A', 'W', 'T'], 3, -500, 850); link(vc, '', g, 'V'); link(vc, 'A', g, 'A'); link(wp, '', g, 'W'); link(ti, '', g, 'T'); mel.connect_material_property(g, '', P.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m); return m
+def smoke_stuff():
+    path = ROOT + '/Mat/L_smoke'
+    if lib.does_asset_exist(path): lib.delete_asset(path)
+    m = tools.create_asset('L_smoke', ROOT + '/Mat', unreal.Material, unreal.MaterialFactoryNew()); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+    uv, ti, wp = E(unreal.MaterialExpressionTextureCoordinate, -900, 0), E(unreal.MaterialExpressionTime, -900, 200), E(unreal.MaterialExpressionObjectPositionWS, -900, 400); a = custom(m, NOISE + 'float h = 1 - U.y; float x = U.x - .5; float o = dot(O.xy, .013); x += (f.n(float3(h * 2.2 - T * .16, o, T * .05)) - .5) * .55 * h - .14 * h * h; float w = lerp(.05, .30, h); float s = exp(-x * x / (w * w)); float d = f.b(float3(x * 5, h * 5 - T * .30, o)) ; return saturate(s * smoothstep(.22, .62, d) * smoothstep(0, .06, h) * pow(1 - h, 1.3) * .55);', ['U', 'T', 'O'], 1, -500, 100); link(uv, '', a, 'U'); link(ti, '', a, 'T'); link(wp, '', a, 'O'); mel.connect_material_property(a, '', P.MP_OPACITY)
+    c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.42, .40, .38, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
+
+def build():
+    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); D.bring([(SRC + '/m_%d.glb' % i, ROOT + '/Lang/m_%d' % i) for i in range(n)]); say('brought in'); mats, mesh = {}, []; se = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem); known = sorted(list(KIND) + list(LEAFY) + ['water'], key=len, reverse=True)
+    for i in range(n):
+        o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/m_%d' % i, True)) if isinstance(q, unreal.StaticMesh)), None); mesh.append(o)
+        if o is None: say('no mesh %d %s' % (i, M['meshes'][i]['name'])); continue
+        slots = o.get_editor_property('static_materials')
+        for k, s in enumerate(slots):
+            q = str(s.get_editor_property('material_slot_name')).lower(); t = next((x for x in known if x == q), None) or next((x for x in known if x in q), None)
+            if t is None: say('slot unknown: ' + q); continue
+            if t not in mats: mats[t] = material(t)
+            o.set_material(k, mats[t])
+        try:
+            s = o.get_editor_property('nanite_settings'); s.set_editor_property('enabled', True)
+            if any(x in M['meshes'][i]['name'] for x in ('tuft', 'leaves', 'autumn', 'birch', 'spruce', 'shrub')):
+                try: s.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
+                except Exception: say('no area keeping') if i < 60 else None
+            se.set_nanite_settings(o, s, True)
+        except Exception as e: say('nanite %d: %s' % (i, e))
+    say('%d meshes, %d stuffs' % (len([q for q in mesh if q]), len(mats))); sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; count = 0
+    for p in M['places']:
+        i, at = p['mesh'], p['at']; name = M['meshes'][i]['name']
+        if mesh[i] is None: continue
+        if len(at) == 1: t = D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], t.translation); a.set_actor_transform(t, False, False); a.set_actor_label(name); count += 1; continue
+        a = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([D.place(q) for q in at], False, True); count += len(at)
+        if name.startswith(('tuft', 'leaves')): c.set_editor_property('cast_shadow', not name.startswith('leaves')); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    say('%d copies stand' % count)
+    a = actors.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(unreal.Vector(-.66, -.42, -.56))); a.set_actor_label('Sun'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(7.0); c.set_editor_property('atmosphere_sun_light', True); c.set_editor_property('use_temperature', True); c.set_editor_property('temperature', 4300.0); c.set_editor_property('light_source_angle', 1.2)
+    actors.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector()); a = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 1000)); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); a.light_component.set_editor_property('real_time_capture', True); a.light_component.set_intensity(1.3)
+    a = actors.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0)); f = a.component; f.set_editor_property('fog_density', .012); f.set_editor_property('fog_height_falloff', .12); f.set_editor_property('enable_volumetric_fog', True); actors.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector())
+    v = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector()); v.set_editor_property('unbound', True); s = v.get_editor_property('settings')
+    for k, x in dict(auto_exposure_min_brightness=.9, auto_exposure_max_brightness=2.5, auto_exposure_bias=.0, bloom_intensity=.4, vignette_intensity=.25, ambient_occlusion_intensity=.6).items(): s.set_editor_property('override_' + k, True); s.set_editor_property(k, x)
+    v.set_editor_property('settings', s)
+    for l, power, wide in [(q, 14, 9) for q in M['lamps']] + [(q, 30, 8) for q in M['hearth']]: a = actors.spawn_actor_from_class(unreal.PointLight, U3(l)); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(power); c.set_light_color(unreal.LinearColor(1, .52, .2, 1)); c.set_attenuation_radius(wide * 100); c.set_editor_property('source_radius', 6.0)
+    sm = smoke_stuff(); card = lib.load_asset('/Engine/BasicShapes/Plane')
+    for q in M['smoke']:
+        for turn in (0, 60, 120): a = actors.spawn_actor_from_object(card, U3([q[0], q[1] + 4, q[2]])); a.set_actor_rotation(unreal.Rotator(roll=90, pitch=0, yaw=turn), False); a.set_actor_scale3d(unreal.Vector(5, 8, 1)); a.static_mesh_component.set_material(0, sm); a.static_mesh_component.set_editor_property('cast_shadow', False); a.set_actor_label('smoke')
+    for k, q in enumerate(M['cams']): f = q['fw']; a = actors.spawn_actor_from_class(unreal.CameraActor, U3(q['eye'])); a.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(unreal.Vector(f[0], f[2], f[1])), False); a.set_actor_label('Canh_%d' % k); a.camera_component.set_field_of_view(q['fov']); a.camera_component.set_editor_property('constrain_aspect_ratio', False)
+    lib.save_directory(ROOT, False, True); levels.save_current_level(); say('SAVED')
+
+class Shots:      # looks through each camera, waits until the light has settled, takes the picture, counts frames
+    def __init__(s): s.i, s.t, s.step, s.n, s.fps = 0, time.time(), 'wait', 0, []; s.h = unreal.register_slate_post_tick_callback(s.tick); s.cams = sorted([a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Canh_')], key=lambda a: a.get_actor_label()); s.look()
+    def look(s): a = s.cams[s.i]; levels.pilot_level_actor(a); levels.editor_set_viewport_realtime(True); levels.editor_set_game_view(True); unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(a.get_actor_location(), a.get_actor_rotation()); s.t = time.time(); s.step = 'wait'; s.n = 0
+    def tick(s, dt):
+        try:
+            past = time.time() - s.t
+            if s.step == 'wait' and past > (45 if s.i == 0 else 12): s.step = 'count'; s.t = time.time(); s.n = 0
+            elif s.step == 'count':
+                s.n += 1
+                if past > 4: s.fps.append(s.n / past); s.file = '%s/huong_%d.png' % (OUT, s.i); os.path.exists(s.file) and os.remove(s.file); unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, s.file, s.cams[s.i]); s.step = 'shoot'; s.t = time.time()
+            elif s.step == 'shoot' and ((os.path.exists(s.file) and past > 3) or past > 60):
+                say('picture %d %s fps %.0f' % (s.i, os.path.exists(s.file), s.fps[-1])); s.i += 1
+                if s.i < len(s.cams): s.look()
+                else:
+                    open(OUT + '/fps.txt', 'w').write(' '.join('%.0f' % q for q in s.fps)); unreal.unregister_slate_post_tick_callback(s.h); say('DONE'); s.step = 'end'
+                    if '-LangGiu' not in LINE: unreal.SystemLibrary.quit_editor()
+        except Exception: say(traceback.format_exc()); unreal.unregister_slate_post_tick_callback(s.h); unreal.SystemLibrary.quit_editor()
+try:
+    levels.load_level(ROOT + '/Oakheart') if '-LangChup' in LINE else build()
+    shots = Shots()
+except Exception: say(traceback.format_exc()); unreal.SystemLibrary.quit_editor()

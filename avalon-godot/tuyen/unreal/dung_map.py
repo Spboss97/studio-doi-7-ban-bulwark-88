@@ -92,4 +92,4 @@ def main():
     a = actors.spawn_actor_from_class(unreal.CameraActor, unreal.Vector(1800, 2500, 1150)); a.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(unreal.Vector(1800, 2500, 1150), unreal.Vector(-100, -300, 0)), False); a.set_actor_label('Canh')
     unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(unreal.Vector(1800, 2500, 1150), a.get_actor_rotation())
     lib.save_directory(ROOT, False, True); levels.save_current_level(); say('DONE')
-main()
+if __name__ == '__main__': main()
