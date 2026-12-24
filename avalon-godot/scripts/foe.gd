@@ -113,7 +113,8 @@ func _shape(n: int) -> void:
 	var other := "%s_2" % name; var there := own and ResourceLoader.exists(Actor.DIR + other + ".res")
 	if there and (n == 2) != (body.name == "hinh2"):
 		var old := body; body = Actor.make(other if n == 2 else String(name)); body.name = "hinh2" if n == 2 else "hinh1"; add_child(body); body.rotation.y = facing; body.flash = 1.0; old.queue_free(); tall = float(body.body.meta.get("tall", tall)) * body.size * body.scale.y
-		if n == 2 and body.player.has_animation("howl"): body.play("howl")
+		if n == 2 and turning > 0 and body.player.has_animation("phase"): body.play_from("phase", 1.3)      # his new body goes on from where the old one was
+		elif n == 2 and body.player.has_animation("howl"): body.play("howl")
 	elif not there:
 		var c: Array = Fx.pair(Spells.CHAPTER[throne - 1]); var m := body.mat
 		if n == 1: for k in calm_look: m.set_shader_parameter(k, calm_look[k])

@@ -186,10 +186,10 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
         if b < .5: m.grip(p, 'L', goal + A(-.01, -.01, -.02) * give, u + A(-.20, -.07, .09) * give, elbow=A(.85, -.35, -.40) + A(-.08, .31, -.07) * give, own=False, flip=True)
         else: m.hand(p, 'L', goal, (.85, -.45, -.5), along=v[34:37], palm=v[37:40], curl=v[41])
         c = smooth(.15, .85, b); m.curl(p, 'L', 1.25 * (1 - c) + v[41] * c)
-        if now['new'] and 'L' in p.hold: x_ = p.hold['L']; p.hold['L'] = x_ * float(smooth(1.3, .5, abs(x_)) * smooth(.5, .2, b)); m.curl(p, 'L', 1.25 * (1 - c) + v[41] * c)      # where the shaft lies along the palm the fingers would jump from one slant to the other
+        if (now['new'] or now['ease']) and 'L' in p.hold: x_ = p.hold['L']; p.hold['L'] = x_ * float(smooth(1.3, .5, abs(x_)) * smooth(.5, .2, b)); m.curl(p, 'L', 1.25 * (1 - c) + v[41] * c)      # where the shaft lies along the palm the fingers would jump from one slant to the other
         p.turn('thuyen', v[42], 0, 0); return p
 
-    now = dict(t=0., beats=[], secs=1., limp=0., new=False)
+    now = dict(t=0., beats=[], secs=1., limp=0., new=False, ease=False)      # ease: the slant the fingers close on comes and goes softly; attack1 takes only this from the new moves
 
     def ghost(p):
         """The shadow's arms: they float; before every blow one draws back and comes down with it (both with the last)."""
@@ -211,7 +211,7 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     def play_(name, secs, keys, marks=None, after=None):
         T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = [marks[q] for q in sorted(marks, key=marks.get)] if marks else []
 
-        def f(t): now.update(t=t * secs, beats=bt, secs=secs); return (after or (lambda p, t_: p))(show(kf(t, T, K), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), t * secs)
+        def f(t): now.update(t=t * secs, beats=bt, secs=secs, ease=name == 'attack1'); return (after or (lambda p, t_: p))(show(kf(t, T, K), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), t * secs)
         C.bake(name, f, secs, False, marks=marks)
     N = pose_()
     def idle(t): now.update(t=t * 4.2, beats=[], secs=4.2); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.02 * b, y=.05 * s_, z=.014 * s_, hip=(.012 * s_, -.03 - .004 * b, 0), head=(-.03 * b, .16 * s_, .05 * wave(t, 1, .45)), at=(-.40, 1.16 + .008 * b, .20), u=(-.05 + .012 * s_, 1, .05), sl=.05 - .008 * b, lh=(.25, 1.04 + .014 * b, .36), curl=.30 + .16 * max(wave(t, 2, .1), 0), boat=.012 * wave(t, 1, -.08)))
