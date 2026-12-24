@@ -1,10 +1,11 @@
 """The voices of the game, in English: every line of maps/anh/*.json and maps/quai-noi.json is spoken by whoever says it, each with a voice of their own.
   python giong.py ai                 who speaks, and how the voice is described
   python giong.py doc [chi=WHO,WHO]  speaks what has not been spoken yet into am/loi/WHO/HASH.ogg; may be stopped and begun again
-Runs on the Windows machine, in E:/AI/giong/kho (tuyen/giong.py and maps/ laid there): GIONG=E:/AI/giong holds may/ (audio.cpp 0.9.9) and model/ (VoxCPM2, Apache 2.0). Python with numpy, scipy, av.
+Runs on the Windows machine, in E:/AI/giong/kho (tuyen/giong.py and maps/ laid there): GIONG=E:/AI/giong holds may/ (audio.cpp 0.9.9) and model/ (VoxCPM2, Apache 2.0). Python with numpy, scipy and soundfile (pip install --no-deps --target E:/AI/giong/goi soundfile).
 A voice is described in words once; the first thing said with it (am/mau/WHO.wav) is the pattern from which all other lines of that person are spoken, so it stays the same.
 Every pattern is measured: too high or too low for that sex and age, or too near somebody else's, and another is made."""
 import hashlib, io, json, os, subprocess, sys, time, urllib.error, urllib.request, wave
+sys.path.insert(0, os.environ.get("GIONG", "E:/AI/giong") + "/goi")      # the Python of ComfyUI does not look at PYTHONPATH
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; MAPS = ROOT / "maps"; OUT = ROOT / "am" / "loi"
 # those who are there from the beginning: sex, age
@@ -132,12 +133,10 @@ def level(x, r):      # everybody equally loud, no silence before and after
 
 
 def ogg(f, x, r):
-    import av, numpy as np
+    import soundfile as sf
     f.parent.mkdir(parents=True, exist_ok=True); half = f.with_suffix(".tam")
-    with av.open(str(half), "w", format="ogg") as o:
-        s = o.add_stream("libvorbis", rate=r, layout="mono", bit_rate=80000); at = 0; x = x.astype(np.float32)
-        for i in range(0, len(x), 1024): q = av.AudioFrame.from_ndarray(x[None, i:i + 1024].copy(), format="fltp", layout="mono"); q.sample_rate = r; q.pts = at; at += q.samples; o.mux(s.encode(q))
-        o.mux(s.encode(None))
+    with sf.SoundFile(str(half), "w", r, 1, format="OGG", subtype="VORBIS") as o:
+        for i in range(0, len(x), 4096): o.write(x[i:i + 4096])      # in pieces: libsndfile falls over a long one
     half.replace(f)      # never half a file under the right name
 
 
