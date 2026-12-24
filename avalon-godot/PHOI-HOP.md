@@ -512,6 +512,23 @@ Tệp mới `scripts/relics.gd` (lớp `Relics`). `props.gd` chỉ đổi `pilla
 - `crypt`, `ash_tree` để nguyên hình cũ. Lâu đài dùng `figure` riêng của Quản lý 1 nên không đổi. `TEP.txt` để người trộn dựng lại.
 - Có lớp mới: ai chạy Godot bằng lệnh thì chạy `--import` một lần trước.
 
+## 24/12: ba quái thường nặn lại, mỗi con một cách ngã (Quản lý 4)
+
+Mã ở tệp mới `nan/bay_thu.py`; `beasts.py` gọi sang, lệnh nặn như cũ: `python3 beasts.py soi coc_dam nhen_dem`.
+
+| Quái | Tam giác trước → sau | Bản nhìn xa | Đổi gì | Cách ngã |
+|---|---|---|---|---|
+| `soi` | 138.127 → 72.064 | 36.032 | Đầu theo khuôn Lão Xám thu nhỏ (không sẹo), hàm rời nên há không rách, mặt nạ sói, bờm và mào đung đưa, chân có lông, thấy ngón | Ngẩng tru cụt, hai chân sau khuỵu, đổ sang phải, bốn chân duỗi |
+| `coc_dam` | 22.747 → 30.655 | 7.660 | Hết rách mép miệng, hết mụn lơ lửng; mắt to con ngươi ngang, răng nhỏ, màng chân, rêu hai sườn đung đưa, tuyến nọc sáng | Giật nảy, lăn ngửa phơi bụng, chân sau co giật, lưỡi thè ra |
+| `nhen_dem` | 58.272 → 52.040 | 26.020 | Chân có gối phồng, gai, lông cứng, hai móc; mắt có viền; hai kén tơ treo sau bụng; vầng trăng không bị lông che | Chồm lên, ngã ngửa ra sau, tám chân co quắp từng đôi |
+
+- Tên, bộ xương cũ, mốc `strike` và mười một bộ đồ phe giữ nguyên chỗ. Riêng `die` dài hơn: sói 1,6 giây, cóc 1,6, nhện 1,7.
+- **Lún đất** (điểm thấp nhất đo trên da, kể cả lông): nằm yên thì cóc 5 cm, nhện 4 cm. Trước đây lúc ngã sói lún 65 cm, cóc 33, nhện 45. Còn lại: chót đuôi sói quệt qua đất 14 cm trong một thoáng giữa lúc ngã. Chân sau của cóc lúc nhảy trước cắm đất 19 cm, nay còn 1 đến 3 cm.
+- **Đạt** trên bản đã gộp `main` 1706c55: `quest foes finds rivals blows`, bộ sưu tập (527 động tác), `co_tay`, `soat`. Nhớ chạy `quest` không màn hình kèm `--fixed-fps 30`; thiếu nó thì `finds` và `blows` báo hỏng giả.
+- **Chưa thử:** FPS (máy chủ không có card hình); mới xem ảnh hai trong mười một bộ đồ phe.
+- `steps()` trong `moves.py`: hết lỗi `IndexError` khi hàng cuối còn nhấc chân, như Quản lý 2 báo. Chân giữ đúng thế đã đặt. Chưa nặn lại `phu_04`.
+- `TEP.txt` chưa dựng lại; người gộp dựng.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -526,6 +543,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Bốn quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 9/9 con; mắt linh_xuong đã sửa; đã gộp `main` 839c1b8 |
 | Ngón tay giật khi cầm cán (trùm 2, 3, 5, 7, gunnar, edric) | xong mã nguồn, chờ trộn; chủ của thân nặn lại | commit có dòng này | `nan/moves.py`, `nan/people.py`, `nan/bones.py` |
 | Phế tích và đồ u ám: 21 món dựng lại, ba dáng cho bảy món | xong, chờ trộn | c738672 | xem mục "phế tích và đồ u ám" ngay trên; chưa đo FPS |
+| Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | commit có dòng này | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
