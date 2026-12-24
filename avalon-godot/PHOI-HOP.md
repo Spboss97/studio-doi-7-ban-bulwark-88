@@ -7,6 +7,12 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
+- Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.
+- Sửa ở `scripts/foe.gd` (`_spreads`, chỉ ngai 11): hắn giữ 4,1 m với ngai, cột, tượng, cờ, cây lớn. Quét lại: không còn vật cao nào trong tầm, hắn còn 105 m² để đi (trước 160). Riêng lúc đổi thân (5,1 m) và lúc ngã (5,2 m) cánh vẫn có thể chạm nếu hắn đứng sát mép.
+- `king`, `foes`, `blows`, `thrones-11` trên `c10-m10`: 0 lỗi. `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si` đã có thân riêng từ đợt năm (2).
+- Đã gộp `main` mới vào trận mở đầu: hiện "Người Giữ Cổng", không hiện "Cai". Bảng nhập tên từng bật lên giữa trận, đã chặn (`adventure.gd` dòng 28).
+
 ## 24/12: trận mở đầu với nhà vua đã chơi được (Quản lý 1)
 **`scripts/prologue.gd`** (mới, nối từ `Entrance`), bắt đầu bằng nút "Bắt đầu câu chuyện" ở trang đầu, hoặc `godot --path . -- mo-dau res://maps/mo-dau-hac-thanh.json`. Lời thoại đúng `COT-TRUYEN-MO-DAU.md` mục 5.
 - Mở màn 14,4 giây (hai hồi chuông, bốn câu), Space bỏ qua. Rồi người chơi đánh: Cai mặc bảy món quý nhất và cầm cây thương cũ rèn hết mức, cấp 30, sáu bình máu. Mỗi phần mười máu vua mất là một hồi chuông và một món đồ sáng lên.
