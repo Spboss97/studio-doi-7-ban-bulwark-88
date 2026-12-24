@@ -525,3 +525,21 @@ Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo đượ
 - **Cần biết khi dựng lại thân người cũ:** `pack.gd` xong phải chạy ngay `xa.gd`. Số xương đổi từ 63 lên 190 mà lưới nhẹ cũ còn khoác vào thì chân tay văng lung tung.
 - `nan/xa.gd`: boss phụ `phu_*` nay dùng ngưỡng 4,5 cm (trước 2,25 cm như người thường). Không có nó thì lưới nhẹ nặng bằng lưới đầy đủ.
 - `quest rivals` trên c03-m01 và phòng trưng bày (482 động tác) đạt. **Chưa đo FPS.**
+
+**Lô 3, ba quái thường `linh_khien cung_gai ky_si`** (đồ mặc thêm nằm trong `nan/ao_quai.py`, được gọi từ `beasts_men.py` và `beasts.py`):
+
+| Thân | Tam giác gần, trước và sau | Lưới nhẹ, trước và sau | Xương trước, sau | CPU 100 con mỗi khung hình (headless) |
+|---|---|---|---|---|
+| `linh_khien` | 75 200, 79 800 | 9 400, 10 000 | 58, 76 | 1,09 ms, 1,23 ms |
+| `cung_gai` | 79 400, 79 800 | 9 700, 9 900 | 73, 82 | 1,28 ms, 1,36 ms |
+| `ky_si` | 138 000, 136 300 | 34 500, 34 000 | 97, 133 | 1,50 ms, 1,83 ms |
+
+- **Lính khiên:** cổ lông sói, xích quấn ngực, gai vai, ván khiên từng tấm có vết rìu và tên cắm; dải cờ, xương, chùm khóa, sọ đung đưa.
+- **Cung gai:** áo choàng và mũ phủ lá, râu địa y, nấm trên vai, dây gai quấn chân, vest đan dây, dao, lá trên cung; mũi tên phát sáng để người chơi thấy sắp bắn.
+- **Kỵ sĩ:** dây cương 12 xương luôn nối hàm ngựa với tay trái, giáp ngực ngựa, chuông, túi yên, cuộn chăn, tua rua; áo choàng ngắn, kiếm đeo hông, cờ trên thương.
+- **Không dùng bộ 159 xương cho ba con này**, vì tay đeo găng, mặt che kín và một map có tới 100 con. Tên động tác, độ dài, mốc `strike` giữ nguyên, 11 bộ tộc vẫn khoác vừa.
+- **Đạt:** `co_tay`, `soat`, `do_tay`, phòng trưng bày 482 động tác, `quest foes` c03-m01 và c08-an1, `test` c10-an1. **Chưa đo FPS card đồ họa.**
+- **Lỗi có sẵn, chưa sửa:** `quest foes maps/c06-an1.json` báo mọi loài "0 hits, 0 lost". Bản trước lô này cũng vậy. Chưa rõ do map hay do phép thử, nhờ người giữ map xem.
+- `nan/xa.gd`: thêm ngưỡng `linh_khien` 5,5 cm để lưới nhẹ còn 10 nghìn. `nan/chup_trum.gd`: chụp được cả thân không ghi chiều cao.
+
+**Phần đồ họa Quản lý 1 được giao (nhà, ba boss phụ, ba quái) đã xong.** Tinh anh `linh_khien cung_gai ky_si` do Quản lý 4 nhận.
