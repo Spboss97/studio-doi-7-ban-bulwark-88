@@ -138,6 +138,11 @@ def perched(y, t, leave=9e9):      # crows on the stones and what they do when t
     g = R(12); i = np.arange(0, len(y.stones), 2); top = np.array([y.stones[k][0] + y.stones[k][1] @ V3(0, y.stones[k][3] + .05, 0) for k in i]); n = len(i); yaw = g.uniform(0, 6.3, n); d = np.c_[np.sin(yaw), np.full(n, .35), np.cos(yaw)]; u = np.maximum(t - leave - g.uniform(0, .35, n), 0)[:, None]; to = unit(V3(0, 9, -3) - top); w = np.minimum(u * 3, 1); return top + to * (3.2 * u + 5. * u * u) + (0, 1, 0) * np.sin(np.minimum(u * 2.5, 1.57)) * .5, unit(d * (1 - w) + to * w), 1.15, t * 26 + yaw * 3, np.where(u[:, 0] > 0, 0., 1.)
 for f_ in ['ra_mat_%02d.py' % int(film[:-1])] + ['ra_mat_nga.py'] * (film[-1] == 'c'): exec(compile(open(os.path.join(HERE, f_), encoding='utf8').read(), f_, 'exec'))      # a: he comes, b: his second life, c: he falls
 
+def depth(near=1.5, far=40.):      # for an AI that paints over the film: how far everything is, near is white. Sparks, mist, flames and glowing lines are left out
+    m = bpy.data.materials.get('do_sau')
+    if m is None: m = new_mat('do_sau'); n = N(m); z = n('ShaderNodeCameraData', out=1); v = n.m('DIVIDE', n.m('SUBTRACT', n.m('DIVIDE', 1., z), 1 / far), 1 / near - 1 / far, clamp=True); n('ShaderNodeOutputMaterial', n('ShaderNodeEmission', v, 1.))
+    away = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and any(q and q.node_tree and any(k.type == 'BSDF_TRANSPARENT' for k in q.node_tree.nodes) or q and q.name.startswith(('soi_', 'tia', 'ten')) for q in o.data.materials)]; [setattr(o, 'hide_render', True) for o in away]
+    layer = sc.view_layers[0]; w = sc.world; layer.material_override = m; sc.world = None; x = render(1); layer.material_override = None; sc.world = w; [setattr(o, 'hide_render', False) for o in away]; return np.clip(np.repeat(x[..., :1], 3, 2), 0, 1) ** (1 / 2.2)
 def go():
     machine(); sc.cycles.max_bounces = 3; sc.cycles.diffuse_bounces = 1; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 28; i, n = map(int, A.get('part', '0/1').split('/')); base = 0; job = []
     for nm, (dur, f, sub) in SHOTS.items():
@@ -146,5 +151,5 @@ def go():
     for nm, f, t, no in job[i::n]:
         path = os.path.join(OUT, 'p%s-%05d.png' % (film, no))
         if os.path.exists(path): continue
-        t0 = time.time(); f(t, *yard('mau' if nm in WARM else 'lanh')); [setattr(m.cycles, 'emission_sampling', 'NONE') for m in bpy.data.materials]; save(develop(render(SMP), no), path); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True)
+        t0 = time.time(); f(t, *yard('mau' if nm in WARM else 'lanh')); [setattr(m.cycles, 'emission_sampling', 'NONE') for m in bpy.data.materials]; save(depth() if A.get('kieu') == 'sau' else develop(render(SMP), no), path); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True)
 if __name__ == '__main__': go()
