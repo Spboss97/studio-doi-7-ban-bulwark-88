@@ -2,18 +2,20 @@ class_name Stir
 extends Node
 ## What is heard of a large body when it moves: its feet when they come down, a weapon, an arm, a tail or a wing that goes fast, and all he wears and is made of when he begins something.
 ## It listens to the bones themselves, so every move has its sounds at the right moment, also moves that are made later. For bosses, side bosses and elites: Stir.of(self) once, in their _ready.
+## The plain creatures have only their steps, and only the few that are nearest to him are listened to.
 ## The sounds are buoc-, vung-, dong- and truot- with Sound.voice(owner) behind (tuyen/tieng-trum.py).
 
 const EACH := 1.0 / 32.0      # so often the bones are looked at
 const FEET := "^(q_)?(foot[LR]|h?paw[LR]|leg\\dc[LR]|lg\\dc[LR])$"; const ARMS := "^(handx?[LR]|itemx?[LR]|c[p]?[LR]|tailend|tail[34]|duoi9|duoi23|tr6|gac[LR]|wing3[LR]|canhB[LR]|ngon0[LR])$"
-const GLIDES := ["04", "ta_hon_lanh", "ta_dom_lua"]; const FLAPS := ["ta_qua_sat", "ta_doi_do"]      # these have no step: they slide and float, or beat their wings
+const GLIDES := ["04", "ta_hon_lanh", "ta_dom_lua", "hon_lanh", "dom_lua"]; const FLAPS := ["ta_qua_sat", "ta_doi_do", "qua_sat", "doi_do"]      # these have no step: they slide and float, or beat their wings
 var f: Node3D; var body: Actor; var who := ""; var feet := []; var arms := []; var saved := 0.0; var clock := 0.0; var trod := -1.0; var swung := -1.0; var doing := ""; var way := 0.0; var steps := 0; var idle := 4.0; var high := 0.0; var falls := 0.0; var dug := 0.0; var rng := RandomNumberGenerator.new(); var tall := 3.0; var most := 0.0; var over := 0.0; var act_on := 0.0; var given := false; var mark := -1.0; var last_ := Vector3.ZERO
+const FEW := 3; const EAR := 9.0; static var near_: Array[Stir] = []; var plain := false; var ask := randf() * 0.4      # plain: one of the many
 static var heard := {}      # for tests: how often each of them was asked for, by who and what
 
-static func of(f_: Node3D) -> Stir: var s := Stir.new(); s.f = f_; s.name = "Stir"; s.process_priority = 5; f_.add_child(s); return s
+static func of(f_: Node3D) -> Stir: var s := Stir.new(); s.f = f_; s.plain = f_ is Beast and not f_.elite; s.name = "Stir"; s.process_priority = 5; f_.add_child(s); return s
 
 func _learn() -> void:      # a body it has not seen yet, or the second shape of a king
-	body = f.body; body.heard = true; who = Sound.voice(f); feet = []; arms = []; tall = float(body.body.meta.get("tall", 3.0)) * body.size * body.scale.y; high = f.global_position.y; var a := RegEx.create_from_string(FEET); var b := RegEx.create_from_string(ARMS)
+	body = f.body; body.heard = not plain; who = Sound.voice(f); feet = []; arms = []; tall = float(body.body.meta.get("tall", 3.0)) * body.size * body.scale.y; high = f.global_position.y; var a := RegEx.create_from_string(FEET); var b := RegEx.create_from_string(ARMS)
 	for i in body.skel.get_bone_count():
 		var n := body.skel.get_bone_name(i); var p := _at(i)
 		if n.begins_with("wing3") if who in FLAPS else (a.search(n) != null and not who in GLIDES): feet.append({i = i, y = p.y, low = p.y, up = false})
@@ -27,6 +29,7 @@ func _say(what: String, db: float, up := 0.0) -> void:
 
 func gone() -> bool: return f.mood == "dead" if f is Beast else f.dead
 func _process(dt: float) -> void:
+	if plain and not _chosen(dt): return
 	saved += dt; if saved < EACH: return
 	if is_instance_valid(f.body) and f.body == body and saved < 0.12 and not (feet.is_empty() and arms.is_empty()):      # the bones have not moved since: a body that is out of sight moves every third frame
 		var p := _look(); if p == last_: return
@@ -38,7 +41,16 @@ func _process(dt: float) -> void:
 	if f is Rival and f.under:      # the mole digs
 		if clock > dug: dug = clock + 1.35; _say("truot", 0.0)
 		return
+	if plain: _tread(d); return
 	_fall(d); _tread(d); _wear(d); _swing(d)
+
+func _exit_tree() -> void: near_.erase(self)
+func _chosen(dt: float) -> bool:      # of the plain ones only so many at once, whoever is near and moves
+	ask -= dt; if ask > 0: return self in near_
+	ask = 0.4; var b := f as Beast; var on: bool = b.mood != "dead" and b.body.pace > 0.15 and not b.kind in GLIDES and Sound.near(f.global_position, EAR)
+	if not on: near_.erase(self); saved = 0.0
+	elif not self in near_ and near_.size() < FEW: near_.append(self); body = null; saved = 0.0
+	return self in near_
 
 func _fall(d: float) -> void:      # he comes down from a leap, or from the sky
 	var y := f.global_position.y; var v := (y - high) / d; high = y
@@ -58,8 +70,8 @@ func _step() -> void:
 	if clock - trod < (0.13 if f is Beast else 0.085): return
 	trod = clock; way = 0.0; steps += 1; var fast: bool = body.pace > body.speed_of("run") * 0.6
 	_say("buoc", (3.0 if body.acting != "" else 1.5 if fast else 0.0) + _size())
-	if steps % (3 if fast else 4) == 0: _say("dong", -5.0, 0.4)
-func _size() -> float: return clampf((tall - 3.0) * 2.0, -3.0, 2.5) - (3.0 if f is Beast else 0.0)      # an elite is heard, a king more
+	if not plain and steps % (3 if fast else 4) == 0: _say("dong", -5.0, 0.4)
+func _size() -> float: return clampf((tall - 3.0) * 2.0, -3.0, 2.5) - (7.0 if plain else 3.0 if f is Beast else 0.0)      # an elite is heard, a king more
 
 ## A limb goes fast: it is heard if it is faster than the last one has been, less and less as time goes by; so a long skill has its accents and is no steady hiss. And a blow that is no swing is heard when it lands.
 func _swing(d: float) -> void:

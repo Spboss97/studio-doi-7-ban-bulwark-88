@@ -1,6 +1,6 @@
 class_name SoundTrial
 extends RefCounted
-## Does everything that happens ask for its sound, and by a name that is on the list? godot --headless --fixed-fps 30 -- am [cai | quai | vua] res://maps/c03-m01.json ten=FILE (python tuyen/thu-am-thanh.py)
+## Does everything that happens ask for its sound, and by a name that is on the list? godot --headless --fixed-fps 30 -- am [cai | quai | vua | bay | than0..3] res://maps/c03-m01.json ten=FILE (python tuyen/thu-am-thanh.py)
 ## FILE: all names of tuyen/am-thanh.py, one on a line. No sound file is needed: each name stands for a fifth of a second of nothing.
 
 var w: Node3D; var h: Hero; var s: Adventure; var bad := 0; var names := {}; var all := {}
@@ -30,6 +30,7 @@ func run(world: Node3D) -> void:
 	if part in ["", "cai"]: await _cai(); await _finds()
 	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _ballads(); await _menu(); _speech()
 	if part in ["", "vua"]: await _kings()
+	if part in ["", "bay"]: await _pack()
 	if part.begins_with("than"): var k := int(part.trim_prefix("than")); await _bodies(k * 9, k * 9 + 9)      # than0 to than3: nine bodies each
 	keep(); var off := all.keys().filter(func(k): return not on_list(k)); say(off.is_empty(), "every name asked for is on the list (%d)" % all.size() if off.is_empty() else "names that nobody makes: %s" % [off])
 	print("ASKED ", " ".join(all.keys()))
@@ -72,6 +73,21 @@ func _creatures() -> void:
 	await hears("a hard blow", ["trung-nang"], func(): var b: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); h.landed(b, 99.0), 0.0); w.herd.clear_all(); await wait(0.2)
 	var b2: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); b2.wait = 999.0; h.place(Vector3(7.4, 0, 2.6), PI); free_(); await hears("a real blow", ["vung-" + h.kind, "trung-thit"], func(): h.hit(), 0.8)
 	b2.life = 9999.0; b2.top = 9999.0; Spells.peace = false; h.safe = 99.0; await hears("a fight begins", ["nhac-danh-*"], func(): b2.mood = "hunt", 1.0); Spells.peace = true; w.herd.clear_all(); await wait(6.5); say(Sound.quiet_song(Sound.me.tune), "after the fight the song of the land comes back: " + Sound.me.tune); h.safe = 0.0
+
+func _pack() -> void:      # the plain creatures walk: each kind has its step, but of a crowd only a few are listened to
+	var fr := Actor.frugal; Actor.frugal = false; h.place(Vector3(7.4, 0, 5.0)); h.safe = 999.0
+	for k: String in Sound.HIDE:
+		var b := Beast.make(k, 0, Vector2(7.4, 0.9)); s.add_child(b); b.set_physics_process(false); b.set_process(false); b.sees = 0.0; b.global_position = Vector3(7.4, Land.floor_at(7.4, 0.9), 0.9); b.body.look_in = 0.0; await wait(0.3); var got := func() -> int: return Stir.heard.get(k + " buoc", 0)
+		var l := []; var wrong := false
+		for g in ["walk", "run"]:
+			b.body.pace = b.body.speed_of(g); await wait(1.0); var n: int = got.call(); await wait(3.0); var m: int = got.call() - n; l.append("%s %.1f/s" % [g, m / 3.0]); wrong = wrong or (m > 0 if k in Stir.GLIDES else m < 2 or m > 24)
+		b.body.pace = 0.0; await wait(1.0); var n0: int = got.call(); await wait(2.0); wrong = wrong or got.call() > n0
+		say(not wrong, "steps of %s: %s, stands: %d" % [k, ", ".join(l), got.call() - n0]); b.plain = true; w.herd.all.append(b); await hears("its blow", ["vung-" + Sound.CLAWS.get(k, "tay")], func(): w.herd._strikes("", b), 0.0); w.herd.all.erase(b); b.queue_free(); await wait(0.1)
+	var crowd := []; for i in 9: var b := Beast.make("soi", 0, Vector2(6.0 + i * 0.4, 1.0)); s.add_child(b); b.set_physics_process(false); b.global_position = Vector3(6.0 + i * 0.4, 0, 1.0); b.body.pace = 1.2; crowd.append(b)
+	var most := 0; for i in 60: await w.get_tree().process_frame; most = maxi(most, Stir.near_.size())
+	for b in crowd: b.queue_free()
+	await wait(0.2); say(most == Stir.FEW and Stir.near_.is_empty(), "of nine wolves %d are listened to, afterwards %d" % [most, Stir.near_.size()]); Actor.frugal = fr
+	for q in Stir.heard: all[q.get_slice(" ", 1) + "-" + q.get_slice(" ", 0)] = 1
 
 func _kings() -> void:
 	var at_ := Vector2(7.4, 0.9)

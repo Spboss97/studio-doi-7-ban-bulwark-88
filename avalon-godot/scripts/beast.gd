@@ -27,7 +27,8 @@ static func make(kind_: String, clan_: int, p: Vector2, elite_ := false) -> Beas
 	if b.body.kit: b.body.kit.lod_bias = FINE[kind_]
 	if b.long > 0: var bx := BoxShape3D.new(); bx.size = Vector3(b.r * 1.7, 1.8, (b.long + b.r * 0.8) * 2); b.shape.shape = bx; b.shape.rotation.y = b.facing   # as long as it looks: nobody walks through its back
 	else: var cy := CylinderShape3D.new(); cy.radius = b.r; cy.height = 1.8; b.shape.shape = cy
-	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_]); Stir.of(b)
+	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_]); 
+	Stir.of(b)
 	b.shape.position.y = 0.9; b.add_child(b.shape); return b
 
 func called() -> String: return ("Tinh anh · " if elite else "") + Cast.beast_name(kind, clan)

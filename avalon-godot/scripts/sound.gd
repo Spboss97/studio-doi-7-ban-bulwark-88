@@ -79,7 +79,7 @@ static func remember(seconds: float) -> void: _noted("nhac-ky-uc"); if _up(): me
 static func hide(f: Node3D) -> String:      # what a body is made of
 	return RIVALS[f.who - 1] if f is Rival else THRONES[f.throne - 1] if f is Foe else HIDE.get(f.kind, "thit") if f is Beast else "da"
 static func voice(f: Node3D) -> String: return "p%02d" % f.who if f is Rival else "%02d" % f.throne if f is Foe else "ta_" + f.kind if f.elite else f.kind      # whose sounds they are: gam-, keu-, dau-, chet-, buoc-, vung-, dong-
-static func near(p: Vector3) -> bool: return not is_instance_valid(me) or not is_instance_valid(me.world) or p.distance_to(me._here()) < FAR
+static func near(p: Vector3, far := FAR) -> bool: return not is_instance_valid(me) or not is_instance_valid(me.world) or p.distance_to(me._here()) < far
 static func steps(w: Node3D, p: Vector3) -> String:      # what is under his feet
 	if Land.deck(p.x, p.z) > -9: return "chan-da" if Land.stone_bridges else "chan-go"
 	if Land.depth(p.x, p.z) > 0.03: return "chan-nuoc"

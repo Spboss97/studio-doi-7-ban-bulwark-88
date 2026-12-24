@@ -1178,7 +1178,19 @@ Trước đây 11 boss chính, 10 boss phụ và 12 tinh anh không có tệp ti
 
 **Đã thử:** `thu-am-thanh.py` (thêm phần `than0` tới `than3`: cả 33 thân đi, chạy, làm từng động tác), 21 trận `quest san` đều thắng, nhiều nhất 22 tiếng cùng lúc (giới hạn 24), `quest map`, `quest boss`, `quest foes`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
 **Thấy khi thử, không do phần này:** ở c02-m06 đồ rơi có lúc nằm chỗ không ai tới được (`a find nobody gets to`), bản cũ cũng bị; c09-m10 gặp một lần trong bốn trận.
-**Chưa có tiếng:** quái thường (`keu-`, `dau-`, `chet-` của 12 loài) vẫn chờ `python tuyen/am-thanh.py`.
+**Quái thường:** xem mục ngay dưới.
+
+## Quản lý 4: tiếng của 12 loài quái thường, tiếng vung vũ khí
+
+Thêm 147 tệp vào `am/trum/` (1,3 MB), cũng do `tuyen/tieng-trum.py` tính ra (bảng `B` và `SW`), không dùng bản thu nào.
+
+- **Mỗi loài** có 3 tiếng kêu, 3 tiếng đau, 2 tiếng chết và tiếng bước riêng (`hon_lanh`, `dom_lua` lướt đi nên không có bước; `qua_sat`, `doi_do` là tiếng cánh).
+- **Bước chân** dùng lại `Stir`: chỉ 3 con đang đi, trong 9 m quanh Cai, được nghe cùng lúc (`Stir.FEW`, `Stir.EAR`), để bầy đông không ồn và không tốn máy.
+- **Tiếng vung vũ khí** `vung-tay kiem thuong nang dao gay cung`: dùng chung cho quái, Cai và đồng đội; trước đây cũng không có tệp nào.
+- Sửa kèm: tinh anh đánh thường bị hai tiếng vung chồng nhau, nay chỉ còn tiếng riêng của nó.
+
+**Đã thử:** `thu-am-thanh.py` cả 8 phần đạt (thêm phần `bay`: 12 loài đi, chạy, đứng, đánh; chín con sói chỉ nghe ba); một trận bị 12 quái vây, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); `quest foes map ally chu`, `chu_anh.py` đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Vẫn chưa có tiếng:** bước chân của Cai (`chan-`), tiếng nhặt đồ, nút bấm, rương, sấm, tiếng nền thiên nhiên (`canh-`) và nhạc trận: chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -1217,6 +1229,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Âm thanh từng khu, chuyển động trên 128 map | xong, chờ trộn | b2dd7c7 | 125 map lỗi nay còn 0 |
 | 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; đủ 20 bản AI phối lại (`am/nhac-ai-*`) | e86e91e | chủ dự án đã nghe thử bài 1 và chọn dùng bản AI; giữ `nhac-co-` làm bản dự phòng |
 | Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
+| Tiếng 12 loài quái thường, bước chân của chúng, tiếng vung vũ khí | xong, chờ trộn | commit có dòng này | 147 tệp; xem mục ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.

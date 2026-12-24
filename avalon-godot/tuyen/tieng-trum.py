@@ -1,11 +1,11 @@
-"""The sounds of the bosses, the side bosses and the elites: how each of them moves, what voice it has, and what each of its skills sounds like. Everything is reckoned here, no recording is used.
+"""The sounds of the bosses, the side bosses, the elites and the creatures of the fields: how each of them moves, what voice it has, and what each of its skills sounds like. Everything is reckoned here, no recording is used.
 
     python tuyen/tieng-trum.py              all of them into am/trum/
     python tuyen/tieng-trum.py chieu-tide   those whose names begin so
     python tuyen/tieng-trum.py --ten        only the names
 
 am/NAME.ogg, from ComfyUI (tuyen/am-thanh.py), comes before am/trum/NAME.ogg: scripts/sound.gd looks there first.
-WHO is 01 to 11 for the kings (11: the Gatekeeper), p01 to p10 for the side bosses, ta_KIND for the elites. For each of them:
+WHO is 01 to 11 for the kings (11: the Gatekeeper), p01 to p10 for the side bosses, ta_KIND for the elites, KIND for their plain kin (these have no dong-, and vung- by the weapon: SW). For each of them:
     buoc-WHO  one foot comes down      vung-WHO  an arm, a weapon, a tail, a wing goes fast      dong-WHO  what he wears and is made of moves
     keu-WHO   a short cry              dau-WHO   he is hurt                                     chet-WHO  he falls
     gam-WHO   he roars                 doi-WHO   his second life begins (bosses only)           truot-WHO he slides or digs
@@ -66,7 +66,7 @@ def bubbles(d, n, f=500):
 def water(d, big=1.0): return mix((0, 1, sweep(d, [500, 2600, 1100, 500], 1.3, env(d, .03, d, 3.6))), (0, .5, bubbles(d, int(16 * d * big) + 3, 700 / big)), (0, .5, band(noise(d), 60, 350) * env(d, .02, d * .6, 4)))
 def chain(d, n, f=1900): return mix((0, 1, debris("sat", f, n, d, 0, 1.35)), (.01, .3, debris("thep", f * 1.7, n // 2, d, 0, 1.2)))
 def creak(d, f=420, lo=18, hi=60, m="go"):      # it sticks and slips
-    q = line(d, [lo, hi, u(lo, hi), hi * .8, lo]) * slow(d, 9, .7, 1.3); ph = np.cumsum(q) / SR; p = np.diff(np.floor(ph), prepend=0) * R.uniform(.5, 1, N(d)); y = np.zeros(N(d))
+    q = line(d, [lo, hi, u(*sorted((lo, hi))), hi * .8, lo]) * slow(d, 9, .7, 1.3); ph = np.cumsum(q) / SR; p = np.diff(np.floor(ph), prepend=0) * R.uniform(.5, 1, N(d)); y = np.zeros(N(d))
     for i, k in enumerate(MAT[m][0][:4]): t = tt(.06); y += fftconvolve(p, np.sin(2 * np.pi * f * k * t) * np.exp(-t / .012))[:len(y)] / (1 + i * .6)
     return y * arch(d, .4, .7)
 def flap(n, f=260, gap=.11, d=.16): return sum_([(i * gap * u(.85, 1.15), u(.6, 1), sweep(d, [f * 2.2, f, f * .7], .8, env(d, .02, d, 4))) for i in range(n)])
@@ -284,6 +284,43 @@ EL = {"lua": (lambda: rise((1, up(250, 1100, .9)), (.6, crackle(1.1, 60))), lamb
       "to": (lambda: rise((1, creak(1.5, 900, 40, 220)[N(.2):]), (.5, up(1500, 4000, .5))), lambda: mix((0, 1, tear(.22, 3400)), (0, .9, hit("bun", 420, .2)), (0, .4, hit("go", 600, .12)))), "bun": (lambda: rise((1, bubbles(.95, 26, 200)), (.6, rumble(1.5, 55)[N(.2):])), lambda: mix((0, 1, hit("bun", 160, .45, .5)), (.03, .7, bubbles(.7, 10, 260)))),
       "am": (lambda: rise((1, back(bell(131, 1.5, .4))[N(.4):]), (.3, up(300, 800, .5))), lambda: mix((0, 1, bell(131, 2.2)), (0, .5, thud(60, .5)))), "phep": (lambda: rise((1, back(bell(523, 1.4, .3))[N(.3):]), (.6, up(700, 3000, .5))), lambda: mix((0, 1, bell(659, .8, .3)), (0, .8, whoosh(.35, 1100)), (0, .7, thud(66, .35))))}
 
+# the creatures of the fields. g: its voice as cry(seconds, how high), three takes of each; o: how it cries out when hurt; c: how it falls; b: a foot
+def bark(p): return mix((0, 1, cry(.2, [170 * p, 260 * p, 130 * p], 1.0, .75, .5, AH, 0, .3)), (0, .3, thud(120, .1)))
+B = {
+ "soi": dict(b=lambda: mix((0, 1, hit("dat", 260, .12, .5)), (0, .5, hit("xuong", 1700, .05))),
+             g=lambda d, p: mix((0, 1, cry(d, [118 * p, 150 * p, 142 * p, 110 * p], 1.05, .95, .45, AH, 0, .45)), (d * .72, 1, bark(p)), *(((d * .72 + .24, .8, bark(p * .95)),) if p > 1 else ())),
+             o=lambda p: voice(.34, [520 * p, 880 * p, 610 * p, 400 * p], AH(.85), .15, .3) * arch(.34, .2, .6), c=lambda: mix((0, 1, voice(.8, [640, 760, 520, 360, 300], AH(.9), .1, .35, 7) * arch(.8, .15, .7)), (.62, .8, hit("thit", 110, .35, .5)))),
+ "linh_khien": dict(b=lambda: mix((0, 1, hit("sat", 480, .16)), (0, .6, hit("dat", 150, .15))),
+             g=lambda d, p: mix((0, 1, dark(cry(d * .6, [104 * p, 150 * p, 112 * p], 1.1, .55, .5, OH, 0, .15), 2600)), (d * .45, .9, hit("sat", 430, .3)), (d * .45 + .17, .7, hit("sat", 410, .3))),
+             o=lambda p: mix((0, 1, dark(cry(.3, [170 * p, 205 * p, 120 * p], 1.05, .5, .6, EH, 0, .1), 2800)), (.02, .6, debris("sat", 900, 4, .2, 0, 1.4))), c=lambda: mix((0, .8, dark(cry(.6, [150, 120, 80], 1.1, .5, .8, OH), 2400)), (.35, 1, debris("sat", 520, 15, .75, 0, 1.6)), (.4, .7, thud(80, .4)))),
+ "cung_gai": dict(b=lambda: mix((0, 1, hit("go", 420, .12)), (0, .6, tear(.12, 2200))),
+             g=lambda d, p: mix((0, 1, creak(d, 520 * p, 16, 85)), (.05, .7, hiss(d * .8, 3400 * p)), (d * .3, .5, tear(d * .5, 2600))),
+             o=lambda p: mix((0, 1, hit("go", 560 * p, .16)), (.02, .8, creak(.3, 640 * p, 60, 140)), (0, .4, tear(.2, 2400))), c=lambda: mix((0, 1, debris("go", 420, 16, .8)), (0, .8, creak(.7, 380, 90, 20)), (.1, .5, tear(.8, 1800)))),
+ "hon_lanh": dict(b=None, g=lambda d, p: room(mix((0, 1, wail(d, [470 * p, 640 * p, 560 * p, 430 * p], .85)), (0, .6, sweep(d, [900, 2000, 1000], .6))), .8, .5),
+             o=lambda p: room(mix((0, 1, voice(.35, [820 * p, 1150 * p, 760 * p], OH(.8), .15, .6) * arch(.35, .15, .6)), (0, .5, sweep(.3, [2600, 1200], .6, env(.3, .01)))), .7, .5), c=lambda: room(mix((0, 1, wail(1.2, [620, 480, 330, 210], .9)), (0, .8, sweep(1.2, [2200, 1200, 500], .7))), 1.0, .6)),
+ "tu_si_suong": dict(b=lambda: mix((0, 1, hit("da", 520, .1)), (0, .7, sweep(.16, [1200, 2000, 1200], .7))),
+             g=lambda d, p: room(mix(*[(i * d / 5, u(.6, 1), voice(d / 4.4, [q * p, q * 1.06 * p, q * .94 * p], V(1.05), .12, .55) * arch(d / 4.4, .3, .6)) for i, (q, V) in enumerate(zip((98, 110, 98, 87, 92), (OH, AH, EH, OH, AH)))]), .8, .35),
+             o=lambda p: voice(.36, [190 * p, 240 * p, 150 * p], AH(1.0), .25, 1.4) * arch(.36, .15, .6), c=lambda: mix((0, 1, voice(.8, [150, 120, 84], OH(1.05), .2, 1.8) * arch(.8, .15, .7)), (.5, .8, tear(.5, 1300)), (.62, .6, hit("dat", 120, .3, .5)))),
+ "qua_sat": dict(b=lambda: sweep(.22, [900, 420, 320], .8, env(.22, .02)), g=lambda d, p: mix(*[(i * .36, 1 - .15 * i, mix((0, 1, caw(.3, 430 * p)), (0, .35, hit("sat", 1900 * p, .25)))) for i in range(2 if d < 1 else 3)]),
+             o=lambda p: mix((0, 1, caw(.22, 640 * p)), (0, .4, hit("sat", 2200, .2))), c=lambda: mix((0, 1, caw(.3, 520)), (.12, .9, flap(5, 420, .09)), (.62, .9, debris("sat", 1300, 7, .3, 0, 1.4)))),
+ "linh_xuong": dict(b=lambda: mix((0, 1, hit("xuong", 760, .09)), (.02, .4, clicks(2, .06, 1200))), g=lambda d, p: mix((0, 1, clicks(int(24 * d), d, 780 * p)), (0, .8, many(4, .11, lambda i: hit("xuong", 560 * p, .08))), (0, .4, voice(d, [140 * p, 170 * p, 120 * p], AH(1.1), .5, 1.8) * arch(d, .3, .6))),
+             o=lambda p: mix((0, 1, hit("xuong", 640 * p, .14)), (.03, .8, clicks(7, .2, 1000 * p))), c=lambda: mix((0, 1, clicks(34, .95, 700)), (.05, .6, hit("xuong", 380, .2)))),
+ "coc_dam": dict(b=lambda: mix((0, 1, hit("bun", 240, .2, .5)), (0, .5, hit("thit", 160, .15))),
+             g=lambda d, p: voice(d, [84 * p, 112 * p, 98 * p, 76 * p], OH(1.35), .8, .2, 0, .45) * arch(d, .2, .5) * (.3 + .7 * (np.sin(2 * np.pi * 17 * p * tt(d)) > -.1)),
+             o=lambda p: mix((0, 1, voice(.3, [150 * p, 210 * p, 120 * p], OH(1.2), .8, .3, 0, .3) * arch(.3, .2, .5)), (0, .7, hit("bun", 420, .18))), c=lambda: mix((0, 1, voice(.5, [130, 100, 64], OH(1.4), .8, .3, 0, .4) * arch(.5, .15, .6)), (.36, 1, hit("bun", 180, .45, .6)), (.4, .5, bubbles(.5, 8, 420)))),
+ "doi_do": dict(b=lambda: sweep(.18, [800, 380, 300], .8, env(.18, .02)), g=lambda d, p: mix((0, 1, screech(d * .45, 2400 * p)), (d * .5, .7, screech(d * .35, 2800 * p)), (0, .5, flap(int(6 * d) + 1, 360, .1))),
+             o=lambda p: screech(.24, 3100 * p), c=lambda: mix((0, 1, screech(.5, 2700)), (.1, .8, flap(6, 340, .08)), (.65, .8, hit("thit", 170, .25, .4)))),
+ "ky_si": dict(b=lambda: mix((0, 1, hit("go", 520, .12)), (.02, .4, chain(.1, 2, 2300))), g=lambda d, p: mix((0, 1, dark(cry(d, [88 * p, 122 * p, 108 * p, 82 * p], 1.25, .75, .45, OH, 0, .35), 2200)), (d * .2, .4, debris("sat", 850, 5, .4, 0, 1.4))),
+             o=lambda p: mix((0, 1, dark(cry(.3, [140 * p, 170 * p, 104 * p], 1.2, .6, .5, OH, 0, .2), 2300)), (0, .7, hit("sat", 640, .3))), c=lambda: mix((0, .8, dark(cry(.6, [126, 100, 66], 1.3, .6, .7, OH, 0, .3), 2100)), (.3, 1, debris("sat", 620, 18, .85, 0, 1.6)), (.34, .8, thud(70, .5)))),
+ "dom_lua": dict(b=None, g=lambda d, p: mix((0, 1, flame(d, .08)), (0, .8, crackle(d, 70)), (.05, .7, hiss(d * .8, 5200 * p)), (0, .5, sweep(d, [400 * p, 1300 * p, 600 * p], .6))),
+             o=lambda p: mix((0, 1, sweep(.3, [2400 * p, 700], .8, env(.3, .01))), (0, .8, crackle(.3, 90))), c=lambda: mix((0, .7, flame(.4)), (.08, 1, hiss(1.1, 5600, .08)), (.1, .4, crackle(.9, 24)))),
+ "nhen_dem": dict(b=lambda: mix(*[(i * u(.025, .04), u(.5, 1), hit("xuong", 1700 * u(.85, 1.3), .05)) for i in range(3)]), g=lambda d, p: mix((0, 1, clicks(int(34 * d), d, 2700 * p)), (0, .7, hiss(d * .8, 6200 * p))),
+             o=lambda p: mix((0, 1, screech(.24, 2100 * p)), (0, .6, clicks(6, .2, 2600))), c=lambda: mix((0, 1, screech(.4, 1900)), (.15, .9, clicks(24, .95, 2300)), (.5, .5, hit("thit", 200, .2, .4)))),
+}
+# what is swung, by Cai, his friends and the creatures alike
+SW = {"tay": lambda: mix((0, 1, whoosh(.24, 900, .8)), (.05, .4, tear(.1, 2600))), "kiem": lambda: mix((0, 1, whoosh(.28, 1200, .7)), (.04, .25, hit("thep", 2400, .4))), "thuong": lambda: mix((0, 1, whoosh(.32, 820, .8)), (.03, .35, sweep(.2, [1500, 3600, 1800], .4))), "nang": lambda: mix((0, 1, whoosh(.5, 420, 1.1)), (.05, .5, whoosh(.45, 230, .9))),
+      "dao": lambda: many(2, .1, lambda i: whoosh(.17, 1700 + 200 * i, .6)), "gay": lambda: mix((0, 1, whoosh(.32, 700, .7)), (.05, .3, bell(1250 * u(.97, 1.03), .5, .3))), "cung": lambda: mix((0, 1, hit("go", 360 * u(.95, 1.05), .1)), (0, .6, hit("xuong", 240, .12)), (.01, .8, sweep(.28, [3200, 2200, 1200], .4, env(.28, .01))))}
+
 def table():      # name -> (what makes it, how loud its loudest quarter of a second is, dB)
     t = {}
     for w, q in W.items():
@@ -293,6 +330,13 @@ def table():      # name -> (what makes it, how loud its loudest quarter of a se
         for i in (1, 2): t[f"keu-{w}-{i}"] = (lambda q=q, i=i, ta=ta: q["g"](u(1.0, 1.25) if ta else u(.65, .85), 1.12 if i == 1 else .96), -16); t[f"dau-{w}-{i}"] = (lambda q=q, i=i: q["g"](u(.38, .5), 1.35 if i == 1 else 1.18), -17)
         t[f"chet-{w}"] = (lambda w=w, q=q, ta=ta: mix((0, 1, q["g"](1.1 if ta else 2.0, .86)), (.7 if ta else 1.3, .9, FALL[w]()), (.7 if ta else 1.35, .8, thud(64 if ta else 40, .7))), -15)
         if not ta: t[f"gam-{w}"] = (lambda q=q: q["g"](2.4, 1.0), -14); t[f"doi-{w}"] = (lambda w=w, q=q: mix((0, 1, q["g"](3.0, 1.18)), (.9, .7, FALL[w]()), (1.25, .9, thud(34, 1.5))), -13)
+    for w, q in B.items():
+        for i, p in enumerate((1.0, 1.12, .9)): t[f"keu-{w}-{i + 1}"] = (lambda q=q, p=p, i=i: q["g"]((.95, .75, 1.1)[i], p), -17); t[f"dau-{w}-{i + 1}"] = (lambda q=q, p=p: q["o"](p), -18)
+        for i in (1, 2): t[f"chet-{w}-{i}"] = (q["c"], -17)
+        for i in (1, 2, 3):
+            if q["b"]: t[f"buoc-{w}-{i}"] = (q["b"], -21)
+    for w, f in SW.items():
+        for i in (1, 2, 3): t[f"vung-{w}-{i}"] = (f, -18)
     for w, f in SLIDE.items(): t[f"truot-{w}"] = (f, -18)
     for k, f in HURT.items():
         for i in (1, 2, 3): t[f"trung-{k}-{i}"] = (f, -16)
