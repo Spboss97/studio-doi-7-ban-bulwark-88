@@ -1457,15 +1457,17 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 
 ## 24/12: video boss dựng bằng Blender (Quản lý 5)
 
-Người chơi yêu cầu: dựng bằng Blender, mỗi boss có hiệu ứng kỹ xảo riêng, tên boss bằng tiếng Anh, làm đủ mười con còn lại, thêm đoạn gục ngã có Cai.
+Người chơi yêu cầu: dựng bằng Blender, mỗi boss có hiệu ứng kỹ xảo riêng, tên boss bằng tiếng Anh, làm đủ mười con còn lại, thêm đoạn gục ngã. Sau đó dặn thêm: đoạn gục ngã **không có Cai, không có chữ**, chỉ có boss giãy giụa trước khi chết; và **chuyển động của quái phải tốt hơn**.
 
-- **Mỗi boss ba phim:** `Na` ra mắt (khoảng 10 giây), `Nb` sang màn 2 (khoảng 9 giây), `Nc` gục ngã có Cai (11 giây). N là số ngai 1 đến 10, 11 là Kẻ Gác Cổng.
+- **Mỗi boss ba phim:** `Na` ra mắt (khoảng 10 giây), `Nb` sang màn 2 (khoảng 9 giây), `Nc` gục ngã, chỉ một mình boss (13 giây). N là số ngai 1 đến 10, 11 là Kẻ Gác Cổng.
 - `phim/xuat.gd -- THƯ-MỤC trum_08`: chép hai thân của boss và mọi thế động thành số; `-- THƯ-MỤC cai`: chỉ chép Cai mặc giáp. Không có gì thì chạy như cũ.
 - `phim/ra_mat.py PHIM THƯ-MỤC`: vẽ phim. `phim/ra_mat_dat.py`: đất, nước, trời, lửa, sét, mưa dùng chung. `phim/ra_mat_NN.py`: cảnh của từng boss. `phim/ra_mat_nga.py`: năm cảnh gục ngã dùng chung, mỗi con có cách tan riêng.
+- **Chuyển động (mới):** `phim/song.py` cho thân có sức nặng: lưng và tay chân nhún theo, thở, bàn chân bám đất, áo, cánh, đuôi đung đưa trễ nhịp. `phim/vai.py` là vai diễn của từng boss trong từng cảnh: đánh đúng lúc đất nứt, co người rồi ngẩng nhìn, quằn quại khi quỳ, vùng dậy là đánh ngay. Thêm `song=0` hay `vai=0` vào lệnh để tắt từng lớp.
+- `ra_mat.py PHIM THƯ-MỤC kieu=dong w=360 step=3`: chỉ vẽ thân, xem chuyển động trong khoảng nửa phút; thêm `song=2` để so cũ bên trái, mới bên phải. `kieu=sau` vẽ bản đồ xa gần cho AI.
+- **Thử AI vẽ lại phim** trên máy SPBoss, miễn phí: thư mục `E:\AI\Phim-AI`, máy chủ ComfyUI riêng ở cổng 8190. Đoạn mẫu nằm ở `phim/ai/`. Mới là thử hai con, chưa quyết dùng.
 - `phim/ra_mat_ghep.py` và `phim/ra_mat_tieng.py`: ghép hình, tên, tiếng; ra `.mp4` để xem và `.ogv` để game phát.
 - **Tên hiện trong phim** lấy đúng `maps/ten.json`: The Gravewarden Hart, The Ferryman, The Stone Knight, The Deep Lake Serpent, The Red Abbot, The Frost Queen, The Thunder Smith, The Crow Knight, The Ash Dragon, The Nameless King, The Gatekeeper. Đổi tên ở `ten.json` thì đổi `WHO` trong `ra_mat_tieng.py` rồi ghép lại, không phải vẽ lại.
-- Dòng chữ nhỏ dưới tên vẫn là tiếng Việt: ở ra mắt lấy từ `HOW` trong `entrance.gd`, ở màn 2 và lúc gục là tôi tự đặt.
+- Dòng chữ nhỏ dưới tên vẫn là tiếng Việt: ở ra mắt lấy từ `HOW` trong `entrance.gd`, ở màn 2 là tôi tự đặt. Phim gục ngã không có chữ nào.
 - **Kỵ Sĩ Quạ không chết ở trận đầu**, nên `8c` cho hắn tan thành bầy quạ bay đi, khớp với `_fly_off` trong `foe.gd`.
-- Cai trong phim luôn mặc giáp vua, dù người chơi đang mặc bộ khác.
-- **Đang có:** bản nháp ra mắt và màn 2 của mười boss đã gửi người chơi; bản nháp gục ngã đang vẽ; bản đẹp Kỵ Sĩ Quạ sắp xong. Phim chưa để trong kho.
+- **Đang có:** bản nháp của cả mười một con và bản đẹp Kỵ Sĩ Quạ, nhưng đều theo chuyển động cũ; đang vẽ lại nháp theo chuyển động mới. Phim chưa để trong kho.
 - **Chưa làm:** chưa nối vào game, chưa sửa `entrance.gd`, `turning.gd`, `foe.gd`, `king.gd`, `world.gd`. Hiện game vẫn dùng đoạn ra mắt cũ.
