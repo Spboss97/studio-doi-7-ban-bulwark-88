@@ -9,7 +9,7 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Người | Đã vào main | Còn lại |
 |---|---|---|
 | Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | trùm 8 cả hai thân |
-| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **làm lại Cai theo hình mẫu, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
+| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **nặn lại người và lưới da của Cai, giữ khuôn mặt đã nặn, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
 | Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
 | Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
 | Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
