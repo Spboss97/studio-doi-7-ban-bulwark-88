@@ -2,7 +2,7 @@ class_name Air
 extends RefCounted
 ## What the weather does to bodies. The heaven sets it, every actor feels it: wind in hair, cloth and fur, rain and wading that wet, snow that comes to lie.
 const WAY := Vector2(0.92, 0.38)      # whither the wind blows: the same as in shaders/common.gdshaderinc
-static var wind := 0.0; static var rain := 0.0; static var snow := 0.0; static var heat := 0.0
+static var wind := 0.0; static var rain := 0.0; static var snow := 0.0; static var heat := 0.0; static var lying := 0.0; static var damp := 0.0
 
 static func _dot(i: Vector2) -> float: var s := sin(i.dot(Vector2(127.1, 311.7))) * 43758.5; return s - floorf(s)
 static func _wave(p: Vector2) -> float:

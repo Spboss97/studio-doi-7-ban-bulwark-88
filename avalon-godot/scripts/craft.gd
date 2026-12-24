@@ -79,7 +79,7 @@ const MEALS := {
 	"vp-mon_ca": ["Cá nướng lá", 0, "Hồi 60 máu. Chạy nhanh, năng lượng hồi nhanh trong 4 phút.", 60.0, {"nhanh": 240.0}, {"vp-ca": 2, "vp-thao_duoc": 1}],
 	"vp-mon_canh": ["Canh nấm củ rừng", 0, "Hồi 40 máu, rồi 2 máu mỗi giây trong 90 giây.", 40.0, {"hoi": 90.0}, {"vp-nam_dem": 2, "vp-cu_rung": 1}],
 	"vp-mon_banh": ["Bánh củ mật ong", 0, "Hồi 40 máu. Giảm 20% sát thương nhận vào trong 4 phút.", 40.0, {"thep": 240.0}, {"vp-cu_rung": 2, "vp-mat_ong": 1}],
-	"vp-mon_ham": ["Nồi hầm lữ khách", 1, "Hồi đầy máu. Đánh mạnh hơn và chí mạng nhiều hơn trong 5 phút.", 999.0, {"manh": 300.0, "tinh": 300.0}, {"vp-thit": 2, "vp-cu_rung": 2, "vp-thao_duoc": 1}]}
+	"vp-mon_ham": ["Nồi hầm lữ khách", 1, "Hồi đầy máu. Đánh mạnh, thêm chí mạng trong 5 phút.", 999.0, {"manh": 300.0, "tinh": 300.0}, {"vp-thit": 2, "vp-cu_rung": 2, "vp-thao_duoc": 1}]}
 static func needs(id: String) -> Dictionary: return MEALS[id][5] if MEALS.has(id) else BREW[id]
 static func does(id: String) -> String: return MEALS[id][2] if MEALS.has(id) else Items.GOODS[id][2]
 static func food(b: Node3D, land: int, rng: RandomNumberGenerator) -> String: return "vp-ca" if land in [3, 6] and rng.randf() < 0.5 else "vp-cu_rung" if rng.randf() < 0.35 else "vp-thit"
