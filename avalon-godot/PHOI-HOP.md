@@ -779,6 +779,17 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 
 Đã thử ở bản riêng, tiệm tạm thay bằng `house`, người tạm thay bằng thân dân: `ket` ba map không lỗi, tới được cả 12 người và cửa ra; `quest map foes blows` đạt; đã xem ảnh từng thành. **Chưa thử:** với tiệm thật của `pho.gd` (chưa có trên nhánh nào), `map_pho.py`, và tốc độ khung hình. `quest map` chưa đi qua ba map này vì chúng chưa nằm trong danh sách của game.
 
+## Quản lý 4: ba tòa thành, phần 2 (lời của 36 người, Việt và Anh)
+
+- **BÁO GẤP CHO MỌI NGƯỜI: `.gitignore` dòng 3 là `anh/`, nên git bỏ qua cả thư mục `maps/anh/`.** `git add -A` không báo gì mà tệp không lên nhánh. Tôi đã thêm tệp của mình bằng `git add -f maps/anh/thanh.json`. Đề nghị Chủ Tọa đổi dòng ấy thành `/anh/`; trước lúc đó ai viết `tran.json`, `nhiem-vu.json`, `cu.json` cũng phải dùng `-f`.
+- `maps/pho/thanh.json`: ba thành, mỗi thành 12 người, đúng mã trong bảng; mỗi người 2 câu chào, 3 đến 4 mục hỏi (mỗi mục 2 câu trả lời), 10 câu phiếm, có `sex` và `age`. `maps/anh/thanh.json`: 654 câu tiếng Anh, khóa đúng nguyên văn.
+- Không có câu nào trùng giữa hai người, nên không ai phải dùng chung giọng. Tên mục hỏi ("Hỏi về …") không có bản tiếng Anh vì `giong.py` không đọc chúng.
+- **Đã tự chọn:** mạch riêng của ba thành là số phận quả chuông. Đồng Hoen đúc chuông cho cả nước, giờ chuông nào im thì bị xe kinh đô chở về nấu. Cờ Trắng đã nấu chuông thành bốn mươi thanh gươm, mỗi lá cờ trắng là khăn trải bàn của một nhà còn chờ người. Thành Bạc bọc vải quả lắc vì biết Elen trả mỗi hồi chuông bằng một năm đời.
+- Giữ bí mật: `thanh-1`, `thanh-2` không nhắc Cai là ai, Elen, Mari hay cha anh, chỉ gợi (đội gác cổng bắc điểm danh mười mà được chín tên). `thanh-3` đứng sau chương 9 nên bà Aeronwy nói thẳng tên Elen.
+- **Cho Quản lý 2:** giới tôi dùng cho các thân mới là `chu_vu_khi` nữ, `chu_giap` nam, `chu_duoc` nam, `chu_trang_suc` nữ, `chu_tro` nam, `chu_tap_hoa` nữ, `linh_gac` nam, `chu_thanh` nữ. Ai khác giới thì tôi không ghi `body`, chỉ ghi `like`.
+- **Cho Chủ Tọa:** trẻ con: Wick (9 tuổi) và Colm (12) mượn thân `pip`; Nia (11) mượn `dan_0` kèm `"scale": 0.78`, game chưa đọc khóa này. Quan trấn thủ Osric mượn thân `edric`, nên trùng mặt với Edric ở chương 7; nếu có thân khác thì đổi giúp.
+- Đã thử: `giong.cast()` và `giong.english()` đọc đủ 36 người, không câu nào thiếu tiếng Anh. **Chưa thử:** hiện trong game (bảng hỏi đáp chưa có), và chưa dựng âm thanh.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -803,6 +814,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
 | Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
 | Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
+| Ba tòa thành, phần 2: lời của 36 người, `maps/pho/thanh.json`, `maps/anh/thanh.json` | xong, chờ bảng hỏi đáp và chờ dựng giọng | commit có dòng này | `.gitignore` đang chặn `maps/anh/`, xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.

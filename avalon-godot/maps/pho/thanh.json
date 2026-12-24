@@ -1,0 +1,1513 @@
+{
+ "thanh-1": {
+  "vu_khi": {
+   "name": "Brenna Một Tai",
+   "title": "Chủ tiệm vũ khí",
+   "sex": "nu",
+   "age": 41,
+   "body": "chu_vu_khi",
+   "like": "dan_0",
+   "shop": "vu_khi",
+   "hello": [
+    "Chạm vào thì được, vung thì ra sân. Mũi thương kia của anh ai mài mà lệch thế?",
+    "Lại là anh. Lưỡi còn sắc hay lại đem đi chặt củi rồi?"
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Thành này sống bằng tiếng búa. Đêm nào im búa là trẻ con khóc.",
+     "Ngày xưa chúng tôi đúc chuông cho cả nước. Giờ người ta chỉ đặt gươm."
+    ],
+    [
+     "Hỏi về cái tai bị mất",
+     "Một mẻ đồng ướt nổ ngay cạnh đầu tôi. Tai bay mất, mẻ đồng thì vẫn dùng được.",
+     "Từ đó tôi chỉ nghe được một nửa lời khách mặc cả. Tiện lắm."
+    ],
+    [
+     "Hỏi về Kỵ Sĩ Quạ",
+     "Ông ấy ghé một lần, mua một cái đục nhỏ. Không phải gươm, không phải dao. Một cái đục.",
+     "Trả gấp ba, rồi đứng rất lâu trước bức tường ghi công. Sáng ra thì tường thiếu một cái tên."
+    ]
+   ],
+   "idle": [
+    "Gươm tốt là gươm nằm yên trong vỏ mà người ta vẫn sợ.",
+    "Đừng gõ lưỡi thép vào nhau trong tiệm tôi. Thép cũng biết giận.",
+    "Cán tần bì à? Gỗ ấy lì lắm. Thép gãy trước nó.",
+    "Có người mua gươm để treo tường. Tôi bán cho họ thanh cùn, giá gấp đôi.",
+    "Dưới Mỏ Đồng Đỏ có tiếng búa mà không có thợ. Nghe bằng một tai cũng đủ rợn.",
+    "Mẹ tôi rèn, bà tôi rèn. Tôi thì bán, vì tôi nói nhiều hơn cả hai người gộp lại.",
+    "Xe của kinh đô tháng nào cũng qua. Vào thì rỗng, ra thì trĩu trục.",
+    "Mài lưỡi thì mài về một phía thôi, như vuốt lông mèo ấy.",
+    "Ai khen gươm đẹp thì tôi tăng giá. Ai chê nặng thì tôi biết là người biết dùng.",
+    "Đồng xu này còn ấm. Anh vừa đi qua lò lớn phải không?"
+   ]
+  },
+  "giap": {
+   "name": "Orlan Vai Rộng",
+   "title": "Thợ giáp",
+   "sex": "nam",
+   "age": 52,
+   "body": "chu_giap",
+   "like": "tho_ren",
+   "shop": "giap",
+   "hello": [
+    "Đứng thẳng lên cho tôi đo. Vai lệch rồi, cậu toàn đeo đồ một bên.",
+    "Cậu còn nguyên vẹn. Tốt, nghĩa là tôi may khéo."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Mái đồng xanh là vì mưa. Người ở đây cũng thế, ở lâu thì xanh tay.",
+     "Bà Hild cai thành này. Bà ấy không thích ai cúi chào, chỉ thích ai làm đúng hẹn."
+    ],
+    [
+     "Hỏi cách chọn giáp",
+     "Nhấc tay qua đầu. Không nhấc được thì giáp ấy là quan tài.",
+     "Mũ thì phải nghe được, găng thì phải nắm được. Còn đẹp thì để ngày cưới."
+    ],
+    [
+     "Hỏi về bộ giáp lạ",
+     "Có người đem tới một mảnh giáp rơi từ trên trời. Mỏng như lá mà búa không hằn.",
+     "Tôi gõ thử. Nó ngân như chuông, ngân mãi. Tôi trả lại, không dám giữ qua đêm."
+    ]
+   ],
+   "idle": [
+    "Thước này là của thầy tôi. Đo người sống, chưa đo người chết bao giờ.",
+    "Khách gầy đi thì tôi thu giáp, khách béo lên thì tôi mừng.",
+    "Đinh tán phải kêu tách một tiếng. Hai tiếng là hỏng.",
+    "Lính xương mặc giáp của tôi đấy. Giáp cũ. Nhìn mà đau lòng.",
+    "Ủng thủng thì vá ngay, đừng đợi mưa mới nhớ.",
+    "Tôi to thế này mà sợ nhện. Cậu đừng kể với Brenna.",
+    "Khiên thì đỡ, chứ đừng đón. Đón là gãy tay.",
+    "Con gái tôi muốn làm thợ đúc chuông. Tôi bảo nó: rồi sẽ lại có người cần chuông.",
+    "Áo choàng dài đẹp thật, tới khi nó mắc vào cửa.",
+    "Thở ra đi rồi hãy cài khóa. Ai cũng nín thở, xong kêu chật."
+   ]
+  },
+  "quang": {
+   "name": "Tibb Sàng Quặng",
+   "title": "Người bán quặng và dầu",
+   "sex": "nam",
+   "age": 34,
+   "like": "dan_1",
+   "shop": "quang",
+   "hello": [
+    "Quặng xanh hàng trái, quặng đỏ hàng phải. Đừng trộn, tôi vừa phân xong cả buổi sáng.",
+    "Hôm nay có dầu mới, không bốc khói. À, bốc một chút."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Quặng từ mỏ lên, chuông từ thành ra. Bao đời vẫn thế.",
+     "Giờ thì chuông lại quay về. Người ta chở tới từng xe, nứt có, lành có, đem nấu."
+    ],
+    [
+     "Hỏi về Mỏ Đồng Đỏ",
+     "Ra cổng đông là tới. Đường hầm sập một nửa, nửa còn lại thì đang nghĩ.",
+     "Nghe sấm dưới đất thì nép vào vách. Đó không phải trời mưa đâu."
+    ],
+    [
+     "Hỏi về đá may mắn",
+     "Đá may mắn có thật. Bằng chứng là tôi bán được nó.",
+     "Nói đùa thôi. Thợ rèn bỏ vào lò cùng mũi thương, thép đỡ nứt. Tôi thấy tận mắt rồi."
+    ]
+   ],
+   "idle": [
+    "Tay tôi rửa ba lần vẫn xanh. Vợ tôi bảo thế cũng dễ tìm trong đám đông.",
+    "Cục này nặng hơn cục kia, mà nhìn y hệt. Đất cũng biết nói dối.",
+    "Đừng ngửi dầu đèn. Ông Pell ngửi một lần, hát tới sáng.",
+    "Tôi bán bụi sao, thật đấy. Sao rơi thì cũng thành bụi thôi mà.",
+    "Có đêm cả đống quặng rung nhẹ, như có ai vừa gõ chuông ở xa lắm.",
+    "Cân của tôi thật. Người đứng sau cân thì cũng tạm.",
+    "Mỏ sập thì giá quặng lên. Tôi chưa bao giờ vui vì chuyện đó.",
+    "Con lừa của tôi biết đường xuống mỏ. Dạo này nó không chịu đi nữa.",
+    "Đá này lạnh quanh năm. Mùa hè tôi áp vào trán, mùa đông tôi áp vào hàng xóm.",
+    "Mua hai thì tôi gói. Mua ba thì tôi gói cẩn thận."
+   ]
+  },
+  "trang_suc": {
+   "name": "Isaura Mười Nhẫn",
+   "title": "Thợ kim hoàn",
+   "sex": "nu",
+   "age": 67,
+   "body": "chu_trang_suc",
+   "like": "dan_2",
+   "shop": "trang_suc",
+   "hello": [
+    "Lại gần đây, mắt bà kém. Không phải, gần cái đèn, chứ không phải gần bà.",
+    "Bùa cũ còn linh không? Hay là cháu lại quên đeo?"
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Ngoài kia họ đúc thứ to, trong này bà đúc thứ nhỏ. Cả hai đều phải biết nín thở.",
+     "Bà già nhất thành này, sau quả chuông trên tháp."
+    ],
+    [
+     "Hỏi về mười chiếc nhẫn",
+     "Mỗi chiếc là một người học trò. Chúng nó đi hết rồi, nhẫn thì ở lại.",
+     "Chiếc thứ mười để trống mặt đá. Bà vẫn chưa biết là của ai."
+    ],
+    [
+     "Hỏi về hộ phù",
+     "Bùa không chặn được gươm. Nó chỉ nhắc cháu nhớ là có người muốn cháu về.",
+     "Mà nhớ được điều ấy thì người ta né nhanh hơn, lạ thế."
+    ]
+   ],
+   "idle": [
+    "Bạc thì hiền, vàng thì lười, còn đồng thì hay cãi.",
+    "Cháu có vết bỏng trong lòng bàn tay kìa. Hình như là chìa khóa. Ai lại nắm chìa khóa nóng bao giờ?",
+    "Đừng trả giá với bà. Bà điếc đúng lúc lắm.",
+    "Có cô bé chân trần ngắm tủ kính cả buổi. Bà cho một hạt cườm, nó bảo để dành cho một người đang ngủ.",
+    "Hạt này không phải ngọc trai. Là nước mắt của người bán ngọc trai.",
+    "Đeo nhẫn ngón nào cũng được, miễn đừng để rơi xuống mỏ.",
+    "Thời trẻ bà nhỏ hơn bây giờ. Thật, bà lùn từ bé.",
+    "Người ta nấu chuông mà không cạo chữ trước. Tên trên chuông cũng thành gươm cả.",
+    "Kính lúp đâu rồi? À, trên mắt.",
+    "Đêm ngủ bà tháo chín chiếc, để lại một chiếc cho đỡ lạnh tay."
+   ]
+  },
+  "tap_hoa": {
+   "name": "Mags Quang Gánh",
+   "title": "Người bán tạp hóa",
+   "sex": "nu",
+   "age": 29,
+   "body": "chu_tap_hoa",
+   "like": "lai_buon",
+   "shop": "tap_hoa",
+   "hello": [
+    "Chìa khóa, dây thừng, kim chỉ, tin đồn. Ba thứ đầu tính tiền.",
+    "Bán gì không? Tôi mua hết, trừ mèo. Mèo tự tới."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Đi quanh quảng trường một vòng là gặp đủ bảy tiệm. Đi hai vòng là hết tiền.",
+     "Tối thì đừng gõ cửa lò lớn. Thợ đổ khuôn mà giật mình là cháy cả râu."
+    ],
+    [
+     "Hỏi về mấy chiếc chìa khóa",
+     "Chìa thì tôi có, cửa thì tôi chịu. Cửa nằm rải rác ngoài kia, dưới hầm, trong rừng.",
+     "Tôi nhặt của những nhà không còn ai. Anh mở được thì coi như có người về thăm."
+    ],
+    [
+     "Hỏi có tin đồn gì",
+     "Người ta bảo có một đứa bé đi trước anh một ngày đường. Hỏi thì nó chỉ cười.",
+     "Lạ là trời mưa, đường bùn, mà nó không để lại dấu chân nào."
+    ]
+   ],
+   "idle": [
+    "Mũ này che được nắng, mưa, và chủ nợ.",
+    "Gánh bên trái là đồ bán, bên phải cũng là đồ bán. Cho cân.",
+    "Dây thừng này dài hơn anh tưởng, và ngắn hơn anh cần.",
+    "Tôi đi ba mươi dặm một ngày. Đế ủng của tôi đáng được dựng tượng.",
+    "Ở Đầm Sương người ta trả tôi bằng nến. Tôi vẫn còn nửa bao.",
+    "Đồ cũ có cái hay: nó đã chứng tỏ là không vỡ.",
+    "Ai mua gương thì tôi hỏi trước: soi mặt hay soi góc tường?",
+    "Có lần tôi bán một cái chuông gió. Hôm sau khách trả lại, bảo nó không chịu kêu.",
+    "Đừng nhìn vào cái bao kia. Không có gì đâu. Có mèo.",
+    "Mai tôi đi Bến Đèn. Mà mai nào thì tôi chưa quyết."
+   ]
+  },
+  "luong": {
+   "name": "Bác Hamo Nồi Đồng",
+   "title": "Chủ quán trọ",
+   "sex": "nam",
+   "age": 58,
+   "body": "chu_tro",
+   "like": "dan_1",
+   "shop": "luong",
+   "rest": 20,
+   "hello": [
+    "Vào đi, cửa mở sẵn. Canh thì mặn, giường thì êm, ngược lại thì phải đổi quán.",
+    "Cậu gầy hơn lần trước. Ngồi xuống, tôi không hỏi."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Thợ đúc ăn khỏe lắm. Lò nghỉ một ngày là tôi thừa bốn nồi cháo.",
+     "Quán này mở từ hồi đúc quả chuông đầu tiên. Ai kéo dây hôm ấy được ăn không mất tiền cả đời."
+    ],
+    [
+     "Hỏi về quả chuông trên tháp",
+     "Nó im cùng một đêm với chuông các nơi. Không nứt, không gỉ bên trong. Chỉ là không kêu.",
+     "Thợ cả trèo lên gõ, tay tê cả tuần, mà dưới này không ai nghe gì."
+    ],
+    [
+     "Hỏi về người khách quen",
+     "Mùa thu nào cũng có một kỵ sĩ áo lông quạ thuê phòng cuối, trả tiền mà không nằm.",
+     "Ông ấy ngồi cả đêm bên cửa sổ. Sáng ra trên bàn có mấy vụn gỗ tần bì, như vừa gọt cái gì."
+    ]
+   ],
+   "idle": [
+    "Canh hôm nay có thịt. Hôm qua cũng có, nhưng nó chạy mất.",
+    "Nồi này to bằng quả chuông. Vì nó là quả chuông, úp ngược lại.",
+    "Khách ngáy thì xếp phòng tây, khách nói mê thì phòng đông. Cậu ngủ phòng nào?",
+    "Bánh cháy thì tôi ăn. Bánh ngon thì khách ăn. Nghề này nó thế.",
+    "Đừng đi mỏ lúc bụng đói. Đi lúc no cũng đừng.",
+    "Dân Đầm Sương chạy lên đây, ngủ dưới sàn bếp nhà tôi. Tôi bảo là hết phòng, chứ chưa hết sàn.",
+    "Vợ tôi nêm canh bằng tai. Bà ấy bảo canh sôi đúng thì kêu đúng.",
+    "Ghế cạnh lò sưởi có chủ rồi. Chủ là con mèo.",
+    "Tôi đếm đầu khách mỗi tối. Dạo này sáng ra hay thiếu một.",
+    "Cậu rửa bát à? Thôi, để đó. Mà thôi, rửa đi."
+   ]
+  },
+  "duoc": {
+   "name": "Ông Quillon Kính Dày",
+   "title": "Người bán thuốc",
+   "sex": "nam",
+   "age": 73,
+   "body": "chu_duoc",
+   "like": "dan_1",
+   "shop": "duoc",
+   "hello": [
+    "Thè lưỡi ra. Tốt. Cất vào đi. Cháu cần gì?",
+    "Đừng nói, để ta đoán. Bầm bên sườn trái. Ta đoán bừa đấy, mà lần nào cũng trúng."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Khói đồng làm người ta ho, tiền đồng làm người ta khỏi. Ta sống giữa hai thứ ấy.",
+     "Ở đây chữa bỏng là nhất. Ngày nào ta cũng được tập."
+    ],
+    [
+     "Hỏi về chứng quên",
+     "Quên thì có hai loại. Một loại vì đầu đau. Một loại vì cái tên đã bị ai lấy đi.",
+     "Loại sau ta không có thuốc. Chỉ có cách đi, đi tới chỗ mà chân nhớ thay cho đầu."
+    ],
+    [
+     "Hỏi cách dùng thuốc",
+     "Uống trước khi ngã, đừng đợi ngã rồi mới uống. Ai cũng gật, rồi ai cũng ngã.",
+     "Lọ đỏ cho máu, lọ xanh cho sức. Nhầm thì cũng không chết, chỉ hơi buồn cười."
+    ]
+   ],
+   "idle": [
+    "Kính này dày vì ta đọc chữ nhỏ. Chữ nhỏ vì giấy đắt.",
+    "Nấm tím thì hỏi ta trước khi ăn. Ăn rồi mới hỏi thì muộn.",
+    "Ta bảy mươi ba tuổi, uống thuốc của chính mình. Đó là lời quảng cáo hay nhất.",
+    "Hoa trong rừng năm nay nở sớm nửa tháng. Rồi rụng luôn trong một đêm.",
+    "Suỵt, nghe này. Lá khô kêu khác lá héo.",
+    "Người thợ kia gãy tay ba lần cùng một chỗ. Ta đặt tên cho chỗ ấy luôn rồi.",
+    "Đắng mới là thuốc. Ngọt là kẹo. Vừa đắng vừa ngọt là Hamo nấu.",
+    "Có lần ta chữa cho một con quạ. Nó trả công bằng một cái khuy áo rất cổ.",
+    "Ngủ đi, cháu. Không lọ nào của ta thay được giấc ngủ.",
+    "Ta quên cái gì ấy nhỉ. Thôi, không phải thứ độc là được."
+   ]
+  },
+  "ren": {
+   "name": "Gorm Tay Lửa",
+   "title": "Thợ rèn",
+   "sex": "nam",
+   "age": 46,
+   "like": "tho_ren",
+   "shop": "ren",
+   "hello": [
+    "Nói to lên! Búa đập ba mươi năm, tai tôi giờ chỉ nghe tiếng thép.",
+    "Đưa đây. Tôi nhìn mũi thương là biết anh vừa đi đâu về."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Lò lớn kia cháy từ đời cụ tôi, chưa tắt ngày nào. Tắt là đồng đông trong bụng lò, coi như chết.",
+     "Nhà nào cũng cắt người canh lửa. Cưới xin gì cũng phải chừa ra một người."
+    ],
+    [
+     "Hỏi về mũi thương",
+     "Lạ thật. Thép này không phải thép vùng nào tôi biết. Gõ vào nó, mấy cái búa của tôi cùng rung.",
+     "Có người giỏi hơn tôi tra mũi này. Giỏi hơn tôi chỉ có một ông, mà ông ấy xuống mỏ rồi không lên nữa."
+    ],
+    [
+     "Hỏi về Thợ Rèn Sấm",
+     "Thầy của thầy tôi. Mười năm trước có xe đóng dấu vương miện tới lò ông ấy lúc nửa đêm.",
+     "Sáng hôm sau ông đóng cửa, xuống mỏ. Từ đó đất cứ sấm. Tôi thì cứ mài búa mà chờ."
+    ]
+   ],
+   "idle": [
+    "Thép đỏ thì gõ, thép trắng thì chạy.",
+    "Tôi không giận đâu, mặt tôi nó thế. Lửa nướng ba mươi năm rồi.",
+    "Bễ kia kêu như bà ngoại tôi thở. Tôi không nỡ thay.",
+    "Mỗi nhát búa là một chữ. Viết sai thì nung lại, viết tiếp.",
+    "Đừng nhúng nước vội! Thép cũng cần một hơi để hiểu chuyện gì vừa xảy ra.",
+    "Có hôm tôi đang đập, dưới đất có tiếng búa đập theo. Đúng nhịp mới sợ.",
+    "Đẽo cán thương khó hơn rèn mũi. Mũi thì sửa được, cán thì chỉ có một lần.",
+    "Tạp dề này đỡ cho tôi bốn trăm vết bỏng. Tôi có đếm.",
+    "Thằng bé Wick lại nhặt xỉ đồng chơi rồi. Nóng đấy! Nghe không? Nó không nghe.",
+    "Mai quay lại, tôi cho xem một thứ. Hôm nay nó còn đang nguội."
+   ]
+  },
+  "thuoc": {
+   "name": "Dagny Khuấy Nồi",
+   "title": "Người bào chế",
+   "sex": "nu",
+   "age": 24,
+   "like": "dan_0",
+   "shop": "thuoc",
+   "hello": [
+    "Khoan, đừng hắt hơi! Rồi. Giờ thì anh nói đi.",
+    "Anh có mang rễ sương không? Không à? Thôi, chào anh vậy."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Em học nghề ở đây vì đồng giữ nóng đều. Nồi sắt thì hay nổi nóng, giống bác Gorm.",
+     "Với lại nếu có nổ thì ở đây cũng chẳng ai để ý."
+    ],
+    [
+     "Hỏi về nghề bào chế",
+     "Ba phần lá, một phần nước, chín vòng khuấy. Vòng thứ mười thì để yên.",
+     "Thầy em dặn thế. Khuấy vòng thứ mười là thuốc đục ngay. Em thử rồi, tiếc cả nồi."
+    ],
+    [
+     "Hỏi về ông Quillon",
+     "Ông ấy bán thuốc, em nấu thuốc. Ông bảo em đổ ẩu, em bảo ông đo chậm.",
+     "Nhưng hôm em sốt, ông ngồi cạnh cả đêm mà cứ chối là ngủ quên."
+    ]
+   ],
+   "idle": [
+    "Màu này là đẹp rồi. Màu kia là phải chạy.",
+    "Tóc em cháy một lọn rồi. Lọn bên này. Bên kia là tuần trước.",
+    "Hoa đêm hái lúc trời tối, đừng thắp đèn. Nó ngượng.",
+    "Anh nếm thử không? Không độc. Em khá chắc.",
+    "Đếm đến chín rồi nhấc thìa. Em toàn đếm to thành tiếng cho khỏi quên.",
+    "Có cô bé đứng đây đếm cùng em. Tới chín thì em ngẩng lên, chẳng thấy ai.",
+    "Bọt nổi bên trái là trời sắp mưa. Hoặc là em bỏ nhầm muối.",
+    "Một hôm em sẽ nấu được thuốc chữa buồn. Giờ thì mới chữa được nấc cụt.",
+    "Củi táo cho khói thơm, nhưng đốt cây táo thì em không nỡ.",
+    "Đừng đứng đầu gió, anh ơi. Rồi, giờ thì áo anh thơm mùi tỏi ba ngày."
+   ]
+  },
+  "chu_thanh": {
+   "name": "Phu nhân Hild",
+   "title": "Người cai quản Đồng Hoen",
+   "sex": "nu",
+   "age": 55,
+   "body": "chu_thanh",
+   "like": "dan_0",
+   "hello": [
+    "Khách mang thương. Trong thành ta thì mũi thương chúc xuống, còn tay thì cứ để ấm. Mời vào.",
+    "Cậu còn ở đây. Tốt. Thành này cần người biết đứng yên mà không sợ."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Chúng ta đúc một nghìn hai trăm quả chuông trong ba trăm năm. Ta thuộc tên từng quả.",
+     "Trong mười năm qua ta ký giấy nấu lại chín trăm. Ta cũng thuộc tên từng quả ấy."
+    ],
+    [
+     "Hỏi về lệnh nấu chuông",
+     "Chuông nào im thì kinh đô gọi là đồng vụn. Giấy có dấu vương miện, chỗ ký tên thì để trống.",
+     "Ta hỏi tên người ký thì sứ giả nhìn ta như thể ta hỏi tên của gió."
+    ],
+    [
+     "Hỏi về những cái tên bị đục",
+     "Bức tường ấy ghi người đã giữ lửa cho thành. Mỗi mùa thu lại có thêm một chỗ bị đục.",
+     "Người ta bảo là phá hoại. Ta nhìn kỹ rồi: nhát đục rất nhẹ tay, như người vuốt mắt cho ai."
+    ],
+    [
+     "Hỏi về con đường phía trước",
+     "Cổng đông ra thẳng Mỏ Đồng Đỏ. Tìm bác Gunnar. Bác ấy cộc lốc, nhưng chưa bỏ ai lại dưới hầm.",
+     "Nếu nghe tiếng búa của ông thợ già dưới đó, nói với ông ấy là lò của thành vẫn đỏ."
+    ]
+   ],
+   "idle": [
+    "Ta không ngồi ghế cao. Ngồi cao thì không nghe được tiếng thợ ho.",
+    "Còn ba trăm quả. Ta giấu chúng ở đâu thì ta không nói, kể cả với cậu.",
+    "Bức tượng ngoài quảng trường là người đúc quả chuông đầu tiên. Người ta quên tạc cho cụ đôi găng.",
+    "Người cai thành giỏi là người mà lúc vắng mặt, bánh vẫn ra lò đúng giờ.",
+    "Đêm chuông im, ta đang đứng dưới chân tháp. Cái im ấy có sức nặng.",
+    "Mỗi năm một làng phải dọn đi, giấy ghi là di dân. Chưa ai ở đó viết thư về.",
+    "Tay ta cũng có vết bỏng. Không có thì thợ không nghe ta đâu.",
+    "Mái đồng phải trăm năm mới xanh được thế kia. Ta kiên nhẫn học theo nó.",
+    "Cậu cầm thương như người gác cửa, không như người đi săn. Ta nhìn là biết.",
+    "Khi nào chuông kêu lại, ta sẽ cho cả thành nghỉ một ngày. Rồi hôm sau đúc tiếp."
+   ]
+  },
+  "gac": {
+   "name": "Lính gác Tostig",
+   "title": "Lính gác cổng",
+   "sex": "nam",
+   "age": 38,
+   "body": "linh_gac",
+   "like": "edric",
+   "hello": [
+    "Đứng lại. Tên, việc, vũ khí. Không nhớ tên à? Thì ghi là \"khách\".",
+    "Khách quen. Qua đi, đừng gõ vào cổng, nó kêu to lắm."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Cổng tây là chỗ anh vào, cổng đông ra mỏ. Hỏi đường thì cứ theo mùi khói.",
+     "Không được rút gươm trong thành. Được rút ví."
+    ],
+    [
+     "Hỏi ban đêm có gì lạ",
+     "Quạ mỏ sắt đậu trên tường, xếp hàng như lính. Chúng nhìn vào thành, không kêu tiếng nào.",
+     "Rồi có hôm một con đậu cạnh tôi tới sáng. Tôi chia cho nó nửa cái bánh."
+    ],
+    [
+     "Hỏi về đoàn xe kinh đô",
+     "Lính áp xe không nói, không ăn, không hỏi chỗ đi tiểu. Anh thấy có lạ không?",
+     "Tôi mở cổng cho họ, rồi về rửa tay. Không biết vì sao cứ muốn rửa tay."
+    ]
+   ],
+   "idle": [
+    "Đứng gác là nghề giữ cho hai cái chân khỏi cãi nhau.",
+    "Mũ này nóng như nồi. Đúng ra nó là nồi, đập lại.",
+    "Ai huýt sáo thì cho vào. Kẻ xấu không huýt sáo, tôi nghiệm ra thế.",
+    "Hôm qua có người trả lời tôi bằng một câu đố. Tôi vẫn đang nghĩ.",
+    "Tôi không ngủ. Tôi chỉ kiểm tra mí mắt từ phía trong.",
+    "Lính xương ngoài mỏ còn mặc áo đội cũ của tôi. Tôi không dám nhìn số áo.",
+    "Cổng này ba người đẩy mới mở. Đêm chuông im, nó tự mở. Tự đóng lại nữa.",
+    "Con chó gác nghỉ hưu rồi. Nó vẫn đi tuần, nhưng chỉ quanh bếp.",
+    "Mưa thì tôi đứng trong chòi, nắng thì tôi đứng trong chòi. Phải công bằng.",
+    "Anh đi mỏ thì về trước lúc thay ca. Tôi ghét gạch tên trong sổ."
+   ]
+  },
+  "khach_1": {
+   "name": "Bé Wick",
+   "title": "Thằng bé nhặt xỉ đồng",
+   "sex": "nam",
+   "age": 9,
+   "like": "pip",
+   "hello": [
+    "Anh ơi, thương thật à? Cho em sờ một cái! Một ngón thôi!",
+    "Anh lại tới! Em nhặt được cục xỉ hình con vịt, anh xem không?"
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Đồng Hoen",
+     "Em biết hết chỗ trốn. Trong khuôn chuông là nhất, nói một câu nó nhại lại ba lần.",
+     "Nhưng khuôn ướt thì không được vào. Bác Gorm mắng to tới mức gà đẻ rơi trứng."
+    ],
+    [
+     "Hỏi em nhặt xỉ làm gì",
+     "Em gom để đúc một quả chuông. Chuông nhỏ thôi, bằng nắm tay.",
+     "Bà nội em quê ở làng bị dọn đi. Bà bảo nghe chuông là bà biết đường. Nên em phải làm nhanh."
+    ],
+    [
+     "Hỏi về cô bé chân trần",
+     "Bạn ấy đếm trốn tìm giỏi lắm, mà tới chín là quên mất. Em bảo mười, bạn ấy bảo chưa tới lượt.",
+     "Bạn ấy trốn giỏi hơn em. Em tìm từ hôm qua tới giờ."
+    ]
+   ],
+   "idle": [
+    "Em chín tuổi rồi. Gần mười.",
+    "Bác lính gác ngáy lúc đứng! Em thề!",
+    "Con mèo quán trọ tên là Chảo. Tại nó nằm trong chảo.",
+    "Anh đánh nhau với quái chưa? Nó có hôi không?",
+    "Em nhổ nước bọt xa hơn anh Finn. Nhưng mẹ không cho kể.",
+    "Lò to thở đấy. Anh áp tai vào tường mà nghe, phù, phù.",
+    "Khi nào lớn em làm thợ đúc. Hoặc làm quạ. Em chưa chọn.",
+    "Có lần em rơi xuống đài phun nước. Hai lần. Lần hai là cố ý.",
+    "Anh có kẹo không? Không à? Em hỏi thế thôi.",
+    "Suỵt! Em đang trốn. Anh đứng che cho em với."
+   ]
+  }
+ },
+ "thanh-2": {
+  "vu_khi": {
+   "name": "Hedda Sứt Tai",
+   "title": "Quản kho vũ khí",
+   "sex": "nu",
+   "age": 33,
+   "body": "chu_vu_khi",
+   "like": "dan_0",
+   "shop": "vu_khi",
+   "hello": [
+    "Kho quân nhu. Mượn thì ký tên, mua thì trả tiền, còn trộm thì chạy cho nhanh.",
+    "Vũ khí của anh còn đấy chứ? Nửa số người ra cổng này về tay không."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Đây là trại lính, rồi thành trại tị nạn, rồi thành nhà. Không ai ra lệnh cả, nó tự thành thế.",
+     "Hai lớp tường. Lớp ngoài giữ kẻ thù, lớp trong giữ cho chúng tôi khỏi bỏ chạy."
+    ],
+    [
+     "Hỏi về những thanh gươm",
+     "Bốn mươi thanh, đúc từ quả chuông trên tháp. Rút ra khỏi vỏ thì chúng ngân, rất khẽ.",
+     "Lính mới sợ, lính cũ khóc. Tôi thì đếm lại cho đủ bốn mươi rồi khóa cửa."
+    ],
+    [
+     "Hỏi về cái tai",
+     "Tên bắn. Người ta bảo tôi may. Tôi bảo may thì nó đã trượt hẳn.",
+     "Mũi tên ấy tôi vẫn giữ, để cắt thư. Mười năm rồi chưa có thư nào."
+    ]
+   ],
+   "idle": [
+    "Đồ dùng xong lau khô rồi hẵng trả. Máu ai kệ người ấy.",
+    "Giáo thì xếp dọc, cung thì tháo dây, còn lính thì đừng tựa vào giá.",
+    "Tôi biết tên từng thanh. Thanh này tên là Đừng Có Lại Gần.",
+    "Ai cũng xin gươm. Chẳng ai xin đá mài.",
+    "Anh cầm thương cán gỗ mộc thế kia, không quấn da à? Trơn đấy. Không trơn? Lạ nhỉ.",
+    "Hồi bị vây, chúng tôi bắn cả chân bàn. Có trúng một đứa.",
+    "Đêm trăng đừng đánh bóng gươm ngoài sân. Lóe một cái là quạ kéo tới.",
+    "Thằng Eskil làm mất ba cái giáo tháng này. Nó bảo giáo tự đi.",
+    "Đồ tốt nhất trong kho là cái chốt cửa.",
+    "Về được thì ghé tôi gạch tên. Tôi thích gạch cái dòng ấy."
+   ]
+  },
+  "giap": {
+   "name": "Torvald Đập Bẹp",
+   "title": "Thợ giáp trong thành",
+   "sex": "nam",
+   "age": 44,
+   "body": "chu_giap",
+   "like": "tho_ren",
+   "shop": "giap",
+   "hello": [
+    "Vào! Coi chừng đống mũ. Đống kia còn chủ, đống này thì hết rồi.",
+    "Ha! Vết lõm mới! Chỗ này là rìu, chỗ này là... răng à?"
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Ngày trước mỗi người lính một bộ giáp. Giờ mỗi bộ giáp ba người mặc, chia ca.",
+     "Dân chạy tới đông quá. Tôi cắt giáp vai làm xoong cho họ. Xoong tốt lắm."
+    ],
+    [
+     "Hỏi về cờ trắng",
+     "Vải cờ là khăn trải bàn của các bà dưới lều. Mỗi nhà góp một tấm.",
+     "Mỗi lá là một nhà còn chờ người. Người về thì hạ cờ xuống ăn cơm. Tháng này hạ được hai lá."
+    ],
+    [
+     "Hỏi về lâu đài phía trước",
+     "Lâu Đài Đổ à? Trong ấy có hiệp sĩ bằng đá. Đập vào chân, đừng đập vào khiên.",
+     "Tôi biết vì tôi đập vào khiên rồi. Cái búa ấy giờ làm chặn cửa."
+    ]
+   ],
+   "idle": [
+    "Áo xích giặt bằng cát. Đừng giặt bằng nước, vợ tôi giặt thử rồi.",
+    "Lõm thì gõ ra, thủng thì vá vào, mất đầu thì tôi chịu.",
+    "Mũ có chùm lông thì đẹp, nhưng cung thủ cũng thấy đẹp.",
+    "Đêm qua có người gõ đúng nhịp búa của tôi từ bên ngoài tường. Tôi ngừng, nó cũng ngừng.",
+    "Bà cụ lều số ba bảo tôi gõ to quá. Tôi gõ nhỏ lại. Cụ bảo giờ thì khó ngủ.",
+    "Tôi có hai đứa con sinh đôi. Đo giáp một đứa là xong hai đứa, tiện.",
+    "Ai bảo giáp nặng là chưa bị ngựa đá.",
+    "Đứng im tôi gõ. Rồi, nghe tiếng gì không? Không à? Vậy là vừa.",
+    "Cái khiên này đỡ hộ tôi mười một mũi tên. Tôi để nguyên cho trẻ con đếm.",
+    "Bao giờ hết đánh nhau tôi chuyển hẳn sang làm xoong. Xoong không ai trả lại vì có máu."
+   ]
+  },
+  "quang": {
+   "name": "Thora Đào Hào",
+   "title": "Công binh, bán quặng và dầu",
+   "sex": "nu",
+   "age": 39,
+   "like": "dan_0",
+   "shop": "quang",
+   "hello": [
+    "Đi đường giữa thôi, tôi vừa đào hai bên. Đừng hỏi đào làm gì.",
+    "Lại hết dầu à? Anh uống nó đấy à?"
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Tường ngoài cao hơn tường trong một thân người, vì đợt sau chúng tôi có thêm kinh nghiệm.",
+     "Dưới chân tôi có ba đường hầm. Một đường ra suối, hai đường tôi quên rồi."
+    ],
+    [
+     "Hỏi về hầm dưới Lâu Đài Đổ",
+     "Hào khô của lâu đài có cửa sắt nhỏ. Tôi từng chui qua lúc còn gầy.",
+     "Bên trong có tiếng người hò reo, như sân đấu ngày hội. Mà soi đèn vào thì trống không."
+    ],
+    [
+     "Hỏi về nghề công binh",
+     "Lính thì giữ chỗ đứng, công binh thì làm ra chỗ đứng. Rồi lính nhận công.",
+     "Tôi xây nhiều hơn phá. Nhưng chẳng ai hát về cái cống."
+    ]
+   ],
+   "idle": [
+    "Đá này kêu đanh là đá lành. Kêu đục là có người bên trong. Đùa đấy.",
+    "Dầu tốt thì cháy xanh, dầu xấu thì cháy luôn cả lông mày.",
+    "Tôi đi bằng tai. Đất rỗng nghe khác đất đặc.",
+    "Cờ treo trên kia cũng là cọc đo gió của tôi. Đừng bảo quan trấn thủ.",
+    "Hồi vây thành, bên kia đào sang, bên này đào ra. Gặp nhau giữa chừng, hai bên cùng xin lỗi.",
+    "Cái xẻng này theo tôi lâu hơn chồng tôi.",
+    "Có đứa bé chỉ cho tôi chỗ đất sắp sụt. Tôi quay lại cảm ơn thì chỉ thấy sương.",
+    "Quặng rẻ hôm nay thôi. Hôm qua tôi cũng nói thế.",
+    "Hố thì phải rào. Rào thì phải có đèn. Đèn thì phải có dầu. Thấy chưa, anh cần mua dầu.",
+    "Tường đổ thì xây lại. Tôi đã xây cái góc kia sáu lần, thuộc từng viên."
+   ]
+  },
+  "trang_suc": {
+   "name": "Cormac Khắc Thẻ",
+   "title": "Người khắc thẻ tên và bùa",
+   "sex": "nam",
+   "age": 56,
+   "like": "dan_1",
+   "shop": "trang_suc",
+   "hello": [
+    "Tên gì? Tôi khắc một cái thẻ, không lấy tiền. Không nhớ thì tôi để trống, chỗ trống cũng có giá.",
+    "Thẻ của anh vẫn trống. Tôi vẫn giữ con dao sẵn đây."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Lính tới đây ai cũng có một cái thẻ đeo cổ. Chết thì thẻ về, người ở lại.",
+     "Dân dưới lều cũng xin thẻ. Họ sợ bị quên hơn là sợ chết."
+    ],
+    [
+     "Hỏi về bức tường ghi công",
+     "Tôi khắc bức tường ấy. Đội gác cổng bắc, mười người. Tôi đếm mười dòng.",
+     "Mà đọc lên chỉ được chín cái tên. Dòng còn lại bị đục, và lạ nhất là tôi không nhớ mình đã khắc gì ở đó."
+    ],
+    [
+     "Hỏi về bùa hộ thân",
+     "Bùa của tôi chỉ là miếng đồng có khắc chữ. Chữ mới là thứ giữ người.",
+     "Có anh lính trúng tên ngay tấm thẻ. Từ đó ai cũng mua hai tấm."
+    ]
+   ],
+   "idle": [
+    "Chữ nhỏ thì khắc sâu. Chữ to thì khắc nông. Người cũng vậy.",
+    "Đừng thổi bụi đồng, chảy nước mắt đấy. Tôi khóc suốt ngày mà có buồn đâu.",
+    "Có người xin khắc tên con mèo. Tôi khắc đẹp nhất đời.",
+    "Tay tôi run rồi, nhưng run đều. Thành ra nét chữ có duyên.",
+    "Mua thẻ cho người đã mất thì tôi không lấy tiền. Nhưng phải kể cho tôi nghe về họ.",
+    "Tối nào tôi cũng đọc to các tên trên tường một lượt. Tới dòng trống thì tôi ho một tiếng.",
+    "Kỵ sĩ áo lông quạ từng đứng xem tôi khắc cả buổi chiều. Ông ấy khen chữ tôi sâu, giọng nghe như trách.",
+    "Vàng thì phai chữ, đồng thì xanh chữ, đá thì mẻ chữ. Chỉ có miệng người là giữ được.",
+    "Tên ngắn đỡ tốn công. Tên dài đỡ nhầm người.",
+    "Anh có dáng người từng có tên trên tường. Đừng hỏi vì sao, tôi khắc lâu năm thì thấy thế."
+   ]
+  },
+  "tap_hoa": {
+   "name": "Jory Một Bánh",
+   "title": "Cậu bé buôn xe đẩy",
+   "sex": "nam",
+   "age": 17,
+   "like": "lai_buon",
+   "shop": "tap_hoa",
+   "hello": [
+    "Hàng mới! Tức là mới với anh. Xe này còn ba bánh, tôi bán mất một.",
+    "Anh mua gì cũng được, miễn là nặng. Đẩy lên dốc mệt lắm."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Lính ăn sáng lúc kẻng đầu, dân ăn sáng lúc kẻng hai. Tôi ăn cả hai lần.",
+     "Quan trấn thủ biết đấy. Ông ấy bảo tôi còn đang lớn."
+    ],
+    [
+     "Hỏi hàng lấy từ đâu",
+     "Từ những nhà bỏ trống dọc đường. Tôi để lại giấy nợ trên bàn, thật đấy.",
+     "Bốn mươi bảy tờ rồi. Khi nào chủ về thì tôi trả. Tôi mong được trả lắm."
+    ],
+    [
+     "Hỏi có thấy ai lạ không",
+     "Ngày nào tôi cũng thấy người lạ, tôi bán hàng cho họ mà.",
+     "Lạ nhất là một cô chị áo trắng, hồi tôi mới bảy tuổi. Cô đổi đôi giày lấy cuộn dây thừng của bố tôi, rồi đi chân trần ra phía biển."
+    ]
+   ],
+   "idle": [
+    "Chìa khóa đây, chìa khóa đây! Không biết mở gì, nên giá mới rẻ!",
+    "Mười bảy tuổi mà lưng tôi như ông già. Tại cái xe.",
+    "Tôi mua lại tất. Vớ một chiếc cũng mua. Biết đâu có người mất chiếc kia.",
+    "Bà Marit nợ tôi hai quả trứng. Tôi nợ bà ấy mười hai bữa cơm.",
+    "Hedda bắn cung hay lắm. Tôi không nhìn trộm. Tôi chỉ đẩy xe qua đó bốn lần.",
+    "Đừng cười cái bánh xe thứ ba. Nó nhạy cảm.",
+    "Tới Lâu Đài Đổ thì đừng ngồi ghế nào hết. Ông hề trong ấy bảo thế, mà ông ấy không đùa.",
+    "Có hôm tôi nhặt được cái mũ, bên trong còn tờ thư. Tôi không bán cái mũ ấy.",
+    "Trả giá đi chứ! Anh mua ngay thế này tôi thấy có lỗi.",
+    "Mai mốt tôi mở tiệm có mái hẳn hoi. Có mái là oai rồi, khỏi cần tường."
+   ]
+  },
+  "luong": {
+   "name": "Marit Muôi Dài",
+   "title": "Bếp trưởng trong thành",
+   "sex": "nu",
+   "age": 48,
+   "like": "dan_0",
+   "shop": "luong",
+   "rest": 15,
+   "hello": [
+    "Xếp hàng! À, có một mình anh. Thì vẫn xếp hàng.",
+    "Ăn chưa? Trả lời nhanh, đằng nào tôi cũng múc rồi."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Hai trăm lính, bốn trăm dân, một cái muôi. Cái muôi là quan trọng nhất.",
+     "Quan trấn thủ mở cổng cho dân vào, còn tôi chia bữa. Ông ấy can đảm, tôi thì biết tính."
+    ],
+    [
+     "Hỏi về những người dưới lều",
+     "Người Làng Tro, người Đầm Sương, người bến đò. Mỗi vùng nấu cháo một kiểu, cãi nhau từ sáng.",
+     "Cãi nhau là tốt. Hồi mới tới, chẳng ai buồn nói câu nào."
+    ],
+    [
+     "Hỏi còn đủ ăn bao lâu",
+     "Tới đầu xuân, nếu không ai đói. Mà ai cũng đói, nên tới giữa đông.",
+     "Đừng nói với bọn trẻ. Tôi bảo chúng nó là nồi này không có đáy."
+    ]
+   ],
+   "idle": [
+    "Hành thì phi trước, tỏi thì phi sau, lính thì đuổi ra ngoài.",
+    "Bánh này cứng để anh nhớ nhà. Nhà ai mà bánh chẳng có hôm cứng.",
+    "Củ cải, củ cải, củ cải. Hôm nay đổi món: củ cải thái nhỏ.",
+    "Muôi này đánh được cả quái. Tôi đánh rồi. Nó tới vì mùi hành.",
+    "Ai rửa bát được ăn thêm nửa bát. Rồi lại phải rửa nửa bát ấy.",
+    "Tôi để riêng một bát trên bệ cửa mỗi tối. Sáng ra bát sạch, úp gọn. Trẻ con nhà ai mà ngoan thế.",
+    "Hôm nào quan trấn thủ bỏ bữa là hôm ấy có tin xấu.",
+    "Muối quý hơn bạc. Bạc bỏ vào canh thì chỉ kêu.",
+    "Đừng khen canh ngon. Khen là tôi biết anh muốn xin thêm.",
+    "Con trai tôi đứng gác cổng bắc hồi trước. Tôi vẫn nấu dư một phần."
+   ]
+  },
+  "duoc": {
+   "name": "Bà Sunniva Lá Khô",
+   "title": "Bà lang trong thành",
+   "sex": "nu",
+   "age": 70,
+   "like": "dan_2",
+   "shop": "duoc",
+   "hello": [
+    "Đau ở đâu thì chỉ vào đó, đừng tả. Đàn ông tả dở lắm.",
+    "Vẫn đi được bằng hai chân. Thế là hơn khối người trong lều kia."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Ta là người của bên kia, thời còn vây thành. Ta sang đây băng bó một hôm rồi quên về.",
+     "Chẳng ai hỏi ta theo phe nào. Người đang chảy máu thì không hỏi."
+    ],
+    [
+     "Hỏi về vết thương khó lành",
+     "Lính ở đây hay đau chỗ không có vết. Đêm nằm nghe chuông, mà chuông thì đã thành gươm.",
+     "Ta cho họ uống trà, rồi bảo kể tên bạn cũ. Kể hết thì ngủ được."
+    ],
+    [
+     "Hỏi bà bắt mạch cho anh",
+     "Đưa tay đây. Hừm. Để ta bắt lại. Tay kia xem nào.",
+     "Mạch đi chín nhịp rồi nghỉ một nhịp. Ta chưa gặp bao giờ. Thôi, còn ấm là được."
+    ]
+   ],
+   "idle": [
+    "Lá này cầm máu, lá kia làm chảy máu. Ai xếp cạnh nhau thế này? À, ta.",
+    "Băng cũ giặt sạch dùng lại được. Lời cũ thì không.",
+    "Trẻ con ho thì ta lo. Trẻ con im thì ta lo hơn.",
+    "Đừng cảm ơn ta. Cảm ơn con đỉa ấy, nó làm cả.",
+    "Ta may vết thương bằng mũi thêu. Chết thì thôi, sống thì có hoa.",
+    "Thuốc ngủ thì hết rồi. Còn chuyện kể của ông trấn thủ, cũng công hiệu.",
+    "Mắt ta mờ, nhưng mũi còn thính. Cậu vừa đứng gần người chết, phải không? Hay là...",
+    "Hoa trắng mọc ngoài tường thành đừng hái. Dưới đó có người.",
+    "Uống cho hết. Cả bã. Đừng nhăn, ta già rồi, nhìn thấy nhăn là ta buồn.",
+    "Ta sống được bảy mươi năm nhờ ngủ trưa. Bí quyết đấy."
+   ]
+  },
+  "ren": {
+   "name": "Egil Nấu Chuông",
+   "title": "Thợ rèn của thành",
+   "sex": "nam",
+   "age": 64,
+   "like": "tho_ren",
+   "shop": "ren",
+   "hello": [
+    "Để thép lên bàn. Nói ít thôi. Tôi già rồi, chỉ còn đủ hơi cho cái bễ.",
+    "Vẫn cây thương ấy. Tốt. Đừng đổi."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Người ta giữ thành bằng người. Tôi chỉ lo cho người ta có cái mà cầm.",
+     "Lửa lò này nhóm bằng cánh cửa cũ của thành. Cửa mới thì sắt."
+    ],
+    [
+     "Hỏi về quả chuông",
+     "Tôi nấu nó. Năm vây thành thứ hai, hết thép. Quan trấn thủ hỏi, tôi gật.",
+     "Bốn mươi thanh gươm, cứu được sáu trăm người. Mà đêm nào tôi cũng nghe nó hỏi: sao không hỏi tôi?"
+    ],
+    [
+     "Hỏi có đúc lại được không",
+     "Được. Nếu bốn mươi thanh cùng về đủ. Đang thiếu ba. Ba người cầm chúng cũng chưa về.",
+     "Tôi vẫn để sẵn khuôn dưới gầm bàn. Hedda biết, Hedda không nói."
+    ]
+   ],
+   "idle": [
+    "Ừ.",
+    "Búa nhẹ, tay chắc. Ngược lại thì hỏng.",
+    "Thằng Eskil hỏi tôi sao không cười. Tôi bảo đang cười đấy.",
+    "Gỗ tần bì. Người đẽo nó vuốt cán tám lần trước khi vạch. Người cẩn thận.",
+    "Than ướt. Lại than ướt.",
+    "Rèn cuốc thì ngủ ngon. Rèn gươm thì không.",
+    "Bọn trẻ thích nhìn tia lửa. Tôi hay đập thừa vài nhát.",
+    "Cái đe này nặng hơn tội của tôi. Hôm nào mệt tôi nghĩ ngược lại.",
+    "Hiệp sĩ đá trong lâu đài kia, tôi từng rèn gươm cho anh ta. Hồi anh ta còn biết đau.",
+    "Lửa tàn rồi. Mai."
+   ]
+  },
+  "thuoc": {
+   "name": "Lorcan Vấp Chân",
+   "title": "Lính cứu thương tập sự",
+   "sex": "nam",
+   "age": 19,
+   "like": "dan_1",
+   "shop": "thuoc",
+   "hello": [
+    "Chào anh, em là quân y. Tập sự. Đừng lo, hôm nay em chưa làm đổ gì. Ối.",
+    "Lần trước em đưa anh lọ xanh hay lọ đỏ nhỉ? Anh còn sống, chắc là đúng."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Em tới đây năm mười tuổi, ngồi trong thúng của bà Sunniva. Bà bảo em nhẹ hơn thuốc.",
+     "Quê em ở đâu thì em không rõ. Người ta dọn cả làng đi, chỉ bỏ sót em dưới gầm giường."
+    ],
+    [
+     "Hỏi về nghề bào chế",
+     "Bà bán lá, em nấu lá. Bà bảo tay em run nhưng lòng không run, thế là được.",
+     "Rễ sương nghiền với mật thì cầm máu. Nghiền với giấm thì sủi. Sủi vui lắm."
+    ],
+    [
+     "Hỏi vì sao không ra trận",
+     "Em ra một lần rồi. Em chạy về phía người ngã thay vì về phía quân địch.",
+     "Ông đội mắng em. Rồi ông ghi tên em sang trại cứu thương, bảo chạy thế mới đúng hướng."
+    ]
+   ],
+   "idle": [
+    "Đừng bước vào chỗ trơn ấy. Em vừa chữa cho cái sàn.",
+    "Ba giọt. Một, hai, ba. Bốn. Thôi, anh to người, chắc không sao.",
+    "Em nhớ được tên hai trăm loại lá, mà quên mất mình để giày ở đâu.",
+    "Lều cứu thương tối nào cũng có người đọc truyện. Đọc dở lắm, thế mà ai cũng khỏe lên để ra ngoài.",
+    "Có hôm một ông lính già nắm tay em gọi tên con ông ấy. Em cứ dạ thôi.",
+    "Nồi này nấu cháo hay nấu thuốc nhỉ? Để em ngửi. Cả hai.",
+    "Hedda bảo em cầm gươm như cầm thìa. Đúng rồi, em cầm thìa giỏi mà.",
+    "Em thích nhất lúc người ta tháo băng ra rồi hỏi: thế thôi à?",
+    "Đêm qua lá cờ của nhà ở lều số năm được hạ xuống. Em mừng quá, làm vỡ hai cái lọ.",
+    "Anh đi đứng cẩn thận nhé. Em nói thế với mọi người, rồi em ngã."
+   ]
+  },
+  "chu_thanh": {
+   "name": "Quan trấn thủ Osric",
+   "title": "Người giữ Thành Cờ Trắng",
+   "sex": "nam",
+   "age": 61,
+   "like": "edric",
+   "hello": [
+    "Ta không hỏi cậu theo phe nào. Ở đây chỉ còn hai phe: người đang ở trong tường, và người chưa vào được.",
+    "Vẫn chưa ngồi nghỉ sao? Ta cũng vậy."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Kinh đô ra lệnh đóng cổng với dân chạy nạn. Ta treo cờ trắng và mở cổng.",
+     "Họ gọi thế là đầu hàng. Đúng. Ta đầu hàng trước bốn trăm người đói."
+    ],
+    [
+     "Hỏi về Lâu Đài Đổ",
+     "Ta từng gác ở đó. Có một bàn tròn mười ghế. Chín ghế có người, một ghế thì ai đi qua cũng thấy lạnh gáy.",
+     "Lão Edric vẫn canh bức tường cuối. Gửi lời chào lão, bảo lão là cổng nam vẫn còn người đứng."
+    ],
+    [
+     "Hỏi về đội gác cổng bắc",
+     "Mười người. Sổ ghi mười suất cơm, mười đôi ủng. Điểm danh thì chỉ được chín.",
+     "Ta nhớ có một cậu hay nhường ca cho người có con nhỏ. Nhớ cái bóng trên tường, mà không nhớ được mặt."
+    ],
+    [
+     "Hỏi về nhà vua",
+     "Lệnh nào cũng có dấu vương miện, không lệnh nào có chữ ký. Ba mươi năm lính, ta chưa thấy ông vua nào ngại ký tên.",
+     "Khi nào gặp, cậu hỏi hộ ta: ngài còn nhớ tên mình không?"
+    ]
+   ],
+   "idle": [
+    "Người giữ cổng giỏi không phải người đóng nhanh. Là người biết lúc nào phải mở.",
+    "Ta mất ngủ mười năm rồi. Được cái thuộc hết các vì sao.",
+    "Bốn mươi thanh gươm chưa rút trong vỏ, ta coi là bốn mươi ngày yên.",
+    "Bọn trẻ đang chơi trò đóng cổng. Không đứa nào chịu làm lính gác. Ta mừng.",
+    "Cờ trắng dễ bẩn. Cứ giặt. Còn giặt được là còn giữ được.",
+    "Cậu có cách đứng của người canh cửa. Hai chân rộng, lưng tựa vào chỗ không có gì.",
+    "Lính của ta được phép sợ. Chỉ không được phép sợ một mình.",
+    "Bà Marit bảo ta gầy. Bà ấy nói câu đó với cả bức tượng.",
+    "Tường ngoài vỡ ba lần. Lần nào dân dưới lều cũng ra vác đá trước lính.",
+    "Đi đi. Đừng hứa sẽ quay lại. Cứ quay lại thôi."
+   ]
+  },
+  "gac": {
+   "name": "Eskil Rơi Giáo",
+   "title": "Lính gác mới",
+   "sex": "nam",
+   "age": 20,
+   "body": "linh_gac",
+   "like": "dan_1",
+   "hello": [
+    "Đứng... đứng lại! Mật khẩu! À, tôi chưa nói cho anh mật khẩu.",
+    "Mật khẩu hôm nay là \"củ cải\". Đừng nói ai bảo."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Bên trái là tiệm, bên phải là sân tập, ở giữa là chỗ tôi hay bị mắng.",
+     "Cổng đông ra Lâu Đài Đổ. Tôi chưa ra đó bao giờ. Tôi mở cổng thì giỏi lắm."
+    ],
+    [
+     "Hỏi vì sao đi lính",
+     "Nhà tôi ở dưới lều số chín. Hôm tới đây, ông trấn thủ tự tay bế em tôi qua cổng.",
+     "Tôi xin vào lính ngay hôm sau. Chưa biết cầm giáo đằng nào. Giờ thì biết rồi, gần như."
+    ],
+    [
+     "Hỏi về hình nộm",
+     "Tôi tập với chúng ba tháng rồi. Tỉ số là chúng nó đang thắng.",
+     "Cái đội mũ sắt là khó nhất. Nó nhìn mình."
+    ]
+   ],
+   "idle": [
+    "Tôi không đánh rơi. Tôi đặt nó xuống nhanh.",
+    "Đêm gác, tôi đếm cờ. Ba mươi mốt lá. Hôm nào ít đi một lá là tôi vui cả tuần.",
+    "Anh từng sợ chưa? Thật à? Sợ to hay sợ nhỏ?",
+    "Hedda bảo nếu tôi làm mất thêm cây giáo nào thì cô ấy cho tôi gác bằng chổi.",
+    "Có tiếng vó ngựa ngoài tường. Đêm nào cũng thế, tới cổng thì ngừng, rồi quay đi.",
+    "Giày này là của người trước tôi. Rộng quá. Tôi đang cố cho vừa.",
+    "Em tôi vẽ tôi cưỡi rồng. Tôi giấu trong mũ. Đừng nói với mấy anh kia.",
+    "Nếu quái tới thì gõ kẻng. Nếu là bà Marit gõ kẻng thì là cơm.",
+    "Anh đứng đẹp thật. Anh gác ở đâu bao giờ chưa?",
+    "Hôm nay chưa ai mắng tôi. Lo ghê."
+   ]
+  },
+  "khach_1": {
+   "name": "Nia ở lều số ba",
+   "title": "Cô bé tị nạn",
+   "sex": "nu",
+   "age": 11,
+   "like": "dan_0",
+   "hello": [
+    "Suỵt, bà em đang ngủ. Bà ngủ ban ngày vì ban đêm bà phải nghe ngóng.",
+    "Anh về rồi. Em có để phần anh nửa củ khoai, mà em ăn mất rồi."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Cờ Trắng",
+     "Ở đây tốt. Có tường. Nhà cũ của em cũng có tường, mà nó cháy.",
+     "Em ở Làng Tro. Lúc chạy em cầm nhầm cái ấm, tưởng là con mèo."
+    ],
+    [
+     "Hỏi về đêm cháy làng",
+     "Chuông im một cái, rồi quạ tới. Em không khóc. Em khóc sau.",
+     "Có ông kỵ sĩ đen đứng chặn đường nhà em. Em tưởng ông ấy bắt, mà ông ấy chỉ tay sang lối khác. Lối ấy không cháy."
+    ],
+    [
+     "Hỏi về lá cờ của nhà em",
+     "Lá kia kìa, có vết mứt. Khăn trải bàn nhà em đấy. Chờ bố em.",
+     "Em bảo bà đừng giặt vết mứt. Bố làm đổ đấy. Nhỡ bố nhìn từ xa không nhận ra."
+    ]
+   ],
+   "idle": [
+    "Em đếm được tới một nghìn. Nhưng chán lắm, chỉ có số thôi.",
+    "Cái ấm tên là Mướp. Tại nó là con mèo.",
+    "Anh Eskil cho em đội mũ lính. Trong mũ có tranh vẽ rồng.",
+    "Bà em bảo người ta chết hai lần, lần sau là khi không ai gọi tên nữa. Nên tối nào em cũng gọi hết.",
+    "Bà Marit cho em liếm muôi. Đừng mách ai.",
+    "Anh có thấy bố em không? Bố cao, và hay làm đổ mứt.",
+    "Em có một người bạn chỉ em thấy. Bạn ấy chân trần giữa mùa đông mà không lạnh.",
+    "Lớn lên em sẽ làm quan trấn thủ. Em sẽ cho mọi người vào, trừ quạ.",
+    "Hình nộm kia em đặt tên rồi. Tên là Ông Rơm. Đừng đánh ông ấy mạnh quá.",
+    "Nghe này. Không có gì đâu. Em chỉ thích lúc không có gì."
+   ],
+   "scale": 0.78
+  }
+ },
+ "thanh-3": {
+  "vu_khi": {
+   "name": "Cerys Im Tiếng",
+   "title": "Người giữ kho gươm",
+   "sex": "nu",
+   "age": 27,
+   "body": "chu_vu_khi",
+   "like": "dan_0",
+   "shop": "vu_khi",
+   "hello": [
+    "Nói khẽ thôi. Vũ khí ở đây bọc nỉ cả, để khỏi va nhau mà kêu.",
+    "Anh lại tới. Bước chân anh nhẹ hơn hôm trước."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Đường tới đây là hết. Phía sau tường chỉ còn nước, và bên kia nước là đảo.",
+     "Người ta tới đây để tiễn, để đợi, hoặc để thôi không đợi nữa."
+    ],
+    [
+     "Hỏi vì sao phải nói khẽ",
+     "Vì quả chuông. Có một cô gái đổi tuổi mình lấy từng hồi chuông. Bà Aeronwy biết chuyện ấy, nên bà bọc chuông lại.",
+     "Từ đó không ai gõ thứ gì ở đây cả. Trẻ con cũng đi rón rén, dù chẳng ai bắt."
+    ],
+    [
+     "Hỏi về trận sắp tới",
+     "Tôi bán gươm, nhưng tôi không bán thắng trận. Thứ ấy anh phải tự mang theo.",
+     "Kẻ trên ngai thích người ta đánh mãi. Có lúc nên hạ tay xuống mà nghe."
+    ]
+   ],
+   "idle": [
+    "Tai tôi mất vì tôi đứng quá gần chuông lúc nhỏ. Giờ tôi giữ cái còn lại rất kỹ.",
+    "Gươm bạc đẹp, mà mềm. Gươm thép xấu, mà về được tới nhà.",
+    "Có người gửi gươm lại đây rồi xuống thuyền tay không. Tôi vẫn lau gươm cho họ.",
+    "Đừng hỏi thanh nào mạnh nhất. Hỏi thanh nào anh cầm mà không nghĩ tới nó.",
+    "Cán tần bì đẽo tay, có một hàng vạch. Vạch cuối khắc dở. Vậy là có người còn nợ anh một nhát dao.",
+    "Sương tan lúc trưa. Khi ấy từ cửa kho nhìn thấy được mái lâu đài. Tôi thường đóng cửa.",
+    "Nỉ này là áo khoác cũ của cả thành góp lại.",
+    "Ngày tôi sinh ra, mẹ tôi nghe mười hồi chuông. Bà bảo hồi cuối bà chỉ đoán.",
+    "Mài rồi. Lau rồi. Còn lại là chuyện của anh.",
+    "Lúc về, anh gõ cửa cũng được. Gõ khẽ một cái thôi."
+   ]
+  },
+  "giap": {
+   "name": "Halvard Đánh Bóng",
+   "title": "Thợ giáp già",
+   "sex": "nam",
+   "age": 63,
+   "body": "chu_giap",
+   "like": "tho_ren",
+   "shop": "giap",
+   "hello": [
+    "Vào đi con trai. Áo giáp để trên thảm, đừng để xuống đá, nó kêu.",
+    "Vẫn còn đứng được. Để ta xem chỗ khóa vai."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Mái bạc là để dưới thuyền nhìn thấy từ xa. Bao nhiêu người đi, mái phải sáng cho họ còn biết lối.",
+     "Mỗi mùa xuân ta trèo lên đánh bóng. Năm nay đầu gối ta xin nghỉ."
+    ],
+    [
+     "Hỏi về mảnh giáp sao rơi",
+     "Hôm nhật thực có những mảnh sáng bay qua biển. Một mảnh rơi xuống vườn táo, cháy cỏ thành một vòng tròn.",
+     "Ta nhặt nó lên thì nó ấm như tay người. Ta biết là của ai rồi, con trai ạ. Ta chỉ đợi con hỏi."
+    ],
+    [
+     "Hỏi về Vua Không Tên",
+     "Ta từng đánh bóng vương miện ấy. Bên trong không có dấu mồ hôi, không một sợi tóc.",
+     "Đánh vào giáp hắn thì phí sức. Đừng đánh cái áo, đánh cái lời hứa."
+    ]
+   ],
+   "idle": [
+    "Bóng quá thì lóa, mờ quá thì gỉ. Vừa vừa thôi, như người ta.",
+    "Tay ta quen xoa tròn. Đêm ngủ ta vẫn xoa, vợ ta bảo thế.",
+    "Giáp của người chết ta không bán. Ta treo dưới gốc táo cho chim làm tổ.",
+    "Con nặng hơn lúc mới tới đấy. Không phải vì giáp đâu.",
+    "Có con chim sẻ đẻ ba trứng trong cái mũ hiệp sĩ. Chưa có ai canh cửa nghiêm bằng nó.",
+    "Ủng đi thuyền thì phải tháo. Rơi xuống nước còn bơi được.",
+    "Hồi trẻ ta mơ làm hiệp sĩ. Giờ ta mơ làm cái ghế, có người tới ngồi.",
+    "Đừng vội. Đảo ấy đợi mấy trăm năm rồi, đợi thêm được một chén trà.",
+    "Khiên thì cầm bằng tay, nhưng giữ bằng chân.",
+    "Khi con về, ta sẽ đánh bóng cả cây thương. Miễn phí. Chỉ lần ấy thôi nhé."
+   ]
+  },
+  "quang": {
+   "name": "Osk Lặn Hồ",
+   "title": "Người mò bạc đáy hồ",
+   "sex": "nam",
+   "age": 26,
+   "like": "dan_1",
+   "shop": "quang",
+   "hello": [
+    "Bán bạc đây, còn ướt. Tôi vừa lên bờ xong.",
+    "Anh biết bơi chưa? Nên học đi. Hồ này không thích người không biết bơi."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Bạc lợp mái là từ đáy hồ cả. Ngày xưa người ta thả bạc xuống để cầu cho người đi được về.",
+     "Giờ chúng tôi mò lên, lợp mái, cho họ nhìn thấy mà về. Cũng là một lời cầu, chỉ khô ráo hơn."
+    ],
+    [
+     "Hỏi dưới đáy hồ có gì",
+     "Nhẫn, đồng xu, và một thanh gươm cắm trong bùn. Tôi không đụng vào. Có bàn tay giữ nó.",
+     "Hôm lâu đài sáng rực, có người rơi từ vách xuống. Tôi lặn tìm mà nước đẩy tôi lên. Nước bảo: người này để ta đưa."
+    ],
+    [
+     "Hỏi cách nín thở",
+     "Đừng nghĩ tới hơi thở. Nghĩ tới người đợi trên bờ. Tôi nín được bốn trăm nhịp.",
+     "Anh thử đi. Ủa. Anh nín lâu thế mà mặt không đỏ à? Thôi, tôi không hỏi."
+    ]
+   ],
+   "idle": [
+    "Tóc tôi chưa khô từ năm mười hai tuổi.",
+    "Cá ở đây không cắn câu. Chúng chỉ bơi lên nhìn, như thể mình mới là cá.",
+    "Bạc mới vớt thì đen. Phải xoa mới sáng. Ông Halvard mê lắm.",
+    "Hôm nay tôi vớt được một chiếc giày trẻ con. Tôi thả lại. Có thứ không nên bán.",
+    "Nước lạnh nhất là ở giữa hồ. Tim hồ mà, nó đang giữ cái gì đó.",
+    "Tôi sợ độ cao. Buồn cười không? Sâu thì không sao.",
+    "Nghe dưới nước thì tiếng gì cũng gần. Có lần tôi nghe ai đó đếm, rõ như bên tai.",
+    "Đồng xu của anh nhẹ. Tiền trên bờ toàn thế.",
+    "Bác Bjarne lái đò không biết bơi. Đừng nói là tôi kể.",
+    "Trời ơi, khô quá. Tôi xuống lại đây."
+   ]
+  },
+  "trang_suc": {
+   "name": "Linnea Sợi Bạc",
+   "title": "Thợ bạc",
+   "sex": "nu",
+   "age": 36,
+   "body": "chu_trang_suc",
+   "like": "dan_0",
+   "shop": "trang_suc",
+   "hello": [
+    "Anh đứng chắn mất nắng rồi. Không sao, đứng yên đấy, bóng anh đẹp.",
+    "Đưa tay đây, tôi xem hộ phù còn chặt nút không."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Chồng tôi xuống thuyền sang đảo bảy năm trước. Tôi ở lại kéo sợi bạc, mỗi ngày một sải.",
+     "Giờ sợi ấy dài đủ tới đảo rồi. Tôi chưa dám buộc đầu kia vào đâu."
+    ],
+    [
+     "Hỏi về cô gái áo trắng",
+     "Cô ấy ngồi đúng chỗ anh đứng, mười năm trước. Tay ôm cuộn dây, mắt nhìn sang bên kia nước.",
+     "Tôi hỏi cô đi đón ai. Cô bảo: \"Em đi gọi một người dậy.\" Tôi tết tóc cho cô, rồi cô đi."
+    ],
+    [
+     "Hỏi nên đeo gì khi sang đảo",
+     "Đeo thứ gì có người tặng. Đảo ấy cân người bằng những thứ người khác cho họ.",
+     "Không có thì lấy sợi này. Tôi tặng. Thế là có rồi đấy."
+    ]
+   ],
+   "idle": [
+    "Bạc xỉn đi khi người đeo buồn. Vợ ông Halvard bảo tại mồ hôi. Tôi vẫn tin là buồn.",
+    "Nút này gỡ được. Tôi không bao giờ thắt nút không gỡ được.",
+    "Tôi làm một đôi khuyên cho cô dâu mai cưới. Đám cưới ở đây hát thầm, đẹp lắm.",
+    "Đừng thở mạnh, vụn bạc bay mất hết bây giờ.",
+    "Hạt này lấy từ thuyền vỡ, hạt này từ vương miện vỡ. Hạt nào nhẹ hơn, anh đoán xem?",
+    "Con gái tôi hỏi bố trông thế nào. Tôi bảo soi gương đi con.",
+    "Tôi sửa được mọi thứ đứt, miễn là còn cả hai đầu.",
+    "Hôm nào sương dày tôi treo đèn ngoài cửa. Phòng khi có người đi lâu quá quên nhà.",
+    "Anh có đôi mắt giống một người tôi từng tết tóc cho. Giống lắm.",
+    "Xong rồi. Đừng cảm ơn, cứ đeo về đây cho tôi xem lại."
+   ]
+  },
+  "tap_hoa": {
+   "name": "Tilda Giữ Hộ",
+   "title": "Người trông đồ gửi lại",
+   "sex": "nu",
+   "age": 45,
+   "body": "chu_tap_hoa",
+   "like": "lai_buon",
+   "shop": "tap_hoa",
+   "hello": [
+    "Đây là chỗ gửi đồ. Bán cũng có, nhưng chủ yếu là gửi. Anh có gì muốn để lại không?",
+    "Đồ của anh vẫn nguyên. À, anh chưa gửi gì. Vậy là vẫn nguyên."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Ai xuống thuyền cũng thấy mình mang nhiều quá. Người ta để lại mũ, sổ nợ, có người để lại cả cơn giận.",
+     "Cơn giận ấy tôi bỏ trong hộp thiếc. Thỉnh thoảng nó kêu lạch cạch."
+    ],
+    [
+     "Hỏi có ai gửi gì cho anh không",
+     "Có đấy. Một kỵ sĩ già gửi một con dao đẽo gỗ. Ông tháo mũ khi nói chuyện với tôi, lịch sự lắm.",
+     "Ông dặn: \"Đưa cho nó khi nó về. Đừng đưa lúc nó đi.\" Nên anh phải về thì mới lấy được."
+    ],
+    [
+     "Hỏi về những chiếc chìa khóa",
+     "Người ta gửi chìa khóa nhiều nhất. Nhà thì không còn, chìa thì không nỡ vứt.",
+     "Tôi bán lại cho người đi đường. Chìa mà nằm yên lâu quá thì quên mất việc của nó."
+    ]
+   ],
+   "idle": [
+    "Mỗi món có một mảnh giấy. Giấy ghi tên, ngày, và câu cuối cùng họ nói.",
+    "Câu cuối cùng hay gặp nhất là: \"Tôi quên mất định nói gì.\"",
+    "Có cái ô gửi từ đời bà tôi. Hôm nào mưa tôi mở ra cho nó đỡ buồn.",
+    "Mười năm trước có người gửi một đôi vớ trẻ con. Cô ấy bảo sang bên kia không cần giày.",
+    "Tôi mua tất, bán ít, giữ nhiều. Nghề này chẳng giàu được.",
+    "Đừng mở hộp thiếc.",
+    "Món nặng nhất trong kho là một lá thư chưa gửi.",
+    "Tuần trước có người quay lại lấy đồ thật. Tôi mừng quá, tìm mãi không ra cái mũ của ông ấy.",
+    "Quạ hay đậu trên nóc kho. Chúng cũng gửi đồ đấy: khuy áo, mảnh kính, một cái nhẫn.",
+    "Anh cứ đi đi. Chỗ của anh trên kệ tôi để trống, và tôi mong nó cứ trống."
+   ]
+  },
+  "luong": {
+   "name": "Bác Gethin Quán Cuối",
+   "title": "Chủ quán trọ cuối đường",
+   "sex": "nam",
+   "age": 50,
+   "body": "chu_tro",
+   "like": "dan_1",
+   "shop": "luong",
+   "rest": 30,
+   "hello": [
+    "Quán trọ cuối cùng trước khi hết đường. Bánh táo, súp táo, rượu táo. Đoán xem chúng tôi trồng gì.",
+    "Giường của cậu vẫn để đấy. Tôi chưa cho ai thuê, dù cậu chưa đặt."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Khách nào ở đây cũng định ở một đêm. Bà cụ phòng số hai định thế mười chín năm rồi.",
+     "Không ai đuổi. Có người cần một chỗ gần để chưa phải đi."
+    ],
+    [
+     "Hỏi về vườn táo",
+     "Giống táo Làng Tro đấy. Có ông kỵ sĩ đen mang cành ghép tới, tự tay trồng dọc lối vào.",
+     "Tôi hỏi trồng làm gì. Ông bảo: để có người đi ngang, ngửi thấy mùi nhà."
+    ],
+    [
+     "Hỏi về chuyến thuyền",
+     "Thuyền chạy khi có sương. Quang trời thì không thấy đảo, lạ thế.",
+     "Bác Bjarne chở. Đi thì không lấy tiền. Về thì trả bằng một câu chuyện."
+    ]
+   ],
+   "idle": [
+    "Tôi gọt táo một mạch không đứt vỏ. Kỷ lục là từ đây ra tới bến.",
+    "Súp táo nghe thì kỳ. Ăn thì cũng kỳ. Rồi quen.",
+    "Phòng số năm nhìn ra lâu đài. Phòng ấy tôi giảm nửa giá.",
+    "Ở đây cụng ly thì chạm ngón tay vào nhau, không chạm cốc. Cho khỏi kêu.",
+    "Cậu ăn như người mười năm chưa ăn. Không trách đâu, thêm miếng nữa nhé.",
+    "Đêm qua có bánh bị mất. Dấu răng nhỏ xíu, không có dấu chân. Tôi để thêm một cái.",
+    "Vợ tôi nói chuyện bằng tay, từ hồi còn trẻ. Ở thành này bà ấy là người nói to nhất.",
+    "Người sắp đi thì ăn ít, người mới về thì ăn nhiều. Tôi nấu theo gió.",
+    "Táo rụng thì để cho nai. Nai cũng là khách.",
+    "Có hai cái ghế cạnh cửa sổ tôi không cho ai ngồi. Phòng khi có hai anh em nào đó về cùng nhau."
+   ]
+  },
+  "duoc": {
+   "name": "Cụ Emlyn Hay Quên",
+   "title": "Người bán thuốc già",
+   "sex": "nam",
+   "age": 82,
+   "body": "chu_duoc",
+   "like": "dan_1",
+   "shop": "duoc",
+   "hello": [
+    "Chào cháu. Ta có gặp cháu chưa nhỉ? Đừng trả lời, ta thích đoán.",
+    "Chào cháu. Ta có gặp cháu chưa nhỉ? Rồi à? Tốt, vậy ta bớt một đồng."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Thành này trắng để người già khỏi lạc. Cái gì màu khác là nhà người ta.",
+     "Ta sinh ở đây, hoặc ta tới đây. Một trong hai cái ấy đúng."
+    ],
+    [
+     "Hỏi về chuyện quên và nhớ",
+     "Quên thì nhẹ. Nhớ lại mới đau. Cháu vừa nhớ lại chuyện gì to lắm, ta trông vai cháu thì biết.",
+     "Uống chỗ này đi. Nó không làm bớt nhớ, chỉ làm ấm cái chỗ nhớ."
+    ],
+    [
+     "Hỏi về thuốc mang sang đảo",
+     "Mang đủ lọ đỏ. Ông vua kia không chảy máu, nên hắn chẳng biết lúc nào nên thôi.",
+     "Và mang một quả táo. Không phải thuốc. Nhưng có người bên ấy mười năm chưa được ăn táo."
+    ]
+   ],
+   "idle": [
+    "Ta ghi mọi thứ ra giấy. Giờ ta chỉ cần nhớ giấy ở đâu.",
+    "Lọ này chữa quên. Ta quên không dán nhãn.",
+    "Bà nhà ta mất lâu rồi. Sáng nào ta cũng quên, rồi sáng nào cũng nhớ. Mệt, nhưng ta được gặp bà mỗi ngày.",
+    "Cháu có mùi biển. Biển cho về mấy ai đâu.",
+    "Hoa táo sắc với mật, ngủ ngon. Sắc với muối, thì là ta nhầm.",
+    "Tám mươi hai tuổi. Hay hai mươi tám. Đọc xuôi đọc ngược đều là ta cả.",
+    "Cô bé chân trần kia hôm qua trông bảy tuổi, hôm nay lại sáu. Ta tưởng mắt ta kém.",
+    "Suỵt. Nghe không? Đúng rồi, chẳng có gì. Hay nhỉ.",
+    "Tiền thối của cháu đây. Ủa, cháu chưa đưa tiền à? Thôi cầm lấy.",
+    "Khi nào về cháu ghé kể ta nghe. Rồi hôm sau lại ghé kể nữa, lần nào với ta cũng mới."
+   ]
+  },
+  "ren": {
+   "name": "Ivar Búa Gỗ",
+   "title": "Thợ rèn của thành",
+   "sex": "nam",
+   "age": 57,
+   "like": "tho_ren",
+   "shop": "ren",
+   "hello": [
+    "Ở đây tôi rèn bằng búa gỗ bọc da. Chậm gấp ba. Nhưng cậu có vội đâu, phải không?",
+    "Đặt lên đây. Nhẹ thôi. Tốt, cậu học nhanh."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Đêm chín hồi chuông, cả thành đứng ngoài sân đếm. Tới hồi thứ chín thì im. Ba ngày không ai ngủ.",
+     "Rồi hồi thứ mười, rất khẽ. Bà Aeronwy ngồi sụp xuống, bảo: \"Con bé làm được rồi.\""
+    ],
+    [
+     "Hỏi về mũi thương",
+     "Mảnh thép này là của nhà vua thật. Cho nên kẻ kia gọi thì nó tắt. Thép có tính ấy, nhớ chủ cũ.",
+     "Còn cái cán thì chẳng nhớ ông vua nào cả. Nó chỉ nhớ người đẽo."
+    ],
+    [
+     "Hỏi có mài lần cuối được không",
+     "Được. Nhưng nghe tôi: lúc nó tắt, đừng hoảng, đừng đâm tiếp. Đứng yên một nhịp.",
+     "Khoảng giữa hai nhát búa mới là lúc thép thành hình. Thợ nào cũng biết, chỉ vua là không."
+    ]
+   ],
+   "idle": [
+    "Búa gỗ có cái hay: đập vào tay thì đỡ đau hơn.",
+    "Tôi rèn móc câu, bản lề, đinh thuyền. Đồ cho người còn định sống lâu.",
+    "Lửa ở đây cháy cũng khẽ. Tôi thề là nó biết.",
+    "Tay vịn cầu bến kia tôi làm. Bao nhiêu người vịn vào, nhẵn thín.",
+    "Quả chuông trên tháp tôi được sờ một lần. Nó lạnh, mà bên trong ấm.",
+    "Thằng Colm hỏi tôi chuông kêu ra sao. Tôi gõ cái thìa vào cốc. Nó khóc. Nó bảo đẹp quá.",
+    "Thép tốt không sợ lửa. Nó sợ bị bỏ quên trong góc.",
+    "Cậu có vẻ đang nghe cái gì đó. Đừng gật, tôi hiểu mà.",
+    "Mai tôi sửa bản lề cổng bến. Cho kêu một tí. Để nghe thấy ai về.",
+    "Xong. Sắc rồi đấy. Giờ thì cất đi, và cầm lấy cái cán."
+   ]
+  },
+  "thuoc": {
+   "name": "Eira Hầm Táo",
+   "title": "Người bào chế",
+   "sex": "nu",
+   "age": 31,
+   "like": "dan_0",
+   "shop": "thuoc",
+   "hello": [
+    "Ngửi thấy không? Táo, quế, và một chút sấm. Khoan đã, đừng đậy nắp.",
+    "Nồi hôm qua anh khen, tôi nấu lại rồi. Ra vị khác. Nồi nào cũng thế."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Tôi từ Núi Khói xuống. Ở trên ấy cái gì cũng sôi. Ở đây cái gì cũng lắng. Nồi thuốc cần cả hai.",
+     "Đêm đầu tôi không ngủ được vì yên quá. Giờ tôi không ngủ được ở chỗ nào khác."
+    ],
+    [
+     "Hỏi về nghề bào chế",
+     "Khuấy chín vòng rồi buông thìa. Để nồi tự làm nốt vòng thứ mười.",
+     "Người nóng ruột hay khuấy thêm. Thuốc của họ uống được, nhưng không ai nhớ."
+    ],
+    [
+     "Hỏi về hòn đảo",
+     "Tôi có sang một lần, hái rêu. Cây táo ở đó ra hoa và ra quả cùng một lúc, như thể không muốn ai phải đợi.",
+     "Có tiếng đàn hạc. Tôi không gặp người đàn, nhưng tôi về nhà và nấu được nồi thuốc ngon nhất đời."
+    ]
+   ],
+   "idle": [
+    "Vỏ táo đừng vứt. Vỏ là phần đã chịu nắng thay cho ruột.",
+    "Cụ Emlyn hỏi tôi tên gì, ngày ba lần. Có hôm tôi đổi tên cho vui.",
+    "Nồi này trông thì sủi, mà áp tai vào chẳng nghe gì. Thuốc ngoan.",
+    "Tôi bị bỏng sáu lần, vấp ba lần, yêu một lần. Vết cuối lâu lành nhất.",
+    "Nếu thuốc có vị như nhà thì tức là tôi bỏ nhầm mật. Hoặc bỏ đúng.",
+    "Anh uống từ từ. Không ai tranh đâu.",
+    "Tôi định đặt tên cho lọ này là Can Đảm. Rồi nếm lại, thấy giống Trà Gừng hơn.",
+    "Trời quang thì tôi phơi lá. Trời sương thì tôi phơi tôi.",
+    "Có đứa bé ngồi trên bậc cửa hỏi: \"Nếu khuấy ngược thì tuổi có quay lại không?\" Tôi chưa biết trả lời.",
+    "Lúc nào về, anh ghé. Tôi sẽ nấu nồi thuốc cho hai người."
+   ]
+  },
+  "chu_thanh": {
+   "name": "Bà Aeronwy",
+   "title": "Người giữ Thành Bạc",
+   "sex": "nu",
+   "age": 76,
+   "body": "chu_thanh",
+   "like": "dan_2",
+   "hello": [
+    "Cuối cùng cậu cũng tới. Không, ta không đợi cậu. Ta chỉ để cổng mở mười năm nay thôi.",
+    "Ngồi được thì ngồi. Đứng được thì đứng. Ở đây không có cái ghế nào là bẫy đâu."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Thành này không có vua, không có lính. Chỉ có người ở lại để đường về còn có đèn.",
+     "Từ bến kia là sang Avalon. Ta đã tiễn ba nghìn người. Ta đón về được bốn."
+    ],
+    [
+     "Hỏi về quả chuông bọc vải",
+     "Ta tự tay bọc nó. Áo choàng cưới của ta đấy. Để không ai vô tình lấy thêm của con bé một năm nào nữa.",
+     "Khi cậu dắt nó về, cậu hãy tháo vải ra. Một hồi chuông không phải trả giá thì nghe thế nào, ta muốn biết lắm."
+    ],
+    [
+     "Hỏi về Elen",
+     "Con bé ngủ ở nhà ta ba đêm trước khi sang đảo. Đêm nào nó cũng tập kéo dây trên cành táo.",
+     "Ta can. Nó bảo: \"Anh ấy giữ cửa cho mọi người. Có ai giữ cửa cho anh ấy đâu.\" Ta hết lời can."
+    ],
+    [
+     "Hỏi về bức tường ghi công",
+     "Mười năm trước trên ấy bị đục một cái tên. Sáng nay đá lành lại, và hiện ra ba chữ cái.",
+     "Thợ khắc thề là không đụng đục. Cậu ra mà xem. Ta nghĩ cậu đọc được chữ ấy."
+    ]
+   ],
+   "idle": [
+    "Ta già rồi, chỉ còn làm được hai việc: đốt đèn và nhớ tên.",
+    "Kỵ sĩ áo lông quạ vừa đi hôm kia. Ông ấy tháo mũ chào ta. Mười năm, lần đầu ta thấy mặt ông ấy.",
+    "Bốn người về ấy, không ai kể gì. Họ chỉ xin một quả táo rồi ngồi khóc.",
+    "Trẻ con ở đây chưa nghe chuông bao giờ. Ta nợ chúng nó một buổi sáng.",
+    "Cậu có quyền sợ. Ta tiễn ba nghìn người, người nào không sợ thì không thấy về.",
+    "Đừng nghe câu cuối của ông vua kia. Kẻ không có tên hay nói những câu rất kêu.",
+    "Trong vườn có một cái ghế đá đề là \"của người đi lâu\". Bụi lắm. Phủi đi mà ngồi.",
+    "Mái bạc hôm nay sáng quá. Halvard lại trốn vợ trèo lên rồi.",
+    "Ta không chúc cậu thắng. Ta chúc cậu về.",
+    "Đi đi, con. Đèn ta đốt cả đêm."
+   ]
+  },
+  "gac": {
+   "name": "Bjarne Giữ Bến",
+   "title": "Người gác bến thuyền",
+   "sex": "nam",
+   "age": 59,
+   "body": "linh_gac",
+   "like": "edric",
+   "hello": [
+    "Bến thuyền đây. Đi một mình à? Ai cũng đi một mình. Lạ thật, mà thuyền có tám chỗ.",
+    "Vẫn chưa đi? Tốt. Thuyền không gấp, sương cũng không."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Cổng đông ra bến lớn, đường sang đảo. Còn cây cầu này là để ngồi thả chân.",
+     "Tôi nói thật. Có người ngồi đây một buổi, rồi đứng dậy quay về nhà. Cũng là một chuyến đi."
+    ],
+    [
+     "Hỏi về chuyến sang đảo",
+     "Chèo ba trăm nhịp thì nghe tiếng táo rụng. Lúc ấy đừng chèo nữa, thuyền tự biết.",
+     "Tới nơi, đừng ngoái lại nhìn thành. Không phải vì sẽ hóa đá đâu. Vì sẽ nhớ nhà quá."
+    ],
+    [
+     "Hỏi về lâu đài bên vách đá",
+     "Đêm nhật thực, tôi thấy hai người đánh nhau trên sân đá đen. Một người sáng, một người không có mặt.",
+     "Người sáng rơi xuống nước như một ngôi sao. Tôi chèo ra tìm tới sáng. Giờ thấy anh đứng đây, tôi thôi áy náy được rồi."
+    ]
+   ],
+   "idle": [
+    "Dây thuyền tôi buộc nút mở nhanh. Biết đâu có người đổi ý.",
+    "Tôi không biết bơi. Đừng nói với Osk là tôi kể.",
+    "Con vịt kia đi theo thuyền mỗi chuyến. Nó sang đảo nhiều hơn bất cứ ai.",
+    "Sương có mùi. Hôm nay là mùi táo xanh. Hôm nào mùi khói thì tôi không chở.",
+    "Người ta hay hỏi bên ấy có gì. Tôi bảo tôi chỉ lái thuyền, tôi có xuống đâu.",
+    "Lần cô bé áo trắng sang, cô xin chèo. Tay phồng cả lên mà không chịu nghỉ.",
+    "Mái chèo này thay ba lần cán, hai lần mái. Vẫn là mái chèo của bố tôi.",
+    "Đêm tôi treo đèn đầu cầu. Không phải cho thuyền. Cho tôi, tôi sợ tối.",
+    "Bốn người tôi chở về, ai cũng ngồi ngược, mặt quay lại phía đảo.",
+    "Anh về thì vẫy cây thương lên. Tôi nhìn ra ngay, tôi có đi đâu."
+   ]
+  },
+  "khach_1": {
+   "name": "Colm Giữ Dây",
+   "title": "Cậu bé giữ dây chuông",
+   "sex": "nam",
+   "age": 12,
+   "like": "pip",
+   "hello": [
+    "Anh đừng chạm vào sợi dây nhé. Em giữ nó. Đó là việc của em.",
+    "Dây vẫn nguyên ạ. Em kiểm tra ba lần rồi."
+   ],
+   "ask": [
+    [
+     "Hỏi về Thành Bạc",
+     "Em sinh ở đây. Em chưa nghe tiếng chuông bao giờ. Người lớn bảo nghe như có ai gọi đúng tên mình.",
+     "Em thử tưởng tượng mỗi tối. Lần nào cũng ra tiếng khác."
+    ],
+    [
+     "Hỏi về việc giữ dây",
+     "Ông nội em kéo chuông bốn mươi năm. Rồi bà Aeronwy bọc nó lại, ông đưa sợi dây cho em, bảo: \"Giữ cho tới lúc kéo được.\"",
+     "Em bôi sáp cho dây khỏi mục. Tuần nào cũng bôi. Em chưa kéo lần nào, thề luôn."
+    ],
+    [
+     "Hỏi về cô bé chân trần",
+     "Bạn ấy hay ngồi cạnh em dưới tháp. Em hỏi bạn tên gì, bạn bảo: \"Tớ là chín năm của chị tớ.\"",
+     "Em không hiểu. Nhưng bạn ấy dạy em đếm tới mười. Tới mười thì phải im, bạn bảo thế mới đúng."
+    ]
+   ],
+   "idle": [
+    "Em biết đi không ra tiếng. Anh nghe này. Đấy, anh có nghe gì đâu.",
+    "Bác Ivar gõ thìa vào cốc cho em nghe. Em xin cái cốc ấy luôn.",
+    "Nếu anh gặp chị kéo chuông bên kia, anh hỏi chị ấy tay có đau không nhé.",
+    "Con bồ câu trên tháp làm tổ cạnh chuông. Nó yên tâm lắm.",
+    "Lớn lên em sẽ kéo chuông. Kéo một hồi thôi, cho bà Aeronwy nghe.",
+    "Em mười hai tuổi. Ông bảo mười hai là đủ lớn để giữ một thứ mà không dùng.",
+    "Ở đây chơi trốn tìm chán lắm. Ai cũng giỏi im lặng.",
+    "Trên bức tường kia có ba chữ mới. Em đánh vần được rồi. Em không nói đâu, bà dặn để người ta tự đọc.",
+    "Anh có sợ không? Em có. Mà em chỉ giữ dây thôi đấy.",
+    "Khi nào em nghe chuông thật, em sẽ biết là anh làm được rồi."
+   ]
+  }
+ }
+}
