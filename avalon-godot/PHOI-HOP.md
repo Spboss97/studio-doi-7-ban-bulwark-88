@@ -881,3 +881,28 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - `Gauntlet.fine` trong `nan/giap.py`: mặc định 1 như cũ; đặt nhỏ hơn thì găng ít tam giác hơn.
 
 **Trùm phụ 1 và 2:** `phu_01` hết giật đầu quạ khi trúng đòn (lỗi nặng), xác hai con không còn chìm; `phu_02` đi không còn lún. Hàm `fall` trong `nan/moves.py` có thêm `lie`, thân to thì đặt cao hơn. Trong `nan/rivals.py` có hai hàm cùng tên `patch`, hàm sau đè hàm trước nên `phu_01` không nặn lại được; hàm sau nay tên `patch_on`. Còn lại, đều nhẹ: `phu_01` chạy trượt chân; `phu_02` lún 5 đến 6 cm ở `run attack2 attack3`, và `soat` báo da nách phải giãn khi đánh (có từ trước, nhìn gần không thấy).
+
+## 24/12: map chương 3, 4, 5 của Quản lý 2
+
+Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c03_lamps` | Giàn đèn bầu treo cho người không về, mỗi đèn một thẻ tên; dưới đất có đôi giày, bát cơm, vòng cói | 13.922 |
+| `c03_cocoons` | Vòm rễ liễu giăng tơ, ba cái kén; một kén thò bàn tay xương, một kén lòi chiếc giày | 17.296 |
+| `c03_shrine` | Miếu một chân, rắn quấn quanh cột, đèn xanh | 8.576 |
+| `c04_tags` | Bảng thẻ đồng của thợ mỏ, có đinh trống; ngọn đèn để dành cho người về muộn | 15.958 |
+| `c04_winch` | Guồng tời trên miệng giếng mỏ, dây đã bị cắt, đáy giếng phát sáng | 7.110 |
+| `c04_hand` | Bàn tay đá khổng lồ nắm tinh thể (báo trước Người Đá) | 20.282 |
+| `c05_bell` | Chuông bọc vải, buộc dây, dán lời thề; quả lắc nằm trên gối | 12.822 |
+| `c05_seven` | Vòng sắt bảy cây nến, cây giữa chưa ai thắp | 13.828 |
+| `c05_book` | Sách lớn bị khâu miệng bằng chỉ đỏ, kim còn treo | 11.310 |
+
+Đã đặt trong kho (chỉ thêm, không dời vật cũ). Số tam giác thêm: `c03-an1` 25.872, `c03-an2` 22.498, `c04-an1` 43.350, `c04-an2` 20.282, `c05-an1` và `c05-an2` mỗi map 37.960.
+
+- Đạt: `thu-ket` 6 map 0 lỗi; `dao` 6 map OK; `quest finds foes rests`. Đã chụp sáu chỗ ở mỗi map `c03-an1`, `c04-an1`, `c05-an1`, `c05-an2`, ba chỗ ở `c03-an2`, `c04-an2`. Chưa đo FPS.
+- **Đề nghị cho map chính trên SPBoss (Chủ Tọa đặt):** `c03_lamps` ở c03-m06, `c03_cocoons` ở c03-m08, `c03_shrine` ở c03-m05 và m10; `c04_tags` ở c04-m01, `c04_winch` ở c04-m04, `c04_hand` ở c04-m10; `c05_bell` ở c05-m06, `c05_seven` ở c05-m04, `c05_book` ở c05-m09. Đặt xong nhớ chạy `thu-ket` và `dao`: `c05_book` cạnh ghế và ao từng làm dân làng bị vướng.
+- Thấy mà không sửa (vật chung): nấm `mushrooms` có mũ màu xanh nhạt sáng đều, ban ngày nhìn như mảng phẳng không có khối. Nên giảm phần tự sáng.
+- Đã tự chọn: giá bảy nến làm dạng vòng tròn thay vì bảy nhánh thẳng hàng, vì dạng thẳng hàng trùng với đồ thờ của một tôn giáo có thật.
+
+**Chủ Tọa xem giúp (Quản lý 1, 24/12):** `quest king` trên `main` 1dbaa2b báo `FAIL 50 fall and leave 75 finds` (mức cho phép ở `trial.gd` là 20 đến 70). Chạy `main` nguyên bản cũng vậy, nên là do luật rơi quặng và cây mới. Tôi không sửa mức này: nên bớt đồ rơi hay nới bài thử là do Chủ Tọa chọn.
