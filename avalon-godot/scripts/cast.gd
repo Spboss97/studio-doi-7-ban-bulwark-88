@@ -27,6 +27,7 @@ const PEOPLE := {
 	"npc_10": ["Morwen đàn hạc", "Hồi 10 · Đảo Avalon", "Nói khẽ thôi. Ta đàn để ngài khỏi phải thức một mình."],
 	"lunet": ["Người giữ bướm đêm Lunet", "Hồi 3 · Đầm Sương", "Đừng xua chúng. Mỗi con bướm này từng là một người lạc trong sương, và chiếc đèn là đường về của họ."],
 	"mari": ["Mari", "Mở đầu · Làng chài Sóng Ru", "Mười. Này, anh gì ơi! Dậy đi!"],
+	"carys": ["Carys", "Mở đầu · Làng chài Sóng Ru", "Anh là người con Mari nhặt được đấy à? Nó kể suốt từ sáng, tôi khâu lệch cả một đường buồm."],
 	"nesta": ["Bà Nesta", "Mở đầu · Làng chài Sóng Ru", "Nằm yên. Vết thương này không chảy máu, nó rỉ nước biển."],
 	"lai_buon": ["Lái buôn", "Chợ của mọi trại", "Thuốc, bùa, dây thừng, cái gì cũng có. Xem đi, chưa mua cũng được."],
 	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa mũi thương đây. Lửa còn đỏ thì còn mài được."],

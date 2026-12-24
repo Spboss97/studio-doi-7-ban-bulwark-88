@@ -21,6 +21,16 @@ Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như m
 
 **Cửa hàng.** Thị trấn 5 tiệm, tòa thành 7 tiệm, cộng thợ rèn và người bào chế: `vu_khi` (vũ khí), `giap` (khiên, mũ, giáp, găng, ủng, áo choàng), `trang_suc` (hộ phù; chỉ có ở tòa thành), `duoc` (thuốc, thảo dược), `luong` (đồ ăn, quán trọ), `quang` (quặng, dầu, đá may mắn; chỉ có ở tòa thành), `tap_hoa` (chìa khóa, đồ lặt vặt, mua lại mọi thứ).
 
+## Carys, chị nuôi của Mari (chủ dự án giao 24/12) → Quản lý 2, ngay sau khi xong Cai
+
+Lời chủ dự án: *"tạo thêm một nhân vật NPC phụ nữa, đó là gì của Mari, với vóng dáng của đúng một cô gái tầm trung 30 tuổi, đầy đặn và cuốn hút. Mang tiếng người phụ nữ đẹp nhất làng"*.
+
+- **Tệp:** `nhan-vat/carys.res` và bản nhẹ `nhan-vat/xa/carys.res`. Lời, chỗ đứng, tiếng Anh đã có; có tệp thân là cô tự hiện trong Làng Chài.
+- **Người:** 30 tuổi, thợ khâu buồm, con gái bà Nesta. Dáng đầy đặn tự nhiên của phụ nữ trưởng thành, vai và tay khỏe vì kéo vải buồm, nhìn ra ngay là 30 chứ không phải thiếu nữ. Nét mặt hơi giống bà Nesta: gò má cao, mắt sáng tinh nghịch, nụ cười nửa miệng.
+- **Đẹp ở:** khuôn mặt, ánh mắt, tóc nâu đỏ dày tết lỏng từng lọn bay theo gió, da rám nắng khỏe, thần thái tự tin. Nặn mặt và tóc kỹ như Cai.
+- **Mặc kín đáo, đúng nghề:** áo vải xanh biển cổ vuông vừa phải, áo chẽn da buộc dây, váy dài hai lớp, khăn choàng len, thắt lưng treo kéo, kim và cuộn chỉ. Không hở hang, không tạo dáng gợi dục, máy quay không soi người.
+- **Động tác:** `idle`, `talk`, `walk`, `work` (đứng khâu buồm). Đạt `co_tay`, `soat`, thử gió. Gửi ảnh cho Chủ Tọa trước khi làm chi tiết đồ mặc.
+
 ## Ai làm gì
 
 | Người | Việc | Tệp của mình, người khác không sửa |
