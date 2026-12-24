@@ -16,7 +16,7 @@ def run(part):
 
 
 with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(4) as ex:
-    f = Path(d) / "ten.txt"; f.write_text("\n".join(names), encoding="utf8"); outs = list(ex.map(run, ["cai", "quai", "vua", "bay", "than0", "than1", "than2", "than3"]))
+    f = Path(d) / "ten.txt"; f.write_bytes("\n".join(names).encode("utf8")); outs = list(ex.map(run, ["cai", "quai", "vua", "bay", "than0", "than1", "than2", "than3"]))
 bad = 0; asked = set()
 kinds = {n for n in names} | {re.sub(r"-\d$", "", n) for n in names}; lost = sorted({f"{n} ({p.name})" for p in (ROOT / "scripts").glob("*.gd") if p.name != "sound_trial.gd" for n in re.findall(r'Sound\.(?:at|flat|later)\("([^"]+)"[,)]', p.read_text(encoding="utf8")) if n not in kinds})
 print("FAIL names in the scripts that nobody makes: " + ", ".join(lost) if lost else "ok   every name written in the scripts is made by somebody"); bad += bool(lost)

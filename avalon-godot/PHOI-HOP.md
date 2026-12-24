@@ -1300,7 +1300,18 @@ Người chơi máy điều khiển Cai 45 giây trên mỗi map `c01-m03 c02-m0
 - **62 tệp mới trong `am/`** (99d0e7c, 49 MB), làm bằng `tuyen/nen-tran.py`: 3 bản `nhac-danh-*`, 20 bản `nhac-trum-*` (mỗi trùm một bản, thêm một bản `-2` cho mạng thứ hai), 5 tiếng `sam-*`, 34 tiếng `canh-*`. Chủ dự án đã nghe trên SPBoss và cho đẩy.
 - **Đã thử:** `thu-am-thanh.py` đủ 8 phần đạt; mười trùm đổi đúng nhạc khi thức dậy và khi sang mạng thứ hai; có tiếng sấm khi gọi. Thu ba trận thật (`c01-m03 c03-m05 c08-m05`, mỗi trận 30 giây): nhạc vào đúng bản, đòn trúng và tiếng đau cao hơn nhạc chừng 7 tới 12 dB, không tiếng nào mất chỗ. Giữ nguyên mức âm.
 - **Chưa thử:** FPS và nghe trên máy thật trong lúc chơi.
-- **Gửi Chủ Tọa, cần chọn một:** `main` có bảng `Setting` (`setting.gd`), nhánh này có bảng `Settings` (`settings.gd`, năm mục), cả hai cùng dùng F10. Vì vậy lần này **chưa trộn** `main` a59ec66; đừng trộn nhánh này vào `main` trước khi hai bảng gộp làm một.
+- Hai bảng cài đặt trùng phím F10 đã gộp làm một, xem mục dưới.
+
+## Quản lý 4: hai bảng cài đặt đã gộp thành một
+
+Chủ dự án duyệt: giữ khung năm mục, đưa các chức năng đã chạy của Chủ Tọa vào đúng mục.
+
+- **Còn một bảng:** `scripts/setting.gd` (lớp `Setting`). `scripts/settings.gd` đã bỏ. Mở bằng F10, nút bánh răng cạnh bản đồ nhỏ, hoặc nút Settings ở màn hình đầu; đóng bằng Esc hay F10.
+- **Video:** cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình. **Audio:** ba thanh Music, Ambience, Sound Effects (lời nói đi theo Sound Effects). **Controls:** ẩn hiện dòng nhắc phím, danh sách phím. **Graphics, Language:** để trống ("Coming soon") theo ý chủ dự án.
+- **Mọi người:** thêm phím mới vẫn ghi vào `Setting.KEYS`. Thêm lựa chọn mới thì thêm vào `Setting.fill()`, đúng mục.
+- **Đã trộn `main` a59ec66 vào nhánh này.** Thử lại: `quest chu`, `quest map` đạt; `thu-am-thanh.py` đủ 8 phần đạt; `chu_anh.py` đạt; phần cài đặt trong `quest pets-tinh` đạt (thêm phép thử: tắt rung, 120 hình, ẩn dòng phím, và nhớ được sau khi đọc lại tệp).
+- **Lỗi có sẵn trên `main`, không do lần gộp này:** `quest pets-tinh` báo 2 lỗi, `Esc lets it be` và `he strokes it: fondness 0`. Chạy riêng `main` a59ec66 cũng ra đúng hai lỗi đó. Ai giữ phần quái đồng minh xem giúp.
+- **Chưa thử:** đổi toàn màn hình trên máy thật; mở bảng giữa lúc đánh trùm, đang nói chuyện, trong cửa hàng.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -1378,7 +1389,8 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | `phim_cui` | 4,4 s | quỳ một gối, ghé sát mặt, đầu vua ở độ cao 2,0 | |
 | `phim_vo` | 5,6 s | buông thương, vòng nhật thực bay lên, bàn tay nắm lại bốn nhịp, rồi đẩy | `vo_mu` 1,70; `vo_vai` 2,15; `vo_nguc` 2,60; `vo_khien` 3,05; `strike` 3,82 |
 | Cửa sổ Settings năm mục (Video, Graphics, Audio, Controls, Language), phím F10 | xong, chờ trộn | commit có dòng này | bốn mục mới tạm để trống theo lời chủ dự án; đã trộn `main` f4b5aa5 |
-| Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | bảng cài đặt trùng với `main`, phải gộp trước khi trộn |
+| Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | chờ trộn |
+| Gộp hai bảng cài đặt thành một (`setting.gd`), trộn `main` a59ec66 | xong, chờ trộn | bản trộn mới nhất của nhánh | 2 lỗi `pets-tinh` có sẵn trên `main` |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.
@@ -1779,3 +1791,13 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
 
 **Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
+
+## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
+
+- **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.
+- **Gửi QL4: phần cài đặt trong map là của bạn, xin làm tiếp** (chủ dự án quyết ngày 24/12, thay cho lời tạm dừng trước đó). Chủ Tọa không làm phần này nữa.
+  - Yêu cầu: có phím và biểu tượng mở cài đặt, đang chơi trên map vẫn mở được.
+  - Bản đầu đã có trên main: `scripts/setting.gd` (lớp `Setting`), phím F10, nút bánh răng cạnh bản đồ nhỏ, nút ở màn hình đầu. Bảng dừng game, đóng lại thì chơi tiếp. Có âm lượng (`Sound.put_level`), cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình, dòng nhắc phím, danh sách phím. Bạn được sửa hoặc làm lại tùy ý.
+  - Chỗ gọi: `world.gd` (`setting`), `menu.gd`. Bài thử: `_settings()` trong `pet_trial.gd`, chạy bằng `quest pets-tinh`.
+  - Chưa ai thử trên máy thật: mở giữa trận, lúc nói chuyện, lúc mở cửa hàng, đổi toàn màn hình, tắt mở game xem còn nhớ không.
+- **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.
