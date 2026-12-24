@@ -17,7 +17,7 @@ func _go() -> void:
 			x.player.play(j[1]); x.player.seek(minf(float(j[2]), x.player.get_animation(j[1]).length - 0.01), true); x.player.pause(); x.skel.force_update_all_bone_transforms()
 			var v := j[0].rstrip("0123456789-"); var turn := deg_to_rad(float(j[0].substr(v.length()))); var h := x.skel.global_transform * x.skel.get_bone_global_pose(x.skel.find_bone("head")).origin; var way := Vector3(sin(turn), 0.04, cos(turn)); var at := h + Vector3(0, 0.07, 0); var far := 1.05; cam.fov = 26
 			if v == "nguoi": at = Vector3(h.x, h.y * 0.53, h.z); far = h.y * 2.9
-			elif v == "goc": at = Vector3(h.x, 0.75, h.z); far = 5.2      # a fixed frame, for falls and kneeling
+			elif v == "goc": var u := maxf(x.skel.get_bone_global_rest(x.skel.find_bone("head")).origin.y, 1.6) * x.skel.global_transform.basis.y.length(); at = Vector3(0, u * 0.42, 0); far = u * 3.6      # a fixed frame, for falls and kneeling
 			elif v == "tay": at = Vector3(h.x, h.y * 0.68, h.z); far = 2.1
 			cam.look_at_from_position(at + way * far, at)
 			for i in 2: await process_frame

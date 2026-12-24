@@ -7,6 +7,12 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Đợt năm (2), Quản lý 1: ba tinh anh
+
+- `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si`: đã xem lúc chạy, hai đòn đánh, tuyệt chiêu, ngã và trong gió bão (`chup_gio` đạt). Cổng đè lên người khi Gã Vác Cổng ngã ngửa; cây trên lưng Cụ Gai nghiêng theo thân; ngựa quỵ rồi đổ, mũ lăn khỏi tay.
+- **`ta_ky_si` nay đủ 159 xương cho người cưỡi** (tổng 259). Cách gắn người đủ xương lên lưng thú: gọi `F.spread` cho từng phần **trước** `merge`, rồi `F.sk = sk; sk.full = F` (xem `nan/tinh_anh_ky_si.py`). Hai tinh anh kia đã đủ từ trước.
+- `co_tay`, `do_tay` đạt cả ba. `soat` còn báo da bụng ngựa căng 13 đến 20 cm lúc chồm và chạy; chỗ đó nằm dưới lớp vải phủ nên không thấy. Đã thử hai cách chia sức kéo khác, đều căng hơn.
+
 ## 24/12: mọi người và NPC đã có đủ 159 xương (Quản lý 1, chủ dự án báo "khung xương chưa hoàn thiện")
 
 **Lỗi thấy:** 25 thân nặn trước 24/12 vẫn nằm trong game với 35 xương: ngón tay chỉ hai đốt, mặt đứng im khi nói. Mã nặn đã có bộ 159 nhưng chưa ai nặn lại.
