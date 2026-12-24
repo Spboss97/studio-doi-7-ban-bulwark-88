@@ -123,7 +123,9 @@ func rests(back := 0.0, high := 0.0) -> void:
 		for i in 5: var c := SpringBoneCollisionCapsule3D.new(); c.radius = 0.075; c.height = high; c.position_offset = Vector3((i - 2) * 0.115, high * 0.5, -back - 0.035); props_.append(c)
 		for y in [high, high - 0.12]: var c := SpringBoneCollisionCapsule3D.new(); c.radius = 0.07; c.height = 0.56; c.position_offset = Vector3(0, y - 0.03, -back - 0.045); c.rotation_offset = Quaternion(Vector3.BACK, PI / 2); props_.append(c)
 	for q in props_: springs.add_child(q)
+	for i in body.springs.size(): if not body.springs[i].get("kind", "") in ["cape", "scarf", "hair"]: springs.set_collision_count(i, 1); springs.set_collision_path(i, 0, springs.get_path_to(g))      # chains, strings and rags lie on the ground too
 func off() -> void:
+	if springs and props_: for i in body.springs.size(): if not body.springs[i].get("kind", "") in ["cape", "scarf", "hair"]: springs.set_collision_count(i, 0)
 	for q in props_: q.queue_free()
 	props_.clear()
 

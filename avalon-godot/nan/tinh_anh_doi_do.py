@@ -67,14 +67,14 @@ def doi_do():
         def ws(n, a, b):
             W = np.zeros((n, len(sk.names)))
             for bn, w in Wf(a, b):
-                if bn[:3] == 'fin': q_ = smooth(.42, .62, b if side else a); W[:, sk.i(bn[:-1] + 'bL')] += w * q_; w = w * (1 - q_)
+                if bn[:3] == 'fin': e_ = smooth(0, .18, 1 - a) if side else 0; q_ = np.clip(smooth(0, 1, ((b if side else a) - .42 + .16 * e_) / (.20 + .30 * e_)), 0, 1); W[:, sk.i(bn[:-1] + 'bL')] += w * q_; w = w * (1 - q_)
                 W[:, sk.i(bn)] += w
             return W
         mu, mv = uu[q.f].mean(1), vv[q.f].mean(1); bad = np.zeros(len(q.f), bool)
         for cu, cv, ru, rv in holes: bad |= np.hypot((mu - cu) / ru, (mv - cv) / rv) < 1 + .25 * np.sin(np.arctan2(mv - cv, mu - cu) * 5)
         q.f = q.f[~bad]; M.add(q, w=ws(len(q.v), uu, vv), mirror=True)
         for v0 in (.22, .50, .78):      # mạch máu trong màng
-            t = np.linspace(.12, .93, 13); vv_ = np.clip(v0 + .07 * np.sin(t * 9 + v0 * 20), .03, .97); a_, b_ = (vv_, t) if side else (t, vv_); keep = np.ones(13, bool)
+            nn_ = 21 if side else 13; t = np.linspace(.12, .93, nn_); vv_ = np.clip(v0 + .07 * np.sin(t * 9 + v0 * 20), .03, .97); a_, b_ = (vv_, t) if side else (t, vv_); keep = np.ones(nn_, bool)
             for cu, cv, ru, rv in holes: keep &= np.hypot((a_ - cu) / ru, (b_ - cv) / rv) > 1.25
             m_ = int(np.argmin(np.r_[keep, False]))
             if m_ < 5: continue
@@ -87,8 +87,8 @@ def doi_do():
     for i in range(3): a, b = tips[i], tips[i + 1]; panel(lambda u, v, a=a, b=b: W3 + ((a - W3) * (1 - v) + (b - W3) * v) * u * (1 - .24 * np.sin(PI * v) * u ** 2) + K(0, -.040, 0) * np.sin(PI * v) * u, lambda u, v, i=i: [('fin%dL' % i, 1 - v), ('fin%dL' % (i + 1), v)], 20, 14, HO[i])
     top = np.concatenate([W1 * A(.6, 1, 1)[None] + K(0, -.01, 0), curve([W1, W2], 5), curve([W2, W3], 7)[1:]]); nT = len(top); bot0 = V(.075, -.10, -.27); bot = lambda s_: bot0 * (1 - s_) + tips[3] * s_ + K(0, 0, .16) * np.sin(PI * s_) + K(0, -.02, 0) * np.sin(PI * s_)
     def Pt(u, v): s_ = u[..., 0] * (nT - 1); T_ = np.stack([np.interp(s_, np.arange(nT), top[:, j]) for j in range(3)], -1); return T_ * (1 - v) + bot(u) * v + K(0, -.045, 0) * np.sin(PI * v) * np.sin(PI * u)
-    def Wt(u, v): s_ = u * (nT - 1); a = np.clip(1 - s_ / 1.5, 0, 1); b = np.clip((s_ - 4) / 2, 0, 1); w1 = (1 - a) * (1 - b); fz = smooth(.75, 1, u); return [('chest', a * (1 - v)), ('wing1L', w1 * (1 - v)), ('wing2L', b * (1 - fz) * (1 - v)), ('wing3L', b * fz * (1 - v)), ('hips', (1 - u) * v), ('fin3L', u * v)]
-    panel(Pt, Wt, 25, 14, ((.42, .52, .07, .17), (.72, .62, .08, .16), (.58, 1., .07, .20), (.30, 1., .05, .14)), side=True)
+    def Wt(u, v): s_ = u * (nT - 1); a = np.clip(1 - s_ / 1.5, 0, 1); b = np.clip((s_ - 4) / 2, 0, 1); w1 = (1 - a) * (1 - b); fz = smooth(.75, 1, u); return [('chest', a * (1 - v)), ('wing1L', w1 * (1 - v)), ('wing2L', b * (1 - fz) * (1 - v)), ('wing3L', b * fz * (1 - v)), ('hips', np.clip(1 - u / .76, 0, 1) * v), ('fin3L', np.clip(u / .76, 0, 1) * v)]      # mỗi điểm chỉ giữ bốn xương: hông phải tắt hẳn trước khi wing3 bắt đầu
+    panel(Pt, Wt, 29, 14, ((.42, .52, .07, .17), (.72, .62, .08, .16), (.58, 1., .07, .20), (.30, 1., .05, .14)), side=True)
     for S, g in (('L', 1), ('R', -1)): [hang(sk, M, 'chi%d%s' % (j, S), b_ + S, (W3 + (tips[i] - W3) * u + K(0, -.012, 0)) * A(g, 1, 1), L_, orb_((0, -.012, 0), .017, 7, **m3) if j != 1 else None, 2, lambda P: tube(P, .0075, 5, stuff=CLOTH, slot=0, col=hexc('b59a6a')), dict(stiff=.3, drag=.2, grav=1.4), bob=.04) for j, (b_, i, u, L_) in enumerate((('fin1b', 1, .74, .30), ('fin2b', 2, .82, .22), ('fin2', 2, .36, .26)))]      # đầu dây khâu tuột ra, buộc chì
     # vòng cùm ở cổ cánh, xích đứt
     ax = unit(W3 - W2); Rr = frame(ax, Y); cf = W2 + (W3 - W2) * .86

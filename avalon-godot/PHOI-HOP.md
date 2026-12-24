@@ -140,6 +140,14 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt ba, việc 1, 2, 3 xong.**
+
+- Việc 1, bản nhẹ: `ta_qua_sat` 44.700 xuống 20.907 tam giác, `ta_doi_do` 45.254 xuống 21.966. Máy tự rút không bớt được lông rời, nên `nan/xa.gd` có thêm bảng `PLUMED` và hàm `_thin`: mỗi lông vũ còn 4 tam giác, mỗi lọn lông còn 3, phần còn lại máy rút như cũ. Đã chụp cạnh nhau ở máy ảnh chơi: không thấy khác. Nhìn sát 8 m thì dơi hơi mượt lông hơn. Chưa đo FPS, đúng lệnh.
+- Việc 2, hai chỗ giãn: hết, `nan/soat.py` đạt cả hai. Quạ: mỗi lông trên thân đi theo một khớp. Dơi: màng cánh có đỉnh cần năm khớp mà máy chỉ giữ bốn.
+- Dây, xích lún đất lúc chết: sửa trong `Actor.rests()`, **nên có tác dụng với mọi thân có dây, xích, giẻ**. Chỗ sâu nhất trước và sau: quạ 13,8 còn 1,1 cm; dơi 27,9 còn 1,9; đốm lửa tinh anh 17,4 còn 1,7; lính khiên 22,4 còn 2,7; Cai 7,9 còn 1,0.
+- Việc 3, trong trận: bốn trận `choi` (quạ ở `c01-an1`, `c02-an1`; dơi ở `c03-an1`, `c05-an1`, `only=` một loài). Con đầu đàn tinh anh có mặt ở ba trận. Cai thắng cả bốn, không kẹt con nào, không lỗi script. Chạy và đánh trong gió bão 2,6: cánh, xích, giẻ không xuyên thân. Chưa thử trên map chính của chương.
+- Thử: `quest foes`, `quest finds` đạt; `thu-chuyen-dong` không báo gì ở ba tinh anh.
+
 **Phiếu `VAT-PHAM-MOI.md`, phần QL3 xong đủ 21 món** (`nan/vat_cay.py`, 21 tệp `vat-pham/vp-*.res`, tổng khoảng 1 MB).
 
 - Nguyên liệu: `hoa_suong mat_ong re_son tro_lua vo_soi long_gio noc_nhen mat_qua`. Cây hiếm: `co_01` đến `co_10`. Thực phẩm: `thit ca cu_rung`.
