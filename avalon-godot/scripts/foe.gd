@@ -9,7 +9,7 @@ const NAMES := ["Hươu Gác Mộ", "Lão Lái Đò", "Hiệp Sĩ Đá", "Mãng 
 const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10], ["linh_khien", 9]]
 const BY_LAND := [8, 1, 4, 7, 5, 2, 3, 6, 9, 10, 11]      # who guards the last bell of each chapter of the maps, by their number in NAMES; after the tenth the Gatekeeper, who stands before the tower at the end of chapter 10 (c10-m10), while the king waits in the Black Castle
 ## How much more each chapter's king has than the plain rule gives: life, what a blow costs, the rest between two skills (less is harder). Chapter 11 is the Gatekeeper. Measured with: python tuyen/thu-trum.py --that --ne 90
-const HARD := [[0.97, 0.97, 1.05], [1.68, 1.18, 0.83], [1.0, 0.85, 1.0], [1.36, 1.3, 0.85], [1.03, 0.91, 1.0], [1.43, 1.31, 0.8], [1.04, 1.26, 1.0], [1.2, 1.16, 0.9], [1.26, 1.25, 0.85], [1.0, 1.48, 1.0], [1.0, 1.14, 1.0]]      # the tenth is the Nameless King in his castle (his life and his rest stand in king.gd), the eleventh the Gatekeeper of c10-m10
+const HARD := [[0.97, 1.03, 1.05], [1.68, 1.23, 0.83], [1.0, 0.88, 1.0], [1.36, 1.47, 0.85], [1.03, 1.09, 1.0], [1.43, 1.27, 0.8], [1.04, 1.42, 1.0], [1.2, 1.21, 0.9], [1.26, 1.22, 0.85], [1.0, 1.48, 1.0], [1.0, 1.07, 1.0]]      # the tenth is the Nameless King in his castle (his life and his rest stand in king.gd), the eleventh the Gatekeeper of c10-m10
 const SEES := 7.5; const T := Spells.T; const W := Spells.W
 var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero; var hp := 300.0; var top := 300.0; var home := Vector2.ZERO; var facing := 0.0; var skills := []; var turn_ := 0; var cool := 1.5; var stun := 0.0; var greats := 0; var act := 1; var turning := 0.0; var glow: OmniLight3D; var calm_look := {};      # act: the first or the second bar of his life; turning: he rises again, nothing hurts him
 var spell: Spells; var awake := false; var dead := false; var leapt := []; var herd: Herd; var late := 1.0; var tag := Label3D.new(); var push := Vector2.ZERO; var rng := RandomNumberGenerator.new(); var strength := 12.0; var throne := 1; var rage := 0; var tall := 2.4; var slow := 0.0; var wide := 0.75; var own := false; var stuck := 0.0; var id := ""; var breath := 1.0; var linked := false      # breath: how long he rests; linked: this skill came hard upon the last one
@@ -28,7 +28,7 @@ func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
 func near_to(p: Vector3) -> Vector3: var q := Vector2(p.x, p.z) - flat(); q = q.limit_length(wide * 0.6); return global_position + Vector3(q.x, 0, q.y)
 var tight := INF      # how narrow a gap he takes to get out of a nook
-func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(tight, minf(wide, herd.way.room(flat()) - 0.001)) and _spreads(p)
+func fits(p: Vector2) -> bool: return not herd._into(flat(), p, wide) and Hero.dry(p) and herd.way.room(p) >= minf(tight, minf(wide, herd.way.room(flat()) - 0.001)) and _spreads(p)
 ## The Gatekeeper's gate reaches 3.3 m from him, its open leaves 4.0 m: he keeps so far from all that is tall that they never go through it.
 const TALL := ["throne", "column", "statue", "banner", "silver_tree", "oak", "willow"]; const LEAVES := 4.1; var tall_ones = null
 func _spreads(p: Vector2) -> bool:
@@ -49,8 +49,8 @@ func think(dt: float) -> void:
 	elif stun > 0: pass
 	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
-		if awake and (hero.down or d > leash() or flat().distance_to(home) > leash()): calm()
-		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
+		if awake and (hero.down or herd.safe(herd.here()) or d > leash() or flat().distance_to(home) > leash()): calm()
+		elif not awake and not Spells.peace and not herd.safe(herd.here()) and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
 	body.pace = pace; body.turn_to(facing, dt)

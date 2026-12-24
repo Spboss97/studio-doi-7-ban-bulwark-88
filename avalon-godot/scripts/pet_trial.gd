@@ -22,14 +22,14 @@ func _book() -> void:
 	T.say(most < him - 0.05, "the tallest that can go with him, %s, is %.2f m high with all its spikes; Cai %.2f" % [worst, most, him])
 	# --- the nests of this map
 	Spells.peace = true; w.creatures(-1, true); await T.wait(0.1); s.bag.done = {}; B.lay_nests(); var kinds := {}; for b in w.herd.all: kinds[b.kind] = 1
-	var small := kinds.keys().any(func(k): return k in Pet.KINDS); T.say(B.nests.size() == (0 if not small else 1 if int(w.plan.stage) < 6 else mini(2, B.nests.size())) , "%d nests lie among %s" % [B.nests.size(), kinds.keys()])
+	var small := kinds.keys().any(func(k): return k in Pet.KINDS); T.say(B.nests.size() == (0 if not small else 1 if int(w.plan.get("stage", 1)) < 6 else mini(2, B.nests.size())) , "%d nests lie among %s" % [B.nests.size(), kinds.keys()])
 	if B.nests:
 		var n: Nest = B.nests[0]; var ways: PackedInt32Array = w.roads.spread(Vector2(n.to.x, n.to.z), 0.36); T.say(ways[w.roads.cell(Vector2(start().x, start().z))] != Way.FAR and w.herd.all.any(func(b): return b.kind == n.kind and b.home.distance_to(Vector2(n.to.x, n.to.z)) < 9.0), "%s: he can walk there, and its kin live beside it" % n.title())
 		w.herd.clear_all(); s.bag.brood = Brood.fresh(); h.place(n.to + Vector3(0.6, 0, 0.4)); await T.wait(0.4); T.say(s.near == n, "he stands before it: " + s.label()); s.act(); await T.wait(0.8); T.say(s.bag.brood.eggs.size() == 1 and s.bag.brood.eggs[0].kind == n.kind and s.bag.done.has(n.key), "the egg is his"); B.lay_nests(); T.say(B.nests.is_empty(), "and is not there again at once")
 	w.herd.clear_all(); s.bag.brood = Brood.fresh(); for i in Brood.EGGS: s.bag.brood.eggs.append({"kind": "soi", "clan": i, "warm": 0.0})
 	var one := B.lay("coc_dam", 2, w.herd.here() + Vector2(0.5, 0), 0.0, ""); B.pick(one); T.say(s.bag.brood.eggs.size() == Brood.EGGS and not one.taken, "a seventh egg stays where it lies"); one.queue_free()
 	# --- it is kept warm
-	var b: Dictionary = s.bag.brood; b.eggs = b.eggs.slice(0, 2); b.keep = 0; h.place(start()); await T.wait(4.0); var cold: float = b.eggs[0].warm; var fire := Vector3.INF
+	var b: Dictionary = s.bag.brood; b.eggs = b.eggs.slice(0, 2); b.keep = 0; h.place(_cold()); await T.wait(4.0); var cold: float = b.eggs[0].warm; var fire := Vector3.INF
 	for f in w.fires: fire = f[1]
 	if fire == Vector3.INF: w.fires.append(["campfire", h.global_position + Vector3(1, 0, 1), 0.0]); fire = h.global_position
 	h.place(fire + Vector3(1.6, 0, 0)); await T.wait(4.0); var hot: float = b.eggs[0].warm - cold; T.say(cold > 0.7 and cold < 1.4 and hot > cold * 4.0 and b.eggs[1].warm == 0.0, "4 seconds warm it by %.1f, beside a fire by %.1f, the other egg not at all" % [cold, hot])
@@ -49,11 +49,18 @@ func _book() -> void:
 	var odd := Brood.clean({"eggs": [{"kind": "ky_si", "clan": 1}, {"kind": "soi", "clan": 99}, "x", {"kind": "soi", "clan": 2, "warm": 9999}], "pets": [{"kind": "soi", "clan": 1, "lv": 77, "xp": -4, "full": "no"}, 5], "out": 9, "keep": -3}); T.say(odd.eggs.size() == 1 and odd.eggs[0].warm == 100.0 and odd.pets.size() == 1 and odd.pets[0].lv == 10 and odd.out == 0 and odd.keep == 0 and Brood.clean(null) == Brood.fresh(), "what is wrong in the file is left out")
 	B.let_free(0); T.say(b.pets.is_empty() and b.out == -1 and B.pet == null, "it can be let go for good")
 
+func _cold() -> Vector3:      # ground far from every fire: a smith's hearth may burn beside the start
+	var r: Way = w.roads; var ways: PackedInt32Array = r.spread(Vector2(start().x, start().z), 0.36)
+	for i in ways.size():
+		var p := Vector2(r.x0 + (i % r.nx + 0.5) * Way.CELL, r.z0 + (i / r.nx + 0.5) * Way.CELL); if ways[i] == Way.FAR or r.room(p) < 0.5 or not Hero.dry(p): continue
+		if w.fires.all(func(f): return Vector2(f[1].x, f[1].z).distance_to(p) > 7.0): return Vector3(p.x, 0, p.y)
+	return start()
+
 func _with_him(k: String) -> void:
 	var i := Pet.KINDS.find(k); var clan: int = [0, 7, 2, 6, 3, 9][i]; Spells.peace = true; w.herd.clear_all(); s.bag.ally = ""; w.bring_ally(); h.driven = true; h.ills.clear(); h.hp = h.top; h.place(start()); var p := with(k, clan, 10); await T.wait(0.3)
 	# --- it follows him all across the map, and does not stand in him
 	var most := 0.0; var least := 9.0; var to := Vector2(w.plan.exit[0], w.plan.exit[1]); var ways: PackedInt32Array = w.roads.spread(to, 0.36); var leaps := p.leaps
-	for n in 1800:
+	for n in 2700:      # he walks at 2.1 m a second now
 		var me: Vector2 = w.herd.here(); var q: Vector2 = w.roads.lead(me, ways, 0.36); if me.distance_to(to) < 1.0 or q == me: break
 		h.step((q - me).normalized(), n % 600 < 400, 1 / 60.0); await w.get_tree().physics_frame; var gap: float = p.at.distance_to(w.herd.here()); most = maxf(most, gap); least = minf(least, gap)
 	for n in 150: h.step(Vector2.ZERO, false, 1 / 60.0); await w.get_tree().physics_frame

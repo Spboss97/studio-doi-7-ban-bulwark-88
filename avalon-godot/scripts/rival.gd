@@ -6,15 +6,15 @@ extends Foe
 ## name, life, what a skill costs Cai, seconds of warning, seconds of rest between two skills, from how far he uses each of the three, what Cai notices about him
 const WHO := [
 	["Bù Nhìn Không Ngủ", 950, 22, 1.25, 1.3, [3.4, 6.5, 7.0], "Rơm khô bén lửa rất nhanh. Cháy rồi thì nó hung hơn, nhưng cũng dễ gãy hơn."],
-	["Sồi Rỗng Đếm Chín", 830, 16, 1.20, 1.35, [7.5, 7.0, 4.8], "Đừng để nó đứng yên quá lâu. Rễ cắm xuống là vết thương liền lại."],
-	["Cua Cõng Mộ", 560, 21, 1.15, 1.7, [4.5, 7.5, 6.0], "Càng và mai trước cứng như đá mộ. Vòng ra sau lưng nó."],
-	["Chũi Nuốt Đèn", 1000, 30, 1.05, 1.3, [9.0, 7.5, 5.5], "Nó trồi lên ba lần. Tránh được lần thứ ba thì nó chóng mặt, bụng hở ra."],
-	["Người Đánh Chuông Câm", 1040, 23, 1.05, 1.35, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
-	["Nàng Mũi Tàu", 1200, 28, 1.00, 1.35, [8.0, 6.5, 7.0], "Còn thủy thủ nào đứng quanh thì nàng còn được che chở."],
-	["Giáp Trăm Chủ", 1150, 23, 0.95, 1.25, [3.8, 7.0, 8.0], "Cứ mất một phần tư sức, nó rơi một cánh tay, và những tay còn lại nhanh hơn."],
+	["Sồi Rỗng Đếm Chín", 860, 20, 1.20, 1.35, [7.5, 7.0, 4.8], "Đừng để nó đứng yên quá lâu. Rễ cắm xuống là vết thương liền lại."],
+	["Cua Cõng Mộ", 560, 23, 1.15, 1.7, [4.5, 7.5, 6.0], "Càng và mai trước cứng như đá mộ. Vòng ra sau lưng nó."],
+	["Chũi Nuốt Đèn", 1000, 33, 1.05, 1.3, [9.0, 7.5, 5.5], "Nó trồi lên ba lần. Tránh được lần thứ ba thì nó chóng mặt, bụng hở ra."],
+	["Người Đánh Chuông Câm", 1080, 28, 1.05, 1.35, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
+	["Nàng Mũi Tàu", 1200, 29, 1.00, 1.35, [8.0, 6.5, 7.0], "Còn thủy thủ nào đứng quanh thì nàng còn được che chở."],
+	["Giáp Trăm Chủ", 1320, 27, 0.95, 1.25, [3.8, 7.0, 8.0], "Cứ mất một phần tư sức, nó rơi một cánh tay, và những tay còn lại nhanh hơn."],
 	["Ma Mút Cõng Trống", 1750, 29, 0.95, 1.15, [5.0, 9.0, 4.4], "Gần, xa, gần, xa. Bước đúng cả bốn nhịp trống thì chính nó lạc nhịp."],
-	["Rết Than", 1800, 26, 0.90, 1.15, [7.0, 7.5, 7.5], "Lưng nó là giáp. Khi nó dựng mình lấy đà, cái bụng than lộ ra."],
-	["Cai Trong Gương", 1250, 28, 0.75, 1.0, [6.0, 7.5, 6.0], "Khi vòng gương khép lại, đòn của mình sẽ quay về mình. Chờ nó mở."]]
+	["Rết Than", 1800, 23, 0.90, 1.15, [7.0, 7.5, 7.5], "Lưng nó là giáp. Khi nó dựng mình lấy đà, cái bụng than lộ ra."],
+	["Cai Trong Gương", 1400, 38, 0.75, 1.0, [6.0, 7.5, 6.0], "Khi vòng gương khép lại, đòn của mình sẽ quay về mình. Chờ nó mở."]]
 const HOMES := {"c01-m07": 1, "c02-m06": 2, "c03-m07": 3, "c04-m09": 4, "c05-m06": 5, "c06-m08": 6, "c07-m05": 7, "c08-m08": 8, "c09-m08": 9, "c10-m03": 10}      # the map each of them haunts
 const SPOILS := ["vk-luoi_hai", "vk-cung_gio", "vk-riu_trang", "tb-gang_vuot", "vk-chuy_chuong", "tb-choang_sao", "tb-mu_vua", "tb-gang_bang", "tb-giap_vay", "tb-khien_trang"]      # left behind the first time
 const ARMS := ["vk-kich", "vk-chuy_gai", "vk-riu_doi"]      # what the armour of the hundred drops with each arm
@@ -29,7 +29,7 @@ static func of(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Rival:
 func _ready() -> void: super._ready(); tag.text = Called.fit(WHO[who - 1][0]); tag.modulate = Color("ffd9a0"); toward = facing
 
 func girth() -> float: return minf(wide * 0.55, herd.need[1])      # no more than the ways to the hero are made for, or he would be led where he does not fit
-func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(tight, minf(girth() - 0.05, herd.way.room(flat()) - 0.001))      # so large a body brushes past things, or it could not follow him between the trees
+func fits(p: Vector2) -> bool: return not herd._into(flat(), p, wide) and Hero.dry(p) and herd.way.room(p) >= minf(tight, minf(girth() - 0.05, herd.way.room(flat()) - 0.001))      # so large a body brushes past things, or it could not follow him between the trees
 func far(s: String) -> float: return WHO[who - 1][5][int(s)]
 func gathers() -> bool: return busy > 0
 func faces() -> float: return toward

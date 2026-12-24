@@ -199,7 +199,7 @@ func _to(p: Vector2, wide: float) -> bool:      # sets him on ground he can walk
 func _hear(bad: Array, want: int) -> void:
 	if not await _to(Vector2(teller.position.x, teller.position.z), 1.1): bad.append("nobody gets to " + teller.who); return
 	var s := at_(bag, key); var n := 0
-	while at_(bag, key) == s and n < 30: await _press(); n += 1
+	while at_(bag, key) == s and n < 30: world.box.finish(); await _press(); n += 1      # a line that is still being written out would take the press for itself
 	if at_(bag, key) != s + 1 or n != want + 1: bad.append("%d lines and one more press, but %d presses were needed and he is at %d" % [want, n, at_(bag, key)])
 	if not teller.talking or teller.said not in teller.small: bad.append("no small talk after the tale")
 	var way_out: Array = world.plan.start if Vector2(world.plan.start[0], world.plan.start[1]).distance_to(Vector2(teller.position.x, teller.position.z)) > 5.0 else world.plan.exit; world.hero.place(Vector3(way_out[0], 0, way_out[1])); await _wait(0.6); if world.partner: bad.append("the talk does not end when he goes away")

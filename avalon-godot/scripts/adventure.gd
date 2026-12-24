@@ -129,7 +129,7 @@ func _corner(plan: Dictionary, r: RandomNumberGenerator) -> void:
 	spots.sort_custom(func(x, y): return x[0] > y[0])
 	for s in spots:
 		var p: Vector2 = s[1]; if not world.free_at(p, 0.5) or not _stands(p): continue
-		var o := way.out(p); var c := Loot.chest("vp-ruong_vang", Vector3(p.x, 0, p.y), atan2(o.x, o.y), _riches(6, 3), key + "an0"); c.secret = 3; c.set_meta("hidden", s[0]); add_child(c); boxes.append(c); secrets.append(c); world.solid(c.to, c.turn_, Vector2(0.86, 0.56))
+		var o := way.out(p); var c := Loot.chest("vp-ruong_vang", Vector3(p.x, 0, p.y), atan2(o.x, o.y), _riches(4, 2), key + "an0"); c.secret = 3; c.set_meta("hidden", s[0]); add_child(c); boxes.append(c); secrets.append(c); world.solid(c.to, c.turn_, Vector2(0.86, 0.56))
 		if bag.done.has(c.key): c.holds = []; c.open()
 		break
 	if secrets and not bag.silent: get_tree().create_timer(2.0).timeout.connect(func(): hud.tell("Trong góc khuất nào đó có một rương quý" if _found() == 0 else "Rương quý ở đây đã mở rồi", "vp-chia_khoa"))
@@ -162,11 +162,16 @@ func _lay(q: Array, name_: String) -> void:
 
 func _fill(box: String, luck: int) -> Array:      # what is in it when the map does not say
 	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", _roll(0), Craft.herb(chapter, rng), Craft.herb(chapter, rng), Craft.herb(chapter, rng)][rng.randi() % 10]]
-	if world.plan.has("hidden"): return _riches(5 if box == "vp-ruong_vang" else 4, 1 if box == "vp-ruong_go" else 2)
-	var out := ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao"]; for k in 1 + int(luck > 1) + int(luck > 2): out.append(_roll(luck))
+	if world.plan.has("hidden"): return _riches(4 if box == "vp-ruong_vang" else 3, 0 if box == "vp-ruong_go" else 1)
+	var out := ["vp-tui_vang"]; var good: bool = rng.randf() < [0.35, 0.50, 1.0, 1.0][clampi(luck, 0, 3)]      # a plain chest has a piece of gear every other time, an iron one always one, a golden one often two
+	if good: out.append(_roll(luck))
+	else: out.append("vp-thuoc_mau")
+	if luck > 2 and rng.randf() < 0.55: out.append(_roll(luck))
+	if rng.randf() < 0.6 + 0.13 * luck: out.append("vp-manh_chuong")
+	if rng.randf() < 0.25 + 0.2 * luck: out.append("vp-quang_sao")
 	out.append(Craft.herb(chapter, rng)); if luck > 1: out.append(Craft.ore(chapter, rng))
-	if luck > 2 and rng.randf() < 0.5: out.append("vp-da_may")
-	if luck > 2 and rng.randf() < 0.12: out.append("vp-an_tho")
+	if luck > 2 and rng.randf() < 0.35: out.append("vp-da_may")
+	if luck > 2 and rng.randf() < 0.10: out.append("vp-an_tho")
 	return out
 
 func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one of the crowd little and not always
@@ -209,9 +214,9 @@ func scatter(ids: Array, at: Vector3, brief := false) -> void:      # brief: wha
 	var n := ids.size(); var a0 := rng.randf() * TAU
 	for i in n:
 		var a := a0 + TAU * i / n; var r := 0.55 + 0.09 * n; var p := at
-		for k in 5:
-			p = at + Vector3(sin(a), 0, cos(a)) * r; r *= 0.6
-			if Hero.dry(Vector2(p.x, p.z)): break
+		for k in 9:      # nearer and nearer to who left it, then towards Cai: never where nobody can fetch it
+			p = at + Vector3(sin(a), 0, cos(a)) * r if k < 5 else at.lerp(hero.global_position, (k - 4) * 0.25); r *= 0.6; var q := Vector2(p.x, p.z)
+			if Hero.dry(q) and way.room(q) > 0.3 and world.walked[way.cell(q)] != Way.FAR: break
 		var l := Loot.drop(ids[i], at + Vector3(0, 0.6, 0), p); if brief and not l.gear(): l.stays = 75.0
 		add_child(l)
 

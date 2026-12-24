@@ -36,30 +36,30 @@ Bot tay vừa, tránh được một nửa số chiêu. Đồ thường đúng c
 |---|---|---|---|---|
 | Quái thường, dọn sạch một map | 100% (40/40) | 100% (40/40) | 74% (59/80) | 35% (14/40) |
 | Tinh anh | 100% (48/48) | 98% (47/48) | 94% (45/48) | 73% (35/48) |
-| Trùm phụ | 100% (20/20) | 100% (20/20) | 72% (130/180) | 30% (6/20) |
-| Trùm chương và Vua Không Tên | 100% (22/22) | 100% (22/22) | 48% (95/197) | 0% (0/22) |
+| Trùm phụ | 100% (20/20) | 100% (20/20) | 68% (126/186) | 30% (6/20) |
+| Trùm chương và Vua Không Tên | 100% (22/22) | 100% (22/22) | 46% (94/206) | 0% (0/22) |
 
 Ở Siêu khó, bot tay vừa gần như không qua nổi trùm chương. Nhưng khi mặc đủ đồ tốt nhất của chương và mang 6 bình máu, nó thắng cả 21 trùm (mỗi trùm một trận). Vậy mức này đòi chuẩn bị đồ, không phải đòi may.
 
 ### Từng trùm ở mức Khó
 
-"Trước" là trước lần cân thứ hai.
+"Trước" là lúc Cai còn đi bộ 2,6 m/giây. "Giờ" là sau khi Cai đi chậm lại (2,1 m/giây), có vùng an toàn, và cân lại máu, đòn.
 
 | Chương | Trùm chương, trước | Trùm chương, giờ | Trùm phụ, trước | Trùm phụ, giờ |
 |---|---|---|---|---|
-| 1 | 9/12, 30 giây | 12/18, 29 giây | 12/12, 21 giây | 14/18, 30 giây |
-| 2 | 5/12, 37 giây | 8/18, 36 giây | 12/12, 24 giây | 14/18, 27 giây |
-| 3 | 5/12, 27 giây | 11/18, 27 giây | 11/12, 34 giây | 12/18, 36 giây |
-| 4 | 6/12, 32 giây | 11/18, 33 giây | 11/12, 35 giây | 13/18, 32 giây |
-| 5 | 7/12, 30 giây | 11/18, 30 giây | 11/12, 28 giây | 12/18, 27 giây |
-| 6 | 5/12, 31 giây | 10/18, 31 giây | 10/12, 28 giây | 13/18, 29 giây |
-| 7 | 7/12, 29 giây | 10/18, 29 giây | 11/12, 28 giây | 12/18, 28 giây |
-| 8 | 6/12, 28 giây | 7/18, 27 giây | 10/12, 28 giây | 15/18, 29 giây |
-| 9 | 6/12, 32 giây | 5/18, 31 giây | 6/12, 28 giây | 12/18, 26 giây |
-| 10 | 7/12, 26 giây | 6/18, 27 giây | 10/12, 28 giây | 13/18, 27 giây |
-| Vua Không Tên | 6/12, 38 giây | 4/17, 36 giây | | |
+| 1 | 12/18, 29 giây | 10/20, 30 giây | 14/18, 30 giây | 15/21, 30 giây |
+| 2 | 8/18, 36 giây | 9/18, 38 giây | 14/18, 27 giây | 12/18, 28 giây |
+| 3 | 11/18, 27 giây | 7/18, 27 giây | 12/18, 36 giây | 12/18, 37 giây |
+| 4 | 11/18, 33 giây | 10/18, 32 giây | 13/18, 32 giây | 12/18, 36 giây |
+| 5 | 11/18, 30 giây | 12/18, 29 giây | 12/18, 27 giây | 14/18, 28 giây |
+| 6 | 10/18, 31 giây | 9/20, 30 giây | 13/18, 29 giây | 13/18, 27 giây |
+| 7 | 10/18, 29 giây | 11/20, 29 giây | 12/18, 28 giây | 13/18, 28 giây |
+| 8 | 7/18, 27 giây | 8/18, 28 giây | 15/18, 29 giây | 12/18, 30 giây |
+| 9 | 5/18, 31 giây | 6/18, 31 giây | 12/18, 26 giây | 13/21, 27 giây |
+| 10 | 6/18, 27 giây | 8/20, 26 giây | 13/18, 27 giây | 10/18, 29 giây |
+| Vua Không Tên | 4/17, 36 giây | 4/18, 36 giây | | |
 
-Mỗi trùm 18 trận nên lệch một hai trận là may rủi.
+Mỗi trùm 18 đến 21 trận nên lệch một hai trận là may rủi.
 
 Bot không dùng đồng đội, nấu ăn hay luật riêng của từng trùm.
 

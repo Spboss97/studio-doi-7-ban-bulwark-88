@@ -39,9 +39,10 @@ static func _rib(m: MB, p: Array, r: float, n := 26) -> void:      # one rib of 
 const LETTERS := {      # strokes in a field one wide and one tall
 	"S": [[[0.86, 0.84], [0.58, 1.0], [0.24, 0.92], [0.16, 0.70], [0.42, 0.54], [0.70, 0.44], [0.86, 0.24], [0.66, 0.04], [0.32, 0.0], [0.10, 0.16]]], "O": [[[0.5, 1.0], [0.18, 0.84], [0.08, 0.5], [0.18, 0.16], [0.5, 0.0], [0.82, 0.16], [0.92, 0.5], [0.82, 0.84], [0.5, 1.0]], [[0.50, 1.18], [0.74, 1.40]]],
 	"N": [[[0.12, 0.0], [0.14, 1.0]], [[0.14, 1.0], [0.86, 0.0]], [[0.86, 0.0], [0.86, 1.0]]], "G": [[[0.88, 0.82], [0.56, 1.0], [0.20, 0.84], [0.08, 0.5], [0.20, 0.15], [0.54, 0.0], [0.88, 0.16], [0.88, 0.46], [0.56, 0.46]]],
-	"R": [[[0.14, 0.0], [0.14, 1.0], [0.58, 0.98], [0.82, 0.76], [0.60, 0.52], [0.16, 0.50]], [[0.46, 0.50], [0.88, 0.0]]], "U": [[[0.12, 1.0], [0.12, 0.34], [0.30, 0.04], [0.64, 0.02], [0.86, 0.30], [0.86, 1.0]]]}
+	"R": [[[0.14, 0.0], [0.14, 1.0], [0.58, 0.98], [0.82, 0.76], [0.60, 0.52], [0.16, 0.50]], [[0.46, 0.50], [0.88, 0.0]]], "U": [[[0.12, 1.0], [0.12, 0.34], [0.30, 0.04], [0.64, 0.02], [0.86, 0.30], [0.86, 1.0]]],
+	"L": [[[0.16, 1.0], [0.16, 0.02], [0.80, 0.0]]], "W": [[[0.04, 1.0], [0.26, 0.0], [0.50, 0.70], [0.74, 0.0], [0.96, 1.0]]], "A": [[[0.06, 0.0], [0.50, 1.0], [0.94, 0.0]], [[0.24, 0.36], [0.76, 0.36]]], "V": [[[0.06, 1.0], [0.50, 0.0], [0.94, 1.0]]], "E": [[[0.82, 1.0], [0.16, 0.98], [0.16, 0.02], [0.84, 0.0]], [[0.16, 0.52], [0.66, 0.52]]]}
 
-## Two ribs of a whale stand at the end of the road and meet over it. The board between them says SÓNG RU; its last letter is going, though the wood under it is not old.
+## Two ribs of a whale stand at the end of the road and meet over it. The board between them says LULLWAVE; its last letter is going, though the wood under it is not old.
 static func _gate(m: MB) -> void:
 	for g: float in [-1.0, 1.0]:
 		_rib(m, [V(g * 1.80, -0.35, 0.02), V(g * 1.96, 0.55, 0.0), V(g * 1.90, 1.45, -0.03), V(g * 1.52, 2.30, 0.0), V(g * 0.86, 2.88, 0.03), V(g * 0.10, 3.12, 0.03 * g)], 0.170)
@@ -62,13 +63,13 @@ static func _gate(m: MB) -> void:
 		var y := (0.5 - row) * H; var end := W + (0.04 if row else 0.0); m.sheet(func(u: float, v: float) -> Vector3: return c + V(lerpf(-end, end, u) + 0.02 * sin(v * 9.0) * float(u in [0.0, 1.0]), y + (v - 0.5) * H * 0.97, 0.022 - 0.010 * pow(absf(v - 0.5) * 2.0, 6.0) + 0.004 * sin(u * 9.0)), 30, 6, func(u: float, v: float) -> Color: var worn := smoothstep(0.35, 0.75, 0.5 + 0.30 * sin(u * 17.0 + row * 2.0) + 0.28 * sin(u * 41.0 + v * 5.0)); return BLUE.lerp(DRIFT, 0.30 + 0.45 * worn).darkened(0.25 * float(v < 0.05 or v > 0.95)), MB.WOOD, Vector2(1.8, 0.2), V(0, 0, 1))
 		m.box(T(c + V(0, y, -0.004)), V(end * 2.0 - 0.01, H * 0.95, 0.040), DRIFT.darkened(0.12), MB.WOOD, 0.010)
 	for g: float in [-1.0, 1.0]: m.box(T(c + V(g * 0.78, 0, -0.035), V(0, 0, g * 0.02)), V(0.07, H * 2.1, 0.035), DRIFT.darkened(0.2), MB.WOOD, 0.008); for y: float in [-0.5, 0.5]: Wares.pip(m, c + V(g * 0.78, y * H, 0.024), V(0, 0, 1), 0.016)
-	var pen := -0.725; var word := ["S", "O", "N", "G", "", "R", "U"]
+	var pen := -0.725; var word := ["L", "U", "L", "L", "W", "A", "V", "E"]
 	for k in word.size():
 		if word[k] == "": pen += 0.13; continue
 		for st in LETTERS[word[k]]:
-			var gone: bool = k == 6; var pts: Array = st.map(func(q): return c + V(pen + q[0] * 0.150, -0.125 + q[1] * 0.225, 0.030)); if pts.size() > 3 and word[k] != "R": pts = smooth(pts, 16)
+			var gone: bool = k == 7; var pts: Array = st.map(func(q): return c + V(pen + q[0] * 0.150, -0.125 + q[1] * 0.225, 0.030)); if word[k] == "U": pts = smooth(pts, 16)
 			m.tube(pts, pts.map(func(_q): return Vector2(0.0085, 0.0040) if gone else Vector2(0.0150, 0.0070)), Color("7f938f") if gone else Color("f0e4c8"), MB.CLOTH, 6, 0.0, V(0, 0, 1))
-		pen += 0.205
+		pen += 0.182
 	# a lantern on the leg that stands by itself
 	m.tube([V(-1.80, 2.02, 0.05), V(-1.52, 2.06, 0.28), V(-1.28, 1.98, 0.30)], [0.026, 0.022, 0.016], IRON, MB.METAL, 7); Wares.cord(m, [V(-1.28, 1.98, 0.30), V(-1.28, 1.80, 0.30)], 0.007); _lamp(m, V(-1.28, 1.60, 0.30), 1.0)
 	for k in 26: var a := m.r(0, TAU); var g := 1.0 if k % 3 else -1.0; var p := V(g * 1.80 + cos(a) * 0.30, 0.0, sin(a) * 0.28); m.leaf(p, V(m.r(-0.10, 0.10), m.r(0.18, 0.34), m.r(-0.10, 0.10)), V(cos(a), 0, sin(a)).cross(Vector3.UP) * 0.012, Color("a8a05c").darkened(m.r(0, 0.3)), 0.0, V(cos(a), 0.6, sin(a)))

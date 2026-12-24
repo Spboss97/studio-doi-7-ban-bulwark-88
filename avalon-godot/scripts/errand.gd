@@ -4,7 +4,7 @@ extends Node3D
 ## Steps: cham (n places to touch), ha (fell n of a kind), nhat (they drop what is looked for), dua (bring him n of a thing), gap (find somebody and hear him), giu (hold a place until n of them have fallen).
 ## How far he is stays in Bag.done: "nv:ID" 0 not begun, 1 ... the step he is at, one more than there are steps: go back, DONE: thanked. "nv:ID:c" how many of this step, "nv:ID:b" which places are touched (bits).
 
-const DONE := 99; const REACH := 1.5; const GOLD := Color("ffd36a"); const READY := Color("8fe07a")
+const DONE := 99; const REACH := 1.5; const HOLD := 3.0; const GOLD := Color("ffd36a"); const READY := Color("8fe07a")
 static var book := {}
 static func all() -> Dictionary:
 	if book.is_empty(): for n in 10: book.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/nhiem-vu/c%02d.json" % (n + 1))))
@@ -48,7 +48,8 @@ func people() -> void:
 		var q: Dictionary = all()[id]; var s := step(bag, id)
 		if q.map == key and not town(key) and (can(bag, id) or at_(bag, id) > 0): _stand("cho:" + id, {"name": q.npc, "title": "Nhiệm vụ phụ", "body": q.who, "like": q.who, "pal": q.get("pal", {}), "sex": q.get("sex", ""), "age": q.get("age", 40), "voice": voice(q.npc), "quest": id})
 		if s.get("kind", "") == "gap" and s.map == key: _stand("gap:" + id, {"name": s.npc, "title": "Người cần gặp", "body": s.who, "like": s.who, "pal": s.get("pal", {}), "sex": s.get("sex", ""), "age": s.get("age", 40), "voice": voice(s.npc), "quest": id, "met": true})
-		if s.get("map", "") == key and s.kind in ["cham", "giu"]: _lay(id, s)
+	world.herd.settle()      # whoever has just come to stand here is safe at once
+	for id in all(): var s := step(bag, id); if s.get("map", "") == key and s.kind in ["cham", "giu"]: _lay(id, s)
 
 func _stand(name_: String, p: Dictionary) -> void:
 	if folk.has(name_): return
@@ -60,23 +61,24 @@ func _stand(name_: String, p: Dictionary) -> void:
 
 func _lay(id: String, s: Dictionary) -> void:
 	if marks.any(func(m): return m.of == id and not m.done): return
-	var bits := int(bag.done.get("nv:%s:b" % id, 0)); var n: int = int(s.n) if s.kind == "cham" else 1; var spots := _place("%s:%d" % [id, at_(bag, id)], n)
+	var bits := int(bag.done.get("nv:%s:b" % id, 0)); var n: int = int(s.n) if s.kind == "cham" else 1; var spots := _place("%s:%d" % [id, at_(bag, id)], n, false, 0.0 if s.kind == "cham" else HOLD)
 	for i in spots.size():
 		var p: Vector2 = spots[i]; used.append(p); var g := Legend.Spot.new(GOLD if s.kind == "cham" else Color("ff8a5a"), 0.55 if s.kind == "cham" else 1.1); g.position = Vector3(p.x, Land.floor_at(p.x, p.y), p.y); add_child(g)
 		var l := OmniLight3D.new(); l.position = Vector3(0, 0.9, 0.2); l.light_color = Color("ffcf7a"); l.omni_range = 3.2; l.light_energy = 0.0; l.shadow_enabled = false; g.add_child(l)
 		marks.append({"of": id, "i": i, "at": p, "node": g, "light": l, "k": 0.0, "done": s.kind == "cham" and bits >> i & 1 == 1})
 
 ## Free ground he can walk to, by rule: the same on every visit. people: near where others live or where he comes in, beside the way; else spread over the whole map.
-func _place(seed_: String, n: int, people_ := false) -> Array:
+func _place(seed_: String, n: int, people_ := false, off := 0.0) -> Array:      # off: so far outside the places where people are safe (Herd.refuge); where creatures are to come
 	var way: Way = world.roads; var plan: Dictionary = world.plan; var start := Vector2(plan.start[0], plan.start[1]); var goal := Vector2(plan.exit[0], plan.exit[1]); if far.is_empty(): far = way.spread(start, 0.36)
 	var r := RandomNumberGenerator.new(); r.seed = hash("nv" + seed_); var e := Land.EDGE; var flat := func(f: Node3D) -> Vector2: return Vector2(f.position.x, f.position.z)
 	var homes: Array = world.folk.filter(func(f): return not f.person.has("quest")).map(flat); var hubs := homes + [start]
-	var shun: Array = world.hidden.doors.map(func(d): return [d.front, 2.6]) + story.laid.map(func(q): return [Vector2(q[1], q[2]), 1.9]) + story.secrets.map(func(c): return [Vector2(c.to.x, c.to.z), 2.1]) + homes.map(func(p): return [p, 3.0]) + used.map(func(p): return [p, 3.0]) + story.trade.bells.map(func(b): return [b.wake, 2.6]) + world.legend.marks.map(func(m): return [m.at, 2.2]) + [[start, 3.0], [goal, 3.0]] + story.beds.map(func(p): return [p, 0.9]) + story.foes.map(func(f): return [f.home, 5.0])
+	var shun: Array = world.hidden.doors.map(func(d): return [d.front, 2.6]) + story.laid.map(func(q): return [Vector2(q[1], q[2]), 1.9]) + story.secrets.map(func(c): return [Vector2(c.to.x, c.to.z), 2.1]) + homes.map(func(p): return [p, 3.0]) + used.map(func(p): return [p, 3.0]) + story.trade.bells.map(func(b): return [b.wake, 2.6]) + world.legend.marks.map(func(m): return [m.at, 2.2]) + [[start, 3.0], [goal, 3.0]] + story.beds.map(func(p): return [p, 2.4 if people_ else 0.9]) + story.foes.map(func(f): return [f.home, 5.0])
 	for ease in [1.0, 0.75, 0.5]:
 		var some := []
 		for i in 1800:
 			var p := e.position + Vector2(r.randf(), r.randf()) * e.size; if people_ and i < 1200: p = hubs[i % hubs.size()] + Vector2.from_angle(r.randf() * TAU) * r.randf_range(3.0, 8.0)
 			var c := way.cell(p); if not e.has_point(p) or way.room(p) < (0.75 * ease if people_ else 0.42) or far[c] == Way.FAR or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or shun.any(func(q): return p.distance_to(q[0]) < q[1] * ease): continue
+			if off > 0 and world.herd.safe(p, off): continue
 			if people_ and world.off(p) < 0.9: continue      # beside the way, not on it
 			some.append(p); if people_ and some.size() > 60: break
 		if people_ and some: some.sort_custom(func(a, b): return world.off(a) < world.off(b)); return [some[0]]
@@ -173,7 +175,7 @@ func _watch(dt: float) -> void:      # they come, four at a time, until enough h
 	g.wait = 0.7; var fam: Array = Herd.families(int(world.plan.get("land", 1)), int(world.plan.get("stage", 1)), 5)[g.come % 4]; var kind: String = s.get("foe", fam[0]); var way: Way = world.roads
 	for k in 60:
 		var p: Vector2 = g.mark.at + Vector2.from_angle(story.rng.randf() * TAU) * story.rng.randf_range(6.0, 9.5)
-		if k < 40 and p.distance_to(world.herd.here()) < 4.0 or not Land.EDGE.has_point(p) or way.room(p) < 0.8 or far[way.cell(p)] == Way.FAR or not world.free_at(p, 0.7): continue
+		if k < 40 and p.distance_to(world.herd.here()) < 4.0 or not Land.EDGE.has_point(p) or way.room(p) < 0.8 or far[way.cell(p)] == Way.FAR or world.herd.safe(p, 0.8) or not world.free_at(p, 0.7): continue
 		var b := _bring(kind, fam[1][0], p); b.home = g.mark.at; b.mood = "hunt"; g.alive.append(b); g.come += 1; story.hero.cast(Spells.shine(b.global_position, Color("ff8a5a"), 0.5)); return
 	g.wait = 0.3
 func _bring(kind: String, clan: int, p: Vector2) -> Beast: var b: Beast = world.herd.add(kind, clan, p); world.herd._school(b); world._glide(b); return b
@@ -183,7 +185,7 @@ func _stock() -> void:      # he is sent here for creatures that are too few on 
 	for id in all():
 		var s := step(bag, id); if s.get("kind", "") != "ha" or s.get("map", "") != key: continue
 		var lack: int = int(s.n) - count(id) - world.herd.all.filter(func(b): return b.kind == s.foe).size(); var fam: Array = Herd.families(int(world.plan.get("land", 1)), int(world.plan.get("stage", 1)), 1)[0]
-		for i in lack: for p in _place("ha:%s:%d" % [id, i], 1): _bring(s.foe, fam[1][0], p)
+		for i in lack: for p in _place("ha:%s:%d" % [id, i], 1, false, 1.0): _bring(s.foe, fam[1][0], p)
 
 func on_it() -> bool:
 	if held > 0: return true
@@ -314,12 +316,15 @@ func _check() -> void:
 						if not await _to(m.at, 0.5) or near < 0 or marks[near] != m: bad.append("%s: place %d cannot be touched %s" % [id, m.i, [near, world.near_one, story.near, world.legend.near]]); touch(m); continue
 						await _press(); if not m.done: bad.append("%s: E at place %d did nothing" % [id, m.i])
 					if s.kind == "giu":
+						if world.herd.safe(mine[0].at, HOLD - 0.01): bad.append("%s: the place to hold lies where people are safe" % id)
 						for k in 200:
 							if at_(bag, id) != i + 1: break
+							for b in guard.get("alive", []): if world.herd.safe(b.at, b.r): bad.append("%s: a creature comes out where people are safe" % id)
 							for b in guard.get("alive", []).duplicate(): world.herd._fell(b); b.queue_free()
 							await _wait(0.2)
 				"ha", "nhat":
 					stocked = false; await _wait(0.2); var l: Array = world.herd.all.filter(func(b): return b.kind == s.foe); if s.kind == "ha" and s.has("map") and l.size() < int(s.n): bad.append("%s: %d of %s live here" % [id, l.size(), s.foe])
+					for b in l: if world.herd.safe(b.at, b.r): bad.append("%s: a creature of it stands where people are safe" % id)
 					for k in 40:
 						if at_(bag, id) != i + 1: break
 						var b: Beast = l.pop_back() if l else _bring(s.foe, 0, world.herd.here() + Vector2(1.5, 0)); await _to(b.at, 1.0); world.herd._fell(b); b.queue_free(); if s.kind == "nhat": await _wait(0.9); for o in get_tree().get_nodes_in_group("loot"): if o.has_meta("nv") and not o.taken: world.hero.place(o.to); await _wait(0.3)
@@ -331,5 +336,6 @@ func _check() -> void:
 		if q.map == key:
 			var gold := bag.count("vp-dong_vang"); if at_(bag, id) != DONE: await _talk(_giver(id), bad, id); if bag.count("vp-dong_vang") < gold + int(q.gold): bad.append(id + ": no reward")
 			if at_(bag, id) != DONE: bad.append("%s ends at %d" % [id, at_(bag, id)])
+	for k in folk: var f: Folk = folk[k][0]; if not world.herd.safe(Vector2(f.position.x, f.position.z)): bad.append(k + " does not stand where people are safe")
 	if world.hero.busy: bad.append("he is still held")
 	print("NV %s: %s, %s, %d for quests here" % ["OK" if bad.is_empty() else "BAD %s" % [bad], key, ids, folk.size()]); get_tree().quit(int(not bad.is_empty()))
