@@ -24,11 +24,7 @@ var way := []; var way_long := 0.0; var gone := 0.0; var pace_ := 0.0; var runs 
 
 static func forward(a: float) -> Vector2: return Vector2(sin(a), cos(a))
 
-## Carys as soon as her body can do it, till then a village woman in her place.
-static func aunt() -> Actor:
-	for n in ["carys", "carys_tam"]:
-		if ResourceLoader.exists("res://nhan-vat/%s.res" % n): var a := Actor.make(n); if a.player.has_animation("diu_day"): return a; a.free()
-	return null
+static func aunt() -> Actor: return Actor.make("carys")
 
 func lead(cai_: Actor, mari_: Actor, at: Vector2, facing: float, chair: Dictionary, ground_ := Callable(), carys_: Actor = null, from := Vector2.INF) -> void:
 	cai = cai_; mari = mari_; carys = carys_; seat = chair; ground = ground_
