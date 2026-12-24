@@ -41,7 +41,7 @@ func _process_modification_with_delta(dt: float) -> void:
 		var h := minf((p.origin.y - x.origin.y) / size - l.low, (toe.y - x.origin.y) / size - l.low_toe)
 		var z := s.get_bone_global_pose(l.foot).origin.z * size; l.ahead = lerpf(l.ahead, (z - l.z) / dt, 0.5); l.z = z
 		if l.ahead < -0.05: l.bore = true      # it has carried him; when it goes forward again it is on its way, however low: old people hardly lift their feet
-		var swings := who.pace > 0.3 and (l.bore and l.ahead > 0.30 and (other.down or l.off.length() > REACH * size) if l.down else l.ahead > maxf(0.30, l.peak * 0.75))
+		var swings := who.pace > 0.3 and ((l.bore or l.ahead > 0.5 and l.off.length() > REACH * size * 0.55) and l.ahead > 0.30 and (other.down or l.off.length() > REACH * size) if l.down else l.ahead > maxf(0.30, l.peak * 0.75))
 		if l.t < 1.0:      # on his own step
 			l.t = minf(l.t + dt / (LONG if who.pace < 0.5 else LONG * 0.6), 1.0); var k := 1.0 - smoothstep(0.0, 1.0, l.t); var r := p.origin - x.origin; r.y = 0.0; l.off = l.from * k + (r.rotated(Vector3.UP, lead) - r) * (1.0 - k); l.turn = l.from_turn * k + lead * (1.0 - k); l.down = false
 		elif not swings and h < (0.035 if l.down else 0.022):

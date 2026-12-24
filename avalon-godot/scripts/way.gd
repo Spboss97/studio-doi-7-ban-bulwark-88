@@ -53,6 +53,15 @@ func bar(poly: PackedVector2Array) -> void:
 		air[k] = minf(air[k], d); land[k] = minf(land[k], d)
 
 ## How much room there is around this spot.
+## The same land for those who stay inside these circles [middle, radius], and wherever also says so: the border is a wall to them, and ways lead along it.
+func within(circles: Array, also: Callable) -> Way:
+	var w := Way.new(); w.x0 = x0; w.z0 = z0; w.nx = nx; w.nz = nz; w.air = air; w.land = land.duplicate()
+	for k in land.size():
+		if land[k] <= 0.0: continue
+		var p := spot(k); var d := -INF; for q in circles: d = maxf(d, q[1] - p.distance_to(q[0]))
+		if d < land[k] and not also.call(p): w.land[k] = maxf(d, -1.0)
+	return w
+
 func room(p: Vector2, fly := false) -> float:
 	var a := air if fly else land; var u := clampf((p.x - x0) / CELL, 0, nx - 1.001); var v := clampf((p.y - z0) / CELL, 0, nz - 1.001); var i := int(u); var j := int(v); u -= i; v -= j; var k := j * nx + i
 	return lerpf(lerpf(a[k], a[k + 1], u), lerpf(a[k + nx], a[k + nx + 1], u), v)

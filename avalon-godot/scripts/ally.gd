@@ -55,9 +55,10 @@ func _put(q: Vector2) -> void: var was := global_position; var fy := Land.floor_
 ## A free spot beside Cai, behind him if there is one.
 static func beside(w: Node3D, r := 1.5) -> Vector2:
 	var h := Vector2(w.hero.global_position.x, w.hero.global_position.z); var back: float = w.hero.facing + PI
-	for k in 40:
+	for n in 80:      # first where he can walk to Cai straight away; a gap too narrow for him would send him all the way round
+		var k := n % 40; var gap := ROOM + 0.02 if n < 40 else 0.24
 		var a := back + (k % 8) * 0.785 * (1 if k % 2 else -1); var q := h + Vector2(sin(a), cos(a)) * (r + (k / 8) * 0.35 * (1 if k / 8 % 2 else -1))
-		if w.roads.room(q) >= 0.40 and Land.open(q.x, q.y) and w.roads.straight(h, q, 0.24) and w.herd.all.all(func(b): return b.at.distance_to(q) > b.wide + 0.45): return q
+		if w.roads.room(q) >= 0.40 and Land.open(q.x, q.y) and w.roads.straight(h, q, gap) and w.herd.all.all(func(b): return b.at.distance_to(q) > b.wide + 0.45): return q
 	return h
 
 func leap_to_him() -> void:      # he was left behind: he stands beside Cai again
@@ -182,7 +183,7 @@ func _physics_process(dt: float) -> void:
 			elif gap < 1.2 and hero.speed > 0.5:      # Cai comes his way: a step aside
 				var v := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var o := v.orthogonal(); d = o if o.dot(me - h) >= 0 else -o; if not _goes(me + d * 0.3, me): d = -d
 		if d != Vector2.ZERO and body.acting != "hit":
-			var v := maxf(body.speed_of("run"), minf(hero.speed + 0.5, 5.6)) if fast else maxf(body.speed_of("walk"), minf(hero.speed + 0.2, 2.8)); if gap > 7.0: v = maxf(v, 5.4)
+			var v := maxf(body.speed_of("run"), minf(hero.speed + 0.5, 5.6)) if fast else maxf(body.speed_of("walk"), minf(hero.speed + 0.2, 2.8)); if gap > 7.0: v = maxf(v, 6.2)
 			var w := body.speed_of("walk"); if foe == null and v > w * 1.95: v = w * 1.95 if v < body.speed_of("run") * 0.62 else maxf(v, body.speed_of("run") * 0.75)      # legs walk or run; between the two they would slide
 			v *= Air.help(d)
 			var went := 0.0
@@ -343,13 +344,16 @@ func _seeks(gap: float, me: Vector2, h: Vector2, dt: float) -> void:      # Pip:
 		hunt_ += dt; var off := spot(prize).distance_to(me)
 		if prize.taken: prize = null
 		elif off < 0.9: world.story._take(prize); prize = null
-		elif hunt_ > 5.0 or gap > 6.0: told[prize] = 1; prize = null
+		elif hunt_ > 5.0 or gap > 6.0 or gap > 2.6 and hero.speed > 3.0: told[prize] = 1; prize = null
 		return
 	if aid > 0 or body.acting != "": return
 	aid = 0.4; var best := 6.0
 	for l: Loot in get_tree().get_nodes_in_group("loot"):
 		if l.taken or l.wild or l.is_box() or l.clock < l.flying + 0.4 or told.has(l): continue
 		var d := spot(l).distance_to(h); if d > 1.2 and d < best: best = d; prize = l; hunt_ = 0.0
+	if prize and not roads.straight(me, spot(prize), 0.31):      # it lies behind something: he goes round only when Cai stands and the way is short
+		if hero.speed > 1.0: prize = null
+		elif roads.spread(spot(prize), ROOM, false, 22)[roads.cell(me)] == Way.FAR: told[prize] = 1; prize = null
 	if prize or hero.body.pace > 0.3 or gap > 4.0: return      # he only stands and points while Cai is not on his way
 	for c in world.story.secrets:
 		if not is_instance_valid(c) or c.opened or told.has(c) or spot(c).distance_to(me) > 9.0: continue

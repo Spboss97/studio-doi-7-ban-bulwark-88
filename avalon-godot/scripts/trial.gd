@@ -25,6 +25,28 @@ func _named() -> void:
 	await _seen("ten-3")
 	s.bag.silent = false; s.bag.save("user://thu-ten.json"); s.bag.silent = true; say(Bag.load_("user://thu-ten.json").called == "Lê Minh An", "saved and read again")
 	say(Called.fit("Cai gục xuống, Caius thì không.") == "Lê Minh An gục xuống, Caius thì không." and Called.tale("Cháu là Cai.") == "Cháu là Cai.", "signs say the given name, the tale the true one"); Called.now = ""
+## He comes back to Lullwave (only on mo-dau-song-ru.json): nobody asks his name again, and each return has words of its own, in order, every one of them in English too.
+func _back_home() -> void:
+	var en: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/anh/ve-song-ru.json")); Called.now = "Minh"; s.bag.called = "Minh"
+	for n in [5, 9, 10]:
+		var won := {}; for i in n: won[Memory.key(i + 1)] = 1
+		Again.tell(w.key, w.folk, won)
+		for id in ["mari", "nesta", "carys"]:
+			var f: Folk = w.folk.filter(func(q): return q.id == id)[0]; var told := f.lines.size(); var heard := []; var seen_ := {}; f.at = 0; f.talking = false
+			for i in told + f.small.size(): h.place(f.global_position + Vector3(0, 0, 1.2), PI); w.near_one = f; w.partner = f; w.talk(); heard.append(f.said); seen_[f.said] = 1; if Called.me or "{" in w.says.text: say(false, "%s after %d: %s" % [id, n, w.says.text])
+			say((told > 5) == (id != "carys" and n < 10) and heard.slice(0, told) == f.lines and seen_.size() == told + f.small.size() and (id == "carys" or heard.all(func(x): return en.get(x, "") != "")), "after chapter %d %s tells %d lines, then %d of small talk" % [n, id, told, f.small.size()]); await wait(0.1)
+
+## The four measures of hardness: each is harder than the one before, for creatures and bosses, and the choice is kept.
+func _grades() -> void:
+	var was := Grade.at(); var got := []; var herd: Herd = w.herd; var kings: Array = herd.big; herd.big = []      # as on a map without a boss
+	for n in 4:
+		Grade.choose(n, false); herd.clear_all(); herd.people_it(12, [], 4, 5); var b: Beast = herd.all.filter(func(q): return not q.elite)[0]; var plain_ := Beast.make(b.kind, b.clan, Vector2.ZERO, false); var one := []
+		one += [b.top / plain_.top, b.harm / plain_.harm, herd.ring]; plain_.free()
+		for f: Foe in [Foe.make(4, Vector2.ZERO, h, herd), Rival.of(4, Vector2.ZERO, h, herd), Foe.make(10, Vector2.ZERO, h, herd)]: w.add_child(f); one += [f.top, f.strength, -f.breath]; f.free()
+		got.append(one)
+	say(range(3).all(func(n): return range(got[0].size()).all(func(i): return got[n + 1][i] > got[n][i])), "each measure is harder than the last: %s" % [got.map(func(l): return l.map(func(x): return snappedf(x, 0.01)))])
+	Grade.file = "user://thu-do-kho.cfg"; Grade.choose(1); Grade.now = -1; var c := ConfigFile.new(); say(c.load(Grade.file) == OK and int(c.get_value("do_kho", "muc")) == 1 and Grade.at() == Grade.START, "the choice is kept; a trial does not heed it"); DirAccess.remove_absolute(ProjectSettings.globalize_path(Grade.file)); Grade.file = Grade.FILE; say(Grade.crowd(true) == Grade.crowd(false) - 1, "on the map of a boss the creatures are one measure lower"); herd.big = kings; Grade.now = was; herd.clear_all()
+
 func part_(_x: String) -> bool: return OS.get_environment("CHUP") != ""
 func _seen(n: String) -> void:
 	if not part_(""): return
@@ -48,9 +70,18 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 		var a := k * TAU / 16; var p := f.global_position + Vector3(sin(a), 0, cos(a)) * off
 		if s.fits(Vector2(p.x, p.z)): h.place(p, atan2(-sin(a), -cos(a))); return
 
+## His weapon is in his hand only while he fights: at the first blow it is there, some seconds after the last one it is back at his hip, and he walks with empty hands.
+func _sheathed() -> void:
+	var bone := func() -> String: return String(h.body.hung.vk.bone_name); await wait(Sheath.QUIET + 1.2)
+	say(bone.call() == "hips" and h.body.stance == "tay" and h.sheath.away, "at peace his sword is in its scabbard at his hip, his hands are empty")
+	h.hit(); await wait(0.15); say(bone.call() == "itemR" and h.body.stance == "kiem" and h.body.clip(h.move).begins_with("slash"), "as he strikes it is in his hand"); await wait(0.12)
+	var held: Vector3 = h.body.hung.vk.get_child(0).position; say(held.length() < 0.06, "and lies in his fist: %.0f cm off" % (held.length() * 100)); await wait(2.0); say(bone.call() == "itemR", "two seconds later he still holds it")
+	await wait(Sheath.QUIET + 0.6); say(bone.call() == "hips" and h.sheath.away and not h.sheath.busy(), "then he puts it away"); h.suffer(1.0, h.global_position + Vector3(1, 0, 0)); await wait(0.3); say(h.sheath.away, "a blow he takes does not draw it")
+	h.bell(); await wait(0.15); say(bone.call() == "itemR", "for the bell he draws it"); h.strike = -1.0; h.move = ""; h.peace_ = 99.0; await wait(1.2); say(h.sheath.away, "and it goes back")
+
 func run(world: Node3D, part := "") -> void:
 	RenderingServer.render_loop_enabled = not part.begins_with("photo") and not (part == "ten" and part_(""))      # nothing is drawn before the moment of the picture
-	w = world; s = w.story; h = w.hero; if part.begins_with("mo"): await wait(0.3); await _opening(); print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0)); return
+	w = world; s = w.story; h = w.hero; w.herd.open = true; w.herd.refuge = []; if part.begins_with("mo"): await wait(0.3); await _opening(); print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0)); return
 	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "kiem" and h.body.hung.has("vk") and h.body.hung.has("ngu"), "he begins with a rusty sword in his hand and his own, that nobody can draw, at his hip")
 	if part.begins_with("san"): await BossTrial.new().run(w, part); return      # the boss of this map in his own place (scripts/boss_trial.gd)
@@ -58,6 +89,9 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "trade"]: await _trade()
 	if part in ["", "cho"]: _cho()
 	if part == "ten": await _named()
+	if part == "ve": await _back_home()
+	if part in ["", "bao"]: await _sheathed()
+	if part in ["", "do-kho"]: _grades()
 	if part in ["", "names"]: await _english()
 	if part == "chu": await TextTrial.new().run(self, w)
 	if part in ["", "map"]: await _map()
@@ -69,6 +103,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "ills"]: await _ills()
 	if part == "seats" or (part in ["", "ally"] and not w.repose.fires.is_empty()): await _ally_sits()
 	if part in ["", "ally"]: await _ally()
+	if part == "suc": await _might()
 	if part.begins_with("pets"): await PetTrial.new().run(self, part.trim_prefix("pets").trim_prefix("-"))
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
@@ -143,7 +178,7 @@ func _rests() -> void:
 
 func _finds() -> void:      # written for the map that the trial opens by itself; other maps hide other things
 	# --- the first chest
-	var box: Loot = s.boxes[0]; var n := h.bag.things.size(); var a := box.rotation.y; h.place(box.to + Vector3(sin(a), 0, cos(a)) * 1.0, a + PI); await wait(0.2); say(s.near == box, "the chest is within reach: " + s.label()); await press("talk"); await wait(1.2); say(box.opened and box.lid.rotation.x < -1.0, "its lid opens"); var lying := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.key == "" and not l.taken); say(lying.size() >= 3, "%d things jump out" % lying.size())
+	var box: Loot = s.boxes[0]; box.holds = ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao", "vk-kiem_bang", "tb-gang_da", "tb-choang_san", "tb-gang_sat"]; var n := h.bag.things.size(); var a := box.rotation.y; h.place(box.to + Vector3(sin(a), 0, cos(a)) * 1.0, a + PI); await wait(0.2); say(s.near == box, "the chest is within reach: " + s.label()); await press("talk"); await wait(1.2); say(box.opened and box.lid.rotation.x < -1.0, "its lid opens"); var lying := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.key == "" and not l.taken); say(lying.size() >= 3, "%d things jump out" % lying.size())
 	for k in 14:
 		var l := w.get_tree().get_nodes_in_group("loot").filter(func(q): return q.key == "" and not q.taken)
 		if l.is_empty(): break
@@ -438,6 +473,25 @@ func _ills() -> void:      # his strength, and what clings to him and to the cre
 	b.life = 0.5; b.ills.put("chay", 3.0, 5.0); await wait(0.6); say(not is_instance_valid(b) or b.mood == "dead", "a creature may burn to death"); await wait(0.3); w.herd.clear_all(); Spells.peace = false
 	for id in Ills.ALL: say(Ills.icon(id).get_width() > 60, "picture of " + id)
 
+## What every weapon really does, without a word of luck: fifteen seconds of blows on one that stands still where a man with this weapon stands, and on three side by side. bare: as if the thing itself gave no attack, so that the kinds can be weighed against each other.
+func _might() -> void:
+	Spells.peace = true; var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("loai="): only = a.substr(5)
+	for id: String in Items.ALL.keys().filter(func(k): return Items.place(k) == "vk" and (only == "" or Gear.kind_of(k) == only)):
+		var out := []
+		for many in [1, 3]:
+			w.herd.clear_all(); h.bag = Bag.fresh(); h.bag.silent = true; h.bag.add(id, false); h.bag.wear(h.bag.things.size() - 1); h.carry(h.bag); h.gifts = Gifts.new(h); h.ills.clear(); h.move = ""; h.strike = -1.0; h.next = 0; h.vigor = 0.0; h.rng.seed = 7
+			var p := Vector2(h.global_position.x, h.global_position.z); var on := Vector2(sin(h.facing), cos(h.facing)); var l: Array[Beast] = []; var away: float = Hero.stands(h.kind); var blows := 0; var was := ""
+			for i in many: var b: Beast = w.herd.add("soi", 1, p + on.rotated((i - (many - 1) / 2.0) * 0.55) * (away + 0.35)); b.top = 1e6; b.life = 1e6; l.append(b)
+			for t in 60 * 15:
+				for i in many: l[i].at = p + on.rotated((i - (many - 1) / 2.0) * 0.55) * (away + l[i].r); l[i].ills.clear()
+				h.global_position = Vector3(p.x, h.global_position.y, p.y); h.facing = atan2(on.x, on.y); if t % 9 == 0: h.hit()
+				await w.get_tree().physics_frame
+				if h.move != was: was = h.move; blows += int(was != "")
+			var sum := 0.0; for b in l: sum += 1e6 - b.life
+			out.append(sum / 15.0)
+		print("SUC ", JSON.stringify({"id": id, "loai": h.kind, "bac": Items.rank(id), "mot": snappedf(out[0], 0.1), "ba": snappedf(out[1], 0.1), "tran": snappedf(out[0] / (1.0 + h.give.cong / 100.0), 0.1), "tran3": snappedf(out[1] / (1.0 + h.give.cong / 100.0), 0.1)}))
+	w.herd.clear_all(); Spells.peace = false
+
 func _gear() -> void:      # every thing is worth what its rank may be, every gift wakes up, melting keeps what he wears
 	for id in Items.ALL:
 		var r := Items.rank(id); var top: float = Items.BUDGET.get(Items.place(id), Items.BUDGET[""])[r]; var n := Items.worth(id); if absf(n - top) > 0.9 and not id in ["vk-kiem_muoi", "vk-kiem_gi"]: say(false, "%s is worth %.1f, its rank %.1f" % [id, n, top])
@@ -445,7 +499,7 @@ func _gear() -> void:      # every thing is worth what its rank may be, every gi
 	say(true, "%d things weighed, %d gifts" % [Items.ALL.size(), Gifts.ALL.size()]); print("GIFT ", Gifts.say("vk-sao_bang"), " | ", Gifts.say("tb-gang_bang"), " | ", Gifts.say("tb-giap_vua"))
 	var rng := RandomNumberGenerator.new(); rng.seed = 5
 	for luck in 7:
-		var c := [0, 0, 0, 0, 0]; for k in 2000: c[Items.rank(Items.roll(rng, luck, "", 5))] += 1
+		var c := [0, 0, 0, 0, 0]; for k in 2000: c[Items.rank(Items.roll(rng, luck, "", 1))] += 1
 		var good := true; for i in 5: good = good and absf(c[i] / 20.0 - Items.ODDS[luck][i]) < 3.5
 		say(good, "luck %d: %s of 2000" % [luck, c])
 	Spells.peace = true

@@ -19,43 +19,29 @@ var spots := []      # [place, turn, side, full] of every corner that was made
 
 static func turned(p: Vector2, turn: float) -> Vector2: return p.rotated(-turn)
 
-## out: [who, x, z, turn in degrees, what they do, strolls]: the smiths among them are given their place. new_: a corner may be made.
-func settle(w: Node3D, out: Array, new_ := true) -> Array:
-	world = w; var wild: bool = (world.plan.get("spawns", []).size() > 0 or not world.plan.has("quai")) and not world.plan.has("hidden") and not world.plan.has("city")
-	if wild and new_: _yard(out)
-	for i in out.size():
-		var q: Array = out[i]
-		if q[0] == "nguoi:giap" and q.size() > 4 and _by_anvil(Vector2(q[1], q[2]), [], 3.0).is_empty(): var n := q.duplicate(); n[4] = ""; out[i] = n; continue      # who sells armour does not hammer on nothing
-		if not q[0] in ["tho_ren", "nguoi:ren"] or q.size() < 5 or q[4] != "work" or yards: continue
-		var others: Array = out.filter(func(o): return not is_same(o, q)); var s := _by_anvil(Vector2(q[1], q[2]), others, 14.0 if new_ else 4.0)
-		if s.is_empty() and new_: s = _corner(Vector2(q[1], q[2]), others)
-		if s: var n := q.duplicate(); n[1] = s[0].x; n[2] = s[0].y; n[3] = rad_to_deg(s[1]); out[i] = n
-	if wild: _walls(out); _aside(out)
-	return out
-
 ## Smith and merchant move together into a yard of their own, if neither has his place on this map yet.
-func _yard(out: Array) -> void:
-	var a := _of(out, "tho_ren"); var b := _of(out, "lai_buon"); if a < 0 or b < 0: return
-	var p := Vector2(out[a][1], out[a][2]); var others: Array = out.filter(func(o): return not o[0] in ["tho_ren", "lai_buon"] and not o[0].begins_with("dan_"))
-	if world.plan.things.any(func(q): return q[0] == "anvil" and Vector2(q[1], q[2]).distance_to(p) < 14.0 or q[0] == "stall" and Vector2(q[1], q[2]).distance_to(Vector2(out[b][1], out[b][2])) < 4.0): return
-	var y := Yard.new(world, self); if not y.fresh((p + Vector2(out[b][1], out[b][2])) / 2, others): return
-	for k in [[a, y.smith], [b, y.seller]]: var n: Array = out[k[0]].duplicate(); var q := y.out_of(k[1]); n[1] = q.x; n[2] = q.y; n[3] = rad_to_deg(y.turn); out[k[0]] = n
+func yard(w: Node3D, hub: Vector2, out: Array) -> void:
+	world = w; if _of(out, "tho_ren") >= 0 or _of(out, "lai_buon") >= 0 or world.plan.things.any(func(q): return q[0] == "anvil" and Vector2(q[1], q[2]).distance_to(hub) < 14.0): return
+	var y := Yard.new(world, self); if not y.fresh(hub, _fixed(out)): return
+	for k in [["tho_ren", y.smith, "work"], ["lai_buon", y.seller, ""]]: var q := y.out_of(k[1]); out.append([k[0], q.x, q.y, rad_to_deg(y.turn), k[2]])
+	var s := y.out_of(y.smith); world.works.done["tho_ren %.2f %.2f" % [s.x, s.y]] = [y.turn, [["anvil", 0.0, REACH, 0.0], ["hearth", -HEARTH.x, HEARTH.y, 0.0]]]; _aside(out)
 func _of(out: Array, who: String) -> int: return range(out.size()).filter(func(i): return out[i][0] == who).reduce(func(a, b): return a if a >= 0 else b, -1)
 ## Whoever of the two is still outside gets a wall round the place he has: one for both if they stand near each other.
-func _walls(out: Array) -> void:
+func wall(out: Array) -> void:
+	if world == null: return
 	var who := []; for id in ["tho_ren", "lai_buon"]: var i := _of(out, id); if i >= 0: who.append([Vector2(out[i][1], out[i][2]), out[i]])
 	who = who.filter(func(q): return not holds(q[0])); if who.is_empty(): return
 	if who.size() == 2 and who[0][0].distance_to(who[1][0]) < 8.0 and Yard.new(world, self).round_([who[0][0], who[1][0]], _fixed(out).filter(func(o): return not is_same(o, who[0][1]) and not is_same(o, who[1][1]))): return
-	if who[0][1][0] == "tho_ren" or yards:      # a merchant without a stall of his own moves in with the smith
-		if who[0][1][0] == "tho_ren" and not [0.42, 0.6, 0.75].any(func(most): return Yard.new(world, self).round_([who[0][0]], _fixed(out).filter(func(o): return not is_same(o, who[0][1])), most)): push_warning("no wall round the smith on %s" % world.key)
-		var b := _of(out, "lai_buon")
-		if b >= 0 and yards and not holds(Vector2(out[b][1], out[b][2])) and not world.plan.things.any(func(q): return q[0] == "stall" and Vector2(q[1], q[2]).distance_to(Vector2(out[b][1], out[b][2])) < 4.0):
-			var y: Yard = yards[0]; var best := 0.0; var at := Vector2.INF
-			for k in 500:
-				var p := y.c + Vector2.from_angle(k * 2.4) * sqrt(k) * 0.2; if not y.holds(p, 0.75) or world.roads.room(p) < 0.5 or world.walked[world.roads.cell(p)] == Way.FAR: continue
-				var d: float = minf(world.off(p), 1.2) + minf(out.filter(func(o): return o[0] != "lai_buon").map(func(o): return p.distance_to(Vector2(o[1], o[2]))).min(), 2.2) + minf(world.roads.room(p), 0.9); if world.off(p) > 0.8 and d > best: best = d; at = p
-			if best > 2.9: var n: Array = out[b].duplicate(); n[1] = at.x; n[2] = at.y; var f := Smithy.turned(Vector2(0, 1), y.turn); n[3] = rad_to_deg(atan2(f.x, f.y)); out[b] = n; return
-	for q in who: if not holds(q[0]) and q[1][0] != "tho_ren" and not [0.42, 0.6, 0.75].any(func(most): return Yard.new(world, self).round_([q[0]], _fixed(out).filter(func(o): return not is_same(o, q[1])), most)): push_warning("no wall round %s on %s" % [q[1][0], world.key])
+	for q in who: if not holds(q[0]) and not [0.42, 0.6, 0.75].any(func(most): return Yard.new(world, self).round_([q[0]], _fixed(out).filter(func(o): return not is_same(o, q[1])), most)): push_warning("no wall round %s on %s" % [q[1][0], world.key])
+## Where the merchant stands in the yard of the smith, if there is room for him and his table: [place, turn] or [].
+func beside(out: Array) -> Array:
+	wall(out); if yards.is_empty(): return []
+	var y: Yard = yards[0]; var best := 0.0; var at := []; var f := turned(Vector2(0, 1), y.turn); var t := atan2(f.x, f.y)
+	for k in 500:
+		var p := y.c + Vector2.from_angle(k * 2.4) * sqrt(k) * 0.2; if not y.holds(p, 0.75) or world.roads.room(p) < 0.55 or world.walked[world.roads.cell(p)] == Way.FAR or world.off(p) < 0.9: continue
+		var near: float = out.map(func(o): return p.distance_to(Vector2(o[1], o[2]))).min(); if near < 1.5: continue
+		var d: float = minf(near, 2.4) + minf(world.roads.room(p), 1.0) + (1.5 if world.works.good("lai_buon", p, t, 0.3) else 0.0); if d > best: best = d; at = [p, t]
+	return at
 func _fixed(out: Array) -> Array: return out.filter(func(o): return not o[0].begins_with("dan_"))
 func _aside(out: Array) -> void:      # a villager whose place the wall took finds another close by
 	for i in out.size():
@@ -64,39 +50,8 @@ func _aside(out: Array) -> void:      # a villager whose place the wall took fin
 		for k in 400: var a := p + Vector2.from_angle(k * 2.4) * (0.5 + k * 0.02); if world.roads.room(a) > 0.6 and world.walked[world.roads.cell(a)] < Way.FAR and out.all(func(o): return a.distance_to(Vector2(o[1], o[2])) > 1.0): var n := q.duplicate(); n[1] = a.x; n[2] = a.y; out[i] = n; break
 func holds(p: Vector2, by := 0.0) -> bool: return yards.any(func(y): return y.holds(p, by))
 
-func _by_anvil(at: Vector2, others: Array, far: float) -> Array:
-	var best := []; var least := 99.0
-	for q in world.plan.things:
-		if q[0] != "anvil": continue
-		var a := Vector2(q[1], q[2]); if a.distance_to(at) > far: continue
-		var turn := deg_to_rad(q[3]) if q.size() > 3 and q[3] != null else 0.0
-		for k in 12:      # across its length if there is room, else aslant
-			var t := turn + k * TAU / 12; var p := a - Vector2(sin(t), cos(t)) * REACH; var aslant := absf(sin(t - turn))
-			if world.roads.room(p) < 0.24 or not Hero.dry(p) or others.any(func(o): return p.distance_to(Vector2(o[1], o[2])) < 1.0) or not _comes(p): continue
-			var bad := p.distance_to(at) * 0.10 + aslant * 0.8 + maxf(0.9 - _off(p), 0.0) * 4.0 - cos(t) * 0.2 + float(not _comes(p, 16))
-			if bad < least: least = bad; best = [p, t]
-	return best
 func _off(p: Vector2) -> float: return world.off(p)
-func _comes(p: Vector2, far := 32) -> bool: return range(far).any(func(i): var a: Vector2 = p + Vector2.from_angle(i * TAU / 16) * (1.2 if i < 16 else 1.8); return world.roads.room(a) > 0.34 and world.walked[world.roads.cell(a)] < Way.FAR)
 
-# ---------------------------------------------------------------- a corner of his own
-func _corner(at: Vector2, others: Array) -> Array:
-	var r := RandomNumberGenerator.new(); r.seed = hash(str(world.key) + "ren"); var plan: Dictionary = world.plan; var keep := [[Vector2(plan.start[0], plan.start[1]), 2.6], [Vector2(plan.exit[0], plan.exit[1]), 2.6]]
-	for q in plan.get("loot", []): keep.append([Vector2(q[1], q[2]), 1.0])
-	for q in plan.things: if q[0] in ["chest", "campfire"]: keep.append([Vector2(q[1], q[2]), 1.5])
-	if plan.get("boss"): keep.append([Vector2(plan.boss[0], plan.boss[1]), 6.0])
-	if plan.get("loi_an"): keep.append([Vector2(plan.loi_an[0], plan.loi_an[1]), 1.9])
-	for o in others: for p in [[o[1], o[2]]] + (o[5] if o.size() > 5 else []): keep.append([Vector2(p[0], p[1]), 1.1])
-	for how in [[true, 0.65], [false, 0.65], [false, 0.40]]:      # all of it; without coal and rack; and nearer to the way
-		var full: bool = how[0]
-		var found := []
-		for k in 2400:
-			var p := at + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.0, 1.0 + k * 0.006); if world.roads.room(p) < 0.7 or world.walked[world.roads.cell(p)] >= Way.FAR or _off(p) < 0.35 + how[1]: continue
-			var t := snappedf(r.randf_range(-1.3, 1.3), 0.1); var side := 1.0 if k % 2 else -1.0
-			if feet(side, full).all(func(f): return _stands(p + turned(f[0], t), f[1], Land.h(p.x, p.y), how[1], keep)): found.append([p.distance_to(at) * 0.12 + absf(t) * 0.25 - minf(_off(p), 4.0) * 0.05 + _hides(p + turned(Vector2(0.45 * side, -0.05), t)), p, t, side])
-		found.sort_custom(func(a, b): return a[0] < b[0])
-		for f in found.slice(0, 16): if _leaves_open(f[1], f[2], feet(f[3], full), keep): _build(f[1], f[2], f[3], full); return [f[1], f[2]]
-	push_warning("no room for a smithy on " + str(world.key)); return []
 func _hides(p: Vector2) -> float:      # what is tall and stands before him takes him from the eye, which looks from the south; boughs close by do so on every side
 	var bad := 0.0
 	for q in world.plan.things:
@@ -106,17 +61,6 @@ func _hides(p: Vector2) -> float:      # what is tall and stands before him take
 	return bad
 func _stands(c: Vector2, room: float, h: float, apart: float, keep: Array) -> bool:
 	return Hero.dry(c) and Land.deck(c.x, c.y) < -9 and absf(Land.h(c.x, c.y) - h) < 0.18 and world.roads.room(c) > room + 0.08 and world.free_at(c, room + 0.06) and _off(c) > room + apart and keep.all(func(q): return c.distance_to(q[0]) > room + q[1])
-
-func _leaves_open(p: Vector2, t: float, stand: Array, keep: Array) -> bool:      # what could be walked to before still can: the way out, chests, fires, people, and the smith himself
-	var w: Way = world.roads; var land := w.land.duplicate(); var air := w.air.duplicate(); var from := Vector2(world.plan.start[0], world.plan.start[1]); var was := w.spread(from, 0.34)
-	for f in stand: w.block(p + turned(f[0], t), f[1])
-	var far := w.spread(from, 0.34); var ok := true
-	for q in keep + [[p, 0.0]] + world.plan.get("spawns", []).map(func(s): return [Vector2(s[0], s[1]), 0.0]):
-		var near := func(m: PackedInt32Array) -> bool: return range(24).any(func(i): return m[w.cell(q[0] + Vector2.from_angle(i * TAU / 12) * (0.9 if i < 12 else 1.4))] != Way.FAR)
-		if near.call(was) and not near.call(far): ok = false; break
-	if ok: world.walked = w.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), Folk.ROOM)
-	else: w.land = land; w.air = air
-	return ok
 
 func _build(p: Vector2, t: float, side: float, full: bool) -> void:
 	var s: int = absi(hash(str(world.key))) % 1000; var y := Land.h(p.x, p.y); var on := func(c: Vector2) -> float: var g := p + turned(c, t); return Land.h(g.x, g.y) - y

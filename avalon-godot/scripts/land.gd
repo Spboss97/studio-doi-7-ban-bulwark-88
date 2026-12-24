@@ -16,6 +16,7 @@ static var STREAMS := []; static var ROADS := []; static var PONDS := []; static
 
 # a hidden map: the ground one can walk on is this line of changing width (like a road, but it is the whole map); beyond it the land rises to rock (da) or to a wooded bank (rung), or sinks into deep water (nuoc)
 static var VALE := []; static var rim := "da"
+const SIDE := 25.0; static var RIM := false      # RIM: an open map: he may walk all of it, as far as the bank or the rock that stands round it
 
 static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q[1], q[2]))
 
@@ -26,10 +27,11 @@ static func read(p: Dictionary) -> void:
 	shift = int(p.seed) if p.has("land") else 0; DEEP = -0.02 if int(p.get("land", 3)) == 9 else 0.34; stone_bridges = int(p.get("land", 3)) in [5, 7, 8, 9, 10]
 	MOUNDS = p.get("mounds", []); cliff = p.cliff if p.get("cliff") != null else NAN
 	north = p.water_north if p.get("water_north") != null else NAN; south = p.water_south if p.get("water_south") != null else NAN; var c: Array = p.get("camp", [0, 0, 0]); camp = Vector3(c[0], c[1], c[2])
-	var top := (-13.0 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 14.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-19.2, top, 38.6, low - top)
+	var top := (-18.5 if is_nan(cliff) else cliff + 0.6) if is_nan(north) else north + 0.3; var low := 17.0 if is_nan(south) else south - 0.4; EDGE = Rect2(-SIDE, top, SIDE * 2.0, low - top); RIM = not (p.has("edge") or p.has("vale") or p.has("isle") or p.get("castle", false))
+	if RIM: for l in ROADS: for i in [0, l.size() - 1]: if absf(l[i].x) > 21.0: l[i] = Vector3(signf(l[i].x) * 31.0, l[i].y, l[i].z)      # a road that leaves the map goes on through the gap in its rim
 	ISLE = PackedVector2Array(p.get("isle", []).map(func(q): return Vector2(q[0], q[1]))); FLATS = p.get("flat", []); sea = p.sea if p.has("sea") else NAN; beach = p.get("beach", 0.0)      # beach: so many metres of bare sand above the northern water
 	if p.has("edge"): EDGE = Rect2(p.edge[0], p.edge[1], p.edge[2], p.edge[3])
-	VALE = p.get("vale", []).map(_l3); rim = p.get("rim", "da"); if VALE.is_empty(): return
+	VALE = p.get("vale", []).map(_l3); rim = p.get("rim", "rung" if RIM and int(p.get("land", 3)) in [1, 2, 3, 4, 6] else "da"); if VALE.is_empty(): return
 	var a := Vector2(99, 99); var b := -a
 	for l in VALE: for q: Vector3 in l: a = a.min(Vector2(q.x - q.z, q.y - q.z)); b = b.max(Vector2(q.x + q.z, q.y + q.z))
 	EDGE = Rect2(a, b - a).grow(0.5)
@@ -60,10 +62,14 @@ static func _shape(x: float, z: float, far := -9.0, front := 0.0) -> Vector2:
 	for l in ROADS: r = minf(r, _line(p, l))
 	var on := smoothstep(0.75, -0.45, r + n2 * 0.5)
 	var h := 0.10 + n * 0.16 + n2 * 0.045 - on * 0.07
-	if VALE.is_empty(): h += smoothstep(19.5, 27.0, absf(x)) * (0.5 + n * 0.5)
+	if RIM:
+		var o := absf(x) - EDGE.end.x; if is_nan(north) and is_nan(cliff): o = maxf(o, EDGE.position.y - z)
+		if is_nan(south): o = maxf(o, z - EDGE.end.y)
+		h = _beyond(h, o + 0.7 - 5.0 * smoothstep(1.9, 0.5, r), smoothstep(EDGE.end.y - 7.0, EDGE.end.y - 1.0, z) if is_nan(south) else 0.0, n, n2)
+	elif VALE.is_empty(): h += smoothstep(19.5, 27.0, absf(x)) * (0.5 + n * 0.5)
 	else: h = _beyond(h, far, front, n, n2)
 	if not is_nan(cliff):   # a wall of rock behind the map and at its sides, open where the roads go out
-		var c := smoothstep(0.2, -1.9, z - cliff + wob * 0.7); c = maxf(c, smoothstep(19.9, 22.4, absf(x) + wob * 0.6) * smoothstep(1.2, 3.4, r) * smoothstep(9.0, 3.0, z)); h = lerpf(h, 3.9 + n * 2.4 + n2 * 0.9, c)
+		var c := smoothstep(0.2, -1.9, z - cliff + wob * 0.7); if not RIM: c = maxf(c, smoothstep(19.9, 22.4, absf(x) + wob * 0.6) * smoothstep(1.2, 3.4, r) * smoothstep(9.0, 3.0, z)); h = lerpf(h, 3.9 + n * 2.4 + n2 * 0.9, c)
 	var st := 99.0
 	for l in STREAMS: st = minf(st, _line(p, l))
 	h = lerpf(h, -1.35, smoothstep(0.62, -0.95, st + wob * 0.22))

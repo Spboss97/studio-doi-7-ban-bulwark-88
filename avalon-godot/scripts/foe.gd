@@ -9,7 +9,7 @@ const NAMES := ["Hươu Gác Mộ", "Lão Lái Đò", "Hiệp Sĩ Đá", "Mãng 
 const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10], ["linh_khien", 9]]
 const BY_LAND := [8, 1, 4, 7, 5, 2, 3, 6, 9, 10, 11]      # who guards the last bell of each chapter of the maps, by their number in NAMES; after the tenth the Gatekeeper, who stands before the tower at the end of chapter 10 (c10-m10), while the king waits in the Black Castle
 ## How much more each chapter's king has than the plain rule gives: life, what a blow costs, the rest between two skills (less is harder). Chapter 11 is the Gatekeeper. Measured with: python tuyen/thu-trum.py --that --ne 90
-const HARD := [[1.10, 1.0, 1.0], [1.50, 1.15, 0.85], [1.0, 0.85, 1.0], [1.45, 1.20, 0.80], [1.10, 1.0, 0.95], [1.40, 1.20, 0.80], [1.0, 1.0, 1.0], [1.20, 1.05, 0.90], [1.25, 1.15, 0.85], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
+const HARD := [[0.97, 0.93, 1.05], [1.68, 1.24, 0.83], [1.0, 0.86, 1.0], [1.36, 1.17, 0.85], [1.03, 0.94, 1.0], [1.43, 1.22, 0.80], [1.04, 1.04, 1.0], [1.20, 1.05, 0.90], [1.26, 1.13, 0.85], [1.0, 1.4, 1.0], [1.0, 1.06, 1.0]]      # the tenth is the Nameless King in his castle (his life and his rest stand in king.gd), the eleventh the Gatekeeper of c10-m10
 const SEES := 7.5; const T := Spells.T; const W := Spells.W
 var body: Actor; var kind := ""; var clan := 0; var king := true; var hero: Hero; var hp := 300.0; var top := 300.0; var home := Vector2.ZERO; var facing := 0.0; var skills := []; var turn_ := 0; var cool := 1.5; var stun := 0.0; var greats := 0; var act := 1; var turning := 0.0; var glow: OmniLight3D; var calm_look := {};      # act: the first or the second bar of his life; turning: he rises again, nothing hurts him
 var spell: Spells; var awake := false; var dead := false; var leapt := []; var herd: Herd; var late := 1.0; var tag := Label3D.new(); var push := Vector2.ZERO; var rng := RandomNumberGenerator.new(); var strength := 12.0; var throne := 1; var rage := 0; var tall := 2.4; var slow := 0.0; var wide := 0.75; var own := false; var stuck := 0.0; var id := ""; var breath := 1.0; var linked := false      # breath: how long he rests; linked: this skill came hard upon the last one
@@ -18,7 +18,7 @@ var spell: Spells; var awake := false; var dead := false; var leapt := []; var h
 static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
 	var seat: int = BY_LAND[clampi(chapter, 1, 11) - 1]; var f: Foe = King.new() if seat == 10 and ResourceLoader.exists(Actor.DIR + "trum_10.res") else Foe.new(); f.throne = seat; f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_gac" if seat == 11 else "trum_%02d" % f.throne; f.id = its; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
 	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * clampf(2.8 / (float(f.body.body.meta.get("tall", 1.4)) * f.body.size), 1.15, 1.9)
-	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); var hard: Array = HARD[clampi(chapter, 1, 11) - 1]; f.top = roundf((260.0 + 40.0 * chapter) * hard[0]); f.hp = f.top; f.strength = (11.0 + 0.9 * chapter) * hard[1]; f.breath = hard[2]
+	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); var hard: Array = HARD[clampi(chapter, 1, 11) - 1]; f.top = roundf((260.0 + 40.0 * chapter) * hard[0] * Grade.boss(Grade.B_LIFE)); f.hp = f.top; f.strength = (11.0 + 0.9 * chapter) * hard[1] * Grade.boss(Grade.B_HARM); f.breath = hard[2] * Grade.boss(Grade.B_REST)
 	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
 
 func _ready() -> void:
@@ -27,7 +27,7 @@ func _ready() -> void:
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
 func near_to(p: Vector3) -> Vector3: var q := Vector2(p.x, p.z) - flat(); q = q.limit_length(wide * 0.6); return global_position + Vector3(q.x, 0, q.y)
-func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001) and _spreads(p)
+func fits(p: Vector2) -> bool: return not herd._into(flat(), p, wide) and Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001) and _spreads(p)
 ## The Gatekeeper's gate reaches 3.3 m from him, its open leaves 4.0 m: he keeps so far from all that is tall that they never go through it.
 const TALL := ["throne", "column", "statue", "banner", "silver_tree", "oak", "willow"]; const LEAVES := 4.1; var tall_ones = null
 func _spreads(p: Vector2) -> bool:
@@ -48,8 +48,8 @@ func think(dt: float) -> void:
 	elif stun > 0: pass
 	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
-		if awake and (hero.down or herd.world.smithy.holds(Vector2(hero.global_position.x, hero.global_position.z), 0.4) or d > leash() or flat().distance_to(home) > leash()): calm()
-		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
+		if awake and (hero.down or herd.safe(herd.here()) or d > leash() or flat().distance_to(home) > leash()): calm()
+		elif not awake and not Spells.peace and not herd.safe(herd.here()) and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
 	body.pace = pace; body.turn_to(facing, dt)
@@ -76,14 +76,14 @@ func _hunt(d: float, dt: float) -> float:
 	facing = lerp_angle(facing, atan2(h.x - global_position.x, h.y - global_position.z), 1.0 - exp(-6.0 * dt)); return 0.0
 
 ## He is roused: in his second act, or when half the life of his only bar is gone.
-func roused() -> bool: return act > 1 or lives() == 1 and hp < top * 0.5
+func roused() -> bool: var r := Grade.boss(Grade.B_ROUSED); return r > 1.0 or r > 0.0 and (act > 1 or lives() == 1 and hp < top * r)
 ## Where he strikes: at Cai; and once he is roused, at where Cai is running to. The warning lies there too, so whoever turns back is safe.
 func aims() -> Vector3:
 	var p := hero.global_position; if not roused(): return p
 	var v := (Vector2(hero.velocity.x, hero.velocity.z) * 0.45).limit_length(1.8); var a := Vector2(p.x, p.z); var q := a + v
 	return Vector3(q.x, Land.floor_at(q.x, q.y), q.y) if v.length() > 0.4 and Hero.dry(q) and herd.way.straight(a, q, 0.1) else p
 ## Roused, he lets one skill follow hard upon another, but never three in a row.
-func follows() -> bool: linked = roused() and not linked and rng.randf() < 0.45; return linked
+func follows() -> bool: linked = roused() and not linked and rng.randf() < Grade.boss(Grade.B_LINK); return linked
 
 func leash() -> float: return SEES * 2.0      # farther than this he lets him go
 func girth() -> float: return wide * 0.8      # how much room he looks for on his way

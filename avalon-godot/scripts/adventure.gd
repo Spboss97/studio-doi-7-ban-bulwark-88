@@ -13,6 +13,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; Called.now = bag.called; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
 	if real and not bag.done.has(Memory.key(10)) and Legend.of(world.key).is_empty():      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
 		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
+	if real: Again.tell(world.key, world.folk, bag.done)      # Mari and Nesta, when he comes back to Lullwave
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
 	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); add_child(settings.begin(self)); add_child(brood.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
@@ -34,8 +35,10 @@ func _unnamed() -> void: await get_tree().create_timer(0.8).timeout; Called.open
 ## Whoever only tries out a side boss comes as strong as he would be by that chapter.
 func _ready_for(n: int) -> void:
 	bag.level = 1 + 2 * (n - 1); var fine := clampi(n / 2, 0, 4)
+	var hand := "kiem"; for a in OS.get_cmdline_user_args(): if a.begins_with("tay="): hand = a.substr(4)      # tay=thuong, nang, dao, cung: a trial with another kind of weapon
 	for place in Items.PLACES:
-		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "kiem")
+		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == hand)
+		for r in range(fine - 1, -1, -1): if place == "vk" and of.is_empty(): of = Items.of_rank(r, ["vk"]).filter(func(k): return Gear.kind_of(k) == hand)
 		if of: bag.add(of[n % of.size()], false); bag.wear(bag.things.size() - 1)
 	bag.goods["vp-thuoc_mau"] = 5; hero.carry(bag); hero.hp = hero.top
 
@@ -126,7 +129,7 @@ func _corner(plan: Dictionary, r: RandomNumberGenerator) -> void:
 	spots.sort_custom(func(x, y): return x[0] > y[0])
 	for s in spots:
 		var p: Vector2 = s[1]; if not world.free_at(p, 0.5) or not _stands(p): continue
-		var o := way.out(p); var c := Loot.chest("vp-ruong_vang", Vector3(p.x, 0, p.y), atan2(o.x, o.y), _riches(6, 3), key + "an0"); c.secret = 3; c.set_meta("hidden", s[0]); add_child(c); boxes.append(c); secrets.append(c); world.solid(c.to, c.turn_, Vector2(0.86, 0.56))
+		var o := way.out(p); var c := Loot.chest("vp-ruong_vang", Vector3(p.x, 0, p.y), atan2(o.x, o.y), _riches(4, 2), key + "an0"); c.secret = 3; c.set_meta("hidden", s[0]); add_child(c); boxes.append(c); secrets.append(c); world.solid(c.to, c.turn_, Vector2(0.86, 0.56))
 		if bag.done.has(c.key): c.holds = []; c.open()
 		break
 	if secrets and not bag.silent: get_tree().create_timer(2.0).timeout.connect(func(): hud.tell("Trong góc khuất nào đó có một rương quý" if _found() == 0 else "Rương quý ở đây đã mở rồi", "vp-chia_khoa"))
@@ -159,11 +162,16 @@ func _lay(q: Array, name_: String) -> void:
 
 func _fill(box: String, luck: int) -> Array:      # what is in it when the map does not say
 	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", _roll(0), Craft.herb(chapter, rng), Craft.herb(chapter, rng), Craft.herb(chapter, rng)][rng.randi() % 10]]
-	if world.plan.has("hidden"): return _riches(5 if box == "vp-ruong_vang" else 4, 1 if box == "vp-ruong_go" else 2)
-	var out := ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao"]; for k in 1 + int(luck > 1) + int(luck > 2): out.append(_roll(luck))
+	if world.plan.has("hidden"): return _riches(4 if box == "vp-ruong_vang" else 3, 0 if box == "vp-ruong_go" else 1)
+	var out := ["vp-tui_vang"]; var good: bool = rng.randf() < [0.35, 0.50, 1.0, 1.0][clampi(luck, 0, 3)]      # a plain chest has a piece of gear every other time, an iron one always one, a golden one often two
+	if good: out.append(_roll(luck))
+	else: out.append("vp-thuoc_mau")
+	if luck > 2 and rng.randf() < 0.55: out.append(_roll(luck))
+	if rng.randf() < 0.6 + 0.13 * luck: out.append("vp-manh_chuong")
+	if rng.randf() < 0.25 + 0.2 * luck: out.append("vp-quang_sao")
 	out.append(Craft.herb(chapter, rng)); if luck > 1: out.append(Craft.ore(chapter, rng))
-	if luck > 2 and rng.randf() < 0.5: out.append("vp-da_may")
-	if luck > 2 and rng.randf() < 0.12: out.append("vp-an_tho")
+	if luck > 2 and rng.randf() < 0.35: out.append("vp-da_may")
+	if luck > 2 and rng.randf() < 0.10: out.append("vp-an_tho")
 	return out
 
 func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one of the crowd little and not always

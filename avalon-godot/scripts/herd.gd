@@ -7,14 +7,45 @@ signal count_changed(n: int)
 signal fell(who: Beast)          ## for whoever wants to lay down what it leaves
 const RING := 9   # so many may press upon him at once (a horse counts for two); the others stand around and wait for their turn
 const SIGHT := 7.0; const LOSE := 13.0; const CALL := 4.5       # how far they see him; when they let him go; how far they call each other
-var play := {}; var ring := RING   # play: the numbers of this chapter while somebody plays (quai.json, choi); empty: a crowd set out to try the game's strength
+var play := {}; var guard := false; var ring := RING   # play: the numbers of this chapter while somebody plays (quai.json, choi); empty: a crowd set out to try the game's strength
 var way := Way.new(); var world: Node3D; var hero: Hero; var folk := []; var all: Array[Beast] = []; var tick := 0; var fallen := 0; var blows := 0; var hits := 0; var made := 0; var live := true; var big := []; var reach: PackedInt32Array
 var maps := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var fresh := [[], [], []]; var job := -1; var turn := 0; var asked := 0.0   # ways to the hero for: small ones, big ones, those who fly
 const SMALL := 0.50; var need := [0.42, 0.60, 0.50]   # the room their ways keep: as much as the widest of those who use them, or he would be led into a gap he does not fit
 
 func begin(world_: Node3D, solids: Node, folk_: Array) -> void:
-	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); for y in world.smithy.yards: way.bar(y.poly)
+	world = world_; hero = world.hero; folk = folk_; way.build(solids, _homes()); for y in world.smithy.yards: way.bar(y.poly)      # behind the wall of a yard they are not even seen
 	hero.collision_mask &= ~2; reach = way.spread(Vector2(world.plan.exit[0], world.plan.exit[1]), 0.36)   # from the way out: the way in may lie inside a camp
+
+## Where people live nothing of this kind comes in: circles [middle, radius]. No creature is set out there or steps in, and whoever hunts him lets him go as soon as he stands inside.
+## One round the camp, and a small one round each who lives apart.
+var refuge := []; var open := false      # open: no such place (tests that fight beside the camp)
+func settle() -> void:
+	town = null; refuge.clear(); if open: return
+	var left: Array = folk.map(func(f): return Vector2(f.position.x, f.position.z))
+	while left:
+		var c: Vector2 = left[0]; var near: Array = left.filter(func(p): return p.distance_to(c) < 8.0); var mid := Vector2.ZERO
+		for p in near: mid += p / near.size()
+		var r := 0.0; for p in near: r = maxf(r, p.distance_to(mid))
+		r = clampf(r + 2.4, 3.4 if near.size() == 1 else 5.5, 9.0)
+		for o in big: r = minf(r, maxf(mid.distance_to(o.home) - o.wide - 4.0, 2.4))      # a king keeps the ground he fights on
+		refuge.append([mid, r]); left = left.filter(func(p): return not p in near)
+## The land as it is to those who live here: they do not leave the safe places.
+var town: Way
+func home_land(all_: Way) -> Way:
+	if refuge.is_empty(): return all_
+	if town == null: town = all_.within(refuge.map(func(q): return [q[0], q[1] - 0.2]), func(p): return world.smithy.holds(p, 0.2))
+	return town
+func safe(p: Vector2, more := 0.0) -> bool:
+	for q in refuge: if p.distance_squared_to(q[0]) < (q[1] + more) * (q[1] + more): return true
+	return world != null and world.smithy.holds(p, -more)
+func _into(a: Vector2, b: Vector2, more: float) -> bool:      # from a to b: deeper into such a circle
+	for q in refuge: var d := b.distance_to(q[0]); if d < q[1] + more and d < a.distance_to(q[0]): return true
+	return false
+func outside(p: Vector2, r: float) -> Vector2:      # the free place outside that is nearest to p
+	if not safe(p, r): return p
+	for k in 600:
+		var q := p + Vector2.from_angle(k * 2.39996) * (1.0 + k * 0.03); if not safe(q, r) and way.room(q) > r + 0.1 and reach[way.cell(q)] < Way.FAR and Land.deck(q.x, q.y) < -9: return q
+	return p
 
 func _homes() -> Array:   # where the people of the camp stand, and the ways they stroll
 	var out := []
@@ -85,8 +116,8 @@ func _kin(land: int, stage_: int, places: int) -> Array:
 
 ## As it is played: packs of one kind each, away from where he comes in, and the elites beside what is worth guarding. n < 0: as many as quai.json says.
 func people_it(n: int, places: Array, land: int, stage_: int) -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).choi; play = d.chuong[str(clampi(land, 1, 10))].duplicate(); play.loai = d.loai; ring = int(play.cung_luc) - 1
-	if n < 0: n = roundi(lerpf(play.so[0], play.so[1], clampf((stage_ - 1) / 8.0, 0.0, 1.0)) * (1.15 if world.ally else 1.0))      # two of them: some more creatures
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).choi; play = d.chuong[str(clampi(land, 1, 10))].duplicate(); play.loai = d.loai; guard = not big.is_empty(); ring = maxi(0, int(play.cung_luc) - 1 + int(Grade.creature(Grade.PRESS, guard)))
+	if n < 0: n = roundi(lerpf(play.so[0], play.so[1], clampf((stage_ - 1) / 8.0, 0.0, 1.0)) * (1.15 if world.ally else 1.0) * Grade.creature(Grade.MANY, guard))      # two of them: some more creatures
 	play.chiefs = 0 if Rival.HOMES.has(world.key) else int(d.tinh_anh.get(str(stage_), 0)); fill(n, places, land, stage_)
 
 ## Where an elite stands: off the way through the map, with room for it, best beside a chest. It may be left alone by whoever does not want it.
@@ -94,18 +125,18 @@ func _throne(used: Array, wide: float, rng: RandomNumberGenerator) -> Vector2:
 	var best := Vector2.INF; var most := -INF; var start := here(); var chests: Array = world.story.boxes.filter(func(b): return is_instance_valid(b) and not b.breaks()).map(func(b): return Vector2(b.to.x, b.to.z))
 	for k in 900:
 		var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL); if k < 450 and chests: q = chests[k % chests.size()] + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.4, 3.0)
-		var room := way.room(q); if room < wide + 0.25 or reach[way.cell(q)] == Way.FAR or q.distance_to(start) < 10.0 or Land.deck(q.x, q.y) > -9 or used.any(func(u): return u.distance_to(q) < 8.0): continue
+		var room := way.room(q); if safe(q, wide + 0.5) or room < wide + 0.25 or reach[way.cell(q)] == Way.FAR or q.distance_to(start) < 10.0 or Land.deck(q.x, q.y) > -9 or used.any(func(u): return u.distance_to(q) < 8.0): continue
 		var off := 9.0; for t in world.trail: off = minf(off, q.distance_to(t))
 		var worth := minf(off, 6.0) * 2.0 + minf(room, 2.0) * 2.0 + (4.0 if chests.any(func(c): return c.distance_to(q) < 3.2) else 0.0); if worth > most: most = worth; best = q
 	return best
 
 ## Sets out n creatures around the places the map keeps for them.
 func fill(n: int, places: Array, land: int, stage_: int) -> void:
-	clear_all(); stage = stage_; var rng := RandomNumberGenerator.new(); rng.seed = land * 100 + stage; var start := here(); var c := []
-	for p in places: c.append(Vector2(p[0], p[1]))
+	settle(); clear_all(); stage = stage_; var rng := RandomNumberGenerator.new(); rng.seed = land * 100 + stage; var start := here(); var c := []
+	for p in places: if not safe(Vector2(p[0], p[1]), 1.0): c.append(Vector2(p[0], p[1]))
 	for k in 400:   # a boss map keeps four places only: more are looked for, far from each other
 		if c.size() >= 10: break
-		var p := Vector2(rng.randf_range(-18, 18), rng.randf_range(way.z0 + 1, way.z0 + way.nz * Way.CELL - 1)); if way.room(p) > 0.8 and reach[way.cell(p)] < Way.FAR and p.distance_to(start) > 7 and c.all(func(q): return q.distance_to(p) > 4.2 - k * 0.007): c.append(p)
+		var p := Vector2(rng.randf_range(way.x0 + 1, way.x0 + way.nx * Way.CELL - 1), rng.randf_range(way.z0 + 1, way.z0 + way.nz * Way.CELL - 1)); if way.room(p) > 0.8 and not safe(p, 1.0) and reach[way.cell(p)] < Way.FAR and p.distance_to(start) > 7 and c.all(func(q): return q.distance_to(p) > 4.2 - k * 0.007): c.append(p)
 	var fam := _kin(land, stage, c.size()); var bad := 0
 	for a in OS.get_cmdline_user_args():   # for tests: only=ky_si,soi and another lot=7
 		if a.begins_with("only="): var ks := a.substr(5).split(","); fam = range(c.size()).map(func(k): return [ks[k % ks.size()], fam[k][1]])
@@ -119,7 +150,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 			var best := Vector2.INF; var most := 3.0
 			for t in 160 + free.size():
 				var q: Vector2 = free[t] if t < free.size() else Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
-				if t >= free.size() and (way.room(q) < 0.9 or Land.deck(q.x, q.y) > -9) or reach[way.cell(q)] == Way.FAR or q.distance_to(start) < 9.0: continue
+				if t >= free.size() and (way.room(q) < 0.9 or Land.deck(q.x, q.y) > -9) or reach[way.cell(q)] == Way.FAR or q.distance_to(start) < 9.0 or safe(q, 1.5): continue
 				var off := 12.0; for o in chosen + bar: off = minf(off, q.distance_to(o))
 				off += rng.randf() + (1.5 if t < free.size() else 0.0); if off > most: most = off; best = q
 			if best != Vector2.INF: chosen.append(best)
@@ -128,11 +159,12 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 		if chosen and c.size() in range(4, 10): fam[-2] = ten[4]; fam[-1] = ten[9]      # there are never ten packs: without this the second strangers never came, and 17 of the 132 were met nowhere
 		n += guards.size()
 	var chiefs := [] if play else range(c.size()).filter(func(k): return Beast.has_elite(fam[k][0])).slice(0, 1 if stage < 6 else 2)   # one elite on a map, two on the later ones, each at the head of its family
+	var in_king := func(q: Vector2, r: float) -> bool: return big.any(func(o): return o.home.distance_to(q) < o.wide + r + 0.2)      # nobody is set out inside a king
 	for i in n:
 		var lord := i - (n - guards.size()); var g := i % c.size(); var middle: Vector2 = seats[lord] if lord >= 0 else c[g]; var kind: String = guards[lord][0] if lord >= 0 else fam[g][0]; var clans: Array = guards[lord][1] if lord >= 0 else fam[g][1]; var elite := i in chiefs or lord >= 0; var K := Beast.measures(kind, elite); var wide: float = K[0] + K[1] * 0.55; var p := Vector2.INF
 		for t in 160:   # near its family first, then farther and farther
 			var q: Vector2 = middle + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * (1.2 + t * 0.09); var here_ := reach[way.cell(q)]
-			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9: continue
+			if safe(q, wide + 0.3) or way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9 or in_king.call(q, wide): continue
 			if all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.25 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q; break
 		if p == Vector2.INF:   # full around there: the first free place anywhere, and if the map holds no more of this size, one of the small ones comes instead
 			for small in ["", "hon_lanh"]:
@@ -140,7 +172,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 				for t in 900:
 					if p != Vector2.INF: break
 					var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
-					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
+					if not safe(q, wide + 0.3) and way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and not in_king.call(q, wide) and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
 		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p, elite); all.append(b); b.name = "%s%s_%02d_%d" % ["ta_" if elite else "", b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; _own(b); b.pack = g if lord < 0 else 100 + lord; _school(b)
@@ -149,12 +181,12 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 
 func _school(b: Beast) -> void:   # how far it sees and hears, how much it bears and how hard it strikes in this chapter
 	if play.is_empty(): return
-	var q: Array = play.loai[b.kind]; var k: float = play.tam * (1.2 if b.elite else 1.0); b.sees = q[0] * k; b.hears = q[1] * k; b.top *= float(play.mau); b.life = b.top; b.harm *= float(play.don)
+	var q: Array = play.loai[b.kind]; var k: float = play.tam * (1.2 if b.elite else 1.0) * Grade.creature(Grade.SEES, guard); b.sees = q[0] * k; b.hears = q[1] * k; b.top *= float(play.mau) * Grade.of(b, Grade.LIFE, guard); b.life = b.top; b.harm *= float(play.don) * Grade.of(b, Grade.HARM, guard)
 
 ## When he goes bent low it hears him only close by, sees him half as far, and needs longer to be sure: he can creep past behind its back.
 ## Has it noticed him? It sees far before itself, and hears a little all around, half as far when he walks; and it needs a moment to be sure.
 func _notices(b: Beast, p: Vector2, d: float, dt: float) -> bool:
-	if hero.down or Spells.peace: b.seen = 0.0; return false
+	if hero.down or Spells.peace or safe(p): b.seen = 0.0; return false
 	if play.is_empty(): return d < SIGHT * (0.5 if hero.low else 1.0) and way.room(p, true) > -0.5 and (d < 3.0 or way.straight(b.at, p, 0.1, true))
 	var aware := d < b.hears * (1.0 if hero.speed > 3.2 or hero.strike >= 0 else 0.15 if hero.low else 0.5) or d < b.sees * (0.5 if hero.low else 1.0) and absf(angle_difference(b.facing, atan2(p.x - b.at.x, p.y - b.at.y))) < 1.15
 	aware = aware and (d < 2.0 or way.straight(b.at, p, 0.1, true)); b.seen = b.seen + dt if aware else maxf(0.0, b.seen - dt * 0.5); return b.seen > (0.4 if not hero.low or d < 1.6 else 1.0)
@@ -163,6 +195,7 @@ func _own(b: Beast) -> void: b.died.connect(_fell); b.stung.connect(_stung); b.b
 
 ## One more of them, here and now: for tests and for what calls helpers.
 func add(kind: String, clan: int, p: Vector2) -> Beast:
+	p = outside(p, Beast.KIN[kind][0] + 0.3) if Beast.KIN.has(kind) else p
 	var b := Beast.make(kind, clan, p); all.append(b); add_child(b); b.y = _floor(b, p); b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; _own(b); need[_sort(b)] = maxf(need[_sort(b)], b.r + 0.03); return b
 
 func _sort(b: Beast) -> int: return 2 if b.fly else 1 if b.r > SMALL else 0
@@ -178,7 +211,7 @@ func _stung(b: Beast) -> void:
 
 func _cry(b: Beast, kind: String) -> void:   # it calls those who stand near: all, or only its own kind
 	for o in all:
-		if o.mood in ["rest", "stroll"] and (kind == "" or o.kind == kind) and o.at.distance_to(b.at) < CALL: o.mood = "hunt"
+		if o.mood in ["rest", "stroll"] and not safe(here()) and (kind == "" or o.kind == kind) and o.at.distance_to(b.at) < CALL: o.mood = "hunt"
 
 func _strikes(_move: String, b: Beast) -> void:   # the blow of claws or blade lands; what a skill does is told by the skill itself (Spells)
 	if not b.plain: return
@@ -196,8 +229,8 @@ func _attack(b: Beast, d: float, who: Node3D = hero) -> bool:
 	if not _may(b): return false
 	var busy := 0
 	for o in all: busy += int(o.gathers())
-	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks() if who is Ally else [hero]); b.rest = randf_range(2.6, 4.4); blows += 1
-	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4)
+	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks() if who is Ally else [hero]); b.rest = randf_range(2.6, 4.4) * (1.0 if play.is_empty() else Grade.of(b, Grade.REST, guard)); blows += 1
+	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4) * (1.0 if play.is_empty() else Grade.of(b, Grade.REST, guard))
 	else: return false
 	calm = lerpf(0.75, 0.45, (stage - 1) / 9.0); return true
 
@@ -231,8 +264,7 @@ var mind := Callable()      # for tests: somebody else thinks for them (brawl.gd
 func _think(b: Beast, p: Vector2, dt: float) -> void:
 	if mind.is_valid(): mind.call(b, p, dt); return
 	b.body.alert = 1.4 if b.mood == "hunt" else 1.0; var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
-	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
-	if b.mood == "hunt" and world.smithy.holds(p, 0.4): b.mood = "home"; b.wait = 12.0; b.seen = 0.0      # he is behind the wall of a yard: they let him go
+	if (hero.down or safe(p)) and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
 		if _notices(b, p, d, dt): b.mood = "hunt"; b.seen = 0.0; _cry(b, b.kind); b.alarm()
 		elif b.mood == "rest":
@@ -382,4 +414,4 @@ func _clear(b: Beast, q: Vector2) -> Vector2:   # out of whatever it touches, wi
 			if lack > 0: q += way.out(e, b.fly) * minf(lack, 0.12)
 	return q
 
-func _stands(b: Beast, q: Vector2, had: float) -> bool: return _lack(q, b.facing, b.r, b.long, b.fly) <= had + 0.00001 and (b.fly or Land.open(q.x, q.y))
+func _stands(b: Beast, q: Vector2, had: float) -> bool: return (refuge.is_empty() or not _into(b.at, q, b.r)) and _lack(q, b.facing, b.r, b.long, b.fly) <= had + 0.00001 and (b.fly or Land.open(q.x, q.y))
