@@ -17,6 +17,7 @@ var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone 
 func _ready() -> void:
 	super._ready(); top = LIFE[0]; hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); _hand()
 	if shape_for(2) == "trum_10_2": other = Actor.make("trum_10_2"); other.name = "hinh2"; _away(other); add_child(other)      # made beforehand, so that nothing halts when he rises in it
+	if Prologue.wanted(): Prologue.dawn.call_deferred(self)      # the night the game begins with
 func _hand() -> void: var sk := _bones(); item = sk.find_bone("itemR") if sk else -1
 func _away(a: Actor) -> void: a.visible = false; a.process_mode = Node.PROCESS_MODE_DISABLED
 func _bones() -> Skeleton3D: var l := body.find_children("*", "Skeleton3D", true, false); return l[0] if l else null

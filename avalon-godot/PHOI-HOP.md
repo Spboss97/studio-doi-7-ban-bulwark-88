@@ -7,6 +7,16 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: trận mở đầu với nhà vua đã chơi được (Quản lý 1)
+**`scripts/prologue.gd`** (mới, nối từ `Entrance`), bắt đầu bằng nút "Bắt đầu câu chuyện" ở trang đầu, hoặc `godot --path . -- mo-dau res://maps/mo-dau-hac-thanh.json`. Lời thoại đúng `COT-TRUYEN-MO-DAU.md` mục 5.
+- Mở màn 14,4 giây (hai hồi chuông, bốn câu), Space bỏ qua. Rồi người chơi đánh: Cai mặc bảy món quý nhất và cầm cây thương cũ rèn hết mức, cấp 30, sáu bình máu. Mỗi phần mười máu vua mất là một hồi chuông và một món đồ sáng lên.
+- Hết 2/3 máu, hoặc Cai ngã trước: hồi thứ chín, vua kẹp mũi thương bằng hai ngón, nói câu của mình, thương tắt, giáp vỡ bốn nhịp, Cai văng qua vách xuống biển, "Ba ngày sau", sang `mo-dau-song-ru`.
+- Vua ở trận này có gấp 7 máu thân một và đánh mạnh 2,4 lần (`LIFE`, `FORCE` đầu tệp). Lúc Cai quay lại ở hồi kết số cũ giữ nguyên. Máy đánh thử: không né ngã sau 22 giây; né một nửa số đòn thì qua sau 61 đến 68 giây, máu còn 7 đến 22 %; né 80 % qua sau 127 giây.
+- Đồ trong trận nằm ở túi tạm, không ghi vào `tui-do.json` của người chơi.
+- **Lỗi nặng đã sửa:** `mo-dau-hac-thanh.json` trên `main` thiếu khóa `"king"`, nên trùm hiện ra là Kẻ Gác Cổng, không phải Vua Không Tên. Đã đặt lại.
+- **Chủ Tọa:** phim 1 đặt trước `Prologue.start`, phim 2 thay `_end()` tới `finish()` nếu muốn; hiện phần này chạy bằng cảnh trong game. Lời cần thu giọng: `maps/loi/mo-dau-hac-thanh.json`, tiếng Anh `maps/anh/mo-dau.json`. Tôi có thêm một nút vào `menu.gd`.
+- Thử: `quest mo` và `quest mo-nga` (kèm `mo-dau` ở cuối) 0 lỗi; `quest king` và `quest vua-tram` trên map này 0 lỗi. Chụp hình: `nan/chup_mo_dau.gd`. **Chưa có người chơi thật, chưa đo FPS.**
+
 ## 24/12: Đợt năm (3), Quản lý 1: soi từng góc ba thị trấn
 
 Đã chụp mỗi map 12 góc bằng máy quay của game, thêm hai đầu đường, rồi sửa trong `tuyen/map_tran_ve.py`:
