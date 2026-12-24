@@ -1,0 +1,46 @@
+class_name Settings
+extends CanvasLayer
+## The settings: O in every land, the button on the first screen. On the left what can be set (so far: Audio), on the right how loud the music, the land and the effects are. Heard at once and kept (Sound.put_level).
+## What is spoken goes with the effects: three bars, not four.
+
+const AUDIO := [["Nhac", "Music"], ["Canh", "Ambience"], ["Tieng", "Sound Effects"]]
+var story: Node3D; var was := false; var root := PanelContainer.new(); var bars := {}; var tells := {}; var page := VBoxContainer.new()
+
+func _init() -> void: layer = 9; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
+
+func begin(s: Node3D = null) -> Settings:
+	story = s; Sound.load_levels(); var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
+	root.add_theme_stylebox_override("panel", Frame.of("khung", 215.0, Vector2(46, 42))); add_child(root); var rows := VBoxContainer.new(); rows.add_theme_constant_override("separation", 16); root.add_child(rows)
+	var top := HBoxContainer.new(); rows.add_child(top); var t := Frame.title(Label.new(), 34); t.text = "Settings"; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t); top.add_child(_button("Close  (Esc)", close))
+	var both := HBoxContainer.new(); both.add_theme_constant_override("separation", 26); rows.add_child(both)
+	var tabs := VBoxContainer.new(); tabs.custom_minimum_size.x = 150; both.add_child(tabs); tabs.add_child(_button("Audio", func(): pass, true))
+	page.custom_minimum_size = Vector2(620, 0); page.add_theme_constant_override("separation", 18); both.add_child(page)
+	for q in AUDIO: _bar(q[0], q[1])
+	var foot := Control.new(); foot.custom_minimum_size.y = 6; page.add_child(foot)
+	return self
+
+func open() -> void:
+	if visible or story and (story.hero.down or story.hero.busy): return
+	Sound.flat("nut"); visible = true; for bus in bars: bars[bus].set_value_no_signal(Sound.level[bus]); _tell(bus)
+	if story: story.hero.busy = true; get_tree().paused = true
+	root.reset_size(); root.position = (root.get_viewport_rect().size - root.get_combined_minimum_size()) * 0.5
+func close() -> void:
+	Sound.flat("nut"); visible = false; if story: story.hero.busy = false; get_tree().paused = false
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_O, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+
+func set_(bus: String, x: float) -> void:
+	Sound.put_level(bus, x); _tell(bus); if bus == "Tieng": Sound.put_level("Loi", x)
+func _tell(bus: String) -> void: tells[bus].text = "%d%%" % roundi(Sound.level[bus] * 100)
+
+func _bar(bus: String, name_: String) -> void:      # name, less, the bar, more, how much
+	var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 12); page.add_child(r); var l := _label(name_, 21); l.custom_minimum_size.x = 170; r.add_child(l)
+	var s := HSlider.new(); s.name = bus; s.max_value = 1.0; s.step = 0.05; s.value = Sound.level[bus]; s.focus_mode = Control.FOCUS_NONE; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 30; bars[bus] = s
+	for q in [["slider", Color(0, 0, 0, 0.6), Color("7a5c30")], ["grabber_area", Color("b48c4c"), Color("7a5c30")], ["grabber_area_highlight", Color("d8b068"), Color("7a5c30")]]: var f := StyleBoxFlat.new(); f.bg_color = q[1]; f.border_color = q[2]; f.set_border_width_all(1); f.set_corner_radius_all(5); f.content_margin_top = 5; f.content_margin_bottom = 5; s.add_theme_stylebox_override(q[0], f)
+	r.add_child(_step(s, "−", -0.05)); r.add_child(s); r.add_child(_step(s, "+", 0.05)); var n := _label("", 19, Color("d8b45a")); n.custom_minimum_size.x = 62; n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; r.add_child(n); tells[bus] = n; _tell(bus)
+	s.value_changed.connect(func(x: float): set_(bus, x)); if bus == "Tieng": s.drag_ended.connect(func(_c): Sound.flat("nhat"))      # one hears how loud it is now
+func _step(s: HSlider, t: String, by: float) -> Button: var b := _button(t, func(): s.value += by); b.custom_minimum_size.x = 44; return b
+func _label(t: String, size: int, col := Color("e8e0d0")) -> Label: var l := Label.new(); l.text = t; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col); return l
+func _button(t: String, f: Callable, on := false) -> Button:
+	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 19); var n := "nut_chinh" if on else "nut"
+	for q in [["normal", n], ["hover", n + "_re" if on else "nut_re"], ["pressed", "nut_an"]]: b.add_theme_stylebox_override(q[0], Frame.of(q[1], 24.0, Vector2(14, 7)))
+	b.add_theme_color_override("font_color", Color("fff2d0") if on else Color("e0d2b8")); b.add_theme_color_override("font_hover_color", Color("fff6dc")); b.pressed.connect(f); b.pressed.connect(func(): Sound.flat("nut")); return b

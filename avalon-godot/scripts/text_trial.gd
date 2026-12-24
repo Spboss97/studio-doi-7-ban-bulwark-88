@@ -29,6 +29,7 @@ func run(t: Object, w: Node3D) -> void:
 	w.errand.refresh(); await tour.call("the quests"); w.errand.journal(); await tour.call("the quest book"); w.errand.journal(); w.get_tree().paused = false
 	for i in 2: s.chart.open(i); await tour.call("the chart %d" % i); s.chart.close()
 	s.party.open(); await tour.call("the companions"); s.party.close()
+	s.settings.open(); await tour.call("the settings"); s.settings.close()
 	s.hero.busy = false
 	for k in Ally.ALL: for x in Ally.ALL[k].values() if Ally.ALL[k] is Dictionary else Ally.ALL[k]: if x is String and " " in x: see(x, "ally " + k)
 	for f: Folk in w.folk:

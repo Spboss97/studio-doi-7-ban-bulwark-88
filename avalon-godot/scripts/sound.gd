@@ -11,8 +11,8 @@ const SPACE := 24; const FLAT := 8; const LOOPS := 6      # how many voices ther
 const APART := 0.06      # the same sound does not begin twice within this time
 const FAR := 26.0
 ## the beginning of a name -> how loud (dB), how much it matters: when all voices are taken, the one that matters least gives way
-const KINDS := {"loi/": [0, 3], "buoc": [-8, 1], "dong": [-13, 0], "truot": [-7, 1], "chieu": [-2, 3], "gom": [-9, 1], "no": [-4, 2], "vung": [-9, 1], "trung": [-5, 2], "keu": [-8, 1], "dau": [-8, 1], "chet": [-5, 2], "gam": [1, 4], "doi": [2, 4], "chan": [-15, 0], "cai": [-5, 3], "nhat": [-9, 1], "nut": [-10, 1], "noi": [-10, 1], "sam": [-3, 2], "ky": [-2, 4], "cap": [-3, 3], "bi": [-3, 3], "bao": [-4, 3]}
-const OTHERS := [-6, 2]
+const KINDS := {"loi/": [0, 3], "buoc": [-10, 1], "dong": [-13, 0], "truot": [-11, 1], "chieu": [-9, 3], "gom": [-12, 1], "no": [-11, 2], "vung": [-14, 1], "trung": [-12, 2], "keu": [-13, 1], "dau": [-12, 1], "chet": [-12, 2], "gam": [-5, 4], "doi": [-4, 4], "chan": [-10, 0], "cai": [-10, 3], "nhat": [-13, 1], "nut": [-13, 1], "noi": [-13, 1], "sam": [-6, 2], "ky": [-7, 4], "cap": [-8, 3], "bi": [-8, 3], "bao": [-9, 3]}
+const OTHERS := [-10, 2]
 ## what a body sounds like when a blade meets it, by its kind and by its throne; the ten rivals after them
 const HIDE := {"soi": "thit", "linh_khien": "giap", "cung_gai": "xuong", "hon_lanh": "linh", "tu_si_suong": "thit", "qua_sat": "giap", "linh_xuong": "xuong", "coc_dam": "thit", "doi_do": "thit", "ky_si": "giap", "dom_lua": "linh", "nhen_dem": "thit"}
 const THRONES := ["thit", "xuong", "da", "giap", "thit", "da", "giap", "giap", "giap", "giap", "giap"]; const RIVALS := ["xuong", "xuong", "da", "thit", "thit", "xuong", "giap", "thit", "giap", "giap"]
@@ -170,7 +170,7 @@ func _say(among: Array, n: String, place: Vector3, db: float, from: float) -> in
 	if p is AudioStreamPlayer3D: p.bus = "Loi" if n.begins_with("loi/") else "Tieng"
 	p.volume_db = float(k[0]) + db
 	p.pitch_scale = 1.0 if n.begins_with("cai-chuong") or n.begins_with("loi/") or among == ears else rng.randf_range(0.94, 1.07)
-	if place.is_finite(): p.global_position = place; p.unit_size = 14.0 if much == 4 else 7.0
+	if place.is_finite(): p.global_position = place; p.unit_size = 14.0 if much == 4 else 7.0; p.max_db = minf(p.volume_db + 6.0, 3.0)      # close by a sound grows by 6 dB and no more: he stands in the midst of his own blows
 	p.play(from); return serial
 
 # ---------------------------------------------------------------- the land, the fight, the music

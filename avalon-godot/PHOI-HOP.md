@@ -1227,6 +1227,12 @@ Người chơi máy điều khiển Cai 45 giây trên mỗi map `c01-m03 c02-m0
 - **Còn thiếu:** câu nói của quái (`am/loi/quai-*`) chưa có tệp giọng trong kho, nên hiện chữ mà không có tiếng.
 - **Chưa thử:** nghe bằng tai người, FPS trên máy thật.
 
+## Quản lý 4: hạ tiếng hiệu ứng, mục Settings > Audio
+
+- **Hiệu ứng nhỏ lại** theo yêu cầu chủ dự án: đòn trúng, nổ, đau, chết nhỏ hơn chừng 8 dB, bước chân chừng 3 dB. Nguyên nhân cũ: tiếng phát sát Cai bị khuếch đại tới trần +3 dB; nay mỗi tiếng ở gần chỉ được to thêm 6 dB so với mức của nó (`_say` và `KINDS` trong `sound.gd`). Đo lại ba map: không còn chạm mức chặn chống rè.
+- **Settings > Audio** (`scripts/settings.gd`): ba thanh `Music`, `Ambience`, `Sound Effects`, có nút bớt và thêm từng 5 %, nghe đổi ngay và được lưu. Mở bằng phím `O` trong map hoặc nút `Settings` ở màn hình đầu (thay bốn thanh kéo nhỏ ở đó). Lời thoại đi theo thanh `Sound Effects`.
+- **Đang làm:** tiếng nền thiên nhiên, sấm, nhạc đánh nhau bằng `tuyen/nen-tran.py`; chưa có tệp trong kho.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1267,6 +1273,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Tiếng 12 loài quái thường, bước chân của chúng, tiếng vung vũ khí | xong, chờ trộn | commit có dòng này | 147 tệp; xem mục ngay trên; chưa đo FPS |
 | Tiếng của Cai (bước chân, giọng, chuông), đồ vật, nút bấm; hai chỗ gọi tên tiếng sai | xong, chờ trộn | commit có dòng này | 58 tệp; xem mục ngay trên; chưa đo FPS |
 | Thử tiếng quái và Cai trong sáu map; giãn tiếng đau của Cai | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
+| Hạ tiếng hiệu ứng; mục Settings > Audio (Music, Ambience, Sound Effects) | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
