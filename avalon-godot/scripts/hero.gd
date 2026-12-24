@@ -64,7 +64,8 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 	velocity = Vector3(v.x, 0, v.y); var was := global_position; move_and_slide()
 	if not dry(Vector2(global_position.x, global_position.z)):   # a tree at the bank must not push him out; but along the bank it may, or he would be stuck between the two for good
 		var to := global_position; global_position = Vector3(to.x, was.y, was.z) if dry(Vector2(to.x, was.z)) else Vector3(was.x, was.y, to.z) if dry(Vector2(was.x, to.z)) else was; velocity = Vector3.ZERO; shoved = Vector2.ZERO
-	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y, fy, 1.0 - exp(-22.0 * dt)); speed = Vector2(velocity.x, velocity.z).length()
+	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y + clampf(fy - Land.floor_at(was.x, was.z), -0.08, 0.08), fy, 1.0 - exp(-22.0 * dt));      # on a slope he goes along with the ground; only a sudden edge is softened
+	speed = Vector2(velocity.x, velocity.z).length()
 	if dir.length() > 0.1 and dash <= 0: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
 
 static func dry(q: Vector2) -> bool: return Land.open(q.x, q.y)
