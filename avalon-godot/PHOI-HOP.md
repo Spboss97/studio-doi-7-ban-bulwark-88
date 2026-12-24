@@ -816,6 +816,16 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - **Gửi Quản lý 4:** `steps()` trong `moves.py` báo lỗi `IndexError` khi hàng cuối của động tác còn nhấc chân (chiêu Độn Thổ của `phu_04`). Tôi không sửa hàm chung, chỉ tránh ở riêng động tác đó.
 - `phu_05`, `phu_06`: động tác không đổi. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` còn báo da căng ở nách `phu_05` lúc gầm và ở chân váy gỗ `phu_06` lúc đánh; xem ảnh không thấy rách. Khi `phu_05` nằm chết, tua dây thừng thõng xuống dưới mặt đất. Hai con này hơi quá mức 120.000 tam giác của LICH-DEM; đã tự chọn giữ vì mỗi trận chỉ có một con và bản nhìn xa nhẹ. Chưa đo FPS.
 
+**Chuyển động của vua và `phu_03` (Quản lý 1, 24/12)**, theo `nan/LOI-CHUYEN-DONG.md`:
+
+- **`trum_10`, `trum_10_2`: hết lỗi nặng, từ 25 và 24 dòng còn 14 và 13 dòng nhẹ.** Mỗi lần chỉ một chân bước và nhấc khỏi đất, chân kia trụ (`steps()` trong `nan/boss_10.py`). `xoay` trụ trên mũi chân trái, chân phải nhấc. Tay cầm kiếm ở `vanh tuoc roi` không còn đưa khuỷu thẳng ra sau. Chết xong tay chậm dần rồi mới dừng.
+- **Lỗi do lần đẩy trước (b6fceff), đã sửa:** `bones.py` nay nung `walk run hit` 60 hình mỗi giây, còn vua tính sẵn 30 hàng mỗi giây, nên `hit` giật từng nấc. Thân nào tự tính hàng trước như vua thì nên xem lại.
+- **Dòng nhẹ còn lại không phải lỗi:** kiếm cắm xuống đất là chủ ý (`attack1 chuong roi`), `xoay` xoay trên mũi chân; "khuỷu xòe" là tay đưa ra sau lưng, khi đó khuỷu người thật cũng hướng lên. Đã xem hình từng chỗ.
+- **`phu_03`: hết lỗi.** Càng không còn chìm đất, râu và cỏ hết rung lúc lăn, xác nằm trên mặt đất.
+- **`tuyen/thu-chuyen-dong.py` thêm hai ngoại lệ:** bánh xe mười tia bằng nhau (`quang quang2`) ở chỗ lặp, và `phu_03 attack3` vì game đẩy nó đi 8,5 m/s, đúng bằng tốc độ chân. Ai giữ bài dò xem lại giúp.
+- **Đạt:** `thu_trum`, `co_tay`, `soat`, phòng trưng bày, `quest vua-tran`, `quest rivals` c03-m01. Tên xương, tên và độ dài động tác, mốc `strike` giữ nguyên. **Cần xuất lại Blender cho phim. Chưa đo FPS, chưa chơi thật.**
+- **Sau khi gộp `main` có lớp mới**, chạy `godot --headless --path . --import` một lần, không thì bài thử đứng im đến hết giờ.
+
 ## 24/12: Mari và bà Nesta dùng bộ 159 xương (Quản lý 2)
 
 | Thân | Xương trước | Xương nay | Tam giác | Bản xa |
