@@ -167,12 +167,12 @@ func open() -> void:
 	elif b.eggs: sel = ["egg", b.keep]
 	shown = ""; fill()
 func close() -> void: Sound.flat("nut"); visible = false; story.hero.busy = false; get_tree().paused = false; view.render_target_update_mode = SubViewport.UPDATE_DISABLED; _show_nobody()
-func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_O, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and Keys.of(e) in [KEY_O, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
 func _unhandled_input(e: InputEvent) -> void:
 	if visible or get_tree().paused or not (e is InputEventKey and e.pressed and not e.echo): return
-	if e.keycode == KEY_Y: bond.next_order()
-	if e.keycode == KEY_O: open(); if visible: get_viewport().set_input_as_handled()
-	elif e.keycode == KEY_U and is_instance_valid(pet): var why := pet.use(); if why: story.hud.tell(why, pic_of("thu", pet.data))
+	if Keys.of(e) == KEY_Y: bond.next_order()
+	if Keys.of(e) == KEY_O: open(); if visible: get_viewport().set_input_as_handled()
+	elif Keys.of(e) == KEY_U and is_instance_valid(pet): var why := pet.use(); if why: story.hud.tell(why, pic_of("thu", pet.data))
 
 func _show_nobody() -> void: shown = ""; for q in stand.get_children(): stand.remove_child(q); q.queue_free()
 func _show(what: String, q: Dictionary) -> void:

@@ -206,8 +206,8 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo): return
-	if near >= 0 and e.keycode in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); touch(marks[near])
-	elif e.keycode == KEY_N: journal()
+	if near >= 0 and Keys.of(e) in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); touch(marks[near])
+	elif Keys.of(e) == KEY_N: journal()
 
 # ---------------------------------------------------------------- what he sees of it
 func told(id: String) -> String:      # what is to be done now, in a few words

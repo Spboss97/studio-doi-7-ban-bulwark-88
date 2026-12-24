@@ -185,7 +185,7 @@ func _process(dt: float) -> void:
 	if ask.visible: var m: Dictionary = marks[near]; ask.text = "E · " + all()[m.of].quest.act; ask.position = world.cam.unproject_position(m.node.position + Vector3(0, 1.3, 0)) - Vector2(ask.size.x / 2, ask.size.y)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if near >= 0 and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); touch(marks[near])
+	if near >= 0 and e is InputEventKey and e.pressed and not e.echo and Keys.of(e) in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); touch(marks[near])
 
 # ---------------------------------------------------------------- a test, headless (tuyen/thu-map-an.py): ke map.json. He hears the tale and does what is asked, with the key a player presses
 func _press() -> void: var e := InputEventKey.new(); e.keycode = KEY_E; e.physical_keycode = KEY_E; e.pressed = true; Input.parse_input_event(e); await _wait(0.12); var u := e.duplicate(); u.pressed = false; Input.parse_input_event(u); await _wait(0.12)

@@ -137,4 +137,4 @@ func _doll() -> void:
 func open() -> void: Sound.flat("tui"); good = ""; bag = hero.bag; pick = -1 if bag.things.is_empty() else (bag.worn.get("vk", 0)); visible = true; hero.busy = true; get_tree().paused = true; fill()
 func close() -> void: Sound.flat("tui-dong"); visible = false; hero.busy = false; get_tree().paused = false; closed.emit()
 func _process(_dt: float) -> void: if visible and doll: doll.rotation.y = lerp_angle(doll.rotation.y, turn, 0.2)
-func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode in [KEY_I, KEY_B, KEY_ESCAPE]): close(); get_viewport().set_input_as_handled()
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and (Keys.of(e) in [KEY_I, KEY_B, KEY_ESCAPE]): close(); get_viewport().set_input_as_handled()

@@ -253,7 +253,7 @@ func _physics_process(dt: float) -> void:
 		if sits and not Input.is_action_just_pressed("hit") and not Input.is_action_just_pressed("dash") and not Input.is_action_just_pressed("bell"): return
 	if up_ > 0: d = Vector2.ZERO
 	if low and (Input.is_action_pressed("run") and d.length() > 0.1 or wading): bend(false)
-	step(d, Input.is_action_pressed("run"), dt)
+	step(d, Prefs.runs() and not low, dt)
 	if busy or down or rising > 0: return
 	if Input.is_action_just_pressed("hit"): hit()
 	if Input.is_action_just_pressed("bell"): bell()

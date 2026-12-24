@@ -22,7 +22,7 @@ func open(what_: String, bell_ := -1) -> void:      # ren: the anvil, thuoc: the
 	what = what_; bell = bell_; smith = what == "ren"; if not brew_ in _list(): brew_ = _list()[0]
 	bag = story.hero.bag; word = ""; help = ""; ore = ""; pick = bag.worn.get("vk", 0) if not bag.things.is_empty() else -1; Sound.flat("nut"); visible = true; story.hero.busy = true; get_tree().paused = true; fill()
 func close() -> void: Sound.flat("nut"); visible = false; story.hero.busy = false; get_tree().paused = false
-func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_F, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and Keys.of(e) in [KEY_F, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
 
 func _pic(id: String, size: float) -> TextureRect: var r := TextureRect.new(); r.texture = Items.picture(id); r.custom_minimum_size = Vector2(size, size); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
 func _row(kids: Array, gap := 10) -> HBoxContainer:

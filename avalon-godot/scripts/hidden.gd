@@ -90,7 +90,7 @@ func _process(dt: float) -> void:
 	if ask.visible: var at: Vector2 = doors[near].at; ask.text = doors[near].text; ask.position = world.cam.unproject_position(Vector3(at.x, Land.h(at.x, at.y) + 2.0, at.y)) - Vector2(ask.size.x / 2, ask.size.y)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if near >= 0 and e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); go(near)
+	if near >= 0 and e is InputEventKey and e.pressed and not e.echo and Keys.of(e) in [KEY_E, KEY_ENTER]: get_viewport().set_input_as_handled(); go(near)
 
 func go(i: int) -> void:
 	var d: Dictionary = doors[i]; came = world.key if world.plan.has("hidden") else ""

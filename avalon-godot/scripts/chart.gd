@@ -132,9 +132,9 @@ func open(tab := 0) -> void:
 func close() -> void: Sound.flat("nut"); book.visible = false; story.hero.busy = false; get_tree().paused = false
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo): return
-	if book.visible and e.physical_keycode in [KEY_M, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
-	elif book.visible and e.physical_keycode == KEY_TAB: turn(1 if here.visible else 0); get_viewport().set_input_as_handled()
-	elif corner.visible and e.physical_keycode in [KEY_MINUS, KEY_EQUAL]: span = clampf(span * (1.25 if e.physical_keycode == KEY_MINUS else 0.8), 8.0, 26.0); get_viewport().set_input_as_handled()      # farther, nearer
+	if book.visible and Keys.of(e) in [KEY_M, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+	elif book.visible and Keys.of(e) == KEY_TAB: turn(1 if here.visible else 0); get_viewport().set_input_as_handled()
+	elif corner.visible and Keys.of(e) in [KEY_MINUS, KEY_EQUAL]: span = clampf(span * (1.25 if Keys.of(e) == KEY_MINUS else 0.8), 8.0, 26.0); get_viewport().set_input_as_handled()      # farther, nearer
 
 func turn(i: int) -> void:
 	here.visible = i == 0; all.visible = i == 1; title.text = "Chương %d · %s" % [story.chapter, str(world.plan.get("name", ""))] if i == 0 else "Avalon · 10 vùng đất, 128 map"

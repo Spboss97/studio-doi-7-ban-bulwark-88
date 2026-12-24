@@ -49,7 +49,7 @@ func paint(c: Control) -> void:
 		was[q[1]] = q[2]; if ready_.get(q[1], 0.0) > 0: c.draw_rect(r.grow(3.0 * ready_[q[1]] / 0.45), Color(1.0, 0.9, 0.55, ready_[q[1]] / 0.45), false, 4.0)      # it can be used again: a flash round it
 		if q[1] == "Space": var g := Gifts.of(hero.bag.weapon()); if g and g[1] == "hit": for j in int(g[2]): c.draw_rect(Rect2(p + Vector2(5 + j * (SLOT - 10.0) / g[2], 4), Vector2((SLOT - 10.0) / g[2] - 2, 5)), Items.col(hero.bag.weapon()) if j < hero.gifts.count.get(hero.bag.weapon(), 0) else Color(0, 0, 0, 0.6))      # how many blows are gathered for what sleeps in the weapon
 		if cost > 0: _text(c, p + Vector2(5, SLOT - 5), str(int(cost)), 14, Color("ff8a70") if poor else Color("8fd0ff"))
-		_text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(c, p + Vector2(0, SLOT + 17), Keys.shown(q[1]), 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
 		p.x += SLOT + 12
 	var belt := Vector2(o.x + w + 26, H - 182)      # the belt: only the draughts he has
 	for i in Craft.BELT.size() + 1:

@@ -27,6 +27,7 @@ func _put(which: int, at: Vector3, turn: float, size: Vector3, life: float, c: f
 
 ## One step of somebody: where the foot comes down, whither it points, how big and how fast he is. people: with boots; beasts leave a rounder print.
 func step(at: Vector3, turn: float, size: float, pace: float, people: bool) -> void:
+	if not Prefs.now.tracks: return
 	var deep := 0.0
 	if Land.deck(at.x, at.z) < -9: deep = Land.depth(at.x, at.z)
 	if deep > 0.03 and Land.DEEP > 0:

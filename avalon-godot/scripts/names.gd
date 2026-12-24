@@ -14,7 +14,7 @@ static var tongue := "en"; static var book := {}; static var moulds := []; stati
 static func of(t: String) -> String:
 	if t == "" or t.length() < 2 or tongue == "vi": return t
 	if seen.has(t): return seen[t]
-	begin(); var o := _whole(t)
+	begin(); var o := Keys.tell(_whole(t))
 	if seen.size() > 6000: seen.clear()
 	seen[t] = o; return o
 

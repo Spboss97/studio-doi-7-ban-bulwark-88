@@ -46,10 +46,7 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 func _ready() -> void:
 	Names.begin()
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
-	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_E], ["drink", KEY_H, KEY_X], ["bag", KEY_I, KEY_B], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
-		if InputMap.has_action(a[0]): continue   # the second map of a game, or back from the gallery
-		InputMap.add_action(a[0])
-		for k in [a[1], a[2]]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a[0], e)
+	Setting.load_(); Keys.put()
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
 	layer[4].add_child(solids)
 	var args := OS.get_cmdline_user_args(); var file := Land.file if Land.file else "res://maps/trai-dam-lay.json"
@@ -61,10 +58,10 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    E take, talk    F forge, camp, save    I bag    M map    N quests    O nest    U great skill    Y order    F10 settings, all keys"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = Keys.line(); hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_marks(); _title(ui); _herd(ui)
+	_marks(); _title(ui); _herd(ui); Prefs.put(self)
 	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
 	print("built in ", Time.get_ticks_msec() - t0, " ms")
 	if args and args[0] == "am": await get_tree().process_frame; await SoundTrial.new().run(self); return
@@ -137,11 +134,11 @@ func _bridges() -> void:
 		for i in 6: taken.append([a.lerp(e, i / 5.0), b[2] + 0.35])
 
 # ---------------------------------------------------------------- standing things
-const LIGHT_AT := 17.0; var far_of := {}      # so far from the eye (metres) a pine or a yew is shown with a quarter of its faces: first body of the tree -> bodies of the light one
+const LIGHT_AT := 17.0; var far_of := {}; var leafy := []      # leafy: [a tree, whether it is the light one]; so far from the eye (metres) a pine or a yew is shown with a quarter of its faces: first body of the tree -> bodies of the light one
 func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_ := 1.0, y := INF, off := Vector2.ZERO) -> Node3D:
 	var q := Node3D.new(); q.position = Vector3(x, Land.h(x, z) if y == INF else y, z); q.rotation.y = turn; q.scale = Vector3.ONE * scale_; layer[4].add_child(q)
-	for me in m: var i := MeshInstance3D.new(); i.mesh = me; q.add_child(i); if far_of.has(m[0]): i.visibility_range_end = LIGHT_AT; i.visibility_range_end_margin = 0.6
-	for me in far_of.get(m[0], []): var i := MeshInstance3D.new(); i.mesh = me; i.visibility_range_begin = LIGHT_AT; i.visibility_range_begin_margin = 0.6; q.add_child(i)
+	for me in m: var i := MeshInstance3D.new(); i.mesh = me; q.add_child(i); if far_of.has(m[0]): i.visibility_range_end = LIGHT_AT; i.visibility_range_end_margin = 0.6; leafy.append([i, false])
+	for me in far_of.get(m[0], []): var i := MeshInstance3D.new(); i.mesh = me; i.visibility_range_begin = LIGHT_AT; i.visibility_range_begin_margin = 0.6; leafy.append([i, true]); q.add_child(i)
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
@@ -340,6 +337,7 @@ func scatter(kinds: Array, where: Dictionary, holder: Node3D, shadow: bool, sees
 		for k in kinds.size():
 			var l: Array = where[ch].filter(func(q): return q[0] == k)
 			if l.is_empty(): continue
+			if holder == layer[1]: l.shuffle()      # Prefs may draw only the first part of them: that must not leave one side bare
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = kinds[k]; mm.instance_count = l.size()
 			for i in l.size(): mm.set_instance_transform(i, l[i][1])
 			var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 0.6; holder.add_child(n)
@@ -485,26 +483,32 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP: far = maxf(4.0, far * 0.92)
-		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: far = minf(24.0, far * 1.08)
-		if e.button_index == MOUSE_BUTTON_LEFT: hero.hit()
-	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: get_tree().change_scene_to_file("res://menu.tscn")
-	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
-	if e is InputEventKey and e.pressed and e.keycode == KEY_T: heaven.skip += 1.0
-	if e is InputEventKey and e.pressed and e.keycode == KEY_F9: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: _pace()
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: story.trade.use()
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M: story.chart.open()
-	if e is InputEventKey and e.pressed and e.keycode == KEY_F8: heaven.turn_next(3.0)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_Z, KEY_CTRL]: hero.bend(not hero.low)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_V: repose.use()
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: story.party.open()
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R and is_instance_valid(ally): var why := ally.use(); if why: story.hud.tell(why, Ally.ALL[ally.who].pic)
-	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode <= KEY_8:
-		if e.keycode == KEY_8: (hero.sip_of(hero.bag.flask()) if hero.bag.flask() else story.hud.tell("Chưa có linh dược nào"))
-		elif e.ctrl_pressed: show_layers(e.keycode - KEY_0)      # for whoever builds the map
-		else: hero.sip_of(Craft.BELT[e.keycode - KEY_1])
+		var roll := int(e.button_index == MOUSE_BUTTON_WHEEL_DOWN) - int(e.button_index == MOUSE_BUTTON_WHEEL_UP); if roll: far = clampf(far * pow(1.08, roll * Prefs.now.zoom * 0.01 * (-1 if Prefs.now.turned else 1)), 4.0, 24.0)
+		if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: _click(Prefs.now.left if e.button_index == MOUSE_BUTTON_LEFT else Prefs.now.right)
+	if not e is InputEventKey: return
+	var k := Keys.of(e); if not e.pressed: if k == KEY_Z and Prefs.now.sneak == 1: hero.bend(false)
+	if not e.pressed: return
+	if k == KEY_ESCAPE: get_tree().change_scene_to_file("res://menu.tscn")
+	if at_exit and at_exit.visible and k in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
+	if k == KEY_T: heaven.skip += 1.0
+	if k == KEY_F9: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
+	if k == KEY_F8: heaven.turn_next(3.0)
+	if k == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
+	if e.echo: return
+	if k == KEY_F3: _pace()
+	if k == KEY_F: story.trade.use()
+	if k == KEY_M: story.chart.open()
+	if k == KEY_Z: hero.bend(not hero.low or Prefs.now.sneak == 1)
+	if k == KEY_V: repose.use()
+	if k == KEY_P: story.party.open()
+	if k == KEY_R and is_instance_valid(ally): var why := ally.use(); if why: story.hud.tell(why, Ally.ALL[ally.who].pic)
+	if k >= KEY_1 and k <= KEY_8:
+		if k == KEY_8: (hero.sip_of(hero.bag.flask()) if hero.bag.flask() else story.hud.tell("Chưa có linh dược nào"))
+		elif e.ctrl_pressed: show_layers(k - KEY_0)      # for whoever builds the map
+		else: hero.sip_of(Craft.BELT[k - KEY_1])
+func _click(what: int) -> void:      # Prefs.HAND.left
+	if what == 1: hero.hit()
+	elif what > 1 and not (hero.busy or hero.driven or hero.rising > 0): [hero.bell, hero.leap][what - 2].call()
 
 # ---------------------------------------------------------------- creatures
 var many := 0

@@ -35,7 +35,7 @@ func _process(dt: float) -> void:
 	if layer.visible and (pet() == null or pet().down or story.hero.down or brood.hunted()): close()      # somebody comes: hands free
 func _input(e: InputEvent) -> void:
 	if not layer.visible or not (e is InputEventKey and e.pressed and not e.echo): return
-	var k: int = e.physical_keycode if e.physical_keycode else e.keycode
+	var k := Keys.of(e)
 	if k == KEY_ESCAPE: close()
 	elif k >= KEY_1 and k <= KEY_9: choose(k - KEY_1)
 	elif k in [KEY_E, KEY_SPACE, KEY_ENTER]: speech.finish()

@@ -1308,10 +1308,19 @@ Chủ dự án duyệt: giữ khung năm mục, đưa các chức năng đã ch�
 
 - **Còn một bảng:** `scripts/setting.gd` (lớp `Setting`). `scripts/settings.gd` đã bỏ. Mở bằng F10, nút bánh răng cạnh bản đồ nhỏ, hoặc nút Settings ở màn hình đầu; đóng bằng Esc hay F10.
 - **Video:** cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình. **Audio:** ba thanh Music, Ambience, Sound Effects (lời nói đi theo Sound Effects). **Controls:** ẩn hiện dòng nhắc phím, danh sách phím. **Graphics, Language:** để trống ("Coming soon") theo ý chủ dự án.
-- **Mọi người:** thêm phím mới vẫn ghi vào `Setting.KEYS`. Thêm lựa chọn mới thì thêm vào `Setting.fill()`, đúng mục.
+- **Mọi người:** thêm phím mới thì ghi vào `Keys.ALL` (xem mục Graphics và Controls). Thêm lựa chọn mới thì thêm vào `Setting.fill()`, đúng mục.
 - **Đã trộn `main` a59ec66 vào nhánh này.** Thử lại: `quest chu`, `quest map` đạt; `thu-am-thanh.py` đủ 8 phần đạt; `chu_anh.py` đạt; phần cài đặt trong `quest pets-tinh` đạt (thêm phép thử: tắt rung, 120 hình, ẩn dòng phím, và nhớ được sau khi đọc lại tệp).
 - **Đính chính về `quest pets-tinh`:** hai lỗi `Esc lets it be` và `he strokes it` mà tôi báo trước đây là báo sai, game không hỏng. Tôi đã chạy thiếu `--fixed-fps 30`, nên phép thử kiểm tra khi quãng chờ 0,25 giây chưa hết. Chạy đúng cách thì `main` a59ec66 cũng đạt. Đã sửa `pet_trial.gd` để chờ theo giờ trong game; giờ đạt cả khi có 30, 60 hay không có `--fixed-fps`. `bond.gd` giữ nguyên.
 - **Chưa thử:** đổi toàn màn hình trên máy thật; mở bảng giữa lúc đánh trùm, đang nói chuyện, trong cửa hàng.
+
+## Quản lý 4: mục Graphics và Controls đã chạy được
+
+- **Graphics** (`scripts/prefs.gd`): bốn mức Low, Medium, High, Ultra và 14 mục chỉnh riêng (tỉ lệ vẽ, khử răng cưa, bóng nắng, bóng đèn, sương, cỏ, cây, thời tiết và khói, độ sáng...). **High là đúng game như cũ**, ai không đụng vào thì hình không đổi. Đổi là thấy ngay phía sau bảng.
+- **Controls** (`scripts/keys.gd`): đổi được 21 phím, mỗi việc hai phím; phím đã có chủ thì hai bên đổi chỗ cho nhau. Thêm cách chạy (giữ, bật tắt, luôn chạy), cách đi rón rén, việc của chuột trái và phải, tốc độ và chiều con lăn. Chữ nhắc phím trên màn hình đổi theo.
+- **Mọi người, quan trọng:** `Setting.KEYS` không còn. Thêm phím mới thì ghi vào `Keys.ALL`. Trong `_input` hãy hỏi `Keys.of(e) == KEY_M`, đừng dùng `e.keycode`, nếu không phím đổi rồi sẽ không ăn. Nhắc phím vẫn viết như cũ (`"E · Mở"`, `"Đóng  (M)"`, `"Nhấn Y để..."`).
+- Lệnh có chữ sau `--` (thử, chụp hình) luôn thấy game như cũ, không đọc cài đặt của người chơi.
+- **Đã thử:** `quest pets-tinh` (thêm 22 phép thử cho hai mục này, cả ở map có cây thông), `chu map trade rests blows finds names gear ills`, `ally` ở c01-m03, `mo ... mo-dau`, `nv` ở c02-m01, `thu-am-thanh.py` đủ 8 phần, `chu_anh.py`: đều đạt.
+- **Chưa thử:** chơi trên máy thật, và mỗi mức nhanh hơn hay chậm hơn bao nhiêu FPS.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -1391,6 +1400,7 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | Cửa sổ Settings năm mục (Video, Graphics, Audio, Controls, Language), phím F10 | xong, chờ trộn | commit có dòng này | bốn mục mới tạm để trống theo lời chủ dự án; đã trộn `main` f4b5aa5 |
 | Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | chờ trộn |
 | Gộp hai bảng cài đặt thành một (`setting.gd`), trộn `main` a59ec66 | xong, chờ trộn | bản trộn mới nhất của nhánh | `pets-tinh` đạt, hai lỗi báo trước đây là báo sai |
+| Mục Graphics và Controls trong Settings (`prefs.gd`, `keys.gd`) | xong, chờ trộn | bản mới nhất của nhánh | chưa đo FPS; phím mới ghi vào `Keys.ALL` |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.

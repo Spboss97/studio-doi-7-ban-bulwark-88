@@ -73,7 +73,7 @@ func _process(dt: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey and e.pressed): return
-	var k: Key = e.keycode if e.keycode != KEY_NONE else e.physical_keycode
+	var k := Keys.of(e)
 	if e.echo and k != KEY_ESCAPE: get_viewport().set_input_as_handled(); return
 	if k in [KEY_E, KEY_ENTER, KEY_SPACE] and speech.typing(): speech.finish(); get_viewport().set_input_as_handled(); return      # first the whole of what he says
 	if k >= KEY_1 and k <= KEY_9: choose(k - KEY_1)

@@ -14,7 +14,7 @@ func open() -> void:
 	if story.hero.down or story.hero.busy: return
 	Sound.flat("nut"); visible = true; story.hero.busy = true; get_tree().paused = true; fill()
 func close() -> void: Sound.flat("nut"); visible = false; story.hero.busy = false; get_tree().paused = false
-func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_P, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and Keys.of(e) in [KEY_P, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
 
 func fill(why := "") -> void:
 	for q in rows.get_children(): rows.remove_child(q); q.queue_free()

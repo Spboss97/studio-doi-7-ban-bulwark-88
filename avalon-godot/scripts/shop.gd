@@ -59,7 +59,7 @@ func begin(s: Adventure) -> Shop:
 func open(p: Dictionary, map_: String) -> void:
 	keeper = p; map = map_; bag = story.hero.bag; visible = true; story.hero.busy = true; get_tree().paused = true; Sound.flat("nut"); turn(false)
 func close() -> void: Sound.flat("nut"); visible = false; story.hero.busy = false; get_tree().paused = false
-func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_F, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and Keys.of(e) in [KEY_F, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
 func turn(sell: bool) -> void: selling = sell; pick = ""; at = -1; word = ""; fill()
 
 func _mark(id: String) -> String: return "cho:%s:%s:%d:%s" % [map, keeper.shop, bag.level / 3, id]
