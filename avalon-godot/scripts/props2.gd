@@ -23,7 +23,7 @@ static func plinth(m: MB, w: float, tall: float, col: Color) -> void: Relics.pli
 static func flag(l: MB, p: Vector3, wide: float, tall: float, col: Color, torn := 0.3, sign := -1) -> void: Relics.banner(l, p, wide, tall, col, torn, sign)   # hangs from p to the right; its loose end moves in the wind
 
 # ---------------------------------------------------------------- trees
-static func grown(kind: String, s: int) -> Array:
+static func grown(kind: String, s: int, light := false) -> Array:
 	var bark := Props.BARKC; var pal := Props.PAL; var out := []
 	match kind:
 		"oak":
@@ -37,8 +37,8 @@ static func grown(kind: String, s: int) -> Array:
 			for i in 34: var q: Vector3 = l.v[l.rng.randi() % leafy] - V(0, 0.06, 0); l.ball(q, Vector3.ONE * 0.085, Color(l.shade(GOLD.lightened(0.15) if silver else Color("a8322a")), 0.3), MB.SKIN, 7, 5)
 		"pine", "yew":
 			var m := MB.new(s); var l := MB.new(s + 7)
-			if kind == "yew": Relics.yew(m, l, 3.3)
-			else: Relics.pine(m, l, m.r(4.3, 5.2))
+			if kind == "yew": Relics.yew(m, l, 3.3, light)
+			else: Relics.pine(m, l, m.r(4.3, 5.2), light)
 			out = [m, l]
 		_:   # ash_tree: burnt, a few embers left in it
 			Props.BARKC = Color("38322e"); out = Props.tree("snag", s); out[1] = MB.new(s); var m: MB = out[0]
@@ -50,6 +50,7 @@ static func make(kind: String, s: int) -> Array:
 	var m := MB.new(s * 13 + 5); var l := MB.new(s * 7 + 3)
 	match kind:
 		"oak", "hollow_oak", "apple_tree", "silver_tree", "pine", "yew", "ash_tree": return grown(kind, [61, 77][s])
+		"pine_far", "yew_far": return grown(kind.trim_suffix("_far"), [61, 77][s], true)      # the same two trees for those that stand far from the eye: a quarter of the faces (world.gd put)
 		"burnt_house": return [house(11 + s, true), l]
 		"house": return [house(14 + s, false), l]
 		"well":
@@ -106,8 +107,12 @@ static func make(kind: String, s: int) -> Array:
 		"mushrooms":
 			for i in 7:
 				var a := i * 2.4; var p := V(cos(a), 0, sin(a)) * (0.13 * i * 0.72); var k: float = [1.0, 0.7, 0.55, 0.8, 0.4, 0.5, 0.35][i]; var red: bool = (i + s) % 3 != 0; var cap := Color("a63a2a") if red else Color("5fa7a0")
-				m.tube([p + V(0, -0.05, 0), p + V(0.02, 0.3, 0) * k, p + V(0, 0.6, 0) * k], [0.10 * k, 0.07 * k, 0.08 * k], Color("d3c6a8"), MB.SKIN, 8); m.tube([p + V(0, 0.52, 0) * k, p + V(0, 0.56, 0) * k, p + V(0, 0.68, 0) * k, p + V(0, 0.8, 0) * k, p + V(0, 0.86, 0) * k], [0.12 * k, 0.36 * k, 0.33 * k, 0.18 * k, 0.03 * k], cap if red else Props.glow(cap, 0.22), MB.SKIN, 13)
-				if red: for j in 6: var b := j * 1.9; m.ball(p + V(cos(b) * 0.26, 0.70, sin(b) * 0.26) * k, V(0.05, 0.03, 0.05) * k, Color("e6dcc2"), MB.SKIN, 6, 4)
+				var lean := V(cos(a * 1.7), 0, sin(a * 1.7)) * 0.07 * k; var top := p + V(0, 0.55, 0) * k + lean
+				m.tube([p + V(0, -0.05, 0), p + V(0, 0.08, 0) * k, p + V(0, 0.3, 0) * k + lean * 0.4, top], [0.11 * k, 0.085 * k, 0.062 * k, 0.072 * k], Color("d3c6a8"), MB.SKIN, 10)
+				m.tube([top - V(0, 0.13, 0) * k, top - V(0, 0.16, 0) * k, top - V(0, 0.19, 0) * k], [0.075 * k, 0.125 * k, 0.10 * k], Color("c4b48f"), MB.SKIN, 12)      # the torn skirt
+				m.sheet(func(u: float, v: float) -> Vector3: var b := u * TAU; var r := (0.365 + 0.012 * sin(b * 5.0 + a)) * k * sin(v * PI * 0.5); return top + V(cos(b) * r, (0.30 * cos(v * PI * 0.5) - 0.03 * v * v + 0.008 * sin(b * 3.0)) * k, sin(b) * r), 22, 8, func(u: float, v: float) -> Color: var q := cap.darkened(0.30 * v * v + 0.10 * sin(u * 40.0) * v).lightened(0.10 * (1.0 - v)); return q if red else Props.glow(q, 0.05), MB.SKIN)
+				m.sheet(func(u: float, v: float) -> Vector3: var b := -u * TAU; var r := lerpf(0.07, 0.365 + 0.012 * sin(b * 5.0 + a), v) * k; return top + V(cos(b) * r, (0.02 * (1.0 - v) - 0.03 * v * v + 0.008 * sin(b * 3.0) * v) * k, sin(b) * r), 48, 3, func(u: float, v: float) -> Color: var q := Color("cdbb97").darkened(0.42 * float(int(u * 48.0 + 0.5) % 2) + 0.12 * (1.0 - v)); return q if red else Props.glow(q.lerp(Color("7fd0c4"), 0.6), 0.16), MB.SKIN)      # gills; those of the green kind shine from below
+				if red: for j in 6: var b := j * 1.9; var w := 0.35 + 0.18 * float(j % 3); m.ball(top + V(cos(b) * sin(w * PI * 0.5) * 0.365, 0.30 * cos(w * PI * 0.5) + 0.004, sin(b) * sin(w * PI * 0.5) * 0.365) * k, V(0.05, 0.022, 0.05) * k * (1.2 - w * 0.5), Color("e6dcc2"), MB.SKIN, 6, 4)
 		"altar":
 			var G := Color("8d8b84"); var B := Relics; B.block(m, T(V(0, 0.05, 0)), V(2.0, 0.20, 1.2), Props.DARKS, 6, 0.016, 0.04, 4); B.block(m, T(V(0, 0.19, 0)), V(1.8, 0.10, 1.02), Props.GREY.darkened(0.1), 4, 0.010, 0.03, 4)
 			for x in [-0.6, 0.6]:

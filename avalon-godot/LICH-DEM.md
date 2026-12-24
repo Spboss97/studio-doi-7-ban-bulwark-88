@@ -4,22 +4,20 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 
 ## Đợt một tới đâu (main 52239bc)
 
+**Chủ Tọa duyệt, 24/12:** Quản lý 2 (lính xương, hồn lạnh, tu sĩ sương, Gunnar, Mari, `phu_04 phu_05`) và Quản lý 3 (`phu_07 phu_08`, cánh quạ và dơi) đã gộp, thử đạt, đã xem ảnh. Quản lý 3 làm tiếp map chương 6, 7: vật riêng trong `scripts/vat_c06.gd`, `vat_c07.gd` (xem "Cách cắm"), chỉ thêm, không dời vật cũ, chạy `thu-ket.py`; đẩy lên từng chương. Xong rồi mới tới `ta_doi_do ta_dom_lua ta_qua_sat`. Ai cũng đẩy lên theo từng món nhỏ để tôi duyệt kịp.
+
 | Người | Đã vào main | Còn lại |
 |---|---|---|
 | Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | trùm 8 cả hai thân |
-| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | `linh_xuong hon_lanh tu_si_suong`, `gunnar` |
-| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | `phu_07 phu_08` |
-| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | lỗi tay của Cai; `phu_09 phu_10` |
+| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **nặn lại người và lưới da của Cai, giữ khuôn mặt đã nặn, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
+| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
+| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
 | Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
 
 ## Lỗi chuyển động nặng: ai sửa thân nào (bảng `nan/LOI-CHUYEN-DONG.md`)
 
 | Người | Thân | Ghi chú |
 |---|---|---|
-| **Quản lý 4** | **`cai` trước hết**, rồi `coc_dam nhen_dem soi phu_09 phu_10` | Cai có 13 lỗi nặng: cổ tay vặn 159 đến 185 độ, khuỷu xòe, tay lún vào người. Đây là thân người chơi nhìn suốt game. Bốn lỗi tay lún vào người: `slash2 sweep swing` |
-| **Quản lý 2** | `gunnar`, rồi `hon_lanh phu_04 phu_05` | Gunnar: tay trái rời cán 11 cm ở `attack1`, `skill` |
-| **Quản lý 1** | `phu_03`, `trum_10` | Vua: khuỷu phải xòe 179 độ ở `vanh` |
-| **Quản lý 3** | `qua_sat doi_do` | phòng trưng bày trên bản gộp: `attack2`, giây 47% chiều dài, `fan0L` nhảy 0,55 m và `fin0bL` nhảy 0,52 m trong một phần sáu mươi giây (mức cho phép 0,45). Xem là vung thật hay giật, rồi sửa |
 | **Họa sĩ** | `trum_02 trum_07` | nặn lại bằng luật ngón tay mới |
 
 Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài động tác và mốc `strike`. Sửa xong dò lại: `GODOT=... python3 tuyen/thu-chuyen-dong.py TÊN`.
@@ -165,3 +163,7 @@ Danh sách 301 tiếng và tên từng tệp: `tuyen/am-thanh.py`. Tệp tiếng
 - Gắn vào: gồng và nổ của chiêu (`Fx`), đòn và bước chân của Cai theo mặt đất, quái kêu, đau, chết; trùm gầm, đổi dạng, chết; nhặt đồ, mở rương; menu, túi đồ; thời tiết và sấm; nhạc theo vùng, theo trận, theo hồi của trùm.
 - Ba thanh chỉnh âm lượng trong menu, có lưu.
 - Bài thử: tạo tiếng giả ngắn lúc chạy, đếm xem mỗi việc có gọi đúng tên tiếng không.
+
+## Thêm ngày 24/12: nặn hình vật phẩm mới
+
+Xem `VAT-PHAM-MOI.md`. QL1: quặng rèn và 5 vật nhiệm vụ. QL3: cây, nguyên liệu, thực phẩm. QL4: thuốc, linh dược, 5 vật nhiệm vụ, món ăn. QL2: không nhận, làm Cai trước. Xong việc đang làm dở rồi hãy bắt đầu.

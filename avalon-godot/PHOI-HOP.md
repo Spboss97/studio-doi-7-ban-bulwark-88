@@ -622,6 +622,24 @@ Mã ở tệp mới `nan/bay_thu.py`; `beasts.py` gọi sang, lệnh nặn như 
 - `steps()` trong `moves.py`: hết lỗi `IndexError` khi hàng cuối còn nhấc chân, như Quản lý 2 báo. Chân giữ đúng thế đã đặt. Chưa nặn lại `phu_04`.
 - `TEP.txt` chưa dựng lại; người gộp dựng.
 
+## 24/12: lỗi chuyển động của Cai, cóc đầm, hai trùm phụ; cây thông và thủy tùng bản nhẹ (Quản lý 4)
+
+Dò bằng `tuyen/thu-chuyen-dong.py`: `cai coc_dam phu_09 phu_10` trước có 26 lỗi nặng, nay **không còn lỗi nặng nào**, còn 78 lỗi nhẹ. Độ dài động tác và mốc `strike` giữ nguyên.
+
+| Thân | Đã sửa |
+|---|---|
+| `cai` | Gục (`die_*`): tay phải tuột khỏi chuôi rồi đưa ra trước đỡ, khuỷu không còn hất qua đầu; chân trước nhấc lên rồi mới đưa ra sau. `dung_day_*` cũng vậy. `dash`: tay cầm vũ khí ở ngang hông. `sweep swing`: tay không lún vào ngực. `slam thrust`: ngón tay hết giật. `phim_dung_len`: nắm cán xa người hơn. Nằm (`phim_nam` tới `phim_ngoi_day`): khuỷu phải hạ gần mặt cát |
+| `coc_dam` | `walk run` viết lại: tay chống xuống trước, chân sau đặt xuống sau, lúc đứng thì lùi đúng bằng đất. Lưỡi phóng ngang, không cắm xuống đất |
+| `phu_09` | Đuôi không chìm đất ở `attack2`. Bụng có vảy đá cháy thay cho khối cam trơn. 67.076 lên 95.556 tam giác |
+| `phu_10` | Lấy các động tác mới của Cai. 167.877 xuống 118.063 tam giác, nhìn không khác |
+
+- **`pine`, `yew` bản nhẹ:** 17.814 xuống 4.578; 17.491 xuống 5.138 tam giác. `world.gd` hàm `put` tự đổi sang bản nhẹ khi cây cách mắt nhìn hơn 17 m (`LIGHT_AT`). Map không phải sửa gì. Đã so ảnh ở `c08-an1` và `c05-an2`.
+- **Đã tự chọn:** ngưỡng 17 m, vì máy quay thường cách Cai 15,5 m, nên cây ngay cạnh Cai vẫn là bản đầy đủ.
+- **Thử:** `quest finds foes rivals blows` OK (chạy với `--fixed-fps 30`), bộ sưu tập OK, `co_tay` 0 thân gãy cổ tay, `soat` OK với `cai coc_dam phu_09`.
+- **Còn lại:** `soat` báo `phu_10` có 4 cạnh da giãn 17 cm giữa hai đùi ở `diu_day`; trùm này không dùng động tác đó trong game. `do_tay` vẫn báo khuỷu 148° ở `phim_ngoi_day` và ngọn thương chạm đùi 9 cm ở `diu_day`.
+- **Gửi Quản lý 3:** `sneak*`, `dau_di`, `diu_*` là động tác đi, thân dời theo gốc. Bộ dò đang coi là đứng yên nên báo trượt 38 đến 56 cm. Nên tính như `walk`.
+- Chưa đo FPS. Chưa xem lại phim mở đầu với động tác mới của Cai. `TEP.txt` chưa dựng lại; người gộp dựng.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -636,7 +654,8 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Bốn quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 9/9 con; mắt linh_xuong đã sửa; đã gộp `main` 839c1b8 |
 | Ngón tay giật khi cầm cán (trùm 2, 3, 5, 7, gunnar, edric) | xong mã nguồn, chờ trộn; chủ của thân nặn lại | commit có dòng này | `nan/moves.py`, `nan/people.py`, `nan/bones.py` |
 | Phế tích và đồ u ám: 21 món dựng lại, ba dáng cho bảy món | xong, chờ trộn | c738672 | xem mục "phế tích và đồ u ám" ngay trên; chưa đo FPS |
-| Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | commit có dòng này | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
+| Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | 5d519f4 | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
+| Lỗi chuyển động nặng của `cai coc_dam phu_09 phu_10`; `pine yew` bản nhẹ | xong, chờ trộn | commit có dòng này | xem mục "lỗi chuyển động của Cai" ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -842,3 +861,60 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - `nan/ngoi.py`: tay đặt trên đùi không còn chìm dưới váy, tạp dề (`ngoi`, `ngoi_cat` và lúc ngồi xuống, đứng lên).
 - `tongue_002` gần như không kéo da: nằm trong miệng, không thấy từ ngoài.
 - Đã chạy: `bo_xuong`, `co_tay`, `soat`, bộ sưu tập, `quest rests duo foes`: 0 lỗi. Chưa thử: tốc độ khung hình; cảnh phim thật của Chủ Tọa với hai thân mới.
+
+## 24/12: ba quái thường của Quản lý 2, kèm hoạt ảnh chết riêng
+
+| Thân | Tam giác trước → sau | Bản xa | Xương | Đổi gì | Chết thế nào |
+|---|---|---|---|---|---|
+| `linh_xuong` | 39.588 điểm lưới → 68.539 tam giác | 8.026 | 122 | Đầu lâu đúng giải phẫu, răng từng chiếc; mũ có gờ, đinh, má mũ lủng lẳng; khiên ván ghép có đai, vết rìu, tên cắm; khăn, đai, băng quấn, giáp ống chân, tên xuyên sườn | 2,1 giây: rời từng khúc, đầu lăn ra trước, kiếm rơi sau cùng |
+| `hon_lanh` | 34.816 điểm lưới → 66.438 tam giác | 16.608 | 128 | Mũ trùm có nếp và mũi khâu; ngực rách lộ sườn và tim băng; vải liệm; cùm và xích đứt; băng trên vai, tay áo | 2,1 giây: bị nhấc lên, kêu, rồi áo rỗng đổ xuống |
+| `tu_si_suong` | 32.009 điểm lưới → 62.440 tam giác | 7.800 | 137 | Mặt nạ sứ nứt vá vàng, miệng khâu; bùa giấy, nến, dây thừng, sách; viền tay áo | 2,4 giây: quỳ, vịn gậy, đổ xuống; gậy đứng thêm một nhịp rồi mới ngã |
+
+- Vượt mức 15 đến 35 nghìn trên bảng, ngang ba quái của Quản lý 1 (75 đến 80 nghìn). Đã tự chọn như vậy vì bản xa vẫn nhẹ. Nếu nặng máy: giảm ở `nan/ba_quai.py`.
+- Mỗi ngón tay có ba khớp riêng. Tên động tác, mốc `strike` giữ nguyên; chỉ `die` dài hơn (trước 1,5 giây).
+- Mã: `nan/ba_quai.py` (đồ mặc, cú ngã), `nan/dau_lau.py` (đầu lâu mới, ai cần thì gọi `so(h)` và `mat(h)`; hàm `skull` cũ giữ nguyên).
+- Đạt: `co_tay`, `soat`, bộ sưu tập, `quest foes finds`, xem ảnh 4 phe mỗi loài. **Còn:** khi nằm, lớp váy phía dưới thân lún quá 5 cm (`hon_lanh` 17 cm, `tu_si_suong` 10 cm), nhìn ngoài không thấy; chìa khóa của `linh_xuong` lún 5,6 cm. Chưa đo FPS.
+
+## 24/12: sửa lỗi chuyển động Gunnar và Mari (Quản lý 2)
+
+- **`gunnar`: 0 lỗi** (trước: 2 nặng, 1 nhẹ). Tay trái xòe ra khi đưa tới cán rồi mới nắm; giữa cú bổ `skill`, cán vòng qua bên hông thay vì xuyên bụng. Mốc `strike` và độ dài giữ nguyên.
+- **`mari`: hết lỗi nặng.** `diu_ngoi`: trước đây cẳng tay trái xuyên qua ngực mình 10 cm; nay cô buông cổ tay Cai, chống tay lên đùi, rồi đứng thẳng. `diu_day`: chân nhấc khỏi đất thay vì lê. Độ dài giữ nguyên nên phim không phải chỉnh. **Phim 3 cần quay lại nếu muốn có động tác mới.**
+- Máy dò còn báo `mari diu_di` trượt 40 cm (nhẹ): báo nhầm, vì `diu_di` là động tác đi mà máy đo như đứng yên. Ai giữ `tuyen/thu-chuyen-dong.py` có thể tính nó như `walk`.
+- Đạt: `co_tay`, `soat`, `quest duo rests`.
+- **`phu_04`, `phu_05`: hết lỗi nặng.** Chuột chũi: xác nằm trên mặt đất (trước chìm 31% thân), vuốt không cắm xuyên đất ở `attack2`. Người Đánh Chuông Câm: quả lắc không cắm xuống đất ở `attack3`, `howl`. Còn lỗi nhẹ: da nách `phu_04` kéo giãn khi giơ tay cao (có lông phủ), `run` trượt chân; khuỷu phải `phu_05` xòe 145 độ một nhịp. `quest rivals` đạt.
+- Mới: `nan/cham_dat.py`, lớp `Dat(sk, M)` tìm điểm thấp nhất của da trong một thế và nâng thân lên khỏi đất (`lift`). Ai có xác chìm đất thì dùng được.
+
+## 24/12: ba tinh anh của Quản lý 2
+
+| Thân | Tam giác | Bản xa | Xương | Đổi gì |
+|---|---|---|---|---|
+| `ta_linh_xuong` | 87.905 | 21.975 | 140 | Đầu lâu đúng giải phẫu, đốm lửa trong hốc mắt thay bóng đèn; ngón tay có khớp; `howl` xoay trên mũi chân |
+| `ta_hon_lanh` | 88.633 | 22.124 | 173 | Đầu lâu mới, một mắt sáng một mắt mờ; có cổ xương (trước đầu lơ lửng); cổ áo và dải liệm; nếp vải |
+| `ta_tu_si_suong` | 60.261 | 15.060 | 210 | Mặt nạ sơn mài đen nứt hàn vàng, mắt chảy lệ sáng; mũ trùm có nếp và mũi khâu; riềm đồng; nếp vải |
+
+- Cách ngã giữ như cũ, vì mỗi con đã có cách riêng. Tên động tác, độ dài, mốc `strike` không đổi.
+- Máy dò: 0 lỗi nặng. Lỗi nhẹ còn lại ở `ta_linh_xuong`: chân trượt 42 đến 60 cm ở ba đòn, liềm giật một nhịp. `soat` báo váy `ta_hon_lanh` căng 20 cm khi xác nằm xòe; nhìn hình không thấy hở.
+- Đạt: `co_tay`, `quest foes finds`. Bộ sưu tập chỉ còn 2 lỗi của `qua_sat`, `doi_do` (Quản lý 3). Chưa đo FPS.
+
+## 24/12: map chương 3, 4, 5 của Quản lý 2
+
+Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c03_lamps` | Giàn đèn bầu treo cho người không về, mỗi đèn một thẻ tên; dưới đất có đôi giày, bát cơm, vòng cói | 13.922 |
+| `c03_cocoons` | Vòm rễ liễu giăng tơ, ba cái kén; một kén thò bàn tay xương, một kén lòi chiếc giày | 17.296 |
+| `c03_shrine` | Miếu một chân, rắn quấn quanh cột, đèn xanh | 8.576 |
+| `c04_tags` | Bảng thẻ đồng của thợ mỏ, có đinh trống; ngọn đèn để dành cho người về muộn | 15.958 |
+| `c04_winch` | Guồng tời trên miệng giếng mỏ, dây đã bị cắt, đáy giếng phát sáng | 7.110 |
+| `c04_hand` | Bàn tay đá khổng lồ nắm tinh thể (báo trước Người Đá) | 20.282 |
+| `c05_bell` | Chuông bọc vải, buộc dây, dán lời thề; quả lắc nằm trên gối | 12.822 |
+| `c05_seven` | Vòng sắt bảy cây nến, cây giữa chưa ai thắp | 13.828 |
+| `c05_book` | Sách lớn bị khâu miệng bằng chỉ đỏ, kim còn treo | 11.310 |
+
+Đã đặt trong kho (chỉ thêm, không dời vật cũ). Số tam giác thêm: `c03-an1` 25.872, `c03-an2` 22.498, `c04-an1` 43.350, `c04-an2` 20.282, `c05-an1` và `c05-an2` mỗi map 37.960.
+
+- Đạt: `thu-ket` 6 map 0 lỗi; `dao` 6 map OK; `quest finds foes rests`. Đã chụp sáu chỗ ở mỗi map `c03-an1`, `c04-an1`, `c05-an1`, `c05-an2`, ba chỗ ở `c03-an2`, `c04-an2`. Chưa đo FPS.
+- **Đề nghị cho map chính trên SPBoss (Chủ Tọa đặt):** `c03_lamps` ở c03-m06, `c03_cocoons` ở c03-m08, `c03_shrine` ở c03-m05 và m10; `c04_tags` ở c04-m01, `c04_winch` ở c04-m04, `c04_hand` ở c04-m10; `c05_bell` ở c05-m06, `c05_seven` ở c05-m04, `c05_book` ở c05-m09. Đặt xong nhớ chạy `thu-ket` và `dao`: `c05_book` cạnh ghế và ao từng làm dân làng bị vướng.
+- Thấy mà không sửa (vật chung): nấm `mushrooms` có mũ màu xanh nhạt sáng đều, ban ngày nhìn như mảng phẳng không có khối. Nên giảm phần tự sáng.
+- Đã tự chọn: giá bảy nến làm dạng vòng tròn thay vì bảy nhánh thẳng hàng, vì dạng thẳng hàng trùng với đồ thờ của một tôn giáo có thật.
