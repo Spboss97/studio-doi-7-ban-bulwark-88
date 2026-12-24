@@ -1824,3 +1824,8 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - **Lỗi đã sửa:** boss gục rồi mà chiêu dài của nó vẫn chạy hơn 6 giây và vẫn gây sát thương cho người thắng. Nay chiêu tắt dần trong khoảng 1 giây (`Fx.go_out`, gọi trong `Foe._fall`).
 - **Trộn `main` có `Stir` và tiếng mới:** `foe.gd` giữ cả hai phần: `Stir.of(self)` rồi `Heft.on(self)`; tiếng gầm mới, đòn thường chọn bằng `_blow()`.
 - **Còn thiếu tệp tiếng:** `am/nhac-thang.ogg` (nhạc thắng) và lời nói của boss `am/loi/quai-*`; một phần lời nói đang nằm trên máy chủ dự án.
+
+### Dân làng tránh trận trùm (Quản lý 5)
+- Trước đây dân đi dạo xuyên qua giữa trận. Nay trong `scripts/folk.gd`: trùm nào đang thức mà ở gần hơn 9 m thì dân chạy ra xa, đứng ngoài nhìn; trùm gục hoặc thôi đánh thì họ lại đi dạo.
+- Ba thân dân có thêm động tác `run` do `nan/dan_chay.gd` lấy từ Gunnar và Maud. Ai dựng lại `dan_0`, `dan_1`, `dan_2` thì chạy lại: `godot --headless --path . -s nan/dan_chay.gd`.
+- `quest san` và `quest dau` nay tự báo lỗi "people in the middle of the fight" khi có người ở gần trùm dưới 5 m quá 1,5 giây.

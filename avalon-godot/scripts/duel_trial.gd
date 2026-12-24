@@ -64,7 +64,7 @@ func run(world: Node3D) -> void:
 	print("DUMB ", " ".join(dumb))
 	if lack.size(): say("sounds without a file", " ".join(lack))
 	for i in 2: if moves.get(i, {}).size() < 3: say("he shows too little", "%s: %s" % [two[i].id, moves.get(i, {}).keys()])
-	each.sort(); print("DAU ", JSON.stringify({"map": w.key, "a": two[0].id, "b": two[1].id, "thang": kq, "giay": snappedf(end * DT, 0.1), "man": two.map(func(f): return f.act), "mau": two.map(func(f): return roundi(maxf(0, f.hp))), "trung": stands.map(func(p): return p.hits), "dong_tac": [moves.get(0, {}).size(), moves.get(1, {}).size()], "chieu": spells.size(), "tieng": Sound.asked.size(), "tieng_cung_luc": loud, "hieu_ung_cung_luc": lights, "ms_giua": snappedf(each[each.size() / 2], 0.01), "ms_99": snappedf(each[int(each.size() * 0.99)], 0.01), "loi": bad}))
+	each.sort(); print("DAU ", JSON.stringify({"map": w.key, "a": two[0].id, "b": two[1].id, "thang": kq, "giay": snappedf(end * DT, 0.1), "man": two.map(func(f): return f.act), "mau": two.map(func(f): return roundi(maxf(0, f.hp))), "trung": stands.map(func(p): return p.hits), "dan": [snappedf(crowd.get("gan", 99.0), 0.1), crowd.get("buoc", 0)], "dong_tac": [moves.get(0, {}).size(), moves.get(1, {}).size()], "chieu": spells.size(), "tieng": Sound.asked.size(), "tieng_cung_luc": loud, "hieu_ung_cung_luc": lights, "ms_giua": snappedf(each[each.size() / 2], 0.01), "ms_99": snappedf(each[int(each.size() * 0.99)], 0.01), "loi": bad}))
 	print("MOVES ", moves); print("SPELLS ", spells); w.get_tree().quit(int(not bad.is_empty()))
 
 func _place(f: Foe, p: Vector2) -> Vector3:      # the nearest spot with room for him
@@ -94,7 +94,19 @@ func _apart() -> void:      # two bodies do not stand in one another; the lighte
 	var a := two[0]; var b := two[1]; if not a.leapt.is_empty() or not b.leapt.is_empty() or stands.any(func(p): return p.safe > 0): return
 	var d := b.flat() - a.flat(); var need := (a.wide + b.wide) * 0.62; if d.length() < need and d.length() > 0.01: var x := d.normalized() * minf(need - d.length(), 0.04); a._shift(-x * 0.5); b._shift(x * 0.5)
 
+## Who lives here must not stroll through the fight: [nearest metres, steps within five metres of a boss]. Also for scripts/boss_trial.gd.
+static func onlookers(w_: Node3D, bosses: Array, sum: Dictionary, second: float) -> String:
+	var out := ""; for g: Folk in w_.folk:
+		var me := Vector2(g.global_position.x, g.global_position.z); var d := 99.0; for b in bosses: if is_instance_valid(b) and b.awake and not b.dead: d = minf(d, b.flat().distance_to(me))
+		var k := g.get_instance_id(); var n: int = sum.get(k, 0) + 1 if d < 5.0 and second > 5.0 else 0; sum[k] = n
+		if d < 5.0 and second > 5.0: sum["buoc"] = sum.get("buoc", 0) + 1
+		if second > 5.0: sum["gan"] = minf(sum.get("gan", 99.0), d)
+		if n == 90: out = "%s (%s) %.1f m from the boss at second %.1f" % [g.who, "free to go" if g.roads else "stays", d, second]
+	return out
+var crowd := {}
+
 func _look(fight: bool) -> void:
+	if fight: var o := onlookers(w, two, crowd, t * DT); if o: say("people in the middle of the fight", o)
 	var evil := w.get_tree().get_nodes_in_group("evil"); lights = maxi(lights, evil.size()); for q in evil: if not q.has_meta("dem"): q.set_meta("dem", 1); var n := String(q.name).get_slice("@", 1) if String(q.name).begins_with("@") else String(q.name); n = n if n.begins_with("phu-") else n.rstrip("0123456789"); spells[n] = spells.get(n, 0) + 1
 	if is_instance_valid(Sound.me): loud = maxi(loud, Sound.me.voices.filter(func(v): return v.p.playing).size())
 	for i in 2:

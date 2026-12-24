@@ -37,17 +37,42 @@ func roam_on(roads_: Way, others_: Array, shun_: Array, herd_: Herd) -> void: ro
 
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
 
+## A boss who fights: nobody goes near him. Who is near runs away as far as DREAD, stands there and looks on; nobody chooses a way into the fight before it is over.
+const DREAD := 9.0; var dread: Foe; var fled := false
+func _dreads(me: Vector2) -> Foe:      # the nearest one who is awake, if he is near enough to be feared
+	var best: Foe; var least := DREAD + 4.0
+	if herd: for o in herd.big:
+		if is_instance_valid(o) and o.awake and not o.dead: var d: float = o.flat().distance_to(me); if d < least: least = d; best = o
+	return best
+func _safe(p: Vector2, me: Vector2, strict: bool) -> bool:      # strict: and the way there does not lead past him
+	for o in herd.big:
+		if not is_instance_valid(o) or o.dead or not o.awake: continue
+		var c: Vector2 = o.flat(); if c.distance_to(p) < DREAD + 0.8: return false
+		if strict and c.distance_to(Geometry2D.get_closest_point_to_segment(c, me, p)) < minf(DREAD, c.distance_to(me)) - 0.6: return false
+	return true
+
 func _choose(me: Vector2) -> void:   # somewhere on the map with room about it, and not on the way of the hero
 	for k in 60:
 		var p := Vector2(randf_range(roads.x0 + 1.5, roads.x0 + roads.nx * Way.CELL - 2.0), randf_range(roads.z0 + 1.5, roads.z0 + roads.nz * Way.CELL - 2.0))
 		if roads.room(p) < 0.6 or not Land.open(p.x, p.y) or p.distance_to(me) < 4.0 or shun.any(func(q): return q.distance_squared_to(p) < 1.2): continue
+		if herd and not _safe(p, me, k < 45): continue
 		aim = p; job = WorkerThreadPool.add_task(func(): fresh = roads.spread(p, ROOM)); return
 	wait = 2.0
 
 func _goes(q: Vector2, me: Vector2) -> bool: return Land.open(q.x, q.y) and roads.room(q) >= minf(0.36, roads.room(me) + 0.0005)
 
 func _roam(dt: float, me: Vector2) -> Vector2:   # where he wants to go now, with what speed
-	wait -= dt
+	wait -= dt; dread = _dreads(me); var c := dread.flat() if dread else Vector2.ZERO; var near_ := me.distance_to(c) if dread else 99.0; var off := (me - c).normalized()
+	fled = near_ < DREAD - (0.0 if fled else 0.8)      # he runs until he is well out of it
+	if fled and aim != Vector2.INF and aim.distance_to(c) < DREAD + 0.4: aim = Vector2.INF
+	if fled: wait = -1.0
+	var gives := _way_on(dt, me)
+	if dread and gives != Vector2.ZERO and gives.dot(off) < (-0.5 if fled else -0.15) and near_ < DREAD + 0.8: aim = Vector2.INF; wait = maxf(wait, 0.0 if fled else 1.5); gives = Vector2.ZERO      # that way leads into the fight
+	if fled and gives == Vector2.ZERO:      # while he still looks for a way: straight away from him, along whatever stands there
+		for a in [0.0, 0.7, -0.7, 1.4, -1.4]: var d := off.rotated(a); if _goes(me + d * 0.3, me): return d
+	return gives
+
+func _way_on(dt: float, me: Vector2) -> Vector2:
 	if job >= 0:
 		if not WorkerThreadPool.is_task_completed(job): return Vector2.ZERO
 		WorkerThreadPool.wait_for_task_completion(job); job = -1; far = fresh
@@ -56,7 +81,7 @@ func _roam(dt: float, me: Vector2) -> Vector2:   # where he wants to go now, wit
 		if wait < 0: _choose(me)
 		return roads.out(me) if roads.room(me) < ROOM else Vector2.ZERO      # so close to a wall that no way begins here: first away from it
 	afraid = herd != null and herd.all.any(func(b): return b.mood == "hunt" and b.at.distance_squared_to(me) < 16.0)
-	if afraid: return Vector2.ZERO      # he keeps still until they are gone
+	if afraid and not fled: return Vector2.ZERO      # he keeps still until they are gone
 	if me.distance_to(aim) < 0.4: aim = Vector2.INF; wait = randf_range(3.0, 9.0); home = facing; trips += 1; lost = 0.0; return Vector2.ZERO
 	var q := roads.lead(me, far, ROOM)
 	if q == me:
@@ -77,12 +102,12 @@ func _physics_process(dt: float) -> void:
 	if near != near_was: near_was = near; if not talking: body.look_to((hero.body if hero is Hero else hero) if near else null, 0.8)
 	if talking: want = atan2(hero.global_position.x - me.x, hero.global_position.z - me.y)
 	elif roads:
-		var d := _roam(dt, me); var top := body.speed_of("walk"); var close := distance()
+		var d := _roam(dt, me); var top := body.speed_of("run") if fled and body.player.has_animation("run") else body.speed_of("walk") * (1.5 if fled else 1.0); var close := distance()
 		if close < 0.95 and hero is Hero and Vector2(hero.velocity.x, hero.velocity.z).length() > 0.5:   # he wants to pass: a step to the side
 			var h := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var off := me - Vector2(hero.global_position.x, hero.global_position.z); aside = h.orthogonal() * (1.0 if h.orthogonal().dot(off) >= 0 else -1.0)
 			if not _goes(me + aside * 0.3, me): aside = -aside if _goes(me - aside * 0.3, me) else h
 			d = aside
-		elif close < 1.3 and hero.visible: d = Vector2.ZERO
+		elif close < 1.3 and hero.visible and not fled: d = Vector2.ZERO
 		if d != Vector2.ZERO:
 			want = atan2(d.x, d.y); pace = top * maxf(0.0, cos(angle_difference(facing, want))) if close > 0.95 or not hero.visible else top; var step := (Vector2(sin(facing), cos(facing)) if close > 0.95 or not hero.visible else d) * pace * dt; var q := me + step
 			if not _goes(q, me): var n := roads.out(me); q = me + step - n * minf(step.dot(n), 0.0) + n * 0.004      # along the wall
@@ -90,7 +115,7 @@ func _physics_process(dt: float) -> void:
 			else: q = me
 			var went := q.distance_to(me); gone += went; lost = lost + dt if went < top * dt * 0.2 else maxf(0.0, lost - dt * 2.0)
 			if lost > 4.0: lost = 0.0; aim = Vector2.INF; wait = 0.0; given_up += 1      # it does not go on here: somewhere else
-		else: want = facing
+		else: want = facing if dread == null else atan2(dread.global_position.x - me.x, dread.global_position.z - me.y)
 	elif beat and not (distance() < 1.3):
 		wait -= dt
 		if wait < 0:

@@ -8,7 +8,7 @@ extends RefCounted
 
 const DT := 1 / 60.0
 var w: Node3D; var h: Hero; var s: Adventure; var f: Foe; var way: Way; var bad := {}; var rng := RandomNumberGenerator.new(); var t := 0; var real := false
-var goal := Vector2.INF; var far := PackedInt32Array(); var asked := 0; var held := 0; var aside := 0; var way_ := Vector2.ZERO; var before := Vector2.INF; var turns := 0; var still := 0; var where := []; var laps := {}; var let_go := 0; var was_awake := false; var skills := {}; var seen := -1; var last := 0; var start := Vector2.ZERO; var seen_at := 0; var dodge := false
+var goal := Vector2.INF; var far := PackedInt32Array(); var asked := 0; var held := 0; var aside := 0; var way_ := Vector2.ZERO; var before := Vector2.INF; var turns := 0; var still := 0; var where := []; var laps := {}; var let_go := 0; var was_awake := false; var skills := {}; var seen := -1; var last := 0; var start := Vector2.ZERO; var up_ := 0.0; var crowd := {}; var seen_at := 0; var dodge := false
 
 func flat() -> Vector2: return Vector2(h.global_position.x, h.global_position.z)
 func xy(p: Vector2) -> String: return "%.1f %.1f" % [p.x, p.y]
@@ -52,7 +52,7 @@ func run(world: Node3D, part: String) -> void:
 		var n := 0; while flat().distance_to(out) > 0.9 and n < 60 * 60: n += 1; await _step(_to(out))
 		if n >= 60 * 60: say("no way on after the fight", "at %s" % xy(flat()))
 		if skills.size() < (2 if f is Rival else 3): say("he shows too little", str(skills))
-	print("TRAN ", JSON.stringify({"map": w.key, "ai": f.id, "ten": f.tag.text, "that": real, "kq": kq, "con": made, "con_lai": foes_left, "den": snappedf(came * DT, 0.1), "giay": snappedf(took, 0.1), "mau": roundi(maxf(f.hp, 0)), "tren": roundi(f.top), "thanh": f.act, "chieu": skills.size(), "binh": drunk, "cai": [roundi(h.hp), roundi(h.top)], "buong": let_go, "loi": bad})); w.get_tree().quit(int(not bad.is_empty()))
+	print("TRAN ", JSON.stringify({"map": w.key, "ai": f.id, "ten": f.tag.text, "that": real, "kq": kq, "con": made, "con_lai": foes_left, "den": snappedf(came * DT, 0.1), "giay": snappedf(took, 0.1), "mau": roundi(maxf(f.hp, 0)), "tren": roundi(f.top), "thanh": f.act, "chieu": skills.size(), "dan": [snappedf(crowd.get("gan", 99.0), 0.1), crowd.get("buoc", 0)], "binh": drunk, "cai": [roundi(h.hp), roundi(h.top)], "buong": let_go, "loi": bad})); w.get_tree().quit(int(not bad.is_empty()))
 
 func _presses(lot: int) -> void:
 	seed(lot); rng.seed = lot; w.creatures(30, false); await w.get_tree().physics_frame; h.set_physics_process(false); Spells.peace = true; var up := 0; var hangs := 0
@@ -92,6 +92,7 @@ func _to(p: Vector2) -> Vector2:
 
 func _step(d: Vector2) -> void:
 	h.step(d, true, DT); await w.get_tree().physics_frame; t += 1
+	if f.awake and not f.dead: up_ += DT; var o := DuelTrial.onlookers(w, [f], crowd, up_); if o: say("people in the middle of the fight", o)
 	if not real: h.hp = h.top; h.ills.clear()
 	if t % 6 == 0 and not f.dead: _look()
 
