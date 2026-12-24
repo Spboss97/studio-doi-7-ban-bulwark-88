@@ -510,3 +510,5 @@ Tệp `.blend` nằm trong `blender/`; tôi không đẩy chúng lên kho vì n�
 Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo được FPS.** Khi đo, xem trước `c03-m01` (đủ lò rèn, quầy, hai lều, nhà sàn).
 
 **Đã thử:** `test` trên c01-an2, c03-m01, c05-an2, c10-an1; `quest foes`, `quest rivals`, `dao` trên c03-m01, đều đạt. `quest finds` trên c03-m01 vẫn hỏng 3 mục như đã ghi ở trên, có từ trước. **Chưa thử:** các nhà không có trong map nào (`chapel`, `tower`…) mới xem trên map tạm, chưa đi thử quanh chúng.
+
+**Lô 1b, bậc và lan can lâu đài** (`castle.gd`, hàm `court`): 18 bậc nay xếp từng viên dài ngắn khác nhau, mòn giữa, có viên gãy đôi và đá vụn; lan can có mũ đá từng viên, con tiện tròn, vài con gãy, trụ mất chóp. Sân từ 56 700 lên 118 500 tam giác. Độ cao từng bậc và chỗ ngai không đổi, nên phim không phải sửa. `test` và `quest vua-tran` trên mo-dau-hac-thanh, `test` trên mo-dau-song-ru đều đạt.

@@ -247,21 +247,52 @@ static func walls(s: int, sg: float) -> MB:   # one side: gate tower, long wall,
 
 static func court(s: int) -> MB:   # floor, stairs, the low wall at the edge of the cliff, stands for fire and kings
 	var m := MB.new(s); m.face([V(-22.5, 0.13, 13.4), V(22.5, 0.13, 13.4), V(22.5, 0.13, -15.4), V(-22.5, 0.13, -15.4)], Vector3.UP, STONE.lightened(0.08), FLOOR)
-	for i in 18: var y := 0.13 + i * 0.16; var z := -9.0 - i * 0.30; block(m, V(0, y - 0.02, (z + FRONT + 2.6) / 2 - 0.4), V(11.6 - i * 0.05, 0.18, z - FRONT - 1.8), TRIM.darkened(0.06 + 0.08 * (i % 2)), Gothic.MOULD)
+	for i in 18: var y := 0.13 + i * 0.16; var z := -9.0 - i * 0.30; block(m, V(0, y - 0.03, (z + FRONT + 2.6) / 2 - 0.55), V(11.5 - i * 0.05, 0.18, z - FRONT - 2.1), TRIM.darkened(0.30), Gothic.DRESSED); _tread(m, 11.6 - i * 0.05, y + 0.07, z, i)
+	for i in 26: var k := m.rng.randi() % 16; var sg := 1.0 if i % 2 else -1.0; var q := m.r(0.045, 0.13); m.stone(V(sg * m.r(2.2, 5.5), 0.31 + k * 0.16 + q * 0.4, -9.10 - k * 0.30 + m.r(-0.04, 0.05)), V(q, q * 0.7, q * 0.9), TRIM.darkened(m.r(0.15, 0.4)), 6)      # what has fallen on them
 	for sg in [-1.0, 1.0]:
-		for i in 3: var z := -8.6 - i * 2.2; block(m, V(sg * 6.9, 0, z), V(2.0, 1.2 + i * 1.0, 2.2), STONE); Gothic.quoins(m, V(sg * 6.9, 0, z), V(2.0, 1.2 + i * 1.0, 2.2), TRIM.darkened(0.08), true, 0.72); block(m, V(sg * 6.9, 1.2 + i * 1.0, z), V(2.25, 0.24, 2.3), TRIM, Gothic.MOULD)
+		for i in 3: var z := -8.6 - i * 2.2; block(m, V(sg * 6.9, 0, z), V(2.0, 1.2 + i * 1.0, 2.2), STONE); Gothic.quoins(m, V(sg * 6.9, 0, z), V(2.0, 1.2 + i * 1.0, 2.2), TRIM.darkened(0.08), true, 0.72); _slab(m, V(sg * 6.9, 1.2 + i * 1.0, z), V(2.25, 0.24, 2.3))
 		figure(m, V(sg * 6.9, 1.44, -8.6), 2.0); brazier(m, V(sg * 6.9, 3.44, -13.0), 1.0)
-		for q in [-6.2, 0.0, 6.2]: block(m, V(sg * 17.6, 0, q), V(2.3, 0.5, 2.3), TRIM, CARVED); block(m, V(sg * 17.6, 0.5, q), V(1.8, 1.5, 1.8), STONE); Gothic.quoins(m, V(sg * 17.6, 0.5, q), V(1.8, 1.5, 1.8), TRIM.darkened(0.08), true, 0.6); block(m, V(sg * 17.6, 2.0, q), V(2.1, 0.28, 2.1), TRIM, CARVED); figure(m, V(sg * 17.6, 2.28, q), 2.35, -sg * PI / 2)
+		for q in [-6.2, 0.0, 6.2]: _slab(m, V(sg * 17.6, 0, q), V(2.3, 0.5, 2.3)); block(m, V(sg * 17.6, 0.5, q), V(1.8, 1.5, 1.8), STONE); Gothic.quoins(m, V(sg * 17.6, 0.5, q), V(1.8, 1.5, 1.8), TRIM.darkened(0.08), true, 0.6); _slab(m, V(sg * 17.6, 2.0, q), V(2.1, 0.28, 2.1)); figure(m, V(sg * 17.6, 2.28, q), 2.35, -sg * PI / 2)
 		for q in [-3.1, 3.1, 9.6]: block(m, V(sg * 17.8, 0, q), V(1.0, 0.9, 1.0), STONE); Gothic.quoins(m, V(sg * 17.8, 0, q), V(1.0, 0.9, 1.0), TRIM.darkened(0.08), true, 0.42); brazier(m, V(sg * 17.8, 0.9, q), 0.9)
 		parapet(m, V(sg * 19.6, 0, -12.4), V(sg * 19.6, 0, 11.4)); parapet(m, V(sg * 19.6, 0, 12.6), V(sg * 5.4, 0, 12.6))
 		for i in 7: m.stone(V(sg * m.r(3.6, 5.4), 0.2, m.r(11.6, 13.4)), Vector3.ONE * m.r(0.16, 0.42), TRIM.darkened(0.3))      # here the wall has fallen into the sea
 		block(m, V(sg * 4.9, 0, 12.6), V(0.8, 0.62, 0.55), STONE, BLOCKS, 0.1)
 	throne(m); return m
 
+## The front of one stair, its top at y and its lip at z: stones of unlike length, worn hollow in the middle where people walked, some with a corner gone, some sunk.
+static func _tread(m: MB, W: float, y: float, z: float, row: int) -> void:
+	var x := -W / 2
+	while x < W / 2 - 0.02:
+		var w := m.r(0.55, 1.45); if W / 2 - x - w < 0.45: w = W / 2 - x
+		var mid := x + w / 2; x += w; var worn := exp(-mid * mid / 5.0); var c := TRIM.darkened(m.r(0.02, 0.20)).lightened(0.06 * worn)
+		if absf(mid) > 2.0 and m.rng.randf() < 0.09:      # broken in two, the smaller half tipped forward
+			var cut := m.r(0.3, 0.6); var a := w * cut; Mason.hewn(m, Transform3D(Basis(Vector3.UP, 0.03), V(mid - w / 2 + a / 2, y - 0.09, z - 0.24)), V(a - 0.03, 0.18, 0.50), c, 0.030, Mason.HEWN, 0.8); Mason.hewn(m, Transform3D(Basis.from_euler(V(m.r(0.04, 0.12), m.r(-0.08, 0.08), m.r(-0.05, 0.05))), V(mid + w / 2 - (w - a) / 2, y - 0.115, z - 0.21)), V(w - a - 0.05, 0.17, 0.48), c.darkened(0.08), 0.035, Mason.HEWN, 1.0); continue
+		Mason.hewn(m, Transform3D(Basis.from_euler(V(m.r(-0.006, 0.010), m.r(-0.008, 0.008), m.r(-0.005, 0.005))), V(mid, y - 0.09 - 0.012 * worn, z - 0.25 + m.r(-0.02, 0.02))), V(w - 0.014, 0.18, 0.52), c, 0.020 + 0.010 * worn, Mason.HEWN, 0.35)
+	if row % 3 == 1: for e: float in [-1.0, 1.0]: Mason.tuft(m, V(e * m.r(3.4, W / 2 - 0.3), y - 0.16, z + 0.02), m.r(0.08, 0.16))
+## A slab of four unlike stones, its foot at p.
+static func _slab(m: MB, p: Vector3, s: Vector3) -> void:
+	var a := s.x * m.r(0.38, 0.62); var b := s.z * m.r(0.38, 0.62)
+	for q in [[0.0, a, 0.0, b], [a, s.x, 0.0, s.z * 0.5], [a, s.x, s.z * 0.5, s.z], [0.0, a, b, s.z]]: Mason.hewn(m, Transform3D(Basis.IDENTITY, p + V((q[0] + q[1]) / 2 - s.x / 2, s.y / 2, (q[2] + q[3]) / 2 - s.z / 2)), V(q[1] - q[0] - 0.012, s.y + m.r(-0.008, 0.008), q[3] - q[2] - 0.012), TRIM.darkened(m.r(0, 0.12)), 0.038, Mason.HEWN, 0.6)
+## A row of coping or footing stones from a to b, tall and deep; gone: how many are missing.
+static func _row(m: MB, a: Vector3, b: Vector3, tall: float, deep: float, col: Color, gone := 0.0) -> void:
+	var d := b - a; var L := d.length(); d /= L; var yaw := atan2(-d.z, d.x); var x := 0.0
+	while x < L - 0.02:
+		var w := m.r(0.62, 1.25); if L - x - w < 0.4: w = L - x
+		var mid := a + d * (x + w / 2); x += w
+		if m.rng.randf() < gone: m.stone(mid + V(-d.z, 0, d.x) * m.r(-0.7, 0.7) - V(0, a.y - 0.16, 0), V(0.26, 0.15, 0.20), col.darkened(0.1), 7); continue
+		Mason.hewn(m, Transform3D(Basis.from_euler(V(m.r(-0.012, 0.012), yaw + m.r(-0.012, 0.012), m.r(-0.012, 0.012))), mid + V(0, tall / 2, 0)), V(w - 0.016, tall, deep + m.r(-0.025, 0.025)), col.darkened(m.r(0, 0.16)), 0.032, Mason.HEWN, 0.45)
 static func parapet(m: MB, a: Vector3, b: Vector3) -> void:   # a low wall with an open pattern of small arches
-	var d := b - a; var L := d.length(); d /= L; var yaw := atan2(-d.z, d.x); var n := int(L / 0.62); block(m, (a + b) / 2, V(L, 0.42, 0.62), STONE, BLOCKS, yaw); block(m, (a + b) / 2 + V(0, 1.06, 0), V(L, 0.20, 0.62), TRIM, CARVED, yaw)
-	for i in n: var p := a + d * L * (i + 0.5) / n; m.tube([p + V(0, 0.4, 0), p + V(0, 0.55, 0), p + V(0, 0.95, 0), p + V(0, 1.08, 0)], [0.14, 0.08, 0.08, 0.15], TRIM, CARVED, 7)
-	for i in int(L / 6.0) + 1: var p := a + d * minf(L, i * L / int(L / 6.0)); block(m, p, V(0.85, 1.45, 0.85), STONE, BLOCKS, yaw); block(m, p + V(0, 1.45, 0), V(0.98, 0.16, 0.98), TRIM, CARVED, yaw); turned(m, p, [[0.62, 1.6], [0.02, 2.35]], TRIM, CARVED, 4, true, yaw + PI / 4)
+	var d := b - a; var L := d.length(); d /= L; var yaw := atan2(-d.z, d.x); var n := int(L / 0.62); _row(m, a, b, 0.25, 0.70, STONE.lightened(0.05)); _row(m, a + V(0, 0.25, 0), b + V(0, 0.25, 0), 0.17, 0.60, TRIM); _row(m, a + V(0, 1.06, 0), b + V(0, 1.06, 0), 0.20, 0.64, TRIM.lightened(0.04), 0.05)
+	for i in n: 
+		var p := a + d * L * (i + 0.5) / n; Mason.hewn(m, Transform3D(Basis(Vector3.UP, yaw), p + V(0, 0.46, 0)), V(0.27, 0.09, 0.27), TRIM, 0.018)
+		if m.rng.randf() < 0.10: m.tube([p + V(0, 0.48, 0), p + V(0, 0.56, 0), p + V(0.02, m.r(0.62, 0.75), 0)], [0.11, 0.115, 0.06], TRIM, CARVED, 9, 0.12); continue      # snapped off
+		m.tube([0.50, 0.53, 0.56, 0.66, 0.74, 0.80, 0.90, 0.97, 1.00].map(func(y: float) -> Vector3: return p + V(0, y, 0)), [0.10, 0.10, 0.075, 0.118, 0.105, 0.070, 0.062, 0.085, 0.085], TRIM.darkened(m.r(0, 0.12)), CARVED, 10); Mason.hewn(m, Transform3D(Basis(Vector3.UP, yaw), p + V(0, 1.03, 0)), V(0.25, 0.07, 0.25), TRIM, 0.015)
+	for i in int(L / 6.0) + 1:
+		var p := a + d * minf(L, i * L / int(L / 6.0))
+		for k in 4: Mason.hewn(m, Transform3D(Basis(Vector3.UP, yaw + m.r(-0.015, 0.015)), p + V(0, 0.18 + 0.3625 * k, 0)), V(0.94 if k == 0 else 0.86 - 0.03 * (k % 2), 0.355, 0.94 if k == 0 else 0.83 + 0.03 * (k % 2)), STONE.lightened(0.05).darkened(m.r(0, 0.14)), 0.035, Mason.HEWN, 0.6)
+		Mason.hewn(m, Transform3D(Basis(Vector3.UP, yaw), p + V(0, 1.53, 0)), V(1.0, 0.16, 1.0), TRIM, 0.03, Mason.HEWN, 0.6)
+		if m.rng.randf() < 0.25: m.stone(p + V(0, 1.72, 0), V(0.30, 0.20, 0.28), TRIM, 8)      # its point is broken off
+		else: turned(m, p, [[0.62, 1.61], [0.50, 1.68], [0.44, 1.70], [0.02, 2.38]], TRIM, CARVED, 4, true, yaw + PI / 4); m.ball(p + V(0, 2.40, 0), Vector3.ONE * 0.075, TRIM, CARVED, 9, 6)
 
 static func brazier(m: MB, p: Vector3, k: float) -> void:   # three legs, a basket, coals
 	for i in 3: var a := TAU * i / 3 + 0.5; m.tube([p + V(cos(a) * 0.42, 0, sin(a) * 0.42) * k, p + V(cos(a) * 0.16, 0.6, sin(a) * 0.16) * k, p + V(cos(a) * 0.44, 1.12, sin(a) * 0.44) * k], [0.05 * k, 0.04 * k, 0.04 * k], BLACK, IRON, 6)
