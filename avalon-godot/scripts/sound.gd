@@ -5,12 +5,12 @@ extends Node
 ## One node lives beside the scenes for as long as the game runs, so the music goes on from the menu into a map. Run with --headless there is none at all, unless a test asks for it (sound_trial.gd).
 
 const DIR := "res://am/"; const FILE := "user://am-thanh.cfg"
-const BUSES := {"Nhac": "Nhạc", "Tieng": "Tiếng", "Canh": "Cảnh"}      # the three the player can turn up and down
+const BUSES := {"Nhac": "Nhạc", "Tieng": "Tiếng", "Canh": "Cảnh", "Loi": "Lời"}      # what the player can turn up and down
 const SPACE := 24; const FLAT := 8; const LOOPS := 5      # how many voices there are: in space, at the ear, sounds of the land
 const APART := 0.06      # the same sound does not begin twice within this time
 const FAR := 26.0
 ## the beginning of a name -> how loud (dB), how much it matters: when all voices are taken, the one that matters least gives way
-const KINDS := {"gom": [-9, 1], "no": [-4, 2], "vung": [-9, 1], "trung": [-5, 2], "keu": [-8, 1], "dau": [-8, 1], "chet": [-5, 2], "gam": [1, 4], "doi": [2, 4], "chan": [-15, 0], "cai": [-5, 3], "nhat": [-9, 1], "nut": [-10, 1], "noi": [-10, 1], "sam": [-3, 2], "ky": [-2, 4], "cap": [-3, 3], "bi": [-3, 3], "bao": [-4, 3]}
+const KINDS := {"loi/": [0, 3], "gom": [-9, 1], "no": [-4, 2], "vung": [-9, 1], "trung": [-5, 2], "keu": [-8, 1], "dau": [-8, 1], "chet": [-5, 2], "gam": [1, 4], "doi": [2, 4], "chan": [-15, 0], "cai": [-5, 3], "nhat": [-9, 1], "nut": [-10, 1], "noi": [-10, 1], "sam": [-3, 2], "ky": [-2, 4], "cap": [-3, 3], "bi": [-3, 3], "bao": [-4, 3]}
 const OTHERS := [-6, 2]
 ## what a body sounds like when a blade meets it, by its kind and by its throne; the ten rivals after them
 const HIDE := {"soi": "thit", "linh_khien": "giap", "cung_gai": "xuong", "hon_lanh": "linh", "tu_si_suong": "thit", "qua_sat": "giap", "linh_xuong": "xuong", "coc_dam": "thit", "doi_do": "thit", "ky_si": "giap", "dom_lua": "linh", "nhen_dem": "thit"}
@@ -19,9 +19,9 @@ const LENT := [8, 1, 3, 9, 5, 2, 7, 9, 4, 10]      # the rivals have no voices o
 const CLAWS := {"linh_khien": "kiem", "linh_xuong": "kiem", "ky_si": "nang", "tu_si_suong": "gay", "cung_gai": "cung"}      # what they strike with; the others with claws
 
 static var me: Sound; static var fake := {}; static var note := false; static var asked := {}      # for tests: names that are to be there though no file is; count what is asked for
-static var level := {"Nhac": 0.7, "Tieng": 0.9, "Canh": 0.7}; static var known := {}; static var book := {}; static var read_ := false
+static var level := {"Nhac": 0.7, "Tieng": 0.9, "Canh": 0.7, "Loi": 1.0}; static var known := {}; static var book := {}; static var read_ := false
 var clock := 0.0; var voices := []; var ears := []; var decks := []; var loops := []; var last := {}; var serial := 0; var tick := 0.0; var world: Node3D; var ear := AudioListener3D.new(); var at_menu := false
-var tune := ""; var kept := {}; var fight := 0.0; var won := 0.0; var recall := 0.0; var hushed := 0.0; var quiet := 1.0; var growl := 5.0; var spots := []; var airs := {}; var rng := RandomNumberGenerator.new()
+var tune := ""; var kept := {}; var fight := 0.0; var won := 0.0; var recall := 0.0; var hushed := 0.0; var quiet := 1.0; var growl := 5.0; var mouth: AudioStreamPlayer; var spots := []; var airs := {}; var rng := RandomNumberGenerator.new()
 
 # ---------------------------------------------------------------- what the others call
 ## A sound at a place. from: begin so many seconds into it. Gives back a number by which it can be stopped, 0 when it is not heard.
@@ -80,7 +80,7 @@ func _init() -> void:
 	for b in BUSES: if AudioServer.get_bus_index(b) < 0: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, b); AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 	if AudioServer.get_bus_effect_count(0) == 0: var l := AudioEffectHardLimiter.new(); l.ceiling_db = -0.5; AudioServer.add_bus_effect(0, l)      # many blows at once do not crackle
 	for b in BUSES: _set_level(b)
-	add_child(ear)
+	add_child(ear); mouth = _player("Loi")
 	for i in SPACE:
 		var p := AudioStreamPlayer3D.new(); p.bus = "Tieng"; p.unit_size = 7.0; p.max_distance = FAR * 1.6; p.panning_strength = 0.7; p.attenuation_filter_cutoff_hz = 7000.0; p.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(p); voices.append({p = p, n = 0, much = 0, since = 0.0})
 	for i in FLAT: ears.append({p = _player("Tieng"), n = 0, much = 0, since = 0.0})
@@ -124,14 +124,15 @@ func _here() -> Vector3:
 func _say(among: Array, n: String, place: Vector3, db: float, from: float) -> int:
 	var l := takes(n); if l.is_empty() or clock - float(last.get(n, -9.0)) < APART or hushed > 0: return 0
 	if place.is_finite() and is_instance_valid(world) and place.distance_to(_here()) > FAR: return 0
-	var k: Array = KINDS.get(n.get_slice("-", 0), OTHERS); var much: int = k[1]; var best: Dictionary = {}
+	var k: Array = KINDS.get("loi/" if n.begins_with("loi/") else n.get_slice("-", 0), OTHERS); var much: int = k[1]; var best: Dictionary = {}
 	for v in among:
 		if not v.p.playing and not v.p.stream_paused: best = v; break
 		if v.much <= much and (best.is_empty() or v.much < best.much or v.much == best.much and v.since < best.since): best = v
 	if best.is_empty(): return 0
 	last[n] = clock; serial += 1; best.n = serial; best.much = much; best.since = clock; var p = best.p; p.stream = stream(l[rng.randi() % l.size()]); if p.stream == null: return 0
+	if p is AudioStreamPlayer3D: p.bus = "Loi" if n.begins_with("loi/") else "Tieng"
 	p.volume_db = float(k[0]) + db
-	p.pitch_scale = 1.0 if n.begins_with("cai-chuong") or among == ears else rng.randf_range(0.94, 1.07)
+	p.pitch_scale = 1.0 if n.begins_with("cai-chuong") or n.begins_with("loi/") or among == ears else rng.randf_range(0.94, 1.07)
 	if place.is_finite(): p.global_position = place; p.unit_size = 14.0 if much == 4 else 7.0
 	p.play(from); return serial
 

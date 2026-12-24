@@ -1,3 +1,98 @@
+# ĐỢT BỐN, việc gấp nhất: thị trấn, tòa thành, cửa hàng, nhiệm vụ phụ (chủ dự án giao 24/12)
+
+Lời chủ dự án: *"xây dựng thêm 3 map toà thành và 3 map thị trấn, xen kẽ các map chương. Trong thị trấn và toà thành có các cửa hàng tiện ích bán đồ tuỳ vật phẩm"*, *"thêm danh sách tương tác cho các NPC mới ở các toà thành và thị trấn"*, *"thêm nhiều nhiệm vụ phụ của cốt truyện rải rác khắp tất cả các chương"*, *"chia nhau giao việc cho từng quản lý"*.
+
+**Mục này đứng trước mọi mục khác trong tệp.** Làm nốt món đang dở trên tay, đẩy lên, rồi chuyển sang đây. Riêng Quản lý 2 sửa xong Cai trước đã. Phim để sau khi xong game, không ai làm gì cho phim.
+
+## Sáu map mới
+
+100 map cũ giữ nguyên số. Map mới xen giữa hai chương.
+
+| Tệp trong `maps/` | Tên | Đứng sau map | Dẫn tới | `land` | Dáng vẻ |
+|---|---|---|---|---|---|
+| `tran-1` | Thị Trấn Ngã Ba Sồi | 10 | 11 | 2 | nhà khung gỗ quanh cây sồi già, chợ của dân chạy cháy, lồng đèn vàng |
+| `thanh-1` | Thành Đồng Hoen | 30 | 31 | 4 | thành của thợ đúc: đá nâu đỏ, mái đồng xanh, ống khói, tượng đồng |
+| `tran-2` | Thị Trấn Bến Đèn | 50 | 51 | 6 | nhà gạch sẫm và ván bên sông, cầu gỗ, trăm ngọn đèn, thuyền buôn |
+| `thanh-2` | Thành Cờ Trắng | 60 | 61 | 7 | thành lính, tường đôi, sân tập, lều của dân tị nạn, cờ trắng |
+| `tran-3` | Thị Trấn Chân Núi Khói | 80 | 81 | 9 | nhà đá mái dốc nửa tuyết nửa tro, suối nóng, nhà tắm, lò gốm |
+| `thanh-3` | Thành Bạc Cuối Đường | 90 | 91 | 10 | đá trắng mái bạc, vườn táo, tháp chuông im tiếng, bến thuyền sang đảo |
+
+Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như map chính, đi được từ cổng vào tới cổng ra, cửa hàng xếp quanh quảng trường, đường tới từng cửa rộng ít nhất 1,6 m.
+
+**Cửa hàng.** Thị trấn 5 tiệm, tòa thành 7 tiệm, cộng thợ rèn và người bào chế: `vu_khi` (vũ khí), `giap` (khiên, mũ, giáp, găng, ủng, áo choàng), `trang_suc` (hộ phù; chỉ có ở tòa thành), `duoc` (thuốc, thảo dược), `luong` (đồ ăn, quán trọ), `quang` (quặng, dầu, đá may mắn; chỉ có ở tòa thành), `tap_hoa` (chìa khóa, đồ lặt vặt, mua lại mọi thứ).
+
+## Ai làm gì
+
+| Người | Việc | Tệp của mình, người khác không sửa |
+|---|---|---|
+| **Chủ Tọa** | bộ máy cửa hàng, bảng tương tác, bộ máy nhiệm vụ, nối map, ánh sáng, thời tiết, bản đồ M, gộp và thử | `shop.gd menu_talk.gd errand.gd trade_ui.gd bag_ui.gd world.gd land.gd map_an.py` |
+| **Quản lý 1** | nhà phố, **ba thị trấn**, lời của 30 người ở đó | `scripts/pho.gd`, `tuyen/map_tran_ve.py`, `maps/pho/tran.json` |
+| **Quản lý 4** | tường thành, **ba tòa thành**, lời của 36 người ở đó | `scripts/thanh.gd`, `tuyen/map_thanh_ve.py`, `maps/pho/thanh.json` |
+| **Quản lý 2** | sau Cai: thân các chủ tiệm và người thành; bản tiếng Anh của mọi lời đã có | `nan/` và `nhan-vat/` của các thân dưới đây, `maps/anh/cu.json` |
+| **Quản lý 3** | **62 nhiệm vụ phụ cả 10 chương** | `maps/nhiem-vu/c01.json` … `c10.json`, `COT-TRUYEN-PHU.md` |
+
+### Quản lý 1: `scripts/pho.gd` và ba thị trấn
+- Lớp `Pho`, theo đúng khuôn của `Haven`: `const KINDS := {tên: [chất liệu, chân, lệch, đèn, 0]}` và `static func make(kind, i) -> Array`. Mỗi loại ba dáng (`i` = 0, 1, 2).
+- Các loại cần có: `tiem_vu_khi tiem_giap tiem_duoc tiem_luong tiem_tap_hoa tiem_trang_suc tiem_quang` (nhà hai tầng, cửa mở về +z, quầy hoặc tủ kính bày đúng thứ bán, mái hiên, **biển treo có hình của tiệm**, đèn trong cửa sổ), `nha_pho` (nhà ở), `quan_tro`, `gieng_pho`, `sap_cho`, `cot_den_pho`, `bang_tin`, `cay_soi_gia`.
+- `tuyen/map_tran_ve.py`: hàm `ALL(Map, curve, blob, hall, ring)` trả về ba map, viết như `map_an_ve.py`.
+
+### Quản lý 4: `scripts/thanh.gd` và ba tòa thành
+- Lớp `Thanh`, cùng khuôn: `tuong_thanh` (dài 4 m, ghép nối được), `cong_thanh` (đi qua được, rộng 2,4 m), `thap_goc`, `thap_chuong`, `dinh_thu` (nhà của chủ thành), `dai_phun`, `tuong_dai`, `bao_cong`, `vong_gac`, `gia_vu_khi`, `co_thanh`, `cot_den_da`. Được dùng lại hàm của `castle.gd`, nhưng không sửa tệp đó.
+- `tuyen/map_thanh_ve.py`: cùng khuôn với Quản lý 1. Cửa tiệm thì lấy các loại `tiem_*` của Quản lý 1.
+
+### Quản lý 2, sau khi Cai được duyệt
+- Thân mới, mỗi thân đủ xương người như `BO-XUONG-NGUOI.md`, có động tác đứng, nói, làm việc: `chu_vu_khi` (nữ, cụt một tai, tạp dề da), `chu_giap` (to lớn, đeo thước dây), `chu_duoc` (già, đeo kính), `chu_trang_suc` (nhỏ bé, nhiều nhẫn), `chu_tro` (chủ quán trọ), `chu_tap_hoa` (đội mũ rộng, gánh hàng), `linh_gac` (lính gác thành), `chu_thanh` (người cai quản thành).
+- Chưa có thân mới thì game mượn `dan_0 dan_1 dan_2 lai_buon tho_ren`, nên không ai phải chờ.
+
+### Quản lý 1 và Quản lý 4: người trong thị trấn và tòa thành
+Mỗi người viết cho map mình vẽ: `maps/pho/tran.json`, `maps/pho/thanh.json`: `{"tran-1": {"MÃ": {...}}, …}`. Thị trấn 10 người, tòa thành 12 người.
+
+```json
+"vu_khi": {"name": "Hàn Nesse", "title": "Chủ tiệm vũ khí", "body": "chu_vu_khi", "like": "dan_0", "shop": "vu_khi",
+  "hello": ["câu chào lần đầu", "câu chào những lần sau"],
+  "ask": [["Hỏi về thị trấn", "trả lời", "trả lời tiếp"], ["Hỏi về Kỵ Sĩ Quạ", "…"], ["Hỏi về vết sẹo", "…"]],
+  "idle": ["mười câu chuyện phiếm"]}
+```
+- `like`: thân mượn khi chưa có `body`. `shop`: một trong bảy loại, hoặc `ren`, `thuoc`; không bán gì thì bỏ. `"rest": 20`: cho nghỉ trọ, giá 20 vàng.
+- `ask`: mỗi người **3 đến 5 mục hỏi**, mục đầu luôn hỏi về nơi này. Đây là danh sách tương tác hiện trên màn hình; các mục Mua bán, Rèn, Bào chế, Nghỉ trọ, Nhiệm vụ, Tạm biệt thì game tự thêm.
+
+### Quản lý 3: nhiệm vụ phụ, `maps/nhiem-vu/cNN.json`
+**Số lượng**: **mỗi chương 5 nhiệm vụ**, rải trên ít nhất 4 map khác nhau của chương; mỗi thị trấn, tòa thành thêm 2 (ghi vào tệp của chương `land`). Tất cả 62.
+
+```json
+"c01-tieng-gieng": {"name": "Tiếng gọi dưới giếng", "map": "c01-m04", "who": "dan_2", "npc": "Bà Orla", "pal": {},
+  "ask": ["lời kể và lời nhờ, 2 đến 5 câu", "Cai: câu của Cai"], "goal": "Tìm ba mảnh gàu trong Nghĩa Địa Ngoài Làng", "remind": "câu nhắc khi chưa xong",
+  "steps": [{"kind": "cham", "map": "c01-m06", "n": 3, "what": "mảnh gàu", "say": ["câu hiện ra khi chạm từng cái"]}],
+  "thanks": ["2 đến 4 câu, hé một mẩu của cốt truyện"], "gold": 60, "xp": 40, "give": ["vp-da_may", "vp-thuoc_lon"], "after": ""}
+```
+- `kind` của một bước: `cham` (chạm n chỗ trên map), `ha` (hạ n con: thêm `"foe": "soi"`; bỏ `map` thì tính trên cả chương), `nhat` (n món rơi từ quái: thêm `"thing": "vp-…"`), `dua` (đưa n món đang có: `"thing"`), `gap` (gặp và nghe một người ở map khác: thêm `"who", "npc", "lines"`), `giu` (đứng giữ một chỗ, hạ hết n con kéo tới). Một nhiệm vụ 1 đến 3 bước, làm lần lượt. Đừng để quá một phần ba là `ha`.
+- `who`: thân của người giao. Ở thị trấn, tòa thành thì `who` là `MÃ` trong `tran.json`, `thanh.json`. `after`: nhiệm vụ phải xong trước. Người giao đứng ở đâu thì game tự tìm chỗ trống.
+- **Mỗi nhiệm vụ phải thuộc về cốt truyện chính** (`COT-TRUYEN-MO-DAU.md`, `COT-TRUYEN-AN.md`): đêm cháy làng, những cái tên bị cạo, lũ trẻ tu viện, chín hồi chuông, Kỵ Sĩ Quạ, ghế thứ mười. **Trước chương 9 không ai được nói Cai là ai, không nhắc em gái, không nhắc tên Elen là người thân.** Không trùng 10 nhiệm vụ ẩn và 10 việc nhờ `npc_01` … `npc_10` đã có.
+- `COT-TRUYEN-PHU.md`: bảng 62 nhiệm vụ và chúng nối với nhau ra sao.
+
+## Lời thoại tiếng Anh, có giọng đọc, cho từng NPC
+
+Lời chủ dự án: *"tạo âm thanh lời thoại tiếng anh cho từng NPC một"*, *"rất nhiều âm thanh lời thoại tiếng anh phải viết ra và đọc nó"*. Trên màn hình vẫn là chữ tiếng Việt, tai nghe tiếng Anh.
+
+**Ai viết câu tiếng Việt nào thì viết luôn câu tiếng Anh của nó**, vào `maps/anh/`: `tran.json` (Quản lý 1), `thanh.json` (Quản lý 4), `nhiem-vu.json` (Quản lý 3), `cu.json` (Quản lý 2: mọi lời đã có: `maps/loi/*.json`, `maps/ke-an.json`, `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội, lời trùm).
+
+```json
+{"Qua cầu cẩn thận, con ạ.": "Careful on the bridge, child."}
+```
+- Khóa là **đúng nguyên văn** câu tiếng Việt, giữ cả tiền tố `Cai: ` và phần trong ngoặc. Câu tiếng Anh không có tiền tố.
+- Viết như người Anh kể chuyện cổ: ngắn, mộc, mỗi người một cách nói. Không dịch từng chữ. Không ngoặc, không dấu sao, số viết bằng chữ.
+- Người câm (Anselm, sơ Odile): giá trị để rỗng `""`, họ không có giọng.
+- **Giọng từng người phải khác nhau: nam khác nữ, già khác trẻ** (lời chủ dự án). Mỗi người trong `tran.json`, `thanh.json` và mỗi người giao việc trong `nhiem-vu` ghi `"sex": "nam"` hoặc `"nu"`, và `"age": 62`. Đừng để cả thị trấn cùng tuổi: có trẻ con (8–13), thanh niên, trung niên, người già (65 trở lên). Giọng cụ thể do `tuyen/giong.py` tự cấp, không hai người nào trùng.
+
+Chủ Tọa đọc: `tuyen/giong.py` chạy mô hình Kokoro 82M (giấy phép Apache 2.0) thành `am/loi/*.ogg` và nối vào game. Không ai khác phải dựng âm thanh.
+
+## Cách ráp
+`python3 tuyen/map_pho.py` (Chủ Tọa viết) đọc hai tệp vẽ và viết ra sáu map. Người trong map ghi `["nguoi:MÃ", x, z, hướng, "work"]`. Để ráp được ngay, **mã người theo tiệm** dùng chung cho cả ba bên: `TỆP` + loại tiệm, ví dụ `tran-1` có `nguoi:vu_khi`, `nguoi:giap`, `nguoi:duoc`, `nguoi:luong`, `nguoi:tap_hoa`, `nguoi:ren`, `nguoi:thuoc`; tòa thành thêm `nguoi:trang_suc`, `nguoi:quang`, `nguoi:chu_thanh`, `nguoi:gac`; số còn lại là `nguoi:khach_1`, `nguoi:khach_2`, `nguoi:khach_3`. Ai viết lời hay viết nhiệm vụ đều dùng đúng các mã này.
+
+Nộp từng phần khi xong từng phần, ghi vào `PHOI-HOP.md`. Thử: `quest map`, và mở map lên xem bằng mắt.
+
+---
+
 # Đợt hai: đi tiếp khi xong phần của mình ở đợt một (Chủ Tọa xếp 24/12)
 
 Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nâng đồ hoạ cho mọi quản lý, từng map, từng quái, từng boss phụ, từng tinh anh; thêm xương, thêm chi tiết, tìm lỗi chuyển động; nhà, đồ vật, đất đá, đường, cây cối phải rõ và đẹp. **Không hỏi lại, không gọi SPBoss.** Xong một mục thì đẩy lên nhánh rồi làm mục kế.
@@ -12,16 +107,18 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **nặn lại người và lưới da của Cai, giữ khuôn mặt đã nặn, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
 | Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
 | Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
-| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
+| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân | trùm 7, nặn lại trùm 2; phim để sau cùng |
 
 ## Tình hình 24/12, main 296afbc: đọc bảng này, nó mới hơn bảng trên
 
 | Người | Vừa vào main | Làm tiếp |
 |---|---|---|
 | Quản lý 1 | trùm 8 hai thân, 18 vật phẩm (gộp tới b722868) | `ta_linh_khien ta_cung_gai ta_ky_si`: xem lại lúc chạy và đánh trong bão; map chương 1, 2, làng chài |
-| Quản lý 2 | **Cai mới: đầu liền da, tóc bay, tay mới. Chủ Tọa đã xem, đẹp, đã gộp (c2f0bfb)**, chờ chủ dự án duyệt | 1. Rẽ ngôi còn lộ một vệt da hồng chạy từ trán lên đỉnh: thu hẹp, cho chân tóc mọc sát. 2. Đường may ở vai áo da và khăn sau lưng thủng lỗ chỗ: vá. 3. Xuất lại Cai và `cai_giap` cho phim. 4. Rồi thêm chi tiết map chương 3, 4, 5 |
+| Quản lý 2 | **Cai mới: đầu liền da, tóc bay, tay mới. Chủ Tọa đã xem, đẹp, đã gộp (c2f0bfb)**, chờ chủ dự án duyệt | 1. Rẽ ngôi còn lộ một vệt da hồng chạy từ trán lên đỉnh: thu hẹp, cho chân tóc mọc sát. 2. Đường may ở vai áo da và khăn sau lưng thủng lỗ chỗ: vá. 3. Rồi thêm chi tiết map chương 3, 4, 5 |
 | Quản lý 3 | gộp hết tới 5610c0f; `hinh.res` đã dựng lại | **Xem mục "Quản lý 3: đợt ba" ngay dưới** |
 | Quản lý 4 | 25 vật phẩm; `soi`, `phu_09`, `phu_10`; đồng đội không còn đứng im (gộp tới 7e6789f) | 1. Ngón út tay phải mở ra ở `stab`, `thrust` (mọi thân người). 2. 43 lỗi nặng còn trong `nan/LOI-CHUYEN-DONG.md`, trừ thân `trum_02 trum_07` của họa sĩ. 3. Map chương 8, 9: nhà, đồ vật nhìn gần |
+
+**Phim (chủ dự án, 24/12): hoàn thành toàn bộ game rồi mới dựng phim.** Không ai xuất thân cho phim, không dựng khung nào cho đến khi có lời mới. Cai vẫn đang được Quản lý 2 sửa lỗi; chưa đưa bản mới xuống máy chủ dự án.
 
 ### Quản lý 3: đợt ba (chủ dự án bảo giao, 24/12)
 
