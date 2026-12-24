@@ -162,6 +162,7 @@ func _physics_process(dt: float) -> void:
 				var v := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var o := v.orthogonal(); d = o if o.dot(me - h) >= 0 else -o; if not _goes(me + d * 0.3, me): d = -d
 		if d != Vector2.ZERO and body.acting != "hit":
 			var v := maxf(body.speed_of("run"), minf(hero.speed + 0.5, 5.6)) if fast else maxf(body.speed_of("walk"), minf(hero.speed + 0.2, 2.8)); if gap > 7.0: v = maxf(v, 5.4)
+			v *= Air.help(d)
 			var went := _walk(d, v, me, dt); pace = went / dt; if pace > 0.3: want = atan2(flat().x - me.x, flat().y - me.y)
 			lost = lost + dt if went < v * dt * 0.2 else maxf(0.0, lost - dt * 2.0)
 		elif coming: lost += dt      # no way to him

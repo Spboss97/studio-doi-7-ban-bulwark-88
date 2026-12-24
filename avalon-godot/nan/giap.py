@@ -134,23 +134,24 @@ class Gauntlet:
         for n in ('fing', 'fing2', 'thumb'): p.R.pop(n + S, None)
 
     cuff = 'foreL'      # the bone the cuff rides on
+    fine = 1.      # a hand seen from farther off needs fewer triangles
     side = 1.      # splay opens away from the middle finger
 
     def build(s, M, seed=0.):
         """The glove under the steel, and the plates on every joint."""
-        k = s.k; add = lambda q, b, soft=0, **o: M.add(q, b, soft=soft, mirror=True, **o); W = lambda q: q.map(s.T, s.o)
+        nu_, nv_, sd_ = (9, 15, 5) if s.fine == 1 else (6, 9, 3); k = s.k; add = lambda q, b, soft=0, **o: M.add(q, b, soft=soft, mirror=True, **o); W = lambda q: q.map(s.T, s.o)
         # the glove: dark leather, one soft skin over all the bones
         lo, hi = A(-.075, -.060, -.075) * k, A(.235, .050, .110) * k; c = Clay(lo, hi, .0021 * k); c.cone(A(-.060, 0, 0) * k, A(.010, 0, 0) * k, .034 * k, .031 * k, .01, flat=(1, .82, 1)); c.block(A(.048, -.001, 0) * k, A(.050, .0165, .0440) * k, .014 * k, .02 * k); c.ball(A(.030, -.010, .028) * k, A(.034, .014, .018) * k, .016 * k); c.ball(A(.040, -.010, -.028) * k, A(.040, .011, .016) * k, .014 * k)
         c.path(s.THr * k, np.array([.0165, .0138, .0122, .0060]) * k, .006 * k); I = s.h.sk.i; nb = len(s.h.sk.names)
         def leather(p): p.col[:] = hexc('201a1d'); p.col *= (.75 + .5 * fbm(p.v + 3, 60., 2))[:, None]; q = p.v / k; W(p); return p, q, np.zeros((len(p.v), nb))
-        p, q, w = leather(c.part(3600, stuff=LEATHER)); seg = lambda x, a, b_: np.linalg.norm(x - (a + np.clip(((x - a) @ (b_ - a)) / ((b_ - a) @ (b_ - a)), 0, 1)[:, None] * (b_ - a)), axis=1)
+        p, q, w = leather(c.part(int(3600 * s.fine), stuff=LEATHER)); seg = lambda x, a, b_: np.linalg.norm(x - (a + np.clip(((x - a) @ (b_ - a)) / ((b_ - a) @ (b_ - a)), 0, 1)[:, None] * (b_ - a)), axis=1)
         dt = np.min([seg(q, s.THr[j], s.THr[j + 1]) - .013 for j in range(3)], 0); dp = np.maximum(np.abs(q[:, 2]) - .046, 0) + np.maximum(np.abs(q[:, 1]) - .017, 0); isth = (dt < np.where(q[:, 0] < .11, dp, 9)) & (q[:, 2] > .02); tt = smooth(.0, .03, (q - s.THr[0]) @ unit(s.THr[1] - s.THr[0])); w[:, I('handL')] = 1.
         ax = [unit(s.THr[j + 1] - s.THr[j]) for j in range(3)]; b2 = smooth(-.008, .008, (q[isth] - s.THr[1]) @ unit(ax[0] + ax[1])); b3 = smooth(-.007, .007, (q[isth] - s.THr[2]) @ unit(ax[1] + ax[2])); a = tt[isth]
         w[isth, I('handL')] = 1 - a; w[isth, I('cai1L')] = a * (1 - b2); w[isth, I('cai2L')] = a * b2 * (1 - b3); w[isth, I('cai3L')] = a * b2 * b3; fo = smooth(.004, -.045, q[:, 0]); w *= (1 - fo)[:, None]; w[:, I(s.cuff)] += fo; add(p, None, w=w)
         for n, K, L, R in zip(s.NAMES, s.KN, s.LEN, range(4)):      # each finger is a skin of its own, rooted in the palm: no two of them can ever stick together
             q = K - A(.012, 0, 0); f = Clay((K - A(.034, .034, .024)) * k, (K + A(L.sum() + .02, .034, .024)) * k, .0021 * k)
             for j in range(3): e = K + A(L[:j + 1].sum() - (.012 if j == 2 else 0), 0, 0); f.cone(q * k, e * k, s.RF[j] * k * (1.04 if j == 0 else 1.), (s.RF[j + 1] if j < 2 else .0062) * k, .003 * k); q = K + A(L[:j + 1].sum(), 0, 0)
-            p, q, w = leather(f.part(1300, stuff=LEATHER)); x = q[:, 0] - K[0]; a = smooth(-.012, .010, x); b2 = smooth(L[0] - .008, L[0] + .008, x); b3 = smooth(L[0] + L[1] - .007, L[0] + L[1] + .007, x); w[:, I('handL')] = 1 - a
+            p, q, w = leather(f.part(int(1300 * s.fine), stuff=LEATHER)); x = q[:, 0] - K[0]; a = smooth(-.012, .010, x); b2 = smooth(L[0] - .008, L[0] + .008, x); b3 = smooth(L[0] + L[1] - .007, L[0] + L[1] + .007, x); w[:, I('handL')] = 1 - a
             for j, v in ((1, a * (1 - b2)), (2, a * b2 * (1 - b3)), (3, a * b2 * b3)): w[:, I('%s%dL' % (n, j))] = v
             add(p, None, w=w)
         # plates of the fingers: three on each, the last one a claw
@@ -159,16 +160,16 @@ class Gauntlet:
             for j in range(3):
                 r0 = s.RF[j] + .0034; l = L[j]; tip = j == 2
                 def rr(u, w, r0=r0, tip=tip): return (r0 * (1 - (.72 * u ** 2.2 if tip else .12 * u)) + .0030 * ridge(w, .30) * (1 - .4 * u) + .0016 * smooth(.16, .0, u) + (0 if tip else .0022 * smooth(.80, 1., u))) * k
-                a0, a1 = q + A(-.004 if j else -.002, 0, 0), q + A(l + (.010 if tip else -.003), -.003 if tip else 0, 0); f = round_(a0 * k, a1 * k, (0, 1, 0), rr, 1.62, 9, 15, thick=.0016 * k); o = [f.steel(col=DARK * 1.25, seed=seed + i), f.line(np.full(15, .03), np.linspace(-1, 1, 15), .0017 * k, sides=5)]
-                if not tip: o.append(f.line(np.full(15, .97), np.linspace(-1, 1, 15), .0013 * k, sides=5))
+                a0, a1 = q + A(-.004 if j else -.002, 0, 0), q + A(l + (.010 if tip else -.003), -.003 if tip else 0, 0); f = round_(a0 * k, a1 * k, (0, 1, 0), rr, 1.62, nu_, nv_, thick=.0016 * k); o = [f.steel(col=DARK * 1.25, seed=seed + i), f.line(np.full(nv_, .03), np.linspace(-1, 1, nv_), .0017 * k, sides=sd_)]
+                if not tip: o.append(f.line(np.full(nv_, .97), np.linspace(-1, 1, nv_), .0013 * k, sides=sd_))
                 if j < 2: o.append(f.rivets([.5, .5], [-.62, .62], .0021 * k, sides=6))
                 add(W(join(o)), '%s%dL' % (n, j + 1)); q = q + A(l, 0, 0)
             # the knuckle: a cap and a thorn of gold
             c_ = K + A(-.002, .0125, 0); t_ = np.linspace(0, 1, 9)[:, None]; add(W(join([_orb(c_ * k, .0125 * k, 12, (1.05, .62, .92), stuff=METAL, col=DARK * 1.5, edge=.3), tube((c_ + A(.002, .004, 0) + A(.010, .026, 0) * t_ + A(-.006, 0, 0) * t_ ** 2) * k, np.stack([.0056 * (1 - t_[:, 0]) ** .8 + .0004] * 2, 1) * k, 7, stuff=METAL, col=GOLD * .95, edge=.4)])), '%s1L' % n)
         # the thumb
         for j in range(3):
-            a0, a1 = s.THr[j], s.THr[j + 1]; ax_ = unit(a1 - a0); out = unit(A(.25, .60, .75) - ax_ * (A(.25, .60, .75) @ ax_)); r0 = (.0205, .0172, .0150)[j]; tip = j == 2; f = round_((a0 + ax_ * (.002 if j else .006)) * k, (a1 + ax_ * (.008 if tip else -.002)) * k, out, lambda u, w, r0=r0, tip=tip: (r0 * (1 - (.70 * u ** 2.2 if tip else .13 * u)) + .0030 * ridge(w, .30) * (1 - .4 * u)) * k, 1.35, 9, 15, thick=.0016 * k); add(W(join([f.steel(col=DARK * 1.25, seed=seed + 9), f.line(np.full(15, .03), np.linspace(-1, 1, 15), .0017 * k, sides=5)])), 'cai%dL' % (j + 1))
+            a0, a1 = s.THr[j], s.THr[j + 1]; ax_ = unit(a1 - a0); out = unit(A(.25, .60, .75) - ax_ * (A(.25, .60, .75) @ ax_)); r0 = (.0205, .0172, .0150)[j]; tip = j == 2; f = round_((a0 + ax_ * (.002 if j else .006)) * k, (a1 + ax_ * (.008 if tip else -.002)) * k, out, lambda u, w, r0=r0, tip=tip: (r0 * (1 - (.70 * u ** 2.2 if tip else .13 * u)) + .0030 * ridge(w, .30) * (1 - .4 * u)) * k, 1.35, nu_, nv_, thick=.0016 * k); add(W(join([f.steel(col=DARK * 1.25, seed=seed + 9), f.line(np.full(nv_, .03), np.linspace(-1, 1, nv_), .0017 * k, sides=sd_)])), 'cai%dL' % (j + 1))
         # the back of the hand: one plate with a sun, and two hoops over the wrist
         def back(u, v): t = v * (.0475 + .003 * u - .006 * (1 - u) ** 2); x = -.004 + (.096 - .010 * v ** 2 + .004 * v) * u; o_ = .0270 + .0035 * (1 - u) - .013 * np.abs(v) ** 2.4 + .0042 * ridge(v, .10) * smooth(0, .3, u) + .0022 * flutes(v * 2) * smooth(.35, .9, u) - .003 * u; return np.stack([x, o_, t], -1) * k
-        f = Plate(back, 22, 41, cen=A(.05, -.03, 0) * k, thick=.0022 * k); a = np.arange(20) / 20 * TAU; add(W(join([f.steel(col=DARK * 1.2, seed=seed + 4, back=True), f.rim(.0026 * k, n=70, sides='uUvV'), f.ink_(.40, 0., np.stack([np.cos(a), np.sin(a)], 1) * .0125 * k, .0018 * k, False)] + [f.ink_(.40, 0., np.linspace(.0155, .027 if i % 2 else .034, 5)[:, None] * k * A(np.cos(i / 10 * TAU), np.sin(i / 10 * TAU)), .0022 * k) for i in range(10)] + [f.rivets([.1, .1, .9, .9], [-.8, .8, -.85, .85], .0032 * k, sides=7)] + [_orb(f.at(.40, 0., .001 * k), .0085 * k, 14, (1, .55, 1), stuff=GLOW, col=hexc('ff5a26'), glow=.9)])), 'handL')
-        for i, (x0, x1, r0, b_) in enumerate(((-.030, -.002, .0385, 'handL'), (-.052, -.022, .0405, s.cuff))): f = round_(A(x0, 0, 0) * k, A(x1, 0, 0) * k, (0, 1, 0), lambda u, w, r0=r0: r0 * k * (1 - .10 * np.sin(w) ** 2 * 0 - .16 * np.cos(w) ** 2 + .05 * u), np.pi, 5, 40, thick=.002 * k); add(W(join([f.steel(col=DARK * 1.2, seed=seed + 5 + i, back=True), f.rim(.0022 * k, 'U', n=48)])), b_)
+        f = Plate(back, *((22, 41) if s.fine == 1 else (12, 25)), cen=A(.05, -.03, 0) * k, thick=.0022 * k); a = np.arange(20) / 20 * TAU; add(W(join([f.steel(col=DARK * 1.2, seed=seed + 4, back=True), f.rim(.0026 * k, n=70 if s.fine == 1 else 40, sides='uUvV'), f.ink_(.40, 0., np.stack([np.cos(a), np.sin(a)], 1) * .0125 * k, .0018 * k, False)] + [f.ink_(.40, 0., np.linspace(.0155, .027 if i % 2 else .034, 5)[:, None] * k * A(np.cos(i / 10 * TAU), np.sin(i / 10 * TAU)), .0022 * k) for i in range(10)] + [f.rivets([.1, .1, .9, .9], [-.8, .8, -.85, .85], .0032 * k, sides=7)] + [_orb(f.at(.40, 0., .001 * k), .0085 * k, 14, (1, .55, 1), stuff=GLOW, col=hexc('ff5a26'), glow=.9)])), 'handL')
+        for i, (x0, x1, r0, b_) in enumerate(((-.030, -.002, .0385, 'handL'), (-.052, -.022, .0405, s.cuff))): f = round_(A(x0, 0, 0) * k, A(x1, 0, 0) * k, (0, 1, 0), lambda u, w, r0=r0: r0 * k * (1 - .10 * np.sin(w) ** 2 * 0 - .16 * np.cos(w) ** 2 + .05 * u), np.pi, 5 if s.fine == 1 else 3, 40 if s.fine == 1 else 25, thick=.002 * k); add(W(join([f.steel(col=DARK * 1.2, seed=seed + 5 + i, back=True), f.rim(.0022 * k, 'U', n=48 if s.fine == 1 else 25)])), b_)
