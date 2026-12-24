@@ -683,7 +683,9 @@ func _do_canh(dir: String) -> void:   # canh DIR map.json name:x,y,z:x,y,z:fov .
 	get_tree().quit()
 
 func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three views of every map and its small picture for the menu
-	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false; clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
+	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); hint.visible = false
+	for c: CanvasLayer in find_children("*", "CanvasLayer", true, false): c.visible = false      # the land alone
+	clock.visible = false; var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1])
 	for q in [["-1", 0.16], ["-2", 0.5], ["-3", 0.84]]:
 		var p := a.lerp(b, q[1]); var o := p
 		if q[1] == 0.5 and plan.get("boss"): p = Vector2(plan.boss[0], plan.boss[1]); o = p
@@ -875,6 +877,17 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 		print("why without %-13s gpu %5.2f ms  cpu %5.2f ms  frame %5.2f ms  triangles %d  calls %d" % [k, sum / n, cpu / n, 900.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 		if not heap: off[k].call(true)
 	get_tree().quit()
+
+func _do_bay(_d: String) -> void:      # bay map.json quai=100: what a step of the herd costs, part by part, when all are after him
+	for b in herd.all: b.mood = "hunt"; b.wait = 99.0
+	for i in 240: hero.hp = hero.top; await get_tree().physics_frame
+	var near := {}; for b in herd.all: near.get_or_add(Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)), []).append(b)
+	var p := herd.here(); var part := func(name_: String, f: Callable) -> void:
+		var u := Time.get_ticks_usec(); for i in 20: for b in herd.all: f.call(b)
+		print("%-8s %6.1f us each, %6.2f ms for %d" % [name_, (Time.get_ticks_usec() - u) / 20.0 / herd.all.size(), (Time.get_ticks_usec() - u) / 20000.0, herd.all.size()])
+	print("after him: ", herd.all.filter(func(b): return b.mood == "hunt").size(), "  crowded: ", herd.all.filter(func(b): return b.crowd).size()); part.call("nothing", func(_b): pass); part.call("apart", func(b): herd._apart(b, near, p)); part.call("move", func(b): herd._move(b, 0.0001, p)); part.call("clear", func(b): herd._clear(b, b.at)); part.call("stands", func(b): herd._stands(b, b.at, 0.03)); part.call("turn_to", func(b): b.body.turn_to(b.facing, 0.0001)); part.call("place", func(b): b.global_position = b.global_position + Vector3(0.0001, 0, 0)); part.call("body", func(b): b._process(0.0001)); part.call("stir", func(b): for c in b.get_children(): if c is Stir: c._process(0.017)); part.call("think", func(b): if is_instance_valid(b): herd._think(b, p, 0.0001))
+	var u := Time.get_ticks_usec(); for i in 60: herd._physics_process(1 / 60.0)
+	print("a whole step %.2f ms" % ((Time.get_ticks_usec() - u) / 60000.0)); get_tree().quit()
 
 func _do_loan(_d: String) -> void: var b := Brawl.new(); await b.run(self); b.foes.clear()
 

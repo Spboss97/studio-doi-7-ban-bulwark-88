@@ -215,6 +215,8 @@ func _physics_process(dt: float) -> void:
 		var k := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2))
 		if near.has(k): near[k].append(b)
 		else: near[k] = [b]
+	stand.clear()
+	for f: Folk in folk: var w := f.global_position; stand.append(Vector2(w.x, w.z))
 	for i in all.size():
 		var b := all[i]
 		if (tick + i) % 6 == 0: _think(b, p, 6 * dt)
@@ -286,12 +288,14 @@ func clear_of_others(b: Beast, q: Vector2) -> bool:
 	return true
 
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
+var stand := PackedVector2Array()      # where the people are in this step
 func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false; b.by.clear()
 	var far := 2 if b.long > 0 else 1      # a long body touches from farther than one field away
 	for j in range(-far, far + 1): for i in range(-far, far + 1):
-		for o: Beast in near.get(c + Vector2i(i, j), []):
-			if o == b: continue
+		var there: Variant = near.get(c + Vector2i(i, j)); if there == null: continue
+		for o: Beast in there:
+			var span := b.r + o.r + b.long + o.long + 0.65; if o == b or b.at.distance_squared_to(o.at) > span * span: continue      # most are too far off for their backs to matter
 			var q := between(b, o); var l := q.length(); var full := b.r + o.r + 0.04
 			if b.long > 0 and l < full + 0.6: b.by.append(o)
 			if l > full + 0.12: continue
@@ -304,9 +308,9 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 		var q := spine(b, p) - p; var l := q.length(); var full := b.r + 0.34
 		if l < full + 0.10:
 			var off := q / maxf(l, 0.01); s += off * maxf(full - l, 0.0) * 0.6; b.crowd = true; b.push += off * maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(off)) * 0.08   # he can press his way through
-	for f: Folk in folk:   # nobody is trodden on: a creature makes room for the people, whether they go about or stand
-		if absf(f.global_position.x - b.at.x) > 2.5 or absf(f.global_position.z - b.at.y) > 2.5: continue
-		var v := Vector2(f.global_position.x, f.global_position.z); var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42
+	for v in stand:   # nobody is trodden on: a creature makes room for the people, whether they go about or stand
+		if absf(v.x - b.at.x) > 2.5 or absf(v.y - b.at.y) > 2.5: continue
+		var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42
 		if l < full: var off := q / maxf(l, 0.01); s += off * (full - l); b.crowd = true; b.want += off * maxf(0.0, -b.want.dot(off)); b.v += off * maxf(0.0, -b.v.dot(off)); b.push += off * maxf(0.0, -b.push.dot(off))
 	var pal := friend()
 	if pal and absf(pal.global_position.x - b.at.x) < 2.5 and absf(pal.global_position.z - b.at.y) < 2.5:
