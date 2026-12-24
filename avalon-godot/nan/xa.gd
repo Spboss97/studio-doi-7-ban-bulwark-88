@@ -6,6 +6,7 @@ extends SceneTree
 const SEEN := {   # how far (metres) the light body may stray from the true one
 	"beast": 0.042,
 	"person": 0.0225,
+	"cai": 0.03,      # his locks do not melt into one another: at 0.0225 half of all his triangles would stay
 	"qua_sat": 0.065,
 	"linh_khien": 0.055,
 	"trum_10": 0.034,
