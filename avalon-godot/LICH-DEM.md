@@ -9,16 +9,15 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Người | Đã vào main | Còn lại |
 |---|---|---|
 | Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | trùm 8 cả hai thân |
-| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | map chương 3, 4, 5 |
+| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **làm lại Cai theo hình mẫu, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
 | Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
-| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | lỗi tay của Cai; `phu_09 phu_10` |
+| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
 | Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
 
 ## Lỗi chuyển động nặng: ai sửa thân nào (bảng `nan/LOI-CHUYEN-DONG.md`)
 
 | Người | Thân | Ghi chú |
 |---|---|---|
-| **Quản lý 4** | **`cai` trước hết**, rồi `coc_dam nhen_dem soi phu_09 phu_10` | Cai có 13 lỗi nặng: cổ tay vặn 159 đến 185 độ, khuỷu xòe, tay lún vào người. Đây là thân người chơi nhìn suốt game. Bốn lỗi tay lún vào người: `slash2 sweep swing` |
 | **Họa sĩ** | `trum_02 trum_07` | nặn lại bằng luật ngón tay mới |
 
 Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài động tác và mốc `strike`. Sửa xong dò lại: `GODOT=... python3 tuyen/thu-chuyen-dong.py TÊN`.
