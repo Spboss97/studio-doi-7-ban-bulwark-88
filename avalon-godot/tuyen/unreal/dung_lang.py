@@ -34,7 +34,7 @@ def material(n):
         uv = E(unreal.MaterialExpressionTextureCoordinate, -1100, 400); c = custom(m, 'float r = length(U) * .8; float3 w = float3(.44, .40, .36) * (1 - .45 * smoothstep(.55, 1.15, r)); float3 q = pow(max(V, 0), 2.2) * lerp(1.5, .75, smoothstep(.18, .46, r)); q = lerp(q, q * .18, smoothstep(.38, .5, r)); q = lerp(.004, q, smoothstep(.17, .22, r)); return lerp(q, w, smoothstep(.47, .54, r));', ['V', 'U'], 3, -500, 0); link(vc, '', c, 'V'); link(uv, '', c, 'U'); mel.connect_material_property(c, '', P.MP_BASE_COLOR); num(.08, P.MP_ROUGHNESS); mel.recompile_material(m); return m
     if n == 'falling':
         m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); uv = E(unreal.MaterialExpressionTextureCoordinate, -1100, 400); c = custom(m, 'float3 a = lerp(float3(.30, .12, .025), float3(.36, .20, .035), V.z); return a * (.7 + .5 * V.y);', ['V'], 3, -500, 0); link(vc, '', c, 'V'); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.connect_material_property(c, '', P.MP_SUBSURFACE_COLOR); num(.8, P.MP_ROUGHNESS)
-        w = custom(m, '''float a = frac(V.x + T * lerp(.045, .075, V.y)); float2 k = (U - .5) * float2(12, 9); float3 c0 = W - float3((U.x - .5) * 12, -(U.y - .5) * 12, 0); float t = T * lerp(1.6, 3.4, V.z) + V.x * 40;
+        w = custom(m, '''float a = frac(V.x + T * lerp(.045, .075, V.y)); float2 k = float2(U.x + U.y - 1, U.x - U.y) * float2(6.5, 3.8); float3 c0 = W - float3((U.x - .5) * 12, -(U.y - .5) * 12, 0); float t = T * lerp(1.6, 3.4, V.z) + V.x * 40;
             float3 c = c0 + float3(float2(.9, .4) * (a - 1) * 420 + float2(sin(t * .8), cos(t * .63)) * 38 * (1 - a * a), (1 - a) * 1000); float s1 = sin(t), c1 = cos(t), s2 = sin(t * .7 + 2), c2 = cos(t * .7 + 2); float3 x = float3(c1, s1 * c2, s1 * s2), y = float3(-s1, c1 * c2, c1 * s2); return c + (x * k.x + y * k.y) * smoothstep(0, .06, a) * smoothstep(1, .97, a) - W;''', ['V', 'T', 'U', 'W'], 3, -500, 500)
         for a, i in ((vc, 'V'), (ti, 'T'), (uv, 'U'), (wp, 'W')): link(a, '', w, i)
         mel.connect_material_property(w, '', P.MP_WORLD_POSITION_OFFSET); mel.recompile_material(m); return m
@@ -168,7 +168,7 @@ def build():
     lib.save_directory(ROOT, False, True); levels.save_current_level(); say('SAVED')
 
 class Shots:      # looks through each camera, waits until the light has settled, takes the picture, counts frames
-    def __init__(s): s.i, s.t, s.step, s.n, s.fps = 0, time.time(), 'wait', 0, []; s.h = unreal.register_slate_post_tick_callback(s.tick); s.cams = sorted([a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Canh_')], key=lambda a: a.get_actor_label()); s.look()
+    def __init__(s, name='huong'): s.i, s.t, s.step, s.n, s.fps = 0, time.time(), 'wait', 0, []; s.h = unreal.register_slate_post_tick_callback(s.tick); s.cams = sorted([a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Canh_')], key=lambda a: a.get_actor_label()); s.name = name; s.look()
     def look(s): a = s.cams[s.i]; levels.eject_pilot_level_actor(); levels.editor_set_viewport_realtime(True); levels.editor_set_game_view(True); unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(a.get_actor_location(), a.get_actor_rotation()); s.t = time.time(); s.step = 'wait'; s.n = 0
     def quiet(s):      # no shader or texture is still being made
         try: return unreal.AssetRegistryHelpers.get_asset_registry() and s.warm()
@@ -181,17 +181,18 @@ class Shots:      # looks through each camera, waits until the light has settled
             if s.step == 'wait' and (past > 12 and s.quiet() or past > 200): s.step = 'count'; s.t = time.time(); s.n = 0
             elif s.step == 'count':
                 s.n += 1
-                if past > 4: s.fps.append(s.n / past); s.file = '%s/huong_%d.png' % (OUT, s.i); os.path.exists(s.file) and os.remove(s.file); unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, s.file, s.cams[s.i]); s.step = 'shoot'; s.t = time.time()
+                if past > 4: s.fps.append(s.n / past); s.file = '%s/%s_%d.png' % (OUT, s.name, s.i); os.path.exists(s.file) and os.remove(s.file); unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, s.file, s.cams[s.i]); s.step = 'shoot'; s.t = time.time()
             elif s.step == 'shoot' and ((os.path.exists(s.file) and past > 3) or past > 90):
                 say('picture %d %s fps %.0f' % (s.i, os.path.exists(s.file), s.fps[-1])); s.i += 1
                 if s.i < len(s.cams): s.look()
-                elif not getattr(s, 'again', 0) and not os.path.exists(OUT + '/huong_0.png'): s.again = 1; s.i = 0; s.cams = s.cams[:1]; s.look()
+                elif not getattr(s, 'again', 0) and not os.path.exists(OUT + '/%s_0.png' % s.name): s.again = 1; s.i = 0; s.cams = s.cams[:1]; s.look()
                 else:
-                    open(OUT + '/fps.txt', 'w').write(' '.join('%.0f' % q for q in s.fps)); unreal.unregister_slate_post_tick_callback(s.h); say('DONE'); s.step = 'end'
+                    open(OUT + '/fps-%s.txt' % s.name, 'w').write(' '.join('%.0f' % q for q in s.fps)); unreal.unregister_slate_post_tick_callback(s.h); say('DONE'); s.step = 'end'
                     if '-LangGiu' not in LINE: unreal.SystemLibrary.quit_editor()
         except Exception: say(traceback.format_exc()); unreal.unregister_slate_post_tick_callback(s.h); unreal.SystemLibrary.quit_editor()
-try:
-    levels.load_level(ROOT + '/Oakheart') if '-LangChup' in LINE else build()
-    shots = Shots()
-except Later as e: say(str(e)); unreal.SystemLibrary.quit_editor()
-except Exception: say(traceback.format_exc()); unreal.SystemLibrary.quit_editor()
+if __name__ == '__main__':
+    try:
+        levels.load_level(ROOT + '/Oakheart') if '-LangChup' in LINE else build()
+        shots = Shots()
+    except Later as e: say(str(e)); unreal.SystemLibrary.quit_editor()
+    except Exception: say(traceback.format_exc()); unreal.SystemLibrary.quit_editor()

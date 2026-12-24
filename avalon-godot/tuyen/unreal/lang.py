@@ -113,8 +113,8 @@ def build():
         kind = 'burnt' if burnt(u[None])[0] > .4 else ('spruce' if R.rand() < .3 else 'birch' if R.rand() < .25 else 'autumn'); i = R.randint(len(tr[kind])); w.one('%s_%d' % (kind, i), None, u, R.rand() * 6, k=R.uniform(.8, 1.25))
     lv = T(4, lambda i: D.fallen(i)); n = 0
     for u, kind in trees:
-        if kind in ('autumn', 'birch'): [w.one('leaves_%d' % (j % 4), lv[j % 4], u + R.normal(0, 2.2, 2), R.rand() * 6, k=R.uniform(.8, 1.4)) for j in range(6)]
-    q = p[(clump > .5) & (off > .15) & (bu < .3)][:3800]; [w.one('leaves_%d' % (i % 4), lv[i % 4], u, R.rand() * 6, k=R.uniform(1.0, 2.0)) for i, u in enumerate(q)]
+        if kind in ('autumn', 'birch'): [w.one('leaves_%d' % (j % 4), lv[j % 4], u + R.normal(0, 2.2, 2), R.rand() * 6, k=R.uniform(.6, 1.0)) for j in range(8)]
+    q = p[(clump > .5) & (off > .15) & (bu < .3)][:3800]; [w.one('leaves_%d' % (i % 4), lv[i % 4], u, R.rand() * 6, k=R.uniform(.6, 1.0)) for i, u in enumerate(q)]
     sh = [D.shrub(1, [.56, .30, .08]), D.shrub(2, [.44, .19, .07]), D.shrub(3, [.50, .38, .12])]; q = p[free & (off > 1) & (clump > .5) & (R.rand(N) < .012) & (bu < .7) & (np.hypot(*p.T) > 15)][:260]; [w.one('shrub_%d' % (i % 3), sh[i % 3], u, R.rand() * 6, k=R.uniform(.6, 1.2)) for i, u in enumerate(q)]
     q = p[(on < .1) & (off > 1.5) & (R.rand(N) < .004)][:170]; [w.one('rock_%d' % (i % 6), rocks[i % 6], u, R.rand() * 6, float(h(u)) - .12, R.uniform(.25, .95)) for i, u in enumerate(q)]
     st_ = Body(); st_.tube('charbark', [[0, 0, -.3], [.02, 0, .4], [0, .05, 1.1], [.06, .02, 1.7]], [.42, .32, .27, .05], [.07, .06, .055], 11); n = 26; a = R.rand(n) * 6.28; st_.stamp('coal', STONE, np.eye(3), np.c_[np.cos(a) * .29, np.sin(a) * .29, R.uniform(.2, 1.1, n)], np.full((n, 3), .035), [1., .30, .05, .2], .5)
