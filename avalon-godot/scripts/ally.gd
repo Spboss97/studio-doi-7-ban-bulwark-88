@@ -60,7 +60,7 @@ static func beside(w: Node3D, r := 1.5) -> Vector2:
 	return h
 
 func leap_to_him() -> void:      # he was left behind: he stands beside Cai again
-	var q := beside(world); global_position = Vector3(q.x, Land.floor_at(q.x, q.y), q.y); facing = hero.facing; lost = 0.0; leaps += 1; far.clear(); foe = null; body.settle(); reset_physics_interpolation(); hero.cast(Spells.shine(global_position, Color("cfe0b0"), 0.6))
+	_leave(); var q := beside(world); global_position = Vector3(q.x, Land.floor_at(q.x, q.y), q.y); facing = hero.facing; lost = 0.0; leaps += 1; far.clear(); foe = null; body.settle(); reset_physics_interpolation(); hero.cast(Spells.shine(global_position, Color("cfe0b0"), 0.6))
 
 func _seek(to: Vector2, dt: float) -> void:      # the way there is looked for beside the game
 	asked -= dt
@@ -131,7 +131,8 @@ func _physics_process(dt: float) -> void:
 		if calm <= 0: calm = randf_range(70.0, 130.0); if not hero.busy: say("calm")
 	elif warned <= 0 and hero.hp < hero.top * 0.3 and not hero.down: warned = 40.0; say("low")
 	if gap > FAR and not hero.down: prize = null; leap_to_him(); return
-	if not hero.down: _habit(gap, me, h, dt)
+	if not hero.down and not seated(): _habit(gap, me, h, dt)
+	if _sits(me, dt): return
 	if body.acting in ["attack1", "skill"]:
 		if mind.is_finite() or is_instance_valid(foe): var to := (mind if mind.is_finite() else spot(foe)) - me; want = atan2(to.x, to.y)
 	else:
@@ -171,6 +172,50 @@ func _physics_process(dt: float) -> void:
 		if lost > 3.0: lost = 0.0; foe = null; look_in = 1.0
 	_make_room(); facing = lerp_angle(facing, want, 1.0 - exp(-9.0 * dt)); body.rotation.y = facing; body.pace = lerpf(body.pace, pace, 1.0 - exp(-12.0 * dt))
 
+# ---------------------------------------------------------------- Cai sits by a fire: he sits down there too
+var place_ := {}; var part := ""; var part_t := 0.0; var looked := 0.0      # place_: {at: where he stands before he sits, feet: where his feet stay while he sits, turn}; part: go, down, sit, up
+func seated() -> bool: return part in ["down", "sit", "up"]
+
+func _place() -> Dictionary:      # as near to Cai as there is room, not across the fire if it can be helped
+	if hero.home_ == null: return {}
+	var c: Vector2 = hero.sits.at; var ahead: float = body.body.meta.get("sit", {}).get("sit_ground", 0.0) * body.size
+	for f: Vector2 in hero.home_.fires:
+		if c.distance_to(f) > 3.5: continue
+		for i in 12:
+			var p := f + Vector2.from_angle((c - f).angle() + (0.95 + (i / 2) * 0.25) * (1 if i % 2 else -1)) * Repose.RING; var feet := p.move_toward(f, ahead)
+			if p.distance_to(c) < 1.15 or roads.room(p) < 0.32 or not Land.open(p.x, p.y) or not Hero.dry(p): continue
+			if world.folk.all(func(o): return o == self or Vector2(o.global_position.x, o.global_position.z).distance_to(p) > 0.9) and hero.home_.seats.all(func(s): return s.at.distance_to(p) > 0.8): return {"at": p, "feet": feet, "turn": atan2(f.x - p.x, f.y - p.y)}
+	return {}
+
+func _leave() -> void:      # thrown off his place, or called away
+	if seated(): body.hold("", 0.2); if body.acting.begins_with("sit_"): body.stop()
+	place_ = {}; part = ""; looked = 1.0
+
+func _sits(me: Vector2, dt: float) -> bool:
+	looked = maxf(0.0, looked - dt); var with_him: bool = not hero.sits.is_empty() and foe == null and not hero.down
+	if part == "":
+		if not with_him or looked > 0 or body.acting != "" or not body.player.has_animation("sit_ground_down"): return false
+		looked = 1.0; place_ = _place(); if place_.is_empty(): return false
+		part = "go"; part_t = 0.0
+	part_t += dt; var want: float = place_.turn
+	match part:
+		"go":
+			if not with_him or part_t > 8.0: _leave(); looked = 5.0 if with_him else 0.0; return false
+			var pace := 0.0; var off: float = me.distance_to(place_.at)
+			if off > 0.12:
+				var d := _toward(place_.at, me, dt); if d != Vector2.ZERO: pace = _walk(d, minf(body.speed_of("walk"), off / dt), me, dt) / dt
+				if pace > 0.3: want = atan2(flat().x - me.x, flat().y - me.y)
+			elif absf(angle_difference(facing, want)) < 0.12: part = "down"; part_t = 0.0; place_.from = me; body.play("sit_ground_down"); body.hold("sit_ground", 0.6)
+			facing = lerp_angle(facing, want, 1.0 - exp(-9.0 * dt)); body.pace = lerpf(body.pace, pace, 1.0 - exp(-12.0 * dt)); body.rotation.y = facing; return true
+		"down":
+			_put((place_.from as Vector2).lerp(place_.feet, smoothstep(0.0, 0.35, part_t)))
+			if part_t > body.length_of("sit_ground_down"): part = "sit"
+		"up":
+			_put((place_.feet as Vector2).lerp(place_.at, smoothstep(place_.long - 0.3, place_.long, part_t)))
+			if part_t >= place_.long: place_ = {}; part = ""; return false
+	if part == "sit" and not with_him: part = "up"; part_t = 0.0; var rate := 1.6 if foe else 1.25; place_.long = body.length_of("sit_ground_up") / rate; body.hold("", 0.35); body.play("sit_ground_up", rate)
+	facing = lerp_angle(facing, want, 1.0 - exp(-9.0 * dt)); body.rotation.y = facing; body.pace = 0.0; lost = 0.0; return true
+
 func _away(p: Vector2, me: Vector2) -> Vector2:
 	var d := (me - p).normalized()
 	for a: float in [0.0, 0.7, -0.7, 1.4, -1.4]: if _goes(me + d.rotated(a) * 0.5, me): return d.rotated(a)
@@ -191,6 +236,7 @@ func use() -> String:
 		"maud": if hero.hp >= hero.top and not hero.ills.on.keys().any(func(q): return not Ills.ALL[q][1]): return "Cai chưa cần chữa"
 		"gunnar", "elen": if foe == null or minf(spot(foe).distance_to(flat()), spot(foe).distance_to(Vector2(hero.global_position.x, hero.global_position.z)) if who == "elen" else INF) > 4.0 + foe.wide: return "Quái còn ở xa quá"
 		"pip": if not herd.all.any(func(q): return q.mood == "hunt" and q.at.distance_to(flat()) < 10.0): return "Chưa có quái nào đuổi theo"
+	if part != "": _leave()
 	wait = whole(); say("skill"); _begin("skill"); return ""
 
 func strength() -> float: return hero.power() * float(ALL[who].harm)
@@ -266,7 +312,7 @@ func _seeks(gap: float, me: Vector2, h: Vector2, dt: float) -> void:      # Pip:
 		hushed[0] -= dt
 		if hushed[0] <= 0: for b in hushed.slice(1): if is_instance_valid(b) and b.mood in ["home", "rest", "stroll"] and not Spells.peace: b.mood = "hunt"; b.wait = 0.0
 		if hushed[0] <= 0: hushed = []
-	if foe: prize = null; return
+	if foe or not hero.sits.is_empty(): prize = null; return      # while Cai rests he rests too
 	if is_instance_valid(prize):
 		hunt_ += dt; var off := spot(prize).distance_to(me)
 		if prize.taken: prize = null
@@ -290,7 +336,7 @@ func _hit(b: Dictionary, n: float, most: int, but := []) -> void:
 
 func suffer(n: float, _from: Vector3, _b := {}) -> void:
 	if down or safe > 0 or hero.down: return
-	safe = 0.2; n *= 0.4 if guard > 0 else 0.35; hp -= n; body.flash = 1.0
+	safe = 0.2; n *= 0.4 if guard > 0 else 0.35; hp -= n; body.flash = 1.0; if part != "": _leave()
 	if hp <= 0: hp = 0.0; down = true; lying = 0.0; help = 0.0; guard = 0.0; foe = null; prize = null; mind = Vector2.INF; body.pace = 0.0; body.die(false); say("fall"); world.story.hud.tell("%s quỵ xuống. Đứng cạnh và giữ E để đỡ dậy." % called(), ALL[who].pic); return
 	if body.acting == "": body.play("hit")
 

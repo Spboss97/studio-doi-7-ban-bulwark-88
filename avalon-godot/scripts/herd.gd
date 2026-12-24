@@ -122,7 +122,9 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 				var off := 12.0; for o in chosen + bar: off = minf(off, q.distance_to(o))
 				off += rng.randf() + (1.5 if t < free.size() else 0.0); if off > most: most = off; best = q
 			if best != Vector2.INF: chosen.append(best)
-		if chosen: c = chosen; fam = _kin(land, stage, 10); fam = range(c.size()).map(func(k): return fam[k % 10])
+		var ten := _kin(land, stage, 10)
+		if chosen: c = chosen; fam = range(c.size()).map(func(k): return ten[k % 10])
+		if chosen and c.size() in range(4, 10): fam[-2] = ten[4]; fam[-1] = ten[9]      # there are never ten packs: without this the second strangers never came, and 17 of the 132 were met nowhere
 		n += guards.size()
 	var chiefs := [] if play else range(c.size()).filter(func(k): return Beast.has_elite(fam[k][0])).slice(0, 1 if stage < 6 else 2)   # one elite on a map, two on the later ones, each at the head of its family
 	for i in n:
