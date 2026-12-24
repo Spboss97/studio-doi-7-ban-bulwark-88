@@ -10,7 +10,22 @@ Lời chủ dự án: *"trong quá trình dựng game, toàn bộ là tiếng an
 
 **Đã vào `main` (24/12, tối):** Quản lý 2 `57785d7`, Quản lý 3 `c72df05`, Quản lý 4 `8b047b0`, Quản lý 1 `b6919e9`. Việc nào trong bảng dưới đã xong thì bỏ qua, làm việc kế. Bài `ally` chạy trên `res://maps/c01-m03.json` (map mẫu mặc định có lối ra quá hẹp, không thuộc game).
 
-# VIỆC MỚI (24/12, sau khi gộp Quản lý 3 `b6f552e` và Quản lý 4 `92fbb78`) — bảng này mới nhất, đứng trước mọi bảng dưới
+# ĐỢT BẢY (24/12, chủ dự án bảo phân công ngay): bảng này mới nhất, đứng trước mọi bảng dưới
+
+Lấy `main` mới nhất trước khi làm. Làm từ trên xuống; xong món nào thì đẩy lên nhánh mình, ghi vào `PHOI-HOP.md`, rồi làm món kế, không chờ hỏi. Chưa làm phim. Không đụng máy SPBoss (chủ dự án đang chơi thử trên đó).
+
+**Chủ Tọa đang giữ, đừng sửa trùng:** `herd.gd`, `folk.gd` (vùng an toàn cho NPC, quái không vào), `hero.gd`, `sheath.gd`, `stride.gd` (Cai đi không trượt chân, tra vũ khí), `loot.gd` và tỉ lệ rớt đồ, 264 bộ áo của quái `nhan-vat/LOÀI-NN.res`, `workplace.gd`. Các phần này sẽ lên `main` ngay sau bảng này.
+
+| Ai | Việc, theo thứ tự | Xong khi |
+|---|---|---|
+| **Quản lý 1** (trùm) | **1.** Soát mười trùm chương, Kẻ Gác Cổng, Vua Không Tên và mười trùm phụ ở mọi động tác (đứng, đi, chạy, từng chiêu, trúng đòn, ngã, đổi màn): áo, giáp, vũ khí có văng ra, lơ lửng, đâm vào thân hay che mất chiêu không. Gắn lại đúng xương; món nào vướng chiêu thì bỏ. Bỏ mọi vòng sáng, tia chớp, luồng gió **xoay quanh thân**; giữ vòng báo chiêu dưới đất. **2.** Chân trùm có trượt trên đất khi đi và chạy không: đo tốc độ bàn chân lúc chạm đất so với tốc độ thân, sửa cho lệch dưới 0,1 m/giây. **3.** Tinh anh còn mượn thân (`ta_linh_khien`, `ta_cung_gai` trước) | có tấm ảnh từng trùm ở từng chiêu, bài `king` và `rivals` đạt |
+| **Quản lý 2** (người) | **1.** Bốn động tác cho Cai: rút kiếm và tra kiếm ở hông phải, lấy và đeo vũ khí sau lưng (`rut_hong`, `tra_hong`, `rut_lung`, `tra_lung`, mỗi cái 0,5 đến 0,8 giây, tay phải). Hiện `sheath.gd` chỉ đưa tay tới chuôi bằng tính toán. **2.** Cai: động tác bắt đầu đi, dừng lại, quay người 180 độ. **3.** Dân làng và chủ tiệm: đo chân trượt khi đi như Quản lý 1, sửa động tác `walk` của ai còn lệch. **4.** Vỏ kiếm, rìu, cung có đâm vào áo choàng hay chân khi chạy, cúi, ngồi không: ghi số cần chỉnh vào `PHOI-HOP.md`. Lò rèn của bạn (`d6ea30f`) trùng với `workplace.gd`: Chủ Tọa gộp, bạn đừng làm tiếp phần này | có ảnh bốn động tác |
+| **Quản lý 3** (truyện, nhiệm vụ, cân bằng) | **1.** Sau khi có vùng an toàn: chạy đủ 62 nhiệm vụ phụ và nhiệm vụ truyền thuyết, xem chỗ nhận, chỗ giữ, chỗ quái ra có rơi vào vùng an toàn không, sửa chỗ đặt. **2.** Rương vừa đổi tỉ lệ (`Items.ODDS`, `LATER`, `adventure.gd _fill`): tính người chơi tới mỗi chương có được mấy món mỗi bậc, bao nhiêu vàng, đủ rèn tới cấp mấy; đề nghị số mới nếu thiếu hoặc thừa. **3.** Cai đi bộ chậm lại (2,1 m/giây, chạy vẫn 4,7): đo lại trùm bằng `thu-trum.py`, chỉnh máu và nhịp nghỉ nếu lệch | bảng trước/sau trong `PHOI-HOP.md` |
+| **Quản lý 4** (cài đặt, map, âm thanh, kiểm thử) | **1.** Bài `yen` trên đủ 129 map: `godot --headless --fixed-fps 60 --path . res://main.tscn -- yen - c01-m01 c01-m02 …` (quái không vào vùng an toàn, NPC không ra ngoài); map nào hỏng thì sửa chỗ đứng của người trong tệp map. **2.** Bài thử còn thiếu: tệp lưu hỏng hoặc lưu từ bản cũ, tắt game giữa lúc lưu, bấm phím loạn 5 phút, đổi cỡ cửa sổ, rời map lúc đang đánh hay đang nói chuyện. **3.** Âm thanh: rút kiếm, tra kiếm, đeo cung, đeo rìu; tiếng vung của 12 loài quái; bước chân `hon_lanh`, `dom_lua`. **4.** Tám ảnh menu chụp lại không có bảng chữ | mỗi bài thử in ra OK hoặc BAD |
+| **Quản lý 5** (hiệu ứng) | Phim vẫn hoãn tới khi game xong. **1.** Soát hiệu ứng chiêu của Cai, quái và trùm khi đánh thật: cái nào quá sáng, quá to, che mất Cai hoặc vòng báo thì làm nhẹ đi. **2.** Chỗ đánh dấu nhiệm vụ và quầy (`legend.gd`, `errand.gd`, `trade.gd`) còn cột sáng: đổi sang sao lấp lánh nhẹ như `shaders/twinkle.gdshader`, vẫn đủ thấy từ 8 m. **3.** Kịch bản và khung hình cho đoạn ra mắt Kỵ Sĩ Quạ, chỉ trên giấy, chờ chủ dự án duyệt | có ảnh trước/sau |
+
+
+# VIỆC MỚI (24/12, sau khi gộp Quản lý 3 `b6f552e` và Quản lý 4 `92fbb78`) 
 
 **Chủ dự án đổi cây thương của Cai thành thanh kiếm.** Tên tiếng Anh **Tenthbell** (Kiếm Hồi Thứ Mười): kiếm ngắn, chuôi và vỏ gỗ tần bì cha đẽo, quả chuông nhỏ ở chuôi. Vua Không Tên đã làm nó kẹt cứng trong vỏ, **không ai rút ra được**, nên nó chỉ treo bên hông trái (`Gear.own`, vật `vp-kiem_ngu`). Cai đánh bằng vũ khí nhặt được, bắt đầu từ kiếm gỉ Camlann. Kiếm chỉ rời vỏ một lần, khi Vua Không Tên đứng dậy lần thứ hai (`Hero.awaken`), thành `vk-kiem_muoi`, mạnh nhất game. Truyện đúng nằm ở `COT-TRUYEN-MO-DAU.md` mục 2.1. Lời, cảnh, hình mới: đừng nhắc cây thương của Cai nữa; thương vẫn là một loại vũ khí thường.
 
@@ -39,7 +54,7 @@ Lời chủ dự án: *"trong quá trình dựng game, toàn bộ là tiếng an
 
 **Quản lý 3: đặt vật riêng của từng chương vào map chính** (các quản lý đã nặn xong mà chưa có chỗ đứng). Gom mọi dòng "Đề nghị cho map chính" trong `PHOI-HOP.md`: `c01_roof` ở c01-m04, c01-m10; `c01_press` c01-m08; `c01_names` c01-m02; `c02_den` c02-m09; `c02_traps` c02-m08; `c02_oath` c02-m10; `c03_lamps` c03-m06; `c03_cocoons` c03-m08; `c03_shrine` c03-m05, c03-m10; `c04_tags` c04-m01; `c04_winch` c04-m04; `c04_hand` c04-m10; `c05_bell` c05-m06; `c05_seven` c05-m04; `c05_book` c05-m09; `c06_anchor`, `c06_names`, `c06_buoy` c06-m08; `c06_buoy` c06-m04; `c07_armour` (4 đến 6) c07-m05; `c07_winch` c07-m02; `c07_crest` c07-m01; `c08_mammoth`, `c08_drum` c08-m08; `c08_knight` (2 đến 3) c08-m09; `c09_nest`, `c09_chain` c09-m08; `c09_crown` c09-m10. Không chắn đường, không đứng trong 6 m quanh chỗ trùm, không lên vách. Xong mỗi map: `thu-ket`, và một hình nhìn bằng mắt.
 
-# ĐỢT NĂM: việc mới cho các quản lý (chủ dự án bảo giao 24/12) — bảng này mới nhất, đứng trước mọi bảng dưới
+# ĐỢT NĂM: việc mới cho các quản lý (chủ dự án bảo giao 24/12) 
 
 Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xong món nào đẩy món đó lên nhánh mình, ghi vào `PHOI-HOP.md`, rồi làm món kế, không chờ hỏi. Không làm phim, không đo FPS, không đụng máy SPBoss.
 
