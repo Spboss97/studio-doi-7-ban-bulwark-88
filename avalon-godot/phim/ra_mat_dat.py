@@ -56,7 +56,7 @@ class Land(Yard):
     def light(s, l, at, col, e): l.location = P(at); l.data.color = tuple(col); l.data.energy = e
     def look(s, at, col, e): aim(s.face, V3(*at) + V3(1.3, .5, 3.2), at); s.face.data.color = tuple(col); s.face.data.energy = e      # a small light only for his face
     def air(s, t, embers=.5, thick=.20, col=None, wind=(1., .7, .5), fires=1., size=1., power=1.):
-        p, z, e, w = s.em; lo, hi = V3(-16, 0, -20), V3(16, 9, 12); wd = V3(*wind); q = lo + (p + wd * t + .4 * np.sin(w + t * 1.4) - lo) % (hi - lo); k = int(len(p) * embers); s.spark.lay(q[:k], z[:k] * size, np.asarray(s.L['ember'] if col is None else col), e[:k] * power * (.6 + .4 * np.sin(t * 7 + w[:k, 0])), lens.at, vel=wd * .04 + .02 * np.cos(w[:k] + t)) if k else s.spark.off()
+        p, z, e, w = s.em; lo, hi = V3(-16, 0, -20), V3(16, 9, 12); wd = V3(*wind); q = lo + (p + wd * t + .4 * np.sin(w + t * 1.4) - lo) % (hi - lo); k = int(len(p) * embers); s.spark.lay(q[:k], z[:k] * size * smooth(.9, 3., np.linalg.norm(q[:k] - lens.at, axis=1)) + 1e-5, np.asarray(s.L['ember'] if col is None else col), e[:k] * power * (.6 + .4 * np.sin(t * 7 + w[:k, 0])), lens.at, vel=wd * .04 + .02 * np.cos(w[:k] + t)) if k else s.spark.off()
         q, z = s.fogs; c = q + V3(.35, 0, .12) * t; s.mist.lay(c, z, s.mcol, thick * smooth(1.5, 7., np.linalg.norm(c - lens.at, axis=1)), lens.at, tall=.42)
         if s.fires: f = np.repeat(np.array(s.fires), 3, 0) + s.off_ + (0, .3, 0); s.fire.lay(f, np.tile([.55, .38, .30], len(s.fires)) * s.L.get('fsize', 1.), s.fc, 1.1 * fires, lens.at, tall=1.6); [setattr(l.data, 'energy', 260 * fires * (.85 + .15 * math.sin(t * 11 + i * 2))) for i, l in enumerate(s.fl)]
         clock(t)

@@ -2,13 +2,13 @@
 WHO = {1: ('THE GRAVEWARDEN HART', 'Kẻ cõng nghĩa địa của ngày mai', 'Những nấm mồ đứng dậy', '6AFF29'), 2: ('THE FERRYMAN', 'Kẻ thu khuôn mặt làm tiền đò', 'Những kẻ không trả nổi tiền đò', 'CCD91A'), 3: ('THE STONE KNIGHT', 'Người cuối cùng còn đứng gác', 'Cánh cổng đóng lên lưng người gác', '3A7AFF'),
        4: ('THE DEEP LAKE SERPENT', 'Thứ nằm dưới đáy hồ', 'Mặt hồ sôi lên', '1AFF6B'), 5: ('THE RED ABBOT', 'Người đếm những đứa trẻ', 'Trang cuối viết bằng máu', '2418FF'), 6: ('THE FROST QUEEN', 'Mùa đông không chịu tan', 'Băng vỡ từ bên trong', 'FFD18C'), 7: ('THE THUNDER SMITH', 'Nhịp búa của trời giông', 'Nhát búa cuối giáng lên chính mình', 'FF9E66'),
        9: ('THE ASH DRAGON', 'Ngọn lửa cuối cùng của phương Bắc', 'Tro tàn nhớ lại ngọn lửa', '1550FF'), 10: ('THE NAMELESS KING', 'Người đã dập tắt mặt trời', 'The Quenched Sun', '3A8CFF'), 11: ('THE GATEKEEPER', 'Không ai đi qua mà còn đứng thẳng', 'Cánh cửa đã mở ra từ bên trong', '2458FF')}      # name, words of the first act (those of scripts/entrance.gd), words of the second, glow behind the name (blue, green, red)
-FALL = [1.7, 1.2, 1.0, 3.2, 4.0]      # the shots of ra_mat_nga.py, the same for all
+FALL = [2.0, 1.8, 2.8, 1.7, 5.0]      # the shots of ra_mat_nga.py, the same for all
 def films(here):      # how long the shots are is written over the shots themselves
     out = {}
     for k, (name, one, two, col) in WHO.items():
         src = open('%s/ra_mat_%02d.py' % (here, k), encoding='utf8').read()
         for f, say in (('a', one), ('b', two)): d = [float(x) for x in re.findall(r"^@shot\('%d%s\.\d', ([\d.]+)\)" % (k, f), src, re.M)]; out['%d%s' % (k, f)] = dict(dur=d, name=name, title=say, at=sum(d[:-1]) + 1.15, col=col)
-    for k in list(WHO) + [8]: name, col = (WHO[k][0], WHO[k][3]) if k in WHO else ('THE CROW KNIGHT', '3FA9FF'); out['%dc' % k] = dict(dur=FALL, name=name, title='Đã bay đi cùng bầy quạ' if k == 8 else 'Đã gục ngã', at=sum(FALL[:-1]) + 1.5, col=col)
+    for k in list(WHO) + [8]: out['%dc' % k] = dict(dur=FALL, name='', title='', at=0., col='FFFFFF')      # he dies: no words over it
     return out
 def score(film):
     k, one = int(film[:-1]), film[-1] == 'a'; fade = lambda x, a=.1, b=.4: x * np.minimum(np.minimum(np.arange(len(x)) / (a * SR), (len(x) - np.arange(len(x))) / (b * SR)), 1)
@@ -29,12 +29,18 @@ def score(film):
     base = {1: D2, 2: D2 * .944, 3: D2, 4: D2 * .891, 5: D2 * 1.122, 6: D2 * 1.189, 7: D2, 8: D2, 9: D2 * .841, 10: D2 * .944, 11: D2}[k]; key = base / D2; ch = lambda *n: [q * key for q in n]; choir = {6: (700, 1300, 2800), 5: (420, 900, 2300)}.get(k, (600, 1040, 2400))
     {1: lambda: put(wind(LEN, 1.), 0, .9, -.2), 2: lambda: (put(water(LEN), 0, 1.1), put(wind(LEN, .6), 0, .6)), 3: lambda: (put(wind(LEN, .8), 0, .8, .2), put(fire(LEN, .7), 0, .4)), 4: lambda: (put(water(LEN, .9), 0, 1.), drops(0, LEN, 26, .10)), 5: lambda: (put(fire(LEN, .8), 0, .5), put(voice(ch(D3, F3), LEN, att=1.), 0, .9, 0, 1.)), 6: lambda: put(wind(LEN, 1.7 if one else 1.2), 0, 1.2, .1), 7: lambda: (put(fade(rain(LEN) * np.clip(1.25 - tt(LEN)[:len(rain(LEN))] / 9., .25, 1) if film[-1] == 'c' else rain(LEN)), 0, 1.), put(wind(LEN, .9), 0, .8)), 8: lambda: put(wind(LEN, 1.), 0, .9), 9: lambda: (put(fire(LEN, 1.6), 0, .9), put(band(noise(LEN), 24, 90) * .5, 0, .8)), 10: lambda: (put(wind(LEN, .6), 0, .7), put(fire(LEN, .8), 0, .5)), 11: lambda: (put(wind(LEN, .9), 0, .9), put(fire(LEN, .7), 0, .5, -.4))}[k]()
     hero = at(5, 0)
-    if film[-1] == 'c':      # the fall
-        hit = at(3, .20); f4, f5 = at(4, 0), at(5, 0); put(strings(ch(D2, A2, D3, D3 * 1.06), hit + .3, att=.2, bright=2600), 0, 2.0, 0, .5); [put(drum(48), t, .95, 0, .5) for t in np.arange(0, at(2, .2), .235)]; [put(band(noise(.10), 90, 1400) * np.exp(-tt(.10) * 40), t, .7, .2, .4) for t in np.arange(.05, at(2, 0), .265)]; put(roar(1.5, f), .05, .9 * cry, 0, .8); put(whoosh(1.0, 160, 3600, .85), at(2, .05), 1.2); put(back(bell(392. * key, 1.1, .1))[-int(1.1 * SR):], hit - 1.1, .9, 0, .5); put(steel(1500, 1.2), at(2, .1), .30, .3, .8)
-        put(boom(3.8, 190, 24), hit, 2.3, 0, .8); put(crack(2.), hit, 1.6, 0, .7); put(steel(1250, 3.), hit, 1.2, .1, .9); put(steel(2300, 2.4), hit + .02, .7, -.2, 1.); put(bell(98. * key, 6.), hit, .7, 0, 1.1)      # then almost nothing, till he falls
-        put(roar(long_ + .5, f * .74), f4 + .05, 1.4 * cry, 0, 1.); down = f4 + (.7 if k == 8 else 1.65); put(boom(3., 110, 24), down, 1.7, 0, .8); put(rise(1.4, 160, 50), down - 1.4, .5)
+    if film[-1] == 'c':      # his death
+        s2, s3, s4, f5 = at(2, 0), at(3, 0), at(4, 0), at(5, 0); down = f5 + (2.1 if k == 8 else 1.55); f4 = f5
+        put(strings(ch(D2, D2 * 1.06, A2), s4 + .2, att=.3, bright=1300), 0, 1.6, 0, .6); put(rise(s4 - s3, 40, 120), s3, .5)
+        for i, h in enumerate((0., .70, 1.32)): put(boom(1.8, 170, 34), h, 1.5, 0, .6); put(crack(1.1), h, .9, rng.uniform(-.3, .3), .5); put(steel(rng.uniform(800, 1500), 1.6), h, .5, rng.uniform(-.4, .4), .8); put(roar(.62, f * (1.12 - .05 * i)), h + .05, 1.1 * cry, 0, .7)
+        put(roar(1.6, f * 1.18), s2 + .05, 1.25 * cry, 0, .6); [put(spark(.5), s2 + x, .3) for x in (.05, .62, 1.15)]
+        for h, v in ((s3 + .33, 1.2), (s3 + 1.84, 1.5)): put(boom(2.4, 110, 26), h, v, 0, .7); rubble(h, .35, 12)
+        put(roar(.9, f * .82), s3 + .45, .8 * cry, 0, .6); put(roar(1.1, f * .95), s3 + .85, 1.1 * cry, 0, .7); put(roar(.7, f * .72), s3 + 1.95, .8 * cry, 0, .7)
+        put(roar(long_ + .2, f * 1.05), s4 + .05, 1.8 * cry, 0, 1.); put(rise(1.35, 90, 900), s4, .9, 0, .5); put(boom(2.6, 160, 26), s4 + 1.35, 1.2, 0, .8)
+        put(roar(1.7, f * .62), f5 + .1, 1.0 * cry, 0, .9); put(boom(3., 100, 24), down, 1.7, 0, .8)
         {1: lambda: (chain(f4, f5, 30, .10), rubble(down, .5, 14)), 2: lambda: (put(splash(3.), down, 1.8, 0, .7), drops(down + .5, LEN - .5, 40, .14)), 3: lambda: (rubble(f4, .7, 20), rubble(down, 1.3, 60)), 4: lambda: (put(splash(3.), down, 2.2, 0, .7), drops(down + .5, LEN - .5, 60, .14)), 5: lambda: (pages(f4, f5, 80, .3), put(bell(131., 7.), down, .9, 0, 1.2)), 6: lambda: (shatter(f4, .8), shatter(down, 1.), chimes(f5, LEN - 1, 26, 2200, 6200, .10)), 7: lambda: (put(spark(1.8), f4, 1.1), thunder(f4 + .5, .8), put(steel(330, 2.6), down, .9, .2, .9)), 8: lambda: (caws(down, f5 + 2., 44, .42), put(wings(3.2, 110), down, 1.8)), 9: lambda: (put(blow(1.5, .8), f4, 1.), rubble(down, 1.3, 60)), 10: lambda: (put(steel(210, 3.), down, 1.1, 0, .9), chimes(f4, f5, 30, 900, 3000, .10)), 11: lambda: (chain(f4, down + .8, 70, .18), rubble(down, .9, 40), put(steel(150, 3.), down + .1, .9, 0, .9))}[k]()
-        L = LEN - f5; put(voice(ch(D3, A3, D4, N(66)), L, att=1.2), f5 - .3, 2.0, 0, 1.1); put(strings(ch(D2, A2, D3, N(54), A3), L, att=1.4, bright=1500), f5 - .3, 1.5, 0, .6); put(bell(196. * key, 6., .2), f5 + .1, .7, 0, 1.1); put(bell(98. * key), F_['at'], 1.1, 0, 1.); chimes(f5 + .5, LEN - .8, 24, 1400, 4200, .07); return
+        for h, v in ((f5 + 2.55, .5), (f5 + 3.25, .32)): put(roar(.8, f * .55), h, v * cry, 0, .8); put(band(noise(.9), 180, 900) * np.sin(np.pi * tt(.9) / .9) ** 2, h, .5 * v, 0, .5)      # breath
+        [put(drum(44), h, v, 0, .5) for h, v in ((f5 + .4, .8), (f5 + 1.1, .7), (f5 + 1.95, .55), (f5 + 2.95, .4), (f5 + 4.05, .25))]; put(bell(98. * key, 6.), f5 + 3.7, .45, 0, 1.1); return
     if one:
         put(bell(98. * key, 7.), .2, .75, -.2, 1.1); put(strings(ch(D2, D2 * 1.06), hero, bright=800), .3, 1.4, 0, .5); s2, s3, s4 = at(2, 0), at(3, 0), at(4, 0)
         def land(h, v=1.): put(boom(3.2, 130, 26), h, 1.8 * v, 0, .7); put(crack(1.6), h, 1. * v, 0, .6)

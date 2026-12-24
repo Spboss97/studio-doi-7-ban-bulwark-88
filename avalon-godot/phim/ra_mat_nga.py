@@ -1,5 +1,5 @@
-# How they fall: films 1c .. 11c, the same five shots for all, each with its own weather and its own way to go. Cai is in every one of them.
-# c.1 he runs into the storm; c.2 he leaps; c.3 the blow, where time stands still; c.4 the fall, over his shoulder; c.5 the quiet after, and what is left goes up into the air.
+# How they die: films 1c .. 11c. Only he is seen, with no words over it: the last things a body does.
+# c.1 struck again and again, he reels; c.2 his face; c.3 down, he tries to get up and cannot; c.4 one last cry, and his power leaves him; c.5 he falls, twitches, breathes out, and his light goes out.
 NO = int(film[:-1])
 if NO == 8:      # the Crow Knight does not die in his first fight: he comes apart into crows and is gone. His hill is told anew here in the words of ra_mat_dat.py
     def props(s, g):
@@ -10,70 +10,56 @@ if NO == 8:      # the Crow Knight does not die in his first fight: he comes apa
     exec(compile(open(os.path.join(HERE, 'ra_mat_dat.py'), encoding='utf8').read(), 'ra_mat_dat.py', 'exec')); WARM = set()
 def birds(y, t, n=170, wait=0.):      # what he is made of flies away
     g = R(23); s = np.maximum(t - wait - g.uniform(0, .55, n), 0); d = unit(np.c_[g.normal(.25, .8, n), g.uniform(.25, 1.3, n), g.normal(-.35, .7, n)]); p0 = np.c_[g.normal(0, .45, n), g.uniform(.4, 4., n), g.normal(0, .35, n)]; w = s[:, None]; p = p0 + d * (1.2 * w + 2.6 * w * w) + np.c_[np.sin(s * 3 + p0[:, 1] * 3), 0 * s, np.cos(s * 3 + p0[:, 1] * 3)] * .5 * np.minimum(w, 1); near = smooth(1.2, 3., np.linalg.norm(p - lens.at, axis=1)); y.birds.lay(p, unit(d + np.c_[np.cos(s * 3), 0 * s, -np.sin(s * 3)] * .4), g.uniform(.9, 1.7, n) * (s > 0) * near + 1e-4, t * 24 + g.uniform(0, 6, n), np.zeros(n))
-WARM |= {'%dc.%d' % (NO, i) for i in (1, 2, 3, 4)}; CAIC = np.array([.55, .85, 1.])
+WARM |= {'%dc.%d' % (NO, i) for i in (1, 2, 3, 4)}; 
 HUE = {1: GREEN, 2: TEAL, 3: LAVA, 4: ACID, 5: BLOOD, 6: SNOW, 7: BOLT, 8: LAVA, 9: LAVA, 10: SUNC, 11: LAVA}[NO]; TALL = {4: 1.25, 9: 1.25}.get(NO, 1.); CHEST = {1: 2.3, 2: 2.6, 4: 3.4, 9: 2.7}.get(NO, 2.7); WET = LAND.get('water') is not None
-def cai():
-    if 'n' not in YARD: YARD['n'] = Actor('cai_giap', 1.6)
-    return YARD['n']
 def storm_(y, t, k):      # k 1: the weather of his second life; 0: what the place is when he is gone
     f = {1: lambda: (y.air(t, .3 + .6 * k, .22), y.blaze(t, 6.4, 46, (.05, 1., .32), .5 * k, (.3, .9)) if k > .05 else None), 2: lambda: (base(y, t, thick=.22), souls(y, t, 40, 7., 6., .3 + k), y.rain(t, (.4, .9, .95), 300, .35 * k) if k > .05 else None), 3: lambda: (y.air(t, .2 + .8 * k, .20, size=1 + .4 * k), y.blaze(t, 6.2, 44, None, .9 * k, (.3, .8)) if k > .05 else motes(y, t)),
          4: lambda: (base(y, t, thick=.22), fumes(y, t, .45 * k, 7., 50, 66, 3.) if k > .05 else None, y.rain(t, (.55, 1., .25), 400, .4 * k) if k > .05 else None), 5: lambda: (y.air(t, .3 + .6 * k, .18), candles(y, 9., .8 + .6 * k, (1., .06, .03) if k > .3 else (1., .42, .10)), pages(y, t, 60, 65, 3.6, 6., .3 + .7 * k, 1., 3. * k)), 6: lambda: (y.air(t, .2, .16), snow(y, 40 + t * (.15 + .5 * k), .6 * k, k=1.4), aurora(y, t, .5 + k)),
          7: lambda: (y.air(t, .2 + .6 * k, .2, wind=(4 * k, .2, 1)), storm(y, t, .15 + .85 * k)), 9: lambda: (ash(y, t, .25 + .75 * k), lava(y, t, 1.2 * k, 6, 4.4) if k > .05 else None), 10: lambda: (y.air(t, .4 + .6 * k, .18, size=1 + .4 * k), y.blaze(t, 6.2, 54, None, 1. * k, (.5, 1.3)) if k > .05 else None), 11: lambda: (road(y, t, k=.8 + .6 * k, thick=.18), y.blaze(t, 6., 48, None, .9 * k, (.4, 1.1)) if k > .05 else None)}.get(NO)
     f() if f else y.air(t, .3 + .6 * k, .22); y.disc.__setattr__('hide_render', True) if NO == 10 else None
-def spear(y, n, t, k, trail=()):      # the point of his spear, and the streak it leaves
-    p, d = n.tip(); y.c('mui_thuong', 'spark').lay([p, p - d * .25], [.05 + .05 * k, .04], CAIC, [7 * k + 1.5, 4 * k + 1], lens.at); k > .3 and y.light(y.pt, p + V3(0, .1, .3), CAIC, 45 * k); q = np.array(trail)
-    if len(q) > 2: y.line('xoay', [q], .035, CAIC, 5. * k)
-    return p
-def flight(u): return V3(mix(.9, .25, u), mix(.0, CHEST - 1.15, math.sin(min(u * 1.12, 1.) * 1.571)), mix(5.2, 1.75 * TALL, u))      # his leap, u 0..1
-def struck(b, t, at=(0, 0, 0)): b.world(b.pose('die', t), at, 0); return b
-def halfway(n, u): return n.mixp(n.pose('run', .2), n.pose('slam', mix(.12, .36, u)), ease(u * 3))
-def going(b, t):      # what is left of him comes apart and goes up; t: seconds
+def going(b, t):      # the Crow Knight only: what is left of him comes apart and goes up; t: seconds
     q = b.parts['than']
     if 'ns' not in q: b.split('than', 1500, 7)
     def fn(c, r): e = ease_((t - .15 - .9 * np.clip(np.abs(c[:, 2]) * .12 + np.abs(c[:, 0]) * .10 + .35 * (r[:, 0] * .3 + .5), 0, 2)) / 1.5); up = np.c_[.35 * r[:, 1] + .5 * np.sin(t + c[:, 0]), .9 + .5 * np.abs(r[:, 2]), .35 * r[:, 3]] * (e ** 1.6 * 2.6)[:, None]; return up, r[:, 4:7] * (e * 2.2)[:, None], 1 - e ** 1.3
     b.shards('than', fn)
-def lights(y, b, t, k=1., n=150, col=None):      # and turns to light on its way
-    v = b.parts['than'].get('now')
-    if v is None: return
-    g = R(17); p0 = v[g.integers(0, len(v), n)]; w = np.clip((t - g.uniform(0, 1.6, n)) / 2.2, 0, 1); p = p0 + np.c_[.5 * np.sin(t * 1.3 + g.uniform(0, 6, n)) * w, 3.4 * w ** 1.2, .4 * np.cos(t + g.uniform(0, 6, n)) * w]; y.c('hoa_sang', 'spark').lay(p, g.uniform(.012, .034, n), HUE * .55 + np.array([.45, .42, .36]) if col is None else col, 9 * k * np.sin(w * 3.14), lens.at, vel=np.tile([[0, .07, 0]], (n, 1)))
-def undo(y, b, t):      # c.4: what he was made of leaves him. t: seconds since the blow
+def undo(y, b, t):      # c.5: what he was made of leaves him. t: seconds since he began to fall
     k = math.exp(-1.3 * t); h = b.bone('head')
     {1: lambda: y.spray(t, GREEN, 170, 7, 12, 90, h, (.4, 2.), -1.5, drag=.9), 2: lambda: (splash(y, max(t - 1.5, 0), 8, .9 * (t > 1.5), seed=93), y.spray(t, (.5, 1., .95), 90, 5, 8, 90, h, (.6, 2.), -2., drag=.8)), 3: lambda: (y.chips(t, 'rock', 90, 6, (.06, .4), 91, (0, 2.6, .2), 9, CLAY * .7, .6 * k, (1., .2, .03)), y.dust(max(t - 1.4, 0), (.15, .10, .06), 34, 6, .6 * (t > 1.4))),
      4: lambda: (splash(y, max(t - 1.3, 0), 10, 1. * (t > 1.3), seed=93), y.spray(t, ACID, 150, 8, 12, 90, h, (-.2, 1.2), 7.)), 5: lambda: (y.spray(t, (1., .03, .02), 150, 7, 4, 90, h, (-.2, 1.2), 8., size=1.4), y.chips(t, 'page', 120, 7, (.15, .3), 91, h, .8, (.62, .52, .40), 2.5 * k, (1., .12, .03), drag=0) if False else y.chips(t, 'page', 120, 7, (.15, .3), 91, h, .8, (.62, .52, .40), 2.5 * k, (1., .12, .03), stop=1.2)), 6: lambda: (y.chips(t, 'ice', 170, 9, (.1, .5), 91, (0, 2.4, 0), 5, ICE_ * .9, .5 * k, SNOW, rough=.06, spec=1.), y.dust(t, (.16, .21, .30), 28, 6, .5)),
-     7: lambda: (arcs(y, t, [V3(math.sin(w) * 5, .05, math.cos(w) * 4) for w in np.arange(12) * .52], h, power=7 * k, duty=.7 * k, jag=.3), y.spray(t, (1., .42, .08), 170, 9, 18, 90, h, (-.2, 1.2), 8.)), 8: lambda: (birds(y, t, 170, 1.0), y.spray(t, (1., .42, .10), 150, 8, 16, 90, h, (-.2, 1.2), 7.)), 9: lambda: (y.spray(t, (1., .4, .07), 220, 11, 18, 90, (0, 2.6, .4), (-.2, 1.3), 7., size=1.3), y.dust(max(t - 1.5, 0), (.11, .07, .055), 44, 10, .7 * (t > 1.5)), y.ring(max(t - 1.5, 0), (1., .4, .1), 3 * (t > 1.5), 11)), 10: lambda: (halo(y, b, t, k, r=1.25 + 1.6 * t, n=24, power=6), y.ring(t, GOLD, 6, 12, h, 'vong2')), 11: lambda: (y.chips(t, 'slab', 90, 8, (.15, .5), 91, (0, 2.8, -.3), 8, (.14, .075, .04), 1.2 * k, EMB), y.spray(t, (1., .42, .10), 170, 9, 18, 90, h, (-.2, 1.2), 6.))}[NO]()
-@shot('%dc.1' % NO, 1.7)
-def f(t, y, a, b):      # into it
-    n = cai(); u = t / 1.7; b.world(b.pose('howl', .75 + t * .8), (0, 0, 0), 0); b.lay(); glow(b, 1.); z = mix(10.2, 5.4, u); n.world(n.pose('run', t, True), (.9, 0, z), math.pi); n.wind(t, (.1, -.1, 1), .16, 2.); n.lay(); lens(V3(mix(2.7, 2.3, u), mix(1.0, .85, u), z + mix(3.6, 2.9, u)) + shake(t * 4, .02), (mix(.4, .3, u), mix(2.1, 2.3, u) * TALL, 1.), 25, roll=-.03); y.rims(1.2, front=50); storm_(y, t + 40, 1.); y.crack(5, 13); spear(y, n, t, .7); y.light(y.low, (0, .5, 1.8), HUE, 90); y.look((0, 3.4 * TALL, .5), HUE * .3 + .7, 40)
-    if WET: s = t % .27; y.spray(s, (.8, 1., 1.), 60, 3.2, 4, int(t / .27), (.9, .05, z + .1), (.4, 1.6), size=1.3, name='chan')
-    else: y.smoke(np.array([[.9 + .1 * math.sin(i * 5), .15 + .25 * (t - i * .13), 10.2 - 2.82 * i * .13] for i in range(int(t / .13) + 1)]), .35 + .3 * (t - np.arange(int(t / .13) + 1) * .13), y.mcol * 1.6, .45 * np.exp(-1.6 * (t - np.arange(int(t / .13) + 1) * .13)), 12, 'bui_chan')
-    post(bloom=.14, rays=.5, exp=1.2, black=1 - ease(t / .25))
-@shot('%dc.2' % NO, 1.2)
-def f(t, y, a, b):      # off the ground; slower and slower
-    n = cai(); u = 1 - (1 - t / 1.2) ** 1.7; w = u * .94; b.world(b.pose('attack1', .15 + .30 * u), (0, 0, 0), 0); b.lay(); glow(b, 1.2); o = flight(w); n.world(halfway(n, u), o, math.pi + .1); n.wind(t * .6, (0, -.5, 1), .32, 1.5); n.lay(); lens(V3(mix(5.4, 4.6, u), mix(.7, 1.1, u), mix(5.6, 5.0, u)) + shake(t * 2, .01), mix(V3(.6, 1.7, 2.6), V3(.1, CHEST + .35, 1.3), ease(u)), mix(23, 25, u), roll=.06); y.rims(1.3, front=80); storm_(y, 42 + t * .5, 1.); y.crack(5, 13); T_ = []
-    for q in np.linspace(max(w - .35, 0), w, 12): n.world(halfway(n, q / .94), flight(q), math.pi + .1); T_.append(n.tip()[0])
-    n.world(halfway(n, u), o, math.pi + .1); spear(y, n, t, .6 + 1.2 * u, T_); y.look(o + V3(0, 1.4, 0), (.85, .92, 1.), 60); post(bloom=.15, rays=.4, exp=1.22)
-@shot('%dc.3' % NO, 1.0)
-def f(t, y, a, b):      # the blow
-    n = cai(); hit = .20; s = max(t - hit, 0); on = t >= hit; k = math.exp(-3.2 * s) * on; slow = s * .22; b.world(b.pose('attack1', .45) if not on else b.pose('die', .02 + slow), (0, 0, -.10 * (1 - math.exp(-5 * s))), 0); b.lay(); glow(b, 1.2 if not on else 2.4 * k + .5); w = .94 + .06 * min(t / hit, 1); o = flight(w) - V3(0, .25 * slow, 0); n.world(n.pose('slam', .36 + min(t / hit, 1) * .10 + slow * .2), o, math.pi + .1); n.wind(t * .5, (0, .4, 1), .34, 1.5); n.lay(); c = V3(.10, CHEST, .75 * TALL); lens(V3(mix(4.0, 3.5, t), mix(1.6, 1.8, t), mix(5.2, 4.6, t)) + shake(t * 3, .10 * k), c + V3(.15, -.15, .2), 29, roll=-.05 - .03 * k); y.rims(1.3 + 1.5 * k, front=70 + 90 * k); storm_(y, 43 + t * .15, 1.); y.crack(5 + 14 * k, 14); spear(y, n, t, 1.4)
-    if on:
-        g = R(5); m = 15; a_ = g.uniform(0, 6.283, m); L = g.uniform(.8, 4.6, m) * (1 - math.exp(-9 * s)); d = np.c_[np.cos(a_), np.sin(a_), .25 + 0 * a_]; y.c('tia_no', 'streak').lay(c + d * (L * .55)[:, None], g.uniform(.015, .045, m), CAIC * .5 + .5, 1.3 * k + .15, lens.at, vel=d * L[:, None]); y.spray(s * .30, CAIC * .4 + .6, 120, 15, 12, 71, c, (-1., 1.), 3., size=1.2); y.spray(s * .30, HUE, 220, 12, 26, 72, c, (-1., 1.), 3., size=1.6, name='tia2'); y.ring(s * .8, CAIC, 7, 7, c, 'vong_dam', 4.); y.light(y.pt, c + V3(.2, .1, .8), CAIC * .6 + .4, 420 * k + 40); q = np.linspace(-1, 1, 24); y.line('xoay', [c + np.c_[q * 1.5, -q * 1.9 + .35 * (1 - q * q), .35 + .3 * (1 - q * q)]], .035, CAIC * .5 + .5, 5 * k + .8)
-    post(bloom=.15 + .10 * k, rays=.45 + .3 * k, exp=1.2 + .5 * k, white=.9 * math.exp(-16 * s) * on)
-@shot('%dc.4' % NO, 3.2)
-def f(t, y, a, b):      # the fall
-    n = cai(); s = t + .1; k = math.exp(-1.0 * t); u = ease(t / 3.2); L = b.len('die'); sink = -2.6 * float(ease_((t - 1.5) / 2.2)) if NO in (2, 4) else 0.
-    if NO == 8: b.world(b.pose('quy' if 'quy' in b.mv else 'phase', min(t * 1.1, 1.1)), (0, 0, 0), 0)
-    else: struck(b, .10 + t * (L - .15) / 2.9, (0, sink, 0))
-    b.wind(t, (0, .3, 1), .05)
-    if NO == 8: going(b, (t - .7) * 1.6)
-    b.lay(); glow(b, max(1.6 * k - .25, 0) * (.7 + .3 * math.sin(t * 27)) + .02); e = ease((t - 1.3) / .9); n.world(n.mixp(n.pose('slam', .62), n.pose('idle', t), e), (-1.55, 0, 4.7), math.pi - .25); n.wind(t, (.2, .2, 1), .30 * k + .08); n.lay(); lens(V3(mix(.6, .1, u), mix(.75, 1.25, u), mix(8.6, 9.3, u) + (1.2 if TALL > 1 else 0)) + shake(t * 3, .06 * math.exp(-3 * t) + .06 * math.exp(-4 * max(t - 1.7, 0)) * (t > 1.7) + .005), (mix(-.1, -.35, u), mix(2.2 * TALL, 1.35, u), 0), 27); y.rims(1.2 * (.5 + .5 * k), front=46); storm_(y, t + 44, k); y.crack(6 * k, 14); undo(y, b, s); spear(y, n, t, .6 * k); y.light(y.low, (0, .6, 1.6), HUE, 160 * k); y.look((-1.6, 1.4, 4.4), (.8, .88, 1.), 16); post(bloom=.14, rays=.5, exp=1.18 + .4 * math.exp(-7 * t), white=.35 * math.exp(-10 * t))
-@shot('%dc.5' % NO, 4.0)
-def f(t, y, a, b):      # quiet
-    n = cai(); u = ease(t / 4.0); L = b.len('die')
-    if NO == 8: b.hide(); birds(y, t + 2.2)
-    elif NO in (2, 4): b.hide(); y.ring(t % 2.2, (.6, .9, .9), .7, 6, (0, .05, -.4), 'vong_tan', 1.4)
-    else: struck(b, L, (.6, 0, -1.6)); b.lay(); lights(y, b, t - .5); going(b, t - .5); b.lay(); glow(b, .02)
-    n.world(n.pose('idle', t + .4), (-1.05, 0, 3.3), .30); n.wind(t, (.7, .15, .4), .16); n.lay(); h = n.bone('head'); lens(V3(mix(-.2, .25, u), mix(1.0, 1.25, u), mix(7.3, 6.5, u)) + shake(t, .006), (mix(-.15, .05, u), mix(1.30, 1.45, u), 2.), 28); y.rims(.7, front=60); storm_(y, t + 50, 0.); y.look(h, (1., .93, .84), 26); y.light(y.pt, (.6, 1.4, -1.2), HUE * .5 + .5, 60 * math.sin(min(t / 3.6, 1) * 3.14)); spear(y, n, t, .12)
-    if WET: y.ring(t % 1.9, (.7, .95, .95), .8, 1.6, (-1.05, .05, 3.3), 'vong_chan', 1.6)
-    if NO in (2, 4): souls(y, t, 44, 5., 6., 1.4, 91, .12) if NO == 2 else bubbles(y, t, .6, 1.6, 50)
-    if NO != 8 and 'birds' in y.__dict__: y.birds.off()
-    post(bloom=.13, rays=.75, exp=1.28, black=ease((t - 3.7) / .3), white=.25 * math.exp(-5 * t))
+     7: lambda: (arcs(y, t, [V3(math.sin(w) * 5, .05, math.cos(w) * 4) for w in np.arange(12) * .52], h, power=7 * k, duty=.7 * k, jag=.3), y.spray(t, (1., .42, .08), 170, 9, 18, 90, h, (-.2, 1.2), 8.)), 8: lambda: (birds(y, t, 170, 2.3), y.spray(t, (1., .42, .10), 150, 8, 16, 90, h, (-.2, 1.2), 7.)), 9: lambda: (y.spray(t, (1., .4, .07), 220, 11, 18, 90, (0, 2.6, .4), (-.2, 1.3), 7., size=1.3), y.dust(max(t - 1.5, 0), (.11, .07, .055), 44, 10, .7 * (t > 1.5)), y.ring(max(t - 1.5, 0), (1., .4, .1), 3 * (t > 1.5), 11)), 10: lambda: (halo(y, b, t, k, r=1.25 + 1.6 * t, n=24, power=6), y.ring(t, GOLD, 6, 12, h, 'vong2')), 11: lambda: (y.chips(t, 'slab', 90, 8, (.15, .5), 91, (0, 2.8, -.3), 8, (.14, .075, .04), 1.2 * k, EMB), y.spray(t, (1., .42, .10), 170, 9, 18, 90, h, (-.2, 1.2), 6.))}[NO]()
+def qx(a, q, yaw=0.): return qrot(qax((a[0] * math.cos(yaw) + a[2] * math.sin(yaw), a[1], -a[0] * math.sin(yaw) + a[2] * math.cos(yaw)), q))
+KNEE = {10: 'quy', 11: 'die'}.get(NO, 'phase')      # the pose in which he is down
+def spasm(t, at, d=4.2): return sum(math.exp(-d * (t - x)) * min((t - x) / .07, 1) for x in at if t > x)
+def agony(b, t, k, e=0., yaw=0., arms=1.):      # over the pose he is in: back, neck, limbs and wings writhe. k: how hard; e: the spasm he is in
+    w = k * (.45 + .9 * e); n = lambda f, p: .6 * math.sin(t * f + p) + .4 * math.sin(t * f * 1.73 + p * 2.1); C_, i = [], b.par[b.ix['head']]
+    while i >= 0 and b.par[i] > 0: C_.append(i); i = b.par[i]
+    name = {i: q for q, i in b.ix.items()}; m = len(C_)
+    for j, i in enumerate(C_[::-1]): o = j * (.55 if NO in (4, 9) else .25); c = 1.35 / m * w; b.spin(name[i], qx((1, 0, 0), c * (.75 * n(5.1, o) - .35 * e), yaw) @ qx((0, 0, 1), c * .95 * n(4.3, 1.7 + o), yaw) @ qx((0, 1, 0), c * .8 * n(3.7, 4. + o), yaw))
+    b.spin('head', qx((0, 1, 0), .42 * w * n(8.3, .6), yaw) @ qx((0, 0, 1), .34 * w * n(7.1, 2.2), yaw) @ qx((1, 0, 0), -.22 * w * (.5 + n(6.3, 1.)), yaw)); b.spin('jaw', qx((1, 0, 0), .10 + .26 * min(w, 1.2) * (.6 + .4 * math.sin(t * 13)), yaw))
+    for sd, z in (('L', 1), ('R', -1)):
+        for q, a, f in (('arm', .50, 4.7), ('fore', .55, 6.1), ('hand', .5, 9.)) if NO not in (1, 9) else (('neck', 0, 1),): q + sd in b.ix and b.spin(q + sd, qx((0, 0, 1), arms * a * w * n(f, z * 1.3 + a), yaw) @ qx((1, 0, 0), arms * a * w * n(f * .8, z * 2.7), yaw))
+        for q in ('canhA', 'canhB', 'canh', 'canhd', 'canh1', 'canh2'): q + sd in b.ix and b.spin(q + sd, qx((0, 0, 1), z * .30 * w * (n(8.7, z * .5) + .4 * e), yaw) @ qx((0, 1, 0), .16 * w * n(6.7, z * 2.), yaw))
+    for i in range(24): q = 'duoi%d' % i; q in b.ix and b.spin(q, qx((0, 1, 0), .11 * w * math.sin(t * 7 - i * .7), yaw) @ qx((1, 0, 0), -.05 * w * max(math.sin(t * 6 - i * .9), 0) * (NO != 4), yaw))
+def leak(y, t, at, p, k=1.):      # at every spasm a little of him is lost
+    for j, x in enumerate(at):
+        s = t - x; s > 0 and y.spray(s + .10, HUE, int(80 * k), 7, 5.5 * min(s / .12, 1), 60 + j, p, (-.1, 1.3), 6., size=.8, name='mat%d' % j)
+@shot('%dc.1' % NO, 2.0)
+def f(t, y, a, b):      # he reels
+    T_ = (.0, .70, 1.32); e = spasm(t + .02, T_); j = [x for x in T_ if t >= x][-1]; k = math.exp(-3.4 * (t - j)); back = -.42 * sum(1 - math.exp(-4 * (t - x)) for x in T_ if t > x); yaw = (.22, -.26, .16)[T_.index(j)] * (1 - math.exp(-6 * (t - j))); A_ = b.mixp(b.pose('idle', t), b.pose('hit', min((t - j) * .85, .5)), .92); b.world(A_, (0, 0, .5 + back), yaw); agony(b, t, .85, e, yaw); b.wind(t, (.3, .1, -1), .10 + .12 * k, 1.6); b.lay(); glow(b, .5 + 1.4 * k + .5 * (R(int(t * 20)).random() > .5)); c = (b.bone('chest') if 'chest' in b.ix else b.bone('co4')); u = ease(t / 2.)
+    lens(V3(mix(2.9, 2.2, u), mix(.9, 1.2, u), mix(7.6, 7.0, u) + 1.2 * (TALL > 1)) + shake(t * 3, .02 + .09 * k), (0, 2.25 * TALL, 0), 26, roll=.03 * k * math.sin(t * 31)); y.rims(1.2 + .8 * k, front=56); storm_(y, t + 40, 1.); y.crack(5 + 8 * k, 13); leak(y, t, T_, c + V3(0, 0, .5)); y.light(y.pt, c + V3(.4, .2, 1.4), HUE * .6 + .4, 30 + 220 * k); y.look((0, 3.2 * TALL, .4), HUE * .3 + .7, 36); post(bloom=.14, rays=.5, exp=1.2 + .35 * k, white=.6 * math.exp(-t * 16))
+@shot('%dc.2' % NO, 1.8)
+def f(t, y, a, b):      # his face
+    T_ = (.05, .62, 1.15); e = spasm(t, T_); yaw = {4: -.95, 9: -.75, 1: -.6}.get(NO, -.25); b.world(b.mixp(b.pose('hit', .28), b.pose('howl', 1.2 + t * .3), {4: .15, 9: .25}.get(NO, .4)), (0, 0, 0), yaw); h0 = b.bone('head'); agony(b, t + 3, .8, e, yaw); b.wind(t, (.4, .2, .5), .12, 2.); b.lay(); f_ = R(int(t * 18)).random(); glow(b, .25 + 1.5 * e * f_ + .5 * f_); h = mix(h0, b.bone('head'), .55); d = {1: 3.6, 4: 4.4, 9: 4.4, 11: 3.2, 2: 3.4}.get(NO, 2.9); lens(h0 + V3(mix(.8, .3, t / 1.8), -.30, d) + shake(t * 3, .012 + .03 * e), h + V3({4: -.3, 9: -.3}.get(NO, 0), .05, 0), 33, roll=.04 * math.sin(t * 2.3), dof=d - .2, stop=2.4); y.rims(1.1 + .5 * e, front=30); storm_(y, t + 44, .8); y.crack(6, 13); leak(y, t, T_, h + V3(0, -1.1, -.4), .35); y.look(h, HUE * .25 + .75, 20 + 26 * e * f_); post(bloom=.15, rays=.35, exp=1.3 + .2 * e)
+@shot('%dc.3' % NO, 2.8)
+def f(t, y, a, b):      # down; up; down again
+    q = 1.33 - .55 * (1 - ease(t / .35)) - .46 * float(ease((t - .75) / .75) * (1 - ease((t - 1.62) / .22))); T_ = (.32, 1.0, 1.84, 2.35); e = spasm(t, T_); k = max(math.exp(-5 * abs(t - .33)) * (t > .33), math.exp(-5 * abs(t - 1.84)) * (t > 1.84)); sd = -1 if NO in (4, 11) else 1; yaw = sd * mix(.45, .25, t / 2.8) * (NO != 11); up = float(ease((t - .75) / .5) * (1 - ease((t - 1.62) / .2))); b.world(b.pose(KNEE, q), (0, 0, 0), yaw); agony(b, t + 6, .55 + .3 * up, e, yaw, .7); b.wind(t, (.4, .1, .4), .07); b.lay(); f_ = R(int(t * 15) + 9).random(); glow(b, .15 + .9 * e * f_ + .5 * up); h = b.bone('head'); u = ease(t / 2.8)
+    lens(V3(sd * mix(-2.6, -1.7, u) * (.3 if NO == 11 else 1), mix(.45, .6, u), mix(7.4, 6.8, u) + 1.2 * (TALL > 1)) + shake(t * 3, .008 + .08 * k), (0, mix(1.7, 1.75, u) * TALL, .1), 28, roll=-.03); y.rims(1.1, front=46); storm_(y, t + 47, .7); y.crack(4 + 12 * k, 10); leak(y, t, T_[:3], b.bone('chest') if 'chest' in b.ix else h, .8); s = t - 1.84 if t > 1.84 else t - .33; y.dust(max(s, 0), y.mcol * 2.2, 22, 4.5, .45 * (s > 0), 31, name='bui_quy') if not WET else splash(y, max(s, 0), 5., .5 * (s > 0), seed=31); y.look(h, HUE * .25 + .75, 24 + 20 * e * f_); y.light(y.low, (0, .4, 1.7), HUE, 40 + 120 * e); post(bloom=.14, rays=.45, exp=1.24)
+@shot('%dc.4' % NO, 1.7)
+def f(t, y, a, b):      # the last cry
+    u = t / 1.7; e = float(ease(t / .3) * (1 - ease((t - 1.35) / .2))); yaw = {4: -.95, 9: -.6}.get(NO, 0.); b.world(b.mixp(b.pose(KNEE, 1.2), b.pose('howl', .7 + t * .75), ease(t / .4)), (0, 0, 0), yaw); agony(b, t + 9, .8 * e + .1, .6 * e, yaw, .8); b.wind(t, (0, 1, .3), .22 * e, 2.4); b.lay(); glow(b, 1.5 * e * (.75 + .25 * math.sin(t * 41)) + .05); h = b.bone('head'); lens(V3(mix(.9, .6, u), mix(.4, .55, u), mix(8.6, 7.6, u) + 1.3 * (TALL > 1)) + shake(t * 4, .01 + .06 * e), (0, 2.75 * TALL, 0), 26, roll=.02 * math.sin(t * 27) * e); y.rims(1.1 + .5 * e, front=46); storm_(y, t + 50, mix(.7, .25, u)); y.crack(6 + 26 * e, 6 + 8 * u); c = b.bone('chest') if 'chest' in b.ix else b.bone('co4'); y.column(t, HUE, 26, 2.9, 10, 1.5 * e); y.spray(t, HUE, 200, 9, 16, 81, c, (.1, 1.5), 1.5, drag=.7, size=1.3); y.ring(t, HUE, 5 * e, 9, (0, .1, 0)); y.light(y.pt, c + V3(0, .4, 1.5), HUE * .7 + .3, 260 * e); y.look(h, HUE * .3 + .7, 30); post(bloom=.15 + .07 * e, rays=.55, exp=1.15 + .12 * e, white=.45 * e * float(ease((t - 1.0) / .35)))
+@shot('%dc.5' % NO, 5.0)
+def f(t, y, a, b):      # and then no more
+    L = b.len('die'); T_ = (2.55, 3.25); e = spasm(t, T_, 5.5); u = ease(t / 5.); k = math.exp(-.9 * t); s_ = min(.35 + t * (1.2 if L > 3.5 else .95), L); out = 1 - float(ease((t - 3.5) / .7)); f_ = R(int(t * 13) + 4).random()
+    if NO == 8: b.world(b.pose(KNEE, min(1.1 + t * .2, 1.33)), (0, 0, 0), 0); agony(b, t, .5 * math.exp(-.6 * t), .4 * e); going(b, (t - 2.0) * 1.3)
+    else: b.world(b.pose('die', s_), (0, -.35 * float(ease((t - 2) / 3.)) * (NO in (2, 4)), 0), 0); agony(b, t + 12, .45 * math.exp(-1.6 * t) + .16 * e, .5 * e, 0., .6)
+    b.wind(t, (.3, .1, .6), .04); b.lay(); glow(b, (.25 + .6 * k + 1.1 * e) * out * (.55 + .45 * f_) + .01); w = 1.15 if TALL > 1 else 1.; lens(V3(mix(1.5, .8, u), mix(.7, 1.25, u), mix(8.6, 7.6, u) * w) + shake(t * 3, .05 * math.exp(-4 * max(t - 1.55, 0)) * (t > 1.55) + .005), (0, mix(2.1 * TALL, .95, ease(t / 2.4)), 0), 27); y.rims(mix(1.1, .5, u), front=mix(50, 26, u)); storm_(y, t + 54, .30 * math.exp(-.8 * t)); y.crack(5 * k * out, 12); undo(y, b, t); y.light(y.low, (0, .6, 1.8), HUE, 110 * k + 60 * e); y.look((0, .9, 1.), HUE * .2 + .8, 20 * out + 6); post(bloom=.13, rays=.5, exp=1.2, black=ease((t - 4.35) / .6), white=.4 * math.exp(-7 * t))
