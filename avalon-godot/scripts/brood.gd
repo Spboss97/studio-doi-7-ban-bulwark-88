@@ -47,7 +47,7 @@ func _studio() -> void:      # the small place in which the chosen one stands
 	var c := Camera3D.new(); c.fov = 28; c.name = "mat"; view.add_child(c); c.current = true; view.add_child(stand)
 
 func _start() -> void:      # when the creatures of the map are there
-	for i in 3: await get_tree().process_frame
+	for i in 3: if is_inside_tree(): await get_tree().process_frame      # he may have left the map already
 	if not is_inside_tree() or Prologue.wanted() or story.bag.silent: return
 	lay_nests(); bring()
 

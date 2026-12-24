@@ -1329,6 +1329,24 @@ Chủ dự án duyệt: giữ khung năm mục, đưa các chức năng đã ch�
 - **Thử lại sau khi trộn, đều đạt:** `quest` chu, map, pets-tinh (hai map), trade, blows, finds, rests, names, gear, ills, foes, ally, mo; `nv`; `loan` ở c05-m10 (30 giây); `thu-am-thanh.py` đủ 8 phần; `chu_anh.py`. Xương chạy trên nhiều nhân không làm mất tiếng bước chân hay tiếng đánh.
 - **Chưa thử:** `thu-tai-nguyen.py` (mở từng map), FPS, máy thật. `TEP.txt` đã làm lại.
 
+## Quản lý 4: mở và đi thử từng map sau khi trộn
+
+| Lượt thử | Số map | Kết quả |
+|---|---|---|
+| Mở từng map, gom lỗi của máy (`thu-tai-nguyen.py`) | 129 | 0 lỗi |
+| Chấm map, đi mọi hướng, đẩy vào từng vật, chỗ cho quái (`thu-tat-ca.py`) | 100 map chính | 0 lỗi |
+| Tìm chỗ Cai bị kẹt (`thu-ket.py`) | 126 | 0 lỗi |
+| Đi khắp map: tiếng, gió, đất, nước (`thu-khu.py`) | 128 | 0 lỗi |
+| Map ẩn: lối vào, rương, truyện kể (`thu-map-an.py`) | 20 | 218 trên 218 sau khi sửa |
+
+Đã sửa ba chỗ, cả ba có từ trước:
+
+- `thu-tai-nguyen.py` thiếu `res://main.tscn` nên mở màn hình chọn map rồi đứng đó, map nào cũng báo "does not open".
+- `brood.gd`: rời map ngay khi vừa vào thì tổ quái hỏi `get_tree()` đã mất và báo lỗi. Game không dừng vì lỗi này.
+- `legend.gd`: phép thử truyện kể đếm số lần nhấn theo khung thoại cũ. Nay cho dòng đang viết hiện hết rồi mới nhấn. Truyện trong game không đổi.
+
+Chưa chạy: đánh nhau với 50 và 100 quái trên từng map (`--quai`), trùm từng map (`thu-trum.py`), một ngày đủ thời tiết (`--day`), chưa nhìn hình từng map.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1409,6 +1427,7 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | Gộp hai bảng cài đặt thành một (`setting.gd`), trộn `main` a59ec66 | xong, chờ trộn | bản trộn mới nhất của nhánh | `pets-tinh` đạt, hai lỗi báo trước đây là báo sai |
 | Mục Graphics và Controls trong Settings (`prefs.gd`, `keys.gd`) | xong, chờ trộn | bản mới nhất của nhánh | chưa đo FPS; phím mới ghi vào `Keys.ALL` |
 | Trộn `main` 7412fc3, giữ một bảng cài đặt, thử lại | xong, chờ trộn | bản mới nhất của nhánh | khi trộn lấy `setting.gd` của nhánh này |
+| Mở và đi thử từng map (129 map) | xong, chờ trộn | bản mới nhất của nhánh | 0 map lỗi; sửa `brood.gd`, `legend.gd`, `thu-tai-nguyen.py` |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.
