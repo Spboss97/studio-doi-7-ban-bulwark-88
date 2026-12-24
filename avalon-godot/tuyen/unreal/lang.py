@@ -68,7 +68,7 @@ class Land:
 def build():
     w = Land(); T = lambda l, f: [f(i) for i in range(l)]; b = ground(); w.one('ground', b, z=0.); [w.one(k, v, z=0.) for k, v in paving().items()]
     for k, q in HOUSES.items(): holes = tuple((R.uniform(.16, .42) + .42 * i, R.uniform(.3, .55)) for i in range(2)); w.one('house_' + k, D.house(W=6., holes=holes, soot=R.uniform(0, .35), **q[3]), AT[k], turn[k])
-    base, cap = D.mill(); a = np.arctan2(STAIR[1], STAIR[0]) + np.pi / 2; w.one('mill', base, MILL, a, 3.0); w.one('mill_cap', cap, MILL, a - .75, 3.0 + 8.6); w.one('forge', D.forge(), FORGE, .5); w.one('well', D.well(), (0, 0), .35); w.one('cart', D.cart(), P(0, [(515, 370)])[0], 1.2)
+    base, cap, sails, tip = D.mill(); a = np.arctan2(STAIR[1], STAIR[0]) + np.pi / 2; w.one('mill', base, MILL, a, 3.0); w.one('mill_cap', cap, MILL, a - .75, 3.0 + 8.6); w.body['mill_sails'] = sails; t = rot(a - .75) @ tip; w.sails = (np.array([*MILL, 11.6]) + t, rot(a - .75) @ np.array([0, -1., 0])); w.one('forge', D.forge(), FORGE, .5); w.one('well', D.well(), (0, 0), .35); w.one('cart', D.cart(), P(0, [(515, 370)])[0], 1.2)
     cloths = [[.60, .54, .42], [.40, .30, .21], [.55, .47, .35]]; [w.one('stall_%d' % (i % 3), D.stall(cloths[i % 3]) if i < 3 else None, p, np.arctan2(p[1], p[0]) - np.pi / 2 + R.uniform(-.1, .1)) for i, p in enumerate(STALLS)]
     s = Body(); top = MILL + STAIR * 4.2; n = 17      # stairs of logs up the knoll
     for i in range(n): p = top + STAIR * i * .52; q = np.array([-STAIR[1], STAIR[0]]); z = max(float(h(p)), 0) + .05; s.beam('timber', [*(p - q * R.uniform(.85, 1.)), z], [*(p + q * R.uniform(.85, 1.)), z], .30, .2, tint_(D.OAK), shape=STONE, wob=.12)
@@ -122,6 +122,21 @@ def build():
     q = p[(bu > .6) & (on < .05) & (off > 2)]; [w.one(*(('stump', st_) if i % 3 == 0 else ('log', log) if i % 3 == 1 else ('embers', em)), u, R.rand() * 6, k=R.uniform(.7, 1.2)) for i, u in enumerate(q[:150])]
     return w
 def tint_(c): return D.tint(c, 1)[0]
+LONG = 90      # seconds of the round that the walkers go; the sails turn eleven times in it
+def yaw(d): return float(np.degrees(np.arctan2(-d[1], d[0])))      # Unreal's, for a direction on my ground
+def people():
+    """who stands where and does what; who walks goes a closed way, one place a second"""
+    o = []; stall = lambda i, x, y: STALLS[i] + rot(np.arctan2(STALLS[i][1], STALLS[i][0]) - np.pi / 2 + 0)[:2, :2] @ [x, y]
+    def stands(who, clip, p, to, rate=1.): p, to = np.array(p, float), np.array(to, float); o.append(dict(who=who, clip=clip, eye=(C_ @ np.array([*p, float(h(p))])).tolist(), yaw=yaw(to - p) - 90, rate=rate))
+    def walks(who, line, speed, rounds=1, start=0.):
+        l = np.asarray(line, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; t = (np.arange(LONG + 1) / LONG * rounds + start) * d[-1]; q = np.stack([np.interp(t % d[-1], d, l[:, i]) for i in (0, 1)], 1); u = np.stack([np.interp((t + .5) % d[-1], d, l[:, i]) for i in (0, 1)], 1) - np.stack([np.interp((t - .5) % d[-1], d, l[:, i]) for i in (0, 1)], 1)
+        a = np.degrees(np.unwrap(np.arctan2(-u[:, 1], u[:, 0]))) - 90; o.append(dict(who=who, clip='walk', rate=float(d[-1] * rounds / LONG / speed), eye=(C_ @ np.array([*q[0], float(h(q[0]))])).tolist(), yaw=float(a[0]), way=[[*(C_ @ np.array([*p, float(h(p))])).tolist(), float(y)] for p, y in zip(q, a)])); print(who, 'walks', round(d[-1] * rounds), 'm, rate', round(o[-1]['rate'], 2))
+    F = lambda x, y: FORGE + rot(.5)[:2, :2] @ [x, y]
+    stands('smith', 'work', F(-.3, .42), F(-.3, -.3)); stands('grocer', 'idle', [-3.2, -6.4], [-1., 0]); stands('herbalist', 'work', stall(0, 0, .35), [0, 0]); stands('peddler', 'talk', stall(3, .1, -1.9), stall(3, 0, 0)); stands('armourer', 'talk', stall(3, 0, .3), stall(3, .1, -1.9)); stands('bram', 'talk', [-3.1, 2.5], [-4.5, 3.6]); stands('granny', 'talk', [-4.5, 3.6], [-3.1, 2.5]); stands('wenna', 'work', [6.5, -20.5], [9.5, -23])
+    c = np.radians(np.linspace(0, 360, 49)); walks('farmer', ringc + np.c_[np.cos(c), np.sin(c)] * [18.9, 16.9], 1.2); r = smooth(main_w)[::4]; n = unit(np.gradient(r, axis=0)); n = np.c_[-n[:, 1], n[:, 0]]; r, n = r[r[:, 0] > -47], n[r[:, 0] > -47]; walks('woman', np.concatenate([r + n, (r - n)[::-1], (r + n)[:1]]), 1.1, 1, .3); return o
+def falling():
+    """leaves in the air: each a small card over its own spot; the material lets it sink, drift and tumble, then lifts it up again"""
+    b = Body(); n = 420; p = np.c_[R.uniform(-45, 55, n), R.uniform(-40, 58, n)]; s = .06; V = (np.c_[p, h(p) + .02][:, None] + np.array([[-s, -s, 0], [s, -s, 0], [s, s, 0], [-s, s, 0]])).reshape(-1, 3); q = np.arange(n)[:, None] * 4; b.tris('falling', V, np.concatenate([q + [0, 1, 2], q + [0, 2, 3]]), np.repeat(np.c_[R.rand(n), R.rand(n), R.rand(n), np.ones(n)], 4, 0), np.tile([[0., 0.], [1, 0], [1, 1], [0, 1]], (n, 1)), True); return b
 def smokes(w):
     """where it rises: the mouths of the chimneys whose hearth is lit, and some of the ember heaps: [x, y, z, how strong]"""
     o = []
@@ -131,8 +146,8 @@ def puffs(strong):
     """thirty soft cards; the material moves, turns and swells them. colour: when each one starts, its own luck, how strong"""
     b = Body(); n = 30; V = np.tile([[-.5, 0, -.5], [.5, 0, -.5], [.5, 0, .5], [-.5, 0, .5]], (n, 1)); q = np.arange(n)[:, None] * 4; c = np.repeat(np.c_[np.arange(n) / n, R.rand(n), np.full(n, strong), np.ones(n)], 4, 0); b.tris('smoke', V, np.concatenate([q + [0, 1, 2], q + [0, 2, 3]]), c, np.tile([[0., 1.], [1, 1], [1, 0], [0, 0]], (n, 1)), True); return b
 if __name__ == '__main__':
-    out = sys.argv[1] + '/Nguon'; os.makedirs(out, exist_ok=True); w = build(); w.body['smoke_strong'], w.body['smoke_thin'] = puffs(1.), puffs(.4); names = list(w.body); tri = 0
+    out = sys.argv[1] + '/Nguon'; os.makedirs(out, exist_ok=True); w = build(); w.body['smoke_strong'], w.body['smoke_thin'] = puffs(1.), puffs(.4); w.one('falling', falling(), z=0.); names = list(w.body); tri = 0
     for i, n in enumerate(names): w.body[n].glb('%s/m_%d.glb' % (out, i), n); tri += w.body[n].count()
     conv = lambda M, t: [float(round(v, 5)) for v in (*(C_ @ M @ C_.T).T.ravel(), *(C_ @ t))]; lamp = [C_ @ (t + M @ np.array([.72, 0, 2.33])) for M, t in w.at['lamp']]
-    json.dump(dict(wide=0, meshes=[dict(name=n, kind='lang') for n in names], places=[dict(mesh=names.index(k), at=[conv(*q) for q in v]) for k, v in w.at.items()], lamps=[l.tolist() for l in lamp], hearth=[(C_ @ np.array([*FORGE, 1.3])).tolist()], smoke=[[*(C_ @ np.array(s[:3])).tolist(), s[3]] for s in smokes(w)], cams=[dict(eye=(C_ @ eye(k)[0]).tolist(), fw=(C_ @ eye(k)[1]).tolist(), fov=float(np.degrees(2 * np.arctan(.5 / eye(k)[4])))) for k in range(4)] + [dict(eye=(C_ @ np.array(e, float)).tolist(), fw=(C_ @ unit(np.array(t, float) - e)).tolist(), fov=f) for e, t, f in (([-9, -8.5, 2.1], [13, 15, 4.6], 72.), ([-33, -4, 12.5], [-14, 14, 10], 62.))]), open(out + '/map.json', 'w'))
+    json.dump(dict(wide=0, meshes=[dict(name=n, kind='lang') for n in names], places=[dict(mesh=names.index(k), at=[conv(*q) for q in v]) for k, v in w.at.items()], sails=dict(eye=(C_ @ w.sails[0]).tolist(), yaw=yaw(w.sails[1])), long=LONG, people=people(), lamps=[l.tolist() for l in lamp], hearth=[(C_ @ np.array([*FORGE, 1.3])).tolist()], smoke=[[*(C_ @ np.array(s[:3])).tolist(), s[3]] for s in smokes(w)], cams=[dict(eye=(C_ @ eye(k)[0]).tolist(), fw=(C_ @ eye(k)[1]).tolist(), fov=float(np.degrees(2 * np.arctan(.5 / eye(k)[4])))) for k in range(4)] + [dict(eye=(C_ @ np.array(e, float)).tolist(), fw=(C_ @ unit(np.array(t, float) - e)).tolist(), fov=f) for e, t, f in (([-10.5, -.6, 2.0], [4, 4.5, 1.7], 70.), ([*(FORGE + rot(.5)[:2, :2] @ [-3.6, -3.4]), 1.9], [*FORGE, 1.2], 62.), ([1, 2.5, 2.4], [*MILL, 8.8], 66.))]), open(out + '/map.json', 'w'))
     print(len(names), 'meshes', tri, 'triangles', sum(len(v) for v in w.at.values()), 'copies')

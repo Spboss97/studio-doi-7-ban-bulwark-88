@@ -168,7 +168,7 @@ def mill():
         for x in (.42, .84, 1.24): q.beam('timber', [x, -.05, 1.15], [x, -.05, long - .05], .05, .05, OAK, Y)
         planks(q, 'plank', [-.34, -.09, 1.2], Z, X, long - 1.3, .3, .15, .02, OAK * 1.1); lo, hi = ((1.3, 4.7), (3.4, 6.4), (1.3, 2.9), (2.2, 5.6))[k]; g = np.linspace(0, 1, 9); u, v = np.meshgrid(g, np.linspace(0, 1, 18), indexing='ij'); rag = .16 * (noise(np.stack([u * 7, v * 0 + k, v * 0], -1)) - .5) * 4; V = np.stack([.05 + 1.18 * u, -.1 - .07 * np.sin(u * np.pi * 3) ** 2 - .03 * R.rand(*u.shape), lo + (hi - lo) * v + rag * (v > .97)], -1).reshape(-1, 3); F = [t for i in range(8) for j in range(17) for a in [i * 18 + j] if R.rand() > .06 for t in ([a, a + 18, a + 19], [a, a + 19, a + 1])]; q.tris('cloth', V, F, np.array([.52, .46, .36]), V[:, [0, 2]], True)
         a = k * np.pi / 2 + .62; S_.join(q, np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]))
-    S_.box('timber', [0, -.08, 0], [.32, .16, .32], OAK * .7); c.join(S_, at=tip); return b, c      # the cap apart, so that it may turn
+    S_.box('timber', [0, -.08, 0], [.32, .16, .32], OAK * .7); return b, c, Body().join(S_, rot(np.pi / 2)), tip      # the cap apart, so that it may turn to the wind; the sails by themselves, their shaft along x, so that they may go round
 
 def barrel():
     b = Body(); z = np.linspace(0, .95, 9); r = .29 + .075 * np.sin(z / .95 * np.pi)
