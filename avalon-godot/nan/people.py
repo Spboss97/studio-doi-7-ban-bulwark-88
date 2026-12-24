@@ -77,6 +77,7 @@ def cai_shape():
     h.sk.shield('hips', A(-.11, up(.70), -.050), A(.11, up(.70), -.050), .205 * k); h.sk.shield('hips', A(-.09, up(.90), -.030), A(.09, up(.90), -.030), .165 * k)
     for b_, y_ in (('chest', 1.31), ('chest', 1.22), ('spine', 1.13), ('spine', 1.05)): h.sk.shield(b_, A(-.085, up(y_), -.040), A(.085, up(y_), -.040), .135 * k)      # the cloak stays outside his back when he bends
     for S_, g in (('L', 1), ('R', -1)): m_ = A(g, 1, 1); h.sk.shield('thigh' + S_, J['thigh'] * m_ - A(0, .16, .02) * k, J['shin'] * m_ - A(0, 0, .03) * k, .135 * k); h.sk.shield('shin' + S_, J['shin'] * m_ - A(0, .04, .02) * k, J['foot'] * m_ + A(0, .06, -.02) * k, .115 * k)
+    for S_, g in (('L', 1), ('R', -1)): m_ = A(g, 1, 1); h.sk.shield('arm' + S_, (J['arm'] + h.d * .05) * m_, (J['arm'] + h.d * .26) * m_, .12); h.sk.shield('fore' + S_, (J['fore'] + h.d2 * .02) * m_, (J['fore'] + h.d2 * .20) * m_, .10)      # gió thổi từ bên phải: áo choàng vòng ra sau tay, không cắt qua tay
     group('cloak'); h.coat, h.G, h.capew, h.capet, h.capeu = coat, G, W, T, U; return h
 
 
