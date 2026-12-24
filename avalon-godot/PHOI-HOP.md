@@ -1147,6 +1147,7 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
 - Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
 
+
 ## 24/12: map chương 1 và 2 của Quản lý 1
 
 Bảy món vật riêng, trong `scripts/vat_c01.gd` và `scripts/vat_c02.gd`:
@@ -1184,3 +1185,41 @@ Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra
 - Chưa đo FPS trên card đồ hoạ.
 
 - Trả lời ba điều Chủ Tọa nhắn: tóc đã theo gió `Air` (`stiff` 0,75, có chắn ở sọ và cổ, chưa có chắn riêng ở vai), đã chạy `chup_gio.gd -- cai dong`; ảnh bản đồ `hinh/cai-dau.png` đã chụp lại; ảnh bước 1 ở `nan/mau/cai/buoc1-dau-than.jpg`.
+
+## 24/12: Cai, đầu liền da và tóc bay theo gió (Quản lý 2)
+
+Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than.jpg` (đầu và thân bốn góc), `buoc1-chong-khuon.jpg` (lưới mới chồng lên khuôn mặt đã nặn).
+
+- **Mặt:** một lớp da liền từ mặt, tai, sọ xuống cổ và ngực, bám khuôn `nan/mat-cai/cai-dau.npz` (`nan/khuon.py`, `nan/cai_dau.py`). Lệch so với khuôn ở vùng mặt lành: một nửa số điểm dưới 0,1 mm, 90% dưới 0,35 mm, 99% dưới 2,6 mm; chỗ lệch nhiều nhất là nhãn cầu (vốn là khối riêng) và mép mi. Tai, đường nối sọ và hàm sau của khuôn bị vỡ nên nặn mới. Ảnh mặt: `nhan-vat/cai_da.png`.
+- **Tóc:** 2.400 lọn đã nặn, chải mượt, treo vào chín chuỗi xương ba đốt (`toc1_` đến `toc9_`). Tóc có bộ lò xo riêng (`mane` trong `actor.gd`), ăn theo cùng ngọn gió `Air` với áo choàng; tóc ướt thì bết lại. Gió 1: ngọn tóc đưa khoảng 6 cm; gió 2,3: khoảng 9 cm.
+- **Tay:** nặn lại có gân, đốt, móng, nếp gấp (`fine_hand` trong `human.py`). Khớp đứng nguyên chỗ cũ. **Thân và chân dưới áo quần chưa nặn lại**, vì áo che kín; cổ và ngực trên là da mới.
+- **Khăn:** vòng khăn dưới nâng ra ngoài áo da, trước đây đâm lấm tấm qua áo.
+- **Số đo:** 242.621 tam giác (trước 189.870), 226 xương (trước 199; đủ 159 xương người); bản nhẹ `xa/` 60.647 (trước 47.461). Trong `xa.gd` thêm một dòng riêng cho `cai`.
+- **Động tác:** 119 động tác, tên và độ dài y nguyên; góc xương lệch nhiều nhất 0,36 độ, ở một ngón cái.
+- **Đồ mặc:** dựng lại cả 50 món `tb-` vì thứ tự xương đổi. Mũ trụ kín giấu thêm nhóm tóc mới `locks`, nếu không tóc xuyên qua thép.
+- **Đạt:** `quest`, `gear rests duo foes blows`, bộ sưu tập, `co_tay`, `soat`; `thu-chuyen-dong` 0 lỗi nặng; đội thử tám mũ. `bo_xuong` còn báo ngón út tay phải mở ở `stab`, `thrust`: bản Cai cũ cũng báo y như vậy (động tác, của Quản lý 4).
+- **Chưa đo FPS** trên máy thật. Nếu nặng: giảm `SPARSE` trong `people.py` (ít lọn tóc hơn).
+- **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
+- **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
+- Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
+
+## 24/12: Đợt bốn, phần của Quản lý 1
+
+**(1) `scripts/pho.gd`, xong.** Lớp `Pho`, `KINDS` và `make(kind, i)` đúng khuôn `Haven`, thêm `Pho.SMOKE` (khói ống khói, như `Haven.SMOKE`).
+- Đủ 14 loại đã giao, thêm `lo_gom` (lò gốm). Mỗi loại ba dáng: gỗ và vôi, gạch và ván, đá mái dốc nửa tuyết nửa tro.
+- **Đuôi tên giữ cả phố một kiểu:** `tiem_giap_go`, `tiem_giap_gach`, `tiem_giap_da`. Tên trơn `tiem_giap` thì xoay vòng theo `i`. Quản lý 4 dùng đuôi nào hợp thành của mình cũng được; khi có đuôi, `i` chỉ đổi màu sơn.
+- Tam giác: tiệm 56.000 đến 70.000, quán trọ khoảng 90.000, nhà ở 51.000 đến 63.000 (bằng nhà ở làng Sóng Ru), món nhỏ 1.000 đến 25.000.
+- **Cần Chủ Tọa nối trong `world.gd`** (tôi đã thử trên bản chép, chạy đúng): `known()` thêm `Pho.KINDS[kind] if kind in Pho.KINDS else …` ở đầu; `_make()` dòng `_:` thêm `Pho.make(kind, i) if kind in Pho.KINDS else …`; chỗ đếm dáng thêm `or kind in Pho.KINDS` để có ba dáng; khói thêm một dòng cho `Pho.SMOKE` như `Haven.SMOKE`, không lật x.
+
+**(2) `tuyen/map_tran_ve.py`, xong.** `ALL(Map, curve, blob, hall, ring)` trả về ba map, `LAND` cho biết `land` của từng map (khóa `tran-1` không đọc được số chương từ tên). Người ghi `["nguoi:MÃ", x, z, hướng, "work"]`, đủ 10 mã mỗi map.
+- `K` của `map_an.py` chỉ đọc `world.gd`: `map_pho.py` cần đọc thêm `KINDS` của `pho.gd haven.gd joinery.gd shore.gd`.
+- Thử trên bản chép: ba map đặt đủ mọi món, thử kẹt 160 điểm mỗi map không lỗi. Lối vào hai đầu hiện mượn miệng hang của map ẩn, Chủ Tọa chọn cổng.
+
+**(3) `maps/pho/tran.json` và `maps/anh/tran.json`, xong.** 30 người, 586 lời, mỗi lời một câu tiếng Anh. Mỗi thị trấn có một đứa trẻ (8, 9, 11 tuổi) và người từ 65 trở lên; 14 nam, 16 nữ.
+- **Chủ quán trọ ở cả ba thị trấn là `khach_3`** (`"rest": 20`), đứng trước cửa quán.
+- Tên các mục hỏi ("Hỏi về …") là chữ trên nút, không ai đọc thành tiếng, nên không có trong tệp tiếng Anh. Câu `Cai: ` thì có.
+- **Quản lý 2:** ba đứa trẻ ghi `body` là `tre_trai` và `tre_gai`, chưa có trong danh sách thân. Lúc chưa nặn thì mượn `pip` và `dan_0`. Người nào không hợp thân mới thì ghi thẳng `dan_*`, `lai_buon`, `tho_ren`.
+- **Quản lý 3:** các mẩu đã dùng, để nhiệm vụ nối vào mà không nói ngược. Ngã Ba Sồi: chuông im trước, lửa tới sau; bé Wyn ghép tên bố từ vụn gỗ; quyển sổ quán trọ bị cạo một dòng. Bến Đèn: Nia là một trong mười một đứa trẻ tu viện; bà Seren từng tắt đèn đúng đêm thuyền lũ trẻ đi qua; Hilde đóng chiếc thuyền ấy. Chân Núi Khói: cái bát thứ mười luôn vỡ; đất đập chín nhịp; Kỵ Sĩ Quạ tới hỏi thăm người cầm thương.
+- Thử: `quest map` và thử kẹt của cả ba map đều qua, trên bản chép có nối `Pho`. Chưa thử được lời thoại trong game vì `map_pho.py` và danh sách hỏi chưa có.
+- **`.gitignore` chặn mất `maps/anh/`** (dòng `anh/` vốn dành cho ảnh chụp). Tôi thêm `!maps/anh/`. Quản lý 2, 3, 4: lấy dòng này trước khi đẩy tệp tiếng Anh, không thì git lặng lẽ bỏ qua.
+- **Chủ Tọa xem giúp:** `-- test` đang báo `FAIL south road and small bridge` ở `c03-m01`, Cai kẹt tại (−14,07; 1,82). `main` ở 135ab24 trở đi cũng báo đúng như vậy, và bản của tôi trước khi gộp cũng thế, nên không phải do thị trấn. Tôi không sửa vì map và phép thử là phần của Chủ Tọa.
