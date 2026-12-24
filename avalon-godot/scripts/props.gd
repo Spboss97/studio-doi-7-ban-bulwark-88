@@ -17,6 +17,7 @@ static func _limb(m: MB, l: MB, p: Vector3, d: Vector3, rad: float, len_: float,
 	if kind == "willow" and deep <= 1:
 		for i in range(1, path.size()):
 			for k in 2: _strand(l, path[i] + Vector3(m.r(-0.2, 0.2), 0, m.r(-0.2, 0.2)), m.r(0.9, 2.3))
+			var o := Vector3(path[i].x, 0, path[i].z).normalized(); for k in 2: _spray(l, path[i] + Vector3(l.r(-0.12, 0.12), rr[i] + 0.03, l.r(-0.12, 0.12)), o + Vector3(l.r(-0.7, 0.7), 0.15, l.r(-0.7, 0.7)), 6, l.r(0.13, 0.19), Color("3f5230").lerp(Color("76864a"), l.r(0, 1)), (Vector3.UP + o * 0.5).normalized(), 0.3, 0.15)
 	if kind == "crown" and deep == 0: _clump(l, q, m.r(0.6, 0.95), 210)
 	if kind == "snag" and deep == 0 and m.rng.randf() < 0.22: _strand(l, path[2], m.r(0.4, 0.9))
 	if deep == 0: return
@@ -31,11 +32,25 @@ static func _strand(l: MB, p: Vector3, tall: float) -> void:   # a hanging twig 
 		var t := float(i) / k; q += Vector3(0, -0.12, 0) + drift * 0.07 * (1 - t); var s := 1.0 if i % 2 else -1.0; var col := Color("3f5033").lerp(Color("7d8b50"), clampf(t * 0.8 + hue * 0.35, 0, 1))
 		l.leaf(q, Vector3(s * l.r(0.04, 0.10), -0.15, l.r(-0.08, 0.08)), Vector3(0.031, 0, 0.031 * s), l.shade(col), 0.25 + 0.75 * t, (Vector3(p.x, 0, p.z).normalized() * 0.7 + Vector3(0, 0.7, 0)).normalized())
 
-static func _clump(l: MB, p: Vector3, s: float, k: int) -> void:   # a cushion of leaves; their light follows the cushion, so it reads as one soft mass
-	var warm := l.r(0, 1)
+static func _quad(m: MB, a: int, b: int, c: int, d: int) -> void: m.tri(a, b, c); m.tri(a, c, d)
+
+static func _spray(l: MB, p: Vector3, d: Vector3, k: int, long: float, col: Color, nn: Vector3, loose := 0.4, wide := 0.30) -> void:   # the end of a twig: leaves in two rows, the last one straight on. A leaf must turn its front to nn, or it is lit from the wrong side
+	d = d.normalized(); var sd := d.cross(Vector3.UP); sd = sd.normalized() if sd.length() > 0.1 else Vector3.RIGHT; var up_ := sd.cross(d)
 	for i in k:
-		var d := Vector3(l.r(-1, 1), l.r(-0.7, 1), l.r(-1, 1)).normalized(); var q := p + d * Vector3(s, s * 0.66, s) * l.r(0.55, 1.05); var t := clampf(d.y * 0.5 + 0.5, 0, 1); var a := Vector3(l.r(-1, 1), l.r(-0.5, 0.4), l.r(-1, 1)).normalized() * l.r(0.12, 0.19)
-		var col: Color = PAL[0].lerp(PAL[1], t).lerp(PAL[2], warm * 0.5).lerp(PAL[3], 0.35 * (1 - warm)); l.leaf(q, a, a.cross(d).normalized() * 0.042, l.shade(col, 0.18), 0.35, (d + Vector3.UP * 0.35).normalized())
+		var last := i == k - 1; var t := float(i) / maxi(k - 1, 1); var sg := 1.0 if i % 2 else -1.0; var L := long * l.r(0.80, 1.15) * (1.0 - 0.25 * t); var a := (d * (1.0 if last else 0.55) + sd * (0.0 if last else sg * 0.85) + up_ * l.r(-0.35, 0.20)).normalized()
+		l.leaf(p + d * long * 1.5 * (t - 0.4), a * L, a.cross(nn).normalized() * L * wide, l.shade(col, 0.14), loose, nn)
+
+static func _clump(l: MB, p: Vector3, s: float, k: int) -> void:   # a cushion of leaves in three layers: a dark heart, sprays all round it, bright young tips above. Their light follows the cushion, so it reads as one soft mass
+	var warm := l.r(0, 1); var hue: Color = PAL[2].lerp(PAL[3], 1 - warm); var core := int(k * 0.12); var n := int(k * 0.80 / 6.0); var tips := int(k * 0.10 / 3.0)
+	for i in core:
+		var d := Vector3(l.r(-1, 1), l.r(-0.9, 0.7), l.r(-1, 1)).normalized(); var a := d.cross(Vector3(l.r(-1, 1), l.r(-1, 1), l.r(-1, 1))).normalized() * l.r(0.24, 0.34)
+		l.leaf(p + d * Vector3(s, s * 0.60, s) * l.r(0.25, 0.55), a, a.cross(d).normalized() * 0.095, l.shade(PAL[0].lerp(hue, 0.30).darkened(0.12), 0.12), 0.25, (d + Vector3.UP * 0.2).normalized())
+	for i in n:
+		var g := i * 2.39996 + warm * 6.0; var y := lerpf(1.0, -0.72, (i + 0.5) / n) + l.r(-0.08, 0.08); var r_ := sqrt(maxf(0.0, 1.0 - y * y)); var d := Vector3(cos(g) * r_, y, sin(g) * r_); var t := clampf(y * 0.5 + 0.5, 0, 1); var far := l.r(0.72, 1.06)
+		var col: Color = PAL[0].lerp(PAL[1], t).lerp(PAL[2], warm * 0.5).lerp(PAL[3], 0.35 * (1 - warm)).darkened(0.14 * (1.06 - far) / 0.34).lightened(0.06 * t); var out := Vector3(d.x, d.y * 0.4 - 0.30 * (1.0 - t), d.z)
+		_spray(l, p + d * Vector3(s, s * 0.68, s) * far, out, 6, l.r(0.13, 0.19), col, (d + Vector3.UP * 0.35).normalized())
+	for i in tips:
+		var a := l.r(0, TAU); var e := l.r(0.2, 0.8); var d := Vector3(cos(a) * e, 0.85, sin(a) * e).normalized(); _spray(l, p + d * Vector3(s, s * 0.70, s) * l.r(1.02, 1.16), d + Vector3(0, 0.5, 0), 3, l.r(0.10, 0.14), PAL[1].lerp(hue, 0.35).lightened(0.10), (d + Vector3.UP * 0.6).normalized(), 0.6)
 
 static func tree(kind: String, s: int) -> Array:
 	var m := MB.new(s); var l := MB.new(s + 7); var tall := 2.7 if kind != "snag" else 3.4; var lean := Vector3(m.r(-0.3, 0.3), 0, m.r(-0.2, 0.2)); var rad := 0.40 if kind == "willow" else 0.30 if kind == "crown" else 0.27
@@ -152,29 +167,61 @@ static func grass(s: int) -> MB:   # 1 to 4: blades; 5: tall, gone to seed; 6: a
 		return m
 	for i in 8: var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); m.blade(d * m.r(0.01, 0.13), m.r(0.17, 0.40), d * m.r(0.04, 0.17), m.r(0.011, 0.019), Color(0.5, 0.5, 0.5), Color(0.5, 0.5, 0.5), 3, 1.0, Vector3(d.x * 0.25, 1, d.z * 0.25).normalized())
 	return m
-static func reed(s: int) -> MB:
+static func reed(s: int) -> MB:   # blades of this year, a few dry ones of the last, one snapped; cattails, one gone to fluff
 	var m := MB.new(s)
-	for i in 11: var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); m.blade(d * m.r(0.02, 0.18), m.r(0.75, 1.45), d * m.r(0.1, 0.5), m.r(0.016, 0.028), Color("3a4426"), Color("8b9150").lerp(Color("b39a58"), m.r(0, 0.7)), 5, 1.0, Vector3(d.x * 0.6, 0.8, d.z * 0.6).normalized())
-	for i in 3:
-		var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); var h := m.r(1.2, 1.6); var top := d * m.r(0.12, 0.25) + Vector3(0, h, 0); m.tube([d * 0.05, top * 0.6 + d * 0.0, top], [0.009, 0.008, 0.006], [Color("4d5a30", 0.0), Color("7b8348", 0.5), Color("8a8a50", 1.0)], MB.WOOD, 4); m.tube([top - Vector3(0, 0.02, 0), top + Vector3(0, 0.02, 0), top + Vector3(0, 0.17, 0), top + Vector3(0, 0.2, 0)], [0.01, 0.03, 0.03, 0.008], Color("6b4023"), MB.WOOD, 7)
+	for i in 13:
+		var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); var dry := i > 9; var low := Color("5d5233") if dry else Color("35421f"); var top := Color("c0a566") if dry else Color("8b9150").lerp(Color("a99a55"), m.r(0, 0.6)); var nn := Vector3(d.x * 0.6, 0.8, d.z * 0.6).normalized()
+		m.blade(d * m.r(0.02, 0.18), m.r(0.55, 0.95) if dry else m.r(0.80, 1.45), d * (m.r(0.35, 0.6) if dry else m.r(0.1, 0.5)), m.r(0.016, 0.028), low, top, 5, 1.0, nn)
+	var b0 := m.r(0, TAU); var bd := Vector3(cos(b0), 0, sin(b0)); var knee := bd * 0.14 + Vector3(0, 0.72, 0); m.blade(bd * 0.04, 0.72, bd * 0.10, 0.020, Color("4a4a28"), Color("9a8b52", 0.5), 3, 0.5, bd); m.leaf(knee - Vector3(0, 0.03, 0), bd * 0.42 - Vector3(0, 0.38, 0), bd.cross(Vector3.UP) * 0.018, Color("b59c5e"), 0.6, (bd + Vector3.UP).normalized())
+	for i in 4:
+		var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); var h := m.r(1.15, 1.6); var top := d * m.r(0.12, 0.27) + Vector3(0, h, 0); var up_ := (top - d * 0.05).normalized(); var long := m.r(0.13, 0.20); var fluff := i == 3
+		m.tube([d * 0.05, top * 0.6, top], [0.009, 0.008, 0.006], [Color("4d5a30", 0.0), Color("7b8348", 0.5), Color("8a8a50", 1.0)], MB.WOOD, 4)
+		var br := Color("6b4023") if not fluff else Color("a88d63"); m.tube([top - up_ * 0.01, top + up_ * 0.012, top + up_ * long * 0.5, top + up_ * (long - 0.012), top + up_ * long], [0.007, 0.024, 0.028 if not fluff else 0.040, 0.024, 0.006], [br.darkened(0.25), br.darkened(0.1), br, br.lightened(0.10), br.lightened(0.18)], MB.WOOD, 7)
+		m.tube([top + up_ * long, top + up_ * (long + 0.10)], [0.005, 0.002], [Color("a99a5a", 1.0), Color("cdb877", 1.0)], MB.WOOD, 4)
+		if fluff: for j in 14: var g := j * 2.4; var o := Vector3(cos(g), m.r(-0.5, 0.2), sin(g)).normalized(); m.leaf(top + up_ * long * (0.10 + 0.85 * j / 14.0) + o * 0.026, o * 0.030, o.cross(Vector3.UP).normalized() * 0.010, Color("c9b48c"), 1.0, (o + Vector3.UP * 0.5).normalized())
 	return m
-static func fern(s: int) -> MB:
-	var m := MB.new(s)
-	for i in 9:
-		var a := TAU * i / 9 + m.r(-0.3, 0.3); var d := Vector3(cos(a), 0, sin(a)); var L := m.r(0.42, 0.68); var side := d.cross(Vector3.UP)
+static func fern(s: int) -> MB:   # fronds with a rib, long at the heart and short at the tip; young ones still rolled up in the middle, old brown ones below
+	var m := MB.new(s); var n := 9
+	for i in n + 2:
+		var old := i >= n; var a := TAU * i / n + m.r(-0.3, 0.3); var d := Vector3(cos(a), 0, sin(a)); var L := m.r(0.42, 0.68) * (0.85 if old else 1.0); var side := d.cross(Vector3.UP); var high := 0.16 if old else m.r(0.50, 0.68); var bow := m.r(-0.10, 0.10)
+		var at := func(t: float) -> Vector3: return d * L * t + side * bow * t * t + Vector3(0, 0.015 + L * 0.95 * sin(t * 2.2) * high, 0)
+		var rib: Color = Color("6b4d2c") if old else Color("56632f"); var k := m.v.size()
+		for j in 6: var t := j / 5.0; var q: Vector3 = at.call(t); var w := lerpf(0.010, 0.002, t); rib.a = t * 0.8; m.point(q - side * w, Vector3.UP, rib.lightened(0.15 * t), Vector2.ZERO, 0); m.point(q + side * w, Vector3.UP, rib.lightened(0.15 * t), Vector2.ZERO, 0)
+		for j in 5: _quad(m, k + j * 2, k + j * 2 + 1, k + j * 2 + 3, k + j * 2 + 2)
 		for j in 11:
-			var t := (j + 1) / 11.0; var p := d * L * t + Vector3(0, L * 0.95 * sin(t * 2.2) * 0.62, 0); var w := 0.17 * sin(PI * minf(t * 0.85 + 0.15, 1.0)) + 0.015; var col := Color("2f4a2b").lerp(Color("6f9145"), t)
-			for sg in [-1.0, 1.0]: m.leaf(p, side * sg * w + d * w * 0.35 - Vector3(0, w * 0.2, 0), d * 0.022, col, t * 0.8, (Vector3.UP + d * 0.4).normalized())
+			var t := 0.10 + 0.90 * (j + 0.5) / 11.0; var p: Vector3 = at.call(t); var w := 0.165 * sin(PI * minf(t * 0.80 + 0.20, 1.0)) + 0.016; var col := Color("6a4c2a").lerp(Color("a5813f"), t) if old else Color("2b4627").lerp(Color("76964a"), t); if old and (j * 7 + i) % 4 == 0: continue
+			for sg in [-1.0, 1.0]: m.leaf(p, side * sg * w + d * w * (0.30 + 0.35 * t) - Vector3(0, w * (0.24 + 0.1 * t), 0), d * -sg * 0.021, m.shade(col, 0.07), t * 0.8, (Vector3.UP + d * 0.4 + side * sg * 0.25).normalized())
+	for i in 3:   # crosiers
+		var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); var h := m.r(0.16, 0.28); var pts := [d * 0.02, d * 0.03 + Vector3(0, h * 0.7, 0)]; var g := 0.035
+		for j in 6: var b := PI - j * 0.95; var q := g * (1.0 - j * 0.13); pts.append(d * (0.035 + g + cos(b) * q) + Vector3(0, h + sin(b) * q, 0))
+		m.tube(pts, [0.009, 0.008, 0.008, 0.008, 0.008, 0.007, 0.007, 0.006], [Color("5a6a35", 0.0), Color("7f9148", 0.2)] + range(6).map(func(j): return Color("9dae5a", 0.3)), 0, 4)
 	return m
-static func lily(s: int) -> MB:
-	var m := MB.new(s)
+static func lily(s: int) -> MB:   # pads with veins and a turned-up edge, now and then one going brown; a flower or a bud
+	var m := MB.new(s); var n := 20
 	for i in 5:
-		var a := TAU * i / 5 + m.r(-0.4, 0.4); var p := Vector3(cos(a), 0, sin(a)) * (m.r(0.25, 0.5) if i else 0.0); var R := m.r(0.14, 0.25); var turn := m.r(0, TAU); var col := m.shade(Color("4d7440").lerp(Color("7c8c45"), m.r(0, 0.6)), 0.1); col.a = 0.0; var k := m.v.size(); m.point(p + Vector3(0, 0.012, 0), Vector3.UP, col.darkened(0.12), Vector2.ZERO, 0); var rim := col.lightened(0.10); rim.a = 0
-		for j in 15: var b := turn + 0.22 + (TAU - 0.44) * j / 14; m.point(p + Vector3(cos(b) * R, 0.018 + 0.012 * sin(b * 3), sin(b) * R), Vector3(cos(b) * 0.15, 1, sin(b) * 0.15), rim, Vector2.ZERO, 0)
-		for j in 14: m.tri(k, k + 1 + j, k + 2 + j)
+		var a := TAU * i / 5 + m.r(-0.4, 0.4); var p := Vector3(cos(a), 0, sin(a)) * (m.r(0.25, 0.5) if i else 0.0); var R := m.r(0.14, 0.25); var turn := m.r(0, TAU); var old := i == 3 and s % 2 == 0; var col := m.shade(Color("48703c").lerp(Color("7c8c45"), m.r(0, 0.6)), 0.1); var lift := 0.008 + 0.004 * i; var k := m.v.size(); var ends := 0.13 if i % 2 else 0.24
+		m.point(p + Vector3(0, lift, 0), Vector3.UP, Color(col.lightened(0.16), 0.0), Vector2.ZERO, 0)
+		for ring in 3:
+			for j in n + 1:
+				var b := turn + ends + (TAU - ends * 2.0) * j / n; var vein := j % 2 == 0; var q: float = [0.45, 0.90, 1.0][ring]; var wave := 1.0 + 0.03 * sin(b * 5.0 + i); var c := col.darkened(0.04) if not vein else col.lightened(0.05); if ring == 2: c = col.lerp(Color("8d5a3c"), 0.25)
+				if old and ring > 0 and sin(b * 2.0 + s) > 0.1: c = c.lerp(Color("8a6a34"), 0.75)
+				m.point(p + Vector3(cos(b) * R * q * wave, lift + [0.002, 0.004 + (0.003 if vein else 0.0), 0.020][ring], sin(b) * R * q * wave), Vector3(cos(b) * [0.05, 0.12, -0.5][ring], 1, sin(b) * [0.05, 0.12, -0.5][ring]).normalized(), Color(c, 0.0), Vector2.ZERO, 0)
+		for j in n: m.tri(k, k + 1 + j, k + 2 + j)
+		for ring in 2: for j in n: var q := k + 1 + ring * (n + 1) + j; _quad(m, q, q + n + 1, q + n + 2, q + 1)
+	var o := Vector3(0.05, 0.03, 0.05)
 	if s % 2:
-		for ring in 2:
-			for i in 7: var a := TAU * i / 7 + ring * 0.4; var d := Vector3(cos(a), 0, sin(a)); m.leaf(Vector3(0.05, 0.03 + ring * 0.02, 0.05), d * (0.13 - ring * 0.04) + Vector3(0, 0.06 + ring * 0.05, 0), d.cross(Vector3.UP) * 0.035, Color("e9d3d6").lerp(Color("d98fa6"), ring * 0.5), 0.0, (d * 0.5 + Vector3.UP).normalized())
+		for ring in 3:
+			var c := 8 - ring
+			for i in c: var a := TAU * i / c + ring * 0.4; var d := Vector3(cos(a), 0, sin(a)); m.leaf(o + Vector3(0, ring * 0.012, 0) + d * 0.015, d * (0.135 - ring * 0.033) + Vector3(0, 0.030 + ring * 0.038, 0), d.cross(Vector3.UP) * (0.036 - ring * 0.004), Color("efdfe0").lerp(Color("d98fa6"), 0.15 + ring * 0.28), 0.0, (d * (0.7 - ring * 0.3) + Vector3.UP).normalized())
+		for i in 7: var a := TAU * i / 7; var d := Vector3(cos(a), 0, sin(a)); m.leaf(o + Vector3(0, 0.03, 0), d * 0.022 + Vector3(0, 0.045, 0), d.cross(Vector3.UP) * 0.006, Color("e8b93c"), 0.0, Vector3.UP)
+	else:
+		m.tube([o - Vector3(0, 0.04, 0), o + Vector3(0, 0.03, 0)], [0.008, 0.008], Color("5d6b38", 0.0), 0, 5); for i in 5: var a := TAU * i / 5; var d := Vector3(cos(a), 0, sin(a)); m.leaf(o + Vector3(0, 0.02, 0) + d * 0.008, d * 0.012 + Vector3(0, 0.095, 0), d.cross(Vector3.UP) * 0.024, Color("d9a3b4") if i % 2 else Color("6c7a42"), 0.0, (d + Vector3.UP * 0.4).normalized())
 	return m
-static func litter(s: int, col := ["", ""]) -> MB:   # one fallen leaf
-	var m := MB.new(s); m.leaf(Vector3(0, 0.012, 0), Vector3(0.10, 0.02, 0), Vector3(0, 0.012, 0.028), Color(col[s % 2]) if col[0] else Color("7d4f2a") if s % 2 else Color("5f4a2a"), 0.0, Vector3.UP); return m
+static func litter(s: int, col := ["", ""]) -> MB:   # one fallen leaf: folded along its rib, curled at the tip, still on its stalk
+	var m := MB.new(s); var c := Color(col[s % 2]) if col[0] else Color("7d4f2a") if s % 2 else Color("5f4a2a"); c.a = 0.0; var wide := 0.040 if s % 2 else 0.030; var rib := [Vector3(-0.045, 0.012, 0), Vector3(0, 0.008, 0), Vector3(0.04, 0.006, 0), Vector3(0.078, 0.014, 0), Vector3(0.112, 0.036, 0.006)]; var W := [0.0, 0.75, 1.0, 0.6, 0.0]
+	for sg in [-1.0, 1.0]:
+		var k := m.v.size(); var nn := Vector3(0, 1, -sg * 0.45).normalized()
+		for i in 5: m.point(rib[i], nn, c.darkened(0.22), Vector2.ZERO, 0); m.point(rib[i] + Vector3(-0.004 if i % 2 else 0.012, W[i] * (0.016 if sg > 0 else 0.028), sg * wide * W[i] + 0.0015 * sg), nn, c.lightened(0.10 if i % 2 else 0.0), Vector2.ZERO, 0)
+		for i in range(1, 4): _quad(m, k + i * 2, k + i * 2 + 1, k + i * 2 + 3, k + i * 2 + 2)
+		_quad(m, k, k + 1, k + 3, k + 2)
+	return m
