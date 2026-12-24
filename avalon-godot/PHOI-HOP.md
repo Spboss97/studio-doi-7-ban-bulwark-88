@@ -541,6 +541,9 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 | Trùm phụ | Tam giác trước → sau | Bản nhìn xa | Xương | Đổi gì |
 |---|---|---|---|---|
 | `phu_04` Chũi Nuốt Đèn | khoảng 60.000 → 120.256 | 29.984 | 230 | Lông mảnh và dày, bờm trên gù; bàn tay có gân, nếp da, đệm thịt; vuốt mọc từ bao da; tua mũi có hạt cảm giác; râu; mắt mù nhắm; đuôi có ngấn. Mỗi ngón và mỗi tua mũi có hai xương, tự ngọ nguậy trong mọi động tác |
+| `phu_05` Người Đánh Chuông Câm | 67.743 → 133.374 | 32.705 | 210 | Tay quấn băng có móng; khăn choàng có nếp; vải vá, mũi khâu, gấu sờn; dây thừng bện ba tao; chuông có hình chạm, chữ, vết móp, gỉ xanh, sáp nến. Ba chuông con và bốn dải giấy nguyện có xương riêng, tự đung đưa |
+| `phu_06` Nàng Mũi Tàu | 163.618 → 157.046 | 78.460 | 210 | Tóc mảnh hơn mà nhẹ hơn; mặt dịu; vòng ngọc, sao biển; áo chạm vàng, hông vảy cá, vết nứt, hà bám; tàu có đinh, cửa sổ sáng, lưới cá; buồm vá và sờn mép |
 
 - Tên, độ dài động tác và mốc `strike` giữ nguyên. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` vẫn báo da căng ở nách như bản cũ; xem ảnh lúc gầm và trồi lên không thấy rách. Chưa đo FPS.
 - **Gửi Quản lý 4:** `steps()` trong `moves.py` báo lỗi `IndexError` khi hàng cuối của động tác còn nhấc chân (chiêu Độn Thổ của `phu_04`). Tôi không sửa hàm chung, chỉ tránh ở riêng động tác đó.
+- `phu_05`, `phu_06`: động tác không đổi. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` còn báo da căng ở nách `phu_05` lúc gầm và ở chân váy gỗ `phu_06` lúc đánh; xem ảnh không thấy rách. Khi `phu_05` nằm chết, tua dây thừng thõng xuống dưới mặt đất. Hai con này hơi quá mức 120.000 tam giác của LICH-DEM; đã tự chọn giữ vì mỗi trận chỉ có một con và bản nhìn xa nhẹ. Chưa đo FPS.
