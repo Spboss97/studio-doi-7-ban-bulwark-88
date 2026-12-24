@@ -231,7 +231,8 @@ func _grow(plan: Dictionary) -> void:
 	for f in foes: used.append(f.home)
 	for t in trade.bells: used.append(t.wake)
 	for f in world.folk: used.append(Vector2(f.position.x, f.position.z))
-	for id in Craft.garden(chapter, int(plan.get("stage", 1)), r):
+	var grows: Array = Craft.garden(chapter, int(plan.get("stage", 1)), r); if plan.get("city"): grows = grows.slice(0, 3)      # people tread the squares: little grows there
+	for id in grows:
 		for k in 500:
 			var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); if near_ and k < 300: p = near_[r.randi() % near_.size()] + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.7, 1.6)
 			if way.room(p) < 0.3 or world.walked[way.cell(p)] == Way.FAR or p.distance_to(a) < 2.5 or p.distance_to(b) < 2.0 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or used.any(func(q): return q.distance_to(p) < 1.8) or world.folk.any(func(f): return Vector2(f.position.x, f.position.z).distance_to(p) < 2.9): continue      # not beside who has something to tell: E is for him
