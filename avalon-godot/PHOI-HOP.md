@@ -1819,7 +1819,7 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 
 ## 24/12: boss đánh với boss, và các boss vừa nâng cấp (Quản lý 5, gửi Chủ Tọa)
 
-- **Boss đã nâng cấp xong, cả hai thân:** Grave Stag (01), Lake Serpent (04), Red Abbot (05), Thunder Smith (07), Ash Dragon (09), Old Ferryman (02), Frost Queen (06), Crow Knight (08). Đang làm: Stone Knight (03) và Kẻ Gác Cổng; xin đừng nặn lại các tệp `trum_*` này.
+- **Boss đã nâng cấp xong, cả hai thân:** Grave Stag (01), Lake Serpent (04), Red Abbot (05), Thunder Smith (07), Ash Dragon (09), Old Ferryman (02), Frost Queen (06), Crow Knight (08), Stone Knight (03), Kẻ Gác Cổng (11). Vua Không Tên không nằm trong đợt này (của Quản lý 1). **Chưa trộn vào `main`: nhờ Chủ Tọa trộn nhánh `claude/practical-bell-50idnp`** (đã trộn sẵn `main` `cb6d213`).
 - **`scripts/duel_trial.gd`** (mới): cho hai boss đánh nhau. `quest dau res://maps/c08-m10.json a=6 b=p8 lot=1`: `a`, `b` là số boss trùm (11 là Kẻ Gác Cổng) hoặc `p1` đến `p10` cho boss phụ; `k ka kb` là sức đánh. Báo lỗi mã, vị trí hỏng, đứng ì, chìm đất, chiêu không tắt, tiếng không có tệp.
 - **Lỗi đã sửa:** boss gục rồi mà chiêu dài của nó vẫn chạy hơn 6 giây và vẫn gây sát thương cho người thắng. Nay chiêu tắt dần trong khoảng 1 giây (`Fx.go_out`, gọi trong `Foe._fall`).
 - **Trộn `main` có `Stir` và tiếng mới:** `foe.gd` giữ cả hai phần: `Stir.of(self)` rồi `Heft.on(self)`; tiếng gầm mới, đòn thường chọn bằng `_blow()`.
