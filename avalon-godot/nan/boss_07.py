@@ -5,7 +5,7 @@ from beasts import _orb, _strip
 from human import Human
 from moves import Mover, kf, wave, pulse
 from boss_09 import ember as embers
-from boss_05 import tongues
+from boss_05 import tongues, press
 from vu_bo import Way, danced
 import copy
 
@@ -24,12 +24,17 @@ def copper(p, seed=0., green=.5):
 def iron(p, seed=0.): p.col = hexc('5b5c63') * (.50 + .85 * fbm(p.v + seed, 7.)[:, None]); return p
 
 
-def rivets(P, N, r): return [_orb(q + n * r * .2, r, 7, (1, 1, 1), stuff=METAL, col=COPPER * 1.1) for q, n in zip(P, N)]
+def rivets(P, N, r): return [_orb(q + n * r * .1, r, 8 if r < .015 else 12, (1, 1, 1), stuff=METAL, col=COPPER * 1.1) for q, n in zip(P, N)]
 
 
 def bolt(a, b, r, seed=0, n=8, wild=.09):
-    """A thread of lightning."""
-    g = np.random.default_rng(seed); a, b = A(*a), A(*b); t = np.linspace(0, 1, n); q = a + (b - a) * t[:, None] + g.normal(size=(n, 3)) * wild * np.linalg.norm(b - a) * np.sin(PI * t)[:, None]; return tube(q, r * (1 - .3 * np.sin(PI * t)), 5, stuff=BONE, col=VOLT, glow=.30)
+    """A thread of lightning: halved again and again, each half thrown aside; thin at its ends, with side branches that die away."""
+    g = np.random.default_rng(seed); a, b = A(*a), A(*b); L = np.linalg.norm(b - a); q = np.stack([a, b]); w = wild * 1.5 * L; m_ = 3 if n < 12 else 4
+    for _ in range(m_): mid = (q[1:] + q[:-1]) / 2 + g.normal(size=(len(q) - 1, 3)) * w * A(1, 1, .7); o = np.empty((len(q) * 2 - 1, 3)); o[::2] = q; o[1::2] = mid; q = o; w *= .56
+    t = np.linspace(0, 1, len(q)); out = [tube(q, np.maximum(r * .62 * (.55 + .45 * np.sin(PI * t)) * g.uniform(.75, 1.2, len(q)), .0016), 5, stuff=BONE, col=VOLT, glow=.46)]
+    for i in g.choice(np.arange(1, len(q) - 1), min(2 if n < 12 else 4, len(q) - 2), replace=False):
+        d = unit(q[i + 1] - q[i - 1]) + g.normal(size=3) * .75; e = min(L * g.uniform(.12, .24), .30); s_ = np.linspace(0, 1, 5)[:, None]; f = q[i] + unit(d) * e * s_ + g.normal(size=(5, 3)) * e * .13 * s_; out.append(tube(f, np.maximum(r * .34 * (1 - .8 * s_[:, 0]), .0012), 4, stuff=BONE, col=VOLT * .92, glow=.36))
+    return join(out)
 
 
 def coals(p, seed=0., glow=.20):
@@ -59,9 +64,9 @@ def smith(name, rage=False):
     c = Clay(np.minimum(E, H_) - .16 * k, np.maximum(E, H_) + .16 * k, .006 * k); X = np.linalg.norm(H_ - E); c.cone(E + d2 * X * .36, E + d2 * X * .90, .047 * z, .043 * z, 0); c.cone(E + d2 * X * .34, E + d2 * X * .40, .053 * z, .053 * z, .006); c.cone(E + d2 * X * .86, E + d2 * X * .92, .049 * z, .049 * z, .006); M.add(copper(c.part(4000, stuff=METAL), 2.), 'foreL', soft=0, mirror=True)
     t = np.linspace(0, 1, 150); R = frame(d); th = t * TAU * 5; rr = (.066 - .006 * t) * z + .010 * k; M.add(tube(S_ + d * (.10 + .11 * t)[:, None] * k + (R[:, 0] * np.cos(th)[:, None] + R[:, 1] * np.sin(th)[:, None]) * rr[:, None], .0085 * k, 8, stuff=METAL, col=COPPER), 'armL', soft=0, mirror=True)
     # ---- shoulders: two copper boiler ends, riveted
-    c = Clay(S_ - .22 * k, S_ + .22 * k, .0075 * k); o = S_ + P(.004, .010, -.005); c.ball(o, A(.150, .125, .150) * k, 0); c.d = np.maximum(c.d, np.float32((o[1] - .035 * k - c.grid()[1]) + (c.grid()[0] - o[0]) * -.45)); c.d = np.maximum(c.d, -(c.d + .020 * k)); q = [copper(c.part(6500, stuff=METAL), 5.)]
+    c = Clay(S_ - .22 * k, S_ + .22 * k, .0075 * k); o = S_ + P(.004, .010, -.005); c.ball(o, A(.150, .125, .150) * k, 0); c.d = np.maximum(c.d, np.float32((o[1] - .035 * k - c.grid()[1]) + (c.grid()[0] - o[0]) * -.45)); c.bend(lambda v: (.012 * smooth(.62, .80, noise(v, 7. / k * 2)) + .0045 * (noise(v, 26.) - .5) - .0045 * np.exp(-((v[:, 2] - o[2]) / (.006 * k)) ** 2)) * k); c.d = np.maximum(c.d, -(c.d + .020 * k)); q = [copper(c.part(9000, stuff=METAL), 5.)]; ex = np.abs(q[0].v[:, 2] - o[2]) / k; q[0].col = mix(q[0].col, SOOT, .7 * smooth(.016, .006, ex) + .55 * smooth(.60, .78, noise(q[0].v, 7. / k * 2)))
     for i in range(9): b_ = -1.9 + 3.8 * i / 8; v = unit(A(np.cos(b_) * .9, .10 + .42 * np.cos(b_), np.sin(b_))); q += rivets([o + v * A(.150, .125, .150) * k], [v], .014 * k)
-    q.append(_orb(o + P(.05, .125, 0), .036 * k, 10, (1, .8, 1), stuff=METAL, col=COPPER * 1.1)); M.add(join(q), ['claviL', 'armL'], eps=.04, soft=0, mirror=True)
+    aa = np.linspace(-.05, 2.75, 40); bd = c.onto(o + np.stack([np.cos(aa) * .152, np.sin(aa) * .127, 0 * aa], 1) * k, .003 * k); q.append(tube(bd, np.tile([.020 * k, .0065 * k], (40, 1)), 8, ref=(0, 0, 1), stuff=METAL, col=hexc('5b5c63') * .8)); nn = unit(bd - o); q += [_orb(bd[i_] + nn[i_] * .006 * k + P(0, 0, e_ * .011), .0062 * k, 8, (1, 1, 1), stuff=METAL, col=COPPER * 1.1) for i_ in range(2, 39, 4) for e_ in (1, -1)]; M.add(join(q), ['claviL', 'armL'], eps=.04, soft=0, mirror=True)      # an iron strap across the seam
     # ---- the apron: thick hide, burnt at the hem
     h.skirt(up(1.06), .30, .10 * k, 5, .014 * k, 'ffffff', grow=.030 * k, rows=42, cols=88, thick=.020, a0=-1.05, a1=1.05, stuff=LEATHER, edgefn=lambda Q: .05 * k * np.sin(Q * 5) + .03 * k * np.sin(Q * 13)); q = M.parts[-1]; q.col = HIDE_ * (.55 + .9 * fbm(q.v, 4.)[:, None]); q.col = mix(q.col, SOOT * .6, smooth(.62, .34, q.v[:, 1] + .15 * fbm(q.v, 6.)))
     AP = q; an_ = np.arctan2(q.v[:, 0], q.v[:, 2]); seam = np.max([np.exp(-((an_ - s_) / .012) ** 2) for s_ in (-.62, 0., .62)], 0); q.col = mix(q.col, SOOT * .35, seam * .8); q.col = mix(q.col, hexc('6a4a34') * (.6 + .6 * fbm(q.v, 9.)[:, None]), .55 * smooth(.60, .72, fbm(q.v + 7., 3.2))); q.col = mix(q.col, SOOT * .3, .8 * smooth(.60, .70, fbm(q.v + 3., 6.5)))
@@ -87,7 +92,9 @@ def smith(name, rage=False):
     M.add(join([line(a, b, .012, .002, stuff=METAL, col=COPPER) for a, b in (((-.135, 1.095), (-.135, 1.365)), ((.135, 1.095), (.135, 1.365)), ((-.135, 1.365), (.135, 1.365)), ((-.135, 1.095), (.135, 1.095)))] + rivets([A(*U(x_, y_, 0)[:2], DZ(x_, y_) + .010 * k) for x_ in (-.135, .135) for y_ in (1.095, 1.185, 1.275, 1.365)], [A(0, 0, 1)] * 8, .015 * k)), ['chest', 'spine'], eps=.05, soft=4)
     for e in (1, -1): h.strap(h.trunk, [U(e * .13, 1.36, .16), U(e * .15, 1.43, .02), U(e * .12, 1.34, -.16)], .024 * k, '2f1d14', 'chest', thick=.010 * k, lift=.018 * k)
     # ---- the mask: a riveted pot with a slit; under it a beard of copper wire
-    he = Clay((-.18, -.12, -.20), (.18, .30, .22), .0055); he.cone((0, .000, .004), (0, .150, .000), .118, .112, 0, flat=(.96, 1, 1.10)); he.ball((0, .150, .0), (.110, .080, .122), .015); he.d = np.maximum(he.d, np.float32(-.045 - he.grid()[1])); he.path([(0, .235, -.05), (0, .205, .09), (0, .09, .133), (0, -.03, .130)], [.012] * 4, .012); he.block((0, .108, .15), (.085, .013, .06), .004, 0, op='-'); q = [iron(he.part(12000, stuff=METAL), 9.), _strip([(-.080, .108), (.080, .108)], .112, .024)]; q[1].stuff[:] = BONE; q[1].col[:] = VOLT if not rage else ember(.12); q[1].glow = np.full(len(q[1].v), .26)
+    he = Clay((-.18, -.12, -.20), (.18, .30, .22), .0055); he.cone((0, .000, .004), (0, .150, .000), .118, .112, 0, flat=(.96, 1, 1.10)); he.ball((0, .150, .0), (.110, .080, .122), .015); he.d = np.maximum(he.d, np.float32(-.045 - he.grid()[1])); he.path([(0, .235, -.05), (0, .205, .09), (0, .09, .133), (0, -.03, .130)], [.012] * 4, .012); he.block((0, .108, .15), (.085, .013, .06), .004, 0, op='-'); he.bend(lambda v: .0055 * smooth(.60, .80, noise(v, 24.)) + .0016 * (noise(v, 70.) - .5)); q = [iron(he.part(15000, stuff=METAL), 9.), _strip([(-.080, .108), (.080, .108)], .112, .024)]; q[1].stuff[:] = BONE; q[1].col[:] = VOLT if not rage else ember(.12); q[1].glow = np.full(len(q[1].v), .26); v = q[0].v; sc_ = smooth(.80, .90, noise(v * [6, 60, 6] + v[:, [1, 1, 1]] * 25, 1.)); q[0].col = mix(q[0].col, hexc('a7a9b0'), .55 * sc_); q[0].col = mix(q[0].col, hexc('4a2616'), .65 * smooth(.52, .70, fbm(v + 4., 9.)) * smooth(.16, .02, v[:, 1])); q[0].col = mix(q[0].col, SOOT * .7, .7 * smooth(.60, .80, noise(v, 24.)) + .6 * smooth(.02, .0, np.abs(v[:, 1] - .108)) * (v[:, 2] > .09))
+    an = np.linspace(-.12, PI + .12, 30); bd = he.onto(np.stack([np.cos(an) * .119, .150 + np.sin(an) * .092, 0 * an - .012], 1), .0015); q.append(tube(bd, np.tile([.0150, .0042], (30, 1)), 8, ref=(0, 0, 1), stuff=METAL, col=COPPER * .75)); q += rivets(bd[2:-1:3], unit(bd[2:-1:3] - A(0, .145, -.012)), .0062)
+    sp = np.array([(.030 + .010 * np.sin(j * 2.3), .222 - .010 * j, .040 + .0125 * j) for j in range(7)]); q += [_orb(he.onto(p_[None], .0005)[0], .0058, 7, (1, .7, 1), stuff=METAL, col=hexc('8a7f78') * (.7 + .1 * (j % 4))) for j, p_ in enumerate(sp)]      # a split, closed with beads of weld
     q += [tube([(e * .030, .072 - .014 * j, .134), (e * .052, .074 - .014 * j, .126), (e * .072, .078 - .014 * j, .113)], [.0036, .0044, .003], 7, n=8, stuff=METAL, col=SOOT * .6) for e in (1, -1) for j in range(5)] + [tube([(-.088, .138, .098), (-.045, .146, .130), (0, .141, .141), (.045, .146, .130), (.088, .138, .098)], [.007, .010, .012, .010, .007], 9, n=20, stuff=METAL, col=COPPER * .9)]      # vents and a brow of copper
     b_ = np.arange(22) / 22 * TAU; q += rivets(np.stack([np.sin(b_) * .116, 0 * b_ - .020, np.cos(b_) * .132], 1), np.stack([np.sin(b_), 0 * b_, np.cos(b_)], 1), .008) + [tube([(e * .105, .120, .0), (e * .150, .125, -.005)], [.034, .026], 12, stuff=METAL, col=COPPER) for e in (1, -1)]; h.onhead(join(q))
     M.add(join([shard_ for shard_ in [tube(curve([H0 + A(x_ * .8, -.030, .100 - abs(x_) * .5) * hk, H0 + A(x_ * 1.5, -.13, .150 - abs(x_) * .4) * hk, H0 + A(x_ * 1.5, -.22 + abs(x_) * .5, .150 - abs(x_) * .4) * hk + A(g.normal() * .02, 0, .02)], 13), np.linspace(.0085, .003, 13) * hk, 6, stuff=METAL, col=COPPER * g.uniform(.7, 1.25)) for x_ in np.linspace(-.088, .088, 43)]]), ['head', 'neck'], eps=.04, soft=0)
