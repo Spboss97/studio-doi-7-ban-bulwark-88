@@ -32,14 +32,13 @@ def candle(H, r, seed):
 @ta
 def tu_si_suong():
     h = Human(2.42, wide=1.12, limb=1.02, headk=1.22, seed=67); k, up, J, M, sk, hk = h.k, h.up, h.J, h.M, h.sk, h.hk; V = lambda x, y, z: A(x * k, up(y), z * k); K = lambda *v: A(*v) * k; g = np.random.default_rng(21); wood = lambda c=1.: dict(stuff=WOOD, col=hexc('5b4028') * c)
-    h.trunk.ball(V(0, 1.38, -.10), K(.17, .12, .11), .07 * k); h.h = dict(clay=Clay((-.16, -.12, -.21), (.16, .30, .16), .02)); hood(h, 'ffffff', True, .034, 1, .020, .12)
-    # ---- mặt nạ không miệng, chỉ khâu ngang chỗ miệng
-    ms = Clay((-.11, -.03, -.02), (.11, .27, .18), .0040); ms.ball((0, .115, .020), (.086, .118, .102), 0); ms.cone((0, .15, .115), (0, .085, .134), .010, .011, .02); ms.path([(-.060, .148, .092), (-.03, .160, .114), (0, .152, .120), (.03, .160, .114), (.060, .148, .092)], [.009] * 5, .012); i_ = ms.like(); i_.d = ms.d + .010; ms.d = np.maximum(np.maximum(ms.d, -i_.d), np.float32(.030 - ms.ax[2][None, None, :])); [ms.path(curve([(s * .014, .120, .13), (s * .036, .112, .124), (s * .060, .121, .10)], 8), [.0072] * 8, .003, '-') for s in (1, -1)]; ms.path([(-.050, .048, .125), (0, .043, .137), (.050, .048, .125)], [.0045] * 3, .003, '-'); q = ms.part(3000, stuff=BONE, slot=6, col=(.66, .66, .64)); q.col *= (.75 + .4 * fbm(q.v, 18.))[:, None]; h.onhead(q); h.onhead(orb_((0, .115, .040), .062, 12, stuff=CLOTH, col=(.02,) * 3))
-    face = lambda x, y: ms.hit(A(x, y, .4)[None], A(0, 0, -1), .003, 1.)[0]
-    for i, x in enumerate(np.linspace(-.046, .046, 7)): a, b = face(x - .004, .066), face(x + .004, .026); h.onhead(tube([a, (a + b) / 2 + Z * .005, b], .0036, 5, stuff=CLOTH, col=hexc('1c1512')))
-    h.onhead(tube(np.array([face(x, .046) + Z * .002 for x in np.linspace(-.054, .054, 9)]), .0036, 5, stuff=CLOTH, col=hexc('1c1512')))
-    [h.onhead(deep_eye((s * .038, .122, .110), (s * .30, .25, 1), .0240, .13, 1.6, flat=(1.25, .80))) or h.onhead(orb_((s * .037, .115, .106), A(.026, .0095, .010), 9, stuff=GLOW, slot=5, glow=1.4)) for s in (1, -1)]; [h.onhead(tube(curve([(s * .037, .098, .124), (s * .040, .072, .122), (s * .034, .052, .122)], 6), np.linspace(.0085, .0030, 6), 5, stuff=GLOW, slot=5, glow=1.1)) for s in (1, -1)]
-    sh = robe(h, 'ffffff', y1=.05, flare=.13, folds=11, wide_sleeve=.070, slot=1, amp=1.3); h.skirt(up(1.03), up(.18), .11 * k, 2, .010 * k, 'ffffff', slot=4, grow=.042 * k, a0=-.30, a1=.30, cols=12, rows=20, trim='d8c8a0', trimw=.03); b_, p_, n_ = h.band(sh, up(1.03), .070 * k, .014, 'e8e8e8', ['hips', 'spine'], lift=.012, stuff=CLOTH, slot=2); h.shirt(.042, 0, 0, 1.235, col='ffffff', arms=False, slot=2, amp=1.0, open_neck=1.50, hole=.22); h.hands(skin='8b908c')
+    h.trunk.ball(V(0, 1.38, -.10), K(.17, .12, .11), .07 * k); h.h = dict(clay=Clay((-.16, -.12, -.21), (.16, .30, .16), .02)); import ba_quai as BQ, xuong as XU; h.vai = BQ.cowl(h, 'ffffff', 1, .036, .040, stitch='b89a5a', torn=.05, seed=8, tris=7000)
+    # ---- mặt nạ sơn mài đen vỡ một lần, hàn lại bằng vàng; không miệng, chỉ có đường khâu; mắt chảy lệ sáng
+    n0 = len(M.parts); BQ.mask_tusi(h); q = M.parts[n0]; q.col = q.col * A(.20, .165, .155); q.edge = np.maximum(q.edge, .0)
+    for s in (1, -1): h.onhead(orb_((s * .032, .1235, .104), A(.0170, .0052, .0060), 12, stuff=GLOW, slot=5, glow=1.5))
+    n0 = len(M.parts); sh = robe(h, 'ffffff', y1=.05, flare=.13, folds=11, wide_sleeve=.070, slot=1, amp=1.3); h.skirt(up(1.03), up(.18), .11 * k, 2, .010 * k, 'ffffff', slot=4, grow=.042 * k, a0=-.30, a1=.30, cols=12, rows=20, trim='d8c8a0', trimw=.03); BQ.drape_(M.parts[n0], .012, 7., 5, .34, .10); b_, p_, n_ = h.band(sh, up(1.03), .070 * k, .014, 'e8e8e8', ['hips', 'spine'], lift=.012, stuff=CLOTH, slot=2); n0 = len(M.parts); h.shirt(.042, 0, 0, 1.235, col='ffffff', arms=False, slot=2, amp=1.0, open_neck=1.50, hole=.22); ca = M.parts[n0]; BQ.drape_(ca, .013, 8., 9, .36)
+    P, D = BQ.girdle(h, [ca], V(0, 1.268, 0), (0, 1, 0), 72, .003, ('hips', 'spine', 'chest', 'claviL', 'claviR'), .016); BQ.wear(h, tube(P, np.tile([.0040, .0105], (72, 1)) * k, 6, ref=D, closed=True, stuff=METAL, slot=3, col=(.95, .86, .60), edge=.3), [ca]); BQ.wear(h, BQ.AO.rivets(P[::3] + D[::3] * .004, D[::3], .0075, slot=3), [ca])      # riềm đồng của áo choàng
+    h.hands(skin='8b908c')
     P = [h.trunk.hit(V(np.sin(a) * .15, 1.43 - .15 * max(np.cos(a), 0), .6 / k)[None], -Z, .075, 2.)[0] if np.cos(a) > .1 else V(np.sin(a) * .155, 1.475, .02 + np.cos(a) * .06) for a in np.arange(20) / 20 * TAU]; [M.add(orb_(q, .024, 9, stuff=WOOD, col=hexc('5a3422')), 'chest', soft=0) for q in P]      # tràng hạt
     # ---- khung gỗ cõng lưng. Gốc ở vai; lúc đứng thẳng khung dựng sau lưng, khi còng thì cả khung đè lên
     fz = -.30 * k; top = up(1.72); bot = up(.92); sk.add('khung', 'chest', V(0, 1.38, -.20)); bz = fz - BR - .06; pad(sk, M); fr = []; W2 = .33; beam = lambda a, b, w=.075, c=1.: fr.append(bark_(tube(np.linspace(A(*a), A(*b), 9), np.tile([w / 2, w / 2], (9, 1)), 8, shape=lambda t: 1 / max(abs(np.cos(t)) ** 6 + abs(np.sin(t)) ** 6, 1e-6) ** (1 / 6), **wood(c))))
@@ -66,7 +65,8 @@ def tu_si_suong():
     flows(sk, 'chest', [V(.25, 1.40, -.10), V(0, 1.44, -.16), V(-.25, 1.40, -.10)], K(0, -.30, -.045)); sk.add('orbit', 'root', (0, up(1.05), 0)); pad(sk, M); sk.meta['looks_at'] = False; sk.meta['lights'] = [dict(bone='chuong', off=[0, -.6, -.6], col='slot5', range=5., power=1.2)]
 
     # ================================================================ động tác
-    m = Mover(h, .40, dict(feet=((.08, .10), (.08, -.12)), turn=-.05, bend=.22)); C = Clips(sk); N = (.62, -.05, 0, 0, -.12, -.03, .14, -.02, -.52, .05, .10, .14, 0, 0, .10, -.14, 0, .1)
+    XU.them(h); pad(sk, M)
+    m = Mover(h, .40, dict(feet=((.08, .10), (.08, -.12)), turn=-.05, bend=.22)); C = XU.Clips(sk); N = (.62, -.05, 0, 0, -.12, -.03, .14, -.02, -.52, .05, .10, .14, 0, 0, .10, -.14, 0, .1)
     REST = dict(a=(-.34, 1.00, .46), d=(-.04, 1, .06), L=(.18, 1.02, .44), al=(-.6, .45, .5), pal=(-.2, -.4, -1), cl=.45)
 
     def hold(p, t=0., a=None, d=None, L=None, al=None, pal=None, cl=None, tilt=(0, 0), swing=(0, 0), n=1):

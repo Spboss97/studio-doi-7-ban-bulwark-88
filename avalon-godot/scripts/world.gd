@@ -134,13 +134,17 @@ func _bridges() -> void:
 		for i in 6: taken.append([a.lerp(e, i / 5.0), b[2] + 0.35])
 
 # ---------------------------------------------------------------- standing things
+const LIGHT_AT := 17.0; var far_of := {}      # so far from the eye (metres) a pine or a yew is shown with a quarter of its faces: first body of the tree -> bodies of the light one
 func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_ := 1.0, y := INF, off := Vector2.ZERO) -> Node3D:
 	var q := Node3D.new(); q.position = Vector3(x, Land.h(x, z) if y == INF else y, z); q.rotation.y = turn; q.scale = Vector3.ONE * scale_; layer[4].add_child(q)
-	for me in m: var i := MeshInstance3D.new(); i.mesh = me; q.add_child(i)
+	for me in m: var i := MeshInstance3D.new(); i.mesh = me; q.add_child(i); if far_of.has(m[0]): i.visibility_range_end = LIGHT_AT; i.visibility_range_end_margin = 0.6
+	for me in far_of.get(m[0], []): var i := MeshInstance3D.new(); i.mesh = me; i.visibility_range_begin = LIGHT_AT; i.visibility_range_begin_margin = 0.6; q.add_child(i)
 	if size != Vector2.ZERO: var o := off.rotated(-turn); solid(Vector3(x + o.x, 0, z + o.y), turn, size * scale_)
 	return q
 
-static func known(kind: String) -> Array: return KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
+static func own_(kind: String) -> GDScript:      # things of one land only: c10_NAME lives in vat_c10.gd
+	return load("res://scripts/vat_%s.gd" % kind.left(3)) if kind.length() > 4 and kind[0] == "c" and kind[3] == "_" and kind.substr(1, 2).is_valid_int() else null
+static func known(kind: String) -> Array: return own_(kind).KINDS[kind] if own_(kind) else KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
 
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
@@ -167,7 +171,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
+		_: return own_(kind).make(kind, i) if own_(kind) else Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as its lowest root
 	var y := Land.h(x, z); for i in 8: var d := Vector2.from_angle(i * TAU / 8) * 0.75; y = minf(y, Land.h(x + d.x, z + d.y) + 0.10)
@@ -177,7 +181,7 @@ func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
 	var bodies := func(kind: String) -> Array:   # two shapes of a kind (three of those that have them) are built, then turned and sized
 		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] else 2); count[kind] = i + 1; var key := kind + str(i)
-		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else [])
+		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else []); if kind in ["pine", "yew"]: b = _make(kind + "_far", i); far_of[made[key][0]] = [b[0].mesh(stuff[known(kind)[0]]), b[1].mesh(leaves)]
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
 		if q[0] == "chest": continue   # adventure.gd sets it down: it can be opened

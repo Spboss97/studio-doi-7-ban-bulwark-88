@@ -58,7 +58,7 @@ def mari_day(t):
     """Quỳ một gối sát bên, luồn tay ra sau lưng anh, rồi dồn sức hai chân mà nâng."""
     T = [0, .14, .26, .40, .50, .58, .76, .90, 1]
     B = [(.34, -.20, .10, -.01, -.50, -.70, .10, -.05, 0, .10, -.45, .08), (.36, -.15, .10, -.01, -.50, -.70, .10, -.05, 0, .02, -.50, .10), (.46, -.05, .08, -.01, -.51, -.68, .16, 0, 0, -.12, -.30, .05), (.44, .02, .10, .01, -.33, -.46, .16, 0, 0, -.16, -.25, 0), (.50, 0, .12, .0, -.40, -.46, .18, 0, 0, .0, -.40, .10), (.48, .02, .12, .01, -.38, -.42, .18, 0, 0, -.14, -.25, 0), (.30, .04, .12, .02, -.14, -.16, .10, 0, 0, -.05, -.30, 0), (.20, .04, .09, .01, -.07, -.01, .07, 0, 0, .04, -.42, .08), M0[:12]]
-    b = np.array(kf(t, T, B)); s = smooth(.28, .42, t); q = smooth(.60, .74, t); q2 = smooth(.74, .87, t); L = A(.03, -.18, 0, 0) * (1 - q) + M0[12:16] * q + A(0, 0, .035, 0) * np.sin(PI * q); R = A(.0, -.74, 0, 1.05) * (1 - s) + A(0, -.36, 0, 0) * s * (1 - q2) + M0[16:] * s * q2 + A(0, 0, .03, 0) * (np.sin(PI * s) + np.sin(PI * q2)); return np.concatenate([b, L, R])
+    b = np.array(kf(t, T, B)); s = smooth(.28, .42, t); q = smooth(.60, .74, t); q2 = smooth(.74, .87, t); L = A(.03, -.18, 0, 0) * (1 - q) + M0[12:16] * q + A(0, 0, .035, 0) * np.sin(PI * q); R = A(.0, -.74, 0, 1.05) * (1 - s) + A(0, -.36, 0, 0) * s * (1 - q2) + M0[16:] * s * q2 + A(0, 0, .075, 0) * np.sin(PI * s) + A(0, 0, .03, 0) * np.sin(PI * q2); return np.concatenate([b, L, R])
 
 
 # ---- đỡ ngồi xuống ghế
@@ -113,9 +113,13 @@ class Pair:
         # tay phải Mari vòng sau lưng Cai, giữ thắt lưng bên kia
         G, o = pc.glob('spine'); at = o + G @ (A(-.020, .015, -.165) * kc) - SIDE; ax = unit(G @ A(-.93, .02, .28)); pl = unit(G @ A(.25, .05, 1.)); hang = pm.glob('armR')[1] + A(-.115, -.43, .06); w = 1 - let; pm.turn('claviR', 0, .12 * w, 0)
         m.hand(pm, 'R', (at * w + hang * (1 - w) + A(-.02, .02, -.10) * 4 * w * (1 - w)) / km, A(-.1, -.7, -1.), along=unit(ax * w + A(-.05, -1, .15) * (1 - w)), palm=unit(pl * w + A(1, 0, 0) * (1 - w)), curl=.34)
-        # tay trái Mari giữ cổ tay Cai trên vai mình; lúc ngồi thì đưa tay anh xuống đùi rồi buông
-        H, h = pc.glob('handL'); F, f = pc.glob('foreL'); let2 = smooth(.82, .94, t) if name == 'diu_ngoi' else 0.; u = unit(h - f); at = h + A(.060, -.105, .070) * (1 - off) + A(.075, .055, .02) * off - SIDE; hang = pm.glob('armL')[1] + A(.115, -.43, .06); w = 1 - let2
-        m.hand(pm, 'L', (at * w + hang * (1 - w)) / km, A(.65, -.9, -.2), along=unit((A(-.45, .85, -.15) * (1 - off) + A(-.9, -.2, .35) * off) * w + A(.05, -1, .15) * (1 - w)), palm=unit((A(-.25, -.10, -1) * (1 - off) + A(-.2, -1, -.1) * off) * w + A(-1, 0, 0) * (1 - w)), curl=.62 * w + .3 * (1 - w))
+        # tay trái Mari giữ cổ tay Cai trên vai mình; lúc cúi đỡ anh ngồi thì buông ra, chống tay lên đùi mình, anh ngồi yên rồi mới đứng thẳng, thả tay
+        H, h = pc.glob('handL'); F, f = pc.glob('foreL'); let2 = smooth(.80, .94, t) if name == 'diu_ngoi' else 0.; u = unit(h - f); at = h + A(.060, -.105, .070) - SIDE; hang = pm.glob('armL')[1] + A(.115, -.43, .06); w = 1 - let2; al, pl, el = A(-.45, .85, -.15), A(-.25, -.10, -1), A(.65, -.9, -.2); cu = .62
+        if name == 'diu_ngoi':
+            q = smooth(.40, .56, t); T0, o0 = pm.glob('thighL'); o1 = pm.glob('shinL')[1]; C, _o = pm.glob('chest'); th = unit(o1 - o0); up_ = A(.25, 1, .1); up_ = unit(up_ - th * (up_ @ th)); on = o0 + (o1 - o0) * .66 + up_ * .125 * km - th * .06; at = at * (1 - q) + on * q + A(.10, .0, .16) * 4 * q * (1 - q)
+            al = al * (1 - q) + unit(th + A(-.35, 0, 0)) * q; pl = pl * (1 - q) - up_ * q; el = el * (1 - q) + A(1., .1, -.5) * q; cu = .62 * (1 - q) + .22 * q
+        fr = pm.glob('chest')[0] @ A(.10, 0, .12) * 4 * w * (1 - w)
+        m.hand(pm, 'L', (at * w + hang * (1 - w) + fr) / km, el * w + A(.65, -.9, -.2) * (1 - w), along=unit(al * w + A(.05, -1, .15) * (1 - w)), palm=unit(pl * w + A(-1, 0, 0) * (1 - w)), curl=cu * w + .3 * (1 - w))
         if name != 'diu_ngoi' or w > .01: pm.ne = .24 * w
         return pc, pm
 

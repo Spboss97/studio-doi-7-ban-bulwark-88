@@ -40,9 +40,24 @@ def guc(m, C, N, arms, st):
     B = lie(); mem = {}
     knee = lambda p: p.glob('shinR')[1]
 
+    def bare(q, S, w, h): sk = q.sk; old = sk.was, sk.now; sk.was, sk.now = {}, {}; q.limb('arm' + S, 'fore' + S, 'hand' + S, w, h, (0, 0, -1)); sk.was, sk.now = old      # không nhớ khung trước: cùng chỗ thì cùng dáng
+
+    def seen(p, S):      # một cánh tay nhìn từ ngực: chỗ cổ tay, hướng khuỷu, chiều bàn tay, và phần xoay quanh trục mà limb không biết
+        G, o = p.glob('chest'); w = p.glob('hand' + S); e = p.glob('fore' + S)[1]; sh = p.glob('arm' + S)[1]; q = Pose(p.sk); q.R, q.t = dict(p.R), dict(p.t); d = unit(w[1] - sh); h = e - sh; h = unit(h - d * (h @ d)); bare(q, S, w[1], h); return G.T @ (w[1] - o), G.T @ h, G.T @ w[0], [q.R[n + S].T @ p.R[n + S] for n in ('arm', 'fore')]
+
+    def half(x, y, s): return x @ Rotation.from_rotvec(Rotation.from_matrix(x.T @ y).as_rotvec() * s).as_matrix()
+
+    def arm(q, a, S, s):      # tay đi thẳng từ chỗ này tới chỗ kia trước ngực; trộn từng khớp thì khuỷu hất qua đầu
+        x, y = seen(a, S), seen(B, S); G, o = q.glob('chest'); g = 1 if S == 'L' else -1; w = x[0] + (y[0] - x[0]) * s + A(g * .07, 0, .15) * k * np.sin(PI * s); el = unit(x[1] * (1 - s) + y[1] * s + A(g * .5, -.2, 0) * np.sin(PI * s)); H = G @ half(x[2], y[2], s)
+        bare(q, S, o + G @ w, G @ el)
+        for i, n in enumerate(('arm', 'fore')): q.R[n + S] = q.R[n + S] @ half(x[3][i], y[3][i], s)
+        q.face('hand' + S, H)
+
     def ground(p, a, s):      # gối phải là bản lề: thân đổ ra trước quanh nó
         q = mix(p, a, B, s, mem.setdefault('B', {})); q.t['hips'] = np.asarray(q.t.get('hips', np.zeros(3)), float); k0 = knee(a); to = A(k0[0], k0[1] * (1 - s) + .062 * k * s, k0[2]); q.t['hips'] = q.t['hips'] + (to - knee(q)); y = q.glob('hips')[1][1]; low = .125 * k
         q.t['hips'][1] += .5 * (low - y + np.hypot(low - y, .02 * k)) * smooth(0, .3, s)
+        for S in 'LR': arm(q, a, S, s)
+        q.R['shinL'] = q.R.get('shinL', I3) @ eul(.95 * pulse(s, .02, .35, .60, .97), 0, 0)      # bàn chân trước nhấc lên rồi mới đưa ra sau, không kéo lê trên đất
         def lift(b, n, want, then):      # xoay xương b quanh khớp của nó cho điểm n không thấp hơn want; các khớp sau giữ hướng
             G, h = q.glob(b); d = n - h; l = np.linalg.norm(d); d = d / l
             if n[1] >= want: return
@@ -52,12 +67,12 @@ def guc(m, C, N, arms, st):
             lift('thigh' + S, q.glob('shin' + S)[1], .060 * k, 'shin' + S); lift('shin' + S, q.glob('foot' + S)[1], .078 * k, 'foot' + S); R, o = q.glob('toe' + S); lift('foot' + S, o + R @ (A(0, -.022, .062) * k), .004 * k, None); R, o = q.glob('toe' + S); lift('foot' + S, o, .026 * k, None)
         return q
 
-    def stand(v, w, hy, wound=1.):      # w: 0 cầm như thường, 1 chống xuống đất
+    def stand(v, w, hy, slip=0.):      # w: 0 cầm như thường, 1 chống xuống đất; slip: tay đã tuột khỏi chuôi, rơi ra trước
         def body():
             p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3); return p
         sk = m.sk; keep = sk.was, sk.now; sk.was, sk.now = mem.get('wa', {}), {}; a = body(); arms(a, 0, 'idle'); mem['wa'] = sk.now; sk.was, sk.now = mem.get('wb', {}), {}; b = body(); R, o = b.glob('chest')      # hai dáng, mỗi dáng nhớ khung trước của mình
         if plant:
-            g, u, fr = plant; u_ = unit(A(*u)); g = A(*g); at = g * A(1, hy, 1) if st == '' else g; m.grip(b, 'R', at, u_, fr, elbow=(-.8, -.2, -.5)); set_down(b, 'R', aim((0, 0, 1), (0, -1, 0), u_, unit(A(*fr) - u_ * (A(*fr) @ u_))), g * k)
+            g, u, fr = plant; u_ = unit(A(*u)); g = A(*g); at = g * A(1, hy, 1) if st == '' else g + A(-.08, -.34, .10) * slip; m.grip(b, 'R', at, u_, fr, elbow=(-.8, -.2, -.5)); set_down(b, 'R', aim((0, 0, 1), (0, -1, 0), u_, unit(A(*fr) - u_ * (A(*fr) @ u_))), g * k)
         else: kn = b.glob('shinL')[1] / k; m.hand(b, 'R', kn + A(-.03, .10, .02), (-.9, .1, -.5), along=(.65, -.15, .75), palm=(0, -1, -.1), curl=.55)
         m.hand(b, 'L', (o + R @ (A(.03, -.10, .20) * k)) / k, (.9, -.3, -.4), along=(-.95, -.10, .15), palm=(-.1, 0, -1), curl=.45)
         mem['wb'] = sk.now; sk.was, sk.now = keep; return mix(a, a, b, w, mem.setdefault('A', {}))
@@ -67,7 +82,7 @@ def guc(m, C, N, arms, st):
 
     def die(t):
         if t == 0: mem.clear()
-        x = t * SECS; v = np.array(kf(min(x, SLIP + .16), T, DIE)); w = smooth(.10, HAND, x); p = stand(v, w, float(kf(min(x, SLIP + .16), T, HY)))
+        x = t * SECS; v = np.array(kf(min(x, SLIP + .16), T, DIE)); w = smooth(.10, HAND, x); p = stand(v, w, float(kf(min(x, SLIP + .16), T, HY)), float(smooth(SLIP - .10, SLIP + .16, x)))
         if not plant:      # vật cầm tuột khỏi tay ngay khi trúng đòn, trước khi tay ôm bụng
             for S in items:
                 if x <= DROP: die.at[S] = p.glob('item' + S)
@@ -86,7 +101,7 @@ def guc(m, C, N, arms, st):
         x = t * UP; v = np.array(kf(x, T2, RISE)); w = 1 - smooth(1.22, UP, x); p = m.skirts(stand(v, w, float(kf(x, T2, HY2)))); s = 1 - smooth(.10, .62, x)
         if s > 0: p = ground(p, p, s); above(m, p)
         q = pulse(x, .06, .22, .48, .66)      # tay trái đẩy đất
-        if q > 0: c = Pose(m.sk); c.R, c.t, c.hold = dict(p.R), dict(p.t), dict(p.hold); kn = knee(p) / k; m.hand(c, 'L', (.27, .035, kn[2] + .50), (.9, .4, -.3), along=(.1, -.05, 1), palm=(0, -1, 0), curl=.12); p = mix(p, p, c, q)
+        if q > 0: c = Pose(m.sk); c.R, c.t, c.hold = dict(p.R), dict(p.t), dict(p.hold); kn = knee(p) / k; m.hand(c, 'L', (.27, .085, kn[2] + .47), (.9, .4, -.3), along=(.1, -.16, 1), palm=(0, -1, 0), curl=.12); p = mix(p, p, c, q)
         if plant and x < 1.22: set_down(p, 'R', *topple(1 - smooth(.18, .66, x)))
         return p
     return die, up
