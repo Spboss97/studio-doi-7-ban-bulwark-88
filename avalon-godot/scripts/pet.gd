@@ -94,6 +94,7 @@ func _physics_process(dt: float) -> void:
 	var h := herd.here(); var gap := at.distance_to(h); if gap > FAR and not hero.down and leapt.is_empty(): leap_to_him(); return
 	if leapt.is_empty():
 		look_in -= dt; if look_in <= 0 or not is_instance_valid(foe) or foe is Beast and foe.mood != "hunt" or foe is Foe and foe.dead: look_in = 0.4; _choose()
+		body.alert = 1.4 if foe else 1.0
 		if foe: _fight(dt)
 		else: _follow(gap, h, dt)
 	_make_room(); legs._move(self, dt, h)
@@ -171,7 +172,8 @@ func _feel() -> void:
 	heard = now
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if down or safe > 0: return
-	n *= 0.35; life -= n; hurts += 1; safe = 0.25; body.flash = 0.7; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, false); if b.get("slow", false): slow = 1.2
+	n *= 0.35; life -= n; hurts += 1; safe = 0.25; body.flash = 0.7; if from.is_finite(): body.jolt(from, 0.7)
+	Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, false); if b.get("slow", false): slow = 1.2
 	if from.is_finite() and leapt.is_empty(): push += (at - Vector2(from.x, from.z)).normalized() * minf(8.0 * float(b.get("push", 0.2)), 3.0)
 	if bar == null: _bar(); bar.position.y = tall + 0.3; bar.material_override.set_shader_parameter("col", Color("6fc24a"))
 	if life <= 0: _sink()

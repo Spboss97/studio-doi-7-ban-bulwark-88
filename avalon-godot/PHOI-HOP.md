@@ -7,6 +7,17 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: trứng và quái đồng minh đi theo Cai (Quản lý 1, theo lời chủ dự án)
+
+Đọc `QUAI-DONG-MINH.md`. Tóm tắt: 99 trong 100 map có ổ trứng cạnh bầy quái nhỏ (E lấy), Cai ủ trứng trong ngực áo, ấm nhanh hơn bên lửa trại (O mở tổ), nở ra đúng quái map đó, cho ăn, lớn ba tuổi, đi theo và đánh bằng kỹ năng của loài; lớn rồi có đại chiêu (U). Chỉ sáu loài nhỏ hơn Cai ở mọi tộc: sói, quạ, cóc, dơi, đốm lửa, nhện, tất cả 66 con.
+
+- Tệp mới: `scripts/brood.gd pet.gd nest.gd egg.gd pet_trial.gd`, `shaders/egg.gdshader`, `nan/chup_thu.gd`, `nhan-vat/thu-hinh.res`. Móc nhỏ trong `adventure.gd bag.gd hud.gd chart.gd trial.gd text_trial.gd`. Không đụng `world.gd foe.gd king.gd herd.gd`.
+- `bag.brood` là mục mới trong tệp lưu; tệp lưu cũ vẫn đọc được.
+- **Nhờ Chủ Tọa:** dòng nhắc phím trong `world.gd` nên thêm `O creatures  U great skill`. Phím O và U trước đây còn trống.
+- **Chỗ trống:** `c07-m10` không có loài nhỏ nên không có ổ. Map ẩn chỉ có ổ nếu có một trong sáu loài.
+- **Đã thử sau khi trộn `main` (`a60918d`), đều đạt:** `quest pets` (từng loài, và sổ trứng ở c01-m03, c03-m07, c08-m05, c10-m08), `ally` (c01-m03), `foes king blows gear finds rests rivals ills duo mo chu`; CHU OK; TEN OK. `quest finds` chạy riêng ở c01-m03 hỏng một dòng (bốn món trong rương), tắt phần trứng vẫn hỏng, nên không do phần này.
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS trên máy có card hình.
+
 ## 24/12: động tác Cai đặt cạnh Mixamo (Quản lý 1, theo lời chủ dự án)
 
 Chủ dự án gửi 10 động tác Mixamo (chém, đâm, đại kiếm, lưỡi lê, bắn cung, đấm, đá, chạy, đi, đứng thở). Chỉ dùng để đo và so; **tệp FBX không để trong kho**, động tác của Cai vẫn tự dựng.
@@ -37,6 +48,14 @@ Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, q
 - **Còn lại, nhỏ:** `dai_lua` chạm bắp tay phải 3 đến 4 cm; cánh cung chạm đùi trái 3 đến 5 cm khi bắn; đoản kiếm trái `dao_bong` chạm đùi khi cúi nhặt; vũ khí nặng chạm đùi khi nằm hoặc đứng dậy. **Quản lý 2:** da bắp tay còn dúm ở `volley` (0,34) và đùi giãn ở `kick` (2,2 lần), cần chỉnh trọng số da chứ không phải động tác.
 - **Chưa làm:** chưa có người chơi thật, chưa đo FPS, đối chiếu với Mixamo: xem mục ngay trên.
 - Ai dựng lại Cai từ nguồn: sau `thay.gd` phải chạy lại `go_dinh.py` và `go_dinh.gd` (tay khỏi áo). Chụp thử bằng `nan/chup_don.gd`.
+
+## 24/12: quái, tinh anh, boss phụ chuyển động mềm (Chủ Tọa)
+
+34 thân (12 quái, 12 `ta_*`, 10 `phu_*`) đã được làm lại chuyển động, thêm xương phụ ở khớp và vật liệu mới. **Đừng đóng gói đè lên chúng.** Nếu buộc phải nặn lại một con: sau `pack.gd` và `xa.gd` chạy `python3 nan/mem.py TÊN`, rồi `python3 nan/lanh.py TÊN` (có thể chạy hai lần), rồi `python3 tuyen/thu-chuyen-dong.py TÊN` phải ra 0 lỗi. Riêng `ky_si` thêm `python3 nan/muon_nga.py ta_ky_si ky_si die`.
+
+- `scripts/limber.gd`: lúc chơi, thân uốn theo cú rẽ, nghiêng, chúi khi phanh, giật khi trúng đòn. Thân nào xoay mặt thì gọi `body.turn_to(góc, dt)`, đừng gán `rotation.y`.
+- Boss chương (`trum_*`) không đụng tới.
+- Bài dò `thu-chuyen-dong.py` giờ coi `die_kiem`, `die_cung`... như `die`: không còn báo chân xác trượt đất, nhưng có báo xác lơ lửng hoặc chìm.
 
 ## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
 - Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.

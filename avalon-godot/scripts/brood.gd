@@ -112,7 +112,9 @@ func grow(p: Dictionary, n: int) -> void:
 
 # ---------------------------------------------------------------- hatching, and who goes with him
 func bring(new := false, at := Vector2.INF, turn := 0.0) -> void:
-	if is_instance_valid(pet): if new: story.hero.cast(Spells.shine(pet.global_position, Color(Spells.CLANS[pet.clan]), 0.5)); pet.remove_from_group("thu"); pet.queue_free()
+	if is_instance_valid(pet):
+		if new: story.hero.cast(Spells.shine(pet.global_position, Color(Spells.CLANS[pet.clan]), 0.5))
+		pet.remove_from_group("thu"); pet.queue_free()
 	pet = null; var b := book(); if b.out < 0 or b.out >= b.pets.size(): return
 	var p := at if at != Vector2.INF else Pet.beside(world); pet = Pet.raise(b.pets[b.out], world, p, turn if at != Vector2.INF else story.hero.facing); world.layer[5].add_child(pet); world._glide(pet)
 	if new and at == Vector2.INF: story.hero.cast(Spells.shine(pet.global_position, Color(Spells.CLANS[pet.clan]), 0.6))
