@@ -82,14 +82,14 @@ def npc_02():
     # nồi khói ở tay trái, cánh ngỗng ở tay phải
     at = h.sk.at('itemL'); h.sk.add('smoke', 'itemL', at); put(h, smoker(), 'smoke', None, at + A(0, .012, 0), 1.10); h.held(goosewing()); h.sk.meta['lights'] = [dict(bone='smoke', off=[0, -.22, 0], col='ff9a44', range=2.4, power=.45)]
 
-    m = Mover(h, .05, dict(hipr=.04, shift=.02, tilt=.04, feet=((.0, .04), (.02, -.03)))); C = Clips(h.sk)
+    m = Mover(h, .05, dict(hipr=.04, shift=.02, tilt=.04, feet=((.0, .04), (.02, -.03)))); C = hop(h, dict(cuoi=.35))
 
     def pot(p, at_, swing=0., side=0.):
         m.grip(p, 'L', at_, (0, .05, 1), (0, 1, 0), elbow=(.7, -.8, -.6)); p.face('smoke', eul(swing, 0, side))
 
     def arms(p, t, mode):
         b = .004 * wave(t, 2 if mode == 'walk' else 1); b_ = p.glob('armL')[1] / k; q = -np.cos(TAU * t)
-        if mode == 'walk': pot(p, b_ + A(.13, -.43 + b, .13 + .10 * q), .22 * np.cos(TAU * t - .9), .06); bR = p.glob('armR')[1] / k; m.grip(p, 'R', bR + A(-.11, -.45, .07 - .17 * q), (-.10, -.32, .92), elbow=(-.6, -.2, -1))
+        if mode == 'walk': pot(p, b_ + A(.13, -.43 + b, .13 + .10 * q), .22 * np.cos(TAU * t - .9), .06); bR = p.glob('armR')[1] / k; m.grip(p, 'R', bR + A(-.11, -.45, .07 - .17 * q), (.10, -.10, .95), elbow=(-.35, -.6, -1))
         else:
             pot(p, (.300, 1.00 + b, .205), .07 * wave(t, 1), .06 * wave(t, 1, .2))
             if mode == 'talk': w = wave(t, 1) * .5 + .5; m.grip(p, 'R', (-.28 - .05 * wave(t, 2), 1.10 + .12 * w, .27 + .02 * wave(t, 3)), (-.35 + .2 * wave(t, 2), .85, .45), (0, 0, 1), elbow=(-.7, -.8, -.5))

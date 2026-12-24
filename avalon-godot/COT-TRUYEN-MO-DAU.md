@@ -48,7 +48,7 @@ Sức mạnh ấy là đồ vay. Chín hồi chuông dệt thành bộ giáp, tr
 
 - **Quên tất cả về mình. [chủ]** Tên, tuổi thơ, cha, em gái, trận Camlann, đêm tu viện cháy, trận lâu đài.
 - **Chỉ còn hai thứ. [mới]** Bàn tay vẫn biết cách cầm thương. Và trong đầu có tiếng một cô bé đếm, đến chín thì ngừng. Anh không biết cô bé là ai, chỉ biết mình phải tìm ra cô.
-- **Tên gọi. [mới]** Ở Sóng Ru, Mari gọi anh là **"anh Mười"**, vì anh tỉnh dậy đúng lúc cô đếm đến mười. Trưởng làng Bram là người đầu tiên gọi anh là Cai. Từ đó anh có một cái tên, nhưng nó như tên của người khác: anh không nhớ gì về người ấy.
+- **Tên gọi. [chủ]** Ở Sóng Ru, Mari hỏi tên. Anh đáp: "Tôi... không nhớ. Hay là cứ gọi tôi là..." và **người chơi nhập tên**. Từ đó cả game hiện tên ấy (`scripts/called.gd`); trong lời thoại viết `{ten}`, chữ "Cai" chỉ dành cho lời kể biết tên thật. Trưởng làng Bram là người đầu tiên gọi anh là Cai, nhưng với anh nó như tên của người khác. Chương 9 anh mới nhớ mình là Cai.
 - **Vì sao không ai kể cho anh biết? [mới]** Suốt mười năm Kỵ Sĩ Quạ đã xóa tên Cai trên mọi tấm bia và sổ sách. Tên bị xóa thì ký ức của người khác về anh cũng mờ đi. Bram nhớ được khuôn mặt và cái tên, ngoài ra không nhớ thêm gì.
 
 Người chơi đã xem trận lâu đài nên biết nhiều hơn Cai. Họ đoán dần, còn Cai chỉ thật sự nhớ ra ở chương 9 (mục 6).
@@ -74,7 +74,7 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 |---|---|
 | Mười năm trước, ngày 1 | Trận Camlann. Kiếm vua gãy. Lời hứa "nhà vua sẽ trở lại" đội vương miện và thành Vua Không Tên |
 | Mười năm trước, ba ngày sau | Kiếm bị nấu chảy, Thợ Rèn giấu một mảnh vào thương của Cai. Đêm đó tu viện cháy. Cai giữ cửa và chết |
-| Cùng đêm ấy | Một chiếc thuyền chở lũ trẻ bị đổi lộ trình và vỡ. Mari, chừng tám tuổi, trôi vào Sóng Ru |
+| Cùng đêm ấy | Một chiếc thuyền chở lũ trẻ bị đổi lộ trình và vỡ. Mari, chừng mười tuổi, trôi vào Sóng Ru |
 | Mười năm qua | Chuông các xứ lần lượt im. Mỗi năm một làng bị đem đổi lấy bình yên cho kinh đô. Kỵ Sĩ Quạ lặng lẽ xóa tên con trai trên mọi tấm bia |
 | Đêm nhật thực | Elen kéo chín hồi chuông. Trận trước lâu đài. Cai rơi xuống biển |
 | Ba ngày sau, lúc sáng | Hồi thứ mười. Cai mở mắt ở Sóng Ru |
@@ -88,9 +88,9 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 | **Cai** | Biết mình là ai, và tìm cô bé đếm chuông. Từ chương 9: đưa Elen về nhà | Không giấu, anh thật sự không nhớ |
 | **Vua Không Tên** | Có người tự nguyện ngồi ghế thứ mười | Ông không phải Arthur. Dưới vương miện không có ai |
 | **Elen** | Gọi anh trai về, dù chỉ gặp một lần | Mỗi hồi chuông mất một năm đời. Cô tự xin ở lại, không ai khóa cô |
-| **Mari**, chừng 18 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
+| **Mari**, 20 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
 | **Bà Nesta**, vá lưới, chữa bệnh | Giữ Mari và làng được yên | Lúc vớt lên, Cai không có hơi thở. Bà cũng biết Mari đến từ chiếc thuyền tu viện |
-| **Carys**, 30 tuổi, thợ khâu buồm, con gái ruột bà Nesta, chị nuôi của Mari **[chủ]** | Giữ Mari không bị bỏ lại lần nữa | Mang tiếng người phụ nữ đẹp nhất làng, tự giễu chuyện ấy. Chồng mất tích ngoài khơi sáu năm. Không yêu đương với Cai |
+| **Carys**, 30 tuổi, thợ khâu buồm, con gái ruột bà Nesta, dì nuôi của Mari **[chủ]** | Giữ Mari không bị bỏ lại lần nữa. Cùng Mari dìu Cai dậy khỏi bãi cát | Mang tiếng người phụ nữ đẹp nhất làng, tự giễu chuyện ấy. Chồng mất tích ngoài khơi sáu năm. Không yêu đương với Cai |
 | **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai. Ông mong con đừng nhớ ra, vì nhớ ra thì con sẽ quay lại lâu đài |
 
 Mari và Cai là tình anh em. Không viết thành chuyện yêu đương: Mari là đứa trẻ anh từng cứu.
@@ -147,14 +147,28 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 | Mari chợt đưa tay che miệng | MARI: "Lạ thật. Trước giờ em toàn đếm đến chín thôi." |
 | Bàn tay Cai vẫn nắm cây thương xám | MARI: "Bà ơi! Anh ấy thở rồi!" |
 
+### Cảnh nối: Đỡ anh dậy (khoảng 20 giây) **[chủ]**
+
+Lời chủ dự án: *"cảnh khi Mari đỡ Cai bị thương đứng dậy. Dì Mari đến và đỡ cùng Mari, vì cô gái trẻ không đủ sức khỏe để làm được điều đó mà không có ai phụ"*. Ngay sau khi Cai mở mắt, trước cảnh nhà bà Nesta.
+
+| Hình | Lời |
+|---|---|
+| Mari quàng tay Cai qua vai, gồng người kéo. Cai nhổm được nửa người, tay vẫn không buông cây thương | MARI: "Đứng lên nào, anh. Em đỡ." |
+| Chân Mari lún xuống cát rồi trượt. Hai người cùng khuỵu xuống | MARI: "Nặng quá... Anh ơi, đừng ngủ lại!" |
+| Mari ngoái về phía làng, gọi to | MARI: "Dì ơi! Dì Carys! Giúp con với!" |
+| Carys bỏ tấm buồm đang khâu, chạy xuống bãi, quỳ bên kia Cai, luồn tay sau lưng anh | CARYS: "Buông tay ra kẻo gãy lưng đấy, con bé này. Sang bên kia đi." |
+| Mỗi người một bên vai Cai | CARYS: "Đếm đi Mari. Con đếm giỏi mà." |
+| Ba người cùng đứng dậy, dấu chân kéo dài trên cát ướt | MARI: "Một... hai... ba!" |
+| Từ sau lưng: hai dì cháu dìu Cai về phía làng, cây thương kéo lê một vệt trên cát | CARYS: "Giỏi lắm. Giờ thì đi, từng bước một. Bà đang chờ." |
+
 ### Sóng Ru: năm cảnh, khoảng 12 đến 15 phút
 
 **Cảnh 1. Nhà bà Nesta.** Học đi lại và nói chuyện.
 
 > NESTA: "Nằm yên. Vết thương này không chảy máu, nó rỉ nước biển."
-> NESTA: "Cậu tên gì?"
+> NESTA: "Con Mari gọi cậu là {ten}. Tên thật đấy à?"
 > CAI im lặng rất lâu: "...Tôi không biết."
-> MARI: "Thế em gọi là anh Mười nhé. Em vừa đếm đến mười thì anh mở mắt."
+> *(Trước đó, trên bãi cát, người chơi đã đặt tên cho anh khi Mari hỏi.)*
 > NESTA nhìn Mari, rồi cúi xuống vá lưới tiếp: "Ăn cháo đi đã. Tên thì từ từ tìm."
 > NESTA: "Vết bỏng hình chìa khóa trong tay cậu thì lành lâu lắm rồi."
 

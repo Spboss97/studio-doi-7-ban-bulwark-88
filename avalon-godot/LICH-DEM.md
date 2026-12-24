@@ -1,3 +1,96 @@
+# KIỂM MAP LẦN NỮA (chủ dự án giao 24/12) — mới nhất, đứng trước mọi bảng dưới
+
+**Đủ 100 map chính đã ở `main`** (`maps/cNN-mNN.json`, đúng bản trên máy chủ dự án), cùng toàn bộ đồ họa đã nâng. Không ai phải chép từ SPBoss nữa.
+
+**Quản lý 4: kiểm cả 100 map chính, 20 map ẩn, 6 thị trấn và thành, Làng Chài, Hắc Thành trên bản đồ họa mới.** Làm trước việc LOI-CHUYEN-DONG.
+1. **Bằng máy, đủ mọi map:** `python3 tuyen/thu-ket.py` (kẹt, xuyên vật, đi từ cổng vào tới cổng ra), `quest map`, `quest noi` (map nối nhau), `-- nv` ở map có nhiệm vụ; `quest king` ở mười map `cNN-m10`. Map 100 giờ là Kẻ Gác Cổng, cánh rộng khoảng 7 m: xem có đâm vào cột và tượng không.
+2. **Bằng mắt, mỗi map ít nhất hai hình** (góc chơi ở chỗ bắt đầu, và giữa map): vật lơ lửng hay chìm đất, vật đâm vào nhau, cầu lệch bờ, cây che kín đường, chỗ quá tối hoặc cháy sáng, đất trống trơ, bóng đổ sai, vật thiếu hình.
+3. **Sửa luôn** lỗi thấy được trong tệp map; lỗi ở mã hoặc ở vật thì ghi tên tệp và dòng cho chủ của nó. Sửa xong thử lại map đó. Giữ nguyên thứ tự, tên và số map.
+4. Báo trong `PHOI-HOP.md` một bảng: map, lỗi, đã sửa hay chưa. Gửi chủ dự án một tấm ghép mười hình đẹp nhất và mười lỗi trước/sau.
+- Làm trước những map không nằm trong danh sách của Quản lý 3 ở dưới. Không đo FPS.
+
+**Quản lý 3: đặt vật riêng của từng chương vào map chính** (các quản lý đã nặn xong mà chưa có chỗ đứng). Gom mọi dòng "Đề nghị cho map chính" trong `PHOI-HOP.md`: `c01_roof` ở c01-m04, c01-m10; `c01_press` c01-m08; `c01_names` c01-m02; `c02_den` c02-m09; `c02_traps` c02-m08; `c02_oath` c02-m10; `c03_lamps` c03-m06; `c03_cocoons` c03-m08; `c03_shrine` c03-m05, c03-m10; `c04_tags` c04-m01; `c04_winch` c04-m04; `c04_hand` c04-m10; `c05_bell` c05-m06; `c05_seven` c05-m04; `c05_book` c05-m09; `c06_anchor`, `c06_names`, `c06_buoy` c06-m08; `c06_buoy` c06-m04; `c07_armour` (4 đến 6) c07-m05; `c07_winch` c07-m02; `c07_crest` c07-m01; `c08_mammoth`, `c08_drum` c08-m08; `c08_knight` (2 đến 3) c08-m09; `c09_nest`, `c09_chain` c09-m08; `c09_crown` c09-m10. Không chắn đường, không đứng trong 6 m quanh chỗ trùm, không lên vách. Xong mỗi map: `thu-ket`, và một hình nhìn bằng mắt.
+
+# ĐỢT NĂM: việc mới cho các quản lý (chủ dự án bảo giao 24/12) — bảng này mới nhất, đứng trước mọi bảng dưới
+
+Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xong món nào đẩy món đó lên nhánh mình, ghi vào `PHOI-HOP.md`, rồi làm món kế, không chờ hỏi. Không làm phim, không đo FPS, không đụng máy SPBoss.
+
+| Người | Việc, theo thứ tự |
+|---|---|
+| **Quản lý 1** | **1.** Năm thân chủ tiệm: `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nhận từ Quản lý 2). **2.** Tinh anh `ta_linh_khien ta_cung_gai ta_ky_si`: xem lúc chạy, đánh, ngã, cả trong gió bão, rồi sửa. **3.** Sáu map mới đã ở `main`: mở `tran-1..3` (`godot --path . -- play res://maps/tran-1.json`), soi từng góc, sửa chỗ trống, vật lơ lửng, cửa bị che |
+| **Quản lý 2** | **1.** Làm nốt Carys. **2.** Năm thân còn lại: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Không còn phải làm `maps/anh/cu.json` và năm thân ở dòng trên |
+| **Quản lý 3** | **1.** `maps/anh/cu.json`: tiếng Anh cho mọi lời đã có trong kho (nhận từ Quản lý 2). **2.** Lời cho mười boss phụ `phu_01..10` và trùm gác cổng `trum_gac`. **3.** Thân `thanh_nien` (nam 18 đến 20 tuổi) cho Dewi, Ivo, Rhun, rồi đổi `who`. **4.** `errand.gd` đã ở `main` (thử tự động: `godot --headless --path . -- nv res://maps/tran-1.json`, thêm `NV_NHU=c01-m02` để giả làm map khác): chơi thử 62 nhiệm vụ, sửa lời, số lượng, tiền thưởng chưa hợp |
+| **Quản lý 4** | **1.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **2.** Sáu map mới đã ở `main`: mở `thanh-1..3`, soi như Quản lý 1. **3.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ. **Gác lại:** cảnh Mari và Carys dìu Cai, chờ Quản lý 2 nặn xong Carys (chủ dự án bảo) |
+| **Quản lý 5** | Hai đoạn giới thiệu của mười boss chính: lúc xuất hiện, và lúc đổi từ play 1 sang play 2. Mục "Quản lý 5" ngay dưới |
+
+
+## QUY TẮC TÊN: TIẾNG ANH TRƯỚC (chủ dự án nhắc lại 24/12, áp dụng cho cả năm quản lý)
+
+- Tên map, vùng đất, NPC, trùm, trùm phụ, quái: **đặt tên tiếng Anh trước**, tên Việt chỉ để tìm trong dữ liệu.
+- Sổ tên là `tuyen/ten_rieng.py`. Thêm người, map hay quái mới thì thêm một dòng `Tên cũ=English Name` vào đó rồi chạy `python3 tuyen/ten_rieng.py` (phải ra `TEN OK`). Không cần gọi gì trong code: `scripts/names.gd` tự đổi mọi nhãn, nút, biển; chỉ chữ vẽ bằng `draw_string` mới phải gọi `Names.of(...)`.
+- Lời thoại: viết tiếng Anh trước (`maps/anh/*.json`), tên trong câu tiếng Anh phải giống sổ tên. Phụ đề vẫn tiếng Việt.
+- **Tên nhân vật chính do người chơi nhập** khi Mari hỏi (`scripts/called.gd`). Chữ hiện trên màn hình không viết "Cai"; trong lời thoại viết `{ten}`. Chữ "Cai" chỉ dành cho lời kể biết tên thật (Bram, Elen, ký ức chương 9).
+
+## VIỆC CỦA NĂM QUẢN LÝ (24/12, sau khi Cai, Mari, Carys xong)
+
+| Ai | Việc | Xong khi |
+|---|---|---|
+| Quản lý 1 | Lấy `main`. Nặn các tinh anh còn mượn thân (`ta_linh_khien`, `ta_cung_gai` trước). Xem lại kỹ năng của Kẻ Gác Cổng ở `c10-m10`: cánh cổng của nó có chạm cột không | bài `foes`, `blows`, `thrones-11` đạt, có ảnh |
+| Quản lý 2 | Nặn tiếp `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Sửa áo choàng Cai xuyên tay trái khi gió thổi từ bên phải; gối Mari lún cát | `thu-chuyen-dong.py` 0 lỗi nặng, có ảnh |
+| Quản lý 3 | Đã xong 36 vật (897e5d5, đã vào `main`). Đọc lại toàn bộ câu tiếng Anh trong `maps/anh/`: tên riêng nào khác sổ tên thì ghi danh sách. Viết lời Mari, bà Nesta cho lần quay lại Lullwave sau chương 5 và chương 9 | `thu-nhiem-vu.py` đạt |
+| Quản lý 4 | Kiểm 100 map lần nữa trên `main` mới. Sửa dân làng kẹt ở `c07-m02` (15,05; 8,15) và lối nam `c03-m01` (−14,07; 1,82). Sau đó cảnh Mari và Carys dìu Cai với thân mới | `thu-ket.py` đạt cả 100 map |
+| Quản lý 5 | Màn ra mắt trùm, làm mẫu Kỵ Sĩ Quạ (tên hiện: The Crow Knight) đưa chủ dự án duyệt trước, rồi mới tới các trùm khác và cảnh đổi play 1 sang play 2 | chủ dự án duyệt mẫu |
+
+## Quản lý 5: video giới thiệu boss (chủ dự án giao 24/12)
+
+**Mới:** có trùm thứ 11, Kẻ Gác Cổng (`trum_gac`, `Foe.make(11, …)`, ngai số 11), đứng cuối map 100. Trong `scripts/entrance.gd` mới có một dòng tạm cho số 11; cảnh vào của trùm này là: cổng cháy đứng một mình giữa đường, ổ khóa sáng lên, rồi hắn bước ra vác cổng lên vai. Đoạn đổi thân: cổng nổ tung thành đôi cánh (động tác `phase`, nổ ở giây 1,3).
+
+Lời chủ dự án: *"khi bước vào bắt đầu đánh boss, sẽ có video giới thiệu boss. Với sự xuất hiện hoành tráng của boss"*, *"cùng với đó là video thay đổi boss từ play 1 đến play 2"*.
+
+**Dựng thẳng trong game** bằng thân, chiêu và ánh sáng có sẵn, không xuất tệp phim, không Blender: phim dựng rời để sau khi xong game.
+
+**Tệp của bạn, người khác không sửa:** `scripts/entrance.gd` (đoạn xuất hiện), `scripts/turning.gd` (đoạn đổi play 2, tệp mới), `nan/chup_vao.gd` (chụp và thử). Ở `foe.gd`, `king.gd`, `world.gd` chỉ sửa đúng dòng móc nối (`Foe._wake`, `Foe._second`, `King._second`, `film` trong `World._camera`).
+
+**Đã có:** Chủ Tọa viết khung đoạn xuất hiện, chạy được cả mười boss (bài thử `VAO OK`), nhưng **chưa ai xem hình**. Bảng `HOW` cho mỗi boss một kiểu: đi ra từ sương, trồi lên từ đất, rơi từ trời, hạ xuống, hiện ra trong sét hoặc băng, tượng đá sống dậy. Có thanh đen trên dưới, bốn góc máy, tiếng gầm, tên và danh hiệu, Space bỏ qua. Được viết lại nếu thấy có cách hay hơn.
+
+| Boss | Kiểu xuất hiện | Play 2 |
+|---|---|---|
+| 1 Hươu Gác Mộ | bước ra từ sương, cõng nghĩa địa | thân `trum_01_2` |
+| 2 Lão Lái Đò | trồi lên từ vũng nước, hồn lơ lửng | `trum_02_2` |
+| 3 Hiệp Sĩ Đá | tượng đá nứt vỏ rồi cử động | `trum_03_2` |
+| 4 Mãng Xà Hồ Sâu | phá đất trồi lên | `trum_04_2` |
+| 5 Viện Trưởng Đỏ | hạ xuống trong ánh đỏ | `trum_05_2` |
+| 6 Nữ Vương Sương | bão tuyết tan ra thì đứng đó | `trum_06_2` |
+| 7 Thợ Rèn Sấm | ba tia sét, tia cuối trúng chỗ đứng | `trum_07_2` |
+| 8 Kỵ Sĩ Quạ | đàn quạ tụ lại rồi rơi xuống | `trum_08_2` |
+| 9 Rồng Tro | bầu trời đỏ, rơi xuống rung đất | `trum_09_2` |
+| 10 Vua Không Tên | mặt trời tối dần, hiện ra trong lửa đen | `trum_10_2`, đã có đoạn quỳ rồi đứng dậy ở `King._second` |
+
+**Đoạn 1, xuất hiện:** 8 đến 10 giây. Chỗ trống có điềm báo, boss tới theo kiểu riêng, gầm sát mặt, toàn thân với tên lớn, rồi máy trả êm về góc chơi. Chỉ hiện lần đầu gặp; chết rồi quay lại thì đánh ngay.
+
+**Đoạn 2, đổi play 2:** 5 đến 7 giây, khi cạn thanh máu đầu. Máy lại gần, boss khuỵu, hiệu ứng nguyên tố bùng lên, thân cũ đổi sang thân `_2` **ngay lúc chói nhất** để không thấy chỗ nhảy hình, gầm, hiện tên cùng danh hiệu mới, trả máy. Hiện mỗi trận một lần. Không boss nào được giống boss nào.
+
+**Phải đạt**
+- Trong lúc chiếu: Cai không mất máu và không điều khiển được, quái khác đứng yên, đồng đội không chen vào khung, thanh máu và mọi chữ khác ẩn đi. Hết hoặc bấm bỏ qua ở giây nào thì mọi thứ trở lại đúng.
+- Máy quay không chui vào nhà, đá, cây hay vào thân boss; boss nằm trọn khung ở hình có tên. Thử trên ba map khác nhau.
+- Âm thanh: tiếng gầm, tiếng nổ có sẵn trong `Sound`; lời boss qua `Foe._cry`. Bốn boss 1, 3, 4, 9 chưa có lời, chỉ gầm.
+- Cốt truyện: danh hiệu không được lộ Cai là ai trước chương 9. Boss 8 chưa chết ở chương 1.
+- `quest foes`, `quest king`, `quest thrones-N` vẫn đạt.
+
+**Thứ tự làm**
+1. Làm mẫu **một boss, Kỵ Sĩ Quạ**, đủ cả hai đoạn. Chụp 5 hình mỗi đoạn, quay một đoạn ngắn nếu máy cho phép (`--write-movie`), gửi chủ dự án duyệt.
+2. Duyệt rồi thì làm chín boss còn lại, hai hoặc ba con một lần, đẩy lên nhánh mình và ghi vào `PHOI-HOP.md`.
+
+Chạy: `CHUP="THƯ_MỤC CHƯƠNG,CHƯƠNG" xvfb-run -a godot --fixed-fps 12 --path . -s nan/chup_vao.gd -- vao res://maps/c03-m01.json`. Số ở đây là **chương**, không phải số boss: chương 1 đến 10 lần lượt gặp boss 8, 1, 4, 7, 5, 2, 3, 6, 9, 10. Bỏ `xvfb-run`, thêm `--headless` thì chỉ thử, mất chưa tới một phút.
+
+**Thân mới (Quản lý 1, 2, 3).** Tính nết và tuổi từng người ở `maps/pho/tran.json`, `maps/pho/thanh.json`. Đủ xương theo `BO-XUONG-NGUOI.md`, có `idle`, `talk`, `walk`, `work`, có bản nhẹ trong `nhan-vat/xa/`, đạt `co_tay` và `soat`. Một thân dùng cho nhiều người, khác nhau bằng `pal`. Người khác giới với thân thì xóa `body` của người đó để game dùng `like`. Có tệp là game tự dùng. Trẻ con: mặc kín, dáng trẻ con bình thường.
+
+**`cu.json` (Quản lý 3).** Khóa là đúng nguyên văn câu tiếng Việt. Nguồn: `maps/loi/*.json`, `maps/ke-an.json`, `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội, lời trùm. Chỉ viết câu chưa có trong bốn tệp `maps/anh/` khác. Kiểm bằng `python3 tuyen/giong.py ai`. Lời của 98 map chính còn nằm trên SPBoss, Chủ Tọa sẽ đưa vào kho sau, thành phần hai.
+
+**Lời boss (Quản lý 3).** Mỗi boss 3 câu mở trận, 2 câu lúc nổi giận, 1 câu lúc ngã, cả Việt và Anh, vào `maps/loi/boss-phu.json`: `{"phu_01": {"mo": [], "gian": [], "nga": []}}`. Con không có miệng người thì để trống. Trước chương 9 không lộ Cai là ai. Chủ Tọa nối vào game và đọc giọng.
+
+---
+
 # ĐỢT BỐN, việc gấp nhất: thị trấn, tòa thành, cửa hàng, nhiệm vụ phụ (chủ dự án giao 24/12)
 
 Lời chủ dự án: *"xây dựng thêm 3 map toà thành và 3 map thị trấn, xen kẽ các map chương. Trong thị trấn và toà thành có các cửa hàng tiện ích bán đồ tuỳ vật phẩm"*, *"thêm danh sách tương tác cho các NPC mới ở các toà thành và thị trấn"*, *"thêm nhiều nhiệm vụ phụ của cốt truyện rải rác khắp tất cả các chương"*, *"chia nhau giao việc cho từng quản lý"*.
@@ -21,15 +114,22 @@ Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như m
 
 **Cửa hàng.** Thị trấn 5 tiệm, tòa thành 7 tiệm, cộng thợ rèn và người bào chế: `vu_khi` (vũ khí), `giap` (khiên, mũ, giáp, găng, ủng, áo choàng), `trang_suc` (hộ phù; chỉ có ở tòa thành), `duoc` (thuốc, thảo dược), `luong` (đồ ăn, quán trọ), `quang` (quặng, dầu, đá may mắn; chỉ có ở tòa thành), `tap_hoa` (chìa khóa, đồ lặt vặt, mua lại mọi thứ).
 
-## Carys, chị nuôi của Mari (chủ dự án giao 24/12) → Quản lý 2, ngay sau khi xong Cai
+## Carys, dì của Mari (chủ dự án giao 24/12) → Quản lý 2, ngay sau khi xong Cai
 
 Lời chủ dự án: *"tạo thêm một nhân vật NPC phụ nữa, đó là gì của Mari, với vóng dáng của đúng một cô gái tầm trung 30 tuổi, đầy đặn và cuốn hút. Mang tiếng người phụ nữ đẹp nhất làng"*.
 
 - **Tệp:** `nhan-vat/carys.res` và bản nhẹ `nhan-vat/xa/carys.res`. Lời, chỗ đứng, tiếng Anh đã có; có tệp thân là cô tự hiện trong Làng Chài.
-- **Người:** 30 tuổi, thợ khâu buồm, con gái bà Nesta. Dáng đầy đặn tự nhiên của phụ nữ trưởng thành, vai và tay khỏe vì kéo vải buồm, nhìn ra ngay là 30 chứ không phải thiếu nữ. Nét mặt hơi giống bà Nesta: gò má cao, mắt sáng tinh nghịch, nụ cười nửa miệng.
+- **Người:** 30 tuổi, thợ khâu buồm, con gái bà Nesta, dì nuôi của Mari (Mari gọi "dì"). Dáng đầy đặn tự nhiên của phụ nữ trưởng thành, vai và tay khỏe vì kéo vải buồm, nhìn ra ngay là 30 chứ không phải thiếu nữ. Nét mặt hơi giống bà Nesta: gò má cao, mắt sáng tinh nghịch, nụ cười nửa miệng.
 - **Đẹp ở:** khuôn mặt, ánh mắt, tóc nâu đỏ dày tết lỏng từng lọn bay theo gió, da rám nắng khỏe, thần thái tự tin. Nặn mặt và tóc kỹ như Cai.
 - **Mặc kín đáo, đúng nghề:** áo vải xanh biển cổ vuông vừa phải, áo chẽn da buộc dây, váy dài hai lớp, khăn choàng len, thắt lưng treo kéo, kim và cuộn chỉ. Không hở hang, không tạo dáng gợi dục, máy quay không soi người.
 - **Động tác:** `idle`, `talk`, `walk`, `work` (đứng khâu buồm). Đạt `co_tay`, `soat`, thử gió. Gửi ảnh cho Chủ Tọa trước khi làm chi tiết đồ mặc.
+
+### Cảnh hai dì cháu dìu Cai dậy (chủ dự án giao 24/12) → Quản lý 4 làm động tác, SAU KHI Quản lý 2 xong Carys
+
+Lời và từng hình ở `COT-TRUYEN-MO-DAU.md`, mục "Cảnh nối: Đỡ anh dậy". Hiện `nan/diu.py` và `scripts/duo.gd` cho **một mình Mari** đỡ được Cai dậy: đổi thành ba người.
+- `diu_thu`: Mari kéo, trượt chân trên cát, cả hai khuỵu xuống. `diu_day`: mỗi người một bên vai, cùng đứng lên theo nhịp đếm. `diu_di`: ba người đi. `diu_ngoi`: đặt Cai ngồi xuống ghế.
+- Tay phải bám đúng vai và lưng, không xuyên người, không trượt chân. Đo như bài `quest duo`: tay lệch dưới 16 cm.
+- Chờ có `carys.res` rồi mới làm, không dựng tạm. Đây là cảnh chạy trong game, không phải phim.
 
 ## Ai làm gì
 

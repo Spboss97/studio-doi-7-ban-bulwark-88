@@ -1,0 +1,102 @@
+{
+ "phu_01": {
+  "mo": [
+   "Ruộng này chưa gặt xong. Đừng giẫm.",
+   "Áo này của người đi chưa về. Có phải ngươi không?",
+   "Ai cũng chạy cả. Chỉ có ta đứng lại."
+  ],
+  "gian": [
+   "Lửa à? Ta quen lửa rồi!",
+   "Gặt! Gặt cho tới sáng!"
+  ],
+  "nga": [
+   "Hết mùa rồi à... Sao không ai bảo ta..."
+  ]
+ },
+ "phu_02": {
+  "mo": [],
+  "gian": [],
+  "nga": []
+ },
+ "phu_03": {
+  "mo": [],
+  "gian": [],
+  "nga": []
+ },
+ "phu_04": {
+  "mo": [],
+  "gian": [],
+  "nga": []
+ },
+ "phu_05": {
+  "mo": [],
+  "gian": [],
+  "nga": []
+ },
+ "phu_06": {
+  "mo": [
+   "Trên tàu này, không ai được bỏ đi nữa.",
+   "Khẽ thôi. Lũ trẻ vừa mới ngủ.",
+   "Thủy thủ bỏ ta lại đây. Ngươi cũng định thế à?"
+  ],
+  "gian": [
+   "Lên bờ đi, thủy thủ của ta!",
+   "Biển lấy của ta đủ rồi!"
+  ],
+  "nga": [
+   "Lũ trẻ... dạy chúng bơi giúp ta..."
+  ]
+ },
+ "phu_07": {
+  "mo": [
+   "Chúng ta có một trăm người. Ngươi có một.",
+   "Kho này còn thiếu một bộ giáp. Cởi ra.",
+   "Điểm danh! Ai chưa chết thì bước lên."
+  ],
+  "gian": [
+   "Rơi một tay à? Chúng ta có hai trăm tay!",
+   "Cả hàng, tiến lên!"
+  ],
+  "nga": [
+   "Cuối cùng... được giải ngũ rồi..."
+  ]
+ },
+ "phu_08": {
+  "mo": [],
+  "gian": [],
+  "nga": []
+ },
+ "phu_09": {
+  "mo": [],
+  "gian": [],
+  "nga": []
+ },
+ "phu_10": {
+  "mo": [
+   "Người chết đêm ấy là ta. Vậy ngươi là ai?",
+   "Ngươi đang thở bằng những năm của em gái ta.",
+   "Mười năm dưới nước rồi. Giờ tới lượt ngươi."
+  ],
+  "gian": [
+   "Đánh đi. Đau cả hai ta.",
+   "Ngươi vỡ trước, hay ta vỡ trước?"
+  ],
+  "nga": [
+   "Vậy thì... sống luôn cả phần ta..."
+  ]
+ },
+ "trum_gac": {
+  "mo": [
+   "Cổng đóng rồi. Quay về đi.",
+   "Ta đếm người ra, ta đếm người vào. Ngươi không có trong sổ.",
+   "Chưa ai qua đây mà còn đứng thẳng."
+  ],
+  "gian": [
+   "Cài then! Không kẻ nào được qua!",
+   "Ngươi đẩy cổng thì cổng đẩy lại."
+  ],
+  "nga": [
+   "Cổng... mở rồi. Ai gác thay ta đây..."
+  ]
+ }
+}

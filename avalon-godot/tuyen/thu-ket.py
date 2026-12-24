@@ -5,8 +5,8 @@ import json, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT
-v = sys.argv[1:]; opt = lambda k, d: int(v[v.index(k) + 1]) if k in v else d; side = opt("--side", 4); n = opt("--n", 160); want = [a for a in v if re.match(r"c\d\d", a)]
-maps = sorted(f.stem for f in (ROOT / "maps").glob("c??-*.json") if re.fullmatch(r"c\d\d-(m\d\d|an\d)", f.stem) and (not want or any(f.stem.startswith(a) for a in want)))
+v = sys.argv[1:]; opt = lambda k, d: int(v[v.index(k) + 1]) if k in v else d; side = opt("--side", 4); n = opt("--n", 160); want = [a for a in v if re.match(r"c\d\d|tran-|thanh-", a)]
+maps = sorted(f.stem for f in (ROOT / "maps").glob("*.json") if re.fullmatch(r"c\d\d-(m\d\d|an\d)|(tran|thanh)-\d", f.stem) and (not want or any(f.stem.startswith(a) for a in want)))
 
 
 def run(k, *more):

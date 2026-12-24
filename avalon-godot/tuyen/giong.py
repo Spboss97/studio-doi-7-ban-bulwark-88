@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent; MAPS = ROOT / "maps"; OUT = ROOT 
 # those who are there from the beginning: sex, age
 FOLK = {"cai": ("nam", 27), "bram": ("nam", 71), "odo": ("nam", 38), "maud": ("nu", 67), "gunnar": ("nam", 52), "pip": ("nam", 11), "edric": ("nam", 74), "linh_ma": ("nam", 30), "hien_gia": ("nam", 82), "elen": ("nu", 19),
         "npc_01": ("nu", 44), "npc_02": ("nam", 24), "npc_03": ("nam", 78), "npc_04": ("nu", 31), "npc_06": ("nam", 58), "npc_07": ("nam", 35), "npc_08": ("nu", 49), "npc_09": ("nam", 46), "npc_10": ("nu", 40), "lunet": ("nu", 26),
-        "mari": ("nu", 18), "carys": ("nu", 30), "nesta": ("nu", 69), "lai_buon": ("nam", 55), "tho_ren": ("nam", 43), "dan_0": ("nu", 34), "dan_1": ("nam", 41), "dan_2": ("nu", 76)}
+        "mari": ("nu", 20), "carys": ("nu", 30), "nesta": ("nu", 69), "lai_buon": ("nam", 55), "tho_ren": ("nam", 43), "dan_0": ("nu", 34), "dan_1": ("nam", 41), "dan_2": ("nu", 76)}
 # how they sound, besides sex and age; whoever is not here gets something from GRAIN, MANNER and SPEECH by their name
 SOUND = {"cai": "low quiet warm voice, tired, honest, holds back, soft British accent", "bram": "gravelly warm voice of an old ferryman, slow, dry humour", "odo": "easy-going round voice, cheerful, a little hoarse", "maud": "thin cracked voice, slow, kind, tired, country accent", "gunnar": "deep gruff loud voice, slow, northern accent",
          "pip": "high clear voice, a little breathless, curious, lively", "edric": "dry precise scholarly voice, slow, slightly nasal", "linh_ma": "hollow soldier's voice, quiet, far away, sad", "hien_gia": "low frail trembling voice, very slow, calm", "elen": "clear gentle voice, sad, soft", "lunet": "cool bright voice, clever, quick", "mari": "soft warm voice, shy but brave", "carys": "warm rich low voice, confident, playful, a smile in it, soft Welsh accent", "nesta": "smoky sharp old voice, sly, amused", "lai_buon": "smooth oily merchant's voice, quick, friendly", "tho_ren": "deep rough strong voice, short sentences"}
@@ -20,7 +20,8 @@ MANNER = ["calm", "wary", "friendly", "tired", "proud", "nervous", "blunt", "dre
 SPEECH = ["southern English accent", "northern English accent", "Scottish accent", "Irish accent", "Welsh accent", "West Country accent", "plain British accent"]
 # creatures with a mouth and a man's shape: how they are to sound, then what is done to it: lower (pitch and throat together), under (a second voice far below), cave (the room round it)
 FIENDS = {"linh_khien": ("Undead soldier, deep hoarse monstrous growling voice, rasping throat, slow, menacing, horror", .60, .5, .3), "linh_xuong": ("Skeleton warrior, dry rattling hoarse voice, very low, raspy, sinister, horror", .62, .4, .5), "tu_si_suong": ("Dead monk, hollow deep hoarse voice, slow solemn whisper, dread, horror", .62, .6, .8), "cung_gai": ("Cruel woman hunter turned monster, low hoarse hissing voice, slow, sinister, horror", .70, .5, .4), "ky_si": ("Dead knight inside a closed helmet, very deep hoarse voice, slow, proud, menacing", .60, .7, .5), "hon_lanh": ("Cold ghost woman, breathy hollow hoarse voice, low, eerie, slow, haunting horror", .72, .6, 1.),
-          "trum_02": ("Drowned ferryman, deep gurgling hoarse voice, slow, hungry, horror", .56, .7, .8), "trum_05": ("Mad burning priest, deep hoarse roaring voice, solemn, raging, horror", .56, .8, 1.), "trum_06": ("Ice queen turned monster, low cold hoarse woman's voice, slow, cruel, horror", .66, .8, 1.), "trum_07": ("Giant demon blacksmith king, extremely deep guttural growl, gravelly, slow, furious, horror monster", .50, .8, .6), "trum_08": ("Old warrior turned monster, deep broken hoarse voice, grief and anger, slow", .62, .5, .5), "trum_10": ("Ancient undead king, extremely deep hoarse voice, cold, slow, menacing, gravelly, horror", .52, .8, 1.)}
+          "trum_02": ("Drowned ferryman, deep gurgling hoarse voice, slow, hungry, horror", .56, .7, .8), "trum_05": ("Mad burning priest, deep hoarse roaring voice, solemn, raging, horror", .56, .8, 1.), "trum_06": ("Ice queen turned monster, low cold hoarse woman's voice, slow, cruel, horror", .66, .8, 1.), "trum_07": ("Giant demon blacksmith king, extremely deep guttural growl, gravelly, slow, furious, horror monster", .50, .8, .6), "trum_08": ("Old warrior turned monster, deep broken hoarse voice, grief and anger, slow", .62, .5, .5), "trum_10": ("Ancient undead king, extremely deep hoarse voice, cold, slow, menacing, gravelly, horror", .52, .8, 1.),
+          "phu_01": ("Scarecrow come alive, dry rustling hoarse whisper of a man, slow, sleepless, horror", .66, .4, .3), "phu_06": ("Wooden figurehead woman of a wreck, low creaking hoarse woman's voice, tender and mad, slow, horror", .68, .6, .9), "phu_07": ("Many dead soldiers speaking out of one suit of armour, deep metallic hoarse voice, slow, menacing", .56, 1., .7), "phu_10": ("Young man's dark reflection, low cold hoarse voice, mocking, slow, sinister", .78, .5, .8), "trum_gac": ("Giant gatekeeper with an iron padlock for a head, extremely deep rusty hoarse voice, slow, weary, menacing, horror", .50, .7, .8)}
 PATTERN = ["The road was long, and the night was longer, but somebody had to keep the lamp burning until the morning came.", "I will tell you what I know, and after that you may do as you please. The bell has not rung here for ten years."]
 MUTE = {"anselm", "npc_05"}
 
@@ -40,6 +41,9 @@ def bounds(v):      # how high such a voice may be, in Hz
     return ((150, 275) if v["age"] < 60 else (135, 285)) if v["sex"] == "nu" else ((85, 175) if v["age"] < 60 else (75, 190))
 
 
+def voice_of(npc): return "nv-" + hashlib.md5(npc.encode("utf8")).hexdigest()[:8]      # one voice for one person, in however many quests he comes: Errand.voice in scripts/errand.gd is the same
+
+
 def cast():      # everyone who speaks -> voice, and what each says: who -> [Vietnamese]
     who = dict(FOLK); lines = {}
     def says(w, l):
@@ -48,7 +52,7 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             elif x: lines.setdefault("cai" if x.startswith("Cai: ") else w, []).append(x)
     J = lambda p: json.loads(p.read_text(encoding="utf8"))
     for f in sorted((MAPS / "loi").glob("*.json")):
-        for w, l in J(f).items(): says(w.split("/")[0], l)
+        for w, l in J(f).items(): says("quai-" + w, list(l.values())) if isinstance(l, dict) else says(w.split("/")[0], l)      # a rival's words come in three heaps: mo, gian, nga
     for key, q in J(MAPS / "ke-an.json").items():      # whoever tells a hidden tale is one of their own
         w = "ke-" + key; who[w] = (q.get("sex", "nam" if q["who"] in ("dan_1", "linh_ma", "tho_ren", "bram", "odo", "gunnar", "edric", "hien_gia") else "nu"), q.get("age", 10 if key.startswith("c10") else 60)); says(w, [q["lines"], q["after"], q["quest"]["ask"], q["quest"]["remind"], q["quest"]["thanks"]])
     for f in sorted((MAPS / "pho").glob("*.json")) if (MAPS / "pho").exists() else []:
@@ -56,11 +60,11 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             for i, q in folk.items(): w = f"{key}-{i}"; who[w] = (q.get("sex", "nam"), q.get("age", 40)); says(w, [q.get("hello", []), [a[1:] for a in q.get("ask", [])], q.get("idle", [])])
     for f in sorted((MAPS / "nhiem-vu").glob("*.json")) if (MAPS / "nhiem-vu").exists() else []:
         for i, q in J(f).items():
-            w = f"{q['map']}-{q['who']}" if q["map"].startswith(("tran-", "thanh-")) else "nv-" + i
+            w = f"{q['map']}-{q['who']}" if q["map"].startswith(("tran-", "thanh-")) else voice_of(q["npc"])
             if w not in who: who[w] = (q.get("sex", FOLK.get(q["who"], ("nam", 40))[0]), q.get("age", FOLK.get(q["who"], ("nam", 40))[1]))
             says(w, [q["ask"], q.get("remind", ""), q["thanks"]])
             for n, s in enumerate(q["steps"]):
-                if s.get("lines"): v = f"nv-{i}-{n}"; who[v] = (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1])); says(v, s["lines"])
+                if s.get("lines"): v = voice_of(s["npc"]); who.setdefault(v, (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1]))); says(v, s["lines"])
     for w, q in J(MAPS / "quai-noi.json").items(): says("quai-" + w, [l[0] for l in sum(q.values(), [])])
     return {w: make(w, *who[w]) for w in who if w not in MUTE} | {"quai-" + w: {"tell": f[0], "lower": f[1], "under": f[2], "cave": f[3], "sex": "quai", "age": 0} for w, f in FIENDS.items()}, lines
 
@@ -73,13 +77,13 @@ def english():
 
 class Speaker:
     """audio.cpp's server with the model in it, for as long as it is needed."""
-    PORT = 8097
-    def __init__(s):
-        home = Path(os.environ.get("GIONG", "E:/AI/giong")); c = home / "may-chu.json"
+    def __init__(s, part=0):      # part: several may work side by side, each with a server of its own
+        s.PORT = 8097 + part
+        home = Path(os.environ.get("GIONG", "E:/AI/giong")); c = home / f"may-chu-{part}.json"
         c.write_text(json.dumps({"host": "127.0.0.1", "port": s.PORT, "backend": "cuda", "device": 0, "threads": 4, "models": [{"id": "giong", "family": "voxcpm2", "path": (home / "model/voxcpm2-bf16.gguf").as_posix(), "task": "tts", "mode": "offline"}]}))
-        s.p = subprocess.Popen([str(home / "may/audiocpp_server.exe"), "--config", str(c)], stdout=open(home / "may-chu.txt", "w"), stderr=subprocess.STDOUT)
+        s.p = subprocess.Popen([str(home / "may/audiocpp_server.exe"), "--config", str(c)], stdout=open(home / f"may-chu-{part}.txt", "w"), stderr=subprocess.STDOUT)
         for _ in range(120):
-            if s.p.poll() is not None: raise SystemExit("the server fell: see may-chu.txt")
+            if s.p.poll() is not None: raise SystemExit("the server fell: see may-chu-N.txt")
             try: urllib.request.urlopen(f"http://127.0.0.1:{s.PORT}/health", timeout=2).read(); return
             except OSError: time.sleep(.5)
         raise SystemExit("the server does not answer")
@@ -140,7 +144,21 @@ def ogg(f, x, r):
     half.replace(f)      # never half a file under the right name
 
 
+def book(kept, w=None):      # one book for all who work side by side: read what the others wrote, add one's own
+    lock = BOOK.with_suffix(".khoa"); t = time.time()
+    while True:
+        try: os.close(os.open(lock, os.O_CREAT | os.O_EXCL)); break
+        except (FileExistsError, PermissionError):
+            if time.time() - t > 20: lock.unlink(missing_ok=True)
+            time.sleep(.05)
+    try:
+        own = kept.get(w); kept |= json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}
+        if w: kept[w] = own; half = BOOK.with_suffix(".tam"); half.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf8"); half.replace(BOOK)
+    finally: lock.unlink(missing_ok=True)
+
+
 def pattern(s, w, v, kept):      # the first thing somebody says: from it comes all the rest
+    book(kept)
     f = OUT.parent / "mau" / (w + ".wav")
     if f.exists() and kept.get(w, {}).get("tell") == v["tell"]: return f
     lo, hi = bounds(v); seed = int(hashlib.md5(w.encode()).hexdigest()[:6], 16); best = None; mates = [q["hz"] for u, q in kept.items() if u != w and q["sex"] == v["sex"] and abs(q["age"] - v["age"]) < 12]
@@ -150,24 +168,25 @@ def pattern(s, w, v, kept):      # the first thing somebody says: from it comes 
         if bad == 0: break
     _, x, r, hz = best; f.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(f), "wb") as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(r); o.writeframes((x * 32767).astype("<i2").tobytes())
-    kept[w] = v | {"hz": round(hz), "tries": n + 1, "off": round(best[0])}; BOOK.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf8"); return f
+    kept[w] = v | {"hz": round(hz), "tries": n + 1, "off": round(best[0])}; book(kept, w); return f
 
 
 if __name__ == "__main__":
-    voices, lines = cast(); en = english(); job = sys.argv[1] if len(sys.argv) > 1 else "ai"; only = [a[4:].split(",") for a in sys.argv if a.startswith("chi=")]; BOOK = OUT.parent / "giong.json"
+    voices, lines = cast(); en = english(); job = sys.argv[1] if len(sys.argv) > 1 else "ai"; only = [a[4:].split(",") for a in sys.argv if a.startswith("chi=")]; BOOK = OUT.parent / "giong.json"; arg = lambda k, d: next((a[len(k) + 1:] for a in sys.argv if a.startswith(k + "=")), d); part, parts = map(int, arg("phan", "0/1").split("/")); most = int(arg("giay", 520))      # phan=0/2 and phan=1/2 side by side: every other person each
     todo = {w: [l for l in dict.fromkeys(lines[w]) if en.get(l)] for w in lines if w in voices and (not only or w in only[0])}
     if job == "ai":
         for w, v in voices.items(): print(f"{w:26} {len(lines.get(w, [])):3} lines, {len(todo.get(w, [])):3} in English  {v['tell']}")
         print(len(voices), "voices,", sum(map(len, lines.values())), "lines,", sum(map(len, todo.values())), "in English")
     else:
-        begun = time.time(); kept = json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}; made = left = 0; s = Speaker()
+        todo = {w: l for i, (w, l) in enumerate(todo.items()) if i % parts == part}; begun = time.time(); kept = json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}; made = left = 0; s = Speaker(part)
         try:
             for w, l in todo.items():
                 v = voices[w]; fresh = kept.get(w, {}).get("tell") != v["tell"]; need = [x for x in l if fresh or not (OUT / w / (name(x) + ".ogg")).exists()]
-                if need and time.time() - begun > 520: left += len(need); continue      # ten minutes is as long as one command may last
+                if need and time.time() - begun > most: left += len(need); continue      # ten minutes is as long as one command may last
                 if not need: continue
                 f = pattern(s, w, v, kept); slow = 0
                 for x in need:
+                    if time.time() - begun > most + 40: left += 1; continue
                     t = en[x].removeprefix("Cai: ").strip(); seed = int(name(x)[:6], 16)
                     for n in range(3):      # as long as such a line may last: a voice that runs on or breaks off is asked again
                         y, r = s.ask(t, seed + n, f); per = len(y) / r / max(6, len(t))

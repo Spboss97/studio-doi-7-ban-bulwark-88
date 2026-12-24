@@ -5,26 +5,31 @@ extends Node3D
 
 const REACH := 1.15                            # what is counted (coins, ore) comes to him from here
 const XP := 14
-var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
+var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var shop := Shop.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
 
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
 	if not playing: rng.seed = 7
-	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
-	if real and not bag.done.has(Memory.key(10)):      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
+	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; Called.now = bag.called; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
+	if real and not bag.done.has(Memory.key(10)) and Legend.of(world.key).is_empty():      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
 		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
 	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
 	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
-	if seat: var f := Foe.make(land, Vector2(seat[0], seat[1]), hero, world.herd); f.facing = float(plan.get("boss_face", f.facing)); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
+	if seat: var f := Foe.make(11 if land == 10 and not plan.get("king") else land, Vector2(seat[0], seat[1]), hero, world.herd); f.facing = float(plan.get("boss_face", f.facing)); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
 	var i := 0; laid = plan.loot if plan.has("loot") else _hide(plan)
 	for q in laid: _lay(q, key + str(i)); i += 1
 	if not plan.has("secret") or plan.secret: _secrets(plan)
 	world.herd.reach = way.spread(Vector2(plan.exit[0], plan.exit[1]), 0.36)
 	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
 	if alone and not real: _ready_for(r)
-	add_child(trade); trade.begin(self); _grow(plan); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
+	add_child(trade); trade.begin(self); _grow(plan); if not "hai" in world.words(): world.lawn.clear()
+	if real and bag.called == "" and world.key != "mo-dau-song-ru" and OS.get_environment("CHUP") == "": _unnamed.call_deferred()
+	add_child(shop.begin(self)); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
+
+## Who comes past the fishing village without a name is asked for one here: nobody goes on without.
+func _unnamed() -> void: await get_tree().create_timer(0.8).timeout; Called.open(world, bag, "Anh không nhớ tên mình. Mọi người sẽ gọi anh là gì?", [hero.body])
 
 ## Whoever only tries out a side boss comes as strong as he would be by that chapter.
 func _ready_for(n: int) -> void:
@@ -165,7 +170,7 @@ func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one 
 	if f is Rival: _prize(f); return
 	var king: bool = f is Foe; var n: int = 200 if king else 4 + f.clan / 2; var out := []
 	var own_ore := "vp-qu_%02d" % clampi(chapter, 1, 10)
-	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", own_ore, own_ore, own_ore, "vp-da_may", "vp-an_tho", _relic(f.throne), _roll(3)]
+	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", own_ore, own_ore, own_ore, "vp-da_may", "vp-an_tho", _relic(f.throne) if f.throne < 11 else _relic(1 + rng.randi() % 9), _roll(3)]
 	else:
 		if rng.randf() < 0.45: out.append("vp-dong_vang")
 		if rng.randf() < 0.12: out.append(["vp-manh_chuong", "vp-quang_sao"][rng.randi() % 2])
@@ -178,7 +183,7 @@ func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one 
 		if trade.carries() and rng.randf() < 0.35: out.append(trade.carries())
 		if rng.randf() < (0.14 if f.clan >= 6 else 0.08): out.append(_roll(2 if f.clan >= 6 else 1))
 	scatter(out, f.global_position, not king); _xp(n); if not king: hero.gifts.on("kill", f)
-	if king: _recall(chapter)
+	if king and f.throne != 11: _recall(chapter)      # the Gatekeeper keeps no shard: the last bell rings in the Black Castle
 	if not king and f.clan == 3 and f.global_position.distance_to(hero.global_position) < 6.0: var s := Spells.clan(3, f.global_position, f.global_position); s.prey = [hero]; s.hurt = f.harm; s.add_to_group("evil"); add_child(s)      # the ash clan burns once more when it falls
 
 func _recall(n: int) -> void:      # the bell of this chapter rings again: one shard of the lost night comes back, the first time only
@@ -224,27 +229,30 @@ func act() -> bool:      # what E does here when nobody is there to talk to
 
 ## What grows wild on the map: the herbs of this land, a few of each, off the way and near what grows already. Whatever he gathers is there again after ten minutes.
 const AGAIN := 600.0
-var garden: Array[Loot] = []
+var garden: Array[Loot] = []; var beds := []      # beds: where something grows, also while it is gathered
 func _grow(plan: Dictionary) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash(key + "hai"); var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1]); var used := boxes.map(func(q): return Vector2(q.to.x, q.to.z)); var n := 0; var near_: Array = plan.things.filter(func(q): return Craft.GREEN.any(func(k): return String(q[0]).contains(k))).map(func(q): return Vector2(q[1], q[2]))
 	for f in foes: used.append(f.home)
 	for t in trade.bells: used.append(t.wake)
 	for f in world.folk: used.append(Vector2(f.position.x, f.position.z))
-	for id in Craft.garden(chapter, int(plan.get("stage", 1)), r):
+	var grows: Array = Craft.garden(chapter, int(plan.get("stage", 1)), r); if plan.get("city"): grows = grows.slice(0, 3)      # people tread the squares: little grows there
+	for id in grows:
 		for k in 500:
 			var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); if near_ and k < 300: p = near_[r.randi() % near_.size()] + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.7, 1.6)
-			if way.room(p) < 0.3 or world.walked[way.cell(p)] == Way.FAR or p.distance_to(a) < 2.5 or p.distance_to(b) < 2.0 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or used.any(func(q): return q.distance_to(p) < 1.8): continue
-			used.append(p); var name_ := key + "hai%d" % n
-			if Time.get_unix_time_from_system() - float(bag.done.get(name_, 0)) > AGAIN: var l := Loot.growing(id, Vector3(p.x, 0, p.y), r.randf() * TAU, name_); add_child(l); garden.append(l)
+			if way.room(p) < 0.3 or world.walked[way.cell(p)] == Way.FAR or p.distance_to(a) < 2.5 or p.distance_to(b) < 2.0 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or used.any(func(q): return q.distance_to(p) < 1.8) or world.folk.any(func(f): return Vector2(f.position.x, f.position.z).distance_to(p) < 2.9): continue      # not beside who has something to tell: E is for him
+			used.append(p); beds.append(p); var name_ := key + "hai%d" % n
+			if Time.get_unix_time_from_system() - float(bag.done.get(name_, 0)) > AGAIN: sprout(id, p, r.randf() * TAU, name_)
 			break
 		n += 1
+func sprout(id: String, p: Vector2, turn: float, name_: String) -> void: var l := Loot.growing(id, Vector3(p.x, 0, p.y), turn, name_); add_child(l); garden.append(l); world.part(p, 0.36)
 func _gather(l: Loot) -> void:
 	garden.erase(l); l.take(hero); bag.done[l.key] = int(Time.get_unix_time_from_system()); unsaved = 1.0; var id := l.id; var n := 1 if id.begins_with("vp-co_") or id.begins_with("vp-qu_") else 1 + rng.randi() % 3
 	for i in n - 1: bag.add(id)
 	get_tree().create_timer(0.24).timeout.connect(func(): _have(id))
 
 func _take(l: Loot) -> void:
-	l.take(hero); if l.key: bag.done[l.key] = 1; unsaved = 1.0
+	l.take(hero); if l.has_meta("nv"): world.errand.got(l.get_meta("nv")); return      # what a side quest looks for
+	if l.key: bag.done[l.key] = 1; unsaved = 1.0
 	var id := l.id; get_tree().create_timer(0.24).timeout.connect(func(): _have(id))      # by then it may be gone itself
 
 func _have(id: String) -> void:
@@ -272,6 +280,7 @@ func _process(dt: float) -> void:
 		if (l.gear() or l.wild) and d < best: best = d; near = l
 		elif not l.gear() and not l.wild and d < REACH: _take(l)
 	for b in boxes: if is_instance_valid(b) and not b.breaks() and not b.opened: var d := b.global_position.distance_to(me); if d < best: best = d; near = b
+	if world.legend.on_it() or world.errand.on_it(): near = null
 	for f in foes:
 		if not f.awake or f.dead: continue
 		hud.king = f      # his is the bar at the top

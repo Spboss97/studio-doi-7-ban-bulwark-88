@@ -2,27 +2,30 @@
  "mari/truyen": [
   "Mười. Này, anh gì ơi! Anh đứng dậy được rồi à?",
   "Lạ thật. Trước giờ em toàn đếm đến chín thôi. Hôm nay em đếm đến mười, thế là anh mở mắt.",
-  "Anh không nhớ tên mình thật sao? Vậy em gọi là anh Mười nhé.",
-  "Em là Mari. Ba chú khỏe nhất làng gỡ mãi mà anh không chịu buông cái gậy kia đấy.",
+  "Em là Mari. Còn anh, anh tên gì ạ?",
+  "Cai: Tôi... không nhớ. Hay là cứ gọi tôi là...",
+  "Anh {ten}. Vâng, em nhớ rồi. Bao giờ nhớ ra tên thật thì anh đổi lại cũng được.",
+  "Ba chú khỏe nhất làng gỡ mãi mà anh không chịu buông cái gậy kia đấy.",
   "Anh vào gặp bà Nesta đi. Bà đang vá lưới, cạnh nhà có cánh cửa xanh ấy."
  ],
  "mari": [
   "Em cũng trôi vào đây đấy. Bà bảo biển cho Sóng Ru hai người rồi, đừng đòi thêm.",
   "Bài em hát á? Em không biết ai dạy. Tự nhiên em thuộc thôi.",
   "Hễ sợ là em đếm. Đếm đến chín thì hết sợ. Anh thử xem.",
-  "Anh đi trên cát mà như người mới có chân. Bước chậm thôi, anh Mười.",
+  "Anh đi trên cát mà như người mới có chân. Bước chậm thôi, anh {ten}.",
   "Con sao biển này gãy một cánh mà vẫn sống. Để nó xuống nước, vài tháng là mọc lại.",
   "Sáng nào em cũng ra đây nhặt đồ biển trả. Hôm thì phao, hôm thì ván. Hôm nay thì anh.",
   "Tối nào cũng nghe tiếng chuông bên kia vịnh. Bà bảo đó là chuông Làng Tro.",
   "Anh có nghe ai đang đếm không? Không ạ? Chắc tại sóng.",
   "Mớ rong này phơi khô, bà nấu cháo ngon lắm. Anh chừa bụng nhé.",
   "Sau này nhớ ra tên thật, anh phải nói cho em biết đầu tiên đấy.",
-  "Chị Carys khâu buồm đẹp nhất vịnh. Người cũng đẹp nhất vịnh, nhưng chị ấy bảo khen buồm thì hơn."
+  "Dì Carys khâu buồm đẹp nhất vịnh. Người cũng đẹp nhất vịnh, nhưng dì bảo khen buồm thì hơn.",
+  "Hôm ấy em kéo anh mãi không nổi, ngã lăn ra cát. May mà dì Carys chạy tới đỡ cùng."
  ],
  "nesta/truyen": [
   "Đi được rồi thì ngồi xuống đây. Vết thương của cậu không chảy máu, nó rỉ nước biển.",
-  "Cậu tên gì?",
-  "Không biết à. Thôi, ăn cháo đi đã. Tên thì từ từ tìm.",
+  "Con Mari gọi cậu là {ten}. Tên thật đấy à?",
+  "Không biết à. Thôi, ăn cháo đi đã. Tên thật thì từ từ tìm.",
   "Còn vết bỏng hình chìa khóa trong tay cậu thì lành lâu lắm rồi.",
   "Đưa cái gậy đây tôi lau cho. Hừm. Gỗ tần bì Làng Tro. Người ta khắc cho con mỗi tuổi một vạch, vạch cuối này chưa khắc xong.",
   "Ai khắc thì tôi không biết. Chắc là người từng đợi cậu lớn lên. Tới đó mà hỏi, may ra họ biết cậu là ai.",
@@ -63,7 +66,7 @@
  ],
  "carys/truyen": [
   "Anh là người con Mari nhặt được đấy à? Nó kể suốt từ sáng, tôi khâu lệch cả một đường buồm.",
-  "Tôi là Carys, con gái bà Nesta. Mari không cùng máu với tôi, nhưng nó là em tôi. Anh nhớ câu đó giúp.",
+  "Tôi là Carys, con gái bà Nesta. Mari không cùng máu với tôi, nhưng tôi là dì nó. Anh nhớ câu đó giúp.",
   "Cầm lấy cuộn chỉ này mà vá áo. Người đi xa thì đường chỉ phải chắc hơn lời hứa."
  ],
  "carys": [
@@ -76,6 +79,7 @@
   "Anh đứng tránh nắng ra một chút. Tôi cần sáng để xỏ kim, không cần khán giả.",
   "Hương trên tóc tôi à? Nhựa thông với muối biển thôi. Ở đây cô nào cũng thơm mùi ấy.",
   "Nếu anh đi, đừng đi lúc Mari còn ngủ. Nó đã bị bỏ lại một lần rồi.",
-  "Quay về thì ghé đây. Tôi khâu cho anh một lá cờ, để từ xa cả làng biết là anh."
+  "Quay về thì ghé đây. Tôi khâu cho anh một lá cờ, để từ xa cả làng biết là anh.",
+  "Anh nặng như cánh buồm ướt ấy. Con Mari một mình mà đòi vác anh lên bờ."
  ]
 }

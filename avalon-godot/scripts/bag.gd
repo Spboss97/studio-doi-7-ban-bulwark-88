@@ -6,7 +6,7 @@ signal changed
 const FILE := "user://tui-do.json"
 var things: Array[Dictionary] = []        # {id, forge, new}
 var worn := {}                            # place -> index in things
-var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var elixir := ""; var ally := ""      # friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
+var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var elixir := ""; var ally := ""; var called := ""      # called: the name the player gave him; friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
 
 static func fresh() -> Bag: var b := Bag.new(); b.add("vk-thuong_cu"); b.goods = {"vp-thuoc_mau": 2}; b.things[0].new = false; return b
 
@@ -58,9 +58,12 @@ func brew(id: String) -> bool:
 ## What he does not need goes back into the fire: shards and ore, more for a better thing. What he wears stays.
 func melt(i: int) -> int:
 	if is_worn(i): return 0
-	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + 2 * int(things[i].forge); things.remove_at(i)
-	for p in worn: if worn[p] > i: worn[p] -= 1
+	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + 2 * int(things[i].forge); lose(i)
 	goods["vp-manh_chuong"] = count("vp-manh_chuong") + n; goods["vp-quang_sao"] = count("vp-quang_sao") + n; changed.emit(); return n
+
+func lose(i: int) -> void:      # it is his no more
+	things.remove_at(i)
+	for p in worn: if worn[p] > i: worn[p] -= 1
 
 func resonance() -> int:      # the relic weapon and the charm of one chapter ring together
 	var a := Items.chapter(at("vk").id) if worn.has("vk") else 0; var b := Items.chapter(at("phu").id) if worn.has("phu") else 0; return a if a == b else 0
@@ -79,7 +82,7 @@ func need() -> int: return 60 + 25 * (level - 1)
 
 func save(file := FILE) -> void:
 	if silent: return
-	var f := FileAccess.open(file, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"things": things, "worn": worn, "goods": goods, "level": level, "xp": xp, "done": done, "friends": friends, "ally": ally, "elixir": elixir}))
+	var f := FileAccess.open(file, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"things": things, "worn": worn, "goods": goods, "level": level, "xp": xp, "done": done, "friends": friends, "ally": ally, "called": called, "elixir": elixir}))
 
 static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is left out
 	if not FileAccess.file_exists(file): return fresh()
@@ -96,6 +99,7 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	if d.get("friends") is Dictionary: for k in d.friends: if Ally.ALL.has(k): b.friends[k] = maxi(0, int(d.friends[k]))
 	if b.friends.has(d.get("ally", "")): b.ally = d.ally
 	if Craft.ELIXIR.has(d.get("elixir", "")): b.elixir = d.elixir
+	if d.get("called") is String: b.called = Called.clean(d.called)
 	b.level = clampi(int(d.get("level", 1)), 1, 50); b.xp = maxi(0, int(d.get("xp", 0))); return fresh() if b.things.is_empty() else b
 
 static func _extra(l: Variant) -> Array:

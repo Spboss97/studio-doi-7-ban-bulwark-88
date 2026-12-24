@@ -9,13 +9,14 @@ uniform float hole = 0.0;                        // for 18: where the band begin
 uniform vec2 gate = vec2(0.0);                   // and the way out of it: its middle and half its width, in radians
 uniform sampler2D land : filter_linear, repeat_disable;
 uniform vec4 land_box = vec4(0.0);               // corner and one over the size of the land; w = 0 where the floor is flat
+uniform float pull = 0.30;                       // how far it is brought nearer to the eye, in metres, so that the grass does not hide it
 varying vec2 p;
 
 float ground(vec2 q, float y0) { return land_box.w == 0.0 ? y0 : max(textureLod(land, (q - land_box.xy) * land_box.zw, 0.0).r, -0.33); }
 
 void vertex() {
 	p = (UV * 2.0 - 1.0) * size; vec3 o = MODEL_MATRIX[3].xyz; vec3 w = (MODEL_MATRIX * vec4(p.x, 0.0, p.y, 1.0)).xyz; float g0 = ground(o.xz, o.y), g = ground(w.xz, o.y); w.y = (o.y - g0 > 0.12 ? max(g, o.y) : g) + 0.03; VERTEX = w;
-	vec4 e = VIEW_MATRIX * vec4(w, 1.0); vec4 a = PROJECTION_MATRIX * e; float l = length(e.xyz); vec4 b = PROJECTION_MATRIX * vec4(e.xyz * (1.0 - 0.30 / max(l, 1.0)), 1.0); a.z = b.z / b.w * a.w; POSITION = a;      // over the grass, but under whoever stands there
+	vec4 e = VIEW_MATRIX * vec4(w, 1.0); vec4 a = PROJECTION_MATRIX * e; float l = length(e.xyz); vec4 b = PROJECTION_MATRIX * vec4(e.xyz * (1.0 - pull / max(l, 1.0)), 1.0); a.z = b.z / b.w * a.w; POSITION = a;      // over the grass, but under whoever stands there
 }
 
 float glyph(vec2 q, float id) { float d = 9.0; for (int i = 0; i < 3; i++) { float s = float(i) * 7.1 + id * 91.7; vec2 a = floor(vec2(hash2(vec2(s, 1.0)), hash2(vec2(s, 2.0))) * 3.0) - 1.0; vec2 b = floor(vec2(hash2(vec2(s, 3.0)), hash2(vec2(s, 4.0))) * 3.0) - 1.0; if (a == b) b = -a + vec2(0.0, 1.0); a *= vec2(0.28, 0.36); b *= vec2(0.28, 0.36); vec2 ab = b - a, h = q - a; d = min(d, length(h - ab * sat(dot(h, ab) / max(dot(ab, ab), 0.001)))); } return d; }

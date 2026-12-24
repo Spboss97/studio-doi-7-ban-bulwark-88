@@ -28,6 +28,7 @@ Lệnh thứ hai ghi số liệu thô vào `nan/ra/` (khoảng 330 MB, không đ
 | `bones.py` | bộ xương, trọng số da, tay chân với tới đích, ghi động tác từng khung |
 | `head.py`, `human.py`, `moves.py` | đầu, thân, quần áo, dáng đi của người |
 | `people.py` | Cai và 15 NPC |
+| `thanh_nien.py` | trai 18 đến 20, dùng chung cho nhiều người bằng `pal` |
 | `beasts.py`, `beasts_men.py` | 12 loài quái |
 | `quai_bay.py` | quạ sắt, dơi đỏ, đốm lửa (chạy qua `beasts.py`) |
 | `linh_bay.py` | đồ đeo thêm của `phu_07`, `phu_08` (gọi từ `rivals.py`) |

@@ -7,6 +7,52 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Đợt năm (3), Quản lý 1: soi từng góc ba thị trấn
+
+Đã chụp mỗi map 12 góc bằng máy quay của game, thêm hai đầu đường, rồi sửa trong `tuyen/map_tran_ve.py`:
+- **`tran-2`, lỗi nặng nhất:** hai căn nhà phía trước che kín cả lối vào lẫn lối ra, Cai đứng sau mái nhà. Đã dời hai nhà xuống sát mép dưới; chỗ trống trồng vườn, thêm gà, củi, xe đẩy, thùng. Bếp lửa và người đun thuốc ra khỏi mái che, cột đèn thôi đứng trước cuộn thừng.
+- **`tran-1`:** nhà góc phải có cửa úp vào tường nhà bên. Đã xoay ra mặt đường, thành dãy ba nhà.
+- **`tran-3`:** thêm cột đèn ở hai đầu đường; biển chỉ đường ra khỏi sau ống khói lò rèn.
+- Không thấy vật lơ lửng. `quest map` đạt cả ba, thử kẹt 160 điểm mỗi map không lỗi, tới đủ người và lối ra.
+- **Chưa làm:** người thật chơi thử; hai đầu đường `tran-3` vẫn dừng ở mép vực đá, đúng kiểu viền của chương 9.
+
+## 24/12: Đợt năm (2), Quản lý 1: ba tinh anh
+
+- `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si`: đã xem lúc chạy, hai đòn đánh, tuyệt chiêu, ngã và trong gió bão (`chup_gio` đạt). Cổng đè lên người khi Gã Vác Cổng ngã ngửa; cây trên lưng Cụ Gai nghiêng theo thân; ngựa quỵ rồi đổ, mũ lăn khỏi tay.
+- **`ta_ky_si` nay đủ 159 xương cho người cưỡi** (tổng 259). Cách gắn người đủ xương lên lưng thú: gọi `F.spread` cho từng phần **trước** `merge`, rồi `F.sk = sk; sk.full = F` (xem `nan/tinh_anh_ky_si.py`). Hai tinh anh kia đã đủ từ trước.
+- `co_tay`, `do_tay` đạt cả ba. `soat` còn báo da bụng ngựa căng 13 đến 20 cm lúc chồm và chạy; chỗ đó nằm dưới lớp vải phủ nên không thấy. Đã thử hai cách chia sức kéo khác, đều căng hơn.
+
+## 24/12: mọi người và NPC đã có đủ 159 xương (Quản lý 1, chủ dự án báo "khung xương chưa hoàn thiện")
+
+**Lỗi thấy:** 25 thân nặn trước 24/12 vẫn nằm trong game với 35 xương: ngón tay chỉ hai đốt, mặt đứng im khi nói. Mã nặn đã có bộ 159 nhưng chưa ai nặn lại.
+
+**Đã nặn lại 26 thân:** `bram odo maud anselm pip edric elen gunnar linh_ma hien_gia lai_buon tho_ren dan_0..2 npc_01..10 lunet`, mỗi người 182 đến 228 xương.
+- **Nét mặt (mới, `nan/mat_cu.py`):** `hop(h, mood)` thay cho `Clips(sk)`. Người nặn mặt bằng `head.py` nay cũng nhướng mày, mấp máy môi theo lời, nghiến khi đánh, nhăn khi trúng đòn. Tính nết từng người nằm ở `cuoi nheo cau lo may`.
+- **Xương đỡ khớp:** khuỷu, cổ tay, vai, hông, gối, cổ chân, eo, cổ gập tròn, không bẹp.
+- **Tay:** khuỷu của `npc_06`, `lunet` và tay phải `npc_02` hạ xuống đúng chỗ. `npc_08` hết rách ở gối.
+- **Bản nhẹ** của `dan_0 npc_04 npc_05 npc_07` giữ nhiều tam giác hơn vì mặt không râu bị méo khi nhìn từ xa. Các bản nhẹ khác nặng như cũ, chỉ thêm xương.
+- **Đạt:** `soat` và `co_tay` cả 26 thân. `do_tay` còn ba lỗi nhẹ: `odo` giương cung khuỷu cao, `pip` tay trái lún 5 cm lúc đánh, `npc_02` ấm chạm đùi 4 cm lúc đi.
+- **Còn xương cũ, có chủ ý:** quái đông (`linh_khien cung_gai ky_si linh_xuong hon_lanh tu_si_suong`), vì đeo găng, che mặt và một map có tới 100 con.
+- **Chưa đo:** FPS khi nhiều NPC đứng cùng lúc.
+
+**Công cụ:** `nan/chup_loat.gd` chụp nhanh nhiều người, nhiều động tác vào một tờ (26 người khoảng 30 giây).
+
+## 24/12: Đợt năm (1), Quản lý 1: năm thân chủ tiệm
+
+**Xong:** `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nguồn `nan/chu.py` là phần chung, mỗi người một tệp `nan/chu_*.py`). Đủ `idle talk walk work`, có bản nhẹ, 51 đến 60 nghìn tam giác. Đạt `soat`, `co_tay`, `do_tay`, `chup_gio` và bài thử bộ sưu tập. Động tác `work`: mài kiếm rồi ngắm sống lưỡi; gò mũ sắt; lau ca rồi soi nắng; giã thuốc rồi ngửi; thò tay vào sọt lấy con lật đật giơ lên rao.
+
+**Màu riêng (`pal`):** 1 áo ngoài, 2 áo trong, 3 tạp dề, 4 khăn (ở `chu_giap` là thước dây), 5 da (`ffffff` là giữ nguyên), 6 tóc và râu. Chín người trong `maps/pho/tran.json` đã có `pal`. Bà Merrin, Rosamund, Bà Astrid khác giới với thân nên đã bỏ `body`.
+
+**Quản lý 4:** `thanh.json` tôi không sửa; gợi ý `pal` cho người dùng năm thân này, thứ tự 1 đến 6:
+- Brenna Một Tai `6b4a35 d8ccb4 7a4e30 8c2f2a ffffff 5a2f1e`; Hedda Sứt Tai `4f5a42 cfc6b4 5b3a26 c9a24e fff2ea c9a468`; Cerys Im Tiếng `3a3f52 d9d4c8 4a342a 6f8a8c ffffff 2a2220`
+- Orlan Vai Rộng `6a3a30 c9b896 5b3a26 e2b84a ffffff 6a5a4c`; Sigurd Đập Bẹp `4a5a4a d0c6b0 6a4630 d9d0b0 fff2ea b0703a`; Halvard Đánh Bóng `565a66 c2bba8 4f3a2c c9a24e f4e2d8 b9b4aa`
+- Bác Hamo Nồi Đồng `7a4a2a d9cfba d9cfba b0483a ffffff 8a8278`; Bác Gethin Quán Cuối `3f4a3c cfc6b2 c2b8a2 a8792e ffffff 4a3a2c`
+- Ông Quillon Kính Dày `4e5a48 d8ccb4 6b4f38 a8792e ffffff c9c4ba`; Cụ Emlyn Hay Quên `4a4a62 d0c8b8 5a4636 8c5a4a f6e4da f2efe8`
+
+**Công cụ thêm:** `nan/chup_hang.gd` (chụp cả hàng người của `tran.json` hay `thanh.json` với màu riêng), góc `dauN` trong `nan/chup_trum.gd` (cận mặt), `CHI=idle,work` khi nặn thử chỉ nướng vài động tác.
+
+**Thấy ở `main`, không phải của tôi:** bộ sưu tập báo `FAIL carys: no file` (đã có tên Carys, chưa có `nhan-vat/carys.res`).
+
 ## Ai giữ tệp nào
 
 Người giữ tệp được sửa thoải mái. Người kia cần đổi thì ghi vào mục "Nhờ nhau", hoặc sửa thật ít và báo lại.
@@ -175,7 +221,98 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
-**Đợt ba, việc 1, 2, 3 xong.**
+**Đã đặt vật riêng của chương 1 đến 9 vào map chính: 36 vật trên 26 map, đủ danh sách trong LICH-DEM.md.** Chỉ thêm vào cuối `things`; vật cũ, đường, quái, người giữ nguyên từng con số.
+
+| Map | Vật (x; z) |
+|---|---|
+| `c01-m02` | `c01_names` (-8,4; -1,9) |
+| `c01-m04` | `c01_roof` (-8,4; -4,6) |
+| `c01-m08` | `c01_press` (14,0; -4,6) |
+| `c01-m10` | `c01_roof` (6,8; -2,0) |
+| `c02-m08` | `c02_traps` (14,4; -3,4) |
+| `c02-m09` | `c02_den` (14,4; -6,6) |
+| `c02-m10` | `c02_oath` (14,8; -1,8) |
+| `c03-m05` | `c03_shrine` (-5,2; 1,8) |
+| `c03-m06` | `c03_lamps` (-9,6; -3,4) |
+| `c03-m08` | `c03_cocoons` (14,4; -5,0) |
+| `c03-m10` | `c03_shrine` (14,8; -1,8) |
+| `c04-m01` | `c04_tags` (14,8; -0,6) |
+| `c04-m04` | `c04_winch` (13,2; -0,2) |
+| `c04-m10` | `c04_hand` (-6,4; -2,0) |
+| `c05-m04` | `c05_seven` (4,4; -6,6) |
+| `c05-m06` | `c05_bell` (0,4; -3,0) |
+| `c05-m09` | `c05_book` (17,6; -1,8) |
+| `c06-m04` | `c06_buoy` (-8,4; -0,9) |
+| `c06-m08` | `c06_anchor` (2,4; -5,0), `c06_names` (-10,4; -2,6), `c06_buoy` (-1,5; 12,2) |
+| `c07-m01` | `c07_crest` (-3,2; -3,0) |
+| `c07-m02` | `c07_winch` (2,4; -3,0) |
+| `c07-m05` | `c07_armour` (-6,4; -0,2), `c07_armour` (-2,0; -1,4), `c07_armour` (3,2; -4,2), `c07_armour` (7,2; -0,2), `c07_armour` (11,2; -7,0) |
+| `c08-m08` | `c08_mammoth` (-9,6; -1,8), `c08_drum` (10,0; -1,0) |
+| `c08-m09` | `c08_knight` (16,0; -5,0), `c08_knight` (-12,4; -3,4), `c08_knight` (12,4; -0,2) |
+| `c09-m08` | `c09_nest` (14,8; 1,4), `c09_chain` (6,4; -4,2) |
+| `c09-m10` | `c09_crown` (14,4; 3,4) |
+
+- **Cách chọn chỗ:** cạnh đường, mặt quay về phía máy chơi, không lấn mép đường nào (kể cả đường nhánh), cách chỗ trùm và tinh anh hơn 6 m, tránh cửa map ẩn, đồ nhặt, người, chỗ vào và chỗ ra. Phao thả dưới nước.
+- **Đã thử trên cả 26 map:** `thu-ket` 0 lỗi, `test` OK, `nv` OK; `quest king` OK ở năm map cuối chương; 11 cửa map ẩn nằm trên các map này đi vào và đi ra được (`loi-an`); `dao` 1 phút, 6 người: 25/26 OK, xem dòng dưới.
+- **Đã xem hình ở góc máy chơi mọi món.** Vì xem hình mà dời: `c03_shrine` ở c03-m05 và hai `c07_armour` bị tán cây che, `c06_anchor` lẫn vào đồ phía sau. Vì đo đường mà dời: `c02_traps`, `c02_den`, `c03_lamps`, `c04_winch`, `c08_drum`, một `c08_knight`.
+- **Đã tự chọn:** năm `c07_armour` và ba `c08_knight`, vì bản đề nghị cho 4 đến 6 và 2 đến 3. Muốn bỏ món nào thì xóa đúng dòng đó trong `things`.
+- **Quản lý 4 xem giúp (lỗi có sẵn, tôi không sửa vì chỉ được thêm vật):** `c07-m02` có dân làng bị giữ chân ở (15,05; 8,15), giữa `castle_wall` (12,93; 8,83) và `rocks` (16,55; 8,0). Map gốc cũng bị, đúng chỗ đó. `thu-ket` không thấy vì Cai vẫn ra được.
+- Chưa có người chơi tay. Vật mới chỉ nằm trong tệp map: ai dựng lại một map từ đầu thì phải chép các dòng này sang.
+
+**Đợt năm, món 4: đã chơi thử 62 nhiệm vụ phụ. Cả bốn món của Quản lý 3 xong.**
+
+- **Chạy được hết.** Bài thử `nv` trên 86 map thật có dính tới nhiệm vụ (chép riêng ngoài kho): 86/86 `NV OK`. Đây là máy tự làm từng bước, chưa có người chơi tay.
+- **Cảnh canh giữ** (11 cảnh): cho bot `choi` đứng canh với đồ đúng chương, mỗi cảnh ba lượt, thắng 32/33. Máu mất tăng đều từ khoảng 35% (chương 1) lên 50% (chương 9). `c10-treo-chuong` thua một lượt nên bớt từ 10 xuống 9 con, đo lại thắng 6/6.
+- **Tiền và kinh nghiệm: giữ nguyên.** Mỗi việc trả 65 đến 340 vàng, khoảng nửa tiền công việc chính của chương. Làm đủ 62 việc thì cuối game hơn khoảng 9 cấp (ước tính).
+- **Quà: đổi 23 nhiệm vụ.** Trước đó việc chỉ nhặt đồ lại cho Ấn thợ cả (giá 480), còn việc đánh khó cho Bình máu. Giờ việc khó được quà lớn. `c02-vong-da` không còn cho Ấn thợ cả, chuyển sang `c05-luoi-chuong`.
+- **Lời: sửa 6 câu, cả bản tiếng Anh.** Năm câu nhắc nói lệch với bước đang làm (ví dụ đang chờ gặp bác Tomos mà vẫn nhắc hái lá). `c09-rong-khoc` nói bốn đốt sống mà chỉ có ba. Chưa thu tiếng nên không phải thu lại.
+- **Dòng việc:** viết hoa đầu dòng ở bước chạm và giữ; `c03-den-cua-bo` giờ ghi rõ hồn lạnh ở Bến Thuyền Mục và ở đó đủ con.
+- **Nhờ Chủ Tọa, trong `errand.gd` (tôi không sửa):** `told()` ở bước `nhat` hiện sai tên quái: "quạ mỏ sắt · rừng thẳm đánh rơi", vì `Cast.KINDS[...]` là mảng nên rơi vào `beast_name(foe, 0)`. Đổi thành `Cast.KINDS[s.foe][0].to_lower()` thì ra "quạ mỏ sắt". Nhiệm vụ `nhat` cũng chưa nói tìm ở đâu.
+
+**Đợt năm, món 3: xong thân `thanh_nien`, Dewi, Ivo và Rhun đã dùng.**
+
+- `nan/thanh_nien.py`, `nhan-vat/thanh_nien.res`, `nhan-vat/xa/thanh_nien.res`: trai 18 đến 20, cao 1,75 m, tóc rối, áo khoác không tay buộc dây, khăn cổ, túi đeo chéo, giẻ lau giắt lưng. 176 xương (đủ 159 xương người, thêm vạt áo, túi, giẻ), 59.210 tam giác, bản nhẹ 29.600.
+- Động tác: `idle` (tay nắm dây túi), `talk`, `walk`, `run`, `work` (cúi lau đồ, rồi quệt mồ hôi trán).
+- `pal` có năm màu: 1 áo trong, 2 quần, 3 áo khoác, 4 khăn cổ và miếng vá, **5 tóc**. Dewi tóc đen, Ivo tóc nâu áo đỏ, Rhun tóc hung.
+- Đạt: `co_tay` (30° lúc đứng, 27° lúc làm), `do_tay`, `soat`, dò chuyển động 0 lỗi trên 920 khung, `thu-nhiem-vu.py`, phép thử phòng trưng bày (tạm thêm tên vào `Cast.PEOPLE` để thử, thử xong đã bỏ ra). Phần 2/4 của phòng trưng bày trên `main` còn báo `carys: no file`, chờ thân của Quản lý 2.
+- `nan/xa.gd`: thêm mức riêng cho `thanh_nien`, vì ở mức chung miệng bị lem.
+- Đã tự chọn: chưa thêm vào `Cast.PEOPLE`, vì bảng đó là người có tên và lời.
+- Quản lý 4 dùng được cho Lorcan (19 tuổi, `thanh-2`) và Eskil (20 tuổi) nếu muốn: đổi `like` hoặc `body` thành `thanh_nien`, thêm `pal`.
+
+**Đợt năm, món 1 và 2: xong tiếng Anh cho lời cũ và lời boss phụ.**
+
+- `maps/anh/cu.json`: 444 câu. Gồm 289 câu trong `maps/loi/`, `ke-an.json` mà `giong.py` đọc được, và 155 câu nằm trong mã: `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội `Ally.SAYS`. `giong.py ai` không còn câu nào thiếu, trừ người câm (`npc_05`, `anselm`, người trồng thuốc ở `c05-an2`) để `""`. Riêng câu cuối của người trồng thuốc là câu chị nói thành tiếng, nên có tiếng Anh.
+- **Nhờ Chủ Tọa:** `giong.py` chưa đọc 155 câu nằm trong mã, nên chưa có tiếng cho chúng.
+- `maps/loi/boss-phu.json`, `maps/anh/boss-phu.json`: lời cho `phu_01`, `phu_06`, `phu_07`, `phu_10`, `trum_gac` (mỗi con 3, 2, 1 câu). Để trống `phu_02 03 04 08 09` vì không có miệng người, và `phu_05` vì là người câm.
+- Đã sửa một dòng trong `cast()` của `tuyen/giong.py`, vì dạng `{"mo", "gian", "nga"}` làm nó hỏng. Năm con này hiện là người nói `quai-phu_01`..., chưa có giọng: thêm vào `FIENDS` là đọc được. Gợi ý: `phu_06` là giọng nữ, `phu_07` nhiều giọng chồng nhau, `phu_10` dùng giọng của Cai.
+- Đã tự chọn: cả kho chưa có hình, mã hay truyện của `trum_gac`, nên lời viết trung tính theo tên "gác cổng", không nhắc bí mật nào. Có hình rồi mà không hợp thì báo tôi viết lại.
+- Chưa thử nghe trong game.
+
+**Đợt bốn (`aabc9b3`): xong 62 nhiệm vụ phụ, đủ lời Việt và Anh. Chưa chạy được trong game, vì `errand.gd` chưa có trên `main`.**
+
+- Tệp: `maps/nhiem-vu/c01.json` đến `c10.json` (5, 7, 5, 7, 5, 7, 7, 5, 7, 7), `maps/anh/nhiem-vu.json` (694 câu, 11.385 chữ tiếng Anh), `COT-TRUYEN-PHU.md` (sáu mạch, sáu chuỗi, bảng từng nhiệm vụ). Mỗi chương đủ 5 map khác nhau; 9 trên 62 nhiệm vụ có hạ quái.
+- Bộ kiểm mới: `python tuyen/thu-nhiem-vu.py`. Nó soát quái có sống ở chương đó không, món đồ có thật không, câu nào thiếu tiếng Anh, có lộ bí mật trước chương 9 không, người trong thị trấn có đúng mã không. Hiện **OK**. Đọc thử qua `cast()` của `tuyen/giong.py`: 72 giọng, không câu nào thiếu tiếng Anh. `quest map`, `quest finds` đạt.
+- Đã đọc `pho/tran.json`, `pho/thanh.json` của Quản lý 1 và 4 trên nhánh của họ rồi viết theo đúng tính nết từng người: Rosamund, ông Hask, bà Seren, ông Finn, bà Ulla, Grete, Gorm, phu nhân Hild, Osric, Eskil, bà Aeronwy, bé Colm. Hai bên **đừng đổi mã `who` của mười hai người này**.
+- **Nhờ Chủ Tọa khi làm `errand.gd`:**
+  - Trường thêm ngoài bản mẫu: `act` (chữ trên nút E) ở bước `cham`; `what` ở mọi bước trừ `gap` (chữ để hiện tiến độ); `foe` ở bước `nhat` (quái nào rơi); `foe` ở bước `giu` là không bắt buộc, không có thì lấy quái của map; `sex`, `age`, `pal` ở cả người trong bước `gap`.
+  - Nhiệm vụ ở thị trấn và thành không có `npc`, `sex`, `age`: lấy tên và giọng theo mã trong `pho/`.
+  - Bước `cham` có hai lần nằm trong thị trấn: `tran-2` và `thanh-3`.
+  - `giong.py` đang cho mỗi nhiệm vụ một giọng. Sáu người gặp lại nhiều lần (**Elfed, bà Sian, ông Ifan, Nest, ông Pryce, anh Aled**) sẽ mỗi lần một giọng khác. Đề nghị lấy `npc` làm khóa giọng thay cho mã nhiệm vụ. Trang phục của họ thì đã cố định bằng `pal`.
+- Đã tự chọn: không dùng tên Elen trong cả 62 nhiệm vụ, chỉ gọi là cô gái áo trắng, vì dễ giữ bí mật. Bà Sian chính là người mẹ trong đoạn kết "Sáng trên lòng hồ"; nhiệm vụ cuối dừng lúc bà lên thuyền để cảnh gặp nhau vẫn còn cho đoạn kết. Sóng Ru trong tiếng Anh là "Lullaby Shore", Làng Cối Xay là "Mill Village" như bên Quản lý 1.
+- Còn yếu: chưa có thân thanh niên, nên Dewi, Ivo, Rhun (18 đến 20 tuổi) đang mang thân bác nông dân có ria. Có thân mới thì chỉ đổi `who`. Tiền và kinh nghiệm (65 đến 340 vàng, 50 đến 290 kinh nghiệm) là tính theo công thức, chưa có ai chơi thử.
+
+**Đợt ba, việc 4, 5, 6, 7 xong. Đang chuyển sang đợt bốn: 62 nhiệm vụ phụ.**
+
+- Việc 4, chương 10, trong `scripts/vat_c10.gd` (chỉ thêm): `c10_mirror` gương vỡ soi bóng hiệp sĩ, `c10_kneeler` giáp quỳ chống kiếm hoặc mất đầu mọc hoa trắng, `c10_lamp` `c10_lamp_low` `c10_lamp_out` đèn đá tắt dần, `c10_stump` gốc táo cổ rỗng ôm cây bạc. `c10-an1` thêm 6 giáp, 4 gương, 6 đèn (khoảng 150.000 tam giác); `c10-an2` thêm gốc táo và chín chuông (khoảng 35.000).
+- Đã tự chọn đặt 4 giáp ở hàng giữa và 2 giáp cạnh gương, thay vì 6 giáp một hàng, vì hàng sáu làm mất chỗ của tinh anh thứ hai. **Chỗ xếp tinh anh trong `Herd.fill` khá mong manh: đặt sau cùng, hết chỗ thì thay bằng hồn lạnh.** Đề nghị Chủ Tọa cho tinh anh vào trước.
+- Việc 5, nhiệm vụ ẩn nhìn thấy được: `scripts/legend_things.gd` mới, ba đống lửa `c08-an1` (tro nguội rồi cháy lại), năm hốc đất `c09-an1` (hạt rồi mầm xanh), chín chuông `c10-an2` (đồng xỉn, chạm vào thì sáng và đung đưa). Trong `maps/ke-an.json` chỉ cần ghi `"prop": "fire"|"seed"|"bell"`.
+- Sửa kèm: đứng đúng chỗ nhiệm vụ thì phím E dành cho nó, không hái nhầm cây hay bắt chuyện nhầm người; cây thuốc không mọc sát người kể chuyện. Trước đó bài `ke` của `c05-an2` hỏng trên cả `main`.
+- Việc 6, nấm: chất liệu số 11 trong `thing.gdshaderinc` (`MB.CAP`): thớ từ đỉnh ra mép, mép cuộn, sẫm ở phần cụp. Ánh sáng riêng chỉ lên khi trời tối.
+- Việc 7, cây mọc hoang: chụp cả 11 loại thường và 10 loại hiếm giữa cỏ dày của `c01-m05`, `c03-m06`, `c05-m04`, `c08-m05`. Hai nguyên nhân làm món đồ như chìm: cỏ che, và vòng sáng dưới đất vẽ đè lên chân nó. Nay cỏ rẽ ra quanh gốc (`World.part`), vòng sáng nằm dưới chân, món to thêm 13%. Xem lại: `-- trade THƯ_MỤC hai res://maps/TÊN.json`.
+- Thử: gallery 4/4, `quest foes`, `quest finds`, `thu-ket` 6 map, `ke` 10 map chuyện, trận `choi c10-an1` thắng (trận này đánh trước khi dời 2 giáp). Chưa thử: 100 map chính, tốc độ khung hình trên máy thật.
+- Còn báo ở `main`, không phải do đợt này: `grade` nói trống, voi ma mút, hiệp sĩ của `c08-an1` và tổ, vương miện của `c09-an1` đứng lên vách đá.
+
+**Đợt ba, việc 1, 2, 3 xong (`b982daf`).**
 
 - Việc 1, bản nhẹ: `ta_qua_sat` 44.700 xuống 20.907 tam giác, `ta_doi_do` 45.254 xuống 21.966. Máy tự rút không bớt được lông rời, nên `nan/xa.gd` có thêm bảng `PLUMED` và hàm `_thin`: mỗi lông vũ còn 4 tam giác, mỗi lọn lông còn 3, phần còn lại máy rút như cũ. Đã chụp cạnh nhau ở máy ảnh chơi: không thấy khác. Nhìn sát 8 m thì dơi hơi mượt lông hơn. Chưa đo FPS, đúng lệnh.
 - Việc 2, hai chỗ giãn: hết, `nan/soat.py` đạt cả hai. Quạ: mỗi lông trên thân đi theo một khớp. Dơi: màng cánh có đỉnh cần năm khớp mà máy chỉ giữ bốn.
@@ -517,6 +654,8 @@ Người dùng nhờ báo Chủ Tọa. cả ba **đã xong**:
 
 **Đã xong, việc 2: Mari dìu Cai bị thương ra ghế** (gửi Chủ Tọa và Quản lý 1)
 
+*24/12: cảnh này nay là ba người, cách gọi mới ở mục "Cảnh Mari và Carys dìu Cai dậy" phía dưới. Đoạn này chỉ còn để tra lại.*
+
 - Gọi cả cảnh bằng `scripts/duo.gd`:
   `var d := Duo.new(); add_child(d); d.lead(cai, mari, chỗ_chân_Cai, hướng, {"at": tâm_ghế, "turn": hướng_ghế}, hàm_độ_cao); await d.done`
 - `cai`, `mari` là `Actor`, không ai khác được dời chỗ hai người trong lúc đó. Cai bắt đầu ở thế ngồi bệt và **phải tay không**. `Duo` tự tính đường, đi vòng qua ghế, xoay lưng ở trước ghế rồi lùi vào. Nó chỉ tránh cái ghế, **không tránh vật khác**, nên quanh ghế khoảng 2,5 m phải trống.
@@ -822,6 +961,80 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 
 Đã thử ở bản riêng, tiệm tạm thay bằng `house`, người tạm thay bằng thân dân: `ket` ba map không lỗi, tới được cả 12 người và cửa ra; `quest map foes blows` đạt; đã xem ảnh từng thành. **Chưa thử:** với tiệm thật của `pho.gd` (chưa có trên nhánh nào), `map_pho.py`, và tốc độ khung hình. `quest map` chưa đi qua ba map này vì chúng chưa nằm trong danh sách của game.
 
+## Quản lý 4: ba tòa thành, phần 2 (lời của 36 người, Việt và Anh)
+
+- **BÁO GẤP CHO MỌI NGƯỜI: `.gitignore` dòng 3 là `anh/`, nên git bỏ qua cả thư mục `maps/anh/`.** `git add -A` không báo gì mà tệp không lên nhánh. Tôi đã thêm tệp của mình bằng `git add -f maps/anh/thanh.json`. Đề nghị Chủ Tọa đổi dòng ấy thành `/anh/`; trước lúc đó ai viết `tran.json`, `nhiem-vu.json`, `cu.json` cũng phải dùng `-f`.
+- `maps/pho/thanh.json`: ba thành, mỗi thành 12 người, đúng mã trong bảng; mỗi người 2 câu chào, 3 đến 4 mục hỏi (mỗi mục 2 câu trả lời), 10 câu phiếm, có `sex` và `age`. `maps/anh/thanh.json`: 654 câu tiếng Anh, khóa đúng nguyên văn.
+- Không có câu nào trùng giữa hai người, nên không ai phải dùng chung giọng. Tên mục hỏi ("Hỏi về …") không có bản tiếng Anh vì `giong.py` không đọc chúng.
+- **Đã tự chọn:** mạch riêng của ba thành là số phận quả chuông. Đồng Hoen đúc chuông cho cả nước, giờ chuông nào im thì bị xe kinh đô chở về nấu. Cờ Trắng đã nấu chuông thành bốn mươi thanh gươm, mỗi lá cờ trắng là khăn trải bàn của một nhà còn chờ người. Thành Bạc bọc vải quả lắc vì biết Elen trả mỗi hồi chuông bằng một năm đời.
+- Giữ bí mật: `thanh-1`, `thanh-2` không nhắc Cai là ai, Elen, Mari hay cha anh, chỉ gợi (đội gác cổng bắc điểm danh mười mà được chín tên). `thanh-3` đứng sau chương 9 nên bà Aeronwy nói thẳng tên Elen.
+- **Cho Quản lý 2:** giới tôi dùng cho các thân mới là `chu_vu_khi` nữ, `chu_giap` nam, `chu_duoc` nam, `chu_trang_suc` nữ, `chu_tro` nam, `linh_gac` nam, `chu_thanh` nữ (`chu_tap_hoa`: xem phần 3). Ai khác giới thì tôi không ghi `body`, chỉ ghi `like`.
+- **Cho Chủ Tọa:** trẻ con: Wick (9 tuổi) và Colm (12) mượn thân `pip`; Ebba (11) mượn `dan_0`. Quan trấn thủ Osric mượn thân `edric`, nên trùng mặt với Edric ở chương 7; nếu có thân khác thì đổi giúp.
+- Đã thử: `giong.cast()` và `giong.english()` đọc đủ 36 người, không câu nào thiếu tiếng Anh. **Chưa thử:** hiện trong game (bảng hỏi đáp chưa có), và chưa dựng âm thanh.
+
+## Quản lý 4: năm món đồ còn thô ở chương 8, 9
+
+- `basalt`: 19 cột sáu cạnh đứng khít nhau, nứt ngang thành từng khúc, đầu cột mòn, vài khúc rơi dưới chân. `vent`: ống lửa có họng nóng, vỏ nứt phát sáng và lưỡi nham thạch đã nguội. `obsidian`: mảnh kính đen có vết ghè, đứng trên vỏ đất nứt đỏ thay cho đĩa cam phẳng. `ice_spikes`: vân nứt trắng trong băng, kim sương, chân phủ tuyết. `ash_tree`: vết than hồng chạy dọc thân, tro dưới gốc.
+- Mã mới ở cuối `relics.gd`; `props2.gd` chỉ đổi năm nhánh ấy. Tên, vùng chặn, đèn giữ nguyên, không phải sửa map nào.
+- **Nặng hơn trước** (tam giác một món, trước → nay): `basalt` khoảng 470 → 6.700, `ice_spikes` 405 → 5.800, `obsidian` 485 → 9.000, `vent` 3.600 → 10.200, `ash_tree` 3.900 → 6.800. `c09-an1` có hơn 40 cụm cột đá, nên khi đo FPS lại thì xem map ấy trước; cần nhẹ hơn thì bảo tôi làm bản `_far` như cây thông.
+- Đã thử: `quest foes`, `finds`, `blows`, `map` đều OK; đã xem ảnh `c04-an1`, `c08-an1`, `c09-an1`, `c09-an2`. **Chưa thử:** FPS.
+- Thấy mà không sửa vì không phải hàm của tôi: `Props.tree` để lộ mặt cắt ở đầu trên của rễ, nhìn gần cây cháy sẽ thấy.
+
+## Quản lý 4: ba tòa thành, phần 3 (tiệm thật của Quản lý 1)
+
+- Lấy `scripts/pho.gd` từ nhánh `claude/loving-goodall-lk81ur` (6c9a1b5) đặt vào bản chép để thử; **không** đưa tệp ấy lên nhánh của tôi. Gộp nhánh Quản lý 1 trước hoặc cùng lúc với nhánh này, nếu không ba map sẽ thiếu tiệm.
+- Mỗi thành một kiểu nhà: `thanh-1` dùng đuôi `_gach`, `thanh-2` `_go`, `thanh-3` `_da`.
+- Quầy tiệm thật chìa ra trước 0,30 m so với tôi đã chừa. `map_thanh_ve.py` nay lùi mọi tiệm 0,30 m (`AHEAD`), nên người bán đứng ngoài quầy và đường trước cửa đủ rộng.
+- Tên trùng với thị trấn nên tôi đổi bên mình: Torvald → **Sigurd Đập Bẹp**, Nia → **Ebba ở lều số ba**. Ba đứa trẻ ghi `body` là `tre_trai`, `tre_gai` như Quản lý 1.
+- **Quản lý 2, giới của thân dùng chung cho cả sáu nơi:** `chu_tap_hoa` nam (ba thị trấn đều nam, nên Mags và Tilda của tôi chỉ ghi `like`). Còn hai thân lệch: `chu_duoc` hai nam (thành) một nữ (bà Merrin); `chu_tro` ba nam (Madoc, Hamo, Gethin) hai nữ (Rosamund, Astrid). Đề nghị nặn nam cho cả hai; Quản lý 1 bỏ `body` ở ba người nữ ấy.
+- Đã thử trên bản chép có nối `Pho` và `Thanh`: phép soát của ba map sạch; thử kẹt 60 điểm mỗi map không lỗi, tới được đủ 12 người, đồ nhặt và lối ra; `quest map`, `foes` OK; đã xem ảnh. **Chưa thử:** `map_pho.py` (chưa có), lời trong game, FPS (mỗi tiệm 56.000 đến 70.000 tam giác, mỗi thành bảy tiệm).
+
+## 24/12: Cảnh Mari và Carys dìu Cai dậy (Quản lý 4, gửi Chủ Tọa, Quản lý 1 và Quản lý 2)
+
+**Đã xong phần động tác và máy chạy cảnh. Chưa đặt vào làng chài.**
+
+*Bảng việc mới (đẩy lên lúc cảnh này đã làm xong) ghi: gác lại, chờ `carys.res`, không dựng tạm. Cảnh đã làm rồi nên giữ nguyên. Thân tạm chỉ dùng trong `quest duo`, chưa chỗ nào trong game gọi tới. Khi có Carys thật thì làm theo đoạn dành cho Quản lý 2 bên dưới, chạy lại `quest duo` và xem lại ảnh rồi hãy đặt vào làng.*
+
+- Gọi: `var d := Duo.new(); add_child(d); d.lead(cai, mari, chỗ_Cai, hướng, {"at": tâm_ghế, "turn": hướng_ghế}, hàm_độ_cao, carys, chỗ_Carys_chạy_ra); await d.done`. Hai mục cuối bỏ trống được: `Duo` tự dựng thân cho dì và cho dì chạy ra từ phía trước.
+- Lời: nghe tín hiệu `says(ai, lời)`, mỗi câu phát đúng giây miệng người nói mấp máy. Bảy câu ở `Duo.LINES`, tiếng Anh đã có trong `maps/anh/carys.json`. `began(đoạn)` báo đoạn mới.
+- Các đoạn: `diu_thu` 7,6 giây (Mari kéo một mình, trượt, cả hai khuỵu), `diu_cho` (gọi dì, dì chạy tới), `diu_den` 6,0 (dì quỳ xuống bên kia), `diu_day` 5,0 (đếm một, hai, ba rồi đứng lên), `diu_di`, `diu_ngoi` 5,2. Cả cảnh chừng 50 giây khi ghế cách 3 m. Đặt `d.first = "diu_day"` trước khi gọi thì bỏ qua đoạn thử một mình.
+- Cai cầm thương hay tay không đều được. Anh không buông thương, đuôi thương kéo trên cát. **Vệt cát chưa vẽ.**
+- `Duo` chỉ tránh cái ghế: quanh chỗ Cai, đường đi và ghế phải trống chừng 2,5 m.
+- `scripts/plant.gd` (mới) giữ bàn chân đứng yên trên đất khi ba người rẽ.
+
+**Đo bằng `quest duo`** (hai lượt: có thương; tay không và ghế ở phía sau): đủ sáu đoạn, bảy câu, ngồi đúng giữa ghế. Cổ tay Mari lệch cổ tay Cai nhiều nhất 14 cm, cổ tay Carys lệch cánh tay Cai 14 cm. Bàn chân trụ xê dịch 1 cm. Hai phép đo sau tính từ cổ tay tới **xương** sống và xương ngực nên lớn hơn 16 cm vì có bề dày thân người: 20 và 24 cm; xem ảnh thì bàn tay nằm sát lưng. `co_tay` đạt cả ba thân.
+
+**Đã tự chọn:**
+- Carys đỡ bắp tay và lưng Cai, không quàng tay anh qua vai như Mari, vì tay phải anh còn nắm thương.
+- Áo choàng của Cai được dựng sẵn trong các đoạn ngồi đất (`meta.nam`), vì để tự đung đưa thì nó lật ra trước bụng. `nan/thay.gd` nay chép cả `meta.nam`.
+- Thân tạm là `nhan-vat/carys_tam.res` (`dan_0` bỏ giỏ, thêm động tác). Động tác dìu của Mari đã nướng lại trên thân Mari mới.
+
+**Quản lý 2, khi có thân Carys:** trong tệp nặn, sau `common(...)`, gọi `import diu; diu.carys_clips(m, C)`. Thân cần xương người thường và hai tay không. Có `carys.res` mang động tác `diu_day` là `Duo` tự dùng; lúc đó xóa `carys_tam.res`. Động tác đo theo người cao như `dan_0`, thân cao khác nhiều thì chạy lại `quest duo`.
+
+**Chưa thử:** giọng đọc, đất dốc, chạy ngay trong làng chài. Còn thấy: `do_tay` vẫn báo Cai ở `phim_ngoi_day` và `slam`, không thuộc cảnh này.
+
+## 24/12: Vật chương 8, 9 không còn chìm vào vách đá (Quản lý 4)
+
+- `c08-an1`: sọ ma mút dời về (-13, -6,8), trống trận về (9,4, -1,2), hiệp sĩ thứ ba về (14,6, -7,2). Bỏ một tảng `rocks` ở chỗ ma mút, dời một cây thông khỏi trước trống. `grade` từ 88 lên 100, không còn lỗi.
+- `c09-an1`: ổ trứng thứ hai về (10,6, 2,6), đầu tượng vua về (8,4, -3,2). Bỏ một khối `obsidian` ở chỗ ổ trứng. `grade` từ 80 lên 88. Ba lỗi còn lại là các tảng đá xếp sát nhau quanh rương và xương rồng, có từ trước; máy chấm không tính cỡ thu nhỏ 0,55 của chúng, nên để nguyên.
+- Trống trận không nằm trong bảng việc nhưng cũng bị chìm, nên đã tự chọn sửa luôn.
+- `thu-map-an.py c08-an1 c09-an1 --quai`: 13 trên 13 đạt. Đã xem ảnh từng vật trong game.
+
+## 24/12: Soi ba tòa thành trong game, và lỗi chuyển động nặng (Quản lý 4)
+
+**Ba tòa thành.** Đã xem 9 đến 10 góc mỗi thành, tới gặp đủ 36 người và bấm hết mọi câu trả lời.
+
+- Sửa: tường thấp phía nam của `thanh-1`, `thanh-2` hở khe 25 cm giữa các đoạn, nay liền. Hàm `side()` trong `tuyen/map_thanh_ve.py` tự nới đoạn tường khi thiếu.
+- Sửa: `thanh-2` mất một trong hai cột cờ trước dinh thự (`LOST co_thanh`), nay đã đủ hai.
+- Đi lại: `thu-ket.py thanh-1 thanh-2 thanh-3` không có lỗi. Từ cổng vào tới cổng ra và tới mọi cửa tiệm đều đi được.
+- Người: 36 trên 36 mở được bảng nói chuyện, tiệm đúng loại, rèn và bào chế đúng cửa sổ, tạm biệt xong Cai đi được ngay. Câu dài nhất 119 chữ vẫn vừa khung.
+- Mọi lời nói đều có tiếng Anh. Trước `thanh-3` không câu nào nhắc Elen hay thân thế Cai.
+- `quest noi` báo cả ba thành "leads to nowhere" vì `c04-m01`, `c07-m01`, `c10-m01` chưa có trong kho (còn trên SPBoss). Đây không phải lỗi của thành.
+- `grade` cho ba thành điểm thấp (40, 0, 0) vì nó tính nhà dựa vào tường thành là lỗi. Nhà dựa vào tường là cố ý.
+- Chưa làm: 16 người chưa có thân riêng (`body` để trống), đang dùng thân gần giống. Chưa nghe giọng đọc. Chưa chơi các nhiệm vụ phụ trong thành.
+
+**Lỗi chuyển động nặng.** Dò lại 85 thân, 1.076 động tác: chỉ còn một lỗi nặng, `trum_07_2` `attack1`, là thân của họa sĩ nên không sửa. Việc này hết. `nan/LOI-CHUYEN-DONG.md` đã cập nhật.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -846,6 +1059,13 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
 | Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
 | Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
+| Ba tòa thành, phần 2: lời của 36 người, `maps/pho/thanh.json`, `maps/anh/thanh.json` | xong, chờ bảng hỏi đáp và chờ dựng giọng | commit có dòng này | `.gitignore` đang chặn `maps/anh/`, xem mục ngay trên |
+| Ba tòa thành, phần 3: đặt vừa tiệm thật, bỏ tên trùng với thị trấn | xong | commit có dòng này | Gộp cùng nhánh Quản lý 1; hai thân lệch giới, xem mục ngay trên |
+| Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
+| Cảnh Mari và Carys dìu Cai dậy (đợt năm, việc 1) | xong động tác và máy chạy cảnh, chờ trộn và chờ đặt vào làng | commit có dòng này | `quest duo` đạt; dùng thân tạm; xem mục ngay trên |
+| Vật chương 8, 9 đứng lên vách đá (đợt năm, việc 2) | xong, chờ trộn | commit có dòng này | năm vật đã dời; xem mục ngay trên |
+| Soi ba tòa thành (đợt năm) | xong, chờ trộn | commit có dòng này | sửa khe tường và cột cờ; 36 người đều nói chuyện được |
+| Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -1158,6 +1378,7 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
 - Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
 
+
 ## 24/12: map chương 1 và 2 của Quản lý 1
 
 Bảy món vật riêng, trong `scripts/vat_c01.gd` và `scripts/vat_c02.gd`:
@@ -1195,3 +1416,41 @@ Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra
 - Chưa đo FPS trên card đồ hoạ.
 
 - Trả lời ba điều Chủ Tọa nhắn: tóc đã theo gió `Air` (`stiff` 0,75, có chắn ở sọ và cổ, chưa có chắn riêng ở vai), đã chạy `chup_gio.gd -- cai dong`; ảnh bản đồ `hinh/cai-dau.png` đã chụp lại; ảnh bước 1 ở `nan/mau/cai/buoc1-dau-than.jpg`.
+
+## 24/12: Cai, đầu liền da và tóc bay theo gió (Quản lý 2)
+
+Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than.jpg` (đầu và thân bốn góc), `buoc1-chong-khuon.jpg` (lưới mới chồng lên khuôn mặt đã nặn).
+
+- **Mặt:** một lớp da liền từ mặt, tai, sọ xuống cổ và ngực, bám khuôn `nan/mat-cai/cai-dau.npz` (`nan/khuon.py`, `nan/cai_dau.py`). Lệch so với khuôn ở vùng mặt lành: một nửa số điểm dưới 0,1 mm, 90% dưới 0,35 mm, 99% dưới 2,6 mm; chỗ lệch nhiều nhất là nhãn cầu (vốn là khối riêng) và mép mi. Tai, đường nối sọ và hàm sau của khuôn bị vỡ nên nặn mới. Ảnh mặt: `nhan-vat/cai_da.png`.
+- **Tóc:** 2.400 lọn đã nặn, chải mượt, treo vào chín chuỗi xương ba đốt (`toc1_` đến `toc9_`). Tóc có bộ lò xo riêng (`mane` trong `actor.gd`), ăn theo cùng ngọn gió `Air` với áo choàng; tóc ướt thì bết lại. Gió 1: ngọn tóc đưa khoảng 6 cm; gió 2,3: khoảng 9 cm.
+- **Tay:** nặn lại có gân, đốt, móng, nếp gấp (`fine_hand` trong `human.py`). Khớp đứng nguyên chỗ cũ. **Thân và chân dưới áo quần chưa nặn lại**, vì áo che kín; cổ và ngực trên là da mới.
+- **Khăn:** vòng khăn dưới nâng ra ngoài áo da, trước đây đâm lấm tấm qua áo.
+- **Số đo:** 242.621 tam giác (trước 189.870), 226 xương (trước 199; đủ 159 xương người); bản nhẹ `xa/` 60.647 (trước 47.461). Trong `xa.gd` thêm một dòng riêng cho `cai`.
+- **Động tác:** 119 động tác, tên và độ dài y nguyên; góc xương lệch nhiều nhất 0,36 độ, ở một ngón cái.
+- **Đồ mặc:** dựng lại cả 50 món `tb-` vì thứ tự xương đổi. Mũ trụ kín giấu thêm nhóm tóc mới `locks`, nếu không tóc xuyên qua thép.
+- **Đạt:** `quest`, `gear rests duo foes blows`, bộ sưu tập, `co_tay`, `soat`; `thu-chuyen-dong` 0 lỗi nặng; đội thử tám mũ. `bo_xuong` còn báo ngón út tay phải mở ở `stab`, `thrust`: bản Cai cũ cũng báo y như vậy (động tác, của Quản lý 4).
+- **Chưa đo FPS** trên máy thật. Nếu nặng: giảm `SPARSE` trong `people.py` (ít lọn tóc hơn).
+- **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
+- **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
+- Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
+
+## 24/12: Đợt bốn, phần của Quản lý 1
+
+**(1) `scripts/pho.gd`, xong.** Lớp `Pho`, `KINDS` và `make(kind, i)` đúng khuôn `Haven`, thêm `Pho.SMOKE` (khói ống khói, như `Haven.SMOKE`).
+- Đủ 14 loại đã giao, thêm `lo_gom` (lò gốm). Mỗi loại ba dáng: gỗ và vôi, gạch và ván, đá mái dốc nửa tuyết nửa tro.
+- **Đuôi tên giữ cả phố một kiểu:** `tiem_giap_go`, `tiem_giap_gach`, `tiem_giap_da`. Tên trơn `tiem_giap` thì xoay vòng theo `i`. Quản lý 4 dùng đuôi nào hợp thành của mình cũng được; khi có đuôi, `i` chỉ đổi màu sơn.
+- Tam giác: tiệm 56.000 đến 70.000, quán trọ khoảng 90.000, nhà ở 51.000 đến 63.000 (bằng nhà ở làng Sóng Ru), món nhỏ 1.000 đến 25.000.
+- **Cần Chủ Tọa nối trong `world.gd`** (tôi đã thử trên bản chép, chạy đúng): `known()` thêm `Pho.KINDS[kind] if kind in Pho.KINDS else …` ở đầu; `_make()` dòng `_:` thêm `Pho.make(kind, i) if kind in Pho.KINDS else …`; chỗ đếm dáng thêm `or kind in Pho.KINDS` để có ba dáng; khói thêm một dòng cho `Pho.SMOKE` như `Haven.SMOKE`, không lật x.
+
+**(2) `tuyen/map_tran_ve.py`, xong.** `ALL(Map, curve, blob, hall, ring)` trả về ba map, `LAND` cho biết `land` của từng map (khóa `tran-1` không đọc được số chương từ tên). Người ghi `["nguoi:MÃ", x, z, hướng, "work"]`, đủ 10 mã mỗi map.
+- `K` của `map_an.py` chỉ đọc `world.gd`: `map_pho.py` cần đọc thêm `KINDS` của `pho.gd haven.gd joinery.gd shore.gd`.
+- Thử trên bản chép: ba map đặt đủ mọi món, thử kẹt 160 điểm mỗi map không lỗi. Lối vào hai đầu hiện mượn miệng hang của map ẩn, Chủ Tọa chọn cổng.
+
+**(3) `maps/pho/tran.json` và `maps/anh/tran.json`, xong.** 30 người, 586 lời, mỗi lời một câu tiếng Anh. Mỗi thị trấn có một đứa trẻ (8, 9, 11 tuổi) và người từ 65 trở lên; 14 nam, 16 nữ.
+- **Chủ quán trọ ở cả ba thị trấn là `khach_3`** (`"rest": 20`), đứng trước cửa quán.
+- Tên các mục hỏi ("Hỏi về …") là chữ trên nút, không ai đọc thành tiếng, nên không có trong tệp tiếng Anh. Câu `Cai: ` thì có.
+- **Quản lý 2:** ba đứa trẻ ghi `body` là `tre_trai` và `tre_gai`, chưa có trong danh sách thân. Lúc chưa nặn thì mượn `pip` và `dan_0`. Người nào không hợp thân mới thì ghi thẳng `dan_*`, `lai_buon`, `tho_ren`.
+- **Quản lý 3:** các mẩu đã dùng, để nhiệm vụ nối vào mà không nói ngược. Ngã Ba Sồi: chuông im trước, lửa tới sau; bé Wyn ghép tên bố từ vụn gỗ; quyển sổ quán trọ bị cạo một dòng. Bến Đèn: Nia là một trong mười một đứa trẻ tu viện; bà Seren từng tắt đèn đúng đêm thuyền lũ trẻ đi qua; Hilde đóng chiếc thuyền ấy. Chân Núi Khói: cái bát thứ mười luôn vỡ; đất đập chín nhịp; Kỵ Sĩ Quạ tới hỏi thăm người cầm thương.
+- Thử: `quest map` và thử kẹt của cả ba map đều qua, trên bản chép có nối `Pho`. Chưa thử được lời thoại trong game vì `map_pho.py` và danh sách hỏi chưa có.
+- **`.gitignore` chặn mất `maps/anh/`** (dòng `anh/` vốn dành cho ảnh chụp). Tôi thêm `!maps/anh/`. Quản lý 2, 3, 4: lấy dòng này trước khi đẩy tệp tiếng Anh, không thì git lặng lẽ bỏ qua.
+- **Chủ Tọa xem giúp:** `-- test` đang báo `FAIL south road and small bridge` ở `c03-m01`, Cai kẹt tại (−14,07; 1,82). `main` ở 135ab24 trở đi cũng báo đúng như vậy, và bản của tôi trước khi gộp cũng thế, nên không phải do thị trấn. Tôi không sửa vì map và phép thử là phần của Chủ Tọa.

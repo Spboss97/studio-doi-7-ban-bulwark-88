@@ -11,7 +11,7 @@ func _init() -> void: layer = 5; visible = false; process_mode = Node.PROCESS_MO
 
 func _box(c: Color, line := Color(0, 0, 0, 0), wide := 1, pad := 8) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = c; s.border_color = line; s.set_border_width_all(wide if line.a > 0 else 0); s.set_corner_radius_all(5); s.content_margin_left = pad; s.content_margin_right = pad; s.content_margin_top = pad * 0.6; s.content_margin_bottom = pad * 0.6; return s
 func _label(t: String, size := 17, col := Color("e8e0d0"), wrap := 0) -> Label:
-	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new(); l.text = Called.fit(t); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wrap
 	return l
 func _button(t: String, f: Callable, on := false, off_ := false) -> Button:
@@ -82,7 +82,7 @@ func fill() -> void:
 	_clear(stats)
 	var s := bag.stats(); var rows := [["Máu", "%d" % roundi(120 + s.mau)], ["Tấn công", "+%d%%" % roundi(s.cong)], ["Giảm sát thương", "%d%%" % roundi(minf(s.thu, 60))], ["Chí mạng", "%d%%" % roundi(s.chi)], ["Tốc độ", "%+d%%" % roundi(s.nhanh)], ["Tầm chuông", "+%d%%" % roundi(s.chuong)], ["Hồi lướt", "-%d%%" % roundi(s.luot)], ["Cản đạn", "%d%%" % roundi(minf(s.dan, 50))]]
 	for i in 4: for k in 2: var q: Array = rows[i + 4 * k]; var h := HBoxContainer.new(); h.custom_minimum_size.x = 205; var a := _label(q[0], 17, Color(1, 1, 1, 0.68)); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(a); h.add_child(_label(q[1], 17, Color("f2e2c0"))); stats.add_child(h)
-	title.text = "Túi đồ của Cai · Cấp %d" % bag.level + (" · Cộng hưởng %d" % bag.resonance() if bag.resonance() else ""); title.tooltip_text = Spells.RESONANCE[bag.resonance() - 1] if bag.resonance() else ""
+	title.text = "Túi đồ của %s · Cấp %d" % [Called.shown(), bag.level] + (" · Cộng hưởng %d" % bag.resonance() if bag.resonance() else ""); title.tooltip_text = Spells.RESONANCE[bag.resonance() - 1] if bag.resonance() else ""
 	_tell(); _doll()
 
 func choose(i: int) -> void: Sound.flat("nut"); pick = i; good = ""; bag.things[i].new = false; fill()

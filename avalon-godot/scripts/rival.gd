@@ -23,10 +23,10 @@ var who := 1; var busy := 0.0; var later := []; var quiet := 0.0; var haste := 1
 
 static func of(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Rival:
 	var f := Rival.new(); f.who = clampi(chapter, 1, 10); f.throne = f.who; var w: Array = WHO[f.who - 1]; var its := "phu_%02d" % f.who; f.kind = "soi"; f.clan = 0; f.hero = hero_; f.herd = herd_; f.home = at; f.own = true
-	f.body = Actor.make(its); f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = 100 + chapter; f.facing = -PI / 2; f.skills = ["0", "1", "2"]; f.top = w[1]; f.hp = f.top; f.strength = w[2]
+	f.body = Actor.make(its); f.add_child(f.body); f.name = its; f.id = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = 100 + chapter; f.facing = -PI / 2; f.skills = ["0", "1", "2"]; f.top = w[1]; f.hp = f.top; f.strength = w[2]
 	f.tall = float(f.body.body.meta.tall) * f.body.size; f.wide = float(f.body.body.meta.get("foot", 1.1)); return f
 
-func _ready() -> void: super._ready(); tag.text = WHO[who - 1][0]; tag.modulate = Color("ffd9a0"); toward = facing
+func _ready() -> void: super._ready(); tag.text = Called.fit(WHO[who - 1][0]); tag.modulate = Color("ffd9a0"); toward = facing
 
 func girth() -> float: return minf(wide * 0.55, herd.need[1])      # no more than the ways to the hero are made for, or he would be led where he does not fit
 func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(girth() - 0.05, herd.way.room(flat()) - 0.001)      # so large a body brushes past things, or it could not follow him between the trees

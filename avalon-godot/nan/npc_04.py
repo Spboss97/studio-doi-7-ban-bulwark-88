@@ -63,7 +63,7 @@ def npc_04():
     hp = J['hips']; h.sk.add('ore', 'root', A(-X0 * k, up(YH) - .44, zb)); put(h, [crystal((0, -.02, 0), d_, .062, .020, 5, i, stuff=METAL, col=hexc(c_), glow=.18) for i, (d_, c_) in enumerate((((0, 1, .2), '6fc3a0'), ((.7, .8, 0), VERD), ((-.6, .7, .3), '2f7f74'), ((.1, .5, -.8), VERD)))] + [crystal((0, .012, 0), (0, -1, .2), .045, .028, 6, 9, stuff=STONE, col=hexc('7a3a26'))], 'ore', None, h.sk.at('ore'))
     h.sk.meta['lights'] = [dict(bone='head', off=[0, .24 * h.hk, .14], col='ffb866', range=2.6, power=.45)]
 
-    m = Mover(h, .06, dict(feet=((.05, .05), (.06, -.04)), shift=.006, hipr=.01)); C = Clips(h.sk); xr = X0
+    m = Mover(h, .06, dict(feet=((.05, .05), (.06, -.04)), shift=.006, hipr=.01)); C = hop(h, dict(cuoi=.12, cau=.2)); xr = X0
 
     def rope(p, S_, y=1.12, dx=0., dz=.022):
         """Bàn tay nắm dây thùng, dây đi theo đòn trên vai."""
