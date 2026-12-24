@@ -18,7 +18,7 @@ var spell: Spells; var awake := false; var dead := false; var leapt := []; var h
 static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
 	var seat: int = BY_LAND[clampi(chapter, 1, 11) - 1]; var f: Foe = King.new() if seat == 10 and ResourceLoader.exists(Actor.DIR + "trum_10.res") else Foe.new(); f.throne = seat; f.kind = STAND_IN[f.throne - 1][0]; f.clan = STAND_IN[f.throne - 1][1]; f.hero = hero_; f.herd = herd_; f.home = at; var its := "trum_gac" if seat == 11 else "trum_%02d" % f.throne; f.id = its; f.own = ResourceLoader.exists(Actor.DIR + its + ".res")
 	f.body = Actor.make(its) if f.own else Cast.beast(f.kind, f.clan); if not f.own: f.body.scale = Vector3.ONE * clampf(2.8 / (float(f.body.body.meta.get("tall", 1.4)) * f.body.size), 1.15, 1.9)
-	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); var hard: Array = HARD[clampi(chapter, 1, 11) - 1]; f.top = roundf((260.0 + 40.0 * chapter) * hard[0]); f.hp = f.top; f.strength = (11.0 + 0.9 * chapter) * hard[1]; f.breath = hard[2]
+	f.add_child(f.body); f.name = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = chapter; f.facing = -PI / 2; f.skills = Spells.skills_of(f.kind, f.clan); var hard: Array = HARD[clampi(chapter, 1, 11) - 1]; f.top = roundf((260.0 + 40.0 * chapter) * hard[0] * Grade.boss(Grade.B_LIFE)); f.hp = f.top; f.strength = (11.0 + 0.9 * chapter) * hard[1] * Grade.boss(Grade.B_HARM); f.breath = hard[2] * Grade.boss(Grade.B_REST)
 	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
 
 func _ready() -> void:
@@ -69,14 +69,14 @@ func _hunt(d: float, dt: float) -> float:
 	facing = lerp_angle(facing, atan2(h.x - global_position.x, h.y - global_position.z), 1.0 - exp(-6.0 * dt)); return 0.0
 
 ## He is roused: in his second act, or when half the life of his only bar is gone.
-func roused() -> bool: return act > 1 or lives() == 1 and hp < top * 0.5
+func roused() -> bool: var r := Grade.boss(Grade.B_ROUSED); return r > 1.0 or r > 0.0 and (act > 1 or lives() == 1 and hp < top * r)
 ## Where he strikes: at Cai; and once he is roused, at where Cai is running to. The warning lies there too, so whoever turns back is safe.
 func aims() -> Vector3:
 	var p := hero.global_position; if not roused(): return p
 	var v := (Vector2(hero.velocity.x, hero.velocity.z) * 0.45).limit_length(1.8); var a := Vector2(p.x, p.z); var q := a + v
 	return Vector3(q.x, Land.floor_at(q.x, q.y), q.y) if v.length() > 0.4 and Hero.dry(q) and herd.way.straight(a, q, 0.1) else p
 ## Roused, he lets one skill follow hard upon another, but never three in a row.
-func follows() -> bool: linked = roused() and not linked and rng.randf() < 0.45; return linked
+func follows() -> bool: linked = roused() and not linked and rng.randf() < Grade.boss(Grade.B_LINK); return linked
 
 func leash() -> float: return SEES * 2.0      # farther than this he lets him go
 func girth() -> float: return wide * 0.8      # how much room he looks for on his way

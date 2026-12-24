@@ -4,7 +4,7 @@ extends RefCounted
 ## san: a Cai whom nothing kills walks to him from the start, falls once, comes back, runs about and strikes until he is dead; everything is checked by feeling for it.
 ## bay (a word behind the map): he is put into a rock, and the trial must say so.
 ## san-ket (any map): a creature whose leap was cut off comes down again; Cai, pressed into a slope or a bank, gets out in some direction.
-## san-that: a middling Cai with the gear of that chapter, three flasks and one life; he sees every other skill early enough. Who wins, and how long does it take?
+## san-that: a middling Cai with the gear of that chapter, three flasks and one life; he sees every other skill early enough (ne=0.5), do=day: in all the chapter can give him, kho=0..3: how hard. Who wins, and how long does it take?
 
 const DT := 1 / 60.0
 var w: Node3D; var h: Hero; var s: Adventure; var f: Foe; var way: Way; var bad := {}; var rng := RandomNumberGenerator.new(); var t := 0; var real := false
@@ -22,7 +22,7 @@ func run(world: Node3D, part: String) -> void:
 	if part == "san-ket": await _presses(lot); return
 	seed(lot); rng.seed = lot; s.rng.seed = lot; start = Vector2(w.plan.start[0], w.plan.start[1]); var out := Vector2(w.plan.exit[0], w.plan.exit[1])
 	if s.foes.is_empty(): print("FAIL no boss on this map"); w.get_tree().quit(1); return
-	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
+	f = s.foes[0]; (s.full_gear if "do=day" in OS.get_cmdline_user_args() else s._ready_for).call(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
 	w.creatures(-1, true); var made: int = w.herd.made; for b in w.herd.all: if b.at.distance_to(f.home) < b.r + f.wide: say("a creature is set out inside him", "%s at %s" % [b.name, xy(b.at)])
 	if "bay" in OS.get_cmdline_user_args():      # the trial of this trial: he stands in the middle of a thing, and that must be found out
 		for c in w.solids.get_children(): if c is CollisionShape3D and way.room(Vector2(c.position.x, c.position.z)) < -0.5: f.home = Vector2(c.position.x, c.position.z); f.global_position = Vector3(f.home.x, 0, f.home.y); break
@@ -150,7 +150,7 @@ func _look() -> void:
 	for b in w.herd.all: if not hid and not flies and not (f is Rival and b in (f as Rival).crew): lap("a creature inside him: " + b.name, b.leapt.is_empty() and f.leapt.is_empty() and b.at.distance_to(p) < (b.r + f.wide) * 0.5, 12, at)
 	for q in w.folk: lap("inside a villager: " + q.who, not hid and not flies and Vector2(q.position.x, q.position.z).distance_to(p) < f.wide * 0.6, 10, at)
 	where.append(p); if where.size() > 40: where.pop_front()
-	var calm_ := f.awake and not f.gathers() and f.stun <= 0 and f.turning <= 0 and f.leapt.is_empty() and f.gap() > 6.5 and not h.down and not hid; still = still + 1 if calm_ and where.size() > 1 and p.distance_to(where[-2]) < 0.05 else 0
+	var calm_ := f.awake and not f.gathers() and f.stun <= 0 and f.turning <= 0 and f.leapt.is_empty() and f.gap() > 6.5 and not h.down and not hid and not (f is Rival and (f as Rival).rooted); still = still + 1 if calm_ and where.size() > 1 and p.distance_to(where[-2]) < 0.05 else 0
 	if still == 25: say("he stands still and does not come", "%s, Cai at %s, room %.2f, straight %s" % [at, xy(flat()), way.room(p), way.straight(p, flat(), f.girth())])
 	if was_awake and not f.awake and not h.down: let_go += 1; if not real: say("he lets go in the middle of the fight", "%s, Cai at %s, home %s" % [at, xy(flat()), xy(f.home)])
 	was_awake = f.awake

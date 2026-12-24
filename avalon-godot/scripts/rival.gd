@@ -23,7 +23,7 @@ var who := 1; var busy := 0.0; var later := []; var quiet := 0.0; var haste := 1
 
 static func of(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Rival:
 	var f := Rival.new(); f.who = clampi(chapter, 1, 10); f.throne = f.who; var w: Array = WHO[f.who - 1]; var its := "phu_%02d" % f.who; f.kind = "soi"; f.clan = 0; f.hero = hero_; f.herd = herd_; f.home = at; f.own = true
-	f.body = Actor.make(its); f.add_child(f.body); f.name = its; f.id = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = 100 + chapter; f.facing = -PI / 2; f.skills = ["0", "1", "2"]; f.top = w[1]; f.hp = f.top; f.strength = w[2]
+	f.body = Actor.make(its); f.add_child(f.body); f.name = its; f.id = its; f.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); f.rng.seed = 100 + chapter; f.facing = -PI / 2; f.skills = ["0", "1", "2"]; f.top = roundf(w[1] * Grade.boss(Grade.B_LIFE)); f.hp = f.top; f.strength = w[2] * Grade.boss(Grade.B_HARM); f.breath = Grade.boss(Grade.B_REST)
 	f.tall = float(f.body.body.meta.tall) * f.body.size; f.wide = float(f.body.body.meta.get("foot", 1.1)); return f
 
 func _ready() -> void: super._ready(); tag.text = Called.fit(WHO[who - 1][0]); tag.modulate = Color("ffd9a0"); toward = facing
@@ -112,7 +112,7 @@ func _let_go(s: String) -> void:
 		92: for i in 3: after(maxf(0.0, float(beats[i]) - 0.75), func(): toward = to_him(); _give("nham", global_position, hero.global_position, 0.75))
 		100: _own_blows(w)
 	if j != 100: body.play(a, rate)
-	cool = busy + float(WHO[who - 1][4]) / haste * rng.randf_range(0.85, 1.15); if follows(): cool = busy + 0.35
+	cool = busy + float(WHO[who - 1][4]) * breath / haste * rng.randf_range(0.85, 1.15); if follows(): cool = busy + 0.35
 	facing = toward if leapt.is_empty() else facing; quiet = minf(quiet, 3.0)
 
 func _room_to_run(most: float) -> float:

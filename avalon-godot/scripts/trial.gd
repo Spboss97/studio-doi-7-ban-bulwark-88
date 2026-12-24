@@ -24,6 +24,28 @@ func _named() -> void:
 	await _seen("ten-3")
 	s.bag.silent = false; s.bag.save("user://thu-ten.json"); s.bag.silent = true; say(Bag.load_("user://thu-ten.json").called == "Lê Minh An", "saved and read again")
 	say(Called.fit("Cai gục xuống, Caius thì không.") == "Lê Minh An gục xuống, Caius thì không." and Called.tale("Cháu là Cai.") == "Cháu là Cai.", "signs say the given name, the tale the true one"); Called.now = ""
+## He comes back to Lullwave (only on mo-dau-song-ru.json): nobody asks his name again, and each return has words of its own, in order, every one of them in English too.
+func _back_home() -> void:
+	var en: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/anh/ve-song-ru.json")); Called.now = "Minh"; s.bag.called = "Minh"
+	for n in [5, 9, 10]:
+		var won := {}; for i in n: won[Memory.key(i + 1)] = 1
+		Again.tell(w.key, w.folk, won)
+		for id in ["mari", "nesta", "carys"]:
+			var f: Folk = w.folk.filter(func(q): return q.id == id)[0]; var told := f.lines.size(); var heard := []; var seen_ := {}; f.at = 0; f.talking = false
+			for i in told + f.small.size(): h.place(f.global_position + Vector3(0, 0, 1.2), PI); w.near_one = f; w.partner = f; w.talk(); heard.append(f.said); seen_[f.said] = 1; if Called.me or "{" in w.says.text: say(false, "%s after %d: %s" % [id, n, w.says.text])
+			say((told > 5) == (id != "carys" and n < 10) and heard.slice(0, told) == f.lines and seen_.size() == told + f.small.size() and (id == "carys" or heard.all(func(x): return en.get(x, "") != "")), "after chapter %d %s tells %d lines, then %d of small talk" % [n, id, told, f.small.size()]); await wait(0.1)
+
+## The four measures of hardness: each is harder than the one before, for creatures and bosses, and the choice is kept.
+func _grades() -> void:
+	var was := Grade.at(); var got := []; var herd: Herd = w.herd; var kings: Array = herd.big; herd.big = []      # as on a map without a boss
+	for n in 4:
+		Grade.choose(n, false); herd.clear_all(); herd.people_it(12, [], 4, 5); var b: Beast = herd.all.filter(func(q): return not q.elite)[0]; var plain_ := Beast.make(b.kind, b.clan, Vector2.ZERO, false); var one := []
+		one += [b.top / plain_.top, b.harm / plain_.harm, herd.ring]; plain_.free()
+		for f: Foe in [Foe.make(4, Vector2.ZERO, h, herd), Rival.of(4, Vector2.ZERO, h, herd), Foe.make(10, Vector2.ZERO, h, herd)]: w.add_child(f); one += [f.top, f.strength, -f.breath]; f.free()
+		got.append(one)
+	say(range(3).all(func(n): return range(got[0].size()).all(func(i): return got[n + 1][i] > got[n][i])), "each measure is harder than the last: %s" % [got.map(func(l): return l.map(func(x): return snappedf(x, 0.01)))])
+	Grade.file = "user://thu-do-kho.cfg"; Grade.choose(1); Grade.now = -1; var c := ConfigFile.new(); say(c.load(Grade.file) == OK and int(c.get_value("do_kho", "muc")) == 1 and Grade.at() == Grade.START, "the choice is kept; a trial does not heed it"); DirAccess.remove_absolute(ProjectSettings.globalize_path(Grade.file)); Grade.file = Grade.FILE; say(Grade.crowd(true) == Grade.crowd(false) - 1, "on the map of a boss the creatures are one measure lower"); herd.big = kings; Grade.now = was; herd.clear_all()
+
 func part_(_x: String) -> bool: return OS.get_environment("CHUP") != ""
 func _seen(n: String) -> void:
 	if not part_(""): return
@@ -56,6 +78,8 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "trade"]: await _trade()
 	if part in ["", "cho"]: _cho()
 	if part == "ten": await _named()
+	if part == "ve": await _back_home()
+	if part in ["", "do-kho"]: _grades()
 	if part in ["", "names"]: await _english()
 	if part in ["", "map"]: await _map()
 	if part in ["", "air"]: await _air()

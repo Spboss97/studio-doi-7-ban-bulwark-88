@@ -13,6 +13,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; Called.now = bag.called; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
 	if real and not bag.done.has(Memory.key(10)) and Legend.of(world.key).is_empty():      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
 		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
+	if real: Again.tell(world.key, world.folk, bag.done)      # Mari and Nesta, when he comes back to Lullwave
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
 	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)

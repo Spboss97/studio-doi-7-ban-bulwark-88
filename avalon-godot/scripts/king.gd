@@ -15,7 +15,7 @@ var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var next := ""; va
 var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false; var other: Actor      # other: the body he does not wear now
 
 func _ready() -> void:
-	super._ready(); top = LIFE[0]; hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); _hand()
+	super._ready(); top = roundf(LIFE[0] * Grade.boss(Grade.B_LIFE)); hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); _hand()
 	if shape_for(2) == "trum_10_2": other = Actor.make("trum_10_2"); other.name = "hinh2"; _away(other); add_child(other)      # made beforehand, so that nothing halts when he rises in it
 func _hand() -> void: var sk := _bones(); item = sk.find_bone("itemR") if sk else -1
 func _away(a: Actor) -> void: a.visible = false; a.process_mode = Node.PROCESS_MODE_DISABLED
@@ -84,8 +84,8 @@ func _let_go(s: String) -> void:
 	var a: String = MOVE.get(s, s); var rate: float = HASTE[wild()]; var an := body.player.get_animation(body.clip(a)); var b := []; later.clear(); walk_ = {}; doing = s; said = 2.6
 	if s in MOVE: rate = body.mark_of(a) / W
 	for q in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(q): b.append(an.get_marker_time(q) / rate)
-	busy = an.length / rate - 0.25; cool = busy + REST[wild()] * rng.randf_range(0.8, 1.2); toward = to_him(); body.play(a, rate); var d := gap()
-	if CHAIN.has(s) and next == "" and rng.randf() < (0.55 if act == 2 else 0.25 if hp < top * 0.5 else 0.0): next = CHAIN[s].filter(func(n): return int(DECREES[n][3]) <= act).pick_random() if act == 1 else CHAIN[s][rng.randi() % CHAIN[s].size()]; cool = busy + 0.12
+	busy = an.length / rate - 0.25; cool = busy + REST[wild()] * Grade.boss(Grade.B_REST) * rng.randf_range(0.8, 1.2); toward = to_him(); body.play(a, rate); var d := gap()
+	if CHAIN.has(s) and next == "" and rng.randf() < (0.55 if act == 2 else 0.25 if hp < top * 0.5 or Grade.at() == Grade.CRUEL else 0.0) * Grade.boss(Grade.B_LINK) / 0.45: next = CHAIN[s].filter(func(n): return int(DECREES[n][3]) <= act).pick_random() if act == 1 else CHAIN[s][rng.randi() % CHAIN[s].size()]; cool = busy + 0.12
 	match s:
 		"throne", "eclipse": spell = Spells.king(s, global_position, here()); _send(spell, true)
 		"attack3": var e := _step(clampf(d - 2.4, 0.0, 1.5), b[0] - 0.30, 0.30); _put("attack3", b[0], {}, e)
@@ -139,7 +139,7 @@ func _appear(warn: float) -> void:
 	global_position = Vector3(spot.x, Land.floor_at(spot.x, spot.y), spot.y); toward = to_him(); facing = toward; _put("hien", warn)
 
 func calm() -> void:      # he lets him go: his wounds close, and his first life is whole again
-	_drop(); awake = false; act = 1; top = LIFE[0]; hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3); _shape(1)
+	_drop(); awake = false; act = 1; top = roundf(LIFE[0] * Grade.boss(Grade.B_LIFE)); hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3); _shape(1)
 
 ## His second life has a body of its own (nan/vua_2.py). It takes up the move where the first has left it.
 func _shape(n: int) -> void:
@@ -158,5 +158,5 @@ func _answer() -> void: owed = true; cool = maxf(cool, 0.5); before = ["chuong"]
 func _fall() -> void: _drop(); super._fall()
 
 func _second() -> void:      # his first life is spent: he kneels, and stands up again
-	_drop(); act = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
+	_drop(); act = 2; rage = 0; hp = 1.0; top = roundf(LIFE[1] * Grade.boss(Grade.B_LIFE)); turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
 	Sound.at("doi-" + Sound.voice(self), global_position); _cry("no"); body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; after(body.mark_of("day") if body.player.has_animation("day") else 1.0, _shape.bind(2)); rises.emit(self)
