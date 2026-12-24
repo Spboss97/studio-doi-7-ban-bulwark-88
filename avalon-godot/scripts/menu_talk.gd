@@ -37,7 +37,7 @@ func close() -> void:
 
 # ---------------------------------------------------------------- what is shown
 func _show(t: String) -> void:
-	said = t; name_.text = "Cai" if t.begins_with("Cai: ") else who.person.name; trade.visible = not t.begins_with("Cai: "); words.text = t.trim_prefix("Cai: "); Voice.say(who.person.voice, t)
+	said = t; name_.text = Called.shown() if t.begins_with("Cai: ") else who.person.name; trade.visible = not t.begins_with("Cai: "); words.text = Called.tale(t); Voice.say(who.person.voice, t)
 
 func say(l: Array, then_: Callable) -> void:      # line after line, then that
 	queue = l.duplicate(); then = then_; next()
