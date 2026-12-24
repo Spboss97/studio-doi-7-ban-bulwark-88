@@ -250,25 +250,28 @@ class Beach:
             im = bpy.data.images.new('t', W, H, float_buffer=True, alpha=False); im.pixels.foreach_set(np.concatenate([col, np.ones(col.shape[:2] + (1,))], -1).astype('f4').ravel()); im.filepath_raw = path; im.file_format = 'OPEN_EXR'; im.save(); bpy.data.images.remove(im)
         sky(path, .42); import kho; kho.SUN = np.array([.30, .20, -.93]) / np.linalg.norm([.30, .20, -.93]); s.sun.rotation_euler = P(-kho.SUN).to_track_quat('-Z', 'Y').to_euler(); fog(col=(.46, .40, .38), near=16, far=320, most=.36, low=0, thick=9.); s.cai = Actor('cai', .4); s.mari = Actor('mari')
     def air(s, t): clock(t); s.sea.modifiers['song'].time = 3 + t * .7
-    def people(s, t, open_=1., tm=0., near=.62):      # he lies on his back, his head to the land; she kneels at his side
-        a = s.cai; A0 = a.mixp(a.pose('idle', 0), a.pose('idle', t * .4), .2); lying = qrot(qax((1, 0, 0), -math.pi / 2)); a.world(A0, (0, .0, 0), 0., tilt=lying); [a.spin(b, qrot(qax(ax, g))) for b, ax, g in (('thighL', (0, 1, 0), .10), ('thighR', (0, 1, 0), -.14), ('shinR', (1, 0, 0), .16), ('neck', (0, 1, 0), .0))]; lo = min(a.T[a.ix[b]][1] for b in ('chest', 'hips', 'head', 'footL')); a.T[:, 1] += .12 - lo + s.h(0, 0); sh = a.bone('chest').copy(); a.T[:, 2] += 0. - sh[2]
-        for b, sg in (('lidL', 1), ('lidR', 1)): i = a.ix[b]; a.spin(b, qrot(qax(a.R[a.ix['head']] @ V3(1, 0, 0), LID * (1 - open_))))
-        a.wind(t, (.6, 1, .2), .06); m = s.mari; hd = a.bone('head'); m.world(m.pose('goi', tm), (hd[0] + near, s.h(near, hd[2] + .4), hd[2] + .40), -math.pi / 2 - .15); m.wind(t, (.4, .2, 1), .10, 1.2); return a, m, hd
-LID = .75
+    def people(s, t, his, hers):      # he lies on the sand, his head to the sea; she kneels at his side. his, hers = [(move, from when, its own time then, round and round)]; one goes over into the next
+        def at(a, list_):
+            out = None
+            for m_, t0, t1, loop in list_:
+                if out is not None and t <= t0: break
+                q = a.pose(m_, max(t - t0, 0) + t1, loop); out = q if out is None else a.mixp(out, q, ease((t - t0) / .45))
+            return out
+        a, m = s.cai, s.mari; x, _, z, yaw = a.h['meta']['phim_mari']; a.world(at(a, his), (0, s.h(0, 0), 0), 0.); m.world(at(m, hers), (x, s.h(x, z), z), yaw); m.wind(t, (.4, .2, 1), .03, .5); return a, m, a.bone('head')
 def beach():
     if 's' not in S_: S_['s'] = Beach()
     s = S_['s']; SPEAR['k'] = 0.; s.spark.off(); s.mist.off(); s.cai.hide(); s.mari.hide(); s.air(0); sc.cycles.sample_clamp_direct = 1.6; return (s,)      # else the sun on the wet sand burns a white hole in the picture
 @shot('3.1', 9.5)
 def f(t, s):      # black; a bell far away; "...eight... nine..."; the lids part; she bends over him against the sun
-    s.air(t); a, m, hd = s.people(t, 1., min(max(t - 5.6, 0) + .9, 4.9)); m.lay(); p = hd + V3(-.16, .20, .12) + shake(t, .006, .7); F = m.bone('head'); lens(p, mix(V3(.10, 6, -5.5), F + V3(-.02, .06, 0), .55 + .45 * ease((t - 6.3) / 1.0)), 24, dof=np.linalg.norm(F - p), stop=2.0, roll=.12); o = max(ease((t - 5.4) / .5) * .30 * (1 - ease((t - 6.0) / .2)), ease((t - 6.4) / .8) * 1.4); post(bloom=.16 + .25 * (1 - ease((t - 6.3) / 2)), rays=.5, lid=1 - min(o, 1.4) if o < 1 else 0, black=1 if t < 5.3 else 0, exp=mix(2.2, 1.05, ease((t - 6.2) / 2.2)))
+    s.air(t); a, m, hd = s.people(t, [('phim_nam', 0, 0, True)], [('phim_quy', 0, 0, True), ('phim_goi', 6.7, 0, False)]); m.lay(); p = hd + V3(-.16, .20, .12) + shake(t, .006, .7); F = m.bone('head'); lens(p, mix(V3(.10, 6, -5.5), F + V3(-.02, .06, 0), .55 + .45 * ease((t - 6.3) / 1.0)), 24, dof=np.linalg.norm(F - p), stop=2.0, roll=.12); o = max(ease((t - 5.4) / .5) * .30 * (1 - ease((t - 6.0) / .2)), ease((t - 6.4) / .8) * 1.4); post(bloom=.16 + .25 * (1 - ease((t - 6.3) / 2)), rays=.5, lid=1 - min(o, 1.4) if o < 1 else 0, black=1 if t < 5.3 else 0, exp=mix(2.2, 1.05, ease((t - 6.2) / 2.2)))
 @shot('3.2', 6.0)
 def f(t, s):      # the two of them, the sea and the morning
-    s.air(t); a, m, hd = s.people(t, 1., min(1.6 + t * .5, 4.9)); a.lay(); m.lay(); u = ease(t / 6.); p = V3(mix(-2.6, -1.9, u), mix(.62, .85, u), mix(2.9, 2.4, u)) + shake(t, .008); lens(p, (.15, .42, mix(.1, -.3, u)), 30, dof=np.linalg.norm(hd - p), stop=2.8); post(bloom=.09, rays=.22)
+    s.air(t); a, m, hd = s.people(t, [('phim_mo_mat', 0, 2.6, False), ('phim_tinh', 3.3, 0, True)], [('phim_quy', 0, 0, True), ('phim_che_mieng', .7, 0, False), ('phim_quy', 4.8, 0, True)]); a.lay(); m.lay(); u = ease(t / 6.); p = V3(mix(-2.6, -1.9, u), mix(.62, .85, u), mix(2.9, 2.4, u)) + shake(t, .008); lens(p, (.15, .42, mix(.1, -.3, u)), 30, dof=np.linalg.norm(hd - p), stop=2.8); post(bloom=.09, rays=.22)
 @shot('3.3', 5.0)
 def f(t, s):      # his hand has not let go of the spear
-    s.air(t + 6); a, m, hd = s.people(t + 6, 1., 4.0 + .5 * math.sin(t)); a.lay(); m.lay(); g = a.bone('itemR'); u = ease(t / 5.); p = g + V3(mix(-.75, -.6, u), mix(.22, .30, u), mix(.75, .35, u)) + shake(t, .005); lens(p, g + V3(.05, .02, -.05), mix(40, 34, u), dof=np.linalg.norm(g - p), stop=2.); post(bloom=.09, rays=.2)
+    s.air(t + 6); a, m, hd = s.people(t, [('phim_tinh', 0, 1., True)], [('phim_goi_ba', 0, 0, False), ('phim_quy', 3.8, 0, True)]); a.lay(); m.lay(); g = a.bone('itemR'); u = ease(t / 5.); p = g + V3(mix(-.75, -.6, u), mix(.22, .30, u), mix(.75, .35, u)) + shake(t, .005); lens(p, g + V3(.05, .02, -.05), mix(40, 34, u), dof=np.linalg.norm(g - p), stop=2.); post(bloom=.09, rays=.2)
 @shot('3.4', 6.5)
 def f(t, s):      # the whole bay
-    s.air(t + 11); a, m, hd = s.people(t + 11, 1., 2.0 + t * .3); a.lay(); m.lay(); u = ease(t / 6.5); p = V3(mix(-1.6, -3.6, u), mix(1.1, 3.6, u), mix(3.6, 8.5, u)) + shake(t, .01); lens(p, (.2, mix(.6, 1.2, u), -6), 26); post(bloom=.10, rays=.28, black=ease((t - 5.4) / 1.1))
+    s.air(t + 11); a, m, hd = s.people(t, [('phim_ngoi_day', 0, 0, False), ('phim_ngoi', 4.6, 0, True)], [('phim_do_day', 0, 0, False), ('phim_do', 4.6, 0, True)]); a.lay(); m.lay(); u = ease(t / 6.5); p = V3(mix(-1.6, -3.6, u), mix(1.1, 3.6, u), mix(3.6, 8.5, u)) + shake(t, .01); lens(p, (.2, mix(.6, 1.2, u), -6), 26); post(bloom=.10, rays=.28, black=ease((t - 5.4) / 1.1))
 FIRST = {'3': beach}
 if __name__ == '__main__': main()
