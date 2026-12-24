@@ -16,8 +16,9 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 - **Lời thoại:** `maps/loi/chuong.json` có `tho_ren`, 11 câu, kèm tiếng Anh. Chưa thu giọng.
 - **Thợ giáp ở `thanh-1`** không còn gõ búa vào không khí: anh ta chỉ đứng bán.
 - **Bài thử mới `nan/thu_ren.gd`:** mỗi nhát búa trúng giữa đe, Cai tới được thợ rèn, đường ra còn thông.
-- **Đã chạy:** `thu-ket.py` 126 map, 0 lỗi; `quest gear finds rests trade foes soat seats map co_tay`, `pets` c01-m03, `quai=32` hai map, `test` mười hai map: đều đạt.
-- **Đang chạy lúc ghi:** quét lại `thu_ren.gd` cả 129 map trên bản cuối, `san` bốn map có trùm, `thu-map-an.py`, `ally`. FPS chưa đo, chưa thử trên máy thật.
+- **Đã chạy trên bản cuối:** `thu_ren.gd` 129 map, đủ 107 thợ rèn đạt; `thu-ket.py` 126 map, 0 lỗi; `quest gear finds rests trade foes soat seats map co_tay ally`, `pets` c01-m03, `quai=32` hai map, `san` bốn map (c04, c05, c07, c09), `test` mười hai map: đều đạt.
+- **`thu-map-an.py` lộ hai lỗi có từ trước, đã sửa:** `brood.gd` `_start` chờ ba hình rồi hỏi cây của một map đã đóng (báo lỗi mã khi đổi map ngay lúc vừa mở), nay dừng sớm. Bài `ke` trong `legend.gd` chưa tính tới hộp thoại hiện từng chữ, nay cho câu hiện hết rồi mới bấm; cách chơi không đổi. Sau khi sửa: `loi-an` 21 lượt và `ke` 10 map đều đạt.
+- FPS chưa đo, chưa thử trên máy thật, tiếng búa chưa nghe bằng tai.
 
 ## 24/12: đưa mọi tài nguyên vào game và thử lại (Quản lý 2, theo lời chủ dự án)
 
