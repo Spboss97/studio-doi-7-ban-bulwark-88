@@ -55,7 +55,11 @@ func _skin(looks: Dictionary) -> void:
 	for l in body.meta.get("lights", []):   # a lantern, a burning skull: light that falls on the ground around
 		var at := BoneAttachment3D.new(); at.bone_name = l.bone; skel.add_child(at); var o := OmniLight3D.new(); at.add_child(o); o.position = Vector3(l.off[0], l.off[1], l.off[2]); o.light_color = pal[int(String(l.col).trim_prefix("slot"))] if String(l.col).begins_with("slot") else Color(l.col); o.omni_range = l.range; o.light_energy = l.power; o.set_meta("power", float(l.power)); o.distance_fade_enabled = true; o.distance_fade_begin = 14; o.distance_fade_length = 6; lamps.append(o)
 
-func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = float(body.meta.get("bias", LOD))      # one who is filmed from near keeps his fine lines
+func _hide() -> Skin:
+	if hide_ == null: hide_ = skel.create_skin_from_rest_transforms()
+	return hide_
+var hide_: Skin      # one for all that is drawn on this skeleton: each of its own would have every bone told to the renderer once more
+func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = _hide(); m.extra_cull_margin = 0.6; m.lod_bias = float(body.meta.get("bias", LOD))      # one who is filmed from near keeps his fine lines
 
 ## Clothes: a mesh on the same bones, and what they replace is no longer drawn. "" takes them off.
 func dress(place: String, id_: String, forge := 1) -> void:
@@ -241,7 +245,15 @@ func _ready() -> void:
 
 ## Creatures and people step sixty times a second, however many pictures there are: their feet are moved by the game's own sixty steps, so more would show nothing new.
 ## Between two steps neither bones nor cloth nor the points of the mesh are reckoned again. The hero, whom everybody watches, moves in every picture.
-func steady() -> void: paced = true; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL; due = randf()
+func steady() -> void: paced = true; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL; due = randf(); _beside()
+
+## From here on its bones are moved on whichever core is free (mover.gd). threads=0 on the command line: all on one core, as it was, to compare.
+var mover: Mover; var unread := true; static var beside := not "threads=0" in OS.get_cmdline_user_args()
+func _beside() -> void:
+	if not beside or mover: return
+	remove_child(tree); tree.root_node = NodePath("../.."); tree.anim_player = NodePath("../../" + String(player.name)); skel.add_child(tree)
+	mover = Mover.new(); mover.tree = tree; mover.skel = skel; skel.add_child(mover); skel.process_thread_group = Node.PROCESS_THREAD_GROUP_SUB_THREAD; skel.process_thread_group_order = 1      # after everybody has said how he moves in this very picture
+	tree.caches_cleared.connect(func(): unread = true)      # to look up which track moves which bone it must ask nodes outside: that one step is done here, not beside the game
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -249,7 +261,11 @@ func _process(dt: float) -> void:
 	saved += dt; since += dt; due += dt * 60.0
 	if due < 1.0: return
 	due = minf(due - 1.0, 1.0); live(since); _judge(since); since = 0.0; tick += 1
-	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
+	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0:
+		_small(saved)
+		if mover and not unread: mover.owed += saved
+		else: unread = false; tree.advance(saved); skel.advance(saved)
+		saved = 0.0
 
 ## Wind takes what hangs loose; rain and wading make him dark and heavy, snow lies on him until he shakes it off by walking or fighting.
 var soak := 0.0; var line_ := 0.0; var white := 0.0; var sent_ := Vector3.ZERO; var phase_ := randf() * TAU; var gone_ := 0.0; var foot_ := 1.0; var feel := true

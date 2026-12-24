@@ -876,6 +876,8 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 		if not heap: off[k].call(true)
 	get_tree().quit()
 
+func _do_loan(_d: String) -> void: var b := Brawl.new(); await b.run(self); b.foes.clear()
+
 func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless --fixed-fps 60: creatures stroll, hunt, strike and fall while the hero crosses the map; everything is checked by feeling for it, not by what the herd believes
 	var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; var bad := {}; var done := {"frames": 0, "looks": 0, "spent": 0}; var laps := {}; var pair := {}; var still := {}; var slow := {}; var worst := {}; var asked := many; var way := herd.way   # done: a dictionary, for a number would be copied anew into every call of the small functions below
 	var say := func(what: String, where: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] <= 2: print("FAIL ", what, " ", where)
