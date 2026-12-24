@@ -82,7 +82,7 @@ Lời chủ dự án: *"tạo âm thanh lời thoại tiếng anh cho từng NPC
 - Khóa là **đúng nguyên văn** câu tiếng Việt, giữ cả tiền tố `Cai: ` và phần trong ngoặc. Câu tiếng Anh không có tiền tố.
 - Viết như người Anh kể chuyện cổ: ngắn, mộc, mỗi người một cách nói. Không dịch từng chữ. Không ngoặc, không dấu sao, số viết bằng chữ.
 - Người câm (Anselm, sơ Odile): giá trị để rỗng `""`, họ không có giọng.
-- Trong tệp người thành phố thêm `"voice": ["bf_emma", 0.92]`: giọng và nhịp nói. Giọng nữ: `bf_alice bf_emma bf_isabella bf_lily af_heart af_bella af_kore af_nicole af_sarah`. Giọng nam: `bm_daniel bm_fable bm_george bm_lewis am_adam am_echo am_fenrir am_michael am_onyx am_puck`. Hai giọng trộn được: `"bf_emma:60,bf_lily:40"`. Trong một map không hai người trùng giọng và nhịp.
+- **Giọng từng người phải khác nhau: nam khác nữ, già khác trẻ** (lời chủ dự án). Mỗi người trong `tran.json`, `thanh.json` và mỗi người giao việc trong `nhiem-vu` ghi `"sex": "nam"` hoặc `"nu"`, và `"age": 62`. Đừng để cả thị trấn cùng tuổi: có trẻ con (8–13), thanh niên, trung niên, người già (65 trở lên). Giọng cụ thể do `tuyen/giong.py` tự cấp, không hai người nào trùng.
 
 Chủ Tọa đọc: `tuyen/giong.py` chạy mô hình Kokoro 82M (giấy phép Apache 2.0) thành `am/loi/*.ogg` và nối vào game. Không ai khác phải dựng âm thanh.
 
