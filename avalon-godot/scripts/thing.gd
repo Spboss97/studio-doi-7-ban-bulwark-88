@@ -9,7 +9,7 @@ static var store := {}; static var shader: Shader; static var burns: Shader
 var body: Body; var id := ""; var look := MeshInstance3D.new(); var mat: ShaderMaterial; var lamp: OmniLight3D; var forge := 0; var light := Color.WHITE
 
 static func read(name_: String) -> Body:
-	if not store.has(name_): store[name_] = load(DIR + name_ + ".res")
+	if not store.has(name_): store[name_] = load(DIR + Items.shape(name_) + ".res")
 	return store[name_]
 
 static func paint(b: Body, power := 1.0, pal_ := {}) -> ShaderMaterial:

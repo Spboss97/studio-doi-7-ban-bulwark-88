@@ -233,7 +233,7 @@ def steps(times, rows, secs, near_=.085):
     T = [float(t) for t in times]; Q = np.array([[float(x) for x in r] for r in rows]); fl = {}
     for S, c in (('L', 10), ('R', 14)):
         up = np.flatnonzero(np.abs(Q[:, c + 2]) > .02); i = int(up.max()) + 1 if len(up) else 0      # a leap that lifts the feet itself stays as it is, until he lands
-        P = Q[:, c:c + 2].copy(); L = []; last = len(T) - 1; free = T[i] if i else -1.; i0 = i
+        P = Q[:, c:c + 2].copy(); L = []; last = len(T) - 1; free = 1e9 if i > last else T[i] if i else -1.; i = i0 = min(i, last)      # the last row still in the air: he never lands in this move, the feet stay as they were keyed
         while i < last:
             if np.hypot(*(P[i + 1] - P[i])) < (near_ if i + 1 < last else 1e-3): P[i + 1] = P[i]; i += 1; continue
             j = i + 1; d = P[j] - P[i]
@@ -358,12 +358,12 @@ def above(m, p):
     return p
 
 
-def fall(m, C, hands=None, secs=1.5, back=False):
-    """Knees give way, then the body lies down."""
+def fall(m, C, hands=None, secs=1.5, back=False, lie=.135):
+    """Knees give way, then the body lies down. lie: how high the hips of the dead one are: more for a stout one."""
     k = m.k
 
     def fn(t):
-        a = smooth(0, .42, t); b = smooth(.34, .86, t) ** 1.3; p = m.pose(); g = -1 if back else 1; hy = m.J['hips'][1] / k; bo = .02 * np.sin(PI * np.clip((t - .86) / .14, 0, 1)); drop = (.40 * a) * (1 - b) + (hy - .135) * b - bo; p.move('hips', 0, -drop * k, (.05 * a + g * .28 * b) * k); p.turn('hips', g * (.20 * a * (1 - b) + 1.50 * b), .10 * b, .12 * b); p.turn('spine', .25 * a * (1 - b) + .04 * b); p.turn('chest', .25 * a * (1 - b) + .03 * b); p.turn('neck', .2 * a * (1 - b)); p.turn('head', .3 * a - .15 * b, .7 * b)
+        a = smooth(0, .42, t); b = smooth(.34, .86, t) ** 1.3; p = m.pose(); g = -1 if back else 1; hy = m.J['hips'][1] / k; bo = .02 * np.sin(PI * np.clip((t - .86) / .14, 0, 1)); drop = (.40 * a) * (1 - b) + (hy - lie) * b - bo; p.move('hips', 0, -drop * k, (.05 * a + g * .28 * b) * k); p.turn('hips', g * (.20 * a * (1 - b) + 1.50 * b), .10 * b, .12 * b); p.turn('spine', .25 * a * (1 - b) + .04 * b); p.turn('chest', .25 * a * (1 - b) + .03 * b); p.turn('neck', .2 * a * (1 - b)); p.turn('head', .3 * a - .15 * b, .7 * b)
         for S, q in (('L', 1), ('R', -1)): kn = 1.55 * a * (1 - b) + (.18 if q > 0 else .42) * b; p.turn('thigh' + S, -.72 * a * (1 - b) + (.02 if q > 0 else -.16) * b * g, 0, q * (.05 + .10 * b)); p.turn('shin' + S, kn * 1.0, 0, 0); p.turn('foot' + S, .45 * a * (1 - b) + .55 * b * (1 if not back else .6)); p.turn('arm' + S, (-.35 * a) * (1 - b) - .9 * b * (1 if not back else -.1), 0, -q * (.35 * a * (1 - b)) + q * (.5 if q > 0 else .12) * b); p.turn('fore' + S, -.5 * a * (1 - b) - .5 * b * (1 if q > 0 else .3)); m.curl(p, S, .5)
         above(m, p)
         if hands: hands(p, t)

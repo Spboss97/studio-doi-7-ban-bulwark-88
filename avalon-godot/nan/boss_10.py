@@ -5,7 +5,7 @@ import multiprocessing
 from bosses import *
 from beasts import _orb
 from human import Human
-from moves import Mover
+from moves import Mover, aim_
 from giap import *
 from khop import Limb, lead
 import vua_2 as V2
@@ -116,7 +116,7 @@ def king_():
         q = br.fn(u, v); dx, dy = q[..., 0], q[..., 1] - ys; r = np.hypot(dx, dy); ph = np.arctan2(dx, dy) / TAU * 20; n = np.round(ph); return smooth(.0050 * k, .0028 * k, np.abs(ph - n) * r * TAU / 20) * (n % 2 == 0) * (r > .100 * k)
     br = Plate(breast, 64, 241, cen=U(0, 1.3, 0), loop=True, thick=.012 * k); o = [br.steel(rays_, seed=1.), br.rim(.0085 * k, 'U', n=240), br.line(np.full(150, .945), np.linspace(-1, 1, 151)[:-1], .0030 * k, closed=True, sides=5), br.rivets(np.full(20, .905), (np.arange(20) + .5) / 10 - 1, .0055 * k)]
     for e in (1, -1): o += [br.scroll(.42, e * .375, .070 * k, np.radians(0), e, .0050 * k), br.scroll(.42, e * .625, .075 * k, np.radians(0), -e, .0050 * k), br.scroll(.50, e * .125, .055 * k, np.radians(0), e, .0044 * k)]
-    M.add(join(o), 'chest', soft=0); SUN = br.at(0., 0.); SUN[0] = 0.; SUN[1] = ys; a = np.arange(48) / 48 * TAU; ci = lambda r_, zz: np.stack([np.cos(a) * r_, np.sin(a) * r_, 0 * a + zz], 1) * k + SUN
+    M.add(join(o), 'chest', soft=0); SUN = br.at(0., 0.); SUN[0] = 0.; SUN[1] = ys; a = np.arange(96) / 96 * TAU; ci = lambda r_, zz: np.stack([np.cos(a) * r_, np.sin(a) * r_, 0 * a + zz], 1) * k + SUN
     disc = [_orb(SUN + P(0, 0, .004), .050 * k, 28, (1, 1, .42), stuff=CLOTH, col=hexc('050408')) if not TWO[0] else _orb(SUN + P(0, 0, .006), .054 * k, 28, (1, 1, .62), stuff=GLOW, col=hexc(V2.WHITE_), glow=.75), tube(ci(.0545, .012), .0062 * k, 8, closed=True, stuff=GLOW, col=hexc(EMBER), glow=1.), tube(ci(.0665, .018), .0060 * k, 8, closed=True, stuff=METAL, col=GOLD_, edge=.4), tube(ci(.082, .029), .0042 * k, 8, closed=True, stuff=METAL, col=GOLD_, edge=.4)]
     for i in range(20): b = i / 20 * TAU; D = A(np.sin(b), np.cos(b), 0); disc.append(thorn(SUN + D * .066 * k + P(0, 0, .018), SUN + D * .076 * k + P(0, 0, .027), SUN + D * ((.108 if i % 2 == 0 else .092) if not TWO[0] else (.165 if i % 2 == 0 else .120)) * k + P(0, 0, .040), .0062 * k, 9, 7, GOLD_, .6))
     if TWO[0]: M.add(join(V2.rents(br, k)), 'chest', soft=0)
@@ -134,9 +134,11 @@ def king_():
         def hoop_(u, v, y0=y0, y1=y1, gr=gr): a = v * np.pi; lo = up(y0) - .014 * k * (1 - np.abs(np.sin(a * 5)) ** .7); y = lo + (up(y1) - lo) * u; R = Rb(y, a) + gr * k + .005 * k * flutes(a / TAU * 30) * smooth(1, .4, u) + .006 * k * (1 - u); return np.stack([np.sin(a) * R, y, np.cos(a) * R], -1)
         f = Plate(hoop_, 9, 151, cen=U(0, .95, 0), loop=True, thick=.008 * k); M.add(join([f.steel(seed=4. + i), f.rim(.0062 * k, 'u', n=121, ), f.rivets(np.full(20, .40), np.arange(20) / 10 - 1, .0045 * k)]), b, soft=0)
     # ---- hip plates, each on its own bone: they swing with the thighs
+    M.hips = []; M.robe = []; proud = lambda q, d: (q.v.__iadd__(unit(q.v * [1, 0, 1]) * d), q)[1]      # proud: stands out of the hollows it was drawn over
     for i, (ac, hw, L_) in enumerate(((.74, .335, .33), (1.48, .36, .29))):
+        M.hips.append((ac, hw, L_, Rb))
         def hip_(u, v, ac=ac, hw=hw, L_=L_): w = hw * (1 - .10 * u - .90 * smooth(.60, 1.02, u) ** 1.2); a = ac + v * w; y = up(.918) - u * L_ * k; R = Rb(up(.90), a) + (.066 + .20 * u * L_ + .020 * (1 - v ** 2) + .012 * ridge(v, .12)) * k + .004 * k * flutes(v * 3) * smooth(.0, .2, u); return np.stack([np.sin(a) * R, y, np.cos(a) * R], -1)
-        f = Plate(hip_, 34, 43, cen=U(0, .8, 0), thick=.009 * k); s0 = [f.steel(lambda u, v: smooth(.10, .06, np.abs(np.abs(v) - .80)) * (u > .03) * (u < .8), seed=7. + i, back=True), f.rim(.0068 * k, 'uvV', n=44), _orb(f.at(.985, 0., .004 * k), .0125 * k, 12, (1, 1.5, 1), stuff=METAL, col=GOLD_), f.rivets(np.linspace(.08, .62, 6).repeat(2), np.tile([-.92, .92], 6), .0045 * k), f.scroll(.40, .10, .085 * k, np.radians(150), 1, .0050 * k), f.scroll(.40, -.10, .085 * k, np.radians(210), -1, .0050 * k), f.scroll(.48, .08, .07 * k, np.radians(28), -1, .0046 * k), f.scroll(.48, -.08, .07 * k, np.radians(-28), 1, .0046 * k)]
+        f = Plate(hip_, 34, 43, cen=U(0, .8, 0), thick=.009 * k); s0 = [f.steel(lambda u, v: smooth(.10, .06, np.abs(np.abs(v) - .80)) * (u > .03) * (u < .8), seed=7. + i, back=True), f.rim(.0068 * k, 'uvV', n=44), _orb(f.at(.985, 0., .004 * k), .0125 * k, 12, (1, 1.5, 1), stuff=METAL, col=GOLD_), f.rivets(np.linspace(.08, .62, 6).repeat(2), np.tile([-.92, .92], 6), .0045 * k), proud(f.scroll(.40, .10, .085 * k, np.radians(150), 1, .0050 * k), .0052 * k), proud(f.scroll(.40, -.10, .085 * k, np.radians(210), -1, .0050 * k), .0052 * k), proud(f.scroll(.48, .08, .07 * k, np.radians(28), -1, .0046 * k), .0052 * k), proud(f.scroll(.48, -.08, .07 * k, np.radians(-28), 1, .0046 * k), .0052 * k)]
         sk_ = skull(.034 * k, i).map(frame(f.nor(.20, 0.)), f.at(.20, 0., .006 * k)); M.add(join(s0 + [sk_]), 'hong%dL' % i, **both)
     # ---- the gorget: two collars
     for i, (y0, y1, r0, r1) in enumerate(((1.415, 1.490, .158, .112), (1.468, 1.552, .114, .098))):
@@ -236,7 +238,7 @@ def limbs(h, k, z, res, sk, M, G_, P, U, up, Rb, both, HC):
     # ---- cloth: a robe in long panels, the red cloak that lies on the ground behind him, black fur on his shoulders
     torn = lambda q: .13 * np.interp((q % TAU) / TAU, np.linspace(0, 1, 46), np.random.default_rng(5).random(46)) * k
     for a0, a1, y1, sd, cl in ((-.40, .40, .22, 0, BLOOD_), (.55, 2.02, .30, 1, '1b1a21'), (-2.02, -.55, .30, 2, '1b1a21'), (PI - .60, PI + .60, .20, 3, '1b1a21')):
-        _p, G = h.skirt(up(.955), y1 * k * .55, .080 * k if sd == 3 else .135 * k, 6, .016 * k, 'ffffff', grow=.030 * k if sd == 3 else .048 * k, rows=44, cols=57, thick=.012, a0=a0, a1=a1, edgefn=torn); q = M.parts[-1]; q.col = hexc(cl) * (.62 + .7 * fbm(q.v, 2.4)[:, None])
+        _p, G = h.skirt(up(.955), y1 * k * .55, .080 * k if sd == 3 else .135 * k, 6, .016 * k, 'ffffff', grow=.030 * k if sd == 3 else .048 * k, rows=44, cols=57, thick=.012, a0=a0, a1=a1, edgefn=torn); q = M.parts[-1]; M.robe += [q] * (sd < 3); q.col = hexc(cl) * (.62 + .7 * fbm(q.v, 2.4)[:, None])
         if TWO[0]: V2.burn(q, y1 * k * .45, up(.70), k, sd)
         mk_ = len(M.parts)
 
@@ -294,11 +296,13 @@ def limbs(h, k, z, res, sk, M, G_, P, U, up, Rb, both, HC):
             y0 = .285 + .075 * r; w = .0060; st = [[(-1, -1), (-1, 1)], [(1, -1), (1, .2)], [(-1, g_.uniform(-.2, .9)), (1, g_.uniform(-.9, .6))]] + ([[(-1, -1), (1, g_.uniform(-.6, .2))]] if r % 2 else [[(0, -1.2), (0, 1.2)]])
             for s_ in st: b_ = np.array([(x * w, y0 + y * .021, .0094) for x, y in s_]) * k * [1, 1, e]; q.append(tube(b_, .0016 * k, 6, n=3, stuff=GLOW, col=hexc(EMBER), glow=1.))
         for s_ in (1, -1): q.append(tube(np.stack([0 * ys_[14:-24] + s_ * np.interp(ys_[14:-24], ys_, hw) * .30, ys_[14:-24], 0 * ys_[14:-24] + .0166], 1) * k * [1, 1, e], .0014 * k, 5, stuff=METAL, col=GOLD_, edge=.4))
+    if not TWO[0]:      # the ground edge: both faces end in it, so that the light runs along it in one line
+        yy = ys_[2:-1]; hh = np.interp(yy, ys_, hw) - .0010; q += [tube(np.stack([e * hh, yy, 0 * yy], 1) * k, np.stack([0 * yy + .0034, 0 * yy + .0017], 1) * k * np.clip((LB - yy) / .06, .25, 1)[:, None], 8, ref=A(1, 0, 0), stuff=METAL, col=hexc('b9b8c8'), edge=.5) for e in (1, -1)]
     GY = .100      # the guard: above the thumb, so that the whole fist has the grip to itself
     for e in (1, -1): q += [thorn(P(0, GY, 0), P(e * .135, GY - .012, 0), P(e * .235, GY + .085, 0), .0270 * k, 26, 12, GOLD_ * .9, .8, .16), thorn(P(e * .085, GY + .004, 0), P(e * .135, GY + .055, 0), P(e * .118, GY + .130, 0), .0145 * k, 18, 9, None, .8), thorn(P(e * .120, GY - .008, 0), P(e * .160, GY - .040, 0), P(e * .205, GY - .046, 0), .0115 * k, 14, 9, GOLD_ * .85, .8)] + [tube(np.stack([0 * a + e * x_, np.cos(a) * r_ + GY - o_, np.sin(a) * r_ * .85], 1) * k, .0036 * k, 7, closed=True, stuff=METAL, col=GOLD_, edge=.4) for x_, r_, o_ in ((.045, .0275, .003), (.056, .0268, .004), (.105, .0225, .004))]
     ci = lambda r_, zz: np.stack([np.cos(a) * r_, np.sin(a) * r_ + GY + .012, 0 * a + zz], 1) * k
     q += [_orb(P(0, GY + .012, 0), .036 * k, 24, (1, 1, .90), stuff=CLOTH, col=hexc('050408'))] + [tube(ci(.034, e * .017), .0050 * k, 8, closed=True, stuff=GLOW, col=hexc(EMBER), glow=1.) for e in (1, -1)] + [tube(ci(.043, e * .010), .0050 * k, 8, closed=True, stuff=METAL, col=GOLD_, edge=.4) for e in (1, -1)]
-    q += [thorn(P(np.sin(b) * .042, np.cos(b) * .042 + GY + .012, e * .010), P(np.sin(b) * .052, np.cos(b) * .052 + GY + .012, e * .014), P(np.sin(b) * .066, np.cos(b) * .066 + GY + .012, e * .018), .0058 * k, 7, 7, GOLD_, .6) for e in (1, -1) for b in np.arange(10) / 10 * TAU]
+    q += [thorn(P(np.sin(b) * .042, np.cos(b) * .042 + GY + .012, e * .022), P(np.sin(b) * .052, np.cos(b) * .052 + GY + .012, e * .029), P(np.sin(b) * .066, np.cos(b) * .066 + GY + .012, e * .032), .0058 * k, 7, 7, GOLD_, .6) for e in (1, -1) for b in np.arange(10) / 10 * TAU]
     lo_ = -HELP - .072; t_ = np.linspace(0, 1, 400); an = t_ * 34 * PI; hr = SHAFT * GS - .0016      # leather, with a gold wire wound round it; both lie inside what the fingers close on
     q += [tube(np.array([[0, lo_, 0], [0, GY - .010, 0]]) * k, hr * k, 18, n=30, stuff=LEATHER, col=hexc('2a1216')), tube(np.stack([np.cos(an) * hr, lo_ + (GY - .014 - lo_) * t_, np.sin(an) * hr], 1) * k, .0014 * k, 5, stuff=METAL, col=GOLD_ * .8)] + [lathe([(hr, y_ - .010), (hr + .007, y_ - .006), (hr + .009, y_), (hr + .007, y_ + .006), (hr, y_ + .010)], 22, stuff=METAL, col=GOLD_).map(None, (0, 0, 0), k) for y_ in (lo_ + .004, GY - .020)]
     py = lo_ - .046; q += [lathe([(.012, py + .050), (.020, py + .040), (.017, py + .034), (.012, py + .020)], 18, stuff=METAL, col=GOLD_).map(None, (0, 0, 0), k), _orb(P(0, py, 0), .030 * k, 22, (1, 1, .8), stuff=METAL, col=GOLD_ * .9)] + [_orb(P(0, py, e * .019), .014 * k, 14, (1, 1, .8), stuff=GLOW, col=hexc('ff2a18'), glow=.9) for e in (1, -1)] + [thorn(P(np.sin(b) * .028, py + np.cos(b) * .028, 0), P(np.sin(b) * .038, py + np.cos(b) * .038, 0), P(np.sin(b) * .054, py + np.cos(b) * .054, 0), .0080 * k, 9, 8, GOLD_, .7) for b in (np.arange(1, 10)) / 10 * TAU]
@@ -310,9 +314,9 @@ def limbs(h, k, z, res, sk, M, G_, P, U, up, Rb, both, HC):
     h.held(join(q), 'R'); return motion(h, k, sk, M, G_)
 
 
-def pose_(x=.0, y=.0, z=.0, hip=(0, -.02, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.05, .07, 0, 0), R=(.06, -.09, 0, 0), at=(-.42, .87, .07), u=(-.27, -.38, .885), fr=(0, .6, .7), lh=(.40, .84, .16), two=0., al=(.25, -.9, .35), pa=(-.9, 0, -.3), curl=.45, crown=(0, 0, 0), ring=0., sink=.02, pt=0., sp=0., ry=0., sun=(0, 0, 0), flat=0., eR=0., eL=0.):
+def pose_(x=.0, y=.0, z=.0, hip=(0, -.02, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.05, .07, 0, 0), R=(.06, -.09, 0, 0), at=(-.42, .87, .07), u=(-.27, -.38, .885), fr=(0, .6, .7), lh=(.40, .84, .16), two=0., al=(.25, -.9, .35), pa=(-.9, 0, -.3), curl=.45, crown=(0, 0, 0), ring=0., sink=.02, pt=0., sp=0., ry=0., sun=(0, 0, 0), flat=0., eR=0., eL=0., cg=0., cs=0.):
     """One pose, lengths in units of the body. at, u: the sword fist and where the blade points. lh: the left wrist; two: 1 when it helps at the hilt; al, pa: where its fingers and its palm look. crown: how far the crown has left the head; ring: how far the ring behind him has turned; sink: how deep the point may enter the ground. pt, sp: the first finger of the left hand stretched (2: the first two), and the fingers spread. ry: he turns whole, feet and all. sun, flat: how far the wheel has left his back, and 1 when it lies flat in the air. eR, eL: how far the elbows are swung from where they would hang."""
-    return np.array([x, y, z, *hip, *hr, *head, *L, *R, *at, *u, *fr, *lh, two, *al, *pa, curl, *crown, ring, sink, pt, sp, ry, *sun, flat, eR, eL], float)
+    return np.array([x, y, z, *hip, *hr, *head, *L, *R, *at, *u, *fr, *lh, two, *al, *pa, curl, *crown, ring, sink, pt, sp, ry, *sun, flat, eR, eL, cg, cs], float)
 
 
 _PATH = None
@@ -325,11 +329,40 @@ def U_(h, x, y, z): return A(x * h.k, h.up(y), z * h.k)
 def motion(h, k, sk, M, G_):
     m = Mover(h, .02); C = Clips(sk)
 
-    m.easy = lambda p, side, w, el, u: el      # his elbows are led by swivel() over a whole blow, not frame by frame
+    m.easy = lambda p, side, w, el, *_, **__: el      # his elbows are led by swivel() over a whole blow, not frame by frame
+    m.reach = lambda p, side, w: w; m.shoulder = lambda *_: None; m.clear = m.onto = lambda p, side, goal, u: (goal, u); m.yields = lambda *_: (np.eye(3), np.eye(3), 0.); m.share = lambda *_: None      # and human(), clear() and arms() below do for him what Mover does for the others
 
     def elbow_(p, S, to, q=0.):
         """Where the tip of an elbow points, as in a human arm: straight back while the arm hangs, down once it is raised in front, back once it is raised to the side. q: how far the upper arm is turned in its socket from there, outward positive."""
         e = 1 if S == 'L' else -1; T_ = p.glob('chest')[0]; d = T_.T @ unit(to * k - p.glob('arm' + S)[1]); c = -d[1]; x = np.cross(A(0, -1, 0), d); r = A(0, 0, -1); h = r * c + np.cross(x, r) + x * (x @ r) / max(1 + c, .05); h = unit(h - d * (h @ d)); return T_ @ (rot(d, e * q) @ h)
+
+    def aloft(p, v):
+        """The crown over his left hand (v[54] 0..1): it leaves his head upwards and stands on nothing, a finger's breadth above the claws, whatever the hand does. v[55]: how far it has turned."""
+        Rh, oh = p.glob('head'); at0 = oh + Rh @ (sk.off('vuong_mien') + p.t['vuong_mien']); H = p.glob('handL')[0] @ h.d2; T4 = np.array([(lambda g: g[1] + g[0] @ h.d2 * L_[2] * G_.k)(p.glob(n + '3L')) for n, L_ in zip(G_.NAMES, G_.LEN)])
+        ax = unit(unit(H) * .55 + A(0, 1, 0)); c = T4.mean(0); c = c + ax * (((T4 - c) @ ax).max() + .034 * k + .020 * h.hk); q = v[54]; to = at0 + (c - at0) * A(smooth(.30, 1., q), smooth(0, .75, q), smooth(.30, 1., q))
+        y = Rh @ A(0, 1, 0); Rt = aim_(y, ax) @ Rh; d = Rotation.from_matrix(Rt @ Rh.T).as_rotvec(); Rt = Rotation.from_rotvec(d * smooth(0, 1, q)).as_matrix() @ Rh @ rot((0, 1, 0), v[55]); p.t['vuong_mien'] = Rh.T @ (to - oh) - sk.off('vuong_mien'); p.R['vuong_mien'] = Rh.T @ Rt
+
+    # ---- the robe swells before a lifted leg: every hip plate rides on the piece of cloth under it, and stands off it wherever that cloth is not flat
+    CL = []; hp0 = sk.at('hips'); seen_ = {}
+    for q in M.robe:
+        n = 44 * 57; o_ = [np.hypot(q.v[s_, 0], q.v[s_, 2]).mean() for s_ in (slice(0, n), slice(n, 2 * n))]; ix = (np.arange(n).reshape(44, 57)[:32, ::2]).ravel() + n * int(o_[1] > o_[0]); CL.append((q.v[ix], q.w[ix]))
+    CV, CW = np.concatenate([a for a, _ in CL]), np.concatenate([b for _, b in CL]); cb = [i for i in range(len(sk.names)) if CW[:, i].max() > 1e-4]; CW = CW[:, cb]; cb = [sk.names[i] for i in cb]; AN = np.linspace(-.6, 2.8, 341)
+    def plate_(X, q):      # where a point lies on a plate at rest (u down, v across) and how far it stands out of it
+        ac, hw, L_, P_, rb, y1 = q; u = (y1 - X[:, 1]) / (L_ * k); a = np.arctan2(X[:, 0], X[:, 2]); u_ = np.clip(u, 0, 1); v = (a - ac) / np.maximum(hw * (1 - .10 * u_ - .90 * smooth(.60, 1.02, u_) ** 1.2), .02)
+        return u, v, np.hypot(X[:, 0], X[:, 2]) - np.interp(a, AN, rb) - (.066 + .20 * u_ * L_ + .020 * (1 - np.clip(v, -1, 1) ** 2)) * k
+    HIP = [(ac, hw, L_, sk.at('hong%dL' % i), R_(h.up(.90), AN), h.up(.918)) for i, (ac, hw, L_, R_) in enumerate(M.hips)]
+    UNDER = [[(lambda u, v: np.where((u > 0) & (u < .95) & (np.abs(v) < 1.05) & (CV[:, 0] * e > 0))[0])(*plate_(CV * A(e, 1, 1), q)[:2]) for q in HIP] for e in (1, -1)]
+
+    def ride(p, S):
+        """Turn and place of the two hip plates of one side, as seen from the hips."""
+        e = 1 if S == 'L' else -1; Gh, oh = p.glob('hips'); V = np.zeros_like(CV); F = np.diag([e, 1., 1.]); out = []
+        for j, b in enumerate(cb): R, o = p.glob(b); V += CW[:, j:j + 1] * ((CV - sk.at(b)) @ (Gh.T @ R).T + Gh.T @ (o - oh) + hp0)
+        for q, ix in zip(HIP, UNDER[0 if e > 0 else 1]):
+            a, b = CV[ix], V[ix]; ma, mb = a.mean(0), b.mean(0); U_s, _, Vt = np.linalg.svd((a - ma).T @ (b - mb)); R = Vt.T @ np.diag([1, 1, np.sign(np.linalg.det(Vt.T @ U_s.T))]) @ U_s.T
+            w = Rotation.from_matrix(R).as_rotvec(); l_ = np.linalg.norm(w); R = Rotation.from_rotvec(w * (1 - .45 * max(l_ - .75, 0) / max(l_, 1e-6))).as_matrix()      # past the level it lags behind: its tip lies down on the thigh
+            u, v, d = plate_(((V - mb) @ R + ma) * A(e, 1, 1), q); on = (u > 0) & (u < 1.02) & (np.abs(v) < 1.04) & (d < .20 * k); off_ = max(float(np.where(on, d, -k).max()) + .012 * k, 0.) if on.any() else 0.
+            P_ = F @ q[3]; out.append((R, mb + R @ (P_ - ma) - P_ + R @ A(np.sin(q[0]) * e, 0, np.cos(q[0])) * off_))
+        return out
 
     def arms(p, v):
         at, u, fr = v[20:23].copy(), unit(v[23:26]), v[26:29]; low = at[1] + u[1] * LB
@@ -345,13 +378,14 @@ def motion(h, k, sk, M, G_):
             y_ = (p.glob('arm' + S)[0] @ (h.d * A(e, 1, 1)))[1]; up_ = smooth(-.55, .80, y_); low_ = smooth(-.80, -1., y_); p.turn('vai' + S, -.20 * up_, 0, e * .40 * up_)      # the plates ride up with the arm, the lower ones further
             for i in (2, 3, 4): p.turn('vai%d%s' % (i, S), 0, 0, e * (.17 * up_ - .055 * low_))
         p.move('vuong_mien', *(p.glob('head')[0].T @ v[40:43] * k))      # told as the world sees it, however the head is bent
+        if v[54] > 1e-4: aloft(p, v)
         far = np.linalg.norm(v[48:51])
         for n_, g in (('quang', 1), ('quang2', -1)):
             if far + v[51] < 1e-4: p.turn(n_, 0, 0, g * v[43]); continue
             Y = p.glob('root')[0]; C_ = p.glob('chest')[0]; own_ = Rotation.from_rotvec(Rotation.from_matrix(Y.T @ C_).as_rotvec() * (1 - smooth(0, .3, far))).as_matrix(); p.move(n_, *(C_.T @ Y @ v[48:51] * k)); p.R[n_] = C_.T @ Y @ own_ @ rot((1, 0, 0), -1.45 * v[51]) @ rot((0, 0, 1), g * v[43])      # torn from his back it goes its own way
         return p
 
-    def joints(p):
+    def joints(p, last=True):
         """Elbow and knee plates turn half as far as the joint; the hip plates give way to the thigh."""
         half = lambda R, q: Rotation.from_rotvec(Rotation.from_matrix(R).as_rotvec() * q).as_matrix()
         for S, e in (('L', 1), ('R', -1)):
@@ -360,12 +394,13 @@ def motion(h, k, sk, M, G_):
             l_ = d2_ * .026 * k; p.t['khuyu2' + S] = half(F_, .9) @ l_ - l_; w = np.arccos(np.clip(d_ @ (F_ @ d2_), -1, 1)); p.t['mom' + S] = A(0, 0, -.010 * k * np.sin(w / 2))
             def turned(R, ax): q = Rotation.from_matrix(R).as_quat(); a = 2 * np.arctan2(q[:3] @ ax, q[3]); return (a + np.pi) % TAU - np.pi
             a = turned(p.R['hand' + S], d2_); p.R['cang1' + S] = rot(d2_, .38 * a); p.R['cang2' + S] = rot(d2_, .78 * a); a = turned(p.R['arm' + S], d_); p.R['bap' + S] = p.R['arm' + S] @ rot(d_, -.6 * a)
-            r = unit((h.J['shin'] - h.J['thigh']) * A(e, 1, 1)); v = p.R['thigh' + S] @ r; x = np.cross(r, v); w = np.arctan2(np.linalg.norm(x), r @ v); x = unit(x) if w > 1e-5 else A(1, 0, 0); ahead = smooth(-.25, .25, v[2] - r[2])
-            for i, q in ((0, .10 + .55 * ahead), (1, .18 + .22 * ahead)): p.R['hong%d%s' % (i, S)] = rot(x, w * q)
+            if last:
+                key = (S,) + tuple(np.round(np.concatenate([p.R.get(b, np.eye(3)).ravel() for b in ('thighL', 'thighR', 'shinL', 'shinR')]), 6)); seen_[key] = got = seen_.get(key) or ride(p, S)
+                for i, (R, x) in enumerate(got): p.R['hong%d%s' % (i, S)] = R; p.t['hong%d%s' % (i, S)] = x
         return p
 
-    def show(v):
-        p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], v[8], v[9:12]); m.leg(p, 'L', v[12], v[13], v[14], v[15], .22); m.leg(p, 'R', v[16], v[17], v[18], v[19], .30); arms(p, v); p = joints(m.skirts(p)); p.turn('root', 0, v[47], 0); return p
+    def show(v, last=False):
+        p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], v[8], v[9:12]); m.leg(p, 'L', v[12], v[13], v[14], v[15], .22); m.leg(p, 'R', v[16], v[17], v[18], v[19], .30); arms(p, v); p = joints(m.skirts(p), last); p.turn('root', 0, v[47], 0); return p
 
     def swivel(V, held=True):
         """Leads both elbows through a whole blow at once: the wrists straight, the elbows out of the ribs and clear of the pommel, and never a jump from one side to the other."""
@@ -421,12 +456,33 @@ def motion(h, k, sk, M, G_):
         r = rows; solid = [(r['hi'], r['ch'], .20), (r['ch'], r['br'], .215), (r['he'], r['h2'], .125), (r['tL'], r['sL'], .095), (r['tR'], r['sR'], .095), (r['sL'], r['nL'], .075), (r['sR'], r['nR'], .075)]
         ends = np.minimum(np.arange(n), np.arange(n)[::-1]); V[:, 20:23], V[:, 23:26], V[:, 52], q = lead(AR, AL, r['aR'], r['aL'], T_, V[:, 20:23], unit(V[:, 23:26]), V[:, 52], V[:, 53], V[:, 32], HELP, solid, (-.10, -.345, .024), (.10, LB, .015), fixed=1 + 30 * np.exp(-ends / 1.5)); V[:, 53] = np.where(V[:, 32] > .5, q, V[:, 53]); return V
 
-    plays = []; play_ = lambda name, secs, keys, marks=None: plays.append((name, secs, keys, marks))
+    plays = []; play_ = lambda name, secs, keys, marks=None, feet=None: plays.append((name, secs, keys, marks, feet))      # feet: (seconds, left, right) where the feet keep a time of their own
+
+    def between(V, t):
+        """A row of a blow at any moment: some moves are asked for 60 times a second, the rows stand 30 to the second."""
+        x = np.clip(t, 0, 1) * (len(V) - 1); i = min(int(x + 1e-6), len(V) - 2); q = x - i; return V[i] if q < 1e-5 else V[i] * (1 - q) + V[i + 1] * q
+
+    def steps(V, T, K, secs):
+        """He steps from stance to stance: one foot at a time, lifted, while the other one bears him. A foot that would only creep stays where it stands."""
+        n = len(V) - 1; tt = np.arange(n + 1) * secs / n; at = [K[0][c:c + 2].copy() for c in (12, 16)]; way = [np.tile(a, (n + 1, 1)) for a in at]; up_ = np.zeros((n + 1, 2))
+        for i in range(1, len(K)):
+            t0, t1 = T[i - 1], T[i]; last = i == len(K) - 1; d = [np.linalg.norm(K[i][c:c + 2] - a) for c, a in zip((12, 16), at)]; todo = [f for f in (0, 1) if d[f] > (.004 if last else .03)]; todo.sort(key=lambda f: -d[f]); slot = .15
+            if len(todo) == 2 and t1 - t0 < 2 * slot and not last: todo = todo[:1]      # no time for two: the other foot follows in the next stretch
+            w = (t1 - t0) / max(len(todo), 1)
+            for j, f in enumerate(sorted(todo) if len(todo) == 2 and w > .3 else todo[::-1]):
+                w_ = min(w, .34); b = t1 - (len(todo) - 1 - j) * w if not last else t0 + j * w + w_; a = b - w_; u = np.clip((tt - a) / w_, 0, 1); q = K[i][(12, 16)[f]:(12, 16)[f] + 2]; l = np.linalg.norm(q - at[f]); go_ = u * u * (3 - 2 * u); way[f] = way[f] * (1 - go_[:, None]) + q * go_[:, None]; up_[:, f] += np.sin(PI * u) * min(.065, .02 + .25 * l); at[f] = q.copy()
+        for f, c in enumerate((12, 16)): V[:, c:c + 2] = way[f]; V[:, c + 2] = np.maximum(V[:, c + 2], up_[:, f])
 
     def path_(job):
         """The course of one blow, a row of numbers for every frame. Wherever the blade is fast its edge leads: the flat of it never slaps the air."""
-        name, secs, keys, marks = job
-        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; n = int(round(secs * 30)); V = clear(human(np.array([kf(i / n, T, K) for i in range(n + 1)])), 5); w_ = unit(V[:, 23:26]); tip = V[:, 20:23] + w_ * LB * .8; c, s_ = np.cos(V[:, 47]), np.sin(V[:, 47]); W = np.stack([c * tip[:, 0] + s_ * tip[:, 2], tip[:, 1], c * tip[:, 2] - s_ * tip[:, 0]], 1); vel = np.gradient(W, axis=0) * 30; vel = np.stack([c * vel[:, 0] - s_ * vel[:, 2], vel[:, 1], s_ * vel[:, 0] + c * vel[:, 2]], 1)
+        name, secs, keys, marks, feet = job
+        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; n = int(round(secs * 30)); V = np.array([kf(i / n, T, K) for i in range(n + 1)])
+        if feet: V[:, 12:20] = [kf(i / n, [q[0] / secs for q in feet], [np.r_[q[1], q[2]] for q in feet]) for i in range(n + 1)]
+        elif name != 'roi': low = np.array(K); low[:, [14, 18]] *= low[:, [14, 18]] > .055; V[:, [14, 18]] = [kf(i / n, T, low[:, [14, 18]]) for i in range(n + 1)]; steps(V, [q * secs for q in T], K, secs)      # small lifts that were told are left to the steps
+        else: steps(V, [q * secs for q in T], K, secs)
+        V = clear(human(V), 5)
+        if name == 'die': a = int(round(2.2 * 30)); u_ = np.arange(n - a + 1) / (n - a); V[a:] = [between(V.copy(), (a + (n - a) * .5 * (1 - (1 - q) ** 2)) / n) for q in u_]      # he lies there: the last movement dies away, nothing pulls him back to where the pose was told
+        w_ = unit(V[:, 23:26]); tip = V[:, 20:23] + w_ * LB * .8; c, s_ = np.cos(V[:, 47]), np.sin(V[:, 47]); W = np.stack([c * tip[:, 0] + s_ * tip[:, 2], tip[:, 1], c * tip[:, 2] - s_ * tip[:, 0]], 1); vel = np.gradient(W, axis=0) * 30; vel = np.stack([c * vel[:, 0] - s_ * vel[:, 2], vel[:, 1], s_ * vel[:, 0] + c * vel[:, 2]], 1)
         across = np.cross(w_, vel); sp = np.linalg.norm(across, axis=1); f = unit(V[:, 26:29] - w_ * (V[:, 26:29] * w_).sum(1, keepdims=True)); last = f[0]; out = []
         for i in range(n + 1):
             e = across[i] / max(sp[i], 1e-6); e = e if e @ last >= 0 else -e; g = f[i] if f[i] @ last >= 0 else -f[i]; q = smooth(1.2, 4.5, sp[i]); last = unit(g * (1 - q) + e * q); out.append(last)
@@ -435,11 +491,11 @@ def motion(h, k, sk, M, G_):
     def bake_plays():      # every blow is worked out by itself, so several at once
         global _PATH; _PATH = path_; own = os.environ.get('CHI'); todo = [q for q in plays if not own or q[0] in own.split(',')]
         with multiprocessing.get_context('fork').Pool(min(4, os.cpu_count())) as pool: rows = pool.map(_path, todo, chunksize=1)
-        for (name, secs, keys, marks), V in zip(todo, rows): C.bake(name, lambda t: show(V[int(round(t * (len(V) - 1)))]), secs, False, marks=marks)
+        for (name, secs, keys, marks, _), V in zip(todo, rows): C.bake(name, lambda t: show(between(V, t), True), secs, False, marks=marks)
 
     eR_, eL_ = swivel(np.array([pose_()] * 3), False)[1, 52:54]; HOLD_ = dict(eR=eR_, eL=eL_); N = pose_(**HOLD_); RT = TAU / 10      # the ring has ten rays: a tenth of a turn looks like none
 
-    def idle(t): b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=-.03 + .022 * b, y=.05 * s_, z=.006 * s_, hip=(.008 * s_, -.02 - .004 * b, 0), head=(.10 - .02 * b, .14 * wave(t, 1, .35), .03 * s_), at=(-.42, .87 + .008 * b, .07), u=(-.27, -.38 - .015 * b, .885), lh=(.40, .84 + .010 * b, .16), curl=.45 + .12 * wave(t, 2, .1), ring=RT * t * 2, **HOLD_))
+    def idle(t): b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=-.03 + .022 * b, y=.05 * s_, z=.006 * s_, hip=(.008 * s_, -.02 - .004 * b, 0), head=(.10 - .02 * b, .14 * wave(t, 1, .35), .03 * s_), at=(-.42, .87 + .008 * b, .07), u=(-.27, -.38 - .015 * b, .885), lh=(.40, .84 + .010 * b, .16), curl=.45 + .12 * wave(t, 2, .1), ring=RT * t * 2, **HOLD_), True)
     C.bake('idle', idle, 5.0)
 
     def goer(t, mode):
@@ -449,7 +505,7 @@ def motion(h, k, sk, M, G_):
 
     go_ = {q: dict(zip(('eR', 'eL'), swivel(np.array([goer(t, q) for t in np.arange(8) / 8]), False)[:, 52:54].mean(0))) for q in ('walk', 'run')}
 
-    def go(mode, **o): return lambda t: joints(m.go(t, arms=lambda p, t, r: arms(p, goer(t, mode) + np.r_[np.zeros(52), go_[mode]['eR'], go_[mode]['eL']]), **o))
+    def go(mode, **o): return lambda t: joints(m.go(t, arms=lambda p, t, r: arms(p, goer(t, mode) + np.r_[np.zeros(52), go_[mode]['eR'], go_[mode]['eL'], 0, 0]), **o))
     wv, wn, wd = 1.5, 38, 24; C.bake('walk', go('walk', stride=wv * wd / 30 / k, duty=wd / wn, lift=.080, lean=.01, bob=.016, sway=.024, heel=.42), wn / 30)      # upright and slow: nobody has ever made him hurry
     rv, rn, rd = 5.0, 24, 9; C.bake('run', go('run', stride=rv * rd / 30 / k, duty=rd / rn, lift=.19, lean=.30, bob=.034, sway=.012, twist=.14, run=1., heel=.82), rn / 30); sk.meta['speed'] = dict(walk=wv, run=rv)
     WL, WR = (.09, .22, 0, 0), (.11, -.20, 0, 0); UP = dict(two=1., fr=(0, -.5, .86))
@@ -459,17 +515,17 @@ def motion(h, k, sk, M, G_):
     play_('attack1', 2.7, [(0, N),
         (.30, pose_(.14, -.26, -.03, (-.02, -.10, -.02), (0, -.12, 0), (.05, .20, 0), WL, (.11, -.16, 0, .1), at=(-.44, 1.04, .44), u=(-.20, .10, .97), lh=(.42, 1.02, .30), al=(-.1, .1, 1.), pa=(-.6, -.6, .1))),
         (.62, pose_(-.10, -.14, -.02, (-.02, -.04, -.04), (0, -.08, 0), (-.25, .10, 0), WL, WR, at=(-.14, 1.44, .60), u=(-.02, .94, .32), **UL)),
-        (.86, pose_(-.24, -.03, 0, (0, .01, -.05), (0, 0, 0), (-.45, 0, 0), WL, WR, at=(-.06, 1.78, .46), u=(0, 1., .03), **UL)),      # he shows it to the sun
+        (.86, pose_(-.24, -.03, 0, (0, -.045, -.05), (0, 0, 0), (-.45, 0, 0), WL, WR, at=(-.06, 1.78, .46), u=(0, 1., .03), **UL)),      # he shows it to the sun
         (.95, pose_(-.16, -.02, 0, (0, -.02, -.02), (0, 0, 0), (-.20, 0, 0), WL, WR, at=(-.05, 1.52, .64), u=(0, -.10, .99), lh=(.40, 1.22, .40), al=(-.2, .3, .9), pa=(-.3, -.8, .3), curl=.25, sp=.6, fr=(0, .3, .8), ring=RT * .5)),
         (1.05, dn(.36, 0.)), (1.16, dn(.38, .02, .04)), (1.30, dn(.30, -.30, -.06)), (1.43, dn(.40, .26, .03)), (1.52, dn(.40, .28, .04)), (1.70, dn(.26, .30, -.16)), (1.84, dn(.44, -.10, .08)), (2.00, dn(.44, -.10, .09)),
         (2.34, pose_(.12, -.04, 0, (0, -.09, .03), (0, 0, 0), (.05, 0, 0), (.07, .12, 0, 0), (.08, -.14, 0, .1), at=(-.44, 1.00, .44), u=(-.18, -.32, .93), lh=(.34, 1.00, .40), ring=RT)), (2.7, pose_(ring=RT))], dict(strike=1.05, strike2=1.43, strike3=1.84))
     # ---- spell 2, Nhat Thuc Den: he lifts the crown from the dark and holds it before the sun; four times the shadow falls
-    cr = lambda y_, tw, by, w_=0.: pose_(-.18 + by, tw, .04, (0, -.03 - by * .4, -.03), (0, tw * .4, 0), (-.42 + by, -tw * .5, 0), WL, WR, at=(-.60, 1.16 + by * .3, .06), u=(-.80, -.12 - by, .50), lh=(.13, y_, .30), al=(-.25, .95, .1), pa=(-.35, .1, -.95), curl=.55, crown=(.04 + w_, y_ - 1.62, .22), ring=RT * 3 * smooth(0, 1, (y_ - 1.6) * 2))
+    cr = lambda y_, tw, by, s_=0.: pose_(-.18 + by, tw, .04, (0, -.075 - by * .12, -.03), (0, tw * .4, 0), (-.42 + by, -tw * .5, 0), WL, WR, at=(-.60, 1.16 + by * .3, .06), u=(-.80, -.12 - by, .50), lh=(.13, y_, .30), al=(-.25, .95, .1), pa=(-.35, .1, -.95), curl=.34, sp=1., cg=1., cs=s_ * TAU, ring=RT * 3 * smooth(0, 1, (y_ - 1.6) * 2))
     play_('attack2', 2.7, [(0, N),
-        (.34, pose_(.16, .10, .02, (0, -.08, 0), (0, .05, 0), (.38, -.05, 0), WL, WR, at=(-.50, .98, .14), u=(-.55, -.35, .76), lh=(.20, 1.58, .28), al=(-.5, .85, -.1), pa=(-.5, .2, -.85), curl=.30)),
-        (.52, pose_(.10, .08, .02, (0, -.07, 0), (0, .05, 0), (.34, -.05, 0), WL, WR, at=(-.54, 1.04, .12), u=(-.62, -.28, .73), lh=(.15, 1.66, .27), al=(-.4, .9, 0), pa=(-.4, .15, -.9), curl=.6, crown=(0, .02, .02))),
-        (.86, cr(2.04, .10, -.10)), (.97, cr(2.10, .10, -.14)), (1.05, cr(1.96, .05, .06)), (1.18, cr(2.08, -.16, -.10, .02)), (1.30, cr(1.96, -.20, .06, .02)), (1.43, cr(2.08, .20, -.10, -.02)), (1.55, cr(1.96, .24, .06, -.02)), (1.67, cr(2.12, 0., -.16)), (1.79, cr(1.90, 0., .16)), (1.94, cr(1.92, 0., .14)),
-        (2.26, pose_(.10, .06, .02, (0, -.06, 0), (0, .04, 0), (.30, -.05, 0), WL, WR, at=(-.50, .98, .16), u=(-.44, -.36, .80), lh=(.15, 1.66, .27), al=(-.4, .9, 0), pa=(-.4, .15, -.9), curl=.6, crown=(0, .02, .02), ring=RT * 3)), (2.36, pose_(.08, .06, .01, (0, -.05, 0), (0, .03, 0), (.24, -.05, 0), at=(-.46, .95, .18), u=(-.32, -.38, .84), lh=(.20, 1.56, .28), al=(-.4, .85, .1), pa=(-.5, .2, -.85), curl=.4, ring=RT * 3)), (2.7, pose_(ring=RT * 3))], dict(strike=1.05, strike2=1.30, strike3=1.55, strike4=1.79))
+        (.34, pose_(.16, .10, .02, (0, -.08, 0), (0, .05, 0), (.38, -.05, 0), WL, WR, at=(-.50, .98, .14), u=(-.55, -.35, .76), lh=(.28, 1.44, .36), al=(-.5, .85, -.1), pa=(-.5, .2, -.85), curl=.30)),
+        (.52, pose_(.10, .08, .02, (0, -.07, 0), (0, .05, 0), (.34, -.05, 0), WL, WR, at=(-.54, 1.04, .12), u=(-.62, -.28, .73), lh=(.24, 1.54, .40), al=(-.4, .9, 0), pa=(-.4, .15, -.9), curl=.6, crown=(0, .02, .02))),
+        (.86, cr(1.96, .10, -.10)), (.97, cr(2.00, .10, -.14, .05)), (1.05, cr(1.90, .05, .06, .14)), (1.18, cr(1.99, -.16, -.10, .30)), (1.30, cr(1.90, -.20, .06, .40)), (1.43, cr(1.99, .20, -.10, .56)), (1.55, cr(1.90, .24, .06, .66)), (1.67, cr(2.01, 0., -.16, .84)), (1.79, cr(1.88, 0., .16, .96)), (1.94, cr(1.90, 0., .14, 1.)),
+        (2.26, pose_(.10, .06, .02, (0, -.06, 0), (0, .04, 0), (.30, -.05, 0), WL, WR, at=(-.50, .98, .16), u=(-.44, -.36, .80), lh=(.24, 1.54, .40), al=(-.4, .9, 0), pa=(-.4, .15, -.9), curl=.6, crown=(0, .02, .02), cs=TAU, ring=RT * 3)), (2.36, pose_(.08, .06, .01, (0, -.05, 0), (0, .03, 0), (.24, -.05, 0), at=(-.46, .95, .18), u=(-.32, -.38, .84), lh=(.28, 1.42, .36), al=(-.4, .85, .1), pa=(-.5, .2, -.85), curl=.4, cs=TAU, ring=RT * 3)), (2.7, pose_(ring=RT * 3, cs=TAU))], dict(strike=1.05, strike2=1.30, strike3=1.55, strike4=1.79))
     # ---- his common blow: one wide cut from his right to his left, both hands
     play_('attack3', 1.9, [(0, N),
         (.36, pose_(.10, -.46, -.05, (-.03, -.12, -.03), (0, -.22, 0), (.05, .52, 0), WL, (.12, -.20, 0, .1), at=(-.52, 1.18, .02), u=(-.72, .26, -.64), lh=(.26, 1.12, .48), al=(-.1, .1, 1), pa=(-.3, -.9, 0), curl=.2, sp=.6)),
@@ -483,7 +539,7 @@ def motion(h, k, sk, M, G_):
     play_('howl', 2.8, [(0, N), (.44, pose_(.34, 0, 0, (0, -.14, .02), head=(.40, 0, 0), at=(-.36, .98, .26), lh=(.26, .98, .32), al=(-.4, .3, .8), curl=1.0)), (.92, ro(.12, .10, 1.5)), (1.18, ro(-.06, .16, 2.6)), (1.44, ro(.08, .12, 3.7)), (1.70, ro(-.05, .16, 4.7)), (1.94, ro(.0, .08, 5.5)), (2.24, pose_(.14, 0, 0, (0, -.08, .02), head=(.2, 0, 0), at=(-.44, .98, .24), u=(-.30, -.40, .84), lh=(.42, .90, .22), ring=RT * 6)), (2.8, pose_(ring=RT * 6))])
     play_('hit', .6, [(0, N), (.14, pose_(-.14, .22, .06, (0, -.03, -.05), (-.04, .08, 0), (.16, -.20, .08), (.05, .07, 0, 0), (.07, -.16, 0, .2), at=(-.46, 1.00, .12), u=(-.28, -.42, .84), lh=(.42, .92, .16), crown=(0, .015, -.01))), (.6, N)])
     # ---- for the films: he speaks; he takes the point of the spear in his bare hand, and thrusts the man away
-    def talk(t): b = wave(t); e = wave(t, 2, .2); return show(pose_(eR=eR_, x=-.04 + .02 * b, y=.06 * wave(t, 1, .1), hip=(.01 * b, -.02, 0), head=(.14 + .05 * e, .10 * wave(t, 1, .3), .05 * wave(t, 1, .6)), at=(-.42, .87, .07), u=(-.27, -.38, .885), lh=(.36 + .03 * e, 1.06 + .05 * b, .36), al=(.15, .35, .90), pa=(-.25, .90, -.2), curl=.40 + .15 * e, ring=RT * t * 2))
+    def talk(t): b = wave(t); e = wave(t, 2, .2); return show(pose_(eR=eR_, x=-.04 + .02 * b, y=.06 * wave(t, 1, .1), hip=(.01 * b, -.02, 0), head=(.14 + .05 * e, .10 * wave(t, 1, .3), .05 * wave(t, 1, .6)), at=(-.42, .87, .07), u=(-.27, -.38, .885), lh=(.36 + .03 * e, 1.06 + .05 * b, .36), al=(.15, .35, .90), pa=(-.25, .90, -.2), curl=.40 + .15 * e, ring=RT * t * 2), True)
     C.bake('talk', talk, 5.0); cat = lambda b, y_=0.: pose_(.06 + b, .32 + y_, 0, (.01, -.06, .04), (0, .15, 0), (.12, -.30, 0), (.08, .16, 0, 0), (.10, -.18, 0, .1), at=(-.50, .94, .10), u=(-.40, -.40, .82), lh=(.10, 1.20, .62), al=(-.35, .45, .80), pa=(-.75, -.1, .6), curl=1.05)
     play_('catch', 3.0, [(0, N), (.16, cat(0.)), (.30, cat(-.05, .05)), (1.6, cat(-.02, .03)), (2.0, cat(.03, 0.)), (2.6, cat(0., .06)), (3.0, cat(0., .06))], dict(strike=.16))
     play_('blast', 1.9, [(0, cat(0., .06)), (.42, pose_(-.10, .60, 0, (0, -.08, -.05), (0, .20, 0), (.05, -.55, 0), WL, WR, at=(-.40, .96, .30), u=(-.20, -.35, .90), lh=(.38, 1.30, .06), al=(.1, .8, .55), pa=(0, -.2, 1), curl=.55, crown=(0, .03, 0), ring=RT * 2)),
@@ -523,7 +579,7 @@ def motion(h, k, sk, M, G_):
         (1.30, pose_(.20, .0, -.02, (-.02, -.16, .16), (.04, -.05, 0), (-.06, .02, 0), (.10, .10, 0, .45), (.10, .42, 0, 0), at=(-.06, 1.02, .70), u=(.14, -.10, .98), lh=(.48, 1.00, .20), al=(.4, -.2, .9), curl=.5, ring=RT)),
         (1.42, pose_(.18, -.42, -.05, (-.04, -.15, .17), (.03, -.22, 0), (-.04, .32, 0), (.10, .10, 0, .5), (.10, .42, 0, 0), at=(-.46, 1.04, .50), u=(-.84, .0, .54), lh=(.32, 1.06, .52), al=(0, 0, 1), curl=.4, ring=RT)),
         (1.62, pose_(.02, -.16, -.03, (-.02, -.08, .14), (0, -.10, 0), (-.10, .12, 0), (.10, .20, .05, .2), (.10, .42, 0, 0), at=(-.26, 1.42, .60), u=(-.30, .88, .36), lh=(.14, 1.24, .60), al=(-.7, .3, .6), curl=.3, two=.3, ring=RT)),
-        (1.80, pose_(-.14, -.02, 0, (0, -.02, .10), (-.02, 0, 0), (-.18, .02, 0), (.10, .40, .10, 0), (.10, .42, 0, 0), at=(-.06, 1.74, .48), u=(0, 1., .06), **ST)),
+        (1.80, pose_(-.14, -.02, 0, (0, -.09, .10), (-.02, 0, 0), (-.18, .02, 0), (.10, .40, .10, 0), (.10, .42, 0, 0), at=(-.06, 1.74, .48), u=(0, 1., .06), **ST)),
         (2.00, pose_(.32, .02, 0, (0, -.24, .20), (.10, 0, 0), (-.16, 0, 0), (.10, .62, 0, 0), (.10, .30, 0, .5), at=(-.05, .86, .84), u=(0, -.52, .85), sink=.03, **ST)),
         (2.16, pose_(.33, .02, 0, (0, -.25, .20), (.10, 0, 0), (-.14, 0, 0), (.10, .62, 0, 0), (.10, .30, 0, .5), at=(-.05, .85, .84), u=(0, -.52, .85), sink=.03, **ST)),
         (2.50, pose_(.16, -.04, 0, (0, -.12, .12), (.04, 0, 0), (0, 0, 0), (.08, .40, .02, 0), (.09, .10, .03, .2), at=(-.30, .96, .54), u=(-.16, -.34, .92), lh=(.34, .94, .40), ring=RT)), (2.9, pose_(ring=RT))], dict(strike=.80, strike2=1.30, strike3=2.00))
@@ -557,12 +613,12 @@ def motion(h, k, sk, M, G_):
         (.70, pose_(.18, -.30, .02, (.02, -.14, .10), (.03, -.14, 0), (-.05, .26, 0), (.09, .30, 0, 0), (.12, -.22, 0, .3), at=(-.50, 1.00, -.04), u=(-.70, -.30, .55), lh=(.12, 1.32, .74), al=(-.02, .42, .90), pa=(-.1, -.88, .42), curl=.05, sp=1., ring=RT)),
         (.92, pose_(.20, -.34, .02, (.02, -.15, .11), (.03, -.16, 0), (-.05, .30, 0), (.09, .30, 0, 0), (.12, -.22, 0, .3), at=(-.50, 1.00, -.05), u=(-.70, -.30, .55), lh=(.11, 1.32, .76), al=(-.02, .42, .90), pa=(-.1, -.88, .42), curl=.10, sp=1., ring=RT)),
         (1.02, pose_(.16, -.26, .02, (.02, -.14, .09), (.03, -.12, 0), (-.05, .22, 0), (.09, .30, 0, 0), (.12, -.22, 0, .3), at=(-.50, 1.00, -.06), u=(-.72, -.28, .52), lh=(.14, 1.32, .66), al=(-.02, .60, .75), pa=(-.1, -.75, .60), curl=1.25, ring=RT * 1.5)),
-        (1.34, pose_(-.04, .46, -.02, (-.02, -.10, -.08), (0, .20, 0), (0, -.42, 0), (.09, .30, 0, 0), (.12, -.22, 0, .1), at=(-.44, 1.10, .06), u=(-.55, -.05, .82), lh=(.42, 1.04, .10), al=(-.20, .55, .80), pa=(-.6, -.6, .3), curl=1.25, ring=RT * 2)),
+        (1.34, pose_(-.04, .46, -.02, (-.02, -.10, -.08), (0, .20, 0), (0, -.42, 0), (.09, .30, 0, 0), (.12, -.22, 0, .1), at=(-.48, .98, .26), u=(-.50, -.10, .84), lh=(.42, 1.04, .10), al=(-.20, .55, .80), pa=(-.6, -.6, .3), curl=1.25, ring=RT * 2)),
         (1.60, pose_(.18, -.10, .02, (.0, -.18, .16), (.05, -.06, 0), (-.10, .10, 0), (.09, .34, 0, 0), (.12, -.24, 0, .6), at=(-.20, .98, .74), u=(.16, .04, .98), fr=(0, 1, 0), lh=(.46, .96, -.02), al=(.1, -.3, .9), pa=(-.9, -.2, 0), curl=1.2, ring=RT * 3)),
         (1.80, pose_(.18, -.08, .02, (.0, -.18, .16), (.05, -.05, 0), (-.10, .08, 0), (.09, .34, 0, 0), (.12, -.24, 0, .6), at=(-.20, .97, .74), u=(.16, .04, .98), fr=(0, 1, 0), lh=(.46, .95, -.02), al=(.1, -.3, .9), pa=(-.9, -.2, 0), curl=1.2, ring=RT * 3)),
         (2.24, pose_(.08, -.02, 0, (0, -.08, .04), head=(0, 0, 0), L=(.07, .16, .02, 0), at=(-.34, .98, .42), u=(-.16, -.28, .94), curl=.8, ring=RT * 3)), (2.7, pose_(ring=RT * 3))], dict(strike=1.02, strike2=1.60))
     # ---- Vanh Nhat Bay: he tears the wheel of the sun off his back and it flies, flat and burning, there and back again
-    th = lambda **o: pose_(.24, .52, .02, (.02, -.14, .10), (.03, .24, 0), (-.08, -.52, 0), (.09, .30, 0, 0), (.12, -.22, 0, .4), at=(-.46, 1.00, -.02), u=(-.62, -.35, .62), **o)
+    th = lambda **o: pose_(.24, .52, .02, (.02, -.14, .10), (.03, .24, 0), (-.08, -.52, 0), (.09, .30, 0, 0), (.12, -.22, 0, .4), at=(-.43, .92, .30), u=(-.56, -.42, .70), **o)
     play_('vanh', 3.1, [(0, N),
         (.34, pose_(.0, .34, 0, (.01, -.05, -.03), (0, .14, 0), (-.05, -.25, 0), WL, WR, at=(-.46, .94, .20), u=(-.34, -.42, .84), lh=(.46, 1.52, .16), al=(.10, .95, -.2), pa=(-.9, 0, -.3), curl=.30, sp=.8, ring=RT * 2)),
         (.66, pose_(-.10, .62, .02, (.01, -.07, -.08), (0, .28, 0), (-.05, -.50, 0), WL, WR, at=(-.46, .96, .22), u=(-.32, -.40, .86), lh=(.50, 1.54, .02), al=(.25, .80, -.5), pa=(-.7, .1, -.7), curl=.75, ring=RT * 6, sun=(.0, .10, -.02), flat=.0)),
@@ -574,9 +630,9 @@ def motion(h, k, sk, M, G_):
         (2.40, pose_(-.05, .16, 0, (0, -.04, -.02), (0, .06, 0), (-.05, -.10, 0), at=(-.44, .94, .18), u=(-.32, -.42, .84), lh=(.46, 1.36, .20), al=(.1, .9, .3), pa=(-.7, 0, .6), curl=.40, ring=RT * 56)), (3.1, pose_(ring=RT * 60))], dict(strike=1.02, strike2=1.88))
     # ---- Quy Truoc Ta: his foot comes down and the stones kneel; then the sword ploughs a furrow of fire out of the ground
     play_('quy', 2.8, [(0, N),
-        (.34, pose_(-.06, .05, .05, (-.05, .0, -.02), (-.02, 0, .04), (-.12, 0, 0), (.07, .16, .22, -.1), (.08, -.10, 0, 0), at=(-.50, 1.02, .10), u=(-.62, -.26, .70), lh=(.50, 1.18, .16), al=(.4, .7, .4), pa=(-.4, -.4, .7), curl=.9)),
-        (.66, pose_(-.14, .06, .07, (-.06, .02, -.03), (-.04, 0, .06), (-.16, 0, 0), (.08, .24, .36, -.2), (.08, -.10, 0, 0), at=(-.52, 1.08, .08), u=(-.66, -.20, .70), lh=(.52, 1.28, .12), al=(.4, .75, .4), pa=(-.4, -.4, .7), curl=1.1)),
-        (.84, pose_(.30, -.04, 0, (.02, -.20, .10), (.06, 0, 0), (.0, 0, 0), (.09, .30, 0, 0), (.12, -.20, 0, .3), at=(-.50, .92, .02), u=(-.66, -.22, .68), lh=(.46, .78, .20), al=(.3, -.75, .5), pa=(-.4, -.6, -.3), curl=1.2, ring=RT)),
+        (.34, pose_(-.06, .05, .05, (-.05, .0, -.02), (-.02, 0, .04), (-.12, 0, 0), (.07, .16, .22, -.1), (.06, -.09, 0, 0), at=(-.50, 1.02, .10), u=(-.62, -.26, .70), lh=(.50, 1.18, .16), al=(.4, .7, .4), pa=(-.4, -.4, .7), curl=.9)),
+        (.66, pose_(-.14, .06, .07, (-.06, -.04, -.03), (-.04, 0, .06), (-.16, 0, 0), (.08, .24, .36, -.2), (.06, -.09, 0, 0), at=(-.52, 1.08, .08), u=(-.66, -.20, .70), lh=(.52, 1.28, .12), al=(.4, .75, .4), pa=(-.4, -.4, .7), curl=1.1)),
+        (.84, pose_(.30, -.04, 0, (.02, -.20, .10), (.06, 0, 0), (.0, 0, 0), (.09, .30, 0, 0), (.06, -.09, 0, .2), at=(-.50, .92, .02), u=(-.66, -.22, .68), lh=(.46, .78, .20), al=(.3, -.75, .5), pa=(-.4, -.6, -.3), curl=1.2, ring=RT)),
         (1.04, pose_(.26, -.38, -.03, (.0, -.22, .06), (.06, -.18, 0), (-.06, .40, 0), (.09, .30, 0, 0), (.12, -.20, 0, .3), at=(-.54, .80, .0), u=(-.52, -.44, -.70), lh=(.36, .96, .46), al=(-.1, .1, 1), pa=(-.4, -.9, 0), curl=.4, sp=.4, ring=RT, sink=.05)),
         (1.30, pose_(.28, -.50, -.04, (-.02, -.23, .04), (.06, -.24, 0), (-.06, .52, 0), (.09, .30, 0, 0), (.12, -.20, 0, .3), at=(-.54, .79, -.04), u=(-.46, -.44, -.75), lh=(.32, 1.00, .50), al=(-.1, .1, 1), pa=(-.4, -.9, 0), curl=.2, sp=.7, ring=RT, sink=.05)),
         (1.52, pose_(.26, .05, .02, (.02, -.20, .12), (.05, .04, 0), (-.14, 0, 0), (.09, .32, 0, 0), (.12, -.20, 0, .5), at=(-.14, .88, .72), u=(-.05, -.48, .87), lh=(.50, .92, .22), al=(.4, -.4, .8), curl=.5, ring=RT * 2, sink=.05)),
@@ -585,11 +641,14 @@ def motion(h, k, sk, M, G_):
         (2.34, pose_(.05, .05, 0, (0, -.07, .02), (0, .02, 0), (0, -.02, 0), (.07, .14, .02, 0), (.08, -.14, 0, .1), at=(-.28, 1.06, .52), u=(-.12, .05, .98), lh=(.44, .92, .16), ring=RT * 3)), (2.8, pose_(ring=RT * 3))], dict(strike=.84, strike2=1.52))
     # ---- Vong Xoay Hoang Hon: he turns twice on his heel, the sword a wheel round him
     sp_ = lambda ry, y_, hipy=-.16, **o: pose_(.10, -.10, -.06, (0, hipy, 0), (.02, -.04, 0), (.0, .16, 0), (.13, .10, 0, .15), (.13, -.14, 0, .15), at=(-.54, y_, .34), u=(-.88, -.04, .46), lh=(.56, y_ + .06, .06), al=(.90, .10, .3), pa=(0, -1, .1), curl=.15, sp=.8, ry=ry, ring=RT * ry, **o)
+    b_ = m.J['toe'] / k; f_ = m.foot / k; px, pz = .015 - b_[0], -b_[2]      # the ball of his left foot stands on the axis and stays there, the right one is off the ground
+    TURN = [(0, (.05, .07, 0, 0), (.06, -.09, 0, 0)), (.14, (.07, .10, .035, .1), (.06, -.09, 0, 0)), (.28, (.10, .14, 0, 0), (.06, -.09, 0, 0)), (.42, (.10, .14, 0, 0), (.10, -.14, .035, .2)), (.56, (.10, .14, 0, 0), (.13, -.18, 0, .1)), (.68, (.03, .06, .045, .2), (.13, -.18, 0, .15)), (.80, (px, pz, 0, .28), (.13, -.18, 0, .3)),
+        (.96, (px, pz, 0, .34), (.12, -.20, .10, .55)), (1.40, (px, pz, 0, .34), (.10, -.22, .13, .65)), (1.80, (px, pz, 0, .30), (.12, -.24, .09, .55)), (1.95, (px, pz, 0, .06), (.13, -.34, 0, .45)), (2.24, (px, pz, 0, 0), (.13, -.34, 0, .45)), (2.42, (px, pz, 0, 0), (.09, -.20, .045, .3)), (2.58, (px, pz, 0, 0), (.06, -.09, 0, 0)), (2.72, (.02, .04, .03, .1), (.06, -.09, 0, 0)), (2.86, (.05, .07, 0, 0), (.06, -.09, 0, 0)), (2.9, (.05, .07, 0, 0), (.06, -.09, 0, 0))]
     play_('xoay', 2.9, [(0, N),
         (.38, pose_(.14, -.42, -.04, (-.02, -.14, -.02), (0, -.22, 0), (.02, .50, 0), (.10, .14, 0, 0), (.13, -.18, 0, .1), at=(-.54, 1.04, .06), u=(-.82, .04, -.56), lh=(.30, 1.10, .48), al=(-.4, 0, .9), pa=(-.3, -.9, 0), curl=.4)),
         (.76, pose_(.16, -.54, -.05, (-.03, -.18, -.02), (0, -.30, 0), (.02, .66, 0), (.10, .14, 0, 0), (.13, -.18, 0, .1), at=(-.54, 1.03, .0), u=(-.76, .06, -.64), lh=(.22, 1.12, .54), al=(-.5, 0, .85), pa=(-.3, -.9, 0), curl=.6, ry=-.25)),
         (1.00, sp_(1.05, 1.02)), (1.20, sp_(3.6, 1.05)), (1.40, sp_(TAU, 1.10)), (1.60, sp_(TAU + 2.6, 1.16)), (1.80, sp_(TAU * 2 - .9, 1.20)), (1.98, pose_(.20, .40, .04, (.02, -.18, .06), (.03, .18, 0), (-.04, -.34, 0), (.12, .24, 0, 0), (.13, -.20, 0, .4), at=(-.02, 1.06, .64), u=(.56, .02, .82), lh=(.52, 1.00, -.06), al=(.6, -.4, .5), curl=.6, ry=TAU * 2, ring=RT * TAU * 2)),
-        (2.16, pose_(.20, .48, .04, (.02, -.18, .06), (.03, .22, 0), (-.02, -.44, 0), (.12, .24, 0, 0), (.13, -.20, 0, .4), at=(.04, 1.07, .64), u=(.70, .06, .70), lh=(.52, .98, -.10), al=(.6, -.4, .5), curl=.7, ry=TAU * 2, ring=RT * TAU * 2)), (2.54, pose_(.08, .10, 0, (0, -.08, .02), (0, .03, 0), (0, -.06, 0), (.08, .16, .01, 0), (.09, -.14, 0, .1), at=(-.30, .98, .50), u=(-.12, -.25, .96), ry=TAU * 2, ring=RT * 13)), (2.9, pose_(ry=TAU * 2, ring=RT * 13))], dict(strike=1.00, strike2=1.40, strike3=1.98))
+        (2.16, pose_(.20, .48, .04, (.02, -.18, .06), (.03, .22, 0), (-.02, -.44, 0), (.12, .24, 0, 0), (.13, -.20, 0, .4), at=(.04, 1.07, .64), u=(.70, .06, .70), lh=(.52, .98, -.10), al=(.6, -.4, .5), curl=.7, ry=TAU * 2, ring=RT * TAU * 2)), (2.54, pose_(.08, .10, 0, (0, -.08, .02), (0, .03, 0), (0, -.06, 0), (.08, .16, .01, 0), (.09, -.14, 0, .1), at=(-.30, .98, .50), u=(-.12, -.25, .96), ry=TAU * 2, ring=RT * 13)), (2.9, pose_(ry=TAU * 2, ring=RT * 13))], dict(strike=1.00, strike2=1.40, strike3=1.98), feet=TURN)
     # ---- Hoi Chuong Thu Muoi: the sword stands in the ground like a bell, and his fist tolls it three times
     be_ = lambda ly, lz, x_, tw=0.: pose_(.20 + x_ * .8, tw, 0, (0, -.13 - x_ * .3, .05), (.05, 0, 0), (.22 - x_, -tw, 0), WL, (.11, -.20, 0, .3), at=(-.10, 1.00, .66), u=(.02, -.99, .04), fr=(0, .05, 1), lh=(.10, ly, lz), al=(-.45, .60, .55), pa=(-.75, -.60, -.1), curl=1.25, ring=RT, sink=.36)
     play_('chuong', 4.4, [(0, N),
@@ -607,7 +666,7 @@ def motion(h, k, sk, M, G_):
         (2.85, wd(0.)), (3.05, wd(-.03, 1.40)), (3.50, wd(.01, 1.36)), (3.80, wd(-.02, 1.37)), (4.20, pose_(-.02, .03, 0, (0, -.04, 0), head=(.02, 0, 0), at=(-.48, .98, .16), u=(-.40, -.12, .90), lh=(.50, 1.02, .16), al=(.4, -.3, .7), curl=.4, ring=RT * 6)), (4.6, pose_(ring=RT * 6))], dict(strike=2.85))
     # ---- Mat Troi Roi: he leaps (king.gd lifts him), hangs below the wheel that lies flat over him, and comes down behind his point
     hg = lambda b, y_: pose_(-.16 + b, -.05, 0, (0, .0, -.04), (.02, 0, 0), (.36, 0, 0), (.07, .12, .20, .5), (.09, -.18, .10, .7), at=(-.30, y_, .36), u=(-.14, .10, .98), fr=(0, -.5, .86), lh=(.50, y_ - .22, .16), al=(.6, .4, .5), pa=(-.3, -.3, .8), curl=.2, sp=.8, ring=RT * 8 * (y_ - 1.), sun=(0, .95, .10), flat=1.)
-    play_('roi', 3.2, [(0, N), (.32, pose_(.36, .05, 0, (0, -.30, .02), (.08, 0, 0), (-.20, 0, 0), (.09, .16, 0, .1), (.10, -.14, 0, .3), at=(-.50, .94, .02), u=(-.62, -.40, .67), lh=(.46, .80, .02), al=(.2, -.8, .2), curl=.7)), (.44, pose_(.34, .05, 0, (0, -.32, .02), (.08, 0, 0), (-.26, 0, 0), (.09, .16, 0, .1), (.10, -.14, 0, .3), at=(-.50, .93, .0), u=(-.62, -.42, .66), lh=(.46, .78, .0), al=(.2, -.8, .2), curl=.8)),
+    play_('roi', 3.2, [(0, N), (.32, pose_(.36, .05, 0, (0, -.30, .02), (.08, 0, 0), (-.20, 0, 0), (.09, .16, 0, .1), (.10, -.14, 0, .3), at=(-.52, .86, .14), u=(-.62, -.40, .67), lh=(.46, .80, .02), al=(.2, -.8, .2), curl=.7)), (.44, pose_(.34, .05, 0, (0, -.32, .02), (.08, 0, 0), (-.26, 0, 0), (.09, .16, 0, .1), (.10, -.14, 0, .3), at=(-.52, .85, .14), u=(-.62, -.42, .66), lh=(.46, .78, .0), al=(.2, -.8, .2), curl=.8)),
         (.70, pose_(-.10, 0, 0, (0, .02, 0), (0, 0, 0), (-.20, 0, 0), (.07, .04, .06, .9), (.08, -.12, .04, 1.), at=(-.40, 1.40, .30), u=(-.30, .30, .90), lh=(.46, 1.36, .24), al=(.4, .8, .4), curl=.3, ring=RT * 2, sun=(0, .4, .04), flat=.45)), (1.00, hg(0., 1.56)), (1.45, hg(-.06, 1.64)),
         (1.60, pose_(.16, 0, 0, (0, -.06, .02), (.10, 0, 0), (.24, 0, 0), (.08, .16, .14, .3), (.10, -.20, .10, .6), at=(-.32, 1.24, .54), u=(-.06, -.62, .78), fr=(0, .3, .9), lh=(.56, 1.26, .06), al=(.8, .3, .2), pa=(0, -.8, .4), curl=.4, ring=RT * 6, sun=(0, .5, .05), flat=.6)),
         (1.72, pose_(.40, .02, 0, (0, -.42, .10), (.08, 0, 0), (-.10, 0, 0), (.11, .38, 0, 0), (.12, -.30, 0, .8), at=(-.33, .88, .54), u=(-.05, -.92, .38), fr=(0, .3, .9), lh=(.58, 1.02, .04), al=(.8, .1, .2), pa=(0, -.9, .3), curl=.5, sp=.5, sink=.16, ring=RT * 7)), (1.86, pose_(.42, .02, 0, (0, -.43, .10), (.08, 0, 0), (-.06, 0, 0), (.11, .38, 0, 0), (.12, -.30, 0, .8), at=(-.33, .87, .54), u=(-.05, -.92, .38), fr=(0, .3, .9), lh=(.57, .98, .05), al=(.8, 0, .2), pa=(0, -.9, .3), curl=.6, sink=.16, ring=RT * 7)),
@@ -626,6 +685,10 @@ def motion(h, k, sk, M, G_):
         (2.50, pose_(.32, .10, .02, (.01, -.24, .12), (.06, .04, 0), (-.18, -.05, 0), (.10, .36, 0, 0), (.12, -.24, 0, .5), at=(-.24, .88, .68), u=(-.06, -.24, .97), lh=(.56, .96, .02), al=(.6, -.3, .3), curl=.5, ring=RT * 6)), (2.76, pose_(.32, .10, .02, (.01, -.24, .12), (.06, .04, 0), (-.16, -.05, 0), (.10, .36, 0, 0), (.12, -.24, 0, .5), at=(-.24, .87, .67), u=(-.06, -.26, .96), lh=(.54, .94, .04), al=(.6, -.4, .3), curl=.5, ring=RT * 6)), (3.10, pose_(.08, .03, 0, (0, -.09, .03), L=(.08, .20, 0, 0), R=(.09, -.18, 0, .2), at=(-.38, .92, .28), u=(-.20, -.34, .92), lh=(.44, .88, .14), ring=RT * 6)), (3.5, pose_(ring=RT * 6))], dict(strike=1.10, strike2=1.90, strike3=2.50))
     bake_plays()
     if os.environ.get('NHIN'): return h, sk, M, show, m, G_, C
+    for nm, n in (('idle', 2), ('talk', 2), ('walk', 1), ('run', 1)):      # where a loop closes the wheels stand a tenth of a turn further, which looks the same: they never spin back to where they began
+        if nm in C.all:
+            q = C.all[nm]['q']
+            for w_, g in (('quang', 1), ('quang2', -1)): e = Rotation.from_quat(q[0, sk.i(w_)]) * Rotation.from_rotvec((0, 0, g * n * TAU / 10)); e = e.as_quat(); q[-1, sk.i(w_)] = e * (1 if e @ q[-2, sk.i(w_)] >= 0 else -1)
     if TWO[0]:
         V2.fold(C, sk, k, LB, U_(h, 0, 1.700, -.225)); lights = [dict(bone='quang', off=[0, 0, .10 * k], col='ff9a3c', range=6.5, power=2.2), dict(bone='itemR', off=[0, 0, .75 * k], col='ff8a2a', range=3.5, power=1.0)]
         return finish('trum_10_2', sk, M, C, (NIGHT, '24090d', 'd2a044', '1b1a21', V2.FIRE, V2.WHITE_), sk.meta['speed'], 4.4, looks=dict(vein=.22, vein_col='ff4a0c', rim=.60, rim_col='ff8a4a', power=1.0), lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, bias=1.5, near=13., feet=['footL', 'footR', 'toeL', 'toeR']))

@@ -23,10 +23,15 @@ def dom_lua():
     sk.add('root', None, (0, 0, 0)); sk.add('hips', 'root', c0 + A(0, -.20, 0), c0, .30); sk.add('chest', 'hips', c0 + A(0, -.12, 0), c0 + A(0, .10, 0), .36); base = c0 + A(0, .36, -.01); sk.add('head', 'chest', base, base + A(0, .24, 0) * s1, .15 * s1); sk.add('jaw', 'head', base + A(0, .062, .012) * s1)
     SK = {'de': (c0 + A(.265, -.02, .13), .86, -.12, 1.60), 'nai': (c0 + A(-.245, .0, .14), -.80, .08, 1.60)}; HR = {}
     for n, (o, yw, rl, sc) in SK.items(): R = rot(Y, yw) @ rot(Z, rl) @ rot(X, .06); HR[n] = R; sk.add('so_' + n, 'chest', o, o + R @ Z * .3, .12); sk.add('ham_' + n, 'so_' + n, o + R @ A(0, .060, -.045) * sc)
+    SO = [c0 + A(.012 * np.sin(i * 1.7), .085 + .088 * i, -.055 + .012 * i) for i in range(4)]; [sk.add('song%d' % i, 'chest' if i == 0 else 'song%d' % (i - 1), SO[i], SO[i] + A(0, .08, 0), .03) for i in range(4)]
     # xương lửa: năm lưỡi trên đầu, hai bên sườn giỏ; không gắn lò xo nên lúc chết xẹp được
     TOP = [('lua%d' % i, base + A(x, .36, z)) for i, (x, z) in enumerate(((0, -.06), (.13, -.04), (-.13, -.04), (.07, -.16), (-.07, -.16)))]; FL = {}
     for n, q in TOP: FL[n] = [sk.add('%s_%d' % (n, j), 'head' if j == 0 else '%s_%d' % (n, j - 1), q + A((q[0]) * .5, .185, -.05) * j) for j in range(4)]
     for S, s in (('L', 1), ('R', -1)): sk.add('arm' + S, 'chest', c0 + A(s * .44, -.02, .10), c0 + A(s * .60, -.06, .30), .07); sk.add('hand' + S, 'arm' + S, c0 + A(s * .62, -.06, .32), c0 + A(s * .62, -.06, .48), .07)
+    NG = {}
+    for S, s in (('L', 1), ('R', -1)):      # năm ngón tay xương, mỗi ngón hai đốt
+        hp = sk.at('hand' + S); cl = .05 if S == 'R' else 0
+        for j in range(5): z = (j - 1.5) * .036; dd = unit(A(s * -.12, z * 4 + .10, 1)) if j < 4 else unit(A(-s * .85, .35, .55)); a, b, e = (hp + A(0, z, .02), hp + A(-s * cl * .4, z * 1.5, .02) + dd * .085, hp + A(-s * cl * 1.6, z * 1.6 - .03, .015) + dd * (.165 - cl)) if j < 4 else (hp + A(-s * .02, .01, .01), hp + dd * .075, hp + dd * .115 + A(0, -.01, .035)); sk.add('ng%d%s' % (j, S), 'hand' + S, a, b, .015); sk.add('ng%db%s' % (j, S), 'ng%d%s' % (j, S), b, e, .012); NG[j, S] = (a, b, e)
     flows(sk, 'chest', [c0 + A(.22, .10, -.36), c0 + A(0, .12, -.40), c0 + A(-.22, .10, -.36)], (0, -.15, -.05)); sk.add('orbit', 'root', tuple(c0))
     # ---- giỏ lửa sắt, méo như bị đập
     R_ = lambda y: np.interp(y, [-.46, -.40, -.20, .02, .10], [.10, .20, .345, .415, .455]); dent = lambda P: P + A(0, 1, 0) * (.030 * np.sin(np.arctan2(P[..., 0], P[..., 2]) * 2 + .7))[..., None] * smooth(-.45, .05, P[..., 1])[..., None] - P * A(1, 0, 1) * (.13 * np.exp(-((np.arctan2(P[..., 0], P[..., 2]) - 2.3) / .5) ** 2))[..., None]; q = []; rs = lambda: (np.ones(3) * g.uniform(.62, 1.0))
@@ -37,12 +42,14 @@ def dom_lua():
     q += [lathe([(0, -.56), (.035, -.54), (.060, -.49), (.13, -.455), (.20, -.42), (.18, -.415), (0, -.43)], 14, col=(.7,) * 3, **m3)]; M.add(join(q).map(None, c0), 'chest', soft=0)
     # than: cục đen nằm, cục hồng xen giữa
     bed = [_orb((0, -.16, 0), 1., 16, (.33, .20, .33), stuff=GLOW, slot=5, glow=.55)]
-    for i in range(74): a, r, y = g.uniform(0, TAU), .34 * np.sqrt(g.uniform(.05, 1)), 0; y = g.uniform(-.34, .035); r = min(r, R_(y) - .055) if y > -.05 else R_(y) - .045; hot = g.random() < .38; e = _orb((np.sin(a) * r, y, np.cos(a) * r), g.uniform(.040, .072), 6, tuple(g.uniform(.7, 1.2, 3)), **(dict(stuff=GLOW, slot=5, glow=1.0) if hot else dict(stuff=STONE, slot=0, col=hexc('1c1614') * g.uniform(.8, 1.6)))); bed.append(e.map(rot(Y, a)) if False else e)
+    for i in range(112): a, r, y = g.uniform(0, TAU), .34 * np.sqrt(g.uniform(.05, 1)), 0; y = g.uniform(-.34, .035); r = min(r, R_(y) - .055) if y > -.05 else R_(y) - .045; hot = g.random() < .30; e = _orb((np.sin(a) * r, y, np.cos(a) * r), g.uniform(.040, .072), 6, tuple(g.uniform(.7, 1.2, 3)), **(dict(stuff=GLOW, slot=5, glow=1.0) if hot else dict(stuff=STONE, slot=0, col=hexc('1c1614') * g.uniform(.8, 1.6)))); bed.append(e.map(rot(Y, a)) if False else e)
     M.add(join(bed).map(None, c0), 'chest', soft=0)
     # ---- ba sọ
     h.J['head'] = base; h.hk = s1; skull(h, tris=4600); [h.onhead(deep_eye((s * .0325, .121, .074), (s * .05, 0, 1), .0245, .11, 1.35)) or h.onhead(orb_((s * .0325, .121, .084), .0190, 10, stuff=GLOW, slot=5, glow=1.4)) for s in (1, -1)]
     h.onhead(tube(np.stack([(np.sin(a := np.arange(26) / 26 * TAU)) * .087, .190 + .006 * np.sin(a * 3), np.cos(a) * .106 - .024], 1), np.tile([.006, .018], (26, 1)), 6, ref=np.stack([np.sin(a), 0 * a, np.cos(a)], 1), closed=True, col=(.8,) * 3, **m3)); [h.onhead(horn([(np.sin(a) * .089, .200, np.cos(a) * .108 - .024), (np.sin(a) * .100, .250 + .02 * (i % 2), np.cos(a) * .120 - .026)], .010, 7, 5, slot=3, stuff=METAL)) for i, a in enumerate(np.linspace(-2.2, 2.2, 9))]
     for n, (o, yw, rl, sc) in SK.items(): a, b = beast_skull(n); M.add(a.map(HR[n], o, sc), 'so_' + n, soft=0); M.add(b.map(HR[n], o, sc), 'ham_' + n, soft=0)
+    for i, o in enumerate(SO):      # cột sống cháy đen nhô khỏi than, đỡ cái sọ người
+        b_ = dict(stuff=BONE, slot=6, col=np.array([.62, .50, .40]) * (.62 + .13 * i)); sc = 1.15 - .10 * i; q = [lathe([(0, -.036), (.040, -.034), (.030, -.012), (.029, .012), (.041, .032), (0, .036)], 14, **b_), horn([(0, .010, -.025), (0, .006, -.075), (0, -.030, -.120)], .017, 9, 7, col=b_['col'])] + [horn([(s_ * .025, .006, -.010), (s_ * .070, .018, -.022), (s_ * .105, .004, -.040)], .014, 9, 7, col=b_['col']) for s_ in (1, -1)] + [_orb((0, .044, 0), 1., 9, (.030, .012, .030), stuff=GLOW, slot=5, glow=.8)]; M.add(join(q).map(rot(Y, .15 * np.sin(i * 2.)) * sc, o), 'song%d' % i, soft=0)
     # ---- mũ lửa cao trên đầu và lửa liếm quanh giỏ
     n = 78; a = g.uniform(0, TAU, n); rr = np.sqrt(g.uniform(.05, 1, n)); hd = base + A(0, .205, -.03) * s1; r0 = hd + np.stack([np.sin(a) * rr * .145, g.uniform(-.03, .03, n) - .05 * rr, np.cos(a) * rr * .165], 1); d = np.stack([np.sin(a) * .55 * rr, 1. + 0 * a, np.cos(a) * .40 * rr - .22], 1); L = g.uniform(.34, .86, n) * (1.15 - .5 * rr); f = locks(r0, d, L, .066, .75, 10, 7, (0, 1, -.15), .55, .45, 5, vary=.12, norm=unit(d + A(0, -.5, 0)), **fl); f.glow = up1(np.tile(np.repeat(np.linspace(0, 1, 11), 8), n) ** 1.1)
     def fw(p, names, y_, H, bone):
@@ -60,9 +67,13 @@ def dom_lua():
     # ---- hai bàn tay lửa; tay phải cầm kẹp than
     for S, s in (('L', 1), ('R', -1)):
         hp = sk.at('hand' + S); M.add(orb_(hp, .055, 12, stuff=GLOW, slot=5, glow=.7), 'hand' + S, soft=0)
-        for j in range(4): z = (j - 1.5) * .036; dd = unit(A(s * -.12, z * 4 + .10, 1)); cl = .05 if S == 'R' else 0; M.add(horn([hp + A(0, z, .02), hp + A(-s * cl * .4, z * 1.5, .02) + dd * .085, hp + A(-s * cl * 1.6, z * 1.6 - .03, .015) + dd * (.165 - cl)], .0155, 9, 6, slot=6, col=(.8, .7, .6)), 'hand' + S, soft=0)
+        for j in range(5):      # đốt tay cháy sém: hai đầu phồng, giữa thắt, móng nhọn
+            a, b, e = NG[j, S]; t = np.linspace(0, 1, 9); w = .0095 + .0065 * np.abs(2 * t - 1) ** 1.6; M.add(join([tube(np.stack([a + (b - a) * x for x in t]), w, 8, stuff=BONE, slot=6, col=(.78, .66, .54)), orb_(b, .0165, 8, stuff=BONE, slot=6, col=(.6, .48, .38))]), 'ng%d%s' % (j, S), soft=0); M.add(horn([b, (b + e) / 2 + A(0, .006, 0), e], .0135, 10, 8, slot=6, col=(.72, .58, .46)), 'ng%db%s' % (j, S), soft=0)
+            tt = np.linspace(0, 1, 7); M.add(tube(np.stack([hp + (a - hp) * x + A(0, .012 * np.sin(PI * x), 0) - A(0, 0, .05) * (1 - x) for x in tt]), .010 + .004 * np.abs(2 * tt - 1), 7, stuff=BONE, slot=6, col=(.70, .58, .46)), 'hand' + S, soft=0)
         n = 16; r = hp + g.normal(size=(n, 3)) * .020; f = locks(r, A(-s * .10, .22, -1) + g.normal(size=(n, 3)) * .32, .36, .042, .8, 8, 6, (-s * .35, .2, -1), .5, .4, 11, **fl); f.glow = up1(np.tile(np.repeat(np.linspace(0, 1, 9), 7), n)); M.add(f, ['hand' + S, 'arm' + S], eps=.10)
-    hp = sk.at('handR') + A(.030, -.01, .06); sk.add('kep', 'handR', hp); pad(sk, M); t = np.linspace(0, 1, 14); jaw_ = lambda s: np.stack([s * (.034 * (1 - t) + .058 * np.sin(PI * np.clip((t - .25) / .75, 0, 1))), 0 * t, -.16 + .80 * t], 1); kep = join([tube(jaw_(s), np.linspace(.016, .012, 14), 7, edge=.3, **m3) for s in (1, -1)] + [box((s * .012, 0, .655), (.018, .055, .05), None, .005, **m3) for s in (1, -1)] + [tube([(-.05, .0, .02), (.05, .0, .02)], .014, 7, col=(1.1,) * 3, **m3), _orb((0, .0, .665), .062, 8, (1, .85, 1.1), stuff=GLOW, slot=5, glow=1.15), _orb((.012, .020, .672), .058, 7, (.8, .7, .9), stuff=STONE, col=hexc('1c1614'))]); M.add(kep.map(rot(X, .10), hp), 'kep', soft=0)
+    hp = sk.at('handR') + A(.030, -.01, .06); sk.add('kep', 'handR', hp); Rk = rot(X, .10); [sk.add(n_, 'kep', hp + Rk @ A(0, 0, .02), hp + Rk @ A(x_, 0, .64), .02) for n_, x_ in (('kepL', .03), ('kepR', -.03))]; pad(sk, M); t = np.linspace(0, 1, 14); jaw_ = lambda s: np.stack([s * (.034 * (1 - t) + .058 * np.sin(PI * np.clip((t - .25) / .75, 0, 1))), 0 * t, -.16 + .80 * t], 1); grip = lambda s: join([tube(jaw_(s), np.linspace(.016, .012, 14), 8, edge=.3, **m3), box((s * .012, 0, .655), (.018, .055, .05), None, .005, **m3), orb_((s * .034, 0, -.165), .024, 9, **m3)] + [box((s * .012, y_, .690), (.016, .012, .030), None, .003, col=(1.1,) * 3, **m3) for y_ in (-.018, 0, .018)] + [tube(np.stack([jaw_(s)[2] + A(np.cos(w), np.sin(w), 0) * .0185 + A(0, 0, .055 * w / (4 * TAU) - .05) for w in np.linspace(0, 4 * TAU, 34)]), .0055, 5, stuff=LEATHER, col=hexc('3a271b'))])
+    for s, n_ in ((1, 'kepL'), (-1, 'kepR')): M.add(grip(s).map(Rk, hp), n_, soft=0)
+    kep = join([tube([(-.05, .0, .02), (.05, .0, .02)], .014, 9, col=(1.1,) * 3, **m3), _orb((0, .0, .665), .062, 10, (1, .85, 1.1), stuff=GLOW, slot=5, glow=1.15), _orb((.012, .020, .672), .058, 8, (.8, .7, .9), stuff=STONE, col=hexc('1c1614'))] + [_orb(tuple(A(0, 0, .665) + .058 * unit(g.normal(size=3))), .016, 6, (1., .8, 1.1), stuff=STONE, col=hexc('241a16')) for _ in range(7)]); M.add(kep.map(Rk, hp), 'kep', soft=0)
     n = 12; f = locks(hp + rot(X, .10) @ A(0, .02, .665) + g.normal(size=(n, 3)) * .025, A(0, 1, -.25) + g.normal(size=(n, 3)) * .25, .24, .036, .8, 7, 6, (0, 1, -.4), .4, .4, 13, **fl); f.glow = up1(np.tile(np.repeat(np.linspace(0, 1, 8), 7), n)); M.add(f, 'kep', soft=0)
     for i in range(12): w = i / 12 * TAU; q = c0 + A(np.cos(w) * .74, .16 * np.sin(i * 2.3) + .1, np.sin(w) * .74); M.add(orb_(q, .014 + .010 * (i % 3), 7, stuff=GLOW, slot=5, glow=.9), 'orbit', soft=0)
     sk.meta = dict(speed=dict(walk=1.6, run=4.6), looks_at=False, lights=[dict(bone='head', off=[0, .5, .1], col='slot5', range=6.5, power=1.8)])
@@ -75,7 +86,11 @@ def dom_lua():
         p = Pose(sk); p.move('hips', .02 * wave(t, n, .2), y + .055 * wave(t, n), z); p.turn('hips', pitch, spin, roll + .035 * wave(t, n, .1)); p.turn('head', hd_[0] + .04 * wave(t, n, .3), hd_[1]); p.turn('jaw', J[0] + .04 * wave(t, 2 * n))
         for i, nm in enumerate(('de', 'nai')): p.R['so_' + nm] = HR[nm] @ eul(side[0] + .03 * wave(t, n, .2 + .4 * i), side[1] * (1 - 2 * i), 0) @ HR[nm].T; p.R['ham_' + nm] = HR[nm] @ eul(J[1 + i] + .035 * wave(t, 2 * n, .3 + .3 * i), 0, 0) @ HR[nm].T
         for S, s, q, o in (('L', 1, L, 0), ('R', -1, R, .3)): p.move('hand' + S, *(A(*q) * A(s, 1, 1) + A(.015 * wave(t, n, o), .035 * wave(t, n, o + .1), 0)))
-        p.turn('kep', kp[0], kp[1])
+        [p.turn('song%d' % i, .05 * wave(t, n, .3 - .06 * i) - .10 * hd_[0], .22 * hd_[1], .04 * wave(t, n, .1 - .06 * i)) for i in range(4)]
+        p.turn('kep', kp[0], kp[1]); sn_ = .03 * wave(t, 2 * n, .15) + .10 * max(0, fh - 1); p.turn('kepL', 0, -sn_); p.turn('kepR', 0, sn_)
+        for S, s, q in (('L', 1, L), ('R', -1, R)):      # tay trái cào và xoè theo lửa, tay phải nắm chặt kẹp
+            op = .22 * wave(t, n, .1) + .9 * (fh - 1) if S == 'L' else -.25
+            for j in range(5): a_ = (-.10 * op - .10 * np.sin(TAU * n * t - j * .7)) if S == 'L' else .10; p.turn('ng%d%s' % (j, S), -a_ * 0 - op * .45 + a_, -s * op * .12 * (j - 1.5)); p.turn('ng%db%s' % (j, S), -op * .55 + a_ * 1.4 + (.25 if S == 'R' else 0))
         for i, nm in enumerate(ALLF):
             for j, b in enumerate(FL[nm]):
                 p.turn(b, -lean * .35 + .10 * wave(t, 2 * n, -.13 * j + i * .3), 0, .10 * wave(t, 3 * n if n == 1 else 2 * n, -.13 * j + i * .37))
@@ -111,7 +126,7 @@ def dom_lua():
         for bn, go, rest_, R1, t0 in (('head', A(1.12, 0, .42), .30, rot(Y, .5) @ rot(Z, -1.35) @ rot(X, .25), .86), ('so_de', A(.72, 0, .98), .10, rot(Y, .95) @ rot(X, .10), .80), ('so_nai', A(.10, 0, 1.02), .10, rot(Y, -.35) @ rot(Z, .15) @ rot(X, .10), .92)):
             R0, q0 = p.glob(bn); u = np.clip((s - t0) / .40, 0, 1); r = 1 - (1 - np.clip((s - t0) / .95, 0, 1)) ** 2.2; go = go + A(0, rest_, 0); q = q0 * (1 - r) + go * r; q[1] = q0[1] * (1 - u ** 2) + go[1] * u ** 2 + .10 * np.sin(PI * np.clip((s - t0 - .40) / .22, 0, 1)) + .06 * np.sin(PI * r) * (u >= 1); place(p, bn, blend(R0, R1 @ (HR[bn[3:]].T @ np.eye(3) if False else np.eye(3)), smooth(0, 1, r)), q)
         p.turn('jaw', .30 * tip); [p.R.__setitem__('ham_' + nm, HR[nm] @ eul(.22 * tip, 0, 0) @ HR[nm].T) for nm in ('de', 'nai')]
-        for S, sd_, go, R1 in (('L', 1, A(.55, .06, -.62), rot(X, .1)), ('R', -1, A(-.62, .06, .28), rot(Y, .5) @ rot(X, .02))):
+        for S, sd_, go, R1 in (('L', 1, A(.55, .15, -.62), rot(X, .1)), ('R', -1, A(-.62, .12, .28), rot(Y, .5) @ rot(X, .02))):
             for bn in ('arm' + S, 'hand' + S):
                 R0, q0 = p.glob(bn); u = np.clip((s - .34) / .46, 0, 1); q = q0 * (1 - u) + (go - (A(sd_ * .12, 0, .2) if bn[0] == 'a' else 0)) * u; q[1] = q0[1] * (1 - u ** 2) + go[1] * u ** 2 + .05 * np.sin(PI * np.clip((s - .80) / .2, 0, 1)); place(p, bn, blend(R0, R1, u), q)
         R0, q0 = p.glob('kep'); w = smooth(.40, .80, s); q = q0.copy(); q[1] = max(q[1] * (1 - w) + .035 * w, .03); place(p, 'kep', blend(R0, rot(Y, .5) @ rot(X, -.10), w), q); return p

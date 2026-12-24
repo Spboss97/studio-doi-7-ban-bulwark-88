@@ -14,7 +14,7 @@ void fragment() {
 #ifdef WINDOW
 	if (before_hero(wp, CAMERA_POSITION_WORLD) * 1.08 > bayer(FRAGCOORD.xy)) discard;
 #endif
-	vec3 col = srgb(COLOR.rgb); int s = int(stuff + 0.5); float rough = 0.85, metal = 0.0, spec = 0.3, moss = 0.0;
+	vec3 col = srgb(max(COLOR.rgb, vec3(0.0))); int s = int(stuff + 0.5); float rough = 0.85, metal = 0.0, spec = 0.3, moss = 0.0;
 	if (s == 0) { float g = fbm(vec2(UV.x * 1.6, UV.y * 26.0)), k = fbm(vec2(UV.x * 0.9 + 9.0, UV.y * 60.0)); col *= 0.62 + 0.62 * g; col *= 1.0 - 0.45 * smoothstep(0.62, 0.74, k); rough = 0.8; moss = 0.25; }
 	else if (s == 1) { float a = fbm(lp.xy * 2.3 + lp.zx * 1.7), b = fbm(lp.xz * 9.0 + lp.y * 7.0); col *= 0.66 + 0.45 * a + 0.28 * b; col *= 1.0 - 0.3 * smoothstep(0.66, 0.72, fbm(lp.xy * 4.0 + lp.z * 3.0)); moss = 0.7; }
 	else if (s == 2) { float a = fbm(UV * 1.4), weave = 0.5 + 0.5 * sin(UV.x * 170.0) * sin(UV.y * 170.0); col *= 0.72 + 0.42 * a + 0.05 * weave; col = mix(col, col * vec3(0.62, 0.56, 0.44), smoothstep(0.55, 0.8, fbm(UV * 2.6 + 5.0)) * 0.55); BACKLIGHT = col * 0.25; rough = 0.95; spec = 0.12; }
@@ -38,7 +38,7 @@ void fragment() {
 	float m = smoothstep(0.25, 0.75, wn.y + (fbm(wp.xz * 2.4 + wp.y) - 0.5) * 1.5 - 0.25) * moss * mossy; col = mix(col, srgb(g_moss) * (0.6 + 0.7 * fbm(wp.xz * 12.0)), m); rough = mix(rough, 1.0, m); metal *= 1.0 - m;
 	if (g_snow > 0.0 && COLOR.a > 0.9) { float sn = g_snow * smoothstep(0.30, 0.72, wn.y + (fbm(wp.xz * 3.1 + wp.y) - 0.5) * 0.7) * (s == 5 ? 0.0 : 1.0) * (moss > 0.0 || s == 2 || s == 6 ? 1.0 : 0.6); col = mix(col, vec3(0.70, 0.77, 0.86), sn); rough = mix(rough, 0.8, sn); metal *= 1.0 - sn; }
 	float foot = grounded * (1.0 - smoothstep(-0.05, 0.55, lp.y)); col *= 1.0 - 0.45 * foot; AO = 1.0 - 0.4 * foot; AO_LIGHT_AFFECT = 0.25;
-	float own = 1.0 - COLOR.a; if (own > 0.01) EMISSION += srgb(COLOR.rgb) * own * 7.0 * (1.0 - flicker + flicker * sin(g_time * 7.0 + wp.x * 3.0) * sin(g_time * 11.3 + wp.z));
+	float own = clamp(1.0 - COLOR.a, 0.0, 1.0); if (own > 0.01) EMISSION += srgb(max(COLOR.rgb, vec3(0.0))) * own * 7.0 * (1.0 - flicker + flicker * sin(g_time * 7.0 + wp.x * 3.0) * sin(g_time * 11.3 + wp.z));
 	if (g_wet > 0.0) { float k = g_wet * (s == 5 ? 0.25 : 1.0) * (0.45 + 0.55 * smoothstep(-0.2, 0.7, wn.y)); col *= 1.0 - 0.26 * k; rough = mix(rough, 0.30, k * 0.75); spec = mix(spec, 0.5, k); }
 	if (g_aurora > 0.01) EMISSION += col * aurora_at(wp.xz, g_time) * 0.4 * smoothstep(0.0, 0.8, wn.y);
 	ALBEDO = col * shade; ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec;

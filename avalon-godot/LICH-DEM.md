@@ -4,21 +4,45 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 
 ## Đợt một tới đâu (main 52239bc)
 
+**Chủ Tọa duyệt, 24/12:** Quản lý 2 (lính xương, hồn lạnh, tu sĩ sương, Gunnar, Mari, `phu_04 phu_05`) và Quản lý 3 (`phu_07 phu_08`, cánh quạ và dơi) đã gộp, thử đạt, đã xem ảnh. Quản lý 3 làm tiếp map chương 6, 7: vật riêng trong `scripts/vat_c06.gd`, `vat_c07.gd` (xem "Cách cắm"), chỉ thêm, không dời vật cũ, chạy `thu-ket.py`; đẩy lên từng chương. Xong rồi mới tới `ta_doi_do ta_dom_lua ta_qua_sat`. Ai cũng đẩy lên theo từng món nhỏ để tôi duyệt kịp.
+
 | Người | Đã vào main | Còn lại |
 |---|---|---|
-| Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | lỗi hình của vua; trùm 8 cả hai thân |
-| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | `linh_xuong hon_lanh tu_si_suong`, bộ xương 159 cho Mari và bà Nesta |
-| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | `phu_07 phu_08`; `doi_do dom_lua qua_sat` |
-| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10`, `soi nhen_dem coc_dam` |
-| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 9 đủ hai thân; ba phim nháp | trùm 5, 6, 7; phim bản hai |
+| Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | trùm 8 cả hai thân |
+| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **nặn lại người và lưới da của Cai, giữ khuôn mặt đã nặn, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
+| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
+| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
+| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
+
+## Tình hình 24/12, main 296afbc: đọc bảng này, nó mới hơn bảng trên
+
+| Người | Vừa vào main | Làm tiếp |
+|---|---|---|
+| Quản lý 1 | trùm 8 hai thân, 18 vật phẩm (gộp tới b722868) | `ta_linh_khien ta_cung_gai ta_ky_si`: xem lại lúc chạy và đánh trong bão; map chương 1, 2, làng chài |
+| Quản lý 2 | chín món chương 3, 4, 5 | **Cai, trước hết.** Tóc mới có springs vì gió đã thổi tóc |
+| Quản lý 3 | gộp hết tới 5610c0f; `hinh.res` đã dựng lại | **Xem mục "Quản lý 3: đợt ba" ngay dưới** |
+| Quản lý 4 | 25 món thuốc, đồ ăn, vật nhiệm vụ; đồng đội đứng yên khi hết đường (gộp tới 16abc5e) | `phu_09 phu_10`: thêm xương, thêm chi tiết |
+
+### Quản lý 3: đợt ba (chủ dự án bảo giao, 24/12)
+
+Làm từ trên xuống, xong phần nào đẩy phần đó. Lấy `main` mới nhất trước khi bắt đầu.
+
+1. **Bản nhẹ của `ta_qua_sat` và `ta_doi_do`.** Đang khoảng 45.000 tam giác. Hạ còn quanh 20.000, ở góc máy chơi nhìn không thấy khác. Thân đầy đủ giữ nguyên. Chụp cạnh nhau bản nhẹ và bản đầy đủ. FPS chủ dự án đang cho tạm dừng đo, nên không đo.
+2. **Hai chỗ giãn:** `ta_qua_sat` lúc `die` (18 cm), `ta_doi_do` ở `attack2` (19 cm); dây đai chìm đất lúc chết.
+3. **Thử ba tinh anh trong trận.** `ta_dom_lua` Chủ Tọa đã thử: `choi` trên `c01-an1` thắng, trên `c09-an1` Cai thua ở cả bầy 35 con, không lỗi mã. Còn `ta_qua_sat` và `ta_doi_do` chưa gặp trận nào: `-- choi res://maps/TÊN.json con=40 chuong=N` ở chương có họ quạ và dơi (`maps/quai.json`). Xem thêm lúc chạy và đánh trong bão: `nan/chup_gio.gd`, vải và cánh không được xuyên thân.
+4. **Vật riêng cho map chương 10** (Chủ Tọa giao lại phần này): `c10-an1` Sân Gương Hiệp Sĩ, `c10-an2` Gốc Táo Đầu Tiên. Viết trong `scripts/vat_c10.gd`, chỉ thêm, giữ món đang có. Gợi ý: gốc táo cổ thụ rễ ôm chín quả chuông cho nhiệm vụ "Nhịp thứ mười"; dãy gương vỡ mỗi mảnh soi một hiệp sĩ; giáp phục quỳ thành hàng; đèn đá tắt dần về phía tháp. Đúng cốt truyện: trước chương 9 Cai chưa nhớ mình là ai, chương 10 thì đã nhớ.
+5. **Nhiệm vụ ẩn cần nhìn thấy được:** ba đống lửa ở `c08-an1`, năm hốc đất và hạt giống ở `c09-an1`, chín chuông ở `c10-an2`. Hiện chỉ có chỗ chạm, chưa có vật. Tránh đè lên món mới của Quản lý 4.
+6. **Nấm chung `mushrooms`:** ban ngày mũ sáng đều như mảng phẳng. Giảm tự sáng, thêm khối và gân mũ, đêm vẫn được sáng nhẹ.
+7. **18 món mọc hoang** trên map thật (`-- trade THƯ_MỤC res://maps/TÊN.json`): món nào chìm trong cỏ thì nâng lên hoặc cho cỏ quanh nó thấp xuống.
+
+Thử trước khi đẩy: `thu-ket`, `dao`, `quest finds foes`, và chụp ảnh từng map đã sửa. Báo vào `PHOI-HOP.md` ở nhánh của mình. Không sửa `scripts/bag_ui.gd trade_ui.gd hud.gd party.gd`, `giao-dien/`: Chủ Tọa đang thay khung cửa sổ.
+
+**Mới trong game, ai nặn thân cũng cần biết:** gió, mưa, tuyết, nước nay tác động lên mọi thân (`scripts/air.gd`, `Actor._weather`, `scripts/traces.gd`). Gió đẩy mọi springs, nên vải và lông dài cần shields. Xem bằng `nan/chup_gio.gd`. Bản đồ phím M vẽ nhà từ `KINDS` và cây từ `TREES`; món mới có khung chữ nhật từ 3,4 m² trở lên sẽ hiện như mái nhà.
 
 ## Lỗi chuyển động nặng: ai sửa thân nào (bảng `nan/LOI-CHUYEN-DONG.md`)
 
 | Người | Thân | Ghi chú |
 |---|---|---|
-| **Quản lý 4** | **`cai` trước hết**, rồi `coc_dam nhen_dem soi phu_09 phu_10` | Cai có 13 lỗi nặng: cổ tay vặn 159 đến 185 độ, khuỷu xòe, tay lún vào người. Đây là thân người chơi nhìn suốt game. Bốn lỗi tay lún vào người: `slash2 sweep swing` |
-| **Quản lý 2** | `gunnar`, rồi `hon_lanh phu_04 phu_05` | Gunnar: tay trái rời cán 11 cm ở `attack1`, `skill` |
-| **Quản lý 1** | `phu_03`, `trum_10` | Vua: khuỷu phải xòe 179 độ ở `vanh` |
 | **Họa sĩ** | `trum_02 trum_07` | nặn lại bằng luật ngón tay mới |
 
 Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài động tác và mốc `strike`. Sửa xong dò lại: `GODOT=... python3 tuyen/thu-chuyen-dong.py TÊN`.
@@ -41,6 +65,7 @@ Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài �
 1. Chụp ở góc máy chơi ít nhất sáu chỗ: cửa vào, trại, chỗ trùm, đường chính, bờ nước, góc rìa. Trong kho có `cXX-an1`, `cXX-an2` cho mỗi chương; ai có bản chép map chính thì dùng thêm.
 2. Tìm chỗ trống, chỗ phẳng, vật lặp cạnh nhau, vật lơ lửng hoặc chìm, chỗ nhìn không ra là gì.
 3. Làm ba món vật **chỉ chương đó có**, theo đúng câu chuyện của vùng (xem `biome.gd`), để người chơi nhìn là biết đang ở chương nào. Tệp mới tên `scripts/vat_cXX.gd` để không giẫm lên nhau.
+   **Cách cắm:** không phải sửa `world.gd` hay danh sách nào. Đặt tên vật là `cXX_TÊN` (ví dụ `c10_bell`), viết trong `scripts/vat_cXX.gd` với bảng `KINDS` và hàm `make(kind, i)`; game tự tìm theo tên. Mẫu: `scripts/vat_c10.gd` (bồn nước trăng, chuông bạc vỡ, thuyền đưa tang vua), đã đặt ở `maps/c10-an1.json`. Lỗi dễ mắc: `for a in b: x; for c in d: y; z` trên một dòng thì `z` nằm trong vòng lặp con.
 4. Vật mới không chặn lối: chạy `python tuyen/thu-ket.py cXX`. Ghi số tam giác thêm vào mỗi map.
 5. Tệp map trong kho chỉ thêm vật, không dời vật cũ. Map chính nằm trên SPBoss: ghi đề nghị vào `PHOI-HOP.md`, Chủ Tọa đưa vào sau.
 
@@ -163,3 +188,7 @@ Danh sách 301 tiếng và tên từng tệp: `tuyen/am-thanh.py`. Tệp tiếng
 - Gắn vào: gồng và nổ của chiêu (`Fx`), đòn và bước chân của Cai theo mặt đất, quái kêu, đau, chết; trùm gầm, đổi dạng, chết; nhặt đồ, mở rương; menu, túi đồ; thời tiết và sấm; nhạc theo vùng, theo trận, theo hồi của trùm.
 - Ba thanh chỉnh âm lượng trong menu, có lưu.
 - Bài thử: tạo tiếng giả ngắn lúc chạy, đếm xem mỗi việc có gọi đúng tên tiếng không.
+
+## Thêm ngày 24/12: nặn hình vật phẩm mới
+
+Xem `VAT-PHAM-MOI.md`. QL1: quặng rèn và 5 vật nhiệm vụ. QL3: cây, nguyên liệu, thực phẩm. QL4: thuốc, linh dược, 5 vật nhiệm vụ, món ăn. QL2: không nhận, làm Cai trước. Xong việc đang làm dở rồi hãy bắt đầu.

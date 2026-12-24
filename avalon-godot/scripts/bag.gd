@@ -6,17 +6,16 @@ signal changed
 const FILE := "user://tui-do.json"
 var things: Array[Dictionary] = []        # {id, forge, new}
 var worn := {}                            # place -> index in things
-var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var ally := ""      # friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
+var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var elixir := ""; var ally := ""      # friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
 
 static func fresh() -> Bag: var b := Bag.new(); b.add("vk-thuong_cu"); b.goods = {"vp-thuoc_mau": 2}; b.things[0].new = false; return b
 
 func add(id: String, wear_ := true) -> int:      # an empty place is filled at once, as in the drawn game
-	if Items.GOODS.has(id): goods[id] = int(goods.get(id, 0)) + 1; _brew(); changed.emit(); return -1
+	if Items.GOODS.has(id): goods[id] = int(goods.get(id, 0)) + 1; changed.emit(); return -1
 	things.append({"id": id, "forge": 0, "new": true}); var i := things.size() - 1
 	if wear_ and not worn.has(Items.place(id)): worn[Items.place(id)] = i
 	changed.emit(); return i
 
-func _brew() -> void: while int(goods.get("vp-thao_duoc", 0)) >= 3: goods["vp-thao_duoc"] -= 3; goods["vp-thuoc_mau"] = int(goods.get("vp-thuoc_mau", 0)) + 1
 func count(id: String) -> int: return int(goods.get(id, 0))
 func take(id: String, n := 1) -> bool:
 	if count(id) < n: return false
@@ -28,15 +27,38 @@ func is_worn(i: int) -> bool: return worn.get(Items.place(things[i].id), -1) == 
 func at(place: String) -> Dictionary: return things[worn[place]] if worn.has(place) else {}
 func weapon() -> String: return at("vk").get("id", "")
 
-func can_forge(i: int) -> bool: var f: int = things[i].forge; return f < 3 and count("vp-manh_chuong") >= Items.COST[f] and count("vp-quang_sao") >= Items.COST[f] and count("vp-dong_vang") >= Items.GOLD[f]
-func forge(i: int) -> bool:
-	if not can_forge(i): return false
-	var c: int = Items.COST[things[i].forge]; goods["vp-manh_chuong"] -= c; goods["vp-quang_sao"] -= c; goods["vp-dong_vang"] -= Items.GOLD[things[i].forge]; things[i].forge += 1; changed.emit(); return true
+func has_all(fee: Dictionary) -> bool: return fee.keys().all(func(k): return count(k) >= fee[k])
+func ore_for(i: int) -> String:      # the plainest ore he has enough of; the plainest of all if there is none
+	for k in Craft.ORES: if things[i].forge < Craft.TOP and count(k) >= Craft.FEE[things[i].forge][0]: return k
+	return Craft.ORES.keys()[0]
+func can_forge(i: int, ore := "", help := "") -> bool: var f: int = things[i].forge; return f < Craft.TOP and has_all(Craft.fee(f, ore if ore else ore_for(i))) and (help == "" or count(help) > 0)
+## One stroke at the smith's: 1 it holds, 0 it fails (what was paid is gone, the level stays, the next stroke is a little likelier), -1 he cannot pay. x: the throw, 0 to 1.
+func forge(i: int, ore := "", help := "", x := randf()) -> int:
+	if ore == "": ore = ore_for(i)
+	if not can_forge(i, ore, help): return -1
+	var t := things[i]; var p := Craft.chance(t, ore, help); var fee := Craft.fee(t.forge, ore); for k in fee: goods[k] = count(k) - fee[k]
+	if help: goods[help] -= 1
+	if x * 100.0 >= p: t.luck = int(t.get("luck", 0)) + 1; changed.emit(); return 0
+	t.forge += 1; t.luck = 0
+	if t.forge >= Craft.EXTRA_FROM: var r := RandomNumberGenerator.new(); r.randomize(); t.extra = t.get("extra", []) + [Craft.extra(t, r)]
+	changed.emit(); return 1
+
+## The elixir under key 8: the one he chose, or the best he has.
+func flask() -> String:
+	if elixir and count(elixir): return elixir
+	var l := Craft.ELIXIR.keys().filter(func(k): return count(k) > 0); return l[-1] if l else ""
+func knows(id: String) -> bool: return Craft.learnt(id) <= int(done.get("den", 1))
+func can_brew(id: String) -> bool: return has_all(Craft.needs(id))
+func brew(id: String) -> bool:
+	if not can_brew(id): return false
+	var q := Craft.needs(id); for k in q: goods[k] = count(k) - q[k]
+	if not Craft.MEALS.has(id): goods[id] = count(id) + 1      # a meal is eaten at once
+	changed.emit(); return true
 
 ## What he does not need goes back into the fire: shards and ore, more for a better thing. What he wears stays.
 func melt(i: int) -> int:
 	if is_worn(i): return 0
-	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + int(things[i].forge); things.remove_at(i)
+	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + 2 * int(things[i].forge); things.remove_at(i)
 	for p in worn: if worn[p] > i: worn[p] -= 1
 	goods["vp-manh_chuong"] = count("vp-manh_chuong") + n; goods["vp-quang_sao"] = count("vp-quang_sao") + n; changed.emit(); return n
 
@@ -46,7 +68,7 @@ func resonance() -> int:      # the relic weapon and the charm of one chapter ri
 func stats(swap := -1) -> Dictionary:      # swap: as if this thing were worn
 	var s := {}; for k in Items.GIVES: s[k] = 0.0
 	var w := worn.duplicate(); if swap >= 0: w[Items.place(things[swap].id)] = swap
-	for p in w: var t: Dictionary = things[w[p]]; var g := Items.gives(t.id, t.forge); for k in g: s[k] += g[k]
+	for p in w: var t: Dictionary = things[w[p]]; var g := Items.gives(t.id, t.forge, t.get("extra", [])); for k in g: s[k] += g[k]
 	s.mau += 4.0 * (level - 1); s.cong += 1.5 * (level - 1); return s
 
 func gain(n: int) -> bool:      # true: a level more
@@ -57,7 +79,7 @@ func need() -> int: return 60 + 25 * (level - 1)
 
 func save(file := FILE) -> void:
 	if silent: return
-	var f := FileAccess.open(file, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"things": things, "worn": worn, "goods": goods, "level": level, "xp": xp, "done": done, "friends": friends, "ally": ally}))
+	var f := FileAccess.open(file, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"things": things, "worn": worn, "goods": goods, "level": level, "xp": xp, "done": done, "friends": friends, "ally": ally, "elixir": elixir}))
 
 static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is left out
 	if not FileAccess.file_exists(file): return fresh()
@@ -65,7 +87,7 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	var b := Bag.new(); var map := {}; var list: Variant = d.get("things", [])
 	if list is Array:
 		for i in list.size():
-			var t: Variant = list[i]; if t is Dictionary and Items.ALL.has(t.get("id", "")): map[i] = b.things.size(); b.things.append({"id": String(t.id), "forge": clampi(int(t.get("forge", 0)), 0, 3), "new": bool(t.get("new", false))})
+			var t: Variant = list[i]; if t is Dictionary and Items.ALL.has(t.get("id", "")): map[i] = b.things.size(); b.things.append({"id": String(t.id), "forge": clampi(int(t.get("forge", 0)), 0, Craft.TOP), "new": bool(t.get("new", false)), "luck": clampi(int(t.get("luck", 0)), 0, 999), "extra": _extra(t.get("extra"))})
 	var w: Variant = d.get("worn", {})
 	if w is Dictionary: for p in w: if map.has(int(w[p])) and Items.place(b.things[map[int(w[p])]].id) == p: b.worn[p] = map[int(w[p])]
 	var g: Variant = d.get("goods", {})
@@ -73,4 +95,9 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	if d.get("done") is Dictionary: b.done = d.done
 	if d.get("friends") is Dictionary: for k in d.friends: if Ally.ALL.has(k): b.friends[k] = maxi(0, int(d.friends[k]))
 	if b.friends.has(d.get("ally", "")): b.ally = d.ally
+	if Craft.ELIXIR.has(d.get("elixir", "")): b.elixir = d.elixir
 	b.level = clampi(int(d.get("level", 1)), 1, 50); b.xp = maxi(0, int(d.get("xp", 0))); return fresh() if b.things.is_empty() else b
+
+static func _extra(l: Variant) -> Array:
+	var out := []; if l is Array: for q in l: if q is Array and q.size() == 2 and Craft.EXTRA.has(q[0]) and (q[1] is float or q[1] is int) and out.size() < 4: out.append([String(q[0]), clampi(int(q[1]), 0, 30)])
+	return out

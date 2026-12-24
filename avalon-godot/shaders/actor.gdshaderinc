@@ -13,6 +13,7 @@ uniform float frost = 0.0;
 uniform float moss_k = 0.0;
 uniform float stars = 0.0;
 uniform float wet = 0.0;
+instance uniform vec3 weather = vec3(0.0);      // soaked by rain 0..1, wet up to this height from wading, snow that lies on it 0..1
 uniform float ghost = 0.0;             // how much of the whole body is only light
 uniform float power = 1.0;            // how hard its lights burn
 uniform sampler2D face_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // a painted face, seen from the front; its alpha says where it counts
@@ -26,6 +27,7 @@ float cells(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0, e = 9.0; f
 
 void vertex() {
 	rp = CUSTOM0.xyz; edge = CUSTOM0.w; float grp = floor(UV2.x / 512.0 + 0.001); float rest_ = UV2.x - grp * 512.0; slot = floor(rest_ / 32.0 + 0.01); kind = rest_ - slot * 32.0; if (hide > 0 && grp > 0.5 && (hide >> (int(grp + 0.5) - 1)) % 2 == 1) VERTEX = vec3(uintBitsToFloat(0x7fc00000u)); wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (g_wind > 0.0 && (abs(kind - 5.0) < 0.4 || abs(kind - 10.0) < 0.4)) { vec2 w = wind_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz + rp.xy * 3.0, TIME * 1.6 + rp.y * 2.0); VERTEX += (vec4(w.x, 0.0, w.y, 0.0) * MODEL_MATRIX).xyz * 0.0045 * (0.4 + 0.6 * sin(TIME * 9.0 + rp.x * 60.0 + rp.y * 45.0)); }      // fur and feathers ruffle
 #ifdef SHEER
 	int s = int(kind + 0.5); if (s == 13) { float up = max(UV2.y - 1.0, 0.0); VERTEX += (vec3(sin(TIME * 5.0 + rp.y * 9.0 + rp.x * 7.0), 0.0, cos(TIME * 4.3 + rp.y * 8.0)) * 0.05) * up; }
 #endif
@@ -35,7 +37,7 @@ void vertex() {
 vec3 bumped(vec3 p, vec3 n, float h) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); return normalize(abs(d) * n - g + n * 1e-9); }
 
 void fragment() {
-	int s = int(kind + 0.5); vec3 col = srgb(min(COLOR.rgb * 2.0, vec3(1.6))) * srgb(pal[int(slot + 0.5)]); float ao = COLOR.a; float own = UV2.y; if (own < 0.0 && s != 6) { col = mix(col, srgb(min(COLOR.rgb * 2.0, vec3(1.6))) * srgb(pal[2]), clamp(-own + (f3(rp * 30.0) - 0.5) * 0.9 * smoothstep(0.0, 0.3, -own) * smoothstep(1.0, 0.7, -own), 0.0, 1.0)); own = 0.0; } float rough = 0.8, metal = 0.0, spec = 0.35, h = 0.0; vec3 glow = vec3(0.0); float px = length(fwidth(rp)); float near = 1.0 - smoothstep(0.0006, 0.0030, px); float mid = 1.0 - smoothstep(0.004, 0.016, px); vec3 n = NORMAL; float face = clamp(dot(n, VIEW), 0.0, 1.0); float big = f3(rp * 9.0), small = f3(rp * 46.0); float dirt = smoothstep(0.85, 0.35, ao); float alpha = 1.0;
+	int s = int(kind + 0.5); vec3 col = srgb(clamp(COLOR.rgb * 2.0, vec3(0.0), vec3(1.6))) * srgb(pal[int(slot + 0.5)]); float ao = clamp(COLOR.a, 0.0, 1.0); float own = UV2.y; if (own < 0.0 && s != 6) { col = mix(col, srgb(clamp(COLOR.rgb * 2.0, vec3(0.0), vec3(1.6))) * srgb(pal[2]), clamp(-own + (f3(rp * 30.0) - 0.5) * 0.9 * smoothstep(0.0, 0.3, -own) * smoothstep(1.0, 0.7, -own), 0.0, 1.0)); own = 0.0; } float rough = 0.8, metal = 0.0, spec = 0.35, h = 0.0; vec3 glow = vec3(0.0); float px = length(fwidth(rp)); float near = 1.0 - smoothstep(0.0006, 0.0030, px); float mid = 1.0 - smoothstep(0.004, 0.016, px); vec3 n = NORMAL; float face = clamp(dot(n, VIEW), 0.0, 1.0); float big = f3(rp * 9.0), small = f3(rp * 46.0); float dirt = smoothstep(0.85, 0.35, ao); float alpha = 1.0;
 	if (s == 0) {          // wool and linen
 		float w = sin(UV.x * 3900.0) * sin(UV.y * 3900.0); float fold = f3(vec3(rp.x * 26.0, rp.y * 17.0, rp.z * 26.0)); h = w * 0.00006 * near + fold * 0.0042 * mid + small * 0.0006 * near;
 		col *= 0.80 + 0.34 * big; col *= 1.0 + 0.07 * w * near; col *= 0.90 + 0.22 * small; col = mix(col, col * vec3(0.60, 0.54, 0.47), dirt * 0.55 + 0.35 * smoothstep(0.62, 0.8, f3(rp * 5.0 + 9.0))); col = mix(col, col * 1.45 + 0.02, edge * 0.5); rough = 0.93; spec = 0.18; col += col * pow(1.0 - face, 3.0) * 0.55;
@@ -54,7 +56,7 @@ void fragment() {
 	} else if (s == 5) {   // hair and fur
 		float fw = fwidth(UV.y), k1 = 1.0 - smoothstep(0.0003, 0.0009, fw), k2 = 1.0 - smoothstep(0.0009, 0.0026, fw); float st = mix(0.5, n3(vec3(UV.y * 1300.0, UV.x * 14.0, 3.0)), k1), st2 = mix(0.5, n3(vec3(UV.y * 420.0, UV.x * 8.0, 9.0)), k2); h = st * 0.00022 * k1 + st2 * 0.0007 * k2; col *= 0.58 + 0.40 * st + 0.44 * st2; rough = 0.50 + 0.20 * st2; spec = 0.35; ao = max(ao, 0.34); col *= 1.0 - 0.5 * dirt; col += col * pow(1.0 - face, 2.0) * 0.5; BACKLIGHT = col * 0.25;
 	} else if (s == 6) {   // eye: UV is the angle from its axis
-		float r = length(UV) * 0.80; vec2 d = UV / max(length(UV), 0.001); n = normalize(mix(n, VIEW, 0.45)); vec3 iris = srgb(min(COLOR.rgb * 2.0, vec3(1.0))) * srgb(pal[int(slot + 0.5)]); float a = atan(d.y, d.x); float fi = n3(vec3(a * 9.0 + 40.0, r * 8.0, 1.0)) * 0.6 + n3(vec3(a * 26.0 + 90.0, r * 5.0, 7.0)) * 0.4; vec3 w = vec3(0.70, 0.66, 0.62) * (1.0 - 0.45 * smoothstep(0.55, 1.15, r)); w = mix(w, vec3(0.55, 0.20, 0.16), 0.22 * smoothstep(0.6, 1.2, r) * n3(vec3(a * 12.0, r * 9.0, 2.0)));
+		float r = length(UV) * 0.80; vec2 d = UV / max(length(UV), 0.001); n = normalize(mix(n, VIEW, 0.45)); vec3 iris = srgb(clamp(COLOR.rgb * 2.0, vec3(0.0), vec3(1.0))) * srgb(pal[int(slot + 0.5)]); float a = atan(d.y, d.x); float fi = n3(vec3(a * 9.0 + 40.0, r * 8.0, 1.0)) * 0.6 + n3(vec3(a * 26.0 + 90.0, r * 5.0, 7.0)) * 0.4; vec3 w = vec3(0.70, 0.66, 0.62) * (1.0 - 0.45 * smoothstep(0.55, 1.15, r)); w = mix(w, vec3(0.55, 0.20, 0.16), 0.22 * smoothstep(0.6, 1.2, r) * n3(vec3(a * 12.0, r * 9.0, 2.0)));
 		if (own < -0.5) { col = mix(w, vec3(0.60, 0.66, 0.70), 1.0 - smoothstep(0.38, 0.52, r)); } else { vec3 q = iris * (0.55 + 1.0 * fi) * mix(1.5, 0.75, smoothstep(0.18, 0.46, r)); q *= 1.0 + 0.8 * smoothstep(0.1, -0.5, UV.y); q = mix(q, q * 0.18, smoothstep(0.38, 0.50, r)); q = mix(vec3(0.004), q, smoothstep(0.17, 0.22, r)); col = mix(q, w, smoothstep(0.47, 0.54, r)); }
 		col *= mix(1.0, 0.42, smoothstep(0.12, 0.60, UV.y)); ao = max(ao, 0.8); glow += w * 0.05; rough = 0.06; spec = 0.6; float sh = 1.0 - smoothstep(0.05, 0.10, length(UV - vec2(0.17, 0.24))); glow += vec3(0.75, 0.80, 0.85) * sh * (own < -0.5 ? 0.3 : 0.9); if (own > 0.0) glow += iris * own * 6.0 * (1.0 - smoothstep(0.30, 0.62, r)) * power; own = 0.0;
 	} else if (s == 7) {   // bone, horn, teeth
@@ -82,6 +84,11 @@ void fragment() {
 	if (frost > 0.0 && s != 6) { float up = smoothstep(-0.1, 0.8, wn.y + (small - 0.5) * 1.6); float k = clamp(up * 0.9 + 0.18 + edge * 0.4, 0.0, 1.0) * frost; col = mix(col, vec3(0.58, 0.78, 0.92) * (0.7 + 0.5 * small), k * 0.75); rough = mix(rough, 0.30, k); spec = mix(spec, 0.7, k); metal *= 1.0 - 0.6 * k; glow += vec3(0.10, 0.30, 0.48) * pow(1.0 - face, 3.0) * frost; }
 	if (moss_k > 0.0 && s != 6) { float up = smoothstep(0.15, 0.75, wn.y * 0.8 + (f3(rp * 13.0) - 0.42) * 1.8); float k = up * moss_k; col = mix(col, srgb(vec3(0.33, 0.43, 0.15)) * (0.5 + 1.0 * small), k); rough = mix(rough, 1.0, k); metal *= 1.0 - k; h += k * small * 0.004 * mid; }
 	if (stars > 0.0 && s != 6) { vec3 q = rp * 34.0; float d = hash2(floor(q.xy) + floor(q.z) * 17.0); float tw = 0.5 + 0.5 * sin(TIME * (1.0 + d * 3.0) + d * 40.0); float g = 1.0 - smoothstep(0.05, 0.28, length(fract(q) - 0.5)); glow += mix(vec3(0.45, 0.55, 1.0), vec3(1.0, 0.85, 1.0), d) * step(0.90, d) * g * tw * 6.0 * stars * power; glow += vec3(0.07, 0.04, 0.20) * big * pow(1.0 - face, 1.2) * stars; }
+	if (weather.x + weather.y > 0.0) {      // drenched cloth is darker and gleams
+		float w = max(weather.x * (0.72 + 0.28 * smoothstep(0.30, 0.62, big)), weather.y > 0.0 ? 1.0 - smoothstep(weather.y - 0.05, weather.y + 0.03, rp.y + (small - 0.5) * 0.09) : 0.0); if (s == 6 || s == 9 || s == 12 || s == 13) w = 0.0;
+		float soft = s == 0 || s == 5 || s == 10 ? 1.0 : s == 1 || s == 3 ? 0.7 : 0.25; col *= 1.0 - 0.42 * w * soft; rough = mix(rough, rough * (0.42 + 0.20 * soft), w); spec = mix(spec, max(spec, 0.5), w);
+	}
+	if (weather.z > 0.0 && s != 6 && s != 9 && s != 12 && s != 13) { float up = smoothstep(0.25, 0.80, wn.y + (small - 0.5) * 0.9 + (big - 0.5) * 0.5); float k = up * weather.z * (s == 4 ? 0.35 : 0.9) * smoothstep(0.25, 0.7, ao); col = mix(col, vec3(0.80, 0.86, 0.92), k); rough = mix(rough, 0.9, k); metal *= 1.0 - k; }
 	rough = mix(rough, rough * 0.45, wet); if (own > 0.0) glow += col * own * 5.0 * power;
 	if (mid > 0.0) n = bumped(VERTEX, n, h);
 	float r = pow(1.0 - face, 3.2); glow += srgb(rim_col) * r * rim * ao * (0.35 + 0.65 * smoothstep(-0.5, 0.8, wn.y)) * (0.25 + col) * (s == 10 ? 0.35 : 1.0);

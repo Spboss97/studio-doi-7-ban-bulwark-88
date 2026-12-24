@@ -50,6 +50,11 @@ func paint(c: Control) -> void:
 		if cost > 0: _text(c, p + Vector2(5, SLOT - 5), str(int(cost)), 14, Color("ff8a70") if poor else Color("8fd0ff"))
 		c.draw_rect(r, Color("b08a48") if q[2] <= 0 else Color(0.35, 0.35, 0.36), false, 1.6); _text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
 		p.x += SLOT + 12
+	var belt := Vector2(o.x + w + 26, H - 182)      # the belt: only the draughts he has
+	for i in Craft.BELT.size() + 1:
+		var id: String = Craft.BELT[i] if i < Craft.BELT.size() else b.flask(); if b.count(id) == 0: continue
+		var r := Rect2(belt, Vector2(42, 42)); c.draw_rect(r.grow(1), Color(0, 0, 0, 0.7)); c.draw_rect(r, Color(0.11, 0.12, 0.14, 0.9)); var t := pic(id); if t: c.draw_texture_rect(t, r.grow(-2), false)
+		c.draw_rect(r, Color(Items.col(id), 0.8), false, 1.3); _text(c, belt + Vector2(3, 14), str(i + 1), 13, Color("ffd890")); _text(c, belt + Vector2(0, 39), str(b.count(id)), 14, Color.WHITE, 39, HORIZONTAL_ALIGNMENT_RIGHT); belt.x += 49
 	if is_instance_valid(king) and king.awake and not king.dead:
 		var W_ := 620.0; var a := Vector2(c.size.x / 2 - W_ / 2, 58); _text(c, a + Vector2(0, -10), king.tag.text, 22, Color("f2d8a0"), W_, HORIZONTAL_ALIGNMENT_CENTER); c.draw_rect(Rect2(a - Vector2(2, 2), Vector2(W_ + 4, 16)), Color(0, 0, 0, 0.8)); var two: bool = king.lives() > 1; if two and king.act == 1: c.draw_rect(Rect2(a, Vector2(W_, 12)), Color("5b1f78"))      # the second bar lies under the first
 		c.draw_rect(Rect2(a, Vector2(W_ * king.late, 12)), Color("e8c48a")); c.draw_rect(Rect2(a, Vector2(W_ * king.hp / king.top, 12)), Color("a8201c") if king.act == 1 else Color("8d34b8"))

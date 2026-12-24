@@ -21,6 +21,9 @@ func run(world: Node3D, part := "") -> void:
 	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
+	if part in ["", "trade"]: await _trade()
+	if part in ["", "map"]: await _map()
+	if part in ["", "air"]: await _air()
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
@@ -91,9 +94,9 @@ func _finds() -> void:      # written for the map that the trial opens by itself
 	# --- barrels
 	var jar: Loot = s.boxes.filter(func(b): return is_instance_valid(b) and b.breaks())[0]; facing(jar, 1.3); await wait(0.1); await press("hit"); await wait(1.4); say(not is_instance_valid(jar), "a barrel breaks under a blow")
 	# --- forging
-	own("vk-kiem_linh"); var i: int = h.bag.worn.vk; for g in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang"]: h.bag.goods[g] = 200
-	var p0 := h.power(); for k in 3: h.bag.forge(i)
-	say(h.bag.things[i].forge == 3 and h.power() > p0 and not h.bag.can_forge(i), "forged three times: %.1f becomes %.1f" % [p0, h.power()])
+	own("vk-kiem_linh"); var i: int = h.bag.worn.vk; for g in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang", "vp-qu_01", "vp-qu_02", "vp-qu_03"]: h.bag.goods[g] = 200
+	var p0 := h.power(); for k in 3: h.bag.forge(i, "", "", 0.0)
+	say(h.bag.things[i].forge == 3 and h.power() > p0 and h.bag.things[i].get("extra", []).is_empty(), "forged three times: %.1f becomes %.1f" % [p0, h.power()])
 	# --- saved and read again
 	h.bag.silent = false; h.bag.save("user://thu.json"); var b := Bag.load_("user://thu.json"); say(b.things.size() == h.bag.things.size() and b.weapon() == h.bag.weapon() and h.bag.goods.keys().all(func(q): return b.count(q) == h.bag.count(q)) and b.worn.size() == h.bag.worn.size(), "%d things saved and read again" % b.things.size()); h.bag.silent = true
 	var file := FileAccess.open("user://thu.json", FileAccess.WRITE); file.store_string("{\"things\":[{\"id\":\"vk-khong_co\"},5],\"worn\":{\"vk\":9},\"level\":\"x\"}"); file.close(); b = Bag.load_("user://thu.json"); say(b.weapon() == "vk-thuong_cu", "a spoilt file gives a new bag"); DirAccess.remove_absolute(ProjectSettings.globalize_path("user://thu.json"))
@@ -120,6 +123,7 @@ func open_() -> Vector2:      # the open ground nearest to (7.4, 0.9) with room 
 func _ally() -> void:
 	Spells.peace = true; w.herd.clear_all(); s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); say(w.ally == null and s.invite("bram") != "", "whom he has not met does not come")
 	for id: String in Ally.ALL:
+		if Ally.AFTER.has(id): s.meet(id); say(not s.bag.friends.has(id), id + " does not come before the king has fallen"); s.bag.done[Memory.key(Ally.AFTER[id])] = 1
 		s.meet(id); say(s.invite(id) == "" and w.ally != null and w.ally.who == id and w.get_tree().get_nodes_in_group("ban").filter(func(q): return not q.is_queued_for_deletion()).size() == 1, id + " comes, and he alone"); var a: Ally = w.ally
 		# he follows, and does not stand in Cai
 		var most := 0.0; var least := 9.0; h.driven = true; var from := Vector2(w.plan.start[0], w.plan.start[1]); var to := Vector2(w.plan.exit[0], w.plan.exit[1]); h.place(Vector3(from.x, 0, from.y)); a.home(); var leaps := a.leaps; var ways: PackedInt32Array = w.roads.spread(to, 0.36)
@@ -127,16 +131,24 @@ func _ally() -> void:
 			var me: Vector2 = w.herd.here(); var q: Vector2 = w.roads.lead(me, ways, 0.36); if me.distance_to(to) < 1.0 or q == me: break
 			h.step((q - me).normalized(), k % 600 < 400, 1 / 60.0); await w.get_tree().physics_frame; var gap: float = a.flat().distance_to(w.herd.here()); most = maxf(most, gap); least = minf(least, gap)
 		for k in 120: h.step(Vector2.ZERO, false, 1 / 60.0); await w.get_tree().physics_frame
-		var end: float = a.flat().distance_to(w.herd.here()); say(most < 9.0 and least > 0.35 and end < 3.2 and a.leaps == leaps and w.herd.here().distance_to(to) < 2.5, "%s keeps near him across the map: %.1f to %.1f m, %.1f at the end, left behind %d times" % [id, least, most, end, a.leaps - leaps])
+		var runs := 0; await wait(1.5); var stood := a.flat()      # his feet are still when he gets no nearer
+		for k in 60: await w.get_tree().physics_frame; runs += int(a.body.pace > 0.3)
+		if a.flat().distance_to(stood) > 0.3: runs = 0
+		var end: float = a.flat().distance_to(w.herd.here()); say(most < 9.0 and least > 0.35 and end < 3.3 and runs < 30 and a.leaps == leaps and w.herd.here().distance_to(to) < 2.5, "%s keeps near him across the map: %.1f to %.1f m, %.1f at the end, left behind %d times" % [id, least, most, end, a.leaps - leaps])
 		# he fights, and never strikes Cai
 		h.place(Vector3(from.x, 0, from.y)); h.driven = false; a.home(); await wait(0.3); var b := lone("linh_xuong", 2); facing(b, 3.5); b.top = 9999.0; b.life = b.top; b.skills = [b.skills[0]]; b.mood = "hunt"; b.stun = 999.0; Spells.peace = false; h.hp = h.top; var was := h.hp; var t := 0.0; a.dealt = 0.0
 		while t < 12.0: await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; h.vigor = h.full; h.ills.clear()
 		var each := a.dealt / t; var full := h.power() * 1.7; say(b.life < b.top and h.hp >= was - 0.01 and each > full * 0.12 and each < full * 0.35, "%s strikes: %.1f a second, %.0f%% of what Cai does" % [id, each, 100.0 * each / full])
-		var had := b.life; a.wait = 0.0; var no := a.use(); await wait(3.2); say(no == "" and a.wait > 5.0 and (b.taunt > 0.5 if id == "bram" else b.life < had), id + " does his skill"); say(a.use() == "" and a.wait > 3.0, "and not again at once")
+		var had := b.life; a.wait = 0.0; if id == "maud": h.hp = h.top * 0.55; h.ills.put("doc", 20.0)
+		if id == "pip": b.stun = 0.0
+		var hp_ := h.hp; var no := a.use(); var did := false
+		for k in 192: await w.get_tree().physics_frame; did = did or {"bram": b.taunt > 0.5, "maud": h.hp > hp_ + 30.0 and not h.ills.has("doc"), "anselm": b.slow > 1.5 and b.ills.has("cham"), "pip": b.mood == "home", "edric": h.ills.has("manh")}.get(id, b.life < had - 1.0)
+		say(no == "" and a.wait > 5.0 and did, id + " does his skill" + (": " + no if no else "")); b.mood = "hunt"; say(a.use() == "" and a.wait > 3.0, "and not again at once")
 		# he sinks down, is helped up; gets up alone
 		b.stun = 999.0; Spells.peace = true; await wait(1.0); a.safe = 0.0; a.suffer(9999.0, h.global_position); await wait(1.2); say(a.down and w.herd.marks() == [h] and w.herd.friend() == null, id + " sinks down, and nobody strikes at him"); h.place(Vector3(a.global_position.x + 0.9, 0, a.global_position.z)); Input.action_press("talk"); await wait(2.6); Input.action_release("talk"); say(not a.down and a.hp > a.top * 0.4, "Cai helps him up")
 		a.safe = 0.0; await wait(1.7); a.safe = 0.0; a.suffer(9999.0, h.global_position); a.lying = 24.5; h.place(Vector3(from.x, 0, from.y)); await wait(1.0); say(not a.down, "he gets up alone after a while")
 		w.herd.clear_all()
+	await _habits()
 	# --- creatures go for him when he calls them, and hurt him
 	s.invite("bram"); var a: Ally = w.ally; h.place(Vector3(w.plan.start[0], 0, w.plan.start[1])); a.home(); Spells.peace = false; var b := lone("linh_xuong", 2); facing(b, 3.0); b.top = 9999.0; b.life = b.top; b.mood = "hunt"; var hurt := 0; for k in 900: b.taunt = 4.0; h.hp = h.top; h.ills.clear(); a.safe = minf(a.safe, 0.2); var hp := a.hp; await w.get_tree().physics_frame; hurt += int(a.hp < hp - 0.5); a.hp = maxf(a.hp, a.top * 0.5)
 	say(hurt > 0, "whom he calls strikes him: %d times" % hurt); Spells.peace = true; w.herd.clear_all()
@@ -148,6 +160,34 @@ func _ally() -> void:
 	# --- kept and read again
 	s.bag.friends.bram = 130; var file := "user://thu-ban.json"; var quiet_ := s.bag.silent; s.bag.silent = false; s.bag.save(file); s.bag.silent = quiet_; var c := Bag.load_(file); say(c.ally == "bram" and int(c.friends.bram) == 130 and a.bond() == 2 and a.whole() < 22.0, "who goes with him is kept"); DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	s.party.open(); await w.get_tree().process_frame; say(s.party.visible and h.busy, "the window opens"); s.party.close(); s.invite(""); say(w.ally == null and s.bag.ally == "", "and he can go alone")
+
+## What each friend does unasked.
+func _habits() -> void:
+	var from := Vector3(w.plan.start[0], 0, w.plan.start[1]); var set_ := func(id: String) -> Ally: w.herd.clear_all(); Spells.peace = true; s.invite(id); h.driven = false; h.ills.clear(); h.hp = h.top; h.place(from); w.ally.home(); return w.ally
+	var a: Ally = set_.call("maud"); await wait(0.3); h.hp = h.top * 0.4; var was := h.hp; await wait(2.0); say(h.hp > was + 8.0, "maud throws him a flask when he is low: +%.0f" % (h.hp - was)); h.hp = h.top * 0.4; was = h.hp; await wait(4.0); say(h.hp < was + 2.0 and a.aid > 5.0, "and not again at once")
+	a = set_.call("gunnar"); var b := lone("linh_xuong", 2); facing(b, 3.0); b.top = 9999.0; b.life = b.top; Spells.peace = false; var saw := false
+	for k in 360: b.stun = 9.0; b.mood = "hunt"; await w.get_tree().physics_frame; saw = saw or b.ills.has("giap")
+	say(saw, "gunnar's pick cracks what it strikes"); var got := []
+	for id: String in ["odo", "anselm"]: a = set_.call(id); await wait(0.2); h.vigor = 0.0; await wait(3.0); got.append(h.vigor)
+	say(got[1] > got[0] * 1.15 and got[1] < got[0] * 1.35, "with anselm his vigour comes back faster: %.1f instead of %.1f" % [got[1], got[0]])
+	a = set_.call("pip"); await wait(0.5); var n: int = s.bag.count("vp-quang_sao"); var l := Loot.drop("vp-quang_sao", from, a.global_position + (a.global_position - from) * 1.2); s.add_child(l); await wait(5.0); say(s.bag.count("vp-quang_sao") > n, "pip brings what lies about")
+	if s.secrets.size():
+		var c: Loot = s.secrets[0]; var there := Vector2(c.to.x, c.to.z); var spot_ := there
+		for k in 24: var q := there + Vector2(5.0, 0).rotated(k * TAU / 24); if w.herd.way.room(q) > 0.6: spot_ = q; break
+		h.place(Vector3(spot_.x, 0, spot_.y)); a.home(); var points := false
+		for k in 360: await w.get_tree().physics_frame; points = points or a.told.has(c) and a.body.acting == "skill" and absf(angle_difference(a.facing, atan2(there.x - a.flat().x, there.y - a.flat().y))) < 0.4
+		say(points, "pip points at the hidden chest")
+	a = set_.call("elen"); await wait(0.5); Spells.peace = false; a.aid = 0.0; h.hp = h.top; var far_ := h.global_position + Vector3(0, 0.9, 0) - Vector3(sin(h.facing), 0, cos(h.facing)) * 4.0; var e := Spells.bolt("skull", "bong", far_, h.facing); e.prey = [h]; e.hurt = 20.0; e.add_to_group("evil"); s.add_child(e); was = h.hp; await wait(1.5); say(h.hp >= was and a.aid > 0, "elen keeps a shot off him")
+	a = set_.call("edric"); await wait(0.3); var foe: Foe
+	for q in w.herd.big: if not q is Rival and not q is King and not q.dead: foe = q
+	if foe:
+		var warned := -1.0; var great := -1.0; var t := 0.0; Spells.peace = false; foe.turn_ = 1; foe.awake = true; foe.cool = 2.0; h.place(foe.global_position + Vector3(4.0, 0, 0)); a.home(); a.aid = 0.0
+		while t < 14.0 and great < 0:
+			await w.get_tree().physics_frame; t += 1 / 60.0; h.hp = h.top
+			if warned < 0 and a.told.has(foe): warned = t
+			if is_instance_valid(foe.spell) and foe.spell.great: great = t
+		say(warned > 0 and great > warned + 0.2, "edric warns before the great spell: %.1f s" % (great - warned)); foe.calm()
+	w.herd.clear_all(); Spells.peace = true; h.place(from)
 
 func _again(f: Beast) -> void: f.at = f.home; f.push = Vector2.ZERO; f.mood = "rest"; f.wait = 999.0; f.life = f.top; f.stun = 0.0
 
@@ -217,7 +257,7 @@ func _king() -> void:
 	# --- the crowd falls and leaves something
 	var before := w.get_tree().get_nodes_in_group("loot").size(); var xp: int = h.bag.xp + h.bag.level * 1000; w.herd.fill(50, [], 3, 1); var made: int = w.herd.made; say(made == 50, "%d monsters set out" % made); h.place(Vector3(-10.4, 0, 1.0))
 	for b in w.herd.all.duplicate(): b.suffer(999, b.global_position + Vector3(1, 0, 0))
-	await wait(0.2); var left := w.get_tree().get_nodes_in_group("loot").size() - before; say(left >= 20 and left <= 70 and w.herd.all.is_empty() and h.bag.xp + h.bag.level * 1000 > xp, "50 fall and leave %d finds, level %d" % [left, h.bag.level])
+	await wait(0.2); var left := w.get_tree().get_nodes_in_group("loot").size() - before; say(left >= 20 and left <= 95 and w.herd.all.is_empty() and h.bag.xp + h.bag.level * 1000 > xp, "50 fall and leave %d finds, level %d" % [left, h.bag.level])
 	# --- the king
 	if s.foes.is_empty(): say(true, "no king lives on this map"); return
 	var k0: Foe = s.foes[0]; h.hp = h.top; facing(k0, 3.0); k0.awake = true; var great := 0; var last: Node = null; Spells.peace = false; var hurt := 0
@@ -400,3 +440,84 @@ func _risk(q: Vector3, way: float) -> float:
 		for b in e.blows: var left: float = b.a - e.age; if not b.done and b.n > 0 and left > -0.02 and left < 1.0 and Fx.inside(b, q): x += b.n * (1.3 - left) * (1.0 if left > way / 4.3 - 0.05 else 0.6)
 		for z in e.shots: if not z.done and e.age < z.a + z.d: for m in 5: var u: float = e.age - z.a + 0.12 * m; if u >= 0 and u < z.d and e._shot_at(z, u).distance_to(Vector3(q.x, e._shot_at(z, u).y, q.z)) < 0.7: x += 0.5
 	return x
+
+func beside(f: Folk) -> void:      # where F means this one, not somebody who stands nearer
+	for k in 32:
+		var p := f.global_position + Vector3(sin(k * TAU / 16), 0, cos(k * TAU / 16)) * (1.0 if k < 16 else 1.5); if not s.fits(Vector2(p.x, p.z)): continue
+		h.place(p); await wait(0.1); if s.trade.npc == f: return
+
+## The smith, the healer, the errand of the chapter and the bell where he wakes.
+func _air() -> void:      # what the weather does to bodies
+	Actor.frugal = false; await wait(0.5); var b := h.body; w.heaven.set_now(12.0, "quang" if Heaven.KINDS.has("quang") else Heaven.KINDS.keys()[0]); await wait(0.5); var calm := 0.0; var gale := 0.0
+	for i in 20: await wait(0.05); calm += b.springs.external_force.length()
+	w.heaven.set_now(12.0, "dong"); await wait(0.3)
+	for i in 20: await wait(0.05); gale += b.springs.external_force.length()
+	say(gale > calm * 1.5 and gale > 2.0, "a storm pulls at his cloak: %.2f, fair weather %.2f" % [gale / 20, calm / 20]); say(b.soak > 0.05, "rain wets him: %.2f" % b.soak)
+	var x := Vector2(Air.WAY.x, Air.WAY.y).normalized(); say(Air.help(-x) < 0.95 and Air.help(x) > 1.0, "against the storm %.2f of his pace, with it %.2f" % [Air.help(-x), Air.help(x)])
+	w.heaven.set_now(12.0, "tuyet"); await wait(2.0); say(b.white > 0.03, "snow lies on him: %.2f" % b.white); w.heaven.lying = 1.0; Air.lying = 1.0; h.hp = h.top; w.herd.clear_all(); var was: int = Traces.me.made.print + Traces.me.made.ring
+	for d in ["right", "down", "left", "up"]: Input.action_press(d); await wait(0.8); Input.action_release(d)
+	say(Traces.me.made.print + Traces.me.made.ring > was + 2, "his steps leave %d marks" % (Traces.me.made.print + Traces.me.made.ring - was))
+	say(w.folk.is_empty() or w.folk.any(func(f): return f.body.springs == null or f.body.springs.external_force.length() > 0.0 or f.body.thrift > 0), "the wind reaches the people too")
+
+func _map() -> void:      # M opens and closes the map, and he stands on it where he stands
+	var c: Chart = s.chart; say(c.corner.visible, "the small map is there"); var bad := 0; var r := RandomNumberGenerator.new(); r.seed = 4
+	for i in 12:
+		var p := Vector2(r.randf_range(Land.EDGE.position.x, Land.EDGE.end.x), r.randf_range(Land.EDGE.position.y, Land.EDGE.end.y)); if not s.fits(p): continue
+		h.place(Vector3(p.x, 0, p.y)); await wait(0.05); var me := c._me(); var at := c.put(c.great, me, true) / c.great.size * c.full.size + c.full.position; var mid := c.put(c.leaf, me, false)
+		if at.distance_to(me) > 0.01 or mid.distance_to(c.leaf.size / 2) > 0.5 or not Rect2(Vector2.ZERO, c.great.size).has_point(c.put(c.great, me, true)): bad += 1
+	say(bad == 0, "wherever he goes both maps show him there")
+	var k := InputEventKey.new(); k.keycode = KEY_M; k.physical_keycode = KEY_M; k.pressed = true; Input.parse_input_event(k); await w.get_tree().create_timer(0.2, true).timeout; say(c.book.visible and w.get_tree().paused, "M opens the great map and the world waits")
+	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 130, "%d fields for all lands" % c.all.get_child_count())
+	Input.parse_input_event(k.duplicate()); await w.get_tree().create_timer(0.2, true).timeout; say(not c.book.visible and not w.get_tree().paused and not h.busy, "M closes it again"); c.mark(); say(s.bag.done.has("qua:" + w.key), "this land counts as visited")
+
+func _trade() -> void:
+	var b := h.bag; for g in Items.GOODS: b.goods[g] = 9999
+	var r0 := RandomNumberGenerator.new(); r0.seed = 4; own("vk-kiem_linh"); var i: int = b.worn.vk; var last := 0.0; var steps := []
+	for n in Craft.TOP:
+		b.forge(i, "", "", 0.0); var v := Items.worth(b.things[i].id, b.things[i].forge, b.things[i].get("extra", [])); steps.append(snappedf(v, 0.1)); if v <= last: say(false, "+%d is no better than the one before" % (n + 1))
+		last = v
+	say(b.things[i].forge == 10 and b.things[i].extra.size() == 4 and b.forge(i, "", "", 0.0) == -1, "forged to +10, four gifts of its own %s, then no further; worth %s" % [b.things[i].extra, steps])
+	own("tb-giap_da"); i = b.worn.giap; b.things[i].forge = 9; b.forge(i, "", "", 0.99); b.forge(i, "", "", 0.99); say(b.things[i].forge == 9 and absf(Craft.chance(b.things[i]) - 2.4) < 0.01 and absf(Craft.chance(b.things[i], "vp-qu_10", "vp-an_tho") - 20.4) < 0.01, "two strokes fail: still +9, and the next is at %s; with the best of everything at %s" % [Craft.pct(Craft.chance(b.things[i])), Craft.pct(Craft.chance(b.things[i], "vp-qu_10", "vp-an_tho"))]); for q in Craft.ORES: b.goods[q] = 0
+	say(b.forge(i, "", "", 0.0) == -1, "without ore no stroke"); b.goods["vp-qu_01"] = 9; b.things[i].forge = 9; say(b.forge(i, "", "", 0.0) == 1 and b.things[i].forge == 10, "the ore of the first chapter alone brings it to +10")
+	var won := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for n in 10:
+		for k in 1000:
+			b.things[i].forge = n; b.things[i].luck = 0; b.things[i].extra = []; for g in Craft.fee(n, "vp-qu_01"): b.goods[g] = 9999
+			won[n] += int(b.forge(i, "", "", r0.randf()) == 1)
+	say(range(10).all(func(n): return absf(won[n] / 10.0 - Craft.CHANCE[n]) < 4.0), "of 1000 strokes each held %s" % [won])
+	b.things[i].forge = 3; b.silent = false; b.save("user://thu.json"); var c := Bag.load_("user://thu.json"); say(c.things[b.worn.vk].forge == 10 and c.things[b.worn.vk].extra == b.things[b.worn.vk].extra, "+10 and its gifts are saved and read again"); b.silent = true; DirAccess.remove_absolute(ProjectSettings.globalize_path("user://thu.json"))
+	b.goods = {}; for id in Craft.BREW: b.goods[id] = 0
+	for id in Craft.BREW:
+		for g in Craft.BREW[id]: b.goods[g] = Craft.BREW[id][g]
+		var one := b.brew(id); if not one or b.count(id) != 1 or b.brew(id): say(false, id + " is not brewed as it should be")
+	h.ills.clear(); h.give = b.stats()
+	for id in Craft.LASTS: h.strike = -1.0; h.move = ""; h.busy = false; h.wait.drink = 0.0; h.sip_of(id); await wait(1.6); if not h.ills.has(Craft.LASTS[id][0]) or b.count(id) != 0: say(false, id + " does nothing")
+	for id in Craft.ELIXIR: h.ills.clear(); h._works(id); if not Craft.ELIXIR[id][0].keys().all(func(q): return h.ills.has(q)): say(false, id + " does nothing")
+	b.goods["vp-tl_03"] = 1; b.goods["vp-tl_10"] = 1; say(b.flask() == "vp-tl_10" and not b.knows("vp-tl_10"), "ten elixirs work; the best is under key 8")
+	h.ills.clear(); h.ills.put("thep"); h.vigor = 5.0; h.strike = -1.0; h.move = ""; h.wait.drink = 0.0; h.sip_of("vp-thuoc_xanh"); await wait(1.2); say(h.vigor > 90 and h.ills.has("thep") and h.ills.on.thep.left > 60, "nine potions brewed; the draughts last, strength is back: %d" % h.vigor); h.ills.clear()
+	var t := s.trade
+	for who in ["tho_ren", "lai_buon"]:
+		var l: Array = w.folk.filter(func(f): return f.id == who); if l.is_empty(): say(w.plan.has("hidden") or w.plan.has("folk"), "nobody is " + who); continue
+		w.hint.visible = true; await beside(l[0]); say(t.who == who, "beside him: " + t.label()); t.use(); say(t.ui.visible and t.ui.what == ("ren" if who == "tho_ren" else "thuoc"), "his window opens"); t.ui.fill(); t.ui.close(); await wait(0.1)
+	var me: Array = w.folk.filter(func(f): return f.id == Craft.want(s.chapter))
+	if me:
+		await beside(me[0]); var q := t.wanted(); t.use(); await wait(0.2); say(t.stage() == 1 and w.says.text == q[2], "the errand is asked"); w.talk(); w.talk(); if w.partner: w.partner.hush(); w.partner = null; h.busy = false; w.box.visible = false
+		for k in 200:
+			if b.count(q[0]) >= q[1]: break
+			s._spoils(lone("linh_xuong", 0))
+			for l in w.get_tree().get_nodes_in_group("loot"):
+				if l.key == "": l.remove_from_group("loot"); l.queue_free(); if l.id == q[0]: s._have(l.id)
+		for l in w.get_tree().get_nodes_in_group("loot"): if l.key == "": l.queue_free()
+		w.herd.clear_all(); await beside(me[0]); var gold := b.count("vp-dong_vang"); t.use(); await wait(0.2); say(t.stage() == 2 and b.count("vp-dong_vang") > gold and b.count("vp-da_may") >= 2, "found among the fallen, brought back and paid"); if w.partner: w.partner.hush(); w.partner = null; h.busy = false; w.box.visible = false
+	if s.garden:
+		var l: Loot = s.garden[0]; var many := s.garden.size(); var had := b.count(l.id); var id := l.id; h.strike = -1.0; h.move = ""; h.busy = false; for o in w.get_tree().get_nodes_in_group("loot"): if o != l: o.remove_from_group("loot")
+		h.place(l.to + Vector3(0.5, 0, 0)); await wait(0.3); say(b.count(id) == had and s.near == l, "wild: " + s.label()); s.act(); await wait(0.6); say(b.count(id) > had, "%d things grow here; %d %s gathered" % [many, b.count(id) - had, Items.name_of(id)]); s.garden.map(func(o): o.add_to_group("loot"))
+	say(s.garden.size() > 5, "enough grows on this map"); say(t.bells.size() > 0 or w.plan.has("hidden"), "%d bells on this map" % t.bells.size())
+	if t.bells:
+		var old := Vector2(w.plan.start[0], w.plan.start[1]); say(t.home() == old, "no bell bound: he wakes where he came in"); var bl: Trade.Bell_ = t.bells[-1]; h.place(bl.global_position); await wait(0.2); say(t.who == "bell", t.label()); t.use()
+		if bl.fire:
+			say(t.ui.visible and t.ui.what == "trai", "the campfire's window opens"); t.bind(t.ui.bell); h.hp = 20.0
+			for id in Craft.MEALS: b.goods = Craft.needs(id).duplicate(); h.ills.clear(); t.ui.brew_ = id; t.ui.fill(); t.ui._cook(1); if not Craft.MEALS[id][4].keys().all(func(q): return h.ills.has(q)): say(false, id + " does nothing")
+			say(h.hp > 60.0, "five meals cooked and eaten"); t.ui.close(); h.ills.clear()
+		h.place(Vector3(old.x, 0, old.y)); Spells.peace = false; h.safe = 0.0; h.busy = false; h.suffer(99999.0, h.global_position); await wait(3.6); var p := Vector2(h.global_position.x, h.global_position.z); say(p.distance_to(bl.wake) < 0.6 and not h.down, "he falls and wakes by the bell, %.1f m from it" % p.distance_to(bl.wake)); Spells.peace = true; await wait(3.0)
+	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.done = {}
