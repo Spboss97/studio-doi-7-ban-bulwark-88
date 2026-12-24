@@ -6,13 +6,13 @@ const ASKS := "Cai: Tôi... không nhớ. Hay là cứ gọi tôi là..."      #
 const LONG := 16
 static var now := ""; static var me: Called; static var true_name: RegEx
 
-static func shown() -> String: return now if now else "Người Lạ"
+static func shown() -> String: return now if now else Names.of("Người Lạ")
 static func fit(t: String) -> String:      # for all that is not the tale itself
-	if "{ten}" in t: t = t.replace("{ten}", now if now else "người lạ")
+	t = Names.of(t); if "{ten}" in t: t = t.replace("{ten}", now if now else Names.of("người lạ"))
 	if not "Cai" in t: return t
 	if true_name == null: true_name = RegEx.create_from_string("\\bCai\\b")
 	return true_name.sub(t, shown().replace("$", "$$"), true)
-static func tale(t: String) -> String: return t.trim_prefix("Cai: ").replace("{ten}", now if now else "người lạ")
+static func tale(t: String) -> String: return Names.of(t).trim_prefix("Cai: ").replace("{ten}", now if now else Names.of("người lạ"))
 static func clean(t: String) -> String:
 	var o := ""; for c in t: o += c if c.unicode_at(0) >= 32 and not c in "{}[]\\\u007f" else " "
 	while "  " in o: o = o.replace("  ", " ")

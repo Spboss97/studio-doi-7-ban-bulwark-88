@@ -11,33 +11,29 @@ static func person(map: String, code: String) -> Dictionary:      # name, title,
 
 const TRADES := {"ren": ["Rèn trang bị", "ren"], "thuoc": ["Bào chế thuốc", "thuoc"]}
 var world: Node3D; var story: Adventure; var who: Folk; var queue := []; var then := Callable(); var choices := []; var shut := 0.0; var life := 0.0; var said := ""; static var heard := {}
-var root := PanelContainer.new(); var name_ := Label.new(); var trade := Label.new(); var words := Label.new(); var list := GridContainer.new()
+var speech := Speech.new()
 
 func _init() -> void: layer = 3; visible = false
 func begin(w: Node3D) -> void:
-	world = w; story = w.story; root.add_theme_stylebox_override("panel", Frame.of("bang", 32.0, Vector2(34, 22))); root.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); root.grow_horizontal = Control.GROW_DIRECTION_BOTH; root.grow_vertical = Control.GROW_DIRECTION_BEGIN; root.offset_bottom = -34; add_child(root)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 9); root.add_child(v); var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); v.add_child(top); Frame.title(name_, 25); top.add_child(name_)
-	trade.add_theme_font_size_override("font_size", 17); trade.add_theme_color_override("font_color", Color("b9a684")); trade.size_flags_vertical = Control.SIZE_SHRINK_END; top.add_child(trade)
-	words.add_theme_font_size_override("font_size", 23); words.add_theme_color_override("font_color", Color("efe6d4")); words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; words.custom_minimum_size = Vector2(980, 64); v.add_child(words)
-	v.add_child(Frame.rule(980)); list.columns = 2; list.add_theme_constant_override("h_separation", 12); list.add_theme_constant_override("v_separation", 6); v.add_child(list)
+	world = w; story = w.story; speech.bag = story.bag; add_child(speech)
 
 func open(f: Folk) -> void:
 	if visible or shut > 0 or story.hero.down or story.hero.busy: return
 	who = f; world.partner = f; world.box.visible = false; world.aside_ = 0.0; f.talking = true; f.telling = true; f.body.hold("talk"); f.body.look_to(story.hero.body, 0.9); story.hero.busy = true; story.hero.body.look_to(f.body); life = story.hero.hp
 	if story.hero.sits.is_empty(): story.hero.facing = atan2(f.global_position.x - story.hero.global_position.x, f.global_position.z - story.hero.global_position.z)
-	visible = true; Sound.flat("noi"); trade.text = f.person.get("title", "")
+	visible = true; Sound.flat("noi")
 	if f.person.has("quest"): world.errand.speak(f.person.quest, close)
 	else: var met: bool = heard.has(f.person.voice); heard[f.person.voice] = 1; home(f.person.hello[1 if met and f.person.hello.size() > 1 else 0])
 
 func close() -> void:
 	if not visible: return
-	visible = false; shut = 0.3; queue = []; choices = []; Voice.hush(); story.hero.busy = false; story.hero.body.look_to(null)
+	visible = false; speech.visible = false; speech.offer([]); shut = 0.3; queue = []; choices = []; Voice.hush(); story.hero.busy = false; story.hero.body.look_to(null)
 	if is_instance_valid(who): who.telling = false; who.hush()
 	if world.partner == who: world.partner = null
 
 # ---------------------------------------------------------------- what is shown
 func _show(t: String) -> void:
-	said = t; name_.text = Called.shown() if t.begins_with("Cai: ") else who.person.name; trade.visible = not t.begins_with("Cai: "); words.text = Called.tale(t); Voice.say(who.person.voice, t)
+	said = t; var his := t.begins_with("Cai: "); speech.show_(Called.shown() if his else who.person.name, "" if his else String(who.person.get("title", "")), Called.tale(t), story.hero.body if his else who.body); Voice.say(who.person.voice, t)
 
 func say(l: Array, then_: Callable) -> void:      # line after line, then that
 	queue = l.duplicate(); then = then_; next()
@@ -48,11 +44,7 @@ func next() -> void:
 
 func ask(t: String, l: Array) -> void: _show(t); _offer(l)      # l: [what Cai answers, what then, its colour]
 func _offer(l: Array, plain := false) -> void:
-	choices = l; story.pack._clear(list); list.columns = 1 if plain or l.size() < 3 else 2
-	for i in l.size():
-		var b: Button = story.pack._button(("E   " if plain else "%d.  " % (i + 1) if i < 9 else "") + String(l[i][0]), choose.bind(i)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(980 if list.columns == 1 else 484, 38); if l[i].size() > 2: b.add_theme_color_override("font_color", l[i][2])
-		list.add_child(b)
-	root.reset_size()
+	choices = l; speech.offer([] if plain else l, choose)
 func choose(i: int) -> void:
 	if visible and i < choices.size(): var f: Callable = choices[i][1]; f.call()
 
@@ -83,6 +75,7 @@ func _input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey and e.pressed): return
 	var k: Key = e.keycode if e.keycode != KEY_NONE else e.physical_keycode
 	if e.echo and k != KEY_ESCAPE: get_viewport().set_input_as_handled(); return
+	if k in [KEY_E, KEY_ENTER, KEY_SPACE] and speech.typing(): speech.finish(); get_viewport().set_input_as_handled(); return      # first the whole of what he says
 	if k >= KEY_1 and k <= KEY_9: choose(k - KEY_1)
 	elif k == KEY_ESCAPE: close()
 	elif k not in [KEY_E, KEY_ENTER, KEY_SPACE]: return

@@ -12,7 +12,7 @@ const P1 := 2.2; const P2 := 4.1; const P3 := 10.4; const P4 := 14.7; const BLOW
 const CLOSE_ := [[0.5, "Một giọng rất xa", "...chín...", 1.6], [P2 + 0.3, "Vua Không Tên", "Haha, thanh kiếm của ngươi tốt thật đấy. Nhưng tiếc thay, nó là do ta tạo ra.", 5.8], [P3 + 0.2, "Người Giữ Cổng", "Đây là kiếm của cha ta.", 1.7], [P3 + 2.1, "Vua Không Tên", "Cái vỏ thì phải.", 2.0],
 	[BLOW + 1.0, "Vua Không Tên", "Ghế thứ mười vẫn trống. Khi nào nhớ ra mình là ai, hãy quay lại.", 4.6], [BLACK + 0.8, "", "Ba ngày sau", 2.2], [BLACK + 3.4, "Mari", "Mười. Này, anh gì ơi! Dậy đi!", 2.8]]
 const EDGE := Vector3(0, 0, 7.2)      # where he stands for the end: behind Cai the wall has fallen into the sea
-const LOW := 0.55      # he stands so much lower while only his breast and head are seen, that the point reaches his fingers
+const LOW := 0.98      # he stands so much lower while only his breast and head are seen, that the point reaches his fingers
 
 const LIFE := 7.0; const FORCE := 2.4      # tonight he is so much stronger than when Cai comes back for him
 
@@ -89,13 +89,12 @@ func _end() -> void:
 	part = "ket"; t = 0.0; told = 0; step_ = 0; (foe as King)._drop(); Spells.peace = true; _film(true); var h: Hero = story.hero
 	for q in get_tree().get_nodes_in_group("evil"): q.queue_free()
 	if h.down: h.down = false; h.body.rise()
-	h.hp = maxf(h.hp, 1.0); h.stand(true); h.strike = -1.0; h.move = ""; h.dash = 0.0; h.body.stop(); foe.body.stop(); Sound.flat("cai-chuong", 4.0); _still(Vector2(EDGE.x, EDGE.z), LOW); _stand(2.0)
+	h.hp = maxf(h.hp, 1.0); h.stand(true); h.strike = -1.0; h.move = ""; h.dash = 0.0; h.body.stop(); foe.body.stop(); Sound.flat("cai-chuong", 4.0); _still(Vector2(EDGE.x, EDGE.z), LOW); _stand(1.5)
 
 func _close(dt: float) -> void:
 	var h: Hero = story.hero; var k := foe.body
-	_once([[P1, func(): k.play("phim_bat"); held = true; _dim(0.3); Fx.shake = 0.7; Sound.at("dau-thep", foe.global_position) if Sound.there("dau-thep") else Sound.flat("vo")], [P2, func(): k.play("phim_nghieng")], [P2 + 4.3, func(): drained = true],
-		[P3, func(): _still(Vector2(EDGE.x, EDGE.z), 0.0); _stand(3.05); k.play("phim_cui"); h.body.play_from("slam", 0.70, 0.008)],
-		[P3 + 3.3, _sheathe],
+	_once([[P1, func(): k.play("phim_bat"); held = true; h.body.play_from("slam", 0.70, 0.008); _dim(0.3); Fx.shake = 0.7; Sound.at("dau-thep", foe.global_position) if Sound.there("dau-thep") else Sound.flat("vo")], [P2, func(): k.play("phim_nghieng")], [P2 + 4.3, func(): drained = true],
+		[P3, func(): _still(Vector2(EDGE.x, EDGE.z), 0.0); _sheathe(); _stand(3.05); k.play("phim_cui"); h.body.stop()],
 		[P4, func(): held = false; _loose(); _stand(4.3); h.body.stop(); k.play("phim_vo"); var s := Spells.new(); s._set_up(foe.global_position, h.global_position); s.gather(1.0, 2.8, "bong", foe.global_position + Vector3(0.4, 2.5, 1.2), 3.0); foe.get_parent().add_child(s)],
 		[P4 + 1.70, _break.bind(["mu"])], [P4 + 2.15, _break.bind(["gang", "choang"])], [P4 + 2.60, _break.bind(["giap"])], [P4 + 3.05, _break.bind(["khien", "ung", "phu"])], [BLOW, _blow], [BLACK + 0.1, func(): Sound.hush(1.5)], [BLACK + 3.3, func(): Sound.flat("cai-chuong", -14.0)], [AWAY, finish]])
 	if drained and is_instance_valid(spear): var x := clampf((t - P2 - 4.3) / 1.6, 0.0, 1.0); spear.mat.set_shader_parameter("power", lerpf(Thing.POWER[3], 0.12, x)); _dim(0.0); _grey(x)

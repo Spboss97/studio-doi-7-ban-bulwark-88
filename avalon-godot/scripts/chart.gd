@@ -37,7 +37,7 @@ func _read() -> void:      # houses and trees of this land
 		houses.append([p, k[1], deg_to_rad(float(q[3]) if q.size() > 3 and (q[3] is float or q[3] is int) else 0.0)])
 
 func _process(dt: float) -> void:
-	corner.visible = not story.hud.hide_ and world.clock.visible and not book.visible
+	corner.visible = not story.hud.hide_ and not Speech.on and world.clock.visible and not book.visible
 	if book.visible: return
 	next -= dt
 	if next < 0.0:      # who is near is looked up ten times a second, he himself moves in every picture

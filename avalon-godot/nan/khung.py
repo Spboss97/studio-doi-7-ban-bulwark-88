@@ -135,6 +135,20 @@ JOBS = {
  'thuoc': lambda: frame(2560, 1520, 60, 'co', (.12, .70, .36), herbs, 1080, seed=3), 'trai': lambda: frame(2560, 1520, 60, 'dong', (1., .52, .12), planks, 1080, seed=4), 'khung': lambda: frame(1200, 900, 0, 'dong', (.75, .09, .07), plain, 0, .8, 5, False),
  'o_trong': lambda: cell((.5, .5, .5)), 'o_khoa': lambda: cell((.5, .5, .5), -2), 'o_chon': lambda: ring((1., .78, .35)), 'o_re': lambda: ring((1., .86, .6), strong=.55),
  'bang': lambda: slab(160, BR, (.075, .056, .044), True, r=16), 'o_lom': lambda: slab(160, DK, (.030, .025, .023), True, r=14, thin=.74), 'nut': lambda: slab(96, DK, (.135, .108, .085), False), 'nut_re': lambda: slab(96, BR, (.22, .165, .11), False, glow=(.16, .09, .03)), 'nut_chinh': lambda: slab(96, METAL['sang'] + (1.,), (.46, .27, .09), False, glow=(.16, .09, .02)), 'nut_chinh_re': lambda: slab(96, METAL['sang'] + (1.,), (.62, .38, .13), False, glow=(.26, .16, .05)), 'nut_an': lambda: slab(96, BR, (.24, .14, .05), True), 'nut_tat': lambda: slab(96, GR, (.070, .066, .064), True), 'vach': lambda: rule()}
+def pointed(w, n, rim, bed, metal, glow=0.0):      # a plate with two points: what one may answer. Stretched in the middle
+    x, y = grid(w, n); m = n / 2; a = np.abs(x - w / 2); s = np.maximum(np.abs(y - m) - m + 3, (a - w / 2 + 3 + np.abs(y - m) * .62) / np.hypot(1, .62)); d = -s; h = np.interp(d / rim * 12, [0, 2, 5, 8, 10, 12, 14], [0, 5, 7, 5, 1, 3, 1]).astype(F)
+    rgb = light(blur(h, .7), *metal, 3); q = smooth(rim, rim + 1.6, d); f = np.asarray(bed, F) * (1.35 - .75 * y / n)[..., None] * np.ones((n, w, 1), F); f = f + (np.exp(-((y - rim - 6) / 3) ** 2) * .10)[..., None] * np.asarray((1, .85, .6), F); f = f + np.asarray((1., .62, .22), F) * (np.exp(-np.maximum(d - rim, 0) / 13) * glow)[..., None]
+    return rgb * (1 - q[..., None]) + f * q[..., None], on(-d) * (1 - .10 * q)
+def quiet(x, y, W, H, hh): g = np.exp(-((x / W - .5) / .42) ** 4 - ((y / H - .5) / .36) ** 4)[..., None]; return leather(x, y, W, H, hh) * (.95 - .62 * g) + np.asarray((.030, .023, .019), F) * g * .75      # smooth where words stand
+def medal(n=600):      # a round frame for a face: its middle is open
+    x, y = grid(n, n); c = n / 2; r = np.hypot(x - c, y - c); t = np.arctan2(y - c, x - c); R0 = 250; R1 = 200; k = R0 - r; h = np.interp(k, PROF[:, 0] * (R0 - R1) / WIDE, PROF[:, 1]).astype(F); mid = (R0 + R1) / 2 + 1; band = np.abs(r - mid) < 9; h += np.where(band, braid(t * mid, r - mid, 8.0, 2 * np.pi * mid / 72), 0); out = r - R0
+    p = np.full_like(x, 99.)
+    for i in range(8):
+        a = i * np.pi / 4; u = np.abs(-np.sin(a) * (x - c) + np.cos(a) * (y - c)); v = np.cos(a) * (x - c) + np.sin(a) * (y - c); p = np.minimum(p, np.minimum(disc(u, v, 0, R0 - 22, 34), rhomb(u, v, 0, R0 + 6, 17, 38)) if i % 2 == 0 else rhomb(u, v, 0, R0 - 6, 30, 20))
+    h = np.where(p < 0, np.maximum(np.interp(-p, [0, 4, 8, 11, 13, 16, 99], [0, 13, 17, 16, 11, 13, 13]), h * .3), h) + noise(n, n, 1.0, 5) * .16; h = blur(h, .7); rgb = light(h, *METAL['dong']); cav = np.clip((blur(h, 4) - h) * .22, 0, 1); rgb = rgb * (1 - cav[..., None] * .75) + np.asarray((.05, .035, .03), F) * cav[..., None] * .75
+    for i in range(0, 8, 2): a = i * np.pi / 4; rgb = gem(rgb, x, y, c + np.cos(a) * (R0 - 22), c + np.sin(a) * (R0 - 22), 16, (.75, .09, .07))
+    solid = np.maximum(on(out) * on(R1 - r), on(p)); sh = np.clip(blur(np.roll(solid, 10, 0), 12), 0, 1) * (r < R1) * .75; a = np.maximum(solid, sh); return rgb * solid[..., None], a
+JOBS.update({'noi': lambda: frame(2600, 600, 0, 'dong', (.75, .09, .07), quiet, 0, arms=.62, seed=7, mids=False), 'chon': lambda: pointed(200, 88, 7, (.060, .048, .042), DK), 'chon_re': lambda: pointed(200, 88, 7, (.20, .125, .060), BR, .5), 'anh': medal})
 for i, c in enumerate(R): JOBS['o_%d' % i] = lambda c=c, i=i: cell(c, i)
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 for n in sys.argv[2:] or JOBS: a = JOBS[n](); save(a[0], a[1], '%s/%s.png' % (out, n))

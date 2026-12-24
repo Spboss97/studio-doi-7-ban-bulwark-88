@@ -71,7 +71,7 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
 
 def english():
     out = {l[0]: l[1] for q in json.loads((MAPS / "quai-noi.json").read_text(encoding="utf8")).values() for g in q.values() for l in g}
-    for f in sorted((MAPS / "anh").glob("*.json")): out.update(json.loads(f.read_text(encoding="utf8")))
+    for f in sorted(q for q in (MAPS / "anh").glob("*.json") if q.name != "giao-dien.json"): out.update(json.loads(f.read_text(encoding="utf8")))
     return out
 
 

@@ -76,26 +76,27 @@ const ALL := {
 static func of(id: String) -> Array: return ALL.get(id, [])
 
 const PLAIN := {"lua": "lửa", "bang": "băng", "set": "sét", "doc": "độc", "bong": "bóng tối", "thanh": "ánh sáng", "mau": "máu", "gio": "gió", "la": "gai rừng", "da": "đá", "hon": "hồn ma", "nuoc": "nước"}
-static func _m(x: float) -> String: return ("%.1f m" % x).replace(".", ",")
-static func _s(x: float) -> String: return ("%.1f" % x).replace(".", ",").trim_suffix(",0") + " giây"
+static func _m(x: float) -> String: return ("%.1f" % x).trim_suffix(".0") + " m"
+static func _s(x: float) -> String: return ("%.1f" % x).trim_suffix(".0") + (" second" if x == 1.0 else " seconds")
+static func _ill(id: String) -> String: return Names.of(Ills.ALL[id][0]).to_lower()
 ## What it does, in words.
 static func say(id: String) -> String:
 	var g := of(id); if g.is_empty(): return ""
 	var n: Variant = g[2]; var out := []
-	if g[1] == "more": return "Gây thêm %d%% sát thương %s." % [roundi((n - 1.0) * 100), {"king": "lên trùm", "full": "lên kẻ còn trên 80% máu", "low": "khi máu của Cai dưới một nửa"}.get(g[3][0], "lên kẻ đang bị " + String(Ills.ALL.get(g[3][0], [""])[0]).to_lower())]
-	var head: String = {"hit": "Cứ %d đòn trúng" % n, "crit": "Khi chí mạng", "kill": "Khi hạ một kẻ địch", "bell": "Khi rung chuông", "dash": "Khi lướt", "drink": "Khi uống bình máu", "hurt": "Khi trúng đòn", "low": "Khi máu xuống dưới một phần ba"}[g[1]]
+	if g[1] == "more": return "Deals %d%% more damage %s." % [roundi((n - 1.0) * 100), {"king": "to bosses", "full": "to foes above 80% health", "low": "while Cai is below half his health"}.get(g[3][0], "to foes that are " + (_ill(g[3][0]) if Ills.ALL.has(g[3][0]) else ""))]
+	var head: String = {"hit": "Every %d hits" % n, "crit": "On a critical hit", "kill": "On defeating a foe", "bell": "On ringing the bell", "dash": "On dashing", "drink": "On drinking a health potion", "hurt": "On being hit", "low": "When health falls below one third"}[g[1]]
 	for a in g.slice(3):
 		match a[0]:
-			"burst": out.append("nổ %s rộng %s, %d%% sát thương" % [PLAIN[a[1]], _m(a[2]), roundi(a[3] * 100)] + (", gây %s" % String(Ills.ALL[Ills.BY[a[1]]][0]).to_lower() if Ills.BY.has(a[1]) else ""))
-			"chain": out.append("%s đánh lan %d kẻ, %d%% sát thương" % [PLAIN[a[1]], a[2], roundi(a[3] * 100)] + (", gây %s" % String(Ills.ALL[Ills.BY[a[1]]][0]).to_lower() if Ills.BY.has(a[1]) else ""))
-			"bolts": out.append("phóng %d tia %s, mỗi tia %d%% sát thương" % [a[2], PLAIN[a[1]], roundi(a[3] * 100)])
-			"freeze": out.append("đóng băng %s" % _s(a[1]) + (" trong %s" % _m(a[2]) if a[2] > 0.6 else ""))
-			"ill": out.append("gây %s" % String(Ills.ALL[a[1]][0]).to_lower() + (" trong %s" % _m(a[2]) if a[2] > 0.6 else ""))
-			"heal": out.append("hồi %d máu" % a[1])
-			"vigor": out.append("hồi %d năng lượng" % a[1])
-			"buff": out.append("%s %s" % [String(Ills.ALL[a[1]][0]).to_lower(), _s(a[2])])
-			"cool": out.append("%s hồi sớm %s" % ["chuông" if a[1] == "bell" else "lướt", _s(a[2])])
-	return head + ": " + ", ".join(out) + "." + (" Hồi lại sau %d giây." % n if g[1] in ["hurt", "low"] else "")
+			"burst": out.append("a burst of %s %s wide, %d%% damage" % [Names.of(PLAIN[a[1]]), _m(a[2]), roundi(a[3] * 100)] + (", causing %s" % _ill(Ills.BY[a[1]]) if Ills.BY.has(a[1]) else ""))
+			"chain": out.append("%s leaps to %d foes, %d%% damage" % [Names.of(PLAIN[a[1]]), a[2], roundi(a[3] * 100)] + (", causing %s" % _ill(Ills.BY[a[1]]) if Ills.BY.has(a[1]) else ""))
+			"bolts": out.append("throws %d bolts of %s, %d%% damage each" % [a[2], Names.of(PLAIN[a[1]]), roundi(a[3] * 100)])
+			"freeze": out.append("freezes for %s" % _s(a[1]) + (" within %s" % _m(a[2]) if a[2] > 0.6 else ""))
+			"ill": out.append("causes %s" % _ill(a[1]) + (" within %s" % _m(a[2]) if a[2] > 0.6 else ""))
+			"heal": out.append("restores %d health" % a[1])
+			"vigor": out.append("restores %d energy" % a[1])
+			"buff": out.append("%s for %s" % [_ill(a[1]), _s(a[2])])
+			"cool": out.append("the %s returns %s sooner" % [a[1], _s(a[2])])
+	return head + ": " + ", ".join(out) + "." + (" Ready again after %d seconds." % n if g[1] in ["hurt", "low"] else "")
 
 # ---------------------------------------------------------------- at work, for one hero
 var hero: Node3D; var count := {}; var until := {}; var clock := 0.0; var fired := {}      # count: blows since the last time; until: when it can happen again; fired: how often, for the tests

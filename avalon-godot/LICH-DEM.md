@@ -1,3 +1,13 @@
+# QUY TẮC MỚI (24/12): TOÀN BỘ GAME LÀ TIẾNG ANH CHO TỚI KHI LÀM XONG
+
+Lời chủ dự án: *"trong quá trình dựng game, toàn bộ là tiếng anh và chỉ dịch lại tiếng việt khi đã hoàn thành game"*. Quy tắc cũ "phụ đề vẫn tiếng Việt" **bỏ**. Mọi chữ hiện trên màn hình (lời thoại, phụ đề, nút, bảng, thông báo, nhiệm vụ, mô tả đồ, thời tiết, bản đồ, menu) đều là tiếng Anh.
+
+- **Code và map giữ nguyên câu Việt làm khóa** (giọng đọc tìm tệp bằng câu Việt). `scripts/names.gd` tự đổi lúc hiện: tên riêng theo `maps/ten.json`, mọi câu khác theo `maps/anh/*.json`. Không cần gọi gì, trừ chữ vẽ bằng `draw_string` và chữ gõ dần: gọi `Names.of(...)`.
+- **Thêm chữ mới:** chữ giao diện (nút, thông báo, mô tả, mục tiêu nhiệm vụ, câu hỏi) thì ghi `Câu Việt|English` vào một tệp rồi chạy `python3 tuyen/chu_anh.py them TỆP`; lời thoại thì ghi vào tệp `maps/anh/` của nó. Viết thẳng tiếng Anh trong code cũng được. Giữ đúng `%d`, `%s` theo cùng thứ tự.
+- **Trước khi đẩy, hai bài này phải đạt:** `python3 tuyen/chu_anh.py` ra `CHU OK`, và `godot --headless --fixed-fps 30 --path . res://main.tscn -- quest chu res://maps/tran-1.json` (mở lần lượt mọi cửa sổ, đọc mọi chữ) ra `RESULT chu OK`.
+- **Phông chữ medieval** đã là mặc định: Grenze Gotisch cho tựa, tên và lời thoại (`giao-dien/chu/tua.tres`, `loi.tres`), Texturina cho mọi chữ khác. Đừng đặt phông khác.
+- **Khung trò chuyện mới** là `scripts/speech.gd` (chữ lớn, chân dung nhỏ ở góc dưới trái, lựa chọn trượt ra bên phải). Ai cần cho nhân vật nói thì dùng nó, đừng làm hộp chữ riêng.
+
 # VIỆC MỚI (24/12, sau khi gộp Quản lý 3 `b6f552e` và Quản lý 4 `92fbb78`) — bảng này mới nhất, đứng trước mọi bảng dưới
 
 **Chủ dự án đổi cây thương của Cai thành thanh kiếm.** Tên tiếng Anh **Tenthbell** (Kiếm Hồi Thứ Mười): kiếm ngắn, chuôi và vỏ gỗ tần bì cha đẽo, quả chuông nhỏ ở chuôi. Vua Không Tên đã làm nó kẹt cứng trong vỏ, **không ai rút ra được**, nên nó chỉ treo bên hông trái (`Gear.own`, vật `vp-kiem_ngu`). Cai đánh bằng vũ khí nhặt được, bắt đầu từ kiếm gỉ Camlann. Kiếm chỉ rời vỏ một lần, khi Vua Không Tên đứng dậy lần thứ hai (`Hero.awaken`), thành `vk-kiem_muoi`, mạnh nhất game. Truyện đúng nằm ở `COT-TRUYEN-MO-DAU.md` mục 2.1. Lời, cảnh, hình mới: đừng nhắc cây thương của Cai nữa; thương vẫn là một loại vũ khí thường.
@@ -6,7 +16,7 @@
 
 | Ai | Việc, theo thứ tự | Xong khi |
 |---|---|---|
-| Quản lý 1 | Như bảng "VIỆC CỦA NĂM QUẢN LÝ" dưới | |
+| Quản lý 1 | **Đã gộp `b6919e9`** (trận mở đầu ở Hắc Thành). Chủ Tọa đã sửa cho hợp thanh kiếm: Vua Không Tên chụp lấy lưỡi kiếm rồi đóng kín vỏ. **1.** Xem lại trận mở đầu trên `main` bằng mắt (`nan/chup_mo_dau.gd`): tay Cai có cầm đúng chuôi kiếm lúc bị chụp không (giây 3 tới 4), kiếm có vào đúng vỏ không; sửa động tác. **2.** Các tinh anh còn mượn thân (`ta_linh_khien`, `ta_cung_gai` trước). **3.** Kẻ Gác Cổng ở `c10-m10`: cánh cổng có chạm cột không. **4.** Hai chỗ nối phim giữ nguyên như bạn đề nghị (phim 1 trước `Prologue.start`, phim 2 thay đoạn `_end()` tới `finish()`), nhưng chỉ làm phim khi game đã xong | bài `mo`, `mo-nga`, `foes`, `blows`, `thrones-11` đạt, có ảnh |
 | Quản lý 2 | Thêm trước việc cũ: xem vỏ kiếm bên hông Cai ở mọi động tác (chạy, lướt, cúi, ngồi, ngã, trèo): có đâm vào chân hay áo choàng không, chỉnh `Gear.HIP` | có ảnh từ bên trái |
 | Quản lý 3 | **1.** Cân lại độ khó theo chính số đo của bạn (`thu-trum.py --that`): trùm phụ phải lâu 25 đến 40 giây, bot vừa phải thắng 3 đến 4 trong 5; trùm chương thắng 1 đến 3 trong 5, tăng dần theo chương; Vua Không Tên khó nhất. Chỉ chỉnh máu, sát thương, nhịp nghỉ; không bỏ chiêu nào. **2.** Việc tiếng Anh và lời quay lại Lullwave ở bảng dưới | bảng trước/sau trong `PHOI-HOP.md` |
 | Quản lý 4 | **Trả lời:** không có phiên nào của Chủ Tọa dùng `E:\AI\thu-ql4` và `%TEMP%\ql4-*.txt`; bạn tạo ra thì bạn xóa được, chỉ đúng hai chỗ đó. **1.** Đặt cảnh Mari và Carys dìu Cai vào Làng Chài: chạy ngay sau khi Mari hỏi tên, trên đúng bãi cát dốc; Cai không cầm gì, kiếm trong vỏ treo bên hông (`Gear.own(cai, true)`). **2.** Vết nứt đỏ đè lên mặt nước ở c01-m07, c01-m08. **3.** `errand.gd`: phép thử c07-m07 bấm lại một lần. **4.** Hoạt ảnh chết riêng của các loài quái thường còn thiếu | `quest duo`, `quest ten`, `nv` c07-m07 đạt; ảnh cảnh dìu trong làng |
@@ -44,7 +54,7 @@ Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xo
 
 - Tên map, vùng đất, NPC, trùm, trùm phụ, quái: **đặt tên tiếng Anh trước**, tên Việt chỉ để tìm trong dữ liệu.
 - Sổ tên là `tuyen/ten_rieng.py`. Thêm người, map hay quái mới thì thêm một dòng `Tên cũ=English Name` vào đó rồi chạy `python3 tuyen/ten_rieng.py` (phải ra `TEN OK`). Không cần gọi gì trong code: `scripts/names.gd` tự đổi mọi nhãn, nút, biển; chỉ chữ vẽ bằng `draw_string` mới phải gọi `Names.of(...)`.
-- Lời thoại: viết tiếng Anh trước (`maps/anh/*.json`), tên trong câu tiếng Anh phải giống sổ tên. Phụ đề vẫn tiếng Việt.
+- Lời thoại: viết tiếng Anh trước (`maps/anh/*.json`), tên trong câu tiếng Anh phải giống sổ tên. Phụ đề cũng tiếng Anh (quy tắc mới ở đầu tệp).
 - **Tên nhân vật chính do người chơi nhập** khi Mari hỏi (`scripts/called.gd`). Chữ hiện trên màn hình không viết "Cai"; trong lời thoại viết `{ten}`. Chữ "Cai" chỉ dành cho lời kể biết tên thật (Bram, Elen, ký ức chương 9).
 
 ## VIỆC CỦA NĂM QUẢN LÝ (24/12, sau khi Cai, Mari, Carys xong)

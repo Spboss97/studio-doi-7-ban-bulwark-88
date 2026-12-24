@@ -160,7 +160,7 @@ func _fell(b: Beast) -> void:
 func _won(k: String) -> void:
 	bag.done[mark(k)] = 2; _keep()
 	for i in int(all()[k].quest.n): bag.done.erase("%s:%d" % [mark(k), i])
-	Sound.flat("cap"); world.story.hud.shout("Xong: " + all()[k].quest.name, 2.4); world.story.hud.tell("Trở lại gặp %s%s" % [all()[k].name, "" if k == key else " ở " + str(Hidden.all()[k].name)], "vp-cuon_giay"); if k == key: _script()
+	Sound.flat("cap"); world.story.hud.shout("Xong: " + all()[k].quest.name, 2.4); world.story.hud.tell("Trở lại gặp %s%s" % [all()[k].name, "" if k == key else Names.of(" ở ") + str(Hidden.all()[k].name)], "vp-cuon_giay"); if k == key: _script()
 
 func _process(dt: float) -> void:
 	if world == null: return

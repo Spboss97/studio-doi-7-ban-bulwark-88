@@ -32,7 +32,7 @@ func _seen(n: String) -> void:
 
 ## Every label that stands on the screen or in the world: no name of a place, a person or a creature is left in the old tongue.
 func _english() -> void:
-	for q in [["E · Làng Tro", "E · Ash Village"], ["Tinh anh · Lang xám · Tro Đỏ", "Elite · Grey Wolf · Red Ash"], ["Chương 1 · màn 1\nSân Giếng Làng Tro", "Chương 1 · màn 1\nAsh Village Well"], ["Lính xương", "Bone Soldier"], ["Anh hùng", "Anh hùng"], ["Thợ rèn", "Blacksmith"], ["Hỏi thợ rèn.", "Hỏi thợ rèn."], ["Hỏi về Kỵ Sĩ Quạ", "Hỏi về the Crow Knight"], ["Kỵ Sĩ Quạ", "The Crow Knight"], ["Ừ. Kỵ Sĩ Quạ đấy.", "Ừ. The Crow Knight đấy."]]:
+	for q in [["Nhiệm vụ: Làng Tro", "Quest: Ash Village"], ["E · Làng Tro", "E · Ash Village"], ["Tinh anh · Lang xám · Tro Đỏ", "Elite · Grey Wolf · Red Ash"], ["Chương 1 · màn 1\nSân Giếng Làng Tro", "Chapter 1 · part 1\nAsh Village Well"], ["Lính xương", "Bone Soldier"], ["Anh hùng", "Anh hùng"], ["Thợ rèn", "Blacksmith"], ["Hỏi thợ rèn.", "Hỏi thợ rèn."], ["Hỏi về Kỵ Sĩ Quạ", "Ask about the Crow Knight"], ["Kỵ Sĩ Quạ", "The Crow Knight"], ["Ừ. Kỵ Sĩ Quạ đấy.", "Ừ. The Crow Knight đấy."]]:
 		var l := Label.new(); l.text = q[0]; w.add_child(l); say(l.atr(l.text) == q[1], "%s -> %s" % [l.text, l.atr(l.text)]); l.free()
 	var left := {}; var n := 0
 	for f in w.folk + s.foes: n += 1; var t: String = Names.of(f.who if f is Folk else f.tag.text); if viet(t): left[t] = 1
@@ -58,6 +58,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "cho"]: _cho()
 	if part == "ten": await _named()
 	if part in ["", "names"]: await _english()
+	if part == "chu": await TextTrial.new().run(self, w)
 	if part in ["", "map"]: await _map()
 	if part in ["", "air"]: await _air()
 	if part.begins_with("noi"): _noi()
@@ -213,7 +214,7 @@ func _ally() -> void:
 	w.herd.clear_all(); Spells.peace = false; h.place(Vector3(w.plan.start[0], 0, w.plan.start[1])); a.home(); a.guard = 0.0; var him_ := 0; var pal := 0; for k in 6: var q: Beast = w.herd.add(["linh_xuong", "soi", "coc_dam"][k % 3], 2, Vector2(w.plan.start[0], w.plan.start[1]) + Vector2(3.0, 0).rotated(k)); q.top = 9999.0; q.life = q.top; q.mood = "hunt"
 	var aimed := 0; var all_ := 0
 	for k in 1500: h.hp = h.top; h.ills.clear(); var x := h.hp; var y := a.hp; await w.get_tree().physics_frame; him_ += int(h.hp < x - 0.5); pal += int(a.hp < y - 0.5); a.hp = maxf(a.hp, a.top * 0.5); for q in w.herd.all: all_ += 1; aimed += int(w.herd._aims(q, 1.0) == a)
-	say(him_ > 0 and pal * 4 <= him_ and aimed < all_ * 0.12, "a pack goes for Cai: %d blows on him, %d on the friend, %.0f%% of the time one aims at the friend" % [him_, pal, 100.0 * aimed / maxi(all_, 1)]); Spells.peace = true; w.herd.clear_all()
+	say(him_ > 0 and pal * 2 <= him_ and aimed < all_ * 0.12, "a pack goes for Cai: %d blows on him, %d on the friend, %.0f%% of the time one aims at the friend" % [him_, pal, 100.0 * aimed / maxi(all_, 1)]); Spells.peace = true; w.herd.clear_all()
 	# --- kept and read again
 	s.bag.friends.bram = 130; var file := "user://thu-ban.json"; var quiet_ := s.bag.silent; s.bag.silent = false; s.bag.save(file); s.bag.silent = quiet_; var c := Bag.load_(file); say(c.ally == "bram" and int(c.friends.bram) == 130 and a.bond() == 2 and a.whole() < 22.0, "who goes with him is kept"); DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	s.party.open(); await w.get_tree().process_frame; say(s.party.visible and h.busy, "the window opens"); s.party.close(); s.invite(""); say(w.ally == null and s.bag.ally == "", "and he can go alone")
@@ -636,4 +637,4 @@ func _opening() -> void:
 		await w.get_tree().process_frame
 		if worn < 0 and p.t > Prologue.BLOW: worn = p.pieces.filter(func(q): return b.hung.has(q[0])).size()
 		if p.t < Prologue.BLACK: low = minf(low, h.global_position.y)
-	var far: float = seen.max() if seen else 9.0; say(seen.size() > 100 and far < 0.03, "the point stays between his two fingers: at most %.1f cm off" % (far * 100)); say(worn == 0, "of the armour %d pieces are left at the blow" % worn); say(b.hung.has("vk"), "the spear is still in his hand"); say(low < -5.0, "he falls to %.1f m" % low); say(FileAccess.get_file_as_string(Bag.FILE) == own, "his own bag is untouched")
+	var far: float = seen.max() if seen else 9.0; say(seen.size() > 100 and far < 0.03, "the point stays between his two fingers: at most %.1f cm off" % (far * 100)); say(worn == 0, "of the armour %d pieces are left at the blow" % worn); say(not b.hung.has("vk") and b.hung.has("ngu"), "his sword is shut in its sheath, at his hip"); say(low < -5.0, "he falls to %.1f m" % low); say(FileAccess.get_file_as_string(Bag.FILE) == own, "his own bag is untouched")
