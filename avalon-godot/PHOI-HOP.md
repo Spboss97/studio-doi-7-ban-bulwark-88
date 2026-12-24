@@ -140,6 +140,12 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt đồ hoạ, lô 2 xong: dò lỗi chuyển động cho cả 75 thân. Bảng: `nan/LOI-CHUYEN-DONG.md`, chia sẵn theo người sửa.**
+- 770 động tác, 110.171 khung hình: 284 lỗi, 37 lỗi nặng. Quản lý 1: xem `phu_03`. Quản lý 2: `hon_lanh`, `phu_04`, `phu_05`. Quản lý 4: `coc_dam`, `nhen_dem`, `phu_09`, `phu_10`, `soi`. Trùm chính: `trum_02`, `trum_07`, `trum_10`. **Cai có 13 lỗi nặng ở cổ tay và khuỷu, đồng đội `gunnar` có 2; hai thân này chưa giao cho ai, nhờ Chủ Tọa giao.**
+- Sửa xong một thân thì tự dò lại: `python3 tuyen/thu-chuyen-dong.py soi phu_01` (vài giây; đặt `GODOT=` đường dẫn Godot). Không ghi tên thì dò tất cả (khoảng một phút) và viết lại bảng.
+- Bài dò đã tự thử trên một thân bị cố ý làm hỏng bảy kiểu, nhận ra đủ cả bảy (`tu-thu`).
+- Giới hạn: chỉ là con số, chưa ai xem hình từng lỗi. Lỗi nhẹ có thể là cố ý. Chưa dò lúc nối hai động tác với nhau.
+
 **Đợt đồ hoạ, lô 1 xong: đất, đường, vũng nước, nước, đá tảng, gốc cây, thân đổ, mép cỏ. Xin gộp commit `803b4ab` (nhánh `claude/practical-dirac-od2a8x`, đã gộp `main`).**
 - Đường đất: vết bánh xe (chỉ ở đường rộng), dấu chân đi hai chiều, sỏi, bùn khô nứt, chỗ ẩm. Mưa thì nước đọng trong vết bánh xe.
 - Đường lát: viên to nhỏ lẫn nhau, góc mòn, viên lún, viên nhô, viên nứt, rêu và đất trong mạch; mép đường thưa dần thành từng viên, không viên nào bị cắt đôi.
