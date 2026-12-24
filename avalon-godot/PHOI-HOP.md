@@ -1544,3 +1544,49 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - Thử: `quest map` và thử kẹt của cả ba map đều qua, trên bản chép có nối `Pho`. Chưa thử được lời thoại trong game vì `map_pho.py` và danh sách hỏi chưa có.
 - **`.gitignore` chặn mất `maps/anh/`** (dòng `anh/` vốn dành cho ảnh chụp). Tôi thêm `!maps/anh/`. Quản lý 2, 3, 4: lấy dòng này trước khi đẩy tệp tiếng Anh, không thì git lặng lẽ bỏ qua.
 - **Chủ Tọa xem giúp:** `-- test` đang báo `FAIL south road and small bridge` ở `c03-m01`, Cai kẹt tại (−14,07; 1,82). `main` ở 135ab24 trở đi cũng báo đúng như vậy, và bản của tôi trước khi gộp cũng thế, nên không phải do thị trấn. Tôi không sửa vì map và phép thử là phần của Chủ Tọa.
+
+## 24/12: năm người của phố (`chu_thanh linh_gac chu_trang_suc tre_trai tre_gai`) và soát lỗi dính (Quản lý 2)
+
+**Xong, đã có trong `nhan-vat/` và `nhan-vat/xa/`.** Mỗi người đủ 159 xương, bốn động tác `idle talk walk work`, một tờ vẽ riêng (`TÊN_ve.png` màu, `TÊN_go.png` độ gồ). Cách làm theo lời chủ dự án: nặn thân chữ T, soát, rồi mới mặc quần áo.
+- Mã: `nan/than_t.py` (thân), `mat_moi.py` (mặt), `toc_moi.py` (tóc, râu), `ve_vai.py` (tờ vẽ), `thi_dan.py` (quần áo và động tác). Nặn lại: `RAYS=40 BPY=$(which python3) python3 nan/thi_dan.py TÊN`, rồi `pack.gd`, `xa.gd`.
+- Map đã ghi sẵn `body` nên không phải sửa gì; người mượn thân `dan_* pip edric` tự đổi sang thân mới.
+- Đã tự chọn áo choàng nhung, lông vai và dây ấn cho chủ thành, vì đứng cạnh dân thường phải nhận ra ngay; bé trai chân trần cầm kiếm gỗ, bé gái ôm búp bê, vì cả hai cần một thứ trong tay cho động tác `work`.
+
+**Soát lỗi dính (chủ dự án yêu cầu).** `nan/soat_dinh.py TÊN…` đo mọi động tác: tóc, tay, đồ cầm chìm vào áo; da và quần lòi ra khỏi vải. Hiện chỉ dùng cho năm người này, vì cần tệp `ra/TÊN_manh.npz` do `thi_dan.py` ghi ra.
+- Đã sửa: bím tóc chìm vào vai; khuỷu và bàn tay đâm vào hông, váy; da hông và ống quần lòi ra; đai bị áo nuốt; áo lưới sắt chìm vào ngực lính gác; lông áo choàng đâm qua vải.
+- **Cai:** gió từ bên phải không còn thổi áo choàng cắt ngang tay trái. Thêm vật chắn ở hai tay (`people.py`, `cai.res`). `xa/cai.res` chỉ chứa lưới nên không đổi. Dáng, mặt, động tác giữ nguyên.
+- Còn: mặt trong tay áo tì vào thân áo khi gập tay (cùng một tấm vải, nhìn ngoài không thấy); bàn chân bé gái trượt 12 cm lúc `work`.
+
+**Thử:** `soat co_tay tran`, bộ sưu tập, `test` của ba tòa thành; `thu-chuyen-dong` cho năm người. Chưa thử `cai` lại bằng `thu-chuyen-dong` sau khi thêm vật chắn (động tác không đổi). Chưa đo FPS.
+
+## 24/12: soát lỗi dính cho Mari, dì Carys, Cai và các nhân vật cũ (Quản lý 2)
+
+Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; sửa 36 người, chỉ đổi hướng khuỷu, bàn tay trong động tác. Tên, độ dài, mốc `strike` của động tác, mặt và quần áo giữ nguyên.
+
+- **Tay chìm vào áo:** số điểm chìm quá 8 mm giảm khoảng 93%. Rõ nhất: Nesta, Gunnar, Pip, Maud, người lái buôn, Carys lúc chạy. Khuỷu không được xòe quá tầm người thật (cùng luật với `nan/do_tay.gd`). Gunnar và Pip cầm cán hai tay: tay phụ trượt dọc cán về chỗ với tới.
+- **Cai:** 80 động tác. Đòn có vũ khí chỉ xoay khuỷu, chỗ nắm giữ nguyên. `swing` và `shoot` giữ bản gốc vì sửa thì khuỷu xòe hơn.
+- **npc_10:** tóc dài phủ lên tà áo, không chui vào trong rồi lòi ra dưới gấu nữa. Đã dựng lại `xa/npc_10.res`.
+- Không sửa `lunet bram dan_0 npc_02 npc_03`: máy có kêu nhưng nhìn Lunet, Bram và dan_0 không thấy dính; npc_02 và npc_03 chỉ xem bằng số, chưa nhìn ảnh.
+- **Quản lý 1:** đã sửa cả `chu_vu_khi chu_giap chu_duoc chu_tap_hoa chu_tro`, chỉ ở tệp `.res`, không đụng mã nguồn.
+
+**Quan trọng, nếu nặn lại một người:** chạy `pack.gd` xong phải gỡ lại, nếu không lỗi dính quay về:
+`python3 nan/go_dinh.py . TÊN` (đặt `RA=thư_mục` để lấy tệp `TÊN.json`), rồi `godot --headless --path . -s nan/go_dinh.gd -- thư_mục TÊN`. Riêng Maud, Edric, Gunnar, Pip dùng `MEM=1.7`; npc_10 chạy thêm `python3 nan/day_toc.py . npc_10`, rồi `xa.gd`.
+Đo lại: `python3 nan/soat_dinh_het.py TÊN...` (không cần nặn lại).
+
+**Thử:** `co_tay soat gal tran`, `test` của ba tòa thành, cảnh Mari dìu Cai (hai cổ tay cách nhau y như trước). `thu-chuyen-dong`: 28 lỗi, 1 nặng (có sẵn, npc_07 `work`), trước khi sửa là 23 lỗi, 1 nặng; Cai 36 lỗi nhẹ, trước là 35 (đo trước khi trả `swing`, `shoot` về bản gốc). Chưa đo FPS.
+
+**Còn:** Mari ngồi trên cát gối lún 11 cm; chân Mari trượt lúc dìu; lưới của dan_2 cắm xuống đất 25 cm; mép áo choàng của Cai vắt ngang người Mari khi dìu (có từ trước).
+
+
+## 24/12: sửa nốt các lỗi còn lại của đợt soát dính (Quản lý 2)
+
+- **Mari quỳ trên cát** (`ngoi_cat*`, các đoạn `phim_*` có quỳ): gối lún 8 đến 9 cm, nay khoảng 1 đến 3 cm (`phim_do_day` 4 cm). Riêng `ngoi_cat*` vạt váy rủ xuống cát thay vì lơ lửng.
+- **dan_2**: gậy dài quá, cắm xuống đất 25 cm; đã rút ngắn, đầu gậy vừa chạm đất. Có cả bản `xa/`.
+- **npc_07** `work`: vai trái giật 87° một khung hình (lỗi nặng duy nhất của nhóm); đã nắn lại đường khuỷu tay lúc cúi chào.
+- **Lỗi do chính đợt soát trước của tôi gây ra, đã sửa**: tay rời món đồ đang cầm hay chạm ở npc_07 (bóng), npc_09, chu_tap_hoa, gunnar và anselm (bút trên bảng). `go_dinh.py` nay biết đồ rời; `GIU=người:động_tác:L` giữ yên một tay. Còn hở 2 đến 3 cm: pip `attack1`, dan_1 `work`.
+- **Không phải lỗi**: chân Mari trượt ở `diu_di` là do game dời người còn máy soát thì không (`trial.gd` đo riêng); ở `diu_thu` là cố ý. Đã ghi vào danh sách miễn của `thu-chuyen-dong.py`. Áo choàng của Cai vắt ngang người Mari chỉ có trong bản thử tĩnh của tôi; chạy cảnh thật thì áo buông sau lưng.
+- Công cụ mới: `nan/chi_dong_tac.py` và `nan/thay_dong_tac.gd` nặn lại và thay riêng vài động tác, giữ nguyên lưới.
+
+- Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
+
+**Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
