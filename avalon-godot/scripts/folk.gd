@@ -32,8 +32,8 @@ func hush() -> void:
 
 ## Free to go: whoever has roads goes about the whole map. A place is chosen, the way there is looked for beside the game (Way.spread), and is_open says whether a spot can be stood on.
 var roads: Way; var others := []; var shun := []; var herd: Herd; var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var aim := Vector2.INF; var lost := 0.0; var gone := 0.0; var trips := 0; var given_up := 0; var aside := Vector2.ZERO; var afraid := false
-const ROOM := 0.44; var slim := ROOM; var nook := 0.0
-func roam_on(roads_: Way, others_: Array, shun_: Array, herd_: Herd) -> void: roads = roads_; others = others_; shun = shun_; herd = herd_; wait = randf_range(0.5, 4.0); if chore: post = Vector2(position.x, position.z); post_turn = facing; wait = randf_range(6.0, 20.0)
+const ROOM := 0.44; var all_land: Way; var slim := ROOM; var nook := 0.0; var fenced := false
+func roam_on(roads_: Way, others_: Array, shun_: Array, herd_: Herd) -> void: roads = roads_; all_land = roads_; others = others_; shun = shun_; herd = herd_; wait = randf_range(0.5, 4.0); if chore: post = Vector2(position.x, position.z); post_turn = facing; wait = randf_range(6.0, 20.0)
 func _in(p: Vector2) -> bool: return herd == null or herd.refuge.is_empty() or herd.safe(p, -0.2)      # they stay where it is safe
 ## Who works and also goes about: the work is done at its place (post) only, and he puts it down before he walks. to_post: he is on his way back to it.
 var post := Vector2.INF; var post_turn := 0.0; var to_post := false; var strolls := 0
@@ -47,11 +47,13 @@ func _choose(me: Vector2) -> void:   # somewhere on the map with room about it, 
 	to_post = chore != "" and strolls > 0 and not _at_post(me)
 	if to_post: strolls = 0; aim = post; barred = Vector2.INF; job = WorkerThreadPool.add_task(func(): fresh = roads.spread(post, r)); return
 	strolls += 1
-	if herd: roads = herd.home_land(roads)
+	if herd: roads = herd.home_land(all_land) if _in(me) else all_land      # whoever was set down outside finds his way in
 	for k in 60:
 		var p := Vector2(randf_range(roads.x0 + 1.5, roads.x0 + roads.nx * Way.CELL - 2.0), randf_range(roads.z0 + 1.5, roads.z0 + roads.nz * Way.CELL - 2.0))
+		if fenced and herd:      # no way led to the other places: he stays round his own
+			var own: Array = herd.refuge.filter(func(q): return me.distance_to(q[0]) < q[1]); if own: var q: Array = own[randi() % own.size()]; p = q[0] + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * (q[1] - 0.8)
 		if herd and herd.refuge and not herd.safe(p, -0.6): p = herd.refuge[randi() % herd.refuge.size()][0] + Vector2.from_angle(randf() * TAU) * randf() * 8.4; if not herd.safe(p, -0.6): continue
-		if roads.room(p) < 0.6 or not Land.open(p.x, p.y) or p.distance_to(me) < (4.0 if k < 30 else 2.0) or barred != Vector2.INF and k < 40 and (p - me).dot(barred - me) > 0.0 or shun.any(func(q): return q.distance_squared_to(p) < 1.2): continue
+		if roads.room(p) < 0.6 or not Land.open(p.x, p.y) or p.distance_to(me) < (1.5 if fenced else 4.0 if k < 30 else 2.0) or barred != Vector2.INF and k < 40 and (p - me).dot(barred - me) > 0.0 or shun.any(func(q): return q.distance_squared_to(p) < 1.2): continue
 		barred = Vector2.INF; aim = p; job = WorkerThreadPool.add_task(func(): fresh = roads.spread(p, r)); return
 	wait = 2.0
 
@@ -62,7 +64,7 @@ func _roam(dt: float, me: Vector2) -> Vector2:   # where he wants to go now, wit
 	if job >= 0:
 		if not WorkerThreadPool.is_task_completed(job): return Vector2.ZERO
 		WorkerThreadPool.wait_for_task_completion(job); job = -1; far = fresh
-		if far[roads.cell(me)] == Way.FAR and roads.lead(me, far, slim) == me: aim = Vector2.INF; wait = 0.2; return Vector2.ZERO      # no way there: somewhere else
+		if far[roads.cell(me)] == Way.FAR and roads.lead(me, far, slim) == me: fenced = true; aim = Vector2.INF; wait = 0.2; return Vector2.ZERO      # no way there: somewhere else
 	if aim == Vector2.INF:
 		if wait < 0: _choose(me)
 		if roads.room(me) >= slim or _at_post(me): nook = 0.0; return Vector2.ZERO
@@ -70,7 +72,7 @@ func _roam(dt: float, me: Vector2) -> Vector2:   # where he wants to go now, wit
 		return roads.out(me)      # so close to a wall that no way begins here: first away from it
 	afraid = herd != null and herd.all.any(func(b): return b.mood == "hunt" and b.at.distance_squared_to(me) < 16.0)
 	if afraid: return Vector2.ZERO      # he keeps still until they are gone
-	if me.distance_to(aim) < (0.12 if to_post else 0.4): aim = Vector2.INF; wait = randf_range(14.0, 30.0) if to_post else randf_range(3.0, 9.0); home = post_turn if to_post else facing; to_post = false; trips += 1; lost = 0.0; return Vector2.ZERO
+	if me.distance_to(aim) < (0.12 if to_post else 0.4): aim = Vector2.INF; wait = randf_range(14.0, 30.0) if to_post else randf_range(3.0, 9.0); home = post_turn if to_post else facing; to_post = false; fenced = false; trips += 1; lost = 0.0; return Vector2.ZERO
 	var q := roads.lead(me, far, slim)
 	if q == me:
 		if roads.straight(me, aim, 0.3): q = aim

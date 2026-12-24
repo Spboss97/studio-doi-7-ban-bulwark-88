@@ -15,6 +15,8 @@ Lời chủ dự án: *"test toàn bộ lỗi di chuyển của tất cả npc, 
 - **Đi (`folk.gd`, `ally.gd`):** quay người rồi mới đi, lấy đà và dừng dần, đi men theo tường, vòng qua người và Cai, chỗ hẹp thì chờ, chờ lâu thì quay lại. `_halt` của `main` (gặp vật cản thì đứng) được thay bằng né; giữ nguyên `post`, `refuge`, việc chỉ làm ở đúng chỗ.
 - **Sân có tường (`scripts/yard.gd`, mới; `smithy.gd` gọi):** mỗi map chính có quái có một sân quanh thợ rèn và thương nhân: đá, gạch hoặc cọc gỗ tùy vùng đất, trụ góc, cổng hai cánh có đèn, lát đá trong sân. Dựng bằng mã lúc mở map, **không sửa tệp map nào**. Chỗ hẹp thì tường dừng ở nhà, đá hay bờ nước. Đường chính không bị chặn: nếu đường đi qua sân thì chỗ đó để trống.
 - **`herd.safe(p)` nay tính cả trong sân;** `Way.bar(poly)` làm quái không thấy và không bắn vào sân.
+- **Rìa vùng an toàn là tường đối với dân (`Way.within`, `Herd.home_land`):** trước họ đi tới rìa, bị chặn rồi trượt ngang dọc rìa; nay đường đi tự vòng bên trong.
+- **Pip nhặt đồ:** không chạy vòng qua tường để nhặt khi Cai đang đi nữa (từng tụt lại 12 m), và chạy nhanh hơn khi ở xa. Đồng đội được đặt cạnh Cai ở chỗ đi thẳng tới được, không ở bên kia khe hẹp.
 - **Thợ rèn:** trong sân mới dùng lò của `smithy.gd`; nơi khác dùng `workplace.gd`. `smithy.settle` đã bỏ, không còn hai lò chồng nhau.
 - **Chủ Tọa quyết:** muốn tự thiết kế sân ở map nào thì đặt sẵn `anvil` gần chỗ dân ở, mã sẽ không dựng sân mới mà chỉ rào quanh chỗ đó.
 - **Bài thử mới:** `nan/soi_buoc.gd` (chân trượt, trôi ngang, xoay tròn, xuyên người; cách dùng ở đầu tệp), `nan/thu_thanh.gd` (sân: tới được không, quái có vào không), `nan/chup_san.gd` (ảnh).

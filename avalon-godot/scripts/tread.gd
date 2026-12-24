@@ -9,7 +9,7 @@ var who: Actor; var legs: Array[Leg] = []; var share := 1.0; var was := Vector3.
 
 class Leg:
 	var hip := -1; var knee := -1; var foot := -1; var toe := -1; var halves := []      # helper bones that turn half as far as the bone beside them
-	var low := 0.0; var low_toe := 0.0; var down := false; var off := Vector3.ZERO; var turn := 0.0; var at := Vector3.ZERO; var tip := Vector3.ZERO; var yaw := 0.0; var z := 0.0; var ahead := 0.0; var peak := 0.0; var bore := false; var lift := 0.0
+	var low := 0.0; var low_toe := 0.0; var down := false; var off := Vector3.ZERO; var turn := 0.0; var at := Vector3.ZERO; var tip := Vector3.ZERO; var yaw := 0.0; var z := 0.0; var ahead := 0.0; var peak := 0.0; var bore := false; var lifts := false; var lift := 0.0
 	var t := 1.0; var from := Vector3.ZERO; var from_turn := 0.0      # a step of his own: t runs from 0 to 1
 
 func about(a: Actor) -> Tread:
@@ -39,9 +39,9 @@ func _process_modification_with_delta(dt: float) -> void:
 	for i in 2:
 		var l := legs[i]; var other := legs[1 - i]; var p := x * s.get_bone_global_pose(l.foot); var toe := x * s.get_bone_global_pose(l.toe).origin; var yaw := _yaw(p.basis)
 		var h := minf((p.origin.y - x.origin.y) / size - l.low, (toe.y - x.origin.y) / size - l.low_toe)
-		var z := s.get_bone_global_pose(l.foot).origin.z * size; l.ahead = lerpf(l.ahead, (z - l.z) / dt, 0.5); l.z = z
+		var z := s.get_bone_global_pose(l.foot).origin.z * size; var went := l.ahead; l.ahead = lerpf(l.ahead, (z - l.z) / dt, 0.5); l.z = z; l.lifts = l.ahead > 0.45 and l.ahead > went + 0.04      # it gains speed forward: the step begins, even if the foot has only just come down (one that lands loses speed)
 		if l.ahead < -0.05: l.bore = true      # it has carried him; when it goes forward again it is on its way, however low: old people hardly lift their feet
-		var swings := who.pace > 0.3 and ((l.bore or l.ahead > 0.5 and l.off.length() > REACH * size * 0.55) and l.ahead > 0.30 and (other.down or l.off.length() > REACH * size) if l.down else l.ahead > maxf(0.30, l.peak * 0.75))
+		var swings := who.pace > 0.3 and ((l.bore or l.lifts or l.ahead > 0.5 and l.off.length() > REACH * size * 0.55) and l.ahead > 0.30 and (other.down or l.off.length() > REACH * size) if l.down else l.ahead > maxf(0.30, l.peak * 0.75))
 		if l.t < 1.0:      # on his own step
 			l.t = minf(l.t + dt / (LONG if who.pace < 0.5 else LONG * 0.6), 1.0); var k := 1.0 - smoothstep(0.0, 1.0, l.t); var r := p.origin - x.origin; r.y = 0.0; l.off = l.from * k + (r.rotated(Vector3.UP, lead) - r) * (1.0 - k); l.turn = l.from_turn * k + lead * (1.0 - k); l.down = false
 		elif not swings and h < (0.035 if l.down else 0.022):
@@ -49,7 +49,7 @@ func _process_modification_with_delta(dt: float) -> void:
 			l.turn = angle_difference(yaw, l.yaw); var fore := (toe - p.origin).rotated(Vector3.UP, l.turn)      # heel up: he rolls over his toes, and these stand still; else the heel does
 			if (toe.y - x.origin.y) / size - l.low_toe < (p.origin.y - x.origin.y) / size - l.low - 0.008: l.off = l.tip - p.origin - fore; l.off.y = 0.0; l.at = p.origin + l.off
 			else: l.off = l.at - p.origin; l.off.y = 0.0; l.tip = p.origin + l.off + fore
-			if (l.off.length() > REACH * size or absf(l.turn) > TWIST) and other.t >= 1.0 and other.down or l.off.length() > REACH * size * 1.8: l.t = 0.0; l.from = l.off.limit_length(REACH * size * 1.8); l.from_turn = clampf(l.turn, -1.0, 1.0); l.off = l.from; l.down = false
+			if (l.off.length() > REACH * size or absf(l.turn) > TWIST) and other.t >= 1.0 and other.down and (other.ahead < 0.2 or who.pace < 0.3) or l.off.length() > REACH * size * 1.8: l.t = 0.0; l.from = l.off.limit_length(REACH * size * 1.8); l.from_turn = clampf(l.turn, -1.0, 1.0); l.off = l.from; l.down = false
 		else: l.down = false; l.peak = maxf(l.peak, l.ahead); var k := exp(-11.0 * dt); l.off *= k; l.turn *= k
 		l.lift = lerpf(l.lift, clampf(0.034 - h, 0.0, 0.034) if not l.down and l.t >= 1.0 and l.ahead > 0.5 else 0.0, 1.0 - exp(-22.0 * dt))      # a foot on its way does not scrape over the ground
 		var up := (sin(PI * l.t) * HIGH if l.t < 1.0 else 0.0) * size + l.lift * size
