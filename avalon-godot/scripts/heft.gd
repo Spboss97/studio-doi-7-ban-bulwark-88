@@ -1,6 +1,6 @@
 class_name Heft
 extends Node3D
-## The weight of a king: what his weapon or claws leave in the air, the dust under his feet, and the ground that breaks where his blow lands or where he comes down from a leap. Only for the eye, it harms nobody.
+## The weight of a king: what his weapon or claws leave in the air, the dust under his feet, and the ground that breaks where his blow lands or where he comes down from a leap. Only for the eye, it harms nobody; so no ring and no circle here, those are warnings.
 ## Which bones cut the air stands in the body itself (meta "vet": [bone, tip, root of the edge], worked out by nan/bosses.py finish).
 
 const CUT := 4.6      # metres a second: slower than this a weapon leaves nothing behind
@@ -33,12 +33,12 @@ func _process(dt: float) -> void:
 		elif q[2] and h < 0.05: q[2] = false; if worn.acting != "" or worn.pace > 0.3: _puff(o, 0.32 if worn.acting == "" else 0.5)
 	var r := worn.skel.get_bone_pose_position(0).y - worn.skel.get_bone_rest(0).origin.y
 	if r > 0.16: up = true; top_ = maxf(top_, r)
-	elif up and r < 0.05: up = false; _down(foe.global_position, clampf(0.8 + top_, 0.9, 2.0)); top_ = 0.0
+	elif up and r < 0.05: up = false; _down((worn.skel.global_transform * worn.skel.get_bone_global_pose(0)).origin, clampf(0.8 + top_, 0.9, 2.0)); top_ = 0.0      # under his feet, wherever the leap has taken him
 
 func _new(at: Vector3) -> Spells: var s := Spells.new(); s._set_up(foe.global_position, at); foe.get_parent().add_child(s); return s
 func _puff(at: Vector3, r: float) -> void: var s := _new(at); s._smoke(Fx.down(at), r, 0.0, Color("a09078"), Color("564c3e"), 0.55)
 func _down(at: Vector3, r: float) -> void:
-	var s := _new(at); at = Fx.down(at); s.ground(5, at, r * 1.15, 0.0, 1.8, {el = el, power = 0.55}); s.ground(3, at, r * 1.6, 0.0, 0.42, {el = "da", power = 0.5}); s._clods(at, r, 0.0); s._smoke(at, r * 1.2, 0.0, Color("9a8a72"), Color("4a4034"), 0.8); s.jolt(0.0, 0.12 + 0.16 * r); Sound.at("no-da", at, -9.0)
+	var s := _new(at); at = Fx.down(at); s.ground(5, at, r * 1.15, 0.0, 1.8, {el = el, power = 0.55}); s._clods(at, r, 0.0); s._smoke(at, r * 1.2, 0.0, Color("9a8a72"), Color("4a4034"), 0.8); s.jolt(0.0, 0.12 + 0.16 * r); Sound.at("no-da", at, -9.0)
 
 func _lands(_move: String) -> void:      # the blow: if his weapon is down at the ground, the ground breaks there
 	for i in edges.size():
