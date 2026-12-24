@@ -18,10 +18,24 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 
 | Người | Vừa vào main | Làm tiếp |
 |---|---|---|
-| Quản lý 1 | vua và `phu_03` hết lỗi chân | trùm 8 cả hai thân; vật phẩm `nan/vat_ren.py` (thêm `vp-dau_toi`, `vp-an_tho`) |
+| Quản lý 1 | trùm 8 hai thân, 18 vật phẩm (gộp tới b722868) | `ta_linh_khien ta_cung_gai ta_ky_si`: xem lại lúc chạy và đánh trong bão; map chương 1, 2, làng chài |
 | Quản lý 2 | chín món chương 3, 4, 5 | **Cai, trước hết.** Tóc mới có springs vì gió đã thổi tóc |
-| Quản lý 3 | map chương 6, 7; ba tinh anh; 21 vật phẩm, đã có hình trong túi | 1. Hai chỗ giãn còn lại: `ta_qua_sat` lúc chết, `ta_doi_do` ở `attack2`. 2. Đặt vào mã các thứ trong `COT-TRUYEN-AN.md` còn thiếu: ba đống lửa ở `c08-an1`, năm hạt giống ở `c09-an1`; tránh vật mới của Quản lý 4. 3. Xem 18 món mọc hoang trên map thật (`-- trade THƯ_MỤC res://maps/TÊN.json`), món nào chìm trong cỏ thì nâng lên |
-| Quản lý 4 | map chương 8, 9; ba tinh anh | vật phẩm `nan/vat_thuoc.py`; rồi `phu_09 phu_10` nếu chưa xong |
+| Quản lý 3 | gộp hết tới 5610c0f; `hinh.res` đã dựng lại | **Xem mục "Quản lý 3: đợt ba" ngay dưới** |
+| Quản lý 4 | 25 món thuốc, đồ ăn, vật nhiệm vụ; đồng đội đứng yên khi hết đường (gộp tới 16abc5e) | `phu_09 phu_10`: thêm xương, thêm chi tiết |
+
+### Quản lý 3: đợt ba (chủ dự án bảo giao, 24/12)
+
+Làm từ trên xuống, xong phần nào đẩy phần đó. Lấy `main` mới nhất trước khi bắt đầu.
+
+1. **Bản nhẹ của `ta_qua_sat` và `ta_doi_do`.** Đang khoảng 45.000 tam giác. Hạ còn quanh 20.000, ở góc máy chơi nhìn không thấy khác. Thân đầy đủ giữ nguyên. Chụp cạnh nhau bản nhẹ và bản đầy đủ. FPS chủ dự án đang cho tạm dừng đo, nên không đo.
+2. **Hai chỗ giãn:** `ta_qua_sat` lúc `die` (18 cm), `ta_doi_do` ở `attack2` (19 cm); dây đai chìm đất lúc chết.
+3. **Thử ba tinh anh trong trận.** `ta_dom_lua` Chủ Tọa đã thử: `choi` trên `c01-an1` thắng, trên `c09-an1` Cai thua ở cả bầy 35 con, không lỗi mã. Còn `ta_qua_sat` và `ta_doi_do` chưa gặp trận nào: `-- choi res://maps/TÊN.json con=40 chuong=N` ở chương có họ quạ và dơi (`maps/quai.json`). Xem thêm lúc chạy và đánh trong bão: `nan/chup_gio.gd`, vải và cánh không được xuyên thân.
+4. **Vật riêng cho map chương 10** (Chủ Tọa giao lại phần này): `c10-an1` Sân Gương Hiệp Sĩ, `c10-an2` Gốc Táo Đầu Tiên. Viết trong `scripts/vat_c10.gd`, chỉ thêm, giữ món đang có. Gợi ý: gốc táo cổ thụ rễ ôm chín quả chuông cho nhiệm vụ "Nhịp thứ mười"; dãy gương vỡ mỗi mảnh soi một hiệp sĩ; giáp phục quỳ thành hàng; đèn đá tắt dần về phía tháp. Đúng cốt truyện: trước chương 9 Cai chưa nhớ mình là ai, chương 10 thì đã nhớ.
+5. **Nhiệm vụ ẩn cần nhìn thấy được:** ba đống lửa ở `c08-an1`, năm hốc đất và hạt giống ở `c09-an1`, chín chuông ở `c10-an2`. Hiện chỉ có chỗ chạm, chưa có vật. Tránh đè lên món mới của Quản lý 4.
+6. **Nấm chung `mushrooms`:** ban ngày mũ sáng đều như mảng phẳng. Giảm tự sáng, thêm khối và gân mũ, đêm vẫn được sáng nhẹ.
+7. **18 món mọc hoang** trên map thật (`-- trade THƯ_MỤC res://maps/TÊN.json`): món nào chìm trong cỏ thì nâng lên hoặc cho cỏ quanh nó thấp xuống.
+
+Thử trước khi đẩy: `thu-ket`, `dao`, `quest finds foes`, và chụp ảnh từng map đã sửa. Báo vào `PHOI-HOP.md` ở nhánh của mình. Không sửa `scripts/bag_ui.gd trade_ui.gd hud.gd party.gd`, `giao-dien/`: Chủ Tọa đang thay khung cửa sổ.
 
 **Mới trong game, ai nặn thân cũng cần biết:** gió, mưa, tuyết, nước nay tác động lên mọi thân (`scripts/air.gd`, `Actor._weather`, `scripts/traces.gd`). Gió đẩy mọi springs, nên vải và lông dài cần shields. Xem bằng `nan/chup_gio.gd`. Bản đồ phím M vẽ nhà từ `KINDS` và cây từ `TREES`; món mới có khung chữ nhật từ 3,4 m² trở lên sẽ hiện như mái nhà.
 
