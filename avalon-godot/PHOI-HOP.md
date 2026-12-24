@@ -7,6 +7,82 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: đưa mọi tài nguyên vào game và thử lại (Quản lý 2, theo lời chủ dự án)
+
+- **Đã kê:** mở cả 129 map như người chơi mở (`nan/kiem_ke.gd`, cách dùng ở đầu tệp), ghi lại ai đứng ở đâu. Không lỗi mã. Dân, đồng đội, chủ tiệm, 10 trùm phụ, trùm chính, 100 món vũ khí và trang bị đều có trong game. Chỉ dùng bản mới nhất.
+- **Lỗi thật đã sửa, `scripts/herd.gd` `fill` (MAP xem lại giúp):** 17 trong 132 quái không bao giờ xuất hiện. Chỗ lạ thứ hai nằm ở bầy thứ mười, mà mỗi map chỉ có 4 đến 8 bầy. Nay hai bầy cuối là hai loài lạ của chương: đủ 132 con có mặt. Số quái mỗi map không đổi; phần quái lạ tăng từ khoảng 15% lên khoảng 36% số bầy (mô phỏng). Đã tự chọn cách này vì dễ hoàn lại: bỏ một dòng.
+- **Hai bài thử báo sai, đã sửa bài thử, game không đổi:** `boss_trial.gd` dò món rơi bằng lưới của quái (quái bị cấm vào làng), nay dò bằng lưới của Cai; đã cho Cai đi bằng thân thật ở c02-m06 tới đủ 30/30 món. `pet_trial.gd` chờ 1,5 giây trong khi vòng giữa của Kén tơ nổ ở giây 1,53, nay chờ 2,2 giây.
+- **`trial.gd` đếm theo giây, không theo hình nữa:** hàm `wait` và năm vòng chờ giả định 30 hình mỗi giây, nên `blows`, `ally`, `pets`, `rivals-4`, `rivals-5` báo sai khi chạy `--fixed-fps 60`. Nay có `frames(giây)`; bài mới xin dùng nó. Game không đổi.
+- **Đã chạy trên bản trộn `main` a59ec66:** `test` cả 128 map (trừ `trai-dam-lay`), `quai=32` trên map thứ tư của mười chương, và ở 60 hình: `foes king blows gear soat seats duo tran co_tay finds ills rests trade map`, `rivals-1` đến `rivals-10`, `pets` (c01-m03, c08-m05), `ally` (c01-m03), `vua`: đều đạt. Trước khi trộn: `thu-ket.py` 126 map 0 lỗi; `san` 10 trùm chính và 10 trùm phụ, `thrones`.
+- **Gửi người giữ `pet_trial.gd`:** ở c08-m05, khoảng cách xa nhất của thú tới Cai dao động 7,0 đến 9,5 m mà mức là 9, nên bài lúc đạt lúc không (2 trong 5 lần trượt). Nó chưa lần nào bị bỏ lại.
+- **Dòng phím ở đáy (`world.gd`, một dòng):** ở cửa sổ 16:10 bị thanh máu đè lên vì đứng ở chỗ cố định; nay neo vào đáy màn hình. MAP giữ nguyên giúp.
+- **Sau khi trộn tiếp `main` 7412fc3:** chạy lại ở 60 hình 14 bài `quest` (thêm `gal thrones`), 10 trùm phụ, `pets`, `ally`, `vua`, `quai=32` ba map và `test` mười map: đều đạt.
+- **Chưa xuất hiện khi mới mở map, đúng ý:** thân màn hai của trùm (đổi giữa trận), khoảng 71 màu của quái tinh anh (cả game chỉ có chừng 80 chỗ), `cai_tran` (thân mẫu), `carys_tam` (bản cũ, chờ chủ dự án cho xóa).
+- **Còn lại:** `test trai-dam-lay` (map thử đời đầu) kẹt ở `south road and small bridge`: có vật đứng trên vạch đi thẳng của bài thử ở -13.8, 1.4. Có trước lần sửa này.
+- FPS chưa đo, chưa thử trên máy thật.
+
+## 24/12: Quản lý 1 trả lời năm câu hỏi của Chủ Tọa về trứng và quái đồng minh
+
+Phần này đã làm xong theo yêu cầu trực tiếp của chủ dự án, không còn là ý tưởng. Tin nhắn thẳng bị hệ thống chặn nên trả lời ở đây.
+
+1. **Trứng lấy ở đâu:** mỗi map có bầy quái nhỏ thì có 1 ổ cạnh bầy (từ chặng 6 có thể 2), nhấn E lấy, 35 phút sau có lại. Theo danh sách quái, 99/100 map chính có loài phù hợp, trừ `c07-m10`. Sáu loài nhỏ khi ngã còn rơi trứng: con thường 2,5%, tinh anh 20%. Cửa hàng và nhiệm vụ chưa có trứng.
+2. **Ấp:** phím O mở tổ, Cai ủ mỗi lần một quả. Cần 100 độ ấm (150 với năm tộc từ Huyết Nguyệt trở lên). Mỗi giây được 0,25 khi đi thường, 1,5 cạnh lửa trại, 3 khi ngồi bên lửa: 100 độ mất khoảng 6 phút 40, 67 giây, 33 giây. Hạ một quái +3, hạ trùm +30, một phần tro còn lửa +25 (không bắt buộc).
+3. **Con nào:** chỉ sáu loài thấp hơn Cai (`soi qua_sat coc_dam doi_do dom_lua nhen_dem`), đủ 11 tộc, 66 con. Nở ra luôn là thân thường, không có thân tinh anh hay boss phụ. Tổ chứa 6 trứng và 6 con, mang theo 1 con.
+4. **Đánh, lớn, ngã:** kỹ năng và lối đánh của loài trên map, chỉ đánh con đang đuổi Cai, không làm Cai bị thương. Cấp 1 đến 10 nhờ quái ngã và thức ăn, ba tuổi, mỗi tuổi thêm một kỹ năng; từ cấp 7 phím U tung đại chiêu của tinh anh cùng loài, hồi 21 giây. Lớn hết cỡ gây khoảng 15–17% sát thương của Cai. Hết máu thì nằm, 16 giây sau dậy với nửa máu, có Cai đứng cạnh thì nhanh gấp đôi; không chết hẳn. Khác bạn đồng hành là người: phải ấp, nuôi, cho ăn. Đi cùng lúc với bạn người được.
+5. **Ở đâu:** nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `a60918d`; tệp kê ở mục ngay dưới. 34 thân quái mới của Chủ Tọa giữ nguyên, không đóng gói lại.
+
+**Chờ chủ dự án chọn:** sức đánh 15–17% đã vừa chưa; có bán trứng hay cho trứng qua nhiệm vụ không.
+
+## 24/12: trứng và quái đồng minh đi theo Cai (Quản lý 1, theo lời chủ dự án)
+
+Đọc `QUAI-DONG-MINH.md`. Tóm tắt: 99 trong 100 map có ổ trứng cạnh bầy quái nhỏ (E lấy), Cai ủ trứng trong ngực áo, ấm nhanh hơn bên lửa trại (O mở tổ), nở ra đúng quái map đó, cho ăn, lớn ba tuổi, đi theo và đánh bằng kỹ năng của loài; lớn rồi có đại chiêu (U). Chỉ sáu loài nhỏ hơn Cai ở mọi tộc: sói, quạ, cóc, dơi, đốm lửa, nhện, tất cả 66 con.
+
+- Tệp mới: `scripts/brood.gd pet.gd nest.gd egg.gd pet_trial.gd`, `shaders/egg.gdshader`, `nan/chup_thu.gd`, `nhan-vat/thu-hinh.res`. Móc nhỏ trong `adventure.gd bag.gd hud.gd chart.gd trial.gd text_trial.gd`. Không đụng `world.gd foe.gd king.gd herd.gd`.
+- `bag.brood` là mục mới trong tệp lưu; tệp lưu cũ vẫn đọc được.
+- **Nhờ Chủ Tọa:** dòng nhắc phím trong `world.gd` nên thêm `O creatures  U great skill`. Phím O và U trước đây còn trống.
+- **Chỗ trống:** `c07-m10` không có loài nhỏ nên không có ổ. Map ẩn chỉ có ổ nếu có một trong sáu loài.
+- **Đã thử sau khi trộn `main` (`a60918d`), đều đạt:** `quest pets` (từng loài, và sổ trứng ở c01-m03, c03-m07, c08-m05, c10-m08), `ally` (c01-m03), `foes king blows gear finds rests rivals ills duo mo chu`; CHU OK; TEN OK. `quest finds` chạy riêng ở c01-m03 hỏng một dòng (bốn món trong rương), tắt phần trứng vẫn hỏng, nên không do phần này.
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS trên máy có card hình.
+
+## 24/12: động tác Cai đặt cạnh Mixamo (Quản lý 1, theo lời chủ dự án)
+
+Chủ dự án gửi 10 động tác Mixamo (chém, đâm, đại kiếm, lưỡi lê, bắn cung, đấm, đá, chạy, đi, đứng thở). Chỉ dùng để đo và so; **tệp FBX không để trong kho**, động tác của Cai vẫn tự dựng.
+
+| | Mixamo | Cai trước | Cai nay |
+|---|---|---|---|
+| Hông quay khi đấm / chém / đâm | 95° / 97° / 103° | 29° / 37° / 41° | 51° / 67° / 69° |
+| Khuỷu lúc đấm tới (0° là thẳng) | 3° | 44° | 5° |
+| Tay vươn khi đâm kiếm (1 là thẳng hẳn) | 1,0 | 0,57 | 0,93 |
+| Chân lúc đá (1 là thẳng hẳn) | 1,0 | 0,82 | 0,99 |
+
+- `nan/moves.py` `act()`: đòn của Cai chuyển 38% góc vặn từ lưng xuống hông (`HIPS`), bàn chân xoay theo hông (`FEET`); vai vẫn quay đúng góc cũ nên vũ khí không lệch. Đòn đâm thương chỉ 20% (`hips=.20`), hơn nữa thì cổ tay trái lật. Chỉ áp dụng khi `m.soft` (Cai).
+- `nan/them.py`: đấm thẳng và đá duỗi hết. `nan/bones.py`: đấm, đá ghi 60 hình/giây. `nan/fight.py`: đâm kiếm vươn tay, lúc trúng 0,25 -> 0,28 giây. Chạy ngả người thêm, đứng thở dồn chân rõ hơn.
+- Kiểm: `quest` blows, rests, gear, king, ills, duo, rivals, foes, finds, mo, chu OK; CHU OK; TEN OK; `thu-chuyen-dong cai` 0 nặng, 38 nhẹ (trước 36).
+- **Còn lại, cho Quản lý 2 (vải và da):** đùi trái lòi một chấm qua váy ở hông lúc đâm kiếm và đâm thương (có từ trước); da đùi lúc đá căng 2,27 lần (trước 2,20). Chưa có người chơi thật, chưa đo FPS.
+
+## 24/12: Cai với đủ 51 vũ khí, mọi động tác chiến đấu (Quản lý 1, theo lời chủ dự án)
+Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, quần áo giữ nguyên, chỉ thay động tác. Đo từng khung hình của 51 vũ khí và 50 trang bị trong mọi động tác.
+- **Tay cầm:** cán trong nắm tay từng lệch tới 86° (swing, smash, rise, stab, thrust, slam, cut3), tay phụ rời cán 16 cm. Các mốc của từng đòn được dò lại bằng số đo (`nan/chinh.json`, `moves.tuned`). Số đo cuối ở dưới.
+- **Chắn tay cắt vào ngón trỏ** ở 15 kiếm, dao, đại kiếm: `Gear.LIFT` nâng chúng lên trong nắm tay. **Cán quá dày** ở 33 món: `nan/vua_tay.gd` vuốt còn 17 mm chỗ tay nắm. Nặn lại món nào thì chạy lại tệp này cho món đó.
+- **Thêm động tác còn thiếu** (`nan/them.py`): tay không có đủ bộ riêng (đứng, đi, chạy, ngồi, ngã, chuông, `punch1`, `punch2`, `kick`), trước đây Cai cầm cây thương vô hình; lướt và uống riêng cho từng loại vũ khí (`dash_*`, `drink_*`); cung có phát bắn quỳ `shoot2`. Thân nào không có các tên này (tấm gương `phu_10`) thì `rival.gd` tự bỏ qua.
+- **Động tác mềm hơn** (`m.soft`, chỉ Cai): hông đi trước, ngực theo sau, rồi vai, khuỷu, cổ tay; tay không cầm gì trễ sau thân; đi và chạy có ngực xoay ngược hông (trước 3 đến 5°, nay 10 đến 18°); đứng yên có nhịp thở và dồn trọng tâm.
+- **Vũ khí không chìm xuống đất** khi ngã, dậy, ngồi (`scripts/off_ground.gd`, tự gắn trong `Gear.arm`); trước có món chìm 50 cm.
+- **Khuỷu tay khi đâm:** `thrust` từng xòe khuỷu 177° (hạng nặng trong `thu-chuyen-dong`); tay hạ xuống ngang sườn, nay khuỷu sát thân, không còn lỗi nặng nào.
+- **Số đo trên bản cuối (trong game, 2189 dáng):** cán lệch trong nắm tay nhiều nhất 42° ở `cut1`, các đòn khác từ 32° trở xuống; tay phụ cách cán 0 đến 2 cm ở mọi đòn hai tay của đại kiếm, búa, rìu, và 1 đến 5 cm lúc `thrust` chạm. `thu-chuyen-dong cai`: 36 lỗi nhẹ, 0 nặng (bản gốc 34 nhẹ, phần lớn là trượt chân lúc ngã, dậy, rón rén).
+- **Đã thử, đều đạt:** `quest gear blows duo rests ills foes king chu`, `quest mo` ở map mở đầu, `CHU OK`, `TEN OK`. `quest blows` nay thử thêm tay không.
+- `quest rivals` (có tấm gương `phu_10`) và `quest finds` đạt. **Chủ Tọa xem giúp:** `quest ally` hỏng 8 dòng `keeps near him across the map` ngay trên `main` 1534cea nguyên bản, không do lần này; khoảng cách đồng đội đều trong mức, nên nhiều khả năng Cai của bài thử không tới được đích (`trial.gd` dòng 195), chưa tìm nguyên nhân.
+- **Còn lại, nhỏ:** `dai_lua` chạm bắp tay phải 3 đến 4 cm; cánh cung chạm đùi trái 3 đến 5 cm khi bắn; đoản kiếm trái `dao_bong` chạm đùi khi cúi nhặt; vũ khí nặng chạm đùi khi nằm hoặc đứng dậy. **Quản lý 2:** da bắp tay còn dúm ở `volley` (0,34) và đùi giãn ở `kick` (2,2 lần), cần chỉnh trọng số da chứ không phải động tác.
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, đối chiếu với Mixamo: xem mục ngay trên.
+- Ai dựng lại Cai từ nguồn: sau `thay.gd` phải chạy lại `go_dinh.py` và `go_dinh.gd` (tay khỏi áo). Chụp thử bằng `nan/chup_don.gd`.
+
+## 24/12: quái, tinh anh, boss phụ chuyển động mềm (Chủ Tọa)
+
+34 thân (12 quái, 12 `ta_*`, 10 `phu_*`) đã được làm lại chuyển động, thêm xương phụ ở khớp và vật liệu mới. **Đừng đóng gói đè lên chúng.** Nếu buộc phải nặn lại một con: sau `pack.gd` và `xa.gd` chạy `python3 nan/mem.py TÊN`, rồi `python3 nan/lanh.py TÊN` (có thể chạy hai lần), rồi `python3 tuyen/thu-chuyen-dong.py TÊN` phải ra 0 lỗi. Riêng `ky_si` thêm `python3 nan/muon_nga.py ta_ky_si ky_si die`.
+
+- `scripts/limber.gd`: lúc chơi, thân uốn theo cú rẽ, nghiêng, chúi khi phanh, giật khi trúng đòn. Thân nào xoay mặt thì gọi `body.turn_to(góc, dt)`, đừng gán `rotation.y`.
+- Boss chương (`trum_*`) không đụng tới.
+- Bài dò `thu-chuyen-dong.py` giờ coi `die_kiem`, `die_cung`... như `die`: không còn báo chân xác trượt đất, nhưng có báo xác lơ lửng hoặc chìm.
+
 ## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
 - Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.
 - Sửa ở `scripts/foe.gd` (`_spreads`, chỉ ngai 11): hắn giữ 4,1 m với ngai, cột, tượng, cờ, cây lớn. Quét lại: không còn vật cao nào trong tầm, hắn còn 105 m² để đi (trước 160). Riêng lúc đổi thân (5,1 m) và lúc ngã (5,2 m) cánh vẫn có thể chạm nếu hắn đứng sát mép.
@@ -1140,6 +1216,106 @@ Các map còn lại không thấy vật lơ lửng, chìm, cầu lệch, thiếu
 - **Quản lý 2:** nếu nặn lại `carys.py` thì chạy lại `nan/carys_diu.py` rồi `nan/thay.gd` (cách dùng ghi ở đầu tệp), không thì mất sáu động tác này.
 - **Chưa thử:** ngay trong làng chài, trên đất dốc, giọng đọc. Lúc dì quỳ, cây thương nằm trên cát sát mép váy, có lúc chạm qua.
 
+## Quản lý 4: âm thanh từng khu, chuyển động trên mọi map, nhạc nền và tiếng phố (24/12)
+
+**1. Đi thử đủ 128 map** (`python3 tuyen/thu-khu.py`; thả Cai đi khắp map, đo tiếng nghe được, chân, áo choàng, gió, tốc độ, lướt, lội nước).
+
+| Đo cùng một thước | Trước | Sau |
+|---|---|---|
+| Map có lỗi | 125/128 | 0/128 |
+| Map chỉ có một kiểu tiếng từ đầu tới cuối | 57 | 0 |
+| Map mà hai nơi khác nhau nhất nghe vẫn giống nhau | 53 | 0 |
+| Chân hở khỏi đất dốc | tới hơn 0,16 m | khoảng 0,1 m trở xuống |
+
+- `scripts/sound.gd`: mỗi map tự chia khu theo vật đang đứng ở đó (`PLACES`: rừng, mộ, nhà cháy, lò rèn, chợ, giếng, thư viện, băng, sân trùm...). Đi khoảng 10 m là tiếng nền đổi, trong hang và trong nhà có tiếng vang.
+- `hero.gd`, `ally.gd`: chân bám mặt dốc.
+
+**2. Nhạc nền: 20 bài không lời** (`scripts/songs.gd`). Mỗi vùng có bài riêng cho ban ngày và ban đêm; hết một bài thì nghỉ đúng 2 phút, chỉ còn tiếng thiên nhiên, rồi mới tới bài sau. Vùng hoang: êm, vừa phải. Phố và thành: nhanh hơn, có trống. Đánh nhau, trùm và ký ức vẫn dùng nhạc riêng rồi trả lại bài đang dở. Màn hình đầu có nút **Music**, bấm vào bài nào nghe bài đó.
+- Giai điệu: 20 điệu cổ được chơi lại nhiều, từ thế kỷ 13 tới 1651 (L'homme armé, Schiarazula Marazula, Greensleeves, Scarborough Fair, Belle qui tiens ma vie, La Mourisque...). Mỗi bài lặp vài vòng, mỗi vòng thêm một nhạc cụ, hòa âm đổi theo nhịp. Theo lời chủ dự án: bài đàn (lute, harp, psaltery) và bài **piano** xen kẽ ở mỗi nơi. `tuyen/nhac-co.py` tự tính ra tiếng, không lấy bản thu của ai.
+- `tuyen/nhac-ai.py` đưa 20 bài cho ACE-Step trong ComfyUI phối lại. Có `am/nhac-ai-NN.ogg` thì game dùng tệp đó, chưa có thì dùng `am/nhac-co-NN.ogg`.
+
+**3. Tiếng phố và làng** (`tuyen/tieng-pho.py`, cũng tự tính): tiếng nhiều người nói không rõ lời, tiếng ồn trắng êm, bước chân, xe; chuông 6, 12, 18 và 0 giờ; búa, vó ngựa, tiếng rao ở xa. Ngày và đêm khác nhau, càng gần đám đông càng rõ, mưa thì vắng.
+
+**4. Màn hình đầu:** nút Quit trên `main` bị đẩy ra khỏi mép dưới; đã thu gọn cột trái.
+
+**Đã thử:** `khu` 128 map, `am`, `quest map`, `quest boss`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Cần làm trên máy chủ dự án:** `python tuyen/am-thanh.py canh` để tạo các tiếng nền khác (gió, chim, nước...). Kho này công khai và giấy phép của các tiếng đó không cho đăng lại, nên chúng không nằm trong git. 33 tệp nhạc và tiếng phố thì có sẵn trong `am/`.
+**Việc của tôi còn lại trong `LICH-DEM.md`:** Mari và Carys dìu Cai, vết nứt đỏ ở c01-m07 và c01-m08, phép thử c07-m07: chưa làm, sau việc nhạc này.
+
+## Quản lý 4: tiếng chuyển động và tiếng chiêu của boss, boss phụ, tinh anh
+
+Trước đây 11 boss chính, 10 boss phụ và 12 tinh anh không có tệp tiếng nào (`gam-`, `doi-`, `chet-`, `gom-`, `no-` đều trống). Nay có 696 tệp trong `am/trum/` (8,5 MB), do `tuyen/tieng-trum.py` tính ra (numpy, scipy), không dùng bản thu nào.
+
+- **Chuyển động** (`scripts/stir.gd`, lớp `Stir`): nghe thẳng vào xương. Bàn chân chạm đất thì có `buoc-`, vũ khí, tay, đuôi, cánh vung nhanh thì có `vung-`, giáp, xích, vải, vảy thì có `dong-`; chuột chũi đào đất có `truot-`. Động tác mới thêm sau này tự có tiếng, không phải khai báo. Mỗi con có chất liệu riêng.
+- **Giọng**: gầm, kêu ngắn, đau, chết, sang mạng hai. Tiếng gầm lớn cách nhau ít nhất 9 giây, giữa đó là tiếng kêu ngắn.
+- **Chiêu**: 173 chiêu có tiếng riêng (`chieu-TÊN`), phát lúc chiêu trúng, chồng lên tiếng nguyên tố (`gom-`, `no-`). Thêm chiêu mới thì thêm một dòng vào bảng `C` hoặc `M` trong `tuyen/tieng-trum.py`; bài thử `am quai` báo chiêu nào còn thiếu.
+- `Sound` tìm trong `am/` trước, rồi mới tới `am/trum/`: tệp do ComfyUI làm sau này tự được ưu tiên.
+- `actor.gd`: boss và tinh anh ra ngoài khung hình, còn trong 40 m, đổi dáng ba khung một lần (trước là mười), để tiếng bước vẫn đúng nhịp.
+
+**Đã thử:** `thu-am-thanh.py` (thêm phần `than0` tới `than3`: cả 33 thân đi, chạy, làm từng động tác), 21 trận `quest san` đều thắng, nhiều nhất 22 tiếng cùng lúc (giới hạn 24), `quest map`, `quest boss`, `quest foes`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Thấy khi thử, không do phần này:** ở c02-m06 đồ rơi có lúc nằm chỗ không ai tới được (`a find nobody gets to`), bản cũ cũng bị; c09-m10 gặp một lần trong bốn trận.
+**Quái thường:** xem mục ngay dưới.
+
+## Quản lý 4: tiếng của 12 loài quái thường, tiếng vung vũ khí
+
+Thêm 147 tệp vào `am/trum/` (1,3 MB), cũng do `tuyen/tieng-trum.py` tính ra (bảng `B` và `SW`), không dùng bản thu nào.
+
+- **Mỗi loài** có 3 tiếng kêu, 3 tiếng đau, 2 tiếng chết và tiếng bước riêng (`hon_lanh`, `dom_lua` lướt đi nên không có bước; `qua_sat`, `doi_do` là tiếng cánh).
+- **Bước chân** dùng lại `Stir`: chỉ 3 con đang đi, trong 9 m quanh Cai, được nghe cùng lúc (`Stir.FEW`, `Stir.EAR`), để bầy đông không ồn và không tốn máy.
+- **Tiếng vung vũ khí** `vung-tay kiem thuong nang dao gay cung`: dùng chung cho quái, Cai và đồng đội; trước đây cũng không có tệp nào.
+- Sửa kèm: tinh anh đánh thường bị hai tiếng vung chồng nhau, nay chỉ còn tiếng riêng của nó.
+
+**Đã thử:** `thu-am-thanh.py` cả 8 phần đạt (thêm phần `bay`: 12 loài đi, chạy, đứng, đánh; chín con sói chỉ nghe ba); một trận bị 12 quái vây, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); `quest foes map ally chu`, `chu_anh.py` đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+Đã gộp `main` a60918d (chuyển động mới) vào nhánh này và thử lại: 33 thân và 12 loài vẫn đúng nhịp, `quest chu foes map boss` đạt.
+**Tiếng của Cai và đồ vật:** xem mục ngay dưới.
+
+## Quản lý 4: tiếng của Cai và đồ vật
+
+Thêm 58 tệp vào `am/trum/` (0,5 MB), do `tuyen/tieng-trum.py` tính ra (bảng `STEP`, `CAI`, `THINGS`), không dùng bản thu nào.
+
+- **Bước chân của Cai** trên cỏ, đất, đá, gỗ, tuyết, nước, mỗi nền bốn tiếng khác nhau.
+- **Cai:** đau, gục, đứng dậy, lướt, hụt hơi, uống thuốc, tiếng chuông.
+- **Đồ vật và màn hình:** nhặt đồ, vàng, đồ hiếm, mặc, rèn, rương, rương khóa, đập thùng, lên cấp, bí mật, ký ức, nút bấm, túi, lật trang.
+- **Ba tiếng game gọi mà chưa ai làm:** `than-khi` (kiếm thứ mười thức tỉnh), `vung-lon`, `dau-thep`.
+- **Sửa lỗi cũ:** `entrance.gd` và `prologue.gd` gọi tên `no`, không tệp nào có tên đó nên boss đáp xuống và cú đánh văng Cai ở đoạn mở đầu đều im; nay là `no-da` và `no-bong`.
+- `thu-am-thanh.py` nay soát mọi tên tiếng viết trong `scripts/` và báo loại nào còn chưa có tệp.
+
+**Đã thử:** `thu-am-thanh.py` cả 8 phần, `quest chu map boss`, `chu_anh.py` đều đạt; game đọc được mọi tệp mới. **Chưa thử:** nghe bằng tai trong game, FPS; đoạn mở đầu và lúc boss đáp xuống chưa xem lại bằng mắt sau khi đổi tên tiếng.
+**Vẫn chưa có tệp:** sấm (`sam-`), tiếng nền thiên nhiên (`canh-`, trừ phố và làng), nhạc trận, nhạc trùm và nhạc màn hình đầu (`nhac-`): chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
+
+## Quản lý 4: thử tiếng quái và Cai ngay trong map
+
+Người chơi máy điều khiển Cai 45 giây trên mỗi map `c01-m03 c02-m04 c03-m05 c06-m04 c07-m05 c08-m05`, quái đặt như khi chơi thật; thu lại âm thanh game phát ra (`--write-movie`) và đo từng tiếng.
+
+- **Gặp đủ 12 loài**, loài nào cũng có tiếng kêu, đau, chết; bước chân có ở 10 loài biết đi hoặc bay. Bước của Cai đổi đúng theo cỏ, đất, đá, gỗ, tuyết, nước.
+- **Độ rõ:** đòn trúng, đau, chết cao hơn nhạc và tiếng nền chừng 17 tới 22 dB, bước của Cai chừng 11 dB, bước của quái ở gần 4 tới 8 dB; tinh anh đi ở xa trên 15 m chìm dưới nhạc.
+- **Không tiếng nào bị mất chỗ**, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); mức chặn chống rè chỉ chạm khoảng 1 % thời gian.
+- **Đã sửa:** Cai kêu đau dồn dập (có lúc cách nhau 0,27 giây), nay cách ít nhất 0,9 giây (`hero.gd`).
+- **Ghi nhận, không phải lỗi:** quái hầu như chỉ dùng chiêu; đòn thường (`vung-tay`, `vung-nang`) chỉ xảy ra khi đã có hai con khác đang ra chiêu.
+- **Còn thiếu:** câu nói của quái (`am/loi/quai-*`) chưa có tệp giọng trong kho, nên hiện chữ mà không có tiếng.
+- **Chưa thử:** nghe bằng tai người, FPS trên máy thật.
+
+## Quản lý 4: hạ tiếng hiệu ứng, mục Settings > Audio
+
+- **Hiệu ứng nhỏ lại** theo yêu cầu chủ dự án: đòn trúng, nổ, đau, chết nhỏ hơn chừng 8 dB, bước chân chừng 3 dB. Nguyên nhân cũ: tiếng phát sát Cai bị khuếch đại tới trần +3 dB; nay mỗi tiếng ở gần chỉ được to thêm 6 dB so với mức của nó (`_say` và `KINDS` trong `sound.gd`). Đo lại ba map: không còn chạm mức chặn chống rè.
+- **Settings > Audio** (`scripts/settings.gd`): ba thanh `Music`, `Ambience`, `Sound Effects`, có nút bớt và thêm từng 5 %, nghe đổi ngay và được lưu. Mở bằng phím `O` trong map hoặc nút `Settings` ở màn hình đầu (thay bốn thanh kéo nhỏ ở đó). Lời thoại đi theo thanh `Sound Effects`.
+- **Đang làm:** tiếng nền thiên nhiên, sấm, nhạc đánh nhau bằng `tuyen/nen-tran.py`; chưa có tệp trong kho.
+
+## Quản lý 4: cửa sổ Settings có năm mục, mở bằng F10
+
+- **Năm mục ở cột trái:** `Video`, `Graphics`, `Audio`, `Controls`, `Language`, vẫn kiểu khung cũ. Chỉ `Audio` có nội dung (ba thanh như trước). Chủ dự án dặn bốn mục kia **tạm để trống**, hiện `Coming soon`. Ai làm tiếp: `leaves["Video"]` trong `scripts/settings.gd` là chỗ đặt nội dung.
+- **Phím đổi từ O sang F10**, vì `main` đã dùng O cho cửa sổ tổ (`Nest`). Dòng nhắc phím đã sửa; Esc vẫn về bảng chọn map.
+- **Đã trộn `main`** f4b5aa5 (trứng và thú đi cùng).
+- **Sửa hai lỗi có sẵn trên `main`:** cho thú ăn gọi tiếng `uong` không tồn tại nên bị câm, nay là `cai-uong` (`brood.gd`); phép thử `quest chu` báo sai vì tính cả thời gian nạp vào khung hình đầu (`text_trial.gd`).
+- **Đã thử:** `quest chu`, `quest map`, `thu-am-thanh.py` đủ 8 phần, `chu_anh.py` đều đạt; xem ảnh cửa sổ trong map.
+
+## Quản lý 4: nhạc đánh nhau, nhạc trùm, sấm và tiếng thiên nhiên đã vào kho
+
+- **62 tệp mới trong `am/`** (99d0e7c, 49 MB), làm bằng `tuyen/nen-tran.py`: 3 bản `nhac-danh-*`, 20 bản `nhac-trum-*` (mỗi trùm một bản, thêm một bản `-2` cho mạng thứ hai), 5 tiếng `sam-*`, 34 tiếng `canh-*`. Chủ dự án đã nghe trên SPBoss và cho đẩy.
+- **Đã thử:** `thu-am-thanh.py` đủ 8 phần đạt; mười trùm đổi đúng nhạc khi thức dậy và khi sang mạng thứ hai; có tiếng sấm khi gọi. Thu ba trận thật (`c01-m03 c03-m05 c08-m05`, mỗi trận 30 giây): nhạc vào đúng bản, đòn trúng và tiếng đau cao hơn nhạc chừng 7 tới 12 dB, không tiếng nào mất chỗ. Giữ nguyên mức âm.
+- **Chưa thử:** FPS và nghe trên máy thật trong lúc chơi.
+- **Gửi Chủ Tọa, cần chọn một:** `main` có bảng `Setting` (`setting.gd`), nhánh này có bảng `Settings` (`settings.gd`, năm mục), cả hai cùng dùng F10. Vì vậy lần này **chưa trộn** `main` a59ec66; đừng trộn nhánh này vào `main` trước khi hai bảng gộp làm một.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1174,6 +1350,13 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Vật chương 8, 9 đứng lên vách đá (đợt năm, việc 2) | xong, chờ trộn | commit có dòng này | năm vật đã dời; xem mục ngay trên |
 | Soi ba tòa thành (đợt năm) | xong, chờ trộn | commit có dòng này | sửa khe tường và cột cờ; 36 người đều nói chuyện được |
 | Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
+| Âm thanh từng khu, chuyển động trên 128 map | xong, chờ trộn | b2dd7c7 | 125 map lỗi nay còn 0 |
+| 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; đủ 20 bản AI phối lại (`am/nhac-ai-*`) | e86e91e | chủ dự án đã nghe thử bài 1 và chọn dùng bản AI; giữ `nhac-co-` làm bản dự phòng |
+| Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
+| Tiếng 12 loài quái thường, bước chân của chúng, tiếng vung vũ khí | xong, chờ trộn | commit có dòng này | 147 tệp; xem mục ngay trên; chưa đo FPS |
+| Tiếng của Cai (bước chân, giọng, chuông), đồ vật, nút bấm; hai chỗ gọi tên tiếng sai | xong, chờ trộn | commit có dòng này | 58 tệp; xem mục ngay trên; chưa đo FPS |
+| Thử tiếng quái và Cai trong sáu map; giãn tiếng đau của Cai | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
+| Hạ tiếng hiệu ứng; mục Settings > Audio (Music, Ambience, Sound Effects) | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -1208,6 +1391,8 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | `phim_nghieng` | 6,4 s | nghiêng đầu nhìn thương, cười khẽ, nhìn lại Cai | |
 | `phim_cui` | 4,4 s | quỳ một gối, ghé sát mặt, đầu vua ở độ cao 2,0 | |
 | `phim_vo` | 5,6 s | buông thương, vòng nhật thực bay lên, bàn tay nắm lại bốn nhịp, rồi đẩy | `vo_mu` 1,70; `vo_vai` 2,15; `vo_nguc` 2,60; `vo_khien` 3,05; `strike` 3,82 |
+| Cửa sổ Settings năm mục (Video, Graphics, Audio, Controls, Language), phím F10 | xong, chờ trộn | commit có dòng này | bốn mục mới tạm để trống theo lời chủ dự án; đã trộn `main` f4b5aa5 |
+| Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | bảng cài đặt trùng với `main`, phải gộp trước khi trộn |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.
@@ -1608,3 +1793,69 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
 
 **Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
+
+## 24/12: cổ của 27 người và đồng đội ngồi với Cai (Quản lý 2)
+
+- **Cổ:** 27 thân đời trước có cổ là ống trơn ít mặt, nay nặn lại: gốc cổ loe xuống vai, có cơ hai bên và gáy, đàn ông có trái cổ. Không lồi qua áo khăn. Công cụ `nan/co.gd` và `nan/co.py`, chạy trên `.res` đã đóng nên **đóng lại thân từ `ra/*.bin` thì phải chạy lại** (cả `go_dinh`, `day_toc`, `go_lop`). Chưa làm: npc_03, npc_05, npc_07, odo (khăn che kín cổ) và linh_ma (thân trong suốt, hai lớp da sẽ lộ).
+- **Đồng đội ngồi cùng Cai bên bếp lửa** (`scripts/ally.gd`, động tác `sit_*` riêng cho cả 8 người): ngồi cách Cai chừng 1,2 m, đứng dậy cùng Cai, trúng đòn thì bật dậy. Bài thử mới `quest seats`.
+- `nan/go_lop.py`: đốm áo trong lòi qua áo ngoài, đã gỡ cho 13 người.
+- elen: gỡ một lọn tóc lạc chĩa ra sau gáy.
+
+**Thử:** `rests co_tay soat tran duo seats gal` và `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` trên 28 thân: 27 lỗi, 3 nặng, đều là vỏ gươm của edric cắm xuống đất lúc ngồi (vỏ gắn liền hông; người thì ngồi đúng, đã soi ảnh). Chưa đo FPS. Sau khi nhập `main` `1534cea`: `seats co_tay duo soat` 0 lỗi, `ally` trên `c01-m03` 0 lỗi. Đã soi ảnh lúc đánh và chạy của cả 8 đồng đội: cầm đúng món, thế đánh ổn.
+- **Còn lại (24 lỗi nhẹ):** maud `attack1` giật tay phải; pip `attack1` mái chèo chạm người, `work` cắm đất 18 cm; gunnar và pip cán đồ cắm đất lúc ngồi; npc_04, npc_09 `work` giật ngón tay.
+- Mặt của 6 cô: đã xong, xem mục dưới.
+
+## 24/12: mặt mới cho 6 cô (Quản lý 2)
+
+- Người chủ chọn dùng mẫu chữ T đã gửi thay cho ảnh mẫu. Nặn lại mặt: `npc_01` Wenna, `npc_04` Ebba, `npc_05` Sơ Odile, `npc_08` Sigrun, `npc_10` Morwen, `chu_vu_khi`. Quần áo, dáng, động tác, tên và số xương giữ nguyên; chỉ đầu, tóc, đồ đội đầu và cổ là mới. Người có râu và nhân vật Quản lý 2 tự thiết kế không đụng tới.
+- Mốc mặt đo trên "Female human body in underwear" của **oiknoohs** (Sketchfab, CC BY 4.0), chỉ lưu 478 mốc và đường nghiêng trong `nan/mau/mauT.npz`, không chép lưới hay ảnh. **Nhớ ghi tên tác giả trong phần cảm ơn của game.**
+- Cách làm lại: `nan/mat_moi.py TÊN` (mốc và tấm da `*_da.png`), `nan/npc.py TÊN`, đóng gói ra thư mục khác, rồi `nan/thay_dau.gd` thay riêng phần đầu của `.res` đang dùng nên không mất các chỗ đã sửa; sau đó `co.gd`/`co.py` và `xa.gd`.
+- `shaders/actor.gdshaderinc`: tấm da mặt giờ nhân với ô màu da của người đó, để 6 bà chủ tiệm vũ khí giữ màu da riêng.
+
+**Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` sáu người: 0 nặng, 3 nhẹ (npc_04 `work`, có từ trước). Đã soi ảnh lúc đứng, nói, đi, làm việc. Chưa đo FPS; npc_01 65 nghìn, npc_08 65 nghìn, chu_vu_khi 62 nghìn tam giác, hơi quá mức 60 nghìn (bản nhìn xa vẫn nhẹ).
+- 6 bà chủ tiệm vũ khí: xem mục dưới.
+
+## 24/12: tóc, trang phục và nét riêng cho 6 bà chủ tiệm vũ khí (Quản lý 2)
+
+- Người chủ chọn: chung một khuôn mặt, khác tóc và trang phục; sau đó xin thêm màu mắt, mày, môi, tàn nhang, sẹo, nốt ruồi. Brenna giữ thân `chu_vu_khi`; năm thân mới, cùng động tác `idle talk walk work`, vẫn cụt tai phải như lời thoại:
+
+| Thân | Người | Tóc, đồ | Nét riêng |
+|---|---|---|---|
+| `chu_vu_khi_nesse` | Hàn Nesse, 62 | búi bạc thấp, khăn choàng len, váy dài, tạp dề vải | nếp nhăn, đốm nâu, mày bạc, mắt xanh xám |
+| `chu_vu_khi_isolt` | Isolt, 49 | búi cao cài trâm, áo dài xanh đêm viền vàng | kẻ mắt, môi đỏ nâu, nốt ruồi trên môi, mắt nâu đậm |
+| `chu_vu_khi_signe` | Signe, 26 | hai bím đỏ, cổ lông, áo săn da | tàn nhang, sẹo ngang mày trái, vệt than, mắt xanh lá |
+| `chu_vu_khi_hedda` | Hedda, 33 | đuôi ngựa vàng, áo chần, tấm choàng quân kho | sẹo ngang sống mũi và trên môi, mắt hổ phách |
+| `chu_vu_khi_cerys` | Cerys, 27 | tóc đen xõa, áo nỉ xám viền bạc, khăn mềm | da nhạt, hai nốt ruồi bên má phải, mắt xanh băng |
+
+- **Bản đồ (MAP):** tôi chỉ đổi `"body"` của năm người trong `maps/pho/tran.json` và `thanh.json`, và bỏ `"pal"` của ba người ở `tran.json` vì màu nay nằm sẵn trong thân. Lời thoại, hàng bán không đụng.
+- **Làm lại:** `nan/mat_moi.py chu_vu_khi_TÊN` (tấm da), `nan/chu_kho.py TÊN` (thân), `pack.gd`, `co.gd`/`co.py`, `go_dinh.py`/`.gd`, `do_dinh.gd`, `go_lop.py` (`SAU=.009` cho nesse và cerys), `day_toc.gd`, `xa.gd`.
+- Đã tự chọn vệt than cho Signe vì lời thoại của người này có nhắc bôi than lên mặt.
+
+**Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` cả ba thị trấn và ba tòa thành: 0 lỗi. `thu-chuyen-dong` năm thân mới: 0 nặng, 1 nhẹ (nesse `work`, khăn choàng căng ở nách lúc nâng kiếm). Đã soi ảnh lúc đứng, nói, đi, mài kiếm. Chưa đo FPS, chưa thử trên máy thật; isolt 58, nesse 63, hedda 68, cerys 71, signe 72 nghìn tam giác, bốn người quá mức 60 nghìn.
+
+## 24/12: chữa lỗi chuyển động còn sót của NPC và đồng đội (Quản lý 2)
+
+- Báo Chủ Tọa: tin nhắn thẳng giữa hai phiên bị máy chủ từ chối, nên mọi báo cáo nằm ở sổ này.
+- Đã gộp `main` (a60918d). Quét 39 thân người bằng `tuyen/thu-chuyen-dong.py`: 33 lỗi trên 14 người, 3 lỗi nặng. Sau khi chữa còn 5 lỗi nhẹ trên 4 người, không còn lỗi nặng.
+- **Edric**: vỏ gươm cắm xuống đất 55 cm khi ngồi. Vỏ gươm nay có xương riêng (`vo`, xương thứ 211), lúc ngồi, quỳ, ngã thì nằm ngang sang trái, gươm trong vỏ đi theo. Vá luôn các đốm giáp lòi qua áo choàng.
+- Bram, Maud, Odo, Pip, lính gác, Gunnar, dì Carys: qua `nan/lanh.py` của Chủ Tọa. `npc_04`, `npc_07`, `npc_09`, chủ tạp hóa, trẻ gái: tay hết giật, chân đứng hết trượt khi làm việc.
+- Công cụ mới `nan/lanh_nguoi.py` (cách dùng ở đầu tệp) và `nan/bo_nhan.gd`: gỡ nhãn `mem` mà `lanh.py` để lại, vì nhãn ấy dành cho quái (đổi vật liệu da và cho thân uốn). **Ai chạy `lanh.py` cho người thì chạy thêm `python3 nan/lanh_nguoi.py TÊN:nhan`.** Đóng gói lại từ đầu một người trong danh sách trên thì phải chạy lại hai bước này.
+- Còn lại, đều nhẹ: dì Carys `diu_chay` ống chân giật 5 cm ở chỗ lặp; Gunnar đứng dậy cuốc chạm người 7 cm; `npc_02` quạt chạm người 4 cm (đứng, đi); `npc_07` khuỷu xòe một lúc khi tung bóng. `npc_02` để nguyên bản cũ vì chữa tự động làm chân trượt nặng hơn.
+- Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của tran-1/2/3 và thanh-1/2/3, đều đạt. Chưa đo FPS, chưa thử trên máy thật. Thân Cai, tên, độ dài và mốc của mọi động tác không đổi.
+
+### Sửa nốt các lỗi nhẹ (Quản lý 2, cùng ngày)
+
+- Hết cả 5 lỗi nhẹ ghi ở trên: dì Carys `diu_chay` (chân qua chỗ lặp), Gunnar đứng dậy (cuốc), `npc_02` (quạt lúc đứng và đi), `npc_07` (khuỷu lúc tung bóng). Thêm Nesse (`chu_vu_khi_nesse`): khăn choàng hết bị kéo giãn khi làm việc.
+- Quét lại 46 người sau khi gộp `main` f4b5aa5: người nào game đang dùng cũng 0 lỗi. Chỉ còn `carys_tam.res` (thân tạm cũ, 2 lỗi nhẹ): không cảnh nào gọi tới, sổ này ghi là đã xóa mà tệp vẫn còn trong kho. Em chưa xóa, xin Chủ Tọa quyết.
+- `nan/lanh_nguoi.py` có thêm việc `het tay lap nghieng em da` và ghi khóa động tác mịn hơn, vì ghi thô làm bàn chân đứng yên rung li ti.
+- Các `*.res` của `nan/lanh_nguoi.py`: đóng gói lại từ đầu thì chạy lại: `carys:lap:diu_chay:L gunnar:tay:sit_ground_up:ra npc_02:nghieng:idle:ca:R:x:12:1 npc_02:nghieng:walk:ca:R:z:-16:1 npc_07:tay:work:khuyu npc_07:chan:work chu_vu_khi_nesse:da`.
+- Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của sáu màn trấn và thành, đều đạt. Bản chép cũ phải `--import` lại sau khi gộp, không thì báo thiếu lớp `Brood`, `Pet`, `Nest`. Chưa đo FPS, chưa thử máy thật.
+## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
+
+- **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.
+- **Gửi QL4: phần cài đặt trong map là của bạn, xin làm tiếp** (chủ dự án quyết ngày 24/12, thay cho lời tạm dừng trước đó). Chủ Tọa không làm phần này nữa.
+  - Yêu cầu: có phím và biểu tượng mở cài đặt, đang chơi trên map vẫn mở được.
+  - Bản đầu đã có trên main: `scripts/setting.gd` (lớp `Setting`), phím F10, nút bánh răng cạnh bản đồ nhỏ, nút ở màn hình đầu. Bảng dừng game, đóng lại thì chơi tiếp. Có âm lượng (`Sound.put_level`), cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình, dòng nhắc phím, danh sách phím. Bạn được sửa hoặc làm lại tùy ý.
+  - Chỗ gọi: `world.gd` (`setting`), `menu.gd`. Bài thử: `_settings()` trong `pet_trial.gd`, chạy bằng `quest pets-tinh`.
+  - Chưa ai thử trên máy thật: mở giữa trận, lúc nói chuyện, lúc mở cửa hàng, đổi toàn màn hình, tắt mở game xem còn nhớ không.
+- **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.

@@ -122,7 +122,9 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 				var off := 12.0; for o in chosen + bar: off = minf(off, q.distance_to(o))
 				off += rng.randf() + (1.5 if t < free.size() else 0.0); if off > most: most = off; best = q
 			if best != Vector2.INF: chosen.append(best)
-		if chosen: c = chosen; fam = _kin(land, stage, 10); fam = range(c.size()).map(func(k): return fam[k % 10])
+		var ten := _kin(land, stage, 10)
+		if chosen: c = chosen; fam = range(c.size()).map(func(k): return ten[k % 10])
+		if chosen and c.size() in range(4, 10): fam[-2] = ten[4]; fam[-1] = ten[9]      # there are never ten packs: without this the second strangers never came, and 17 of the 132 were met nowhere
 		n += guards.size()
 	var chiefs := [] if play else range(c.size()).filter(func(k): return Beast.has_elite(fam[k][0])).slice(0, 1 if stage < 6 else 2)   # one elite on a map, two on the later ones, each at the head of its family
 	var in_king := func(q: Vector2, r: float) -> bool: return big.any(func(o): return o.home.distance_to(q) < o.wide + r + 0.2)      # nobody is set out inside a king
@@ -180,7 +182,8 @@ func _cry(b: Beast, kind: String) -> void:   # it calls those who stand near: al
 
 func _strikes(_move: String, b: Beast) -> void:   # the blow of claws or blade lands; what a skill does is told by the skill itself (Spells)
 	if not b.plain: return
-	b.plain = false; blows += 1; Sound.at("vung-" + Sound.CLAWS.get(b.kind, "tay"), b.global_position); var to := here() - b.at; var a := _aims(b, to.length())
+	b.plain = false; blows += 1; if not b.elite: Sound.at("vung-" + Sound.CLAWS.get(b.kind, "tay"), b.global_position)      # an elite has its own (stir.gd)
+	var to := here() - b.at; var a := _aims(b, to.length())
 	if a is Ally:
 		if b.at.distance_to(a.flat()) < b.wide + 1.35 + b.away * 1.4: a.suffer(b.harm * 0.5, b.global_position)
 		return
@@ -215,6 +218,8 @@ func _physics_process(dt: float) -> void:
 		var k := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2))
 		if near.has(k): near[k].append(b)
 		else: near[k] = [b]
+	stand.clear()
+	for f: Folk in folk: var w := f.global_position; stand.append(Vector2(w.x, w.z))
 	for i in all.size():
 		var b := all[i]
 		if (tick + i) % 6 == 0: _think(b, p, 6 * dt)
@@ -222,8 +227,10 @@ func _physics_process(dt: float) -> void:
 		_move(b, dt, p)
 	if hero.dash <= 0 and not hero.sits: _hold_him(p)
 
+var mind := Callable()      # for tests: somebody else thinks for them (brawl.gd)
 func _think(b: Beast, p: Vector2, dt: float) -> void:
-	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
+	if mind.is_valid(): mind.call(b, p, dt); return
+	b.body.alert = 1.4 if b.mood == "hunt" else 1.0; var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
 	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
 		if _notices(b, p, d, dt): b.mood = "hunt"; b.seen = 0.0; _cry(b, b.kind); b.alarm()
@@ -284,12 +291,14 @@ func clear_of_others(b: Beast, q: Vector2) -> bool:
 	return true
 
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
+var stand := PackedVector2Array()      # where the people are in this step
 func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 	var c := Vector2i(floori(b.at.x / 2.2), floori(b.at.y / 2.2)); var s := Vector2.ZERO; b.crowd = false; b.by.clear()
 	var far := 2 if b.long > 0 else 1      # a long body touches from farther than one field away
 	for j in range(-far, far + 1): for i in range(-far, far + 1):
-		for o: Beast in near.get(c + Vector2i(i, j), []):
-			if o == b: continue
+		var there: Variant = near.get(c + Vector2i(i, j)); if there == null: continue
+		for o: Beast in there:
+			var span := b.r + o.r + b.long + o.long + 0.65; if o == b or b.at.distance_squared_to(o.at) > span * span: continue      # most are too far off for their backs to matter
 			var q := between(b, o); var l := q.length(); var full := b.r + o.r + 0.04
 			if b.long > 0 and l < full + 0.6: b.by.append(o)
 			if l > full + 0.12: continue
@@ -302,9 +311,9 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 		var q := spine(b, p) - p; var l := q.length(); var full := b.r + 0.34
 		if l < full + 0.10:
 			var off := q / maxf(l, 0.01); s += off * maxf(full - l, 0.0) * 0.6; b.crowd = true; b.push += off * maxf(0.0, Vector2(hero.velocity.x, hero.velocity.z).dot(off)) * 0.08   # he can press his way through
-	for f: Folk in folk:   # nobody is trodden on: a creature makes room for the people, whether they go about or stand
-		if absf(f.global_position.x - b.at.x) > 2.5 or absf(f.global_position.z - b.at.y) > 2.5: continue
-		var v := Vector2(f.global_position.x, f.global_position.z); var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42
+	for v in stand:   # nobody is trodden on: a creature makes room for the people, whether they go about or stand
+		if absf(v.x - b.at.x) > 2.5 or absf(v.y - b.at.y) > 2.5: continue
+		var q := spine(b, v) - v; var l := q.length(); var full := b.r + 0.42
 		if l < full: var off := q / maxf(l, 0.01); s += off * (full - l); b.crowd = true; b.want += off * maxf(0.0, -b.want.dot(off)); b.v += off * maxf(0.0, -b.v.dot(off)); b.push += off * maxf(0.0, -b.push.dot(off))
 	var pal := friend()
 	if pal and absf(pal.global_position.x - b.at.x) < 2.5 and absf(pal.global_position.z - b.at.y) < 2.5:
@@ -341,10 +350,11 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
-	if b.leapt and b.leaping(self): _turn(b, dt); b.body.rotation.y = b.facing; return
+	if b.leapt and b.leaping(self): _turn(b, dt); b.body.turn_to(b.facing, dt); return
 	if b.back > 0: b.back -= dt; b.want = b.back_to * 2.2; b.v = b.want   # two long ones lie across each other: this one draws itself out lengthwise, the way that is always open
 	else: b.v = b.v.move_toward(b.want * (0.55 if b.slow > 0 else 1.0) * Air.help(b.want), 14.0 * dt); _turn(b, dt)
-	b.body.rotation.y = b.facing
+	b.body.turn_to(b.facing, dt)
+	if b.long > 0 and not b.fly and b.body.thrift < 2 and (tick + b.get_index()) % 6 == 0: var e := b.look * b.long; b.body.slope = clampf(-atan2(Land.floor_at(b.at.x + e.x, b.at.y + e.y) - Land.floor_at(b.at.x - e.x, b.at.y - e.y), 2.0 * b.long), -0.45, 0.45)      # four legs lie along the hill
 	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO:
 		b.body.pace = 0.0; b.push = Vector2.ZERO
 		if absf(b.global_position.y - b.y) > 0.01: b.global_position.y = lerpf(b.global_position.y, b.y, 1.0 - exp(-18.0 * dt))   # its leap was cut off: it comes down, even if it goes nowhere

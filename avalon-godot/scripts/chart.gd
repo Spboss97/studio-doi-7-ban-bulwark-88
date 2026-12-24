@@ -89,6 +89,8 @@ func paint(c: Control, big: bool) -> void:
 		var p := _keep(put(c, _flat(b), big), mid, rim, big or not b.bound); if seen.call(p): _icon(c, p, "vp-chuong_tay", big, Color("ffd070") if b.bound else Color("8fb8c8"))
 	if is_instance_valid(world.ally):
 		var p := put(c, _flat(world.ally), big); if seen.call(p): _dot(c, p, 4.5, Color("78c8ff"))
+	if is_instance_valid(story.brood.pet):
+		var p := put(c, story.brood.pet.at, big); if seen.call(p): _dot(c, p, 3.6, Color("8fe0c0"))
 	var e := _keep(put(c, Vector2(world.plan.exit[0], world.plan.exit[1]), big), mid, rim, big); c.draw_colored_polygon(PackedVector2Array([e + Vector2(0, -9), e + Vector2(8, 6), e + Vector2(-8, 6)]), Color("14301a")); c.draw_colored_polygon(PackedVector2Array([e + Vector2(0, -6), e + Vector2(5.5, 4.5), e + Vector2(-5.5, 4.5)]), Color("8ef0a0"))
 	if big:
 		names.append([e, "Lối ra"]); var taken: Array[Rect2] = []

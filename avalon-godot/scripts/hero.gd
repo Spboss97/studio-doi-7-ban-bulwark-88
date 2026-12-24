@@ -13,10 +13,10 @@ const SNEAK := 1.35      # bent low (key Z or Ctrl): slow, hard to see, hardly t
 var low := false; var sits := {}; var home_: Repose; var up_ := 0.0      # sits: the seat he is on; up_: he is just getting up
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
-const FORCE := {"thuong": 1.16, "kiem": 0.90, "nang": 1.78, "dao": 0.63, "cung": 1.13, "gay": 1.56, "tay": 0.55}      # weighed against each other with tuyen/thu-vu-khi.py
+const FORCE := {"thuong": 1.16, "kiem": 0.90, "nang": 1.78, "dao": 0.63, "cung": 1.03, "gay": 1.56, "tay": 0.55}      # weighed against each other with tuyen/thu-vu-khi.py
 const ORB := {"lua": "fire", "bang": "ice", "hon": "soul", "thanh": "star", "doc": "glob", "la": "star"}
 static func stands(k: String) -> float: return 4.5 if k == "cung" else 1.7 if k == "gay" else REACH[k] - 0.8      # how far from the skin of his enemy a trial has him stand and strike: as far as the weapon allows, with some to spare; two of the three blows of a staff are near ones
-const NARROW := ["thrust", "stab"]; const HEAVY := ["smash", "slam"]
+const NARROW := ["thrust", "stab", "punch1", "kick"]; const HEAVY := ["smash", "slam"]
 var body: Actor; var facing := 0.0; var speed := 0.0; var strike := -1.0; var move := ""; var wading := false; var driven := false; var next := 0; var rest := 0.0; var asked := false; var dash := 0.0; var lean := 0.0; var turned := 0.0
 var busy := false                              # he talks, or looks into his bag, and stands still
 var bag := Bag.fresh(); var shown := {}; var kind := "thuong"; var el := ""; var give := {}; var link := 0; var streaks: Array[Streak] = []; var land_ := 0
@@ -194,7 +194,7 @@ func cast(s: Spells, strength := 0.0, shot := false) -> Spells:      # shot: an 
 ## The moment a blow lands (Actor calls it at every mark in the move).
 func _land(m: String) -> void:
 	if m != move or not is_inside_tree(): return
-	if m in ["shoot", "volley", "cast"]: _aim()      # the one he aims at may have moved
+	if m in ["shoot", "shoot2", "volley", "cast"]: _aim()      # the one he aims at may have moved
 	land_ += 1; var ahead := Vector3(sin(facing), 0, cos(facing)); var forge := Items.glow(int(bag.at("vk").get("forge", 0))); var end := last_blow and land_ == _marks(m)
 	if m == "bell":
 		Sound.at("cai-chuong", global_position)
@@ -203,7 +203,7 @@ func _land(m: String) -> void:
 		return
 	if not m in blows(): return
 	var force: float = power() * FORCE[kind] * (1.5 if end else 1.0)
-	if m in ["shoot", "volley"]:
+	if m in ["shoot", "shoot2", "volley"]:
 		var three := m == "volley"; cast(Spells.bolt("arrow", el, global_position + ahead * 0.5 + Vector3(0, 1.25, 0), facing, 3 if three else 1, 0.35), force * (0.8 if three else 1.0), true); cast(Spells.finish("cung", el, global_position, facing, forge)); return
 	if m == "cast": cast(Spells.bolt(ORB.get(el, "star"), el, global_position + ahead * 0.6 + Vector3(0, 1.35, 0), facing), force, true); return
 	var heavy: bool = m in HEAVY or m == "raise"; var r: float = 1.25 if heavy else REACH[kind]; var at := global_position + ahead * (3.0 if m == "raise" else 1.6) if heavy else global_position
@@ -227,13 +227,14 @@ func _gain(n: float) -> void: vigor = minf(full, vigor + n)
 func _marks(m: String) -> int: var an := body.player.get_animation(body.clip(m)); return 2 if an.has_marker("strike2") else 1
 
 ## Something has hit him.
+var sore := 0
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if down or busy or driven or safe > 0: return
 	n *= 1.0 - minf(give.thu, 60.0) / 100.0
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0) * (0.8 if ills.has("thep") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
-	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
+	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 900; Sound.at("cai-dau", global_position)      # not at every blow
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:
@@ -281,7 +282,7 @@ func animate(dt: float) -> void:
 	var turn := angle_difference(turned, facing) / maxf(dt, 0.001); turned = facing; lean = lerpf(lean, clampf(-turn * speed * 0.010, -0.16, 0.16), 1.0 - exp(-8.0 * dt)); body.rotation = Vector3(0, facing, lean); body.pace = 0.0 if dash > 0 else speed; _trail(dt)
 
 func _trail(dt: float) -> void:   # the streak the edge draws through the air behind it
-	var on := move in blows() and not move in ["shoot", "volley", "cast", "raise"] and body.acting == move; var near := false
+	var on := move in blows() and not move in ["shoot", "shoot2", "volley", "cast", "raise"] and body.acting == move; var near := false
 	if on: for k in ["strike", "strike2"]: var an := body.player.get_animation(body.clip(move)); near = near or (an.has_marker(k) and absf(body.act_t - an.get_marker_time(k) + 0.02) < 0.15)
 	if on and near and not swung: Sound.at("vung-" + kind, global_position + Vector3(0, 1, 0), 2.0 if last_blow else 0.0)
 	swung = near; _tread(dt)

@@ -15,7 +15,7 @@ static var sheer_shader: Shader; static var skin_shader: Shader; static var deep
 const NEAR := 9.5                # metres from the camera: nearer than this it wears its fine mesh, farther the light one (nan/xa.gd)
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var looks := {}; var worn := {}; var hung := {}; var stance := ""; var goers: Array[AnimationNodeAnimation] = []
-var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
+var limber: Limber; var alert := 1.0; var slope := 0.0; var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0; var heard := false      # heard: its steps are listened to (stir.gd), so also behind the picture it moves every third frame
 var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var mane: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
 
 static func read(name_: String) -> Body:
@@ -45,7 +45,7 @@ func _skin(looks: Dictionary) -> void:
 	mat = ShaderMaterial.new(); mat.shader = sheer_shader if body.meta.get("sheer", false) else skin_shader; var pal := PackedColorArray(); pal.resize(16); pal.fill(Color.WHITE); var p: Dictionary = body.meta.get("pal", {}); var q: Dictionary = p.duplicate(); q.merge(all.get("pal", {}), true)
 	for k in q: pal[int(k)] = Color(q[k])
 	var v := PackedVector3Array(); for c in pal: v.append(Vector3(c.r, c.g, c.b))
-	mat.set_shader_parameter("pal", v)
+	mat.set_shader_parameter("pal", v); if body.meta.has("mem") or id == "phu_09": mat.set_shader_parameter("wild", 1.0)
 	for k in all: if k != "pal": mat.set_shader_parameter(k, Vector3(Color(all[k]).r, Color(all[k]).g, Color(all[k]).b) if all[k] is String else all[k])
 	if body.meta.has("face_map"): mat.set_shader_parameter("face_map", load(DIR + String(body.meta.face_map))); mat.set_shader_parameter("face_on", 1.0)
 	if body.meta.has("face_bump"): mat.set_shader_parameter("face_bump", load(DIR + String(body.meta.face_bump)))
@@ -55,7 +55,11 @@ func _skin(looks: Dictionary) -> void:
 	for l in body.meta.get("lights", []):   # a lantern, a burning skull: light that falls on the ground around
 		var at := BoneAttachment3D.new(); at.bone_name = l.bone; skel.add_child(at); var o := OmniLight3D.new(); at.add_child(o); o.position = Vector3(l.off[0], l.off[1], l.off[2]); o.light_color = pal[int(String(l.col).trim_prefix("slot"))] if String(l.col).begins_with("slot") else Color(l.col); o.omni_range = l.range; o.light_energy = l.power; o.set_meta("power", float(l.power)); o.distance_fade_enabled = true; o.distance_fade_begin = 14; o.distance_fade_length = 6; lamps.append(o)
 
-func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = skel.create_skin_from_rest_transforms(); m.extra_cull_margin = 0.6; m.lod_bias = float(body.meta.get("bias", LOD))      # one who is filmed from near keeps his fine lines
+func _hide() -> Skin:
+	if hide_ == null: hide_ = skel.create_skin_from_rest_transforms()
+	return hide_
+var hide_: Skin      # one for all that is drawn on this skeleton: each of its own would have every bone told to the renderer once more
+func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_override = cover(); skel.add_child(m); m.skeleton = NodePath(".."); m.skin = _hide(); m.extra_cull_margin = 0.6; m.lod_bias = float(body.meta.get("bias", LOD))      # one who is filmed from near keeps his fine lines
 
 ## Clothes: a mesh on the same bones, and what they replace is no longer drawn. "" takes them off.
 func dress(place: String, id_: String, forge := 1) -> void:
@@ -97,12 +101,13 @@ func _moves() -> void:
 	for i in 3: line.add_blend_point(goers[i], i, -1, "abc"[i])
 	b.add_node("go", line); b.add_node("tempo", AnimationNodeTimeScale.new()); b.connect_node("tempo", 0, _bent(b)); b.add_node("still", _anim("idle")); b.add_node("still_seek", AnimationNodeTimeSeek.new()); b.connect_node("still_seek", 0, "still"); b.add_node("hold", AnimationNodeBlend2.new()); b.connect_node("hold", 0, "tempo"); b.connect_node("hold", 1, "still_seek"); var last := "hold"
 	for i in 2:   # two places for blows, so that one flows into the next
-		var o := AnimationNodeOneShot.new(); o.fadein_time = 0.09; o.fadeout_time = 0.16; b.add_node("a%d" % i, _anim("idle")); b.add_node("s%d" % i, AnimationNodeTimeScale.new()); b.connect_node("s%d" % i, 0, "a%d" % i); b.add_node("o%d" % i, o); b.connect_node("o%d" % i, 0, last); b.connect_node("o%d" % i, 1, "s%d" % i); last = "o%d" % i
+		var o := AnimationNodeOneShot.new(); o.fadein_time = 0.12 if body.meta.has("mem") else 0.09; o.fadeout_time = 0.24 if body.meta.has("mem") else 0.16; b.add_node("a%d" % i, _anim("idle")); b.add_node("s%d" % i, AnimationNodeTimeScale.new()); b.connect_node("s%d" % i, 0, "a%d" % i); b.add_node("o%d" % i, o); b.connect_node("o%d" % i, 0, last); b.connect_node("o%d" % i, 1, "s%d" % i); last = "o%d" % i
 	b.connect_node("output", 0, last); tree.tree_root = b; tree.anim_player = NodePath("../" + String(player.name)); add_child(tree); tree.anim_player = tree.get_path_to(player) if is_inside_tree() else NodePath("../" + String(player.name)); tree.active = true; tree.set("parameters/tempo/scale", 1.0); tempo = rng.randf_range(0.92, 1.08)
 
 func _loose() -> void:   # what looks and what swings
 	if skel.find_bone("head") >= 0 and body.meta.get("looks_at", true):
 		look = LookAtModifier3D.new(); look.bone = skel.find_bone("head"); look.bone_name = "head"; look.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z; look.primary_rotation_axis = Vector3.AXIS_Y; look.use_secondary_rotation = true; look.use_angle_limitation = true; look.symmetry_limitation = true; look.primary_limit_angle = deg_to_rad(130); look.secondary_limit_angle = deg_to_rad(60); look.relative = true; look.duration = 0.45; look.transition_type = Tween.TRANS_SINE; look.ease_type = Tween.EASE_IN_OUT; look.influence = 0.0; skel.add_child(look)
+	if body.meta.has("mem") or id.begins_with("phu_"): limber = Limber.new().about(self); skel.add_child(limber)
 	if body.springs.is_empty(): return
 	var skirt := body.springs.filter(func(q): return q.get("kind", "") == "skirt")
 	if skirt: hems.append(Hem.new().about(skel, skirt)); skel.add_child(hems[0])
@@ -218,12 +223,13 @@ func settle() -> void:   # after a leap to another place: cloth and hair start a
 func _judge(dt: float) -> void:
 	look_in -= dt
 	if look_in < 0:
-		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
+		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else (2 if heard and d < 40 else 3) if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
 		if light and close != (d < float(body.meta.get("near", NEAR)) + (1.0 if close else 0.0)):
 			close = not close; skin.mesh = body.mesh if close else light
 			if mat.shader == (skin_shader if close else near_shader): mat.shader = near_shader if close else skin_shader
 		if n != thrift:
 			thrift = n; if not paced: tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if n > 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+			if limber: limber.active = n < 2
 			if springs: springs.active = n == 0 and not _pinned()
 			if mane: mane.active = n == 0
 			for h in hems: h.active = n == 0
@@ -239,7 +245,15 @@ func _ready() -> void:
 
 ## Creatures and people step sixty times a second, however many pictures there are: their feet are moved by the game's own sixty steps, so more would show nothing new.
 ## Between two steps neither bones nor cloth nor the points of the mesh are reckoned again. The hero, whom everybody watches, moves in every picture.
-func steady() -> void: paced = true; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL; due = randf()
+func steady() -> void: paced = true; tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL; due = randf(); _beside()
+
+## From here on its bones are moved on whichever core is free (mover.gd). threads=0 on the command line: all on one core, as it was, to compare.
+var mover: Mover; var unread := true; static var beside := not "threads=0" in OS.get_cmdline_user_args()
+func _beside() -> void:
+	if not beside or mover: return
+	remove_child(tree); tree.root_node = NodePath("../.."); tree.anim_player = NodePath("../../" + String(player.name)); skel.add_child(tree)
+	mover = Mover.new(); mover.tree = tree; mover.skel = skel; skel.add_child(mover); skel.process_thread_group = Node.PROCESS_THREAD_GROUP_SUB_THREAD; skel.process_thread_group_order = 1      # after everybody has said how he moves in this very picture
+	tree.caches_cleared.connect(func(): unread = true)      # to look up which track moves which bone it must ask nodes outside: that one step is done here, not beside the game
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -247,7 +261,11 @@ func _process(dt: float) -> void:
 	saved += dt; since += dt; due += dt * 60.0
 	if due < 1.0: return
 	due = minf(due - 1.0, 1.0); live(since); _judge(since); since = 0.0; tick += 1
-	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
+	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0:
+		_small(saved)
+		if mover and not unread: mover.owed += saved
+		else: unread = false; tree.advance(saved); skel.advance(saved)
+		saved = 0.0
 
 ## Wind takes what hangs loose; rain and wading make him dark and heavy, snow lies on him until he shakes it off by walking or fighting.
 var soak := 0.0; var line_ := 0.0; var white := 0.0; var sent_ := Vector3.ZERO; var phase_ := randf() * TAU; var gone_ := 0.0; var foot_ := 1.0; var feel := true
@@ -257,7 +275,7 @@ func _weather(dt: float) -> void:
 	if springs and springs.active: springs.external_force = Air.at(p, phase_) * (1.0 - 0.45 * soak) if not dead else Vector3.ZERO
 	if mane and mane.active: mane.external_force = Air.at(p, phase_ + 1.7) * 0.75 * (1.0 - 0.6 * soak) if not dead else Vector3.ZERO      # his hair: wet hair clings
 	var k := clampf(Air.wind - 1.5, 0.0, 1.2) if not dead and held == "" else 0.0; var to := global_basis.orthonormalized().inverse() * Vector3(Air.WAY.x, 0, Air.WAY.y) * k * (0.055 if pace > 0.3 else 0.03)      # he leans into a storm
-	skel.rotation.x = lerpf(skel.rotation.x, -to.z, 1.0 - exp(-3.0 * dt)); skel.rotation.z = lerpf(skel.rotation.z, to.x, 1.0 - exp(-3.0 * dt))
+	skel.rotation.x = lerpf(skel.rotation.x, -to.z + slope, 1.0 - exp(-3.0 * dt)); skel.rotation.z = lerpf(skel.rotation.z, to.x, 1.0 - exp(-3.0 * dt))
 	soak = move_toward(soak, 1.0 if Air.rain > 0.05 else 0.0, dt * (Air.rain / 14.0 if Air.rain > 0.05 else (0.05 if Air.heat > 0 else 0.022)))
 	var busy := pace > 2.5 or acting != ""; var lie := Air.snow * (0.45 if busy else 1.0) * (1.0 - Air.heat); white = move_toward(white, lie, dt / (30.0 if lie > white else 6.0 if busy else 16.0))
 	var deep_ := 0.0
@@ -271,10 +289,22 @@ func _weather(dt: float) -> void:
 	if w.distance_squared_to(sent_) > 0.0002 or (w == Vector3.ZERO and sent_ != w):
 		sent_ = w; for m in skel.get_children(): if m is MeshInstance3D: m.set_instance_shader_parameter("weather", w)
 
+## Turns him to look that way: a body has weight, so it takes up the turn and lets it run out. For creatures; whoever is near a wall is still held by his own facing.
+var spin_ := 0.0
+func turn_to(y: float, dt: float) -> void:
+	if limber == null or thrift > 1: rotation.y = y; spin_ = 0.0; return
+	var e := angle_difference(rotation.y, y); spin_ = clampf(spin_ + (e * 260.0 - spin_ * 30.0) * minf(dt, 0.025), -9.0, 9.0); rotation.y += spin_ * minf(dt, 0.025)
+func jolt(from: Vector3, k := 1.0) -> void: if limber and not dead: limber.jolt(from, k)
+
 func live(dt: float) -> void:
+	var pace := self.pace; var way := 1.0
+	if limber and is_inside_tree() and not dead:      # he steps round instead of being turned like a statue, and goes backwards when he goes backwards
+		limber.feel(dt); var step := minf(absf(limber.rate) * 0.30 * size, speed_of(walk_()) * 0.8)
+		if absf(limber.rate) > 0.7 and step > pace: pace = step
+		elif limber.speed < -0.35 * maxf(pace, 0.4): way = -1.0
 	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	if bends_: bow_ = move_toward(bow_, 1.0 if low else 0.0, dt / 0.32); tree.set("parameters/go_low/blend_position", minf(gait, 1.0)); tree.set("parameters/bow/blend_amount", smoothstep(0.0, 1.0, bow_))
-	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo if gait < 0.15 else clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
+	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo * alert if gait < 0.15 else way * clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt
 		if not marks.is_empty() and act_t >= marks[0]: marks.pop_front(); struck.emit(acting)

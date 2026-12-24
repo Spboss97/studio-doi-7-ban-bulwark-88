@@ -47,7 +47,7 @@ def spoil(h, M):
 
 
 def look(path, broken=False):
-    h, V, B, W, ix, M, S = read(path); os.remove(path); M = spoil(h, M) if broken else M; n = h['id']; size = h['size']; k = float(np.clip(h['tall'] * size / 1.7, .35, 4)) / size; names = h['bones']; rest = np.array(h['rest'], np.float32); loose = set(h['loose']); firm = np.array([i not in loose for i in range(len(names))]); twin = np.array([names.index(q) if (q := re.sub('[LR]$', lambda m: 'R' if m[0] == 'L' else 'L', b)) in names else i for i, b in enumerate(names)]); out = []
+    h, V, B, W, ix, M, S = read(path); os.remove(path); M = spoil(h, M) if broken else M; n = h['id']; size = h['size']; k = float(np.clip(h['tall'] * size / 1.7, .35, 4)) / size; names = h['bones']; rest = np.array(h['rest'], np.float32); loose = set(h['loose']); firm = np.array([i not in loose for i in range(len(names))]); twin = np.array([names.index(q) if (q := re.sub('[LR](?=(_nua)?$)', lambda m: 'R' if m[0] == 'L' else 'L', b)) in names else i for i, b in enumerate(names)]); out = []
     def bad(clip, at, what, heavy): out.append([n, clip, None if at is None else round(float(at), 2), what, bool(heavy)])
     feet = [names.index(f) for f in h['feet'] if f in names and not re.match('duoi|tail', f)]; soles = {}; low = V[:, 1] < .12 * k
     if not feet:   # not written in the body: the bones that carry skin on the ground at rest
@@ -74,21 +74,21 @@ def look(path, broken=False):
             q = np.diff(Pw, axis=0); turn = np.linalg.norm(q[0] - q[-1], axis=1) / k / step; usual = np.linalg.norm(np.diff(q, axis=0), axis=2).max(0) / k / step; usual = np.maximum(usual, usual[twin]); j = np.where(firm & (turn > .025) & (turn > 1.8 * usual), turn, 0); i = j.argmax()
             if j[i] > 0: bad(nm, c['secs'], f'khựng ở chỗ lặp: `{names[i]}` đổi tốc độ đột ngột {j[i] * 60:.1f} m/s', j[i] > .06)
         every = max(1, round(F / 24)); pick = np.arange(0, F, every); Y = skinned(m[pick], V[firm_v], B[firm_v], W[firm_v])[..., 1] / k; lo = Y.min(1)
-        if nm != 'die' and lo.min() < -.09 and (n, nm) not in MEANT:
+        if kind != 'die' and lo.min() < -.09 and (n, nm) not in MEANT:
             f = lo.argmin(); v = firm_v[Y[f].argmin()]; b = names[B[v][W[v].argmax()]]; arm = b.startswith('item'); bad(nm, pick[f] * dt, f"{'vũ khí cắm xuống đất' if arm else 'chìm đất'} {-lo.min() * 100:.0f} cm (`{b}`)", lo.min() < (-.60 if arm else -.20))
         if soles:
             sk = {f: skinned(m, V[v], B[v], W[v]) for f, v in soles.items()}; Yl = np.stack([sk[f][..., 1].min(1) for f in soles]) / k; floor = np.array([V[v, 1].min() for v in soles.values()]) / k; lowest = Yl.min(0)
             if kind in CALM + ('walk',) and not flies and lowest.min() > .035: bad(nm, None, f'đi trên không: bàn chân không lúc nào thấp hơn {lowest.min() * 100:.0f} cm', lowest.min() > .08)
-            if nm != 'die' and lowest.min() < -.045 and lo.min() >= -.09: f = lowest.argmin(); bad(nm, f * dt, f'bàn chân chìm {-lowest.min() * 100:.0f} cm', lowest.min() < -.10)
+            if kind != 'die' and lowest.min() < -.045 and lo.min() >= -.09: f = lowest.argmin(); bad(nm, f * dt, f'bàn chân chìm {-lowest.min() * 100:.0f} cm', lowest.min() < -.10)
             C = np.stack([sk[f][:, :12].mean(1) for f in soles]); down = Yl < floor[:, None] + .012; both = down[:, 1:] & down[:, :-1]; vel = np.diff(C, axis=1) / dt
             if kind in ('walk', 'run') and not flies:
                 vel = vel.copy(); vel[..., 2] += c['speed'] / size; sp = np.hypot(vel[..., 0], vel[..., 2])
                 if both.sum() < 4: bad(nm, None, 'hầu như không có bàn chân nào chạm đất', kind == 'walk')
                 elif sp[both].mean() > .40 * k: bad(nm, None, f'chân trượt trên đất, trung bình {sp[both].mean():.1f} m/s', sp[both].mean() > 1.0 * k)
-            elif not flies and nm not in ('die', 'rise', 'dash', 'swim', 'stun'):
+            elif not flies and kind not in ('die', 'rise', 'dash', 'swim', 'stun'):
                 sp = np.where(both, np.hypot(vel[..., 0], vel[..., 2]), 0); far = sp.sum(1) * dt / k; f = far.argmax(); calm = kind in CALM
                 if far[f] > (.10 if calm else .30) and (n, nm) not in CARRIED: bad(nm, sp[f].argmax() * dt, f'chân đang đứng mà trượt tổng cộng {far[f] * 100:.0f} cm (`{names[list(soles)[f]]}`)', far[f] > (.25 if calm else .90) and nm != 'xoay')
-        if nm == 'die':
+        if kind == 'die':
             Yd = skinned(m[-1:], V[firm_v], B[firm_v], W[firm_v])[0][:, 1] / k; q = np.linalg.norm(P[-1] - P[-min(8, F - 1)], axis=1) / k / (min(8, F - 1) - 1) / dt
             if Yd.min() > .05: bad(nm, c['secs'], f'chết rồi còn lơ lửng, chỗ thấp nhất cách đất {Yd.min() * 100:.0f} cm', Yd.min() > .12)
             if np.percentile(Yd, 4) < -.08: bad(nm, c['secs'], f'xác chìm dưới đất ({(Yd < -.05).mean() * 100:.0f} phần trăm thân)', np.percentile(Yd, 25) < -.08)

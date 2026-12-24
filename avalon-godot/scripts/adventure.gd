@@ -5,7 +5,7 @@ extends Node3D
 
 const REACH := 1.15                            # what is counted (coins, ore) comes to him from here
 const XP := 14
-var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var shop := Shop.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
+var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var settings := Settings.new(); var trade := Trade.new(); var chart := Chart.new(); var shop := Shop.new(); var brood := Brood.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
 
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
@@ -15,7 +15,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
 	if real: Again.tell(world.key, world.folk, bag.done)      # Mari and Nesta, when he comes back to Lullwave
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
-	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
+	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); add_child(settings.begin(self)); add_child(brood.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
 	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
 	if seat: var f := Foe.make(11 if land == 10 and not plan.get("king") else land, Vector2(seat[0], seat[1]), hero, world.herd); f.facing = float(plan.get("boss_face", f.facing)); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
@@ -170,6 +170,7 @@ func _fill(box: String, luck: int) -> Array:      # what is in it when the map d
 	return out
 
 func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one of the crowd little and not always
+	if f is Foe: brood.boss_fell(f)
 	if f is Rival: _prize(f); return
 	var king: bool = f is Foe; var n: int = 200 if king else 4 + f.clan / 2; var out := []
 	var own_ore := "vp-qu_%02d" % clampi(chapter, 1, 10)
@@ -223,11 +224,14 @@ func _open(b: Loot) -> void:
 	if not b.breaks(): bag.done[b.key] = 1; unsaved = 1.0; hero.cast(Spells.shine(b.to, Color("ffcf70"), 0.8))
 
 func act() -> bool:      # what E does here when nobody is there to talk to
+	if brood.bond.keeps(): return true
+	if near == null and brood.bond.near(): brood.bond.open(); return true
 	if near == null or hero.down or hero.strike >= 0: return false
 	var l := near; near = null
 	if l.is_box():
 		if not l.secret and l.id in ["vp-ruong_sat", "vp-ruong_vang"] and not bag.take("vp-chia_khoa"): hud.tell("Rương khóa. Cần một chìa khóa.", "vp-chia_khoa"); Sound.at("khoa", l.to); return true
 		hero.pick_up(); _open(l); return true
+	if l is Nest: brood.pick(l); return true
 	hero.pick_up(); (_gather(l) if l.wild else _take(l)); return true
 
 ## What grows wild on the map: the herbs of this land, a few of each, off the way and near what grows already. Whatever he gathers is there again after ten minutes.
@@ -293,6 +297,7 @@ func _process(dt: float) -> void:
 
 func label() -> String:
 	if near == null: return ""
+	if near is Nest: return "E · Lấy trứng %s" % Cast.KINDS[near.kind][0]
 	return ("E · Mở " + near.title().to_lower() + (" (cần chìa khóa)" if not near.secret and near.id in ["vp-ruong_sat", "vp-ruong_vang"] and bag.count("vp-chia_khoa") == 0 else "")) if near.is_box() else (("E · Đào " if near.id.begins_with("vp-qu_") else "E · Hái ") + near.title().to_lower() if near.wild else "E · Nhặt " + near.title())
 
 func _home() -> void:

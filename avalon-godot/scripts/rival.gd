@@ -99,7 +99,7 @@ func _let_go(s: String) -> void:
 		70: more.arms = [0, 1, 2, 3].slice(0, 4 - lost); beats.resize(4 - lost)
 		90: more = {gate = Fx.yaw(at - global_position) + rng.randf_range(-1.2, 1.2), spin = 1.0 if rng.randf() < 0.5 else -1.0}
 		91: more.gate = rng.randf() * TAU
-	spell = _give(k, global_position, at, w, beats, more)
+	spell = _give(k, global_position, at, w, beats, more); _shout(0.8)
 	match j:
 		20:
 			for i in 9: after(w - 0.55 + 0.46 * i + (0.25 if i == 8 else 0.0), func(): _give("hat", global_position, hero.global_position, 0.85 if i == 8 else 0.62, [], {n = i + 1}))
@@ -138,7 +138,8 @@ func _rise() -> void:
 	under = false; body.visible = true; body.settle(); toward = to_him(); facing = toward; reset_physics_interpolation(); if not dead and not is_in_group("prey"): add_to_group("prey")
 
 func _own_blows(w: float) -> void:      # three blows of the kind of weapon Cai holds, in the order he would strike them
-	_mirror(); var l: Array = Gear.BLOWS.get(hero.kind, Gear.BLOWS.thuong); var each := 0.62
+	_mirror(); var l: Array = Gear.BLOWS.get(hero.kind, Gear.BLOWS.thuong).filter(func(m): return body.player.has_animation(m)); var each := 0.62      # only what this body can do
+	if l.is_empty(): l = Gear.BLOWS.thuong.slice(0, 2)
 	for i in 3:
 		var a: String = l[i % l.size()]; var m1 := body.mark_of(a); var hit := w + each * i; var warn := w if i == 0 else 0.55; var rate := 0.8
 		after(hit - warn, func(): toward = to_him(); _give("don", global_position, hero.global_position, warn, [], {i = i, kind = hero.kind, el = hero.el}))
@@ -171,7 +172,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 		9: k = 1.5 if busy > 0 else 0.7
 		10: if guard > 0: hero.suffer(n * 0.6, global_position, {kind = "ring"}); _show_("guong"); return
 	if not Spells.peace and not awake: _wake()
-	quiet = 0.0; n *= k; var was := hp / top; awake = not Spells.peace; hp -= n; body.flash = 0.6; Number.show_(get_parent(), global_position + Vector3(0, tall * 0.85, 0), n, b.get("n", 1.0) > 1.4 or n > 28)
+	quiet = 0.0; n *= k; var was := hp / top; awake = not Spells.peace; hp -= n; body.jolt(from, clampf(n / 40.0, 0.12, 0.55)); body.flash = 0.6; _ache(); Number.show_(get_parent(), global_position + Vector3(0, tall * 0.85, 0), n, b.get("n", 1.0) > 1.4 or n > 28)
 	if b.get("slow", false): slow = 1.0
 	if hp <= 0: _fall(); return
 	var now := hp / top

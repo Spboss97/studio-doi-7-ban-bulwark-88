@@ -63,6 +63,7 @@ P = {k: v for k, v in [q.split("=") for q in "chim=animals/birds de=animals/cric
 
 # ---------------------------------------------------------------- music. name: (tags, beats a minute, key, seconds)
 BASE = "instrumental, dark fantasy RPG game soundtrack, medieval, high quality orchestral recording, "
+OWN = [f"nhac-{k}-{i:02d}" for k in ("co", "ai") for i in range(1, 21)] + ["canh-pho-ngay", "canh-pho-dem", "canh-xom-ngay", "canh-xom-dem", "chuong-pho", "bua-1", "bua-2", "bua-3", "vo-ngua-1", "vo-ngua-2", "rao-1", "rao-2", "rao-3", "sam-4", "sam-5"]      # not made here: nhac-co.py, nhac-ai.py, tieng-pho.py and nen-tran.py (canh-, sam-, nhac-danh-, nhac-trum-) lay them there, and they are in the repository. Bosses, elites and elements: tieng-trum.py, am/trum/; what is made here goes before it
 M = {
     "menu": ("slow, melancholic, solo cello and soft low choir, one distant bell, vast and lonely, main theme", 66, "D minor", 100),
     "nen-01": ("burned fields at dawn, sad solo fiddle, low strings, sparse harp, quiet exploration", 72, "A minor", 100), "nen-02": ("old enchanted forest, wooden flute, harp, soft hand drum, mysterious and calm", 84, "E minor", 100), "nen-03": ("foggy swamp graves, bass clarinet, plucked low strings, eerie ambience, slow", 64, "C minor", 100),
@@ -96,12 +97,14 @@ def server():
     raise SystemExit("ComfyUI does not start, see comfy-am.txt beside the game")
 
 
-def run(flow):
-    try: pid = call("/prompt", {"prompt": flow, "client_id": "am-thanh"})["prompt_id"]
+def run(flow): return fetch(send(flow))
+def send(flow):
+    try: return call("/prompt", {"prompt": flow, "client_id": "am-thanh"})["prompt_id"]
     except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()[:600])
-    end = time.time() + 400
+def fetch(pid):
+    end = time.time() + float(os.environ.get("CHO", 400))
     while time.time() < end:
-        time.sleep(0.25); h = call("/history/" + pid).get(pid)
+        time.sleep(0.25 if "CHO" not in os.environ else 2); h = call("/history/" + pid).get(pid)
         if not h: continue
         if h.get("status", {}).get("status_str") == "error": raise RuntimeError(json.dumps(h["status"].get("messages", []))[-500:])
         for o in h.get("outputs", {}).values():

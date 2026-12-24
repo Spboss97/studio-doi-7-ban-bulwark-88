@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GO
 v = sys.argv[1:]; opt = lambda k, d: v[v.index(k) + 1] if k in v else d; side = int(opt("--side", 3)); keep = opt("--so", ""); want = [a for a in v if re.match(r"c\d\d|tran-|thanh-|mo-dau", a)]
 maps = sorted(f.stem for f in (ROOT / "maps").glob("*.json") if re.fullmatch(r"c\d\d-(m\d\d|an\d)|(tran|thanh)-\d|mo-dau-.*", f.stem) and (not want or any(f.stem.startswith(a) for a in want)))
 src = (ROOT / "tuyen/am-thanh.py").read_text(encoding="utf8"); a = src.index("\nT = {}"); q = {}; exec(compile(src[a:src.index("\ndef ", a)], "am-thanh.py", "exec"), q)      # only its lists
-names = [k + (f"-{i + 1}" if x[2] > 1 else "") for k, x in q["T"].items() for i in range(x[2])] + ["canh-" + k for k in q["P"]] + ["nhac-" + k for k in q["M"]]
+names = [k + (f"-{i + 1}" if x[2] > 1 else "") for k, x in q["T"].items() for i in range(x[2])] + ["canh-" + k for k in q["P"]] + ["nhac-" + k for k in q["M"]] + q["OWN"]
 
 
 def run(k):

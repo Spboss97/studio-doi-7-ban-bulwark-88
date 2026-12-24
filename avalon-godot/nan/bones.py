@@ -224,7 +224,7 @@ class Clips:
     def bake(s, name, fn, secs, loop=True, fps=30, marks=None):
         """NHANH=4: every move is baked by a copy of this program, four at a time. The numbers are the same.
         The stance (idle) is baked here and now: the other moves ask where its elbows rest."""
-        if s.sk.full and re.match(r'(walk|run|sneak|hit|thrust|stab|slam)', name): fps = max(fps, 60)      # a heel leaves the ground faster than 30 pictures a second can tell
+        if s.sk.full and re.match(r'(walk|run|sneak|hit|thrust|stab|slam|punch|kick)', name): fps = max(fps, 60)      # a heel leaves the ground faster than 30 pictures a second can tell
         most = int(os.environ.get('NHANH', 0))
         if ONLY and name not in ONLY: return
         if most < 2 or name.startswith('idle'): return s.bake_(name, fn, secs, loop, fps, marks)

@@ -64,7 +64,7 @@ Số cần cân là `FORCE` trong `scripts/hero.gd` (mỗi đòn mạnh bao nhi�
 | Song dao | 0,62 | 0,63 | 38,1 | 114,3 | 30/41 (73%) | 62/82 (76%) |
 | Thương | 1,00 | 1,16 | 34,8 | 83,5 | 27/41 (66%) | 58/82 (71%) |
 | Trượng | 0,95 | 1,56 | 41,3 | 99,1 | 23/41 (56%) | 57/82 (70%) |
-| Cung | 0,95 | 1,13 | 40,2 | 40,2 | 23/41 (56%) | 56/82 (68%) |
+| Cung | 0,95 | 1,03 | 40,2 | 40,2 | 23/41 (56%) | 56/82 (68%) |
 
 Mỗi loại đánh 20 map quái và 21 trùm; "trước" đánh một lượt (41 trận), "sau" đánh hai lượt (82 trận). Trùm và quái cũng đổi giữa hai lần đo, nên chỉ so các loại với nhau trong cùng một cột.
 

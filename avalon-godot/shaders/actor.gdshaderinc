@@ -15,6 +15,7 @@ uniform float stars = 0.0;
 uniform float wet = 0.0;
 instance uniform vec3 weather = vec3(0.0);      // soaked by rain 0..1, wet up to this height from wading, snow that lies on it 0..1
 uniform float ghost = 0.0;             // how much of the whole body is only light
+uniform float wild = 0.0;             // a creature: living hide, thick coat, old bone (the block "wild" below)
 uniform float power = 1.0;            // how hard its lights burn
 uniform sampler2D face_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // a painted face, seen from the front; its alpha says where it counts
 uniform sampler2D face_bump : filter_linear_mipmap_anisotropic, repeat_disable;  // for painted clothes (stuff 16): slopes in rgb, shine in alpha
@@ -50,7 +51,7 @@ void fragment() {
 		float g = fbm(vec2(UV.x * 7.0, UV.y * 95.0)); float k = fbm(vec2(UV.x * 3.0 + 9.0, UV.y * 210.0)); h = g * 0.0016 * mid; col *= 0.55 + 0.75 * g; col *= 1.0 - 0.35 * smoothstep(0.58, 0.72, k); col = mix(col, col * 1.45, edge * 0.7); col *= 1.0 - 0.4 * dirt; rough = 0.68; spec = 0.3;
 	} else if (s == 4) {   // skin
 		ao = max(ao, 0.42 * smoothstep(0.0, 0.04, abs(rp.x)));      // skin under hair is not black when the wind lifts the hair (the mouth, in the middle, stays dark)
-		vec4 fm = vec4(0.0); if (face_on > 0.5 && UV.x > 39.5) { fm = texture(face_map, UV - 40.0); col = mix(col, fm.rgb, fm.a); ao = mix(ao, 1.0, fm.a * 0.7); dirt *= 1.0 - fm.a * 0.8; }
+		vec4 fm = vec4(0.0); if (face_on > 0.5 && UV.x > 39.5) { fm = texture(face_map, UV - 40.0); if (slot > 0.5) fm.rgb *= srgb(pal[int(slot + 0.5)]); col = mix(col, fm.rgb, fm.a); ao = mix(ao, 1.0, fm.a * 0.7); dirt *= 1.0 - fm.a * 0.8; }
 		float pore = n3(rp * 900.0); float bl = f3(rp * 60.0); h = pore * 0.00009 * near + bl * 0.00022 * near; h += dot(fm.rgb, vec3(0.33)) * fm.a * 0.0011 * near; col *= 0.94 + 0.12 * bl; rough = 0.58 - 0.10 * small + 0.10 * dirt; spec = 0.32; col = mix(col, col * vec3(0.72, 0.42, 0.36), dirt * 0.55); col += vec3(0.16, 0.035, 0.018) * pow(1.0 - face, 2.5) * col; BACKLIGHT = vec3(0.20, 0.05, 0.03) * 0.5;
 #ifdef NEAR_BY
 			SSS_STRENGTH = 0.22;   // light under the skin: only up close, for one such face makes the card draw the whole picture in two parts
@@ -87,6 +88,18 @@ void fragment() {
 		float w = sin(UV.x * 5200.0) * near; h = w * 0.00002 + small * 0.00010 * near; col *= 0.93 + 0.12 * big; float sh = pow(1.0 - face, 2.4), li = pow(clamp(1.0 - abs(n.y * 0.6 + n.x * 0.35 - 0.12), 0.0, 1.0), 7.0); col += col * (sh * 0.60 + li * 0.16); rough = 0.47 + 0.08 * small; spec = 0.42;
 	} else {               // flame
 		float w = f3(vec3(rp.x * 9.0, rp.y * 5.0 - TIME * 2.4, rp.z * 9.0)); float up = max(own - 1.0, 0.0); float core = pow(face, 1.4); glow += mix(mix(col * col, col, 0.35 + 0.4 * core), vec3(1.0, 0.92, 0.70), core * core * 0.28 * (1.0 - up)) * (0.70 + 1.7 * core) * power; alpha = smoothstep(0.10, 0.45, core * (1.15 - up) + (w - 0.55) * (0.35 + up)); own = 0.0; col *= 0.1; rough = 1.0;
+	}
+	if (wild > 0.5) {
+		if (s == 11) {        // hide: blotches, creases where it folds, damp and dry places, light that goes through where it is thin
+			float bl = smoothstep(0.42, 0.62, f3(rp * 5.5 + 21.0)); float cr = 1.0 - smoothstep(0.0, 0.085, abs(n3(vec3(rp.x * 15.0, rp.y * 44.0, rp.z * 15.0) + big * 2.5) - 0.5)); float damp = smoothstep(0.35, 0.7, n3(rp * 13.0 + 40.0));
+			col *= mix(0.74, 1.20, bl); col = mix(col, col * vec3(1.18, 0.86, 0.72), 0.30 * (1.0 - bl)); col *= 1.0 - 0.34 * cr * mid; h -= cr * 0.0022 * mid; rough = clamp(rough + 0.16 - 0.30 * damp, 0.16, 0.9); spec = 0.42 + 0.24 * damp; BACKLIGHT = col * vec3(0.55, 0.28, 0.20) * (0.35 + 0.65 * ao); col += col * edge * 0.35;
+		} else if (s == 5) {  // coat: tufts that lie over one another, dark at the root, a soft gleam along the back, warm light through the tips
+			float tuft = n3(vec3(rp.x * 17.0, rp.y * 13.0, rp.z * 9.0)); float str = f3(rp * 3.2 + 6.0); col *= mix(0.62, 1.30, smoothstep(0.28, 0.72, tuft)); col = mix(col, col * vec3(1.22, 1.02, 0.80), 0.40 * smoothstep(0.45, 0.70, str)); h += tuft * 0.0045 * mid; rough = mix(rough, 0.62, 0.5); spec = 0.24;
+			float back = smoothstep(0.1, 0.9, wn.y); col += col * back * (0.18 + 0.55 * pow(1.0 - face, 2.0)); BACKLIGHT = col * vec3(0.62, 0.46, 0.34);
+		} else if (s == 7) {  // bone: stained in the hollows, polished on the ridges, fine cracks along it
+			float ck = 1.0 - smoothstep(0.0, 0.030, abs(n3(vec3(rp.x * 34.0, rp.y * 9.0, rp.z * 34.0)) - 0.5)); col *= 1.0 - 0.50 * ck * mid * (1.0 - edge); h -= ck * 0.0012 * mid; col = mix(col, col * vec3(1.12, 1.0, 0.78), 0.5); rough = mix(0.62, 0.34, clamp(edge + 0.6 * smoothstep(0.55, 0.75, small), 0.0, 1.0)); BACKLIGHT = col * vec3(0.30, 0.20, 0.12);
+		} else if (s == 4) { col *= mix(0.80, 1.14, smoothstep(0.35, 0.65, big)); rough = clamp(rough - 0.08, 0.1, 1.0); BACKLIGHT = col * vec3(0.45, 0.16, 0.10); }
+		else if (s == 10) { col *= 0.80 + 0.45 * n3(rp * 21.0); BACKLIGHT = col * 0.30; }
 	}
 	if (vein > 0.0 && s != 6 && s != 9 && s != 13) { vec3 q = rp * 6.5 + 3.0 + 0.55 * vec3(small, big, n3(rp * 17.0 + 5.0)); float r = abs(n3(q) - 0.5); float r2 = abs(n3(q * 2.3 + 7.0) - 0.5) + 0.06 * smoothstep(0.05, 0.30, r); float c = max(1.0 - smoothstep(0.008, 0.036, r), 0.7 * (1.0 - smoothstep(0.006, 0.045, r2))); r = min(r, r2); float beat = 0.7 + 0.3 * sin(TIME * 2.2 + rp.y * 6.0); glow += srgb(vein_col) * c * vein * 5.0 * beat * power; col = mix(col, col * 0.25, (1.0 - smoothstep(0.05, 0.13, r)) * min(vein, 1.0) * 0.85); }
 	if (frost > 0.0 && s != 6) { float up = smoothstep(-0.1, 0.8, wn.y + (small - 0.5) * 1.6); float k = clamp(up * 0.9 + 0.18 + edge * 0.4, 0.0, 1.0) * frost; col = mix(col, vec3(0.58, 0.78, 0.92) * (0.7 + 0.5 * small), k * 0.75); rough = mix(rough, 0.30, k); spec = mix(spec, 0.7, k); metal *= 1.0 - 0.6 * k; glow += vec3(0.10, 0.30, 0.48) * pow(1.0 - face, 3.0) * frost; }
