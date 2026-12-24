@@ -70,7 +70,7 @@ Nhiệm vụ sau chỉ hiện khi xong nhiệm vụ trước (`after`).
 | **Vết bỏng trên lưng** `c04-vet-bong` | c04-m02, Dewi thợ mỏ trẻ | Nhặt ba cây đèn mỏ ở Cửa Hầm Sập (chạm) | B | Dewi, đứa thứ nhất: nhớ tấm lưng chắn cửa, cái then đỏ rực |
 | **Tiếng gõ trong vách** `c04-tieng-go` | c04-m06, Chị Marged vợ thợ mỏ | Giữ chân quái ở Hầm Sâu Số Chín để Marged nghe tiếng gõ (giữ) | D | Trong đá có tiếng gõ chín nhịp, như trẻ con dạy hòn đá đếm |
 | **Chiếc vương miện không có số đo** `c04-ban-ve` | c04-m05, Taran thợ học việc | Tìm ba tờ bản vẽ ở Bãi Thải Đá (chạm) | F | Vương miện đặt làm mà không có số đo đầu; thước rơi xuống đất |
-| **Mười hai xe đồng một năm** `c04-xe-dong` | c04-m03, Rhodri đánh xe quặng | Diệt dơi đỏ trong Hẻm Tinh Thể (hạ) | D | Chuông các làng về lò, lưỡi chuông chở lên Tu Viện Lặng |
+| **Mười hai xe đồng một năm** `c04-xe-dong` | c04-m08, Rhodri đánh xe quặng | Diệt dơi đỏ trong Hẻm Tinh Thể (hạ) | D | Chuông các làng về lò, lưỡi chuông chở lên Tu Viện Lặng |
 | **Hai chị em hai khe nước** `c04-hai-khe-nuoc` | c04-m03, Bà Angharad gánh nước | Gặp em gái bà Angharad ở Hai Khe Nước Đồng, rồi kiếm hai cây rêu đồng (gặp, đưa) | C | Mỗi nhà phải nộp một người gác lò; ai giận là còn đợi |
 | **Đúc lại quả chuông** `thanh-1-duc-chuong` | Thành Đồng Hoen, `ren` | Mang hai mảnh chuông và ba đồng đỏ cho thợ rèn Thành Đồng Hoen (đưa, đưa) | D | Đúc lại chuông Làng Tro, còn thiếu lưỡi |
 | **Lá thư chưa bao giờ gửi** `thanh-1-dau-vuong-mien` | Thành Đồng Hoen, `chu_thanh` | Lấy lại ba lá thư từ lính khiên (nhặt) | C | Phu nhân Hild nhận lỗi: thành yên vì đã nấu chuông, dâng thợ |

@@ -140,7 +140,7 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
-**Đợt bốn: xong 62 nhiệm vụ phụ, đủ lời Việt và Anh. Chưa chạy được trong game, vì `errand.gd` chưa có trên `main`.**
+**Đợt bốn (`aabc9b3`): xong 62 nhiệm vụ phụ, đủ lời Việt và Anh. Chưa chạy được trong game, vì `errand.gd` chưa có trên `main`.**
 
 - Tệp: `maps/nhiem-vu/c01.json` đến `c10.json` (5, 7, 5, 7, 5, 7, 7, 5, 7, 7), `maps/anh/nhiem-vu.json` (694 câu, 11.385 chữ tiếng Anh), `COT-TRUYEN-PHU.md` (sáu mạch, sáu chuỗi, bảng từng nhiệm vụ). Mỗi chương đủ 5 map khác nhau; 9 trên 62 nhiệm vụ có hạ quái.
 - Bộ kiểm mới: `python tuyen/thu-nhiem-vu.py`. Nó soát quái có sống ở chương đó không, món đồ có thật không, câu nào thiếu tiếng Anh, có lộ bí mật trước chương 9 không, người trong thị trấn có đúng mã không. Hiện **OK**. Đọc thử qua `cast()` của `tuyen/giong.py`: 72 giọng, không câu nào thiếu tiếng Anh. `quest map`, `quest finds` đạt.
