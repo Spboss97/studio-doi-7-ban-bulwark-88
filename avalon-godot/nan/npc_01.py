@@ -40,7 +40,7 @@ def shard():
 
 def npc_01():
     h = Human(1.66, fem=.85, headk=1.14, wide=1.05, belly=.10, limb=1.0, bust=.80, seed=201); k = h.k; J = h.J; up = h.up; M = h.M; SK = 'cd9673'
-    face(h, dict(jaw=.98, chin=.94, long=.94, brow=.52, nose=.96, nosew=.98, cheek=1.12, age=.24, fem=1., thin=0., fat=.20, eye=1.22, open=.98, iris='71834f', haircol='7a3a20', browcol='63301c', browthick=1.0, browtilt=-.002, lips='9e463e', lipc=1., lip=1.05, mouthw=1.22, smile=1.9, ruddy=1.4, dirt=.30), SK)
+    face(h, dict(jaw=.98, chin=.94, long=.94, brow=.52, nose=.96, nosew=.98, cheek=1.12, age=.24, fem=1., thin=0., fat=.20, eye=1.22, open=.98, iris='71834f', haircol='7a3a20', browcol='63301c', browthick=1.0, browtilt=-.002, lips='9e463e', lipc=1., lip=1.05, mouthw=1.22, smile=1.9, ruddy=1.4, dirt=.30), SK, mat='npc_01')
     st = tube([[.078, .262, -.085], [0, .222, -.112], [-.080, .180, -.142]], [.0045, .0060, .0050], 6, n=5, stuff=WOOD, col=hexc('3a2a20')); bun(h, '6b2f1a', '98502c', at=(0, .216, -.112), n=(96, 62), wide=.0112, wild=.13, front=19, strands=14, seed=4, ash=(ASH, .42, 22., .40, .62, 1.), stick=st)
     browband(h, .150, .030, .0115, col='3d6a6e', knot=2.55); [smear(q, ASH, .35, 30.) for q in last(h, 4)]
     # quần, ủng, sơ mi xắn tay, áo chẽn len đỏ gạch, váy vén một bên, tạp dề da cháy xém

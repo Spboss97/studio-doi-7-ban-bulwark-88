@@ -1618,4 +1618,14 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 
 **Thử:** `rests co_tay soat tran duo seats gal` và `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` trên 28 thân: 27 lỗi, 3 nặng, đều là vỏ gươm của edric cắm xuống đất lúc ngồi (vỏ gắn liền hông; người thì ngồi đúng, đã soi ảnh). Chưa đo FPS. Sau khi nhập `main` `1534cea`: `seats co_tay duo soat` 0 lỗi, `ally` trên `c01-m03` 0 lỗi. Đã soi ảnh lúc đánh và chạy của cả 8 đồng đội: cầm đúng món, thế đánh ổn.
 - **Còn lại (24 lỗi nhẹ):** maud `attack1` giật tay phải; pip `attack1` mái chèo chạm người, `work` cắm đất 18 cm; gunnar và pip cán đồ cắm đất lúc ngồi; npc_04, npc_09 `work` giật ngón tay.
-- **Đang chờ người chủ:** ảnh mẫu 4 chiều cho 6 cô phải nặn lại mặt (npc_01, npc_04, npc_05, npc_08, npc_10, chu_vu_khi). Phiên này không có công cụ vẽ ảnh.
+- Mặt của 6 cô: đã xong, xem mục dưới.
+
+## 24/12: mặt mới cho 6 cô (Quản lý 2)
+
+- Người chủ chọn dùng mẫu chữ T đã gửi thay cho ảnh mẫu. Nặn lại mặt: `npc_01` Wenna, `npc_04` Ebba, `npc_05` Sơ Odile, `npc_08` Sigrun, `npc_10` Morwen, `chu_vu_khi`. Quần áo, dáng, động tác, tên và số xương giữ nguyên; chỉ đầu, tóc, đồ đội đầu và cổ là mới. Người có râu và nhân vật Quản lý 2 tự thiết kế không đụng tới.
+- Mốc mặt đo trên "Female human body in underwear" của **oiknoohs** (Sketchfab, CC BY 4.0), chỉ lưu 478 mốc và đường nghiêng trong `nan/mau/mauT.npz`, không chép lưới hay ảnh. **Nhớ ghi tên tác giả trong phần cảm ơn của game.**
+- Cách làm lại: `nan/mat_moi.py TÊN` (mốc và tấm da `*_da.png`), `nan/npc.py TÊN`, đóng gói ra thư mục khác, rồi `nan/thay_dau.gd` thay riêng phần đầu của `.res` đang dùng nên không mất các chỗ đã sửa; sau đó `co.gd`/`co.py` và `xa.gd`.
+- `shaders/actor.gdshaderinc`: tấm da mặt giờ nhân với ô màu da của người đó, để 6 bà chủ tiệm vũ khí giữ màu da riêng.
+
+**Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` sáu người: 0 nặng, 3 nhẹ (npc_04 `work`, có từ trước). Đã soi ảnh lúc đứng, nói, đi, làm việc. Chưa đo FPS; npc_01 65 nghìn, npc_08 65 nghìn, chu_vu_khi 62 nghìn tam giác, hơi quá mức 60 nghìn (bản nhìn xa vẫn nhẹ).
+- **Còn lại:** 6 bà chủ tiệm vũ khí vẫn chung một gương mặt và lông mày nâu, bà 62 tuổi trông còn trẻ.

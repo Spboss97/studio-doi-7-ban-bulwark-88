@@ -18,9 +18,9 @@ def om(c, gap=.016, nep=0., so=7):
     return f
 
 
-def dau(h, o, skin, hollow=.4, grin=0., detail=8000):
+def dau(h, o, skin, hollow=.4, grin=0., detail=8000, mat=None):
     """Đầu có lông mày nhuộm được."""
-    return face(h, dict(o, haircol=TOC, browcol=TOC), skin, detail=detail, hollow=hollow, grin=grin)
+    return face(h, dict(o, haircol=TOC, browcol=TOC), skin, detail=detail, hollow=hollow, grin=grin, mat=mat)
 
 
 def cat_tai(side=-1):

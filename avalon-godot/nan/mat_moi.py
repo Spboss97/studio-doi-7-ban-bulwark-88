@@ -44,6 +44,24 @@ MAT = {
     'tre_gai': (dict(mari=1.), (((.050, .055, .055), .018, (-.0014, 0, .0004)), ((0, .000, .080), .016, (0, -.0012, 0)), ((.040, .1125, .078), .010, (.0004, .0008, 0)), ((.036, .136, .088), .014, (0, .0018, 0)), ((0, .042, .100), .010, (0, 0, -.0004))), .86),
 }
 
+# Sáu cô nặn lại từ mẫu chữ T chủ dự án gửi (mau/mauT.npz: 468 mốc đo trên "Female human body in underwear" của oiknoohs, Sketchfab, CC BY 4.0), pha với các mặt trong dự án cho mỗi người một nét.
+MAT.update({
+    'npc_01': (dict(mauT=.55, nesta=.25, mari=.20), (((.046, .062, .062), .018, (.0026, 0, .0022)), ((0, .066, .112), .010, (0, .0010, -.0006)), ((.013, .064, .098), .009, (.0014, 0, 0)), ((.026, .040, .079), .009, (.0014, .0014, 0)), ((0, .000, .080), .016, (0, .0010, 0))), 0.),      # Wenna: má tròn, miệng hay cười
+    'npc_04': (dict(mauT=.70, mari=.30), (((.052, .030, .035), .018, (.0024, 0, .0010)), ((0, .000, .080), .016, (0, -.0008, .0008)), ((.050, .078, .058), .016, (.0014, .0006, .0010)), ((0, .040, .100), .012, (0, 0, .0010)), ((.040, .110, .078), .010, (.0006, .0004, 0))), .10),      # Ebba: trẻ, hàm khoẻ, môi đầy
+    'npc_05': (dict(mauT=.45, nesta=.45, mari=.10), (((.048, .055, .058), .018, (.0006, 0, .0012)), ((0, .090, .100), .013, (0, 0, .0012)), ((.013, .064, .098), .009, (-.0010, 0, 0)), ((.050, .026, .035), .016, (-.0012, 0, 0))), 0.),      # Sơ Odile: thanh, hiền
+    'npc_08': (dict(mauT=.42, nesta=.58), (((.054, .080, .056), .016, (.0022, .0006, .0014)), ((.050, .028, .035), .018, (.0030, 0, .0010)), ((0, .000, .082), .016, (0, -.0014, .0010)), ((0, .088, .100), .011, (0, 0, .0016)), ((.036, .130, .090), .014, (0, -.0008, .0010))), 0.),      # Sigrun: xương to, dày dạn
+    'npc_10': (dict(mauT=.60, mari=.40), (((.050, .026, .035), .016, (-.0026, .0006, -.0004)), ((0, .000, .080), .015, (0, -.0022, .0004)), ((.013, .064, .098), .009, (-.0014, 0, 0)), ((.054, .082, .056), .016, (.0008, .0014, .0010)), ((.040, .1125, .078), .010, (.0008, .0006, 0))), 0.),      # Morwen: thon, thanh thoát
+    'chu_vu_khi': (dict(mauT=.60, carys=.15, nesta=.25), (((.054, .081, .056), .016, (.0014, .0006, .0012)), ((.052, .028, .035), .018, (.0016, 0, .0006)), ((0, .088, .100), .011, (0, 0, .0012)), ((.036, .131, .088), .014, (0, -.0010, .0006))), 0.),      # chủ tiệm vũ khí: rắn rỏi
+})
+for n_ in ('npc_01', 'npc_04', 'npc_05', 'npc_08', 'npc_10', 'chu_vu_khi'): w_, net_, k_ = MAT[n_]; MAT[n_] = (w_, tuple((p, r, tuple(1.9 * q for q in d)) for p, r, d in net_), k_)      # nét riêng đậm lên cho sáu người khỏi giống nhau
+SAU_CO = {
+    'npc_01': dict(lo=dict(mari=.65, nesta=.35), hi=dict(mari=.85, nesta=.22), tone='cd9673', sat=.85, ma=.34, moi=('a85a4c', .60), may=('63301c', .60), tan=420, nho=.62),
+    'npc_04': dict(lo=dict(mari=1.), hi=dict(mari=.85), tone='94593a', sat=.85, ma=.16, moi=('96483a', .60), may=('1c1512', .85)),
+    'npc_05': dict(lo=dict(mari=.55, nesta=.45), hi=dict(mari=.60, nesta=.35), tone='d2a68c', sat=.76, ma=.08, moi=('a86a60', .60), may=('7c736a', .45)),
+    'npc_08': dict(lo=dict(mari=.45, nesta=.55), hi=dict(mari=.55, nesta=.48), tone='c58d70', sat=.84, ma=.32, moi=('a4625a', .55), may=('b7a578', .50)),
+    'npc_10': dict(lo=dict(mari=1.), hi=dict(mari=.62), tone='dccfcb', sat=.45, ma=.05, moi=('a8808a', .70), may=('a9adbb', .65)),
+    'chu_vu_khi': dict(lo=dict(mari=.70, nesta=.30), hi=dict(mari=.85, nesta=.22), tone='b57b58', sat=.82, ma=.16, moi=('9c564c', .55), may=('3a2618', .65))}
+
 
 def moc(name):
     w, net, k = MAT[name]; D = {n: doi(L(n)['dst']) for n in w}; m = L('mari'); f = lambda v: tre(k)(day(v, net)); base = sum(D[n] * q for n, q in w.items()); mb = doi(m['dst']); y0 = mb[G_, 1]; o = np.argsort(y0); p = m['prof']; y = p[:, 0] + np.interp(p[:, 0], y0[o], (base - mb)[G_, 1][o]); z = p[:, 1] + ndimage.gaussian_filter1d(np.interp(p[:, 0], y0[o], (base - mb)[G_, 2][o]), 3); dst = f(base); q = f(np.c_[y * 0, y, z]); o = np.argsort(q[:, 1]); q = q[o]; q = q[np.r_[True, np.diff(q[:, 1]) > 1e-6]]; yy = np.linspace(q[0, 1], q[-1, 1], 160); np.savez(os.path.join(HERE, 'mau', name + '.npz'), src=m['src'], dst=dst, ok=m['ok'], prof=np.c_[yy, np.interp(yy, q[:, 1], q[:, 2])]); return dst
@@ -51,7 +69,7 @@ def moc(name):
 
 def da(name, dst):
     """Vẽ da: lấy nét mịn (lỗ chân lông, sợi mày, môi) của các tấm trong dự án theo tỉ lệ riêng, còn sắc da, má, môi, tàn nhang, nếp tuổi, râu tô mới."""
-    K = dict(chu_thanh=dict(lo=dict(mari=.45, nesta=.55), hi=dict(mari=.55, nesta=.56), tone='dcae92', sat=.72, ma=.12, moi=('a8685a', .75), may=('6e655f', .55)), chu_trang_suc=dict(lo=dict(mari=.55, nesta=.45), hi=dict(mari=.75, nesta=.40), tone='a86f48', sat=.80, ma=.22, moi=('8a3a34', .55), may=('241812', .85)),
+    K = SAU_CO.get(name) or dict(chu_thanh=dict(lo=dict(mari=.45, nesta=.55), hi=dict(mari=.55, nesta=.56), tone='dcae92', sat=.72, ma=.12, moi=('a8685a', .75), may=('6e655f', .55)), chu_trang_suc=dict(lo=dict(mari=.55, nesta=.45), hi=dict(mari=.75, nesta=.40), tone='a86f48', sat=.80, ma=.22, moi=('8a3a34', .55), may=('241812', .85)),
              linh_gac=dict(lo=dict(cai=.9, nesta=.1), hi=dict(cai=1., nesta=.20), tone='bd8562', sat=.85, ma=.35, moi=('9a5e50', .3), may=('5a3a20', .4)), tre_trai=dict(lo=dict(mari=1.), hi=dict(mari=.62), tone='e0a988', sat=.85, ma=.45, moi=('cf8a74', .75), may=('8a6236', .25), tan=260), tre_gai=dict(lo=dict(carys=1.), hi=dict(carys=.50), tone='d59a74', sat=.85, ma=.42, moi=('c98069', .75), may=('5a3a28', .20)))[name]
     T = {n: warp(n, dst) for n in {*K['lo'], *K['hi']}}; al = np.min([T[n][..., 3] for n in T], 0); lo_ = lambda c, s: ndimage.gaussian_filter(c, (s, s, 0)); N = 1024; yy, xx = np.mgrid[0:N, 0:N] / N; X, Y = np.abs(xx * BOX[2] - BOX[0]), BOX[1] - yy * BOX[2]; bl = lambda x, y_, rx, ry: np.exp(-((X - x) / rx) ** 2 - ((Y - y_) / ry) ** 2)[..., None]
     S = 11 if name.startswith('tre') else 14; c = sum(lo_(T[n][..., :3], S) * q for n, q in K['lo'].items()) + sum((T[n][..., :3] - lo_(T[n][..., :3], S)) * q for n, q in K['hi'].items())
@@ -70,6 +88,9 @@ def da(name, dst):
     r = np.random.default_rng(len(name) + 3)
     if K.get('tan'):      # tàn nhang mờ trên má và mũi
         t = np.zeros((N, N)); x = r.normal(0, .026, K['tan']); y = r.normal(cy + .012, .010, K['tan']); [t.__setitem__((int((BOX[1] - b) / BOX[2] * N), int((a_ + BOX[0]) / BOX[2] * N)), r.uniform(.3, 1)) for a_, b in zip(x, y)]; t = ndimage.gaussian_filter(t, 1.5) * 13; c = c * (1 - np.clip(t, 0, 1)[..., None] * np.array([.16, .30, .38]) * (1 - lip))
+    if K.get('nho'):      # nhọ than quệt trên gò má, trán và cằm
+        nz = ndimage.gaussian_filter(r.normal(0, 1, (N, N)), 9); nz = nz / nz.std(); fx = xx * BOX[2] - BOX[0]
+        t = sum(q * np.exp(-(((fx - a) * np.cos(e) + (Y - b) * np.sin(e)) / rx) ** 2 - ((-(fx - a) * np.sin(e) + (Y - b) * np.cos(e)) / ry) ** 2) for a, b, e, rx, ry, q in ((.046, cy - .004, .5, .017, .0055, 1.), (-.026, .140, -.25, .016, .0060, .9), (-.020, .012, .3, .010, .0045, .8), (.004, dst[1, 1] + .010, 1.2, .007, .0035, .5))); c = c + (hx('3a2d26') - c) * (np.clip(t * (1 + .45 * nz), 0, 1) * K['nho'] * (1 - lip[..., 0]))[..., None]
     if name == 'chu_trang_suc':      # viền mắt kẻ đen của người thợ kim hoàn; nốt ruồi trên môi
         for i in (468, 473): e = ((xx * BOX[2] - BOX[0] - dst[i, 0]) / .0165) ** 2 + ((Y - dst[i, 1] - .0002) / .0072) ** 2; c = c * (1 - .55 * np.exp(-((np.sqrt(e) - 1.0) / .16) ** 2)[..., None])
         c = c * (1 - .7 * np.exp(-(((xx * BOX[2] - BOX[0] - .0215) ** 2 + (Y - dst[0, 1] - .0075) ** 2) / .0011 ** 2))[..., None])

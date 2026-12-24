@@ -14,7 +14,7 @@ def kiem():
 def chu_vu_khi():
     h = Human(1.72, fem=1., headk=1.11, wide=1.10, limb=1.08, bust=.58, belly=.04, seed=911); k = h.k; J = h.J; up = h.up; M = h.M; SK = 'c98f6c'
     sink(h, .026); was = H.sculpt; H.sculpt = cat_tai(-1)
-    try: dau(h, dict(jaw=.98, chin=.96, brow=.78, nose=1.02, nosew=.96, bridge=.35, cheek=1.12, fem=1., age=.20, eye=1.10, open=.90, slant=.05, iris='5a6b60', browthick=1.15, browtilt=.003, lips='9c564c', lipc=.8, smile=.55, mouthw=1.10, ruddy=1.1, dirt=.10), SK, hollow=.3)
+    try: dau(h, dict(jaw=.98, chin=.96, brow=.78, nose=1.02, nosew=.96, bridge=.35, cheek=1.12, fem=1., age=.20, eye=1.10, open=.90, slant=.05, iris='5a6b60', browthick=1.15, browtilt=.003, lips='9c564c', lipc=.8, smile=.55, mouthw=1.10, ruddy=1.1, dirt=.10), SK, hollow=.3, mat='chu_vu_khi')
     finally: H.sculpt = was
     seo(h, [(-.077, .096, .004), (-.072, .088, .026), (-.064, .080, .048), (-.054, .070, .066)], .0020, 'b9705c'); seo(h, [(-.080, .076, -.006), (-.078, .060, .004), (-.072, .044, .016)], .0016, 'b9705c')
     B = A(.036, .094, -.112); chai(h, B, H.fringe(.180, .128, .040), seed=7, strands=0); bim(h, [J['head'] + B * h.hk, J['head'] + A(.098, -.030, -.040) * h.hk, A(.122, up(1.455), .060), A(.112, up(1.34), .162), A(.106, up(1.20), .176)], r=.0175)

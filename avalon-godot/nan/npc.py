@@ -74,8 +74,24 @@ def coil(prof, per=26, r=.012, col='c9a050', bind='7d5a2c', sides=5, stuff=WOOD,
 
 
 # ---- mặt
-def face(h, o, skin, detail=8000, line='4a1d1a', grin=0., hollow=1.):
+def mat_that(h, name, o, skin, detail=21000):
+    """Mặt nặn theo mốc (mat_moi.py) thay cho mặt đất sét; đất sét cũng được kéo theo để tóc, khăn, mũ làm sau đó ngồi đúng trên đầu mới."""
+    import mau, mari; was = H.sculpt; ngoai = was if was is not mari._sculpt else None; F = dict(mari.FACE, iris=o['iris'], haircol=o['haircol'], lash=.30)
+    def nan(q):
+        if ngoai is None: return mari.soft_face(q)
+        giu = mari._sculpt; c0 = ngoai(q); c, a, b = mari.soft_face(q); c.d = np.maximum(c.d, np.where(c0[0].d - giu(q)[0].d > 1e-4, c0[0].d, -9)); return c, a, b      # tai cụt: giữ chỗ đã khoét
+    H.sculpt = nan
+    try: mm = mau.like(h, name, F, skin, detail)
+    finally: H.sculpt = was
+    c = h.h['clay']; g = np.stack(np.meshgrid(*c.ax, indexing='ij'), -1).reshape(-1, 3).astype(float); near = np.abs(c.d.ravel()) < .05; x = g[near]; y = x.copy()
+    for _ in range(3): y = x - np.concatenate([mm.f(q) for q in np.array_split(y, max(len(y) // 20000, 1))])      # chỗ cũ của mỗi ô lưới
+    d = c.d.copy().ravel(); d[near] = ndimage.map_coordinates(c.d, ((y - c.lo) / c.res).T, order=1, mode='nearest'); d = d.reshape(c.d.shape); s = ndimage.gaussian_filter(np.linalg.norm(np.stack(np.gradient(d, c.res)), axis=0), 1.5); e = (ndimage.distance_transform_edt(d > 0) - ndimage.distance_transform_edt(d <= 0)) * c.res; e = e - np.sign(e) * c.res / 2; w = smooth(.010, .018, np.abs(e)); c.d = (d / np.clip(s, .4, 2.) * (1 - w) + e * w).astype(np.float32); h.mm = mm      # chia độ dốc: khoảng cách lại đúng mét, tóc và khăn không bị đội lên
+    return h.h
+
+
+def face(h, o, skin, detail=8000, line='4a1d1a', grin=0., hollow=1., mat=None):
     """Đầu của head.py, thêm nét miệng mảnh cho lưới thưa vẫn rõ khoé cười. grin > 0: cười hở răng."""
+    if mat: return mat_that(h, mat, o, skin)
     was = Clay.ball      # hollow < 1: má bớt hõm (head.py khoét một hốc ở má người già hoặc gầy, dưới nắng xiên thành vết sẫm)
     def ball(s, p, *a, **k): p = tuple(p); return was(s, (p[0] + .016 * (1 - hollow), p[1], p[2] + .014 * (1 - hollow)) if p == (.054, .046, .054) else p, *a, **k)
     try:
