@@ -17,8 +17,9 @@ Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, q
 - **Khuỷu tay khi đâm:** `thrust` từng xòe khuỷu 177° (hạng nặng trong `thu-chuyen-dong`); tay hạ xuống ngang sườn, nay khuỷu sát thân, không còn lỗi nặng nào.
 - **Số đo trên bản cuối (trong game, 2189 dáng):** cán lệch trong nắm tay nhiều nhất 42° ở `cut1`, các đòn khác từ 32° trở xuống; tay phụ cách cán 0 đến 2 cm ở mọi đòn hai tay của đại kiếm, búa, rìu, và 1 đến 5 cm lúc `thrust` chạm. `thu-chuyen-dong cai`: 36 lỗi nhẹ, 0 nặng (bản gốc 34 nhẹ, phần lớn là trượt chân lúc ngã, dậy, rón rén).
 - **Đã thử, đều đạt:** `quest gear blows duo rests ills foes king chu`, `quest mo` ở map mở đầu, `CHU OK`, `TEN OK`. `quest blows` nay thử thêm tay không.
+- `quest rivals` (có tấm gương `phu_10`) và `quest finds` đạt. **Chủ Tọa xem giúp:** `quest ally` hỏng 8 dòng `keeps near him across the map` ngay trên `main` 1534cea nguyên bản, không do lần này; khoảng cách đồng đội đều trong mức, nên nhiều khả năng Cai của bài thử không tới được đích (`trial.gd` dòng 195), chưa tìm nguyên nhân.
 - **Còn lại, nhỏ:** `dai_lua` chạm bắp tay phải 3 đến 4 cm; cánh cung chạm đùi trái 3 đến 5 cm khi bắn; đoản kiếm trái `dao_bong` chạm đùi khi cúi nhặt; vũ khí nặng chạm đùi khi nằm hoặc đứng dậy. **Quản lý 2:** da bắp tay còn dúm ở `volley` (0,34) và đùi giãn ở `kick` (2,2 lần), cần chỉnh trọng số da chứ không phải động tác.
-- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, chưa đối chiếu được với Mixamo (mạng phiên này chặn).
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, chưa đối chiếu được với Mixamo (trang đã mở mạng nhưng thư viện động tác đòi đăng nhập Adobe; cần tệp FBX do chủ dự án tải).
 - Ai dựng lại Cai từ nguồn: sau `thay.gd` phải chạy lại `go_dinh.py` và `go_dinh.gd` (tay khỏi áo). Chụp thử bằng `nan/chup_don.gd`.
 
 ## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
