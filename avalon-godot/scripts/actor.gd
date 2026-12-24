@@ -132,7 +132,12 @@ func rests(back := 0.0, high := 0.0) -> void:
 	for q in props_.duplicate():
 		springs.add_child(q)
 		if mane: var o: Node3D = q.duplicate(); mane.add_child(o); props_.append(o)
+	var loose := body.springs.filter(func(q): return q.get("kind", "") != "hair")
+	for i in loose.size(): if not loose[i].get("kind", "") in ["cape", "scarf"]: springs.set_collision_count(i, 1); springs.set_collision_path(i, 0, springs.get_path_to(g))      # chains, strings and rags lie on the ground too
 func off() -> void:
+	if springs and props_:
+		var loose := body.springs.filter(func(q): return q.get("kind", "") != "hair")
+		for i in loose.size(): if not loose[i].get("kind", "") in ["cape", "scarf"]: springs.set_collision_count(i, 0)
 	for q in props_: q.queue_free()
 	props_.clear()
 
