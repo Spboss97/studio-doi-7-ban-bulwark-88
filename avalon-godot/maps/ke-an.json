@@ -319,6 +319,7 @@
   ],
   "quest": {
    "name": "Ba đống lửa trong bão",
+   "prop": "fire",
    "kind": "cham",
    "at": "c08-an1",
    "n": 3,
@@ -356,6 +357,7 @@
   ],
   "quest": {
    "name": "Nắm hạt cuối cùng",
+   "prop": "seed",
    "kind": "cham",
    "at": "c09-an1",
    "n": 5,
@@ -395,6 +397,7 @@
   ],
   "quest": {
    "name": "Nhịp thứ mười",
+   "prop": "bell",
    "kind": "lang",
    "at": "c10-an2",
    "n": 9,

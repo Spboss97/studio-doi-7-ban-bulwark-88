@@ -2,7 +2,7 @@ class_name MB
 extends RefCounted
 ## A small sculptor: puts together one mesh out of bevelled boards, turned and bent tubes, chipped stones, sheets of cloth and leaves.
 
-enum { WOOD, STONE, CLOTH, METAL, BARK, SKIN, STRAW, LEATHER, ROCK = 10 }
+enum { WOOD, STONE, CLOTH, METAL, BARK, SKIN, STRAW, LEATHER, ROCK = 10, CAP = 11 }
 var v := PackedVector3Array()
 var n := PackedVector3Array()
 var c := PackedColorArray()

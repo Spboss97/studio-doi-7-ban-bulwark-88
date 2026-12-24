@@ -140,7 +140,31 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
-**Đợt ba, việc 1, 2, 3 xong.**
+**Đợt bốn (`aabc9b3`): xong 62 nhiệm vụ phụ, đủ lời Việt và Anh. Chưa chạy được trong game, vì `errand.gd` chưa có trên `main`.**
+
+- Tệp: `maps/nhiem-vu/c01.json` đến `c10.json` (5, 7, 5, 7, 5, 7, 7, 5, 7, 7), `maps/anh/nhiem-vu.json` (694 câu, 11.385 chữ tiếng Anh), `COT-TRUYEN-PHU.md` (sáu mạch, sáu chuỗi, bảng từng nhiệm vụ). Mỗi chương đủ 5 map khác nhau; 9 trên 62 nhiệm vụ có hạ quái.
+- Bộ kiểm mới: `python tuyen/thu-nhiem-vu.py`. Nó soát quái có sống ở chương đó không, món đồ có thật không, câu nào thiếu tiếng Anh, có lộ bí mật trước chương 9 không, người trong thị trấn có đúng mã không. Hiện **OK**. Đọc thử qua `cast()` của `tuyen/giong.py`: 72 giọng, không câu nào thiếu tiếng Anh. `quest map`, `quest finds` đạt.
+- Đã đọc `pho/tran.json`, `pho/thanh.json` của Quản lý 1 và 4 trên nhánh của họ rồi viết theo đúng tính nết từng người: Rosamund, ông Hask, bà Seren, ông Finn, bà Ulla, Grete, Gorm, phu nhân Hild, Osric, Eskil, bà Aeronwy, bé Colm. Hai bên **đừng đổi mã `who` của mười hai người này**.
+- **Nhờ Chủ Tọa khi làm `errand.gd`:**
+  - Trường thêm ngoài bản mẫu: `act` (chữ trên nút E) ở bước `cham`; `what` ở mọi bước trừ `gap` (chữ để hiện tiến độ); `foe` ở bước `nhat` (quái nào rơi); `foe` ở bước `giu` là không bắt buộc, không có thì lấy quái của map; `sex`, `age`, `pal` ở cả người trong bước `gap`.
+  - Nhiệm vụ ở thị trấn và thành không có `npc`, `sex`, `age`: lấy tên và giọng theo mã trong `pho/`.
+  - Bước `cham` có hai lần nằm trong thị trấn: `tran-2` và `thanh-3`.
+  - `giong.py` đang cho mỗi nhiệm vụ một giọng. Sáu người gặp lại nhiều lần (**Elfed, bà Sian, ông Ifan, Nest, ông Pryce, anh Aled**) sẽ mỗi lần một giọng khác. Đề nghị lấy `npc` làm khóa giọng thay cho mã nhiệm vụ. Trang phục của họ thì đã cố định bằng `pal`.
+- Đã tự chọn: không dùng tên Elen trong cả 62 nhiệm vụ, chỉ gọi là cô gái áo trắng, vì dễ giữ bí mật. Bà Sian chính là người mẹ trong đoạn kết "Sáng trên lòng hồ"; nhiệm vụ cuối dừng lúc bà lên thuyền để cảnh gặp nhau vẫn còn cho đoạn kết. Sóng Ru trong tiếng Anh là "Lullaby Shore", Làng Cối Xay là "Mill Village" như bên Quản lý 1.
+- Còn yếu: chưa có thân thanh niên, nên Dewi, Ivo, Rhun (18 đến 20 tuổi) đang mang thân bác nông dân có ria. Có thân mới thì chỉ đổi `who`. Tiền và kinh nghiệm (65 đến 340 vàng, 50 đến 290 kinh nghiệm) là tính theo công thức, chưa có ai chơi thử.
+
+**Đợt ba, việc 4, 5, 6, 7 xong. Đang chuyển sang đợt bốn: 62 nhiệm vụ phụ.**
+
+- Việc 4, chương 10, trong `scripts/vat_c10.gd` (chỉ thêm): `c10_mirror` gương vỡ soi bóng hiệp sĩ, `c10_kneeler` giáp quỳ chống kiếm hoặc mất đầu mọc hoa trắng, `c10_lamp` `c10_lamp_low` `c10_lamp_out` đèn đá tắt dần, `c10_stump` gốc táo cổ rỗng ôm cây bạc. `c10-an1` thêm 6 giáp, 4 gương, 6 đèn (khoảng 150.000 tam giác); `c10-an2` thêm gốc táo và chín chuông (khoảng 35.000).
+- Đã tự chọn đặt 4 giáp ở hàng giữa và 2 giáp cạnh gương, thay vì 6 giáp một hàng, vì hàng sáu làm mất chỗ của tinh anh thứ hai. **Chỗ xếp tinh anh trong `Herd.fill` khá mong manh: đặt sau cùng, hết chỗ thì thay bằng hồn lạnh.** Đề nghị Chủ Tọa cho tinh anh vào trước.
+- Việc 5, nhiệm vụ ẩn nhìn thấy được: `scripts/legend_things.gd` mới, ba đống lửa `c08-an1` (tro nguội rồi cháy lại), năm hốc đất `c09-an1` (hạt rồi mầm xanh), chín chuông `c10-an2` (đồng xỉn, chạm vào thì sáng và đung đưa). Trong `maps/ke-an.json` chỉ cần ghi `"prop": "fire"|"seed"|"bell"`.
+- Sửa kèm: đứng đúng chỗ nhiệm vụ thì phím E dành cho nó, không hái nhầm cây hay bắt chuyện nhầm người; cây thuốc không mọc sát người kể chuyện. Trước đó bài `ke` của `c05-an2` hỏng trên cả `main`.
+- Việc 6, nấm: chất liệu số 11 trong `thing.gdshaderinc` (`MB.CAP`): thớ từ đỉnh ra mép, mép cuộn, sẫm ở phần cụp. Ánh sáng riêng chỉ lên khi trời tối.
+- Việc 7, cây mọc hoang: chụp cả 11 loại thường và 10 loại hiếm giữa cỏ dày của `c01-m05`, `c03-m06`, `c05-m04`, `c08-m05`. Hai nguyên nhân làm món đồ như chìm: cỏ che, và vòng sáng dưới đất vẽ đè lên chân nó. Nay cỏ rẽ ra quanh gốc (`World.part`), vòng sáng nằm dưới chân, món to thêm 13%. Xem lại: `-- trade THƯ_MỤC hai res://maps/TÊN.json`.
+- Thử: gallery 4/4, `quest foes`, `quest finds`, `thu-ket` 6 map, `ke` 10 map chuyện, trận `choi c10-an1` thắng (trận này đánh trước khi dời 2 giáp). Chưa thử: 100 map chính, tốc độ khung hình trên máy thật.
+- Còn báo ở `main`, không phải do đợt này: `grade` nói trống, voi ma mút, hiệp sĩ của `c08-an1` và tổ, vương miện của `c09-an1` đứng lên vách đá.
+
+**Đợt ba, việc 1, 2, 3 xong (`b982daf`).**
 
 - Việc 1, bản nhẹ: `ta_qua_sat` 44.700 xuống 20.907 tam giác, `ta_doi_do` 45.254 xuống 21.966. Máy tự rút không bớt được lông rời, nên `nan/xa.gd` có thêm bảng `PLUMED` và hàm `_thin`: mỗi lông vũ còn 4 tam giác, mỗi lọn lông còn 3, phần còn lại máy rút như cũ. Đã chụp cạnh nhau ở máy ảnh chơi: không thấy khác. Nhìn sát 8 m thì dơi hơi mượt lông hơn. Chưa đo FPS, đúng lệnh.
 - Việc 2, hai chỗ giãn: hết, `nan/soat.py` đạt cả hai. Quạ: mỗi lông trên thân đi theo một khớp. Dơi: màng cánh có đỉnh cần năm khớp mà máy chỉ giữ bốn.
