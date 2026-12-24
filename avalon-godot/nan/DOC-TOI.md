@@ -30,6 +30,7 @@ Lệnh thứ hai ghi số liệu thô vào `nan/ra/` (khoảng 330 MB, không đ
 | `people.py` | Cai và 15 NPC |
 | `beasts.py`, `beasts_men.py` | 12 loài quái |
 | `quai_bay.py` | quạ sắt, dơi đỏ, đốm lửa (chạy qua `beasts.py`) |
+| `linh_bay.py` | đồ đeo thêm của `phu_07`, `phu_08` (gọi từ `rivals.py`) |
 | `clans.py` | 11 tộc: mỗi tộc có hình riêng (gạc cây, giáp, băng, than lửa, trăng sao, vương miện...), không chỉ đổi màu |
 | `pack.gd` | gói thành tệp Godot, tạo các mức chi tiết theo khoảng cách |
 | `../scripts/actor.gd`, `hem.gd` | chạy trong game: chuyển động tác, lò xo cho vải và tóc, vạt áo không lùi vào chân, bớt việc khi ở xa |

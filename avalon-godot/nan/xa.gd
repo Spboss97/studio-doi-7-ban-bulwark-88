@@ -24,6 +24,8 @@ const SEEN := {   # how far (metres) the light body may stray from the true one
 	"phu_04": 0.072,
 	"phu_05": 0.040,
 	"phu_06": 0.030,
+	"phu_07": 0.012,
+	"phu_08": 0.03,
 	"ta_tu_si_suong": 0.05,
 	"doi_do": 0.03,
 	"dom_lua": 0.02,
