@@ -14,7 +14,7 @@ const CLOSE_ := [[0.5, "Một giọng rất xa", "...chín...", 1.6], [P2 + 0.3,
 const EDGE := Vector3(0, 0, 7.2)      # where he stands for the end: behind Cai the wall has fallen into the sea
 const LOW := 0.98      # he stands so much lower while only his breast and head are seen, that the point reaches his fingers
 
-const LIFE := 7.0; const FORCE := 2.4      # tonight he is so much stronger than when Cai comes back for him
+const LIFE := 7.0 * 700.0 / King.LIFE[0]; const FORCE := 2.4 / Foe.HARD[9][1]      # tonight he is so much stronger than when Cai comes back for him
 
 static var on := false
 var part := "mo"; var tolls := 2; var told := 0; var step_ := 0; var fell := false; var black := ColorRect.new(); var who := Label.new(); var line := Label.new(); var hush_ := 0.0; var spear: Thing; var held := false; var pieces := []; var flung := Vector3.ZERO; var drained := false; var tints := PackedVector3Array()

@@ -10,12 +10,12 @@ const DECREES := {"attack3": [0.0, 3.8, 0.9, 1], "tram": [0.0, 4.6, 2.0, 1], "qu
 const MOVE := {"throne": "attack1", "eclipse": "attack2"}      # the decrees that go by another name in his body
 const CHAIN := {"buoc": ["tram", "xoay"], "tuoc": ["quy", "tram"], "dam": ["xoay", "buoc"], "vanh": ["dam", "buoc"], "quy": ["dam", "roi"], "khoa": ["dam", "vanh"], "goi": ["roi", "buoc"], "attack3": ["dam", "tram"]}      # in his second life one may follow the other without a breath
 const REST := [1.7, 1.35, 1.3, 0.95]; const HASTE := [1.0, 1.06, 1.08, 1.17]; const BLADE := 1.95; const RISING := 4.6
-const LIVES := ["Vua Không Tên", "Vua Không Tên, Mặt Trời Đã Tắt"]; const LIFE := [700.0, 960.0]
+const LIVES := ["Vua Không Tên", "Vua Không Tên, Mặt Trời Đã Tắt"]; const LIFE := [1190.0, 1630.0]; var more := 1.0      # more: the boss trial asks what he would be like with so much more life
 var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var next := ""; var used := {}
 var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false; var other: Actor      # other: the body he does not wear now
 
 func _ready() -> void:
-	super._ready(); top = LIFE[0]; hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); _hand()
+	super._ready(); top = LIFE[0] * more; hp = top; toward = facing; skills = DECREES.keys(); add_child(trail); trail.tint("lua", 1.3); _hand()
 	if shape_for(2) == "trum_10_2": other = Actor.make("trum_10_2"); other.name = "hinh2"; _away(other); add_child(other)      # made beforehand, so that nothing halts when he rises in it
 	if Prologue.wanted(): Prologue.dawn.call_deferred(self)      # the night the game begins with
 func _hand() -> void: var sk := _bones(); item = sk.find_bone("itemR") if sk else -1
@@ -143,7 +143,7 @@ func _appear(warn: float) -> void:
 	global_position = Vector3(spot.x, Land.floor_at(spot.x, spot.y), spot.y); toward = to_him(); facing = toward; _put("hien", warn)
 
 func calm() -> void:      # he lets him go: his wounds close, and his first life is whole again
-	_drop(); awake = false; act = 1; top = LIFE[0]; hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3); _shape(1)
+	_drop(); awake = false; act = 1; top = LIFE[0] * more; hp = top; late = 1.0; rage = 0; greats = 0; turning = 0.0; owed = false; next = ""; before = []; used = {}; tag.text = LIVES[0]; trail.tint("lua", 1.3); _shape(1)
 
 ## His second life has a body of its own (nan/vua_2.py). It takes up the move where the first has left it.
 func _shape(n: int) -> void:
@@ -162,6 +162,6 @@ func _answer() -> void: owed = true; cool = maxf(cool, 0.5); before = ["chuong"]
 func _fall() -> void: _drop(); super._fall()
 
 func _second() -> void:      # his first life is spent: he kneels, and stands up again
-	_drop(); act = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
+	_drop(); act = 2; rage = 0; hp = 1.0; top = LIFE[1] * more; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
 	Sound.at("doi-" + Sound.voice(self), global_position); _cry("no"); body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; after(body.mark_of("day") if body.player.has_animation("day") else 1.0, _shape.bind(2)); rises.emit(self)
 	after(RISING * 0.62, hero.awaken)      # and what he once put out burns again

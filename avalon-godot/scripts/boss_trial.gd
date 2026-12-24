@@ -23,7 +23,7 @@ func run(world: Node3D, part: String) -> void:
 	seed(lot); rng.seed = lot; s.rng.seed = lot; start = Vector2(w.plan.start[0], w.plan.start[1]); var out := Vector2(w.plan.exit[0], w.plan.exit[1])
 	if s.foes.is_empty(): print("FAIL no boss on this map"); w.get_tree().quit(1); return
 	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.bag.merit = _points(); h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
-	for a in OS.get_cmdline_user_args(): if a.begins_with("trum="): var more := float(a.substr(5)); f.top = roundf(f.top * more); f.hp = f.top; f.strength *= more      # what if he were so much stronger? (the second life of the Nameless King stays as it is)
+	for a in OS.get_cmdline_user_args(): if a.begins_with("trum="): var more := float(a.substr(5)); f.top = roundf(f.top * more); f.hp = f.top; f.strength *= more; f.set("more", more)      # what if he were so much stronger?
 	w.creatures(-1, true); var made: int = w.herd.made; for b in w.herd.all: if b.at.distance_to(f.home) < b.r + f.wide: say("a creature is set out inside him", "%s at %s" % [b.name, xy(b.at)])
 	if "bay" in OS.get_cmdline_user_args():      # the trial of this trial: he stands in the middle of a thing, and that must be found out
 		for c in w.solids.get_children(): if c is CollisionShape3D and way.room(Vector2(c.position.x, c.position.z)) < -0.5: f.home = Vector2(c.position.x, c.position.z); f.global_position = Vector3(f.home.x, 0, f.home.y); break

@@ -7,6 +7,31 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: trùm chương và Vua Không Tên mạnh lên, vì Cai nay có điểm chỉ số (Quản lý 1, theo lời chủ dự án)
+
+Đo bằng `thu-trum.py --that --ne 90`: đồ đúng chương, ba bình máu, một mạng. Có điểm thì trùm chương quá dễ so với mục tiêu "thắng 1 đến 3 trong 5" trong `LICH-DEM.md`; trùm phụ (từ chương 2) vẫn khoảng 4 trong 5 nên **không đổi**. Trùm chương 1 không đổi, vì lúc đó Cai cấp 1, chưa có điểm.
+
+| Trùm | Máu × | Đòn × | Thắng trước (có điểm) | Thắng sau (có điểm) |
+|---|---|---|---|---|
+| Chương 2 | 1,10 | 1,10 | 9/10 | 7/14 |
+| Chương 3 | 1,08 | 1,08 | 10/10 | 12/20 |
+| Chương 4 | 1,13 | 1,13 | 9/10 | 6/14 |
+| Chương 5 | 1,04 | 1,04 | 8/10 | 9/14 |
+| Chương 6 | 1,10 | 1,10 | 7/10 | 6/14 |
+| Chương 7 | 1,40 | 1,40 | 10/10 | 7/14 |
+| Chương 8 | 1,28 | 1,28 | 9/10 | 9/14 |
+| Chương 9 | 1,17 | 1,17 | 10/10 | 8/14 |
+| Kẻ Gác Cổng (chương 10) | 1,39 | 1,39 | 10/10 | 9/20 |
+| Vua Không Tên | 1,70 | 1,70 | 10/10 | 4/20 |
+
+- Nửa số trận dồn điểm vào Sức mạnh và Thể lực, nửa chia đều năm chỉ số. Sửa ở `Foe.HARD` và `King.LIFE`; nhịp nghỉ và chiêu giữ nguyên.
+- **Người không cộng điểm nào** gần như không thắng nổi với ba bình (2/50); với sáu bình được 7/28, riêng chương 7, 10 và Vua Không Tên 0/12 (đo ở mức gần như bản cuối). Trên màn hình có dòng nhắc cộng điểm.
+- **Bot vụng (né 50%)** thắng Vua Không Tên 9/10, vì nó đứng chém liên tục nên trận ngắn hơn. Có người chơi thật rồi nên xem lại con này trước.
+- Kết quả rất nhạy: đổi 5% máu và đòn có thể đổi 9/10 thành 3/10. Mỗi con số trên chỉ là vài chục trận, coi là khoảng chừng.
+- Trận mở đầu giữ nguyên như cũ (`prologue.gd` chia lại hệ số).
+- Máy đo có thêm `--diem manh|deu` và `--trum 120` (thử trùm mạnh 120%).
+- **Thấy thêm, chưa sửa:** `c02-m06` (Cây Sồi) bot hay hết giờ vì trùm bỏ về nhiều lần, và có lượt đồ rơi ở chỗ không tới được; `c09-m08` (Rết) 2 trong 15 lượt đứng lồng vào quái hoặc đứng yên không tới.
+
 ## 24/12: bảng điểm chỉ số của Cai (Quản lý 1, theo lời chủ dự án)
 
 - **Phím Tab** (đã ghi vào `Setting.KEYS`), hoặc nút "Chỉ số (Tab)" dưới hình Cai trong túi đồ. Tệp `scripts/merit.gd` (lớp `Merit`), lưu trong túi đồ (`Bag.merit`).
