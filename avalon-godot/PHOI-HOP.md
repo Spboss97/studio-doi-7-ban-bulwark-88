@@ -502,6 +502,32 @@ Bản báo trước của tôi chỉ chữa phần ngọn. Chủ Tọa chỉ đ�
 - **Lỗi khác, có từ trước, chưa sửa:** `trum_02`, `attack1`: tay trái khép bên cạnh mái chèo chứ không ôm (xem giây 0,20 và 1,05). `trum_08`, `die`: vạt áo rách 0,196 m.
 - Đã gộp `main` 57a1ae1. `TA` trên `main` còn thiếu bốn con cuối: `"linh_khien": [0.75, 0.0], "cung_gai": [0.65, 0.0], "tu_si_suong": [0.75, 0.0], "ky_si": [0.65, 1.20]`. Bài thử tinh anh với đủ 12 con: OK (chạy trước lần gộp này, trên `main` e955c0c).
 
+## 24/12: phế tích và đồ u ám (MAP, Quản lý 4, commit c738672)
+
+Tệp mới `scripts/relics.gd` (lớp `Relics`). `props.gd` chỉ đổi `pillar`; `props2.gd` đổi `bone skull spike figure plinth flag _candle grown` và các món dưới đây. Tên, chỗ đứng và vật cản giữ nguyên.
+
+| Món | Tam giác trước → sau | Giờ trông thế nào |
+|---|---|---|
+| cổng đá (`gate_tall`, `gate_broken`) | 836, 716 → khoảng 9.000, 7.800 | đá xây từng tảng sứt cạnh, vòm lệch, dây leo, tảng rơi dưới chân |
+| `column` | 648, 436 → 10.205, 8.033, 7.229 | rãnh dọc, đầu trụ lá, một trụ gãy, một gốc trụ |
+| `banner` | 1.348 → khoảng 5.350 | thêu chuông, kiếm hoặc cây; mép rách không đều, sợi thòng |
+| `statue` | 1.040, 600 → 7.008, 6.233, 5.139 | áo có nếp; có cánh, cầm kiếm, mất đầu |
+| `skull_pile` | 3.370 → 12.084 | sọ có hốc mắt, gò má, răng |
+| `candles`, `crystal`, `ice_spikes`, `obsidian` | 756, 1.568, 270, 350 → 3.834, 1.712, 405, 485 | sáp chảy; tinh thể cắt mặt |
+| `grave` | → 6.200 đến 7.200 | bia tròn, thánh giá vòng, bia vỡ; ụ đất viền đá |
+| `altar`, `throne`, `swan` | → 9.411, 7.226, 4.908 | khăn phủ và chén; ghế đệm chần, thảm bậc; thiên nga đủ lông cánh |
+| `standing_stone` | → 6.400 đến 6.600 | ba cỡ, chữ khắc phát sáng, dây leo tránh chữ |
+| `cairn`, `sword_grave` | → 12.658, 3.546 | dây cờ; kiếm mẻ gỉ, khiên vỡ, mũ sắt |
+| `horse_bones`, `dragon_bones` | → 9.573, 10.452 | đủ đốt sống, xương sườn, hàm răng |
+| `pine`, `yew` | 2.476, 2.080 → 17.814, 17.491 | cành thật mang chùm lá kim; thủy tùng thân xoắn, quả đỏ |
+| `hollow_oak` | 30.688 → 34.350 | miệng hốc có vành vỏ cây, nấm, rễ |
+
+- Đạt: `quest finds foes rivals`, phòng trưng bày, `ruong` ở `c05-an1` và `c07-an1`. Đã xem ảnh trước và sau trong game ở `c03-m01 c05-an1 c07-an1 c08-an1 c09-an1 c09-an2`.
+- **Chưa đo FPS** (máy trên mây không đo được). Nặng nhất là rừng thông: nếu máy chơi chậm, giảm số chùm lá ở `Relics.pine`.
+- Đã tự chọn: sửa một dòng ở `world.gd` để bảy món trong `Relics.THREE` dựng ba dáng, theo đúng cách Quản lý 2 đã làm với `Wares.THREE`. Đã tự chọn: cờ thêu cây thay cho hình dễ lẫn với chân nến tôn giáo.
+- `crypt`, `ash_tree` để nguyên hình cũ. Lâu đài dùng `figure` riêng của Quản lý 1 nên không đổi. `TEP.txt` để người trộn dựng lại.
+- Có lớp mới: ai chạy Godot bằng lệnh thì chạy `--import` một lần trước.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -515,6 +541,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Hoạt ảnh chết của 12 loài quái thường | chưa làm | | `LICH-DEM.md` xếp sau đợt nâng đồ hoạ |
 | Bốn quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 9/9 con; mắt linh_xuong đã sửa; đã gộp `main` 839c1b8 |
 | Ngón tay giật khi cầm cán (trùm 2, 3, 5, 7, gunnar, edric) | xong mã nguồn, chờ trộn; chủ của thân nặn lại | commit có dòng này | `nan/moves.py`, `nan/people.py`, `nan/bones.py` |
+| Phế tích và đồ u ám: 21 món dựng lại, ba dáng cho bảy món | xong, chờ trộn | c738672 | xem mục "phế tích và đồ u ám" ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
