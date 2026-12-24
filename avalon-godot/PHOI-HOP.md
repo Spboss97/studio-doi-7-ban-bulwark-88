@@ -1626,3 +1626,12 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
 
 **Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
+
+
+## 24/12: nâng cấp boss: bộ pháp, đòn mới, vệt chém, tạo hình (Quản lý 5)
+
+- **`nan/vu_bo.py`** (mới): thân boss thật sự lao tới, xoay, nhảy; chân tự bước và không trượt. Cách dùng: **`nan/BO-PHAP.md`**.
+- **`scripts/heft.gd`** (mới): vệt chém theo vũ khí, bụi dưới chân, đất nứt khi giáng xuống và khi tiếp đất. Chỉ để nhìn, không gây sát thương. `foe.gd` gắn vào mọi boss có thân riêng (cả vua).
+- **`foe.gd`**: đòn thường nay chọn trong `attack1 attack3 attack4`, không ra hai lần liền một đòn (`_blow`). Sát thương, thời gian báo trước và độ khó giữ nguyên.
+- **`nan/bosses.py`**: `finish` nhận `own=dict(vet=[...])`, các xương có lưỡi cắt gió.
+- Đã xong Red Abbot (05) và Thunder Smith (07), cả hai thân. Đang làm các con còn lại: xin đừng nặn lại `trum_*` cho tới khi có ghi chú ở đây.

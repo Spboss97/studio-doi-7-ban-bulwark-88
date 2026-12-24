@@ -182,6 +182,19 @@ def ease(t, a, b): return smooth(a, b, t)
 
 
 # ---------------------------------------------------------------- the end of the work
+def edges(sk, p, bones):
+    """What cuts the air: for each bone the farthest point of what hangs on it, and where its edge begins (scripts/heft.gd draws the trail between them)."""
+    o = []
+    for b in bones:
+        b, lo_, *only = b if isinstance(b, (tuple, list)) else (b, .45)
+        if b not in sk.names: print('  VỆT: không có xương', b); continue
+        i = sk.i(b); q = p.v[p.w.argmax(1) == i] - sk.at(b)
+        if only: tip = np.array(only[0], float)
+        else: d = np.linalg.norm(q, axis=1); tip = q[d >= np.quantile(d, .995)].mean(0)
+        o.append([b, [round(float(x), 3) for x in tip], [round(float(x), 3) for x in tip * lo_]])
+    return o
+
+
 def finish(name, sk, M, C, pal, speed, tall, looks=None, lights=None, rays=36, looks_at=False, sheer=False, own=None, far=.40):
     """Checks that every point hangs on a bone, works out the open sky and writes the body. Parts marked clear lie hidden at rest and keep full light."""
     pad(sk, M)
@@ -189,6 +202,7 @@ def finish(name, sk, M, C, pal, speed, tall, looks=None, lights=None, rays=36, l
         bad = ~(q.w.sum(1) > 1e-6) | ~np.isfinite(q.w).all(1)
         if bad.any(): print('  UNBOUND', name, 'part', j, 'points', bad.sum(), 'of', len(bad), 'near', q.v[bad].mean(0).round(2))
     p = M.whole(); clear = np.concatenate([np.full(len(q.v), getattr(q, 'clear', 0.)) for q in M.parts]); solid = [q for q in M.parts if not getattr(q, 'clear', 0.)]; ao = np.ones(len(p.v)); ao[clear == 0] = shade(join(solid), rays, far) ** 1.1; ao = np.maximum(ao, clear)
+    if own and 'vet' in own: own['vet'] = edges(sk, p, own['vet'])
     sk.meta = dict(kind='boss', tall=tall, speed=speed, looks=looks or {}, sheer=sheer, looks_at=looks_at, pal={str(j + 1): c for j, c in enumerate(pal)}, lights=lights or [], **(own or {})); os.makedirs(OUT, exist_ok=True); save(OUT + '/%s.bin' % name, sk, p, C, ao); t = np.array([len(q.f) for q in M.parts])
     print(name, 'points', len(p.v), 'faces', len(p.f), 'bones', len(sk.names), 'clips', {n: round(c['secs'], 2) for n, c in C.all.items()}, 'heaviest', sorted(t.tolist(), reverse=True)[:6]); return p
 

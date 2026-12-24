@@ -4,4 +4,4 @@ import importlib, os, sys
 import numpy as np
 import human
 if __name__ == '__main__':
-    mo, ten, ra = sys.argv[1:4]; human.shade = lambda p, rays=0: np.ones(len(p.v)); cu = human.save; human.save = lambda path, *a, **k: cu(os.path.join(ra, os.path.basename(path)), *a, **k); getattr(importlib.import_module(mo), ten)()
+    mo, ten, ra = sys.argv[1:4]; human.shade = lambda p, *a, **k: np.ones(len(p.v)); cu = human.save; human.save = lambda path, *a, **k: cu(os.path.join(ra, os.path.basename(path)), *a, **k); getattr(importlib.import_module(mo), ten)()

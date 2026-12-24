@@ -22,7 +22,7 @@ static func make(chapter: int, at: Vector2, hero_: Hero, herd_: Herd) -> Foe:
 	f.tall = float(f.body.body.meta.get("tall", 1.4)) * f.body.size * f.body.scale.y; f.wide = maxf(0.6, float(f.body.body.meta.get("foot", Beast.KIN[f.kind][0] * f.body.scale.x if not f.own else 1.1))); return f
 
 func _ready() -> void:
-	add_to_group("prey"); tag.text = NAMES[throne - 1]; tag.font_size = 46; tag.pixel_size = 0.0034; tag.outline_size = 12; tag.modulate = Color(Spells.CLANS[clan]).lightened(0.35); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.position.y = tall + 0.45; add_child(tag)
+	add_to_group("prey"); tag.text = NAMES[throne - 1]; tag.font_size = 46; tag.pixel_size = 0.0034; tag.outline_size = 12; tag.modulate = Color(Spells.CLANS[clan]).lightened(0.35); tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.position.y = tall + 0.45; add_child(tag); if own: Heft.on(self)
 
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
@@ -106,8 +106,15 @@ func _let_go(s: String) -> void:      # he gathers himself and strikes at where 
 	turn_ += 1; var great := turn_ % (2 if act > 1 else 3) == 0; var all: Array = Spells.THRONES[throne - 1]; var known := knows(); var which := posmod(greats, known); if great: greats += 1      # the more he is hurt, the more he shows
 	cool = (rng.randf_range(2.2, 3.4) + (1.2 if great else 0.0)) * (0.78 if act > 1 else 1.0) * breath; var at := aims(); if follows(): cool = T + 0.45
 	spell = Spells.king(all[which], global_position, at) if great else Spells.mob(s, global_position, at, Color(Spells.CLANS[clan]), self); _send(spell, great); if great: cool = maxf(cool, spell.ends() + 0.5); Sound.at("gam-" + Sound.voice(self), global_position, -4.0); _cry("danh")
-	var a: String = ("great%d" % (which + 1) if which > 1 and body.player.has_animation("great%d" % (which + 1)) else ["attack1", "attack2"][which % 2]) if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else "attack3" if own and body.player.has_animation("attack3") else "attack1" if turn_ % 2 else "attack2"; if not body.player.has_animation(a): a = "attack1"
+	var a: String = ("great%d" % (which + 1) if which > 1 and body.player.has_animation("great%d" % (which + 1)) else ["attack1", "attack2"][which % 2]) if great and own else "howl" if body.player.has_animation("howl") and (great or s == "howl") else _blow(); if not body.player.has_animation(a): a = "attack1"
 	body.play(a, clampf(body.mark_of(a) / (W if great else T), 0.35, 1.8)); facing = atan2(at.x - global_position.x, at.z - global_position.z); leapt = [] if great else Spells.leap_of(s, global_position, at, spell, wide + 0.5)
+
+## An ordinary blow of his: he has several, and never strikes the same one twice running.
+var struck_ := ""
+func _blow() -> String:
+	var all := ["attack1", "attack2"]
+	if own and body.player.has_animation("attack3"): all = ["attack3"] + (["attack4", "attack5"].filter(func(n): return body.player.has_animation(n))) + (["attack1"] if body.player.has_animation("attack4") else [])
+	all = all.filter(func(n): return n != struck_) if all.size() > 1 else all; struck_ = all[rng.randi() % all.size()]; return struck_
 
 func _leaping() -> void:
 	if not is_instance_valid(spell): leapt = []; body.visible = true; return
