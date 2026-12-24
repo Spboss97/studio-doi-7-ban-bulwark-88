@@ -29,5 +29,5 @@ static func paint(b: Dictionary) -> void:   # what every shader must know
 	for i in 4: set_.call(["g_dark", "g_mid", "g_cool", "g_dry"][i], v(b.grass[i]))
 	set_.call("g_moss", v(b.moss))
 
-static func ground(b: Dictionary) -> Dictionary: return {"earth1": v(b.earth[0]), "earth2": v(b.earth[1]), "trod1": v(b.trod[0]), "trod2": v(b.trod[1]), "rock1": v(b.rock[0]), "rock2": v(b.rock[1]), "paved": b.get("paved", 0.0), "strata": b.get("strata", 0.0), "cinder": b.cinder}
+static func ground(b: Dictionary) -> Dictionary: return {"earth1": v(b.earth[0]), "earth2": v(b.earth[1]), "trod1": v(b.trod[0]), "trod2": v(b.trod[1]), "rock1": v(b.rock[0]), "rock2": v(b.rock[1]), "paved": b.get("paved", 0.0), "strata": b.get("strata", 0.0), "cinder": b.cinder, "small": load("res://shaders/dat.res"), "tread": Land.roads_picture(), "area": Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, Land.NX * Land.STEP, Land.NZ * Land.STEP)}
 static func water(b: Dictionary) -> Dictionary: return {"shallow": v(b.water[0]), "deepc": v(b.water[1]), "middle": v(b.water[2]), "foamc": v(b.water[3]), "lava": b.get("lava", 0.0), "ice": b.get("ice", 0.0), "surf": b.get("surf", 0.0)}

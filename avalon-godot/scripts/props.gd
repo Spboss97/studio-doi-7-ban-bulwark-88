@@ -51,15 +51,49 @@ static func tree(kind: String, s: int) -> Array:
 	if kind == "crown": _clump(l, top + Vector3(0, 1.3, 0), 1.0, 330)
 	return [m, l]
 
-static func stump(s: int) -> MB:
-	var m := MB.new(s); m.tube([Vector3(0, -0.15, 0), Vector3(0, 0.1, 0), Vector3(0.02, 0.42, 0)], [0.50, 0.36, 0.31], BARKC, MB.BARK, 12, 0.10, Vector3.RIGHT, false); m.tube([Vector3(0.02, 0.36, 0), Vector3(0.02, 0.43, 0)], [0.30, 0.29], Color("a98a5f"), MB.WOOD, 12, 0.05)
-	for i in 5: var a := TAU * i / 5 + 0.4; var d := Vector3(cos(a), 0, sin(a)); m.tube([d * 0.25 + Vector3(0, 0.22, 0), d * 0.5 + Vector3(0, 0.06, 0), d * 0.85 + Vector3(0, -0.1, 0)], [0.14, 0.11, 0.03], BARKC, MB.BARK, 6, 0.1)
+static func _shelf(m: MB, p: Vector3, out: Vector3, w: float) -> void:   # a bracket fungus
+	var o := Vector3(out.x, 0, out.z).normalized(); var sd := o.cross(Vector3.UP); var col := Color("b98a52"); var k := m.v.size(); m.point(p + Vector3(0, w * 0.22, 0), (Vector3.UP + o * 0.3).normalized(), col.darkened(0.35), Vector2.ZERO, MB.LEATHER)
+	for i in 8: var a := PI * i / 7; m.point(p + sd * cos(a) * w + o * sin(a) * w * 0.8, (Vector3.UP + o * 0.4).normalized(), Color("dcc79a"), Vector2(i, 1), MB.LEATHER)
+	for i in 7: m.tri(k, k + 1 + i, k + 2 + i)
+	var d := m.v.size(); m.point(p - Vector3(0, w * 0.12, 0), Vector3.DOWN, col, Vector2.ZERO, MB.LEATHER)
+	for i in 8: var a := PI * i / 7; m.point(p + sd * cos(a) * w + o * sin(a) * w * 0.8, (Vector3.DOWN + o * 0.8).normalized(), Color("c9b184"), Vector2(i, 1), MB.LEATHER)
+	for i in 7: m.tri(d, d + 1 + i, d + 2 + i)
+
+static func stump(s: int) -> MB:   # sawn off, snapped off with splinters, or hollow with age
+	var m := MB.new(s); var how := s % 3; var tall: float = [0.42, 0.50, 0.38][how]; var rad: float = [0.33, 0.30, 0.36][how]; var pale := Color("a98a5f") if how != 2 else Color("7d6446")
+	m.tube([Vector3(0, -0.15, 0), Vector3(0, 0.03, 0), Vector3(0, 0.12, 0), Vector3(0.01, 0.26, 0), Vector3(0.02, tall, 0)], [rad * 1.62, rad * 1.34, rad * 1.14, rad * 1.03, rad], BARKC, MB.BARK, 18, 0.07, Vector3.RIGHT, false)
+	m.tube([Vector3(0.02, tall - 0.01, 0), Vector3(0.02, tall + 0.012, 0)], [rad * 0.99, rad * 0.93], BARKC.darkened(0.25), MB.BARK, 18, 0.04, Vector3.RIGHT, false)
+	if how == 2: m.tube([Vector3(0.02, tall + 0.005, 0), Vector3(0.02, tall - 0.10, 0), Vector3(0.02, tall - 0.26, 0)], [rad * 0.94, rad * 0.62, rad * 0.5], [pale, pale.darkened(0.55), Color("1d150f")], MB.WOOD, 16, 0.10, Vector3.RIGHT, false); m.rings(Vector3(0.02, tall - 0.25, 0), Vector3.UP, rad * 0.5, Color("1d150f"))
+	else: m.rings(Vector3(0.02, tall + 0.008, 0), Vector3.UP, rad * 0.95, pale)
+	if how == 1:
+		for i in 9: var a := m.r(-0.5, 2.3); var d := Vector3(cos(a), 0, sin(a)) * rad * m.r(0.45, 0.9); var h := m.r(0.10, 0.34); m.tube([Vector3(0.02, tall - 0.04, 0) + d, Vector3(0.02, tall + h * 0.6, 0) + d * 1.02, Vector3(0.02, tall + h, 0) + d * 1.06], [m.r(0.035, 0.06), 0.028, 0.004], pale.darkened(m.r(0, 0.25)), MB.WOOD, 5, 0.2)
+	var n := 7
+	for i in n: # roots that fork before they go under
+		var a := TAU * i / n + m.r(-0.25, 0.25); var d := Vector3(cos(a), 0, sin(a)); var far := m.r(0.60, 0.98); var bend := d.cross(Vector3.UP) * m.r(-0.30, 0.30); var g := m.r(0.075, 0.125)
+		m.tube([d * rad * 0.80 + Vector3(0, 0.20, 0), d * rad * 1.22 + Vector3(0, 0.055, 0), d * lerpf(rad * 1.22, far, 0.45) + bend * 0.25 + Vector3(0, 0.012, 0), d * lerpf(rad * 1.22, far, 0.75) + bend * 0.65 + Vector3(0, -0.012, 0), d * far + bend + Vector3(0, -0.08, 0)], [g * 1.15, g * 1.05, g * 0.72, g * 0.45, 0.02], BARKC, MB.BARK, 8, 0.10)
+		if i % 2: var f := d * far * 0.62 + bend * 0.4; m.tube([f + Vector3(0, 0.03, 0), f + (d - bend * 3.0).normalized() * 0.18 + Vector3(0, 0.0, 0), f + (d - bend * 3.0).normalized() * 0.32 + Vector3(0, -0.07, 0)], [g * 0.5, g * 0.36, 0.015], BARKC, MB.BARK, 6, 0.1)
+	for i in 3 + how: var a := m.r(0.2, 2.6); var d := Vector3(cos(a), 0, sin(a)); _shelf(m, d * rad * 1.04 + Vector3(0.01, 0.16 + 0.07 * i, 0), d, m.r(0.045, 0.085))
 	return m
-static func fallen(s: int) -> MB:
-	var m := MB.new(s); m.tube([Vector3(-1.5, 0.22, 0), Vector3(-0.5, 0.24, 0.06), Vector3(0.6, 0.22, 0), Vector3(1.5, 0.2, 0.1)], [0.29, 0.27, 0.25, 0.2], BARKC, MB.BARK, 11, 0.09); m.tube([Vector3(-1.46, 0.22, 0), Vector3(-1.52, 0.22, 0)], [0.24, 0.23], Color("a98a5f"), MB.WOOD, 11, 0.04)
-	m.tube([Vector3(0.4, 0.35, 0), Vector3(0.6, 0.7, 0.1), Vector3(0.95, 0.95, 0.05)], [0.1, 0.07, 0.03], BARKC, MB.BARK, 6, 0.1); m.tube([Vector3(-0.6, 0.35, 0.1), Vector3(-0.8, 0.6, 0.3)], [0.08, 0.04], BARKC, MB.BARK, 6, 0.1); return m
-static func rocks(s: int, big := 1.0) -> MB:
-	var m := MB.new(s); m.stone(Vector3(0, 0.28, 0) * big, Vector3(0.62, 0.62, 0.5) * big, GREY); m.stone(Vector3(0.62, 0.14, 0.18) * big, Vector3(0.38, 0.34, 0.34) * big, GREY); m.stone(Vector3(-0.5, 0.1, 0.32) * big, Vector3(0.32, 0.26, 0.28) * big, DARKS); m.stone(Vector3(0.15, 0.04, 0.55) * big, Vector3(0.2, 0.15, 0.17) * big, GREY); return m
+static func fallen(s: int) -> MB:   # along x; one is broken in two, one has rotted open
+	var m := MB.new(s); var how := s % 3; var pale := Color("a98a5f"); var A := [Vector3(-1.5, 0.22, 0), Vector3(-1.1, 0.235, 0.02), Vector3(-0.5, 0.24, 0.06), Vector3(0.05, 0.23, 0.04), Vector3(0.6, 0.22, 0), Vector3(1.1, 0.205, 0.05), Vector3(1.5, 0.2, 0.1)]; var R := [0.30, 0.275, 0.27, 0.262, 0.25, 0.22, 0.20]
+	if how == 1: # snapped: the two halves have slipped a little apart
+		m.tube(A.slice(0, 4), R.slice(0, 4), BARKC, MB.BARK, 16, 0.07, Vector3.ZERO, false); var off := Vector3(0.10, -0.03, 0.07); m.tube(A.slice(3).map(func(q): return q + off), R.slice(3), BARKC, MB.BARK, 16, 0.07, Vector3.ZERO, false); m.rings(A[3], Vector3.RIGHT, 0.25, pale); m.rings(A[3] + off, Vector3.LEFT, 0.25, pale)
+		for i in 10: var a := m.r(0, TAU); var d := Vector3(0, cos(a), sin(a)) * m.r(0.08, 0.22); var h := m.r(0.05, 0.13); m.tube([A[3] + d - Vector3(0.03, 0, 0), A[3] + d * 1.02 + Vector3(h, 0, 0)], [m.r(0.02, 0.045), 0.004], pale.darkened(m.r(0, 0.3)), MB.WOOD, 5, 0.2)
+	else: m.tube(A, R, BARKC, MB.BARK, 16, 0.07, Vector3.ZERO, false)
+	if how == 2: m.tube([A[0] + Vector3(0.01, 0, 0), A[0] + Vector3(0.12, 0, 0), A[0] + Vector3(0.40, 0, 0)], [0.285, 0.22, 0.17], [pale, pale.darkened(0.6), Color("1d150f")], MB.WOOD, 16, 0.08, Vector3.ZERO, false); m.rings(A[0] + Vector3(0.38, 0, 0), Vector3.LEFT, 0.18, Color("1d150f"))
+	else: m.rings(A[0], Vector3.LEFT, 0.285, pale)
+	m.rings(A[6], Vector3.RIGHT, 0.19, pale)
+	m.tube([Vector3(0.4, 0.35, 0), Vector3(0.6, 0.7, 0.1), Vector3(0.80, 0.86, 0.06), Vector3(0.95, 0.95, 0.05)], [0.1, 0.07, 0.05, 0.03], BARKC, MB.BARK, 9, 0.1, Vector3.ZERO, false); m.rings(Vector3(0.95, 0.95, 0.05), Vector3(0.7, 0.7, 0), 0.03, pale); m.tube([Vector3(0.62, 0.71, 0.1), Vector3(0.60, 0.86, 0.26), Vector3(0.66, 0.96, 0.36)], [0.04, 0.026, 0.006], BARKC, MB.BARK, 6, 0.1)
+	m.tube([Vector3(-0.6, 0.35, 0.1), Vector3(-0.72, 0.5, 0.21), Vector3(-0.8, 0.6, 0.3)], [0.085, 0.06, 0.045], BARKC, MB.BARK, 8, 0.1, Vector3.ZERO, false); m.rings(Vector3(-0.8, 0.6, 0.3), Vector3(-0.5, 0.6, 0.6), 0.044, pale)
+	for i in 6: var x := m.r(-1.2, 1.2); _shelf(m, Vector3(x, m.r(0.20, 0.34), 0.03 + 0.235), Vector3(m.r(-0.3, 0.3), 0, 1), m.r(0.04, 0.09))
+	return m
+static func rocks(s: int, big := 1.0) -> MB:   # a boulder with its broken pieces, one that has split in two, or a low heap of slabs
+	var m := MB.new(s); var how := s % 3; var b := big
+	if how == 0: m.rock(Vector3(0, 0.28, 0) * b, Vector3(0.74, 0.74, 0.60) * b, GREY, 9); m.rock(Vector3(0.60, 0.13, 0.18) * b, Vector3(0.44, 0.40, 0.40) * b, GREY, 8, 2); m.rock(Vector3(-0.50, 0.09, 0.32) * b, Vector3(0.38, 0.32, 0.34) * b, DARKS.lightened(0.1), 8, 2)
+	elif how == 1: m.rock(Vector3(-0.30, 0.30, -0.02) * b, Vector3(0.50, 0.80, 0.62) * b, GREY, 9, 3, 0.0, Basis(Vector3.BACK, 0.16)); m.rock(Vector3(0.42, 0.18, 0.06) * b, Vector3(0.42, 0.60, 0.56) * b, GREY.darkened(0.06), 9, 3, 0.0, Basis(Vector3.BACK, -0.30)); m.rock(Vector3(0.12, 0.03, 0.55) * b, Vector3(0.26, 0.22, 0.22) * b, GREY, 7, 2)
+	else: m.rock(Vector3(0.02, 0.10, 0) * b, Vector3(0.88, 0.36, 0.70) * b, GREY.darkened(0.08), 8, 3, 2.6); m.rock(Vector3(-0.10, 0.38, -0.06) * b, Vector3(0.66, 0.34, 0.54) * b, GREY, 8, 3, 2.6, Basis(Vector3.BACK, 0.10)); m.rock(Vector3(0.50, 0.10, 0.40) * b, Vector3(0.36, 0.26, 0.30) * b, DARKS.lightened(0.12), 7, 2)
+	for i in 11: var a := m.r(0, TAU); var g := m.r(0.05, 0.13) * b; m.rock(Vector3(cos(a) * m.r(0.62, 0.95), 0.012, sin(a) * m.r(0.52, 0.85)) * b, Vector3(g, g * 0.75, g * m.r(0.7, 1.0)), GREY if i % 3 else DARKS.lightened(0.12), 6, 1)   # what has fallen off it
+	return m
 
 # ---------------------------------------------------------------- camp
 static func tent(s: int, lit := false) -> MB: return Booth.tent(s, lit)   # ridge tent, its door to +z
@@ -105,8 +139,17 @@ static func sign_(s: int) -> MB: return Wares.sign_(s)
 static func boat(s: int) -> MB: return Wares.boat(s)   # along x
 
 # ---------------------------------------------------------------- small plants (each one tuft; thousands are set out by the world)
-static func grass(s: int) -> MB:
-	var m := MB.new(s)
+static func grass(s: int) -> MB:   # 1 to 4: blades; 5: tall, gone to seed; 6: a low weed with broad leaves
+	var m := MB.new(s); var mid := Color(0.5, 0.5, 0.5)
+	if s == 5:
+		for i in 5: var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); m.blade(d * m.r(0.01, 0.09), m.r(0.26, 0.42), d * m.r(0.08, 0.2), m.r(0.010, 0.015), mid, mid, 3, 1.0, Vector3(d.x * 0.25, 1, d.z * 0.25).normalized())
+		for i in 3:
+			var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); var h := m.r(0.42, 0.58); var top := d * m.r(0.07, 0.16) + Vector3(0, h, 0); m.blade(d * 0.02, h, Vector3(top.x, 0, top.z), 0.006, mid, Color(0.72, 0.62, 0.42), 3, 1.0, Vector3.UP)
+			for j in 6: var y := j * 0.026; var sg := 1.0 if j % 2 else -1.0; m.leaf(top + Vector3(0, y - 0.10, 0) - d * 0.012 * (3 - j), d.cross(Vector3.UP) * sg * 0.030 + Vector3(0, 0.034, 0), d * 0.010 + Vector3(0, 0.004, 0), Color(0.82, 0.66, 0.40), 1.0, Vector3.UP)
+		return m
+	if s == 6:
+		for i in 9: var a := TAU * i / 9 + m.r(-0.3, 0.3); var d := Vector3(cos(a), 0, sin(a)); var L := m.r(0.10, 0.20); m.leaf(d * 0.015 + Vector3(0, 0.01, 0), d * L + Vector3(0, L * m.r(0.25, 0.9), 0), d.cross(Vector3.UP) * L * 0.24, mid.lerp(Color(0.40, 0.55, 0.38), m.r(0, 1)), 0.55, (Vector3.UP + d * 0.4).normalized())
+		return m
 	for i in 8: var a := m.r(0, TAU); var d := Vector3(cos(a), 0, sin(a)); m.blade(d * m.r(0.01, 0.13), m.r(0.17, 0.40), d * m.r(0.04, 0.17), m.r(0.011, 0.019), Color(0.5, 0.5, 0.5), Color(0.5, 0.5, 0.5), 3, 1.0, Vector3(d.x * 0.25, 1, d.z * 0.25).normalized())
 	return m
 static func reed(s: int) -> MB:
