@@ -1464,7 +1464,7 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 
 **Soát lỗi dính (chủ dự án yêu cầu).** `nan/soat_dinh.py TÊN…` đo mọi động tác: tóc, tay, đồ cầm chìm vào áo; da và quần lòi ra khỏi vải. Hiện chỉ dùng cho năm người này, vì cần tệp `ra/TÊN_manh.npz` do `thi_dan.py` ghi ra.
 - Đã sửa: bím tóc chìm vào vai; khuỷu và bàn tay đâm vào hông, váy; da hông và ống quần lòi ra; đai bị áo nuốt; áo lưới sắt chìm vào ngực lính gác; lông áo choàng đâm qua vải.
-- **Cai:** gió từ bên phải không còn thổi áo choàng cắt ngang tay trái. Thêm vật chắn ở hai tay (`people.py`, `cai.res`). `xa/cai.res` cũng làm lại. Dáng, mặt, động tác giữ nguyên.
+- **Cai:** gió từ bên phải không còn thổi áo choàng cắt ngang tay trái. Thêm vật chắn ở hai tay (`people.py`, `cai.res`). `xa/cai.res` chỉ chứa lưới nên không đổi. Dáng, mặt, động tác giữ nguyên.
 - Còn: mặt trong tay áo tì vào thân áo khi gập tay (cùng một tấm vải, nhìn ngoài không thấy); bàn chân bé gái trượt 12 cm lúc `work`.
 
 **Thử:** `soat co_tay tran`, bộ sưu tập, `test` của ba tòa thành; `thu-chuyen-dong` cho năm người. Chưa thử `cai` lại bằng `thu-chuyen-dong` sau khi thêm vật chắn (động tác không đổi). Chưa đo FPS.
