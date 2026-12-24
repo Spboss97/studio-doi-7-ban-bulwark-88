@@ -79,8 +79,8 @@ Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không
   - Động tác: `idle` (chống hông), `talk`, `walk`, `run`, `work` (khâu buồm). Xương của model đã nối vào bộ 159; tóc 15 chuỗi, váy, đuôi khăn, hoa tai có lò xo.
   - Dùng chung: `shaders/actor.gdshaderinc` thêm chất liệu 16 (vải và da vẽ trên một tấm, có `face_bump`) và 17 (lụa); `scripts/actor.gd` đọc `meta.face_bump`. Thân cũ không đổi.
   - Đã thử: `co_tay`, `soat`, bộ sưu tập đều đạt, 0 lỗi; `thu-chuyen-dong.py`: 0 lỗi; gió 0,8 tới 2,6 (mức mạnh nhất trong game): tóc và váy bay, váy vẫn kín. Gió từ 8 trở lên thì váy tốc, game không có mức đó. Thân nặng 334 nghìn tam giác, bản nhẹ có rồi; **chưa đo FPS** khi đứng trong Làng Chài. Ảnh: `nan/mau/carys/buoc2-model-chu-game.jpg`.
-- Cai: chạy lại `thu-chuyen-dong.py` sau khi nặn lại thân: 119 động tác, 0 lỗi nặng, 33 lỗi nhẹ (chân trượt khi đứng dậy và đi khom, tay chạm người khi đánh). Thử gió cho Cai chưa chạy lại.
-  - Sau Carys tới các thân chủ tiệm.
+- Cai: chạy lại `thu-chuyen-dong.py` sau khi nặn lại thân: 119 động tác, 0 lỗi nặng, 33 lỗi nhẹ (chân trượt khi đứng dậy và đi khom, tay chạm người khi đánh). Thử gió 0,8 và 2,6: tóc, khăn, áo choàng bay đúng; **còn lỗi**: gió thổi từ bên phải Cai thì mép áo choàng xuyên qua tay trái.
+  - Các thân chủ tiệm: đang làm `chu_vu_khi` (`nan/chu_tiem.py`), mới là bản nháp: thân, đồ, động tác thử dao được; mặt chưa đạt nên chưa đưa `.res` vào game.
 
 ## Đang làm
 
