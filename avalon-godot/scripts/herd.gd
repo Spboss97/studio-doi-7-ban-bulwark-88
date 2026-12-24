@@ -7,7 +7,7 @@ signal count_changed(n: int)
 signal fell(who: Beast)          ## for whoever wants to lay down what it leaves
 const RING := 9   # so many may press upon him at once (a horse counts for two); the others stand around and wait for their turn
 const SIGHT := 7.0; const LOSE := 13.0; const CALL := 4.5       # how far they see him; when they let him go; how far they call each other
-var play := {}; var ring := RING   # play: the numbers of this chapter while somebody plays (quai.json, choi); empty: a crowd set out to try the game's strength
+var play := {}; var guard := false; var ring := RING   # play: the numbers of this chapter while somebody plays (quai.json, choi); empty: a crowd set out to try the game's strength
 var way := Way.new(); var world: Node3D; var hero: Hero; var folk := []; var all: Array[Beast] = []; var tick := 0; var fallen := 0; var blows := 0; var hits := 0; var made := 0; var live := true; var big := []; var reach: PackedInt32Array
 var maps := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var fresh := [[], [], []]; var job := -1; var turn := 0; var asked := 0.0   # ways to the hero for: small ones, big ones, those who fly
 const SMALL := 0.50; var need := [0.42, 0.60, 0.50]   # the room their ways keep: as much as the widest of those who use them, or he would be led into a gap he does not fit
@@ -84,8 +84,8 @@ func _kin(land: int, stage_: int, places: int) -> Array:
 
 ## As it is played: packs of one kind each, away from where he comes in, and the elites beside what is worth guarding. n < 0: as many as quai.json says.
 func people_it(n: int, places: Array, land: int, stage_: int) -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).choi; play = d.chuong[str(clampi(land, 1, 10))].duplicate(); play.loai = d.loai; ring = int(play.cung_luc) - 1
-	if n < 0: n = roundi(lerpf(play.so[0], play.so[1], clampf((stage_ - 1) / 8.0, 0.0, 1.0)) * (1.15 if world.ally else 1.0))      # two of them: some more creatures
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/quai.json")).choi; play = d.chuong[str(clampi(land, 1, 10))].duplicate(); play.loai = d.loai; guard = not big.is_empty(); ring = maxi(0, int(play.cung_luc) - 1 + int(Grade.creature(Grade.PRESS, guard)))
+	if n < 0: n = roundi(lerpf(play.so[0], play.so[1], clampf((stage_ - 1) / 8.0, 0.0, 1.0)) * (1.15 if world.ally else 1.0) * Grade.creature(Grade.MANY, guard))      # two of them: some more creatures
 	play.chiefs = 0 if Rival.HOMES.has(world.key) else int(d.tinh_anh.get(str(stage_), 0)); fill(n, places, land, stage_)
 
 ## Where an elite stands: off the way through the map, with room for it, best beside a chest. It may be left alone by whoever does not want it.
@@ -127,11 +127,12 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 		if chosen and c.size() in range(4, 10): fam[-2] = ten[4]; fam[-1] = ten[9]      # there are never ten packs: without this the second strangers never came, and 17 of the 132 were met nowhere
 		n += guards.size()
 	var chiefs := [] if play else range(c.size()).filter(func(k): return Beast.has_elite(fam[k][0])).slice(0, 1 if stage < 6 else 2)   # one elite on a map, two on the later ones, each at the head of its family
+	var in_king := func(q: Vector2, r: float) -> bool: return big.any(func(o): return o.home.distance_to(q) < o.wide + r + 0.2)      # nobody is set out inside a king
 	for i in n:
 		var lord := i - (n - guards.size()); var g := i % c.size(); var middle: Vector2 = seats[lord] if lord >= 0 else c[g]; var kind: String = guards[lord][0] if lord >= 0 else fam[g][0]; var clans: Array = guards[lord][1] if lord >= 0 else fam[g][1]; var elite := i in chiefs or lord >= 0; var K := Beast.measures(kind, elite); var wide: float = K[0] + K[1] * 0.55; var p := Vector2.INF
 		for t in 160:   # near its family first, then farther and farther
 			var q: Vector2 = middle + Vector2.RIGHT.rotated(rng.randf() * TAU) * sqrt(rng.randf()) * (1.2 + t * 0.09); var here_ := reach[way.cell(q)]
-			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9: continue
+			if way.room(q) < wide + 0.12 or here_ == Way.FAR or q.distance_to(start) < 6.0 - t * 0.02 or Land.deck(q.x, q.y) > -9 or in_king.call(q, wide): continue
 			if all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.25 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q; break
 		if p == Vector2.INF:   # full around there: the first free place anywhere, and if the map holds no more of this size, one of the small ones comes instead
 			for small in ["", "hon_lanh"]:
@@ -139,7 +140,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 				for t in 900:
 					if p != Vector2.INF: break
 					var q := Vector2(way.x0 + rng.randf() * way.nx * Way.CELL, way.z0 + rng.randf() * way.nz * Way.CELL)
-					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
+					if way.room(q) >= wide + 0.10 and reach[way.cell(q)] < Way.FAR and q.distance_to(start) > 5.0 and Land.deck(q.x, q.y) < -9 and not in_king.call(q, wide) and all.all(func(b: Beast): return b.at.distance_to(q) > (b.wide + wide + 0.12 if b.long * K[1] == 0.0 else b.r + b.long + (K[0] + K[1]) * 1.12)) and _turn_for(q, K[0] * 1.12, K[1] * 1.12, K[2], 0.0) < INF: p = q
 		if p == Vector2.INF: bad += 1; continue
 		var b := Beast.make(kind, clans[(i / c.size()) % clans.size()], p, elite); all.append(b); b.name = "%s%s_%02d_%d" % ["ta_" if elite else "", b.kind, b.clan, i]; add_child(b); b.y = _floor(b, p); var t := _turn_for(p, b.r, b.long, b.fly, b.facing, b); if t < INF: b.facing = t; b.face_to = t; b.look = Vector2(sin(t), cos(t))
 		b.position = Vector3(p.x, b.y, p.y); b.body.rotation.y = b.facing; _own(b); b.pack = g if lord < 0 else 100 + lord; _school(b)
@@ -148,7 +149,7 @@ func fill(n: int, places: Array, land: int, stage_: int) -> void:
 
 func _school(b: Beast) -> void:   # how far it sees and hears, how much it bears and how hard it strikes in this chapter
 	if play.is_empty(): return
-	var q: Array = play.loai[b.kind]; var k: float = play.tam * (1.2 if b.elite else 1.0); b.sees = q[0] * k; b.hears = q[1] * k; b.top *= float(play.mau); b.life = b.top; b.harm *= float(play.don)
+	var q: Array = play.loai[b.kind]; var k: float = play.tam * (1.2 if b.elite else 1.0) * Grade.creature(Grade.SEES, guard); b.sees = q[0] * k; b.hears = q[1] * k; b.top *= float(play.mau) * Grade.of(b, Grade.LIFE, guard); b.life = b.top; b.harm *= float(play.don) * Grade.of(b, Grade.HARM, guard)
 
 ## When he goes bent low it hears him only close by, sees him half as far, and needs longer to be sure: he can creep past behind its back.
 ## Has it noticed him? It sees far before itself, and hears a little all around, half as far when he walks; and it needs a moment to be sure.
@@ -195,8 +196,8 @@ func _attack(b: Beast, d: float, who: Node3D = hero) -> bool:
 	if not _may(b): return false
 	var busy := 0
 	for o in all: busy += int(o.gathers())
-	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks() if who is Ally else [hero]); b.rest = randf_range(2.6, 4.4); blows += 1
-	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4)
+	if busy < AT_ONCE and d < b.reaches(): b.let_go(who, marks() if who is Ally else [hero]); b.rest = randf_range(2.6, 4.4) * (1.0 if play.is_empty() else Grade.of(b, Grade.REST, guard)); blows += 1
+	elif d < b.wide + 1.1 + b.away * 1.4: b.plain = true; b.body.play("attack1" if randf() < 0.6 else "attack2", randf_range(0.9, 1.1)); b.rest = randf_range(1.8, 3.4) * (1.0 if play.is_empty() else Grade.of(b, Grade.REST, guard))
 	else: return false
 	calm = lerpf(0.75, 0.45, (stage - 1) / 9.0); return true
 

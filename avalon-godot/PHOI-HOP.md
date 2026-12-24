@@ -313,6 +313,36 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Bốn mức độ khó, cân sáu loại vũ khí, cân lại trùm.** Commit `a54552d`, nhánh `claude/practical-dirac-od2a8x`, đã gộp `main` tới `b0ec05d`. Số liệu đầy đủ: `DO-KHO.md`.
+
+- **Bốn mức** (chủ dự án yêu cầu): Dễ, Trung bình, Khó, Siêu khó, cho quái, tinh anh, trùm phụ, trùm chương, Vua Không Tên. Mọi số ở `scripts/grade.gd` (mới). Nút chọn ở màn hình đầu, góc phải trên; có hiệu lực từ map mở kế tiếp.
+- **Vũ khí** (chủ dự án yêu cầu cân): `FORCE` trong `hero.gd`. Trước: kiếm thắng 83%, cung và trượng 56%. Sau: sáu loại từ 68% đến 80%. Gộp `main` xong đo lại một lượt: kiếm 80%, thương 76%, cung 63% (cung giờ bắn nhanh hơn nên `FORCE` còn 1,03). Bài đo mới: `tuyen/thu-vu-khi.py`, `quest suc`.
+- **Trùm:** chỉ đổi máu, đòn, nhịp nghỉ. Vua Không Tên từng thua cả 12 trận vì đã bỏ đám quái quanh ông; giờ bot thắng 6/12 và trận dài nhất (38 giây). **Ông chưa phải trùm khó nhất như bạn yêu cầu:** trùm chương 2, 3, 6 còn khó hơn một chút (5/12). Bảng dưới: bot vừa ở mức Khó, gộp sáu loại vũ khí, mỗi trùm 12 trận.
+
+| Chương | Trùm chương, trước | Trùm chương, sau | Trùm phụ, trước | Trùm phụ, sau |
+|---|---|---|---|---|
+| 1 | 0/12, 30 giây | 9/12, 30 giây | 12/12, 13 giây | 12/12, 21 giây |
+| 2 | 10/12, 37 giây | 5/12, 37 giây | 11/12, 22 giây | 12/12, 24 giây |
+| 3 | 4/12, 28 giây | 5/12, 27 giây | 10/12, 38 giây | 11/12, 34 giây |
+| 4 | 3/12, 31 giây | 6/12, 32 giây | 12/12, 25 giây | 11/12, 35 giây |
+| 5 | 3/12, 30 giây | 7/12, 30 giây | 10/12, 26 giây | 11/12, 28 giây |
+| 6 | 7/12, 31 giây | 5/12, 31 giây | 12/12, 24 giây | 10/12, 28 giây |
+| 7 | 6/12, 28 giây | 7/12, 29 giây | 8/12, 27 giây | 11/12, 28 giây |
+| 8 | 5/12, 27 giây | 6/12, 28 giây | 11/12, 23 giây | 10/12, 28 giây |
+| 9 | 5/12, 33 giây | 6/12, 32 giây | 12/12, 21 giây | 6/12, 28 giây |
+| 10 | 5/12, 28 giây | 7/12, 26 giây | 10/12, 23 giây | 10/12, 28 giây |
+| Vua Không Tên | 12/12, 26 giây | 6/12, 38 giây | | |
+
+- **Còn lệch so với mục tiêu của bạn:** trùm phụ vẫn dễ hơn 3 đến 4 trên 5 (10 đến 12 trên 12, riêng chương 9 là 6/12), thời gian trận đa số đã trong 25 đến 40 giây, trừ chương 1 và 2 (21 và 24 giây). Trùm chương nằm quanh một nửa nhưng chưa tăng thật đều theo chương; 12 trận mỗi trùm còn may rủi.
+- **Quái:** không con nào đứng sẵn trong người trùm nữa (`herd.gd`). `quai.json` giảm nhẹ máu và đòn từ chương 3, vì có map 0/12 trận qua được.
+- **Lời quay lại Lullwave** sau chương 5 và 9 cho Mari, bà Nesta: `scripts/again.gd`, `maps/loi/ve-song-ru.json`, `maps/anh/ve-song-ru.json` (61 câu, đủ tiếng Anh).
+- **Tên riêng:** `tuyen/thu-ten-anh.py` (mới) soát 4004 câu với sổ tên. Đã sửa trong `nhiem-vu.json`: Lullaby Shore thành Lullwave (3 câu), Standing Court thành Standing Courtyard, Two Fire Streams thành Twin Fire Streams; Mari trong danh sách tu viện "tám tuổi" thành "mười tuổi". **Còn 3 câu lệch, tôi chưa sửa vì không phải tệp của tôi:** `giao-dien.json` "Fitch the Fool" (sổ: the Jester), "The Gravewarden Stag" (sổ: Hart); `mo-dau.json` "Gatekeeper" cho Người Giữ Cổng (sổ: Keeper of the Gate; Gatekeeper là tên trùm khác).
+- **Đã thử:** `king rivals foes do-kho gear vua-tran pals ve finds names ally pets chu`, `test c05-m03`, `thu-nhiem-vu.py`, `ten_rieng.py`, `chu_anh.py`, `thu-trum.py --kho 3` (21 trùm, 0 lỗi) đều đạt trên bản đã gộp. Bảng bốn mức đo trước lần gộp cuối; sau khi gộp chỉ đo lại kiếm, thương, cung ở mức Khó.
+- **Chưa thử:** người thật chơi; map của các trùm khi có thú nuôi đi cùng.
+- **Đã tự chọn:** mức mặc định là Khó, vì chủ dự án vừa duyệt trùm ở mức đó. Đổi ở `Grade.START`.
+- **Nhờ Chủ Tọa:** 1. đặt `Grade.choice(...)` vào cửa sổ Settings mới để đổi mức giữa trò chơi. 2. Thu giọng cho 61 câu mới và các câu tên vừa sửa. 3. `ca-truc.py` và các bài `choi` cũ giờ chạy ở mức Khó; muốn như trước thì thêm `kho=1`.
+- **Lỗi hiếm còn lại, chưa sửa:** Chũi Nuốt Đèn (c04-m09) đôi lúc trồi lên ngay chỗ Cai đứng; ở c08-m08 và c09-m08 trùm phụ có lúc đứng yên không tới. Trận vẫn xong.
+
 **Trùm khó hơn, theo yêu cầu của chủ dự án.** Commit `71812fb`, nhánh `claude/practical-dirac-od2a8x`.
 
 - **Mọi trùm (trừ Vua Không Tên có bộ riêng):** nổi giận khi sang thanh máu thứ hai (trùm phụ: khi còn nửa máu). Lúc ấy 45% số lần nối ngay một chiêu nữa, không bao giờ ba chiêu liền; và ngắm vào chỗ Cai đang chạy tới. Vòng báo hiện đúng chỗ đó, quay lại là thoát.
