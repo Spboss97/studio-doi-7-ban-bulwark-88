@@ -223,7 +223,7 @@ func _physics_process(dt: float) -> void:
 	if hero.dash <= 0 and not hero.sits: _hold_him(p)
 
 func _think(b: Beast, p: Vector2, dt: float) -> void:
-	var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
+	b.body.alert = 1.4 if b.mood == "hunt" else 1.0; var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
 	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
 		if _notices(b, p, d, dt): b.mood = "hunt"; b.seen = 0.0; _cry(b, b.kind); b.alarm()
@@ -341,10 +341,11 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
-	if b.leapt and b.leaping(self): _turn(b, dt); b.body.rotation.y = b.facing; return
+	if b.leapt and b.leaping(self): _turn(b, dt); b.body.turn_to(b.facing, dt); return
 	if b.back > 0: b.back -= dt; b.want = b.back_to * 2.2; b.v = b.want   # two long ones lie across each other: this one draws itself out lengthwise, the way that is always open
 	else: b.v = b.v.move_toward(b.want * (0.55 if b.slow > 0 else 1.0) * Air.help(b.want), 14.0 * dt); _turn(b, dt)
-	b.body.rotation.y = b.facing
+	b.body.turn_to(b.facing, dt)
+	if b.long > 0 and not b.fly and b.body.thrift < 2 and (tick + b.get_index()) % 6 == 0: var e := b.look * b.long; b.body.slope = clampf(-atan2(Land.floor_at(b.at.x + e.x, b.at.y + e.y) - Land.floor_at(b.at.x - e.x, b.at.y - e.y), 2.0 * b.long), -0.45, 0.45)      # four legs lie along the hill
 	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO:
 		b.body.pace = 0.0; b.push = Vector2.ZERO
 		if absf(b.global_position.y - b.y) > 0.01: b.global_position.y = lerpf(b.global_position.y, b.y, 1.0 - exp(-18.0 * dt))   # its leap was cut off: it comes down, even if it goes nowhere

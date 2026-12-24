@@ -52,7 +52,7 @@ func think(dt: float) -> void:
 		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
-	body.pace = pace; body.rotation.y = facing
+	body.pace = pace; body.turn_to(facing, dt)
 	if leapt.is_empty(): global_position.y = lerpf(global_position.y, Land.floor_at(global_position.x, global_position.z), 1.0 - exp(-14.0 * dt))
 
 func gathers() -> bool: return is_instance_valid(spell) and spell.age < (W if spell.great else T) + 0.35
@@ -165,7 +165,7 @@ func _shape(n: int) -> void:
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if dead or turning > 0: return
 	if not Spells.peace and not awake: _wake()
-	awake = not Spells.peace; hp -= n; body.flash = 0.6; _ache()
+	awake = not Spells.peace; hp -= n; body.jolt(from, clampf(n / 40.0, 0.12, 0.55)); body.flash = 0.6; _ache()
 	Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, b.get("n", 1.0) > 1.4 or n > 28); push = (flat() - Vector2(from.x, from.z)).normalized() * float(b.get("push", 0.2)) * 0.2
 	if b.get("slow", false): slow = 1.5
 	if hp <= 0 and act < lives(): _second()

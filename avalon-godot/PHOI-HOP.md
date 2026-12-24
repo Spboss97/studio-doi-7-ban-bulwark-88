@@ -7,6 +7,14 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: quái, tinh anh, boss phụ chuyển động mềm (Chủ Tọa)
+
+34 thân (12 quái, 12 `ta_*`, 10 `phu_*`) đã được làm lại chuyển động, thêm xương phụ ở khớp và vật liệu mới. **Đừng đóng gói đè lên chúng.** Nếu buộc phải nặn lại một con: sau `pack.gd` và `xa.gd` chạy `python3 nan/mem.py TÊN`, rồi `python3 nan/lanh.py TÊN` (có thể chạy hai lần), rồi `python3 tuyen/thu-chuyen-dong.py TÊN` phải ra 0 lỗi. Riêng `ky_si` thêm `python3 nan/muon_nga.py ta_ky_si ky_si die`.
+
+- `scripts/limber.gd`: lúc chơi, thân uốn theo cú rẽ, nghiêng, chúi khi phanh, giật khi trúng đòn. Thân nào xoay mặt thì gọi `body.turn_to(góc, dt)`, đừng gán `rotation.y`.
+- Boss chương (`trum_*`) không đụng tới.
+- Bài dò `thu-chuyen-dong.py` giờ coi `die_kiem`, `die_cung`... như `die`: không còn báo chân xác trượt đất, nhưng có báo xác lơ lửng hoặc chìm.
+
 ## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
 - Đo: cánh cổng vươn 3,3 m (thân một) và 4,0 m (thân hai), mà hắn đứng được cách cột, tượng, cây ở `c10-m10` chỉ 1,2 đến 1,7 m. Chín vật bị cánh đâm qua.
 - Sửa ở `scripts/foe.gd` (`_spreads`, chỉ ngai 11): hắn giữ 4,1 m với ngai, cột, tượng, cờ, cây lớn. Quét lại: không còn vật cao nào trong tầm, hắn còn 105 m² để đi (trước 160). Riêng lúc đổi thân (5,1 m) và lúc ngã (5,2 m) cánh vẫn có thể chạm nếu hắn đứng sát mép.
@@ -1190,6 +1198,7 @@ Thêm 147 tệp vào `am/trum/` (1,3 MB), cũng do `tuyen/tieng-trum.py` tính r
 - Sửa kèm: tinh anh đánh thường bị hai tiếng vung chồng nhau, nay chỉ còn tiếng riêng của nó.
 
 **Đã thử:** `thu-am-thanh.py` cả 8 phần đạt (thêm phần `bay`: 12 loài đi, chạy, đứng, đánh; chín con sói chỉ nghe ba); một trận bị 12 quái vây, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); `quest foes map ally chu`, `chu_anh.py` đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+Đã gộp `main` a60918d (chuyển động mới) vào nhánh này và thử lại: 33 thân và 12 loài vẫn đúng nhịp, `quest chu foes map boss` đạt.
 **Vẫn chưa có tiếng:** bước chân của Cai (`chan-`), tiếng nhặt đồ, nút bấm, rương, sấm, tiếng nền thiên nhiên (`canh-`) và nhạc trận: chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)

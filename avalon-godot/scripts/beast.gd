@@ -27,7 +27,7 @@ static func make(kind_: String, clan_: int, p: Vector2, elite_ := false) -> Beas
 	if b.body.kit: b.body.kit.lod_bias = FINE[kind_]
 	if b.long > 0: var bx := BoxShape3D.new(); bx.size = Vector3(b.r * 1.7, 1.8, (b.long + b.r * 0.8) * 2); b.shape.shape = bx; b.shape.rotation.y = b.facing   # as long as it looks: nobody walks through its back
 	else: var cy := CylinderShape3D.new(); cy.radius = b.r; cy.height = 1.8; b.shape.shape = cy
-	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_]); 
+	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_])
 	Stir.of(b)
 	b.shape.position.y = 0.9; b.add_child(b.shape); return b
 
@@ -45,6 +45,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	if ills.has("giap"): n *= 1.15
 	ills.after(b, n, 0.3)
 	life -= n; stung.emit(self); if life > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 500; Sound.at("dau-" + Sound.voice(self), global_position)      # not at every cut
+	if from.is_finite(): body.jolt(from, clampf(n / maxf(top, 1.0) * 4.0, 0.35, 1.3) * (0.5 if elite else 1.0))
 	body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
 	if b.get("slow", false): slow = 1.5; ills.put("cham", 1.5)
 	if bell: stun = 0.5; ills.put("choang", 0.5); leapt = []; body.visible = true; forget()
