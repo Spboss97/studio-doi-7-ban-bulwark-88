@@ -140,6 +140,34 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt đồ hoạ, lô 3 xong: ba quái `qua_sat`, `doi_do`, `dom_lua` nặn lại, cả 33 bộ đồ phe.** Mã nặn ở tệp riêng `nan/quai_bay.py`.
+
+| Quái | Xương | Tam giác lưới nhẹ (dùng trong map) | Thêm gì |
+|---|---|---|---|
+| Quạ sắt | 29 → 51 | 18.288 → 34.280 | mặt nạ sắt đinh tán, mắt cháy, gươm cũ xen lông cánh, giáp vai, ngón chân cử động, đuôi xoè, xích đứt, tên gãy trên lưng |
+| Dơi đỏ | 39 → 58 | 13.369 → 34.048 | mõm sói, mũi lá, răng nanh, tai rách hai khớp, ngón cánh hai khớp, màng thủng có gân, chân quắp |
+| Đốm lửa | 35 → 60 | 6.764 → 23.073 | sọ vỡ đỉnh, sừng gãy, xương sống và sườn trong lửa, bàn tay xương năm ngón, vòng cổ có khoá và xích |
+
+- Dáng chết của cả ba làm lại, không còn chìm đất. Tên động tác, độ dài đòn và mốc `strike` giữ nguyên (riêng `die` dài thêm 0,1 giây).
+- Đã chạy: bài dò chuyển động 0 lỗi, `soat.py`, phòng trưng bày, `quest foes` đều đạt. **Lưới nhẹ nặng gấp 2 đến 3 lần: nhờ Chủ Tọa đo FPS map đông quạ hoặc dơi.** Nếu nặng: tăng số của con ấy trong bảng `SEEN` ở `nan/xa.gd` rồi chạy lại tệp đó, lưới nhẹ sẽ thưa đi.
+- Đã tự chọn đặt mã ra tệp riêng thay vì để trong `beasts.py`, vì hai tệp chung đang có người khác sửa.
+
+**Đợt đồ hoạ, lô 2 xong: dò lỗi chuyển động cho cả 75 thân. Bảng: `nan/LOI-CHUYEN-DONG.md`, chia sẵn theo người sửa.**
+- 770 động tác, 110.171 khung hình: 284 lỗi, 37 lỗi nặng. Quản lý 1: xem `phu_03`. Quản lý 2: `hon_lanh`, `phu_04`, `phu_05`. Quản lý 4: `coc_dam`, `nhen_dem`, `phu_09`, `phu_10`, `soi`. Trùm chính: `trum_02`, `trum_07`, `trum_10`. **Cai có 13 lỗi nặng ở cổ tay và khuỷu, đồng đội `gunnar` có 2; hai thân này chưa giao cho ai, nhờ Chủ Tọa giao.**
+- Sửa xong một thân thì tự dò lại: `python3 tuyen/thu-chuyen-dong.py soi phu_01` (vài giây; đặt `GODOT=` đường dẫn Godot). Không ghi tên thì dò tất cả (khoảng một phút) và viết lại bảng.
+- Bài dò đã tự thử trên một thân bị cố ý làm hỏng bảy kiểu, nhận ra đủ cả bảy (`tu-thu`).
+- Giới hạn: chỉ là con số, chưa ai xem hình từng lỗi. Lỗi nhẹ có thể là cố ý. Chưa dò lúc nối hai động tác với nhau.
+
+**Đợt đồ hoạ, lô 1 xong: đất, đường, vũng nước, nước, đá tảng, gốc cây, thân đổ, mép cỏ. Xin gộp commit `803b4ab` (nhánh `claude/practical-dirac-od2a8x`, đã gộp `main`).**
+- Đường đất: vết bánh xe (chỉ ở đường rộng), dấu chân đi hai chiều, sỏi, bùn khô nứt, chỗ ẩm. Mưa thì nước đọng trong vết bánh xe.
+- Đường lát: viên to nhỏ lẫn nhau, góc mòn, viên lún, viên nhô, viên nứt, rêu và đất trong mạch; mép đường thưa dần thành từng viên, không viên nào bị cắt đôi.
+- Vũng nước: thấy đáy, viền ướt sẫm, phản chiếu trời nhẹ, gợn khi mưa. Sông hồ: đáy có vệt sáng lay động, mặt nước phản chiếu trời.
+- `rocks`, `stump`, `fallen_log`: mỗi loại ba dáng. Vỏ cây mọi loại có rãnh nứt. Cỏ thưa dần ở mép, có bụi lẻ, cỏ trổ bông và cỏ lá to. Cây ngoài rìa đứng trên dốc không còn hở rễ.
+- Vật cản giữ nguyên: `test`, `grade`, `quest` (finds, foes, rests), `thu-ket` c03-m01 c04-an1 c07-an2 đều đạt. Đã xem ảnh ở 9 map thuộc 9 vùng (chưa xem vùng 2).
+- Tam giác: một cụm đá 1.280 thành 4.500 đến 6.000; sỏi rải 1.280 còn 640 mỗi cụm (rải hàng trăm cụm, nên cả map nhẹ đi); cỏ thêm 4 đến 9 phần trăm bụi.
+- **Chưa đo FPS.** `ground.gdshader` tra ảnh nhiều hơn trước, nhờ Chủ Tọa đo trên SPBoss; nếu nặng thì bỏ phần dấu chân trước.
+- Tôi có sửa vài dòng trong `world.gd` (rải cỏ, ba dáng, chân cây trên dốc), thêm hàm `rock`, `rings` vào `mb.gd` và chất `ROCK` vào `thing.gdshaderinc`; không đổi hàm cũ.
+
 **Xong việc: rà map tìm chỗ kẹt. Xin gộp commit `ad1e4a1` (nhánh `claude/practical-dirac-od2a8x`).**
 - Bài rà mới: `python tuyen/thu-ket.py` (cả 120 map khoảng 4 phút, hoặc ghi thêm `c05` hay `c05-m03`). Mỗi map: đo khe hẹp nhất trên đường tới cửa, trùm, rương, đồ và người; cho Cai đi thật tới từng nơi rồi ra cửa; rồi cho Cai chạy, lướt, bị hất vào tối đa 160 góc hẹp xem có ra được không. Trước mỗi lần chạy, bài tự dựng bốn bức tường vây Cai để chắc nó bắt được kẹt.
 - **Tìm ra một lỗi thật của game, đã sửa trong `hero.gd` (hàm `step`):** Cai bị kẹp giữa một vật và mép map hoặc bờ nước thì ấn gần hết các hướng đều đứng im. Gặp ở `c02-m10`, sau cái rương sát mép bắc, nhưng map nào có vật sát mép cũng có thể bị.
@@ -486,6 +514,49 @@ Bản báo trước của tôi chỉ chữa phần ngọn. Chủ Tọa chỉ đ�
 - **Lỗi khác, có từ trước, chưa sửa:** `trum_02`, `attack1`: tay trái khép bên cạnh mái chèo chứ không ôm (xem giây 0,20 và 1,05). `trum_08`, `die`: vạt áo rách 0,196 m.
 - Đã gộp `main` 57a1ae1. `TA` trên `main` còn thiếu bốn con cuối: `"linh_khien": [0.75, 0.0], "cung_gai": [0.65, 0.0], "tu_si_suong": [0.75, 0.0], "ky_si": [0.65, 1.20]`. Bài thử tinh anh với đủ 12 con: OK (chạy trước lần gộp này, trên `main` e955c0c).
 
+## 24/12: phế tích và đồ u ám (MAP, Quản lý 4, commit c738672)
+
+Tệp mới `scripts/relics.gd` (lớp `Relics`). `props.gd` chỉ đổi `pillar`; `props2.gd` đổi `bone skull spike figure plinth flag _candle grown` và các món dưới đây. Tên, chỗ đứng và vật cản giữ nguyên.
+
+| Món | Tam giác trước → sau | Giờ trông thế nào |
+|---|---|---|
+| cổng đá (`gate_tall`, `gate_broken`) | 836, 716 → khoảng 9.000, 7.800 | đá xây từng tảng sứt cạnh, vòm lệch, dây leo, tảng rơi dưới chân |
+| `column` | 648, 436 → 10.205, 8.033, 7.229 | rãnh dọc, đầu trụ lá, một trụ gãy, một gốc trụ |
+| `banner` | 1.348 → khoảng 5.350 | thêu chuông, kiếm hoặc cây; mép rách không đều, sợi thòng |
+| `statue` | 1.040, 600 → 7.008, 6.233, 5.139 | áo có nếp; có cánh, cầm kiếm, mất đầu |
+| `skull_pile` | 3.370 → 12.084 | sọ có hốc mắt, gò má, răng |
+| `candles`, `crystal`, `ice_spikes`, `obsidian` | 756, 1.568, 270, 350 → 3.834, 1.712, 405, 485 | sáp chảy; tinh thể cắt mặt |
+| `grave` | → 6.200 đến 7.200 | bia tròn, thánh giá vòng, bia vỡ; ụ đất viền đá |
+| `altar`, `throne`, `swan` | → 9.411, 7.226, 4.908 | khăn phủ và chén; ghế đệm chần, thảm bậc; thiên nga đủ lông cánh |
+| `standing_stone` | → 6.400 đến 6.600 | ba cỡ, chữ khắc phát sáng, dây leo tránh chữ |
+| `cairn`, `sword_grave` | → 12.658, 3.546 | dây cờ; kiếm mẻ gỉ, khiên vỡ, mũ sắt |
+| `horse_bones`, `dragon_bones` | → 9.573, 10.452 | đủ đốt sống, xương sườn, hàm răng |
+| `pine`, `yew` | 2.476, 2.080 → 17.814, 17.491 | cành thật mang chùm lá kim; thủy tùng thân xoắn, quả đỏ |
+| `hollow_oak` | 30.688 → 34.350 | miệng hốc có vành vỏ cây, nấm, rễ |
+
+- Đạt: `quest finds foes rivals`, phòng trưng bày, `ruong` ở `c05-an1` và `c07-an1`. Đã xem ảnh trước và sau trong game ở `c03-m01 c05-an1 c07-an1 c08-an1 c09-an1 c09-an2`.
+- **Chưa đo FPS** (máy trên mây không đo được). Nặng nhất là rừng thông: nếu máy chơi chậm, giảm số chùm lá ở `Relics.pine`.
+- Đã tự chọn: sửa một dòng ở `world.gd` để bảy món trong `Relics.THREE` dựng ba dáng, theo đúng cách Quản lý 2 đã làm với `Wares.THREE`. Đã tự chọn: cờ thêu cây thay cho hình dễ lẫn với chân nến tôn giáo.
+- `crypt`, `ash_tree` để nguyên hình cũ. Lâu đài dùng `figure` riêng của Quản lý 1 nên không đổi. `TEP.txt` để người trộn dựng lại.
+- Có lớp mới: ai chạy Godot bằng lệnh thì chạy `--import` một lần trước.
+
+## 24/12: ba quái thường nặn lại, mỗi con một cách ngã (Quản lý 4)
+
+Mã ở tệp mới `nan/bay_thu.py`; `beasts.py` gọi sang, lệnh nặn như cũ: `python3 beasts.py soi coc_dam nhen_dem`.
+
+| Quái | Tam giác trước → sau | Bản nhìn xa | Đổi gì | Cách ngã |
+|---|---|---|---|---|
+| `soi` | 138.127 → 72.064 | 36.032 | Đầu theo khuôn Lão Xám thu nhỏ (không sẹo), hàm rời nên há không rách, mặt nạ sói, bờm và mào đung đưa, chân có lông, thấy ngón | Ngẩng tru cụt, hai chân sau khuỵu, đổ sang phải, bốn chân duỗi |
+| `coc_dam` | 22.747 → 30.655 | 7.660 | Hết rách mép miệng, hết mụn lơ lửng; mắt to con ngươi ngang, răng nhỏ, màng chân, rêu hai sườn đung đưa, tuyến nọc sáng | Giật nảy, lăn ngửa phơi bụng, chân sau co giật, lưỡi thè ra |
+| `nhen_dem` | 58.272 → 52.040 | 26.020 | Chân có gối phồng, gai, lông cứng, hai móc; mắt có viền; hai kén tơ treo sau bụng; vầng trăng không bị lông che | Chồm lên, ngã ngửa ra sau, tám chân co quắp từng đôi |
+
+- Tên, bộ xương cũ, mốc `strike` và mười một bộ đồ phe giữ nguyên chỗ. Riêng `die` dài hơn: sói 1,6 giây, cóc 1,6, nhện 1,7.
+- **Lún đất** (điểm thấp nhất đo trên da, kể cả lông): nằm yên thì cóc 5 cm, nhện 4 cm. Trước đây lúc ngã sói lún 65 cm, cóc 33, nhện 45. Còn lại: chót đuôi sói quệt qua đất 14 cm trong một thoáng giữa lúc ngã. Chân sau của cóc lúc nhảy trước cắm đất 19 cm, nay còn 1 đến 3 cm.
+- **Đạt** trên bản đã gộp `main` 1706c55: `quest foes finds rivals blows`, bộ sưu tập (527 động tác), `co_tay`, `soat`. Nhớ chạy `quest` không màn hình kèm `--fixed-fps 30`; thiếu nó thì `finds` và `blows` báo hỏng giả.
+- **Chưa thử:** FPS (máy chủ không có card hình); mới xem ảnh hai trong mười một bộ đồ phe.
+- `steps()` trong `moves.py`: hết lỗi `IndexError` khi hàng cuối còn nhấc chân, như Quản lý 2 báo. Chân giữ đúng thế đã đặt. Chưa nặn lại `phu_04`.
+- `TEP.txt` chưa dựng lại; người gộp dựng.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -499,6 +570,8 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Hoạt ảnh chết của 12 loài quái thường | chưa làm | | `LICH-DEM.md` xếp sau đợt nâng đồ hoạ |
 | Bốn quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 9/9 con; mắt linh_xuong đã sửa; đã gộp `main` 839c1b8 |
 | Ngón tay giật khi cầm cán (trùm 2, 3, 5, 7, gunnar, edric) | xong mã nguồn, chờ trộn; chủ của thân nặn lại | commit có dòng này | `nan/moves.py`, `nan/people.py`, `nan/bones.py` |
+| Phế tích và đồ u ám: 21 món dựng lại, ba dáng cho bảy món | xong, chờ trộn | c738672 | xem mục "phế tích và đồ u ám" ngay trên; chưa đo FPS |
+| Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | commit có dòng này | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -606,6 +679,17 @@ Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo đượ
 - `nan/xa.gd`: thêm ngưỡng `linh_khien` 5,5 cm để lưới nhẹ còn 10 nghìn. `nan/chup_trum.gd`: chụp được cả thân không ghi chiều cao.
 
 **Phần đồ họa Quản lý 1 được giao (nhà, ba boss phụ, ba quái) đã xong.** Tinh anh `linh_khien cung_gai ky_si` do Quản lý 4 nhận.
+
+**Vua Không Tên, sửa nốt lỗi hình (Quản lý 1, 24/12)**, cả hai thân `trum_10` và `trum_10_2`:
+
+- **Giáp hông:** trước bị vạt áo nuốt mỗi khi chân nâng. Nay mỗi tấm bám theo mảng áo ngay dưới nó (`ride()` trong `nan/boss_10.py`). Đo từng khung hình 26 động tác thân một và 25 động tác thân hai: không khung nào áo nhô qua giáp. Hoa văn dây leo trên giáp trước bị chìm, nay nổi đủ.
+- **Vương miện ở `attack2`:** trước tính vị trí theo đầu nên lún vào ngón hoặc trôi khỏi tay. Nay lơ lửng ngay trên vuốt tay trái, xoay chậm một vòng, theo đúng bàn tay (`aloft()`). Chỗ gần tay nhất 4,4 cm. Độ dài và bốn mốc `strike` giữ nguyên.
+- **Kiếm:** mép lưỡi thân một có gờ mài liền, hết nét trắng đứt đoạn; gai quanh mắt lửa nằm trên mặt thép.
+- **Vòng than răng cưa là lỗi máy chụp:** `nan/chup_trum.gd` luôn chụp lưới nhẹ. Nay ở gần thì chụp lưới đầy đủ như trong game. Ai từng thấy trùm "vỡ cạnh" trong ảnh chụp gần thì chụp lại.
+- **Bản nặn của vua từng bị hỏng sau lần trộn 24/12:** `moves.py` gọi `easy(..., note=)`. Vua có bộ giải tay riêng, nên `boss_10.py` tự tắt `reach shoulder clear onto yields share`. Không sửa `moves.py`.
+- **Cho phim Blender (Chủ Tọa):** tên xương và tên động tác giữ nguyên, sáu động tác `phim_` chỉ đổi giáp hông, mũi chân và xương cầm đồ tay trái (`itemL`, ở `phim_bat`, tới 19°). Cần xuất lại: `cd nan && python bosses.py trum_10 && python blend.py trum_10`.
+- **Đạt:** `thu_trum`, `co_tay`, `soat` cả hai thân, phòng trưng bày, `quest vua-tran` (hai mạng, 61 giây và 128 giây). **Chưa làm:** đo FPS card đồ họa, chơi thật, xuất lại file Blender.
+
 | Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |
 
 ## 23/12: Cai gục ngã và chống vũ khí đứng dậy (NHÂN VẬT, Quản lý 2)

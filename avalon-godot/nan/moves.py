@@ -233,7 +233,7 @@ def steps(times, rows, secs, near_=.085):
     T = [float(t) for t in times]; Q = np.array([[float(x) for x in r] for r in rows]); fl = {}
     for S, c in (('L', 10), ('R', 14)):
         up = np.flatnonzero(np.abs(Q[:, c + 2]) > .02); i = int(up.max()) + 1 if len(up) else 0      # a leap that lifts the feet itself stays as it is, until he lands
-        P = Q[:, c:c + 2].copy(); L = []; last = len(T) - 1; free = T[i] if i else -1.; i0 = i
+        P = Q[:, c:c + 2].copy(); L = []; last = len(T) - 1; free = 1e9 if i > last else T[i] if i else -1.; i = i0 = min(i, last)      # the last row still in the air: he never lands in this move, the feet stay as they were keyed
         while i < last:
             if np.hypot(*(P[i + 1] - P[i])) < (near_ if i + 1 < last else 1e-3): P[i + 1] = P[i]; i += 1; continue
             j = i + 1; d = P[j] - P[i]
