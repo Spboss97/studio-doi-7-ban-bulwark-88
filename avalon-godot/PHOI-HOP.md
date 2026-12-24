@@ -535,3 +535,12 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 
 - Mắt, áo choàng và khăn của năm động tác nằm, ngồi đã đặt sẵn trong động tác (`meta.nam`). Trong Blender đừng cho gió thổi áo choàng ở các đoạn này, vì anh đang nằm lên nó. Trong Godot, `Actor` tự tắt vải đung đưa và chớp mắt lúc ấy.
 - Muốn đưa vào Blender: thêm các tên trên vào danh sách của `phim/xuat.gd` (tệp của Chủ Tọa, tôi không sửa).
+
+## 24/12: nặn lại trùm phụ (NHÂN VẬT, Quản lý 2)
+
+| Trùm phụ | Tam giác trước → sau | Bản nhìn xa | Xương | Đổi gì |
+|---|---|---|---|---|
+| `phu_04` Chũi Nuốt Đèn | khoảng 60.000 → 120.256 | 29.984 | 230 | Lông mảnh và dày, bờm trên gù; bàn tay có gân, nếp da, đệm thịt; vuốt mọc từ bao da; tua mũi có hạt cảm giác; râu; mắt mù nhắm; đuôi có ngấn. Mỗi ngón và mỗi tua mũi có hai xương, tự ngọ nguậy trong mọi động tác |
+
+- Tên, độ dài động tác và mốc `strike` giữ nguyên. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` vẫn báo da căng ở nách như bản cũ; xem ảnh lúc gầm và trồi lên không thấy rách. Chưa đo FPS.
+- **Gửi Quản lý 4:** `steps()` trong `moves.py` báo lỗi `IndexError` khi hàng cuối của động tác còn nhấc chân (chiêu Độn Thổ của `phu_04`). Tôi không sửa hàm chung, chỉ tránh ở riêng động tác đó.
