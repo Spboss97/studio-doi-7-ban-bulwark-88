@@ -269,7 +269,7 @@ func animate(dt: float) -> void:
 		var n := ills.step(dt); if n > 0 and not busy: hp = maxf(minf(hp, 1.0), hp - n)      # what burns in him never kills him, only the next blow does
 		if ills.has("hoi"): heal(2.0 * dt)
 		if slow > 0 and not ills.has("cham"): ills.put("cham", slow)
-		full = 99.0 + bag.level; if not ills.has("te"): _gain(BACK * (1.6 if ills.has("nhanh") else 1.0) * dt)
+		full = 99.0 + bag.level + give.get("nang", 0.0); if not ills.has("te"): _gain(BACK * (1.6 if ills.has("nhanh") else 1.0) * dt)
 	if strike >= 0:
 		strike += dt / body.length_of(move)
 		if asked and strike > 0.72: _blow()

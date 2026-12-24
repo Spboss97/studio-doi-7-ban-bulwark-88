@@ -8,7 +8,7 @@ const OWN := "vp-kiem_ngu"      # his own sword, asleep in its sheath: always at
 const ONCE := {"vk-thuong_cu": "vk-kiem_linh"}      # what is no longer in the game -> what an old bag gets for it
 var things: Array[Dictionary] = []        # {id, forge, new}
 var worn := {}                            # place -> index in things
-var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var elixir := ""; var ally := ""; var called := ""; var brood := Brood.fresh()      # brood: the eggs he carries and the creatures that hatched (brood.gd); called: the name the player gave him; friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
+var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var elixir := ""; var ally := ""; var called := ""; var brood := Brood.fresh(); var merit := Merit.none(); var dream := false      # merit: the points he has put into himself (merit.gd); dream: the bag of the opening night, where nothing is chosen; brood: the eggs he carries and the creatures that hatched (brood.gd); called: the name the player gave him; friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
 
 static func fresh() -> Bag: var b := Bag.new(); b.add("vk-kiem_gi"); b.goods = {"vp-thuoc_mau": 2, OWN: 1}; b.things[0].new = false; return b
 
@@ -80,7 +80,8 @@ func stats(swap := -1) -> Dictionary:      # swap: as if this thing were worn
 	var s := {}; for k in Items.GIVES: s[k] = 0.0
 	var w := worn.duplicate(); if swap >= 0: w[Items.place(things[swap].id)] = swap
 	for p in w: var t: Dictionary = things[w[p]]; var g := Items.gives(t.id, t.forge, t.get("extra", [])); for k in g: s[k] += g[k]
-	s.mau += 4.0 * (level - 1); s.cong += 1.5 * (level - 1); return s
+	s.mau += 4.0 * (level - 1); s.cong += 1.5 * (level - 1); s.nang = 0.0; var m := Merit.gives(merit); for k in m: s[k] += m[k]
+	return s
 
 func gain(n: int) -> bool:      # true: a level more
 	xp += n; if xp < need() or level >= 50: return false
@@ -90,7 +91,7 @@ func need() -> int: return 60 + 25 * (level - 1)
 
 func save(file := FILE) -> void:
 	if silent: return
-	var f := FileAccess.open(file, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"things": things, "worn": worn, "goods": goods, "level": level, "xp": xp, "done": done, "friends": friends, "ally": ally, "called": called, "elixir": elixir, "brood": brood}))
+	var f := FileAccess.open(file, FileAccess.WRITE); if f: f.store_string(JSON.stringify({"things": things, "worn": worn, "goods": goods, "level": level, "xp": xp, "done": done, "friends": friends, "ally": ally, "called": called, "elixir": elixir, "brood": brood, "merit": merit}))
 
 static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is left out
 	if not FileAccess.file_exists(file): return fresh()
@@ -111,7 +112,7 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	if Craft.ELIXIR.has(d.get("elixir", "")): b.elixir = d.elixir
 	b.brood = Brood.clean(d.get("brood"), int(d.get("level", 1)))
 	if d.get("called") is String: b.called = Called.clean(d.called)
-	b.level = clampi(int(d.get("level", 1)), 1, 50); b.xp = maxi(0, int(d.get("xp", 0))); return fresh() if b.things.is_empty() else b
+	b.level = clampi(int(d.get("level", 1)), 1, 50); b.xp = maxi(0, int(d.get("xp", 0))); b.merit = Merit.clean(d.get("merit"), b.level); return fresh() if b.things.is_empty() else b
 
 static func _extra(l: Variant) -> Array:
 	var out := []; if l is Array: for q in l: if q is Array and q.size() == 2 and Craft.EXTRA.has(q[0]) and (q[1] is float or q[1] is int) and out.size() < 4: out.append([String(q[0]), clampi(int(q[1]), 0, 30)])

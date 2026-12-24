@@ -61,7 +61,7 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    E take, talk    F forge, camp, save    I bag    M map    N quests    O nest    U great skill    Y order    F10 settings, all keys"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    E take, talk    F forge, camp, save    I bag    Tab points    M map    N quests    O nest    U great skill    Y order    F10 settings, all keys"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
@@ -944,7 +944,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 	if done.looks < 400: say.call("nobody was looked at", str(done))
 	print("KINDS ", ",".join(kinds.keys())); print("QUAI %s: %d of %d set out, %d kinds, %d strolled, crossing %.1f s with %d dashes, at most %d hunted him, %d stuck, %d blows on him, he felled %d with %d hits, step %.1f ms, people %d, everybody looked at %d times%s" % ["OK" if bad.is_empty() else "BAD", herd.made, asked, kinds.size(), strolled, took, dashes, most, stuck, hurt, fell, herd.hits, done.spent / 1000.0 / maxi(done.frames, 1), folk.size(), done.looks, "" if bad.is_empty() else " | " + str(bad)]); get_tree().quit()
 
-## A middling player clears the map: choi map.json [con=N] [lot=K] [do=day: with all the gear of that chapter]: goes to the nearest creature, strikes, steps aside from every other skill, drinks when he is low. As strong as one is by that chapter (Adventure._ready_for), with three flasks. The king and the side boss are away: they have their own trials.
+## A middling player clears the map: choi map.json [con=N] [lot=K] [diem=6,4,0,0,0: his points] [do=day: with all the gear of that chapter]: goes to the nearest creature, strikes, steps aside from every other skill, drinks when he is low. As strong as one is by that chapter (Adventure._ready_for), with three flasks. The king and the side boss are away: they have their own trials.
 func _do_choi(_d: String) -> void:
 	var dt := 1 / 60.0; var n := -1; var lot := 1
 	for a in OS.get_cmdline_user_args():
@@ -954,7 +954,8 @@ func _do_choi(_d: String) -> void:
 		if a.begins_with("man="): plan["stage"] = int(a.substr(4))
 	var land := int(plan.get("land", plan.get("chapter", 3)))
 	seed(lot); var rng := RandomNumberGenerator.new(); rng.seed = lot; story.hud.king = null; creatures(n, true); for f in story.foes: herd.big.erase(f); f.queue_free()
-	story.foes.clear(); (story.full_gear if "do=day" in OS.get_cmdline_user_args() else story._ready_for).call(land); hero.bag.goods["vp-thuoc_mau"] = 3; hero.wear(); hero.hp = hero.top; hero.set_physics_process(false); hero.place(Vector3(plan.start[0], 0, plan.start[1])); await get_tree().physics_frame
+	story.foes.clear(); (story.full_gear if "do=day" in OS.get_cmdline_user_args() else story._ready_for).call(land); hero.bag.goods["vp-thuoc_mau"] = 3; for a in OS.get_cmdline_user_args(): if a.begins_with("diem="): hero.bag.merit = Array(a.substr(5).split(",")).map(func(x): return int(x))
+	hero.wear(); hero.hp = hero.top; hero.set_physics_process(false); hero.place(Vector3(plan.start[0], 0, plan.start[1])); await get_tree().physics_frame
 	var made := herd.made; var elites := herd.all.filter(func(b): return b.elite).map(func(b): return [b.kind, snappedf(b.at.x, 0.1), snappedf(b.at.y, 0.1), snappedf(off(b.at), 0.1)]); var t := 0; var lost := 0.0; var was := hero.hp; var drunk := 0; var most := 0; var met := {}; var goal: Beast = null; var far: PackedInt32Array; var asked := 0; var first := -1.0; var before := Vector2.INF; var held := 0; var turns := 0; var aside := 0; var left_ := {}; var same := 0; var way_ := Vector2.ZERO
 	while not hero.down and herd.all.size() and t < 60 * 240:
 		var p := herd.here(); var hunt := herd.all.filter(func(b): return b.mood == "hunt" and b.at.distance_to(p) < 9.0); most = maxi(most, hunt.size()); if hunt and first < 0: first = t * dt

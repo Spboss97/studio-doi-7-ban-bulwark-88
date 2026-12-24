@@ -34,7 +34,7 @@ func _ready() -> void:
 
 ## A bag for this one night: all that shines, and his own sword while its blade still burns.
 func _armour() -> void:
-	var b := Bag.new(); b.silent = true; b.done = {"vao:%02d" % foe.throne: 1}; story.bag = b; story.hero.carry(b); story.full_gear(10); b.level = 30; b.add("vk-kiem_muoi", false); b.things[-1].forge = Craft.TOP; b.wear(b.things.size() - 1); b.goods["vp-thuoc_mau"] = 6
+	var b := Bag.new(); b.silent = true; b.dream = true; b.done = {"vao:%02d" % foe.throne: 1}; story.bag = b; story.hero.carry(b); story.full_gear(10); b.level = 30; b.add("vk-kiem_muoi", false); b.things[-1].forge = Craft.TOP; b.wear(b.things.size() - 1); b.goods["vp-thuoc_mau"] = 6
 	for t in b.things: t.new = false
 	story.hero.carry(b); story.hero.vigor = 99.0; world.bring_ally()
 	for p in PIECES: if b.worn.has(p): pieces.append([p, b.at(p).id]); Gear.put(story.hero.body, b.at(p).id, 1)

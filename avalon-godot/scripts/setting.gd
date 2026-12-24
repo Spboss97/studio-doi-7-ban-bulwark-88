@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const FILE := "user://cai-dat.cfg"
 const PACES := [["Theo màn hình", 0, DisplayServer.VSYNC_ADAPTIVE], ["60", 60, DisplayServer.VSYNC_DISABLED], ["120", 120, DisplayServer.VSYNC_DISABLED], ["Không giới hạn", 0, DisplayServer.VSYNC_DISABLED]]
-const KEYS := [["WASD", "Đi"], ["Shift", "Chạy"], ["Space", "Đánh"], ["Q", "Chuông"], ["C", "Lướt"], ["Z", "Đi rón rén"], ["V", "Ngồi"], ["H", "Uống máu"], ["1–8", "Bình thuốc"], ["E", "Nhặt, nói chuyện"], ["F", "Rèn, trại, lưu"], ["M", "Bản đồ"], ["I", "Túi đồ"], ["N", "Nhiệm vụ"], ["P", "Bạn đường"], ["R", "Kỹ năng bạn đường"], ["O", "Tổ ấp và quái đồng minh"], ["U", "Đại chiêu của quái"], ["Y", "Ra lệnh cho quái"], ["F10", "Cài đặt"], ["Esc", "Màn hình chọn map"]]
+const KEYS := [["WASD", "Đi"], ["Shift", "Chạy"], ["Space", "Đánh"], ["Q", "Chuông"], ["C", "Lướt"], ["Z", "Đi rón rén"], ["V", "Ngồi"], ["H", "Uống máu"], ["1–8", "Bình thuốc"], ["E", "Nhặt, nói chuyện"], ["F", "Rèn, trại, lưu"], ["M", "Bản đồ"], ["I", "Túi đồ"], ["Tab", "Chỉ số của Cai"], ["N", "Nhiệm vụ"], ["P", "Bạn đường"], ["R", "Kỹ năng bạn đường"], ["O", "Tổ ấp và quái đồng minh"], ["U", "Đại chiêu của quái"], ["Y", "Ra lệnh cho quái"], ["F10", "Cài đặt"], ["Esc", "Màn hình chọn map"]]
 static var shake := true; static var hints := true; static var full := false; static var pace := 0; static var read_ := false
 
 class Cog extends Button:      # the cogwheel, drawn

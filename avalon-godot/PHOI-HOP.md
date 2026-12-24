@@ -7,6 +7,17 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: bảng điểm chỉ số của Cai (Quản lý 1, theo lời chủ dự án)
+
+- **Phím Tab** (đã ghi vào `Setting.KEYS`), hoặc nút "Chỉ số (Tab)" dưới hình Cai trong túi đồ. Tệp `scripts/merit.gd` (lớp `Merit`), lưu trong túi đồ (`Bag.merit`).
+- Mỗi cấp 2 điểm, giống quái; mỗi chỉ số không cao hơn cấp của Cai. Năm chỉ số: Sức mạnh (tấn công), Thể lực (máu), Bền bỉ (giảm sát thương), Khéo léo (chí mạng, chạy, lướt), Tinh thần (năng lượng, tầm chuông). Càng cộng nhiều vào một chỗ, mỗi điểm càng cho ít. Muốn chỉnh mạnh yếu thì sửa `Merit.GIVE`.
+- Phần máu và sức đánh tự tăng theo cấp vẫn giữ nguyên. Người chơi cũ có đủ điểm của các cấp đã lên. Trận mở đầu không có điểm (`Bag.dream`).
+- Đổi lại điểm: ở bên lửa trại, không mất gì, khi không có quái đuổi theo.
+- Quái đồng minh tính sức theo Cai, nên điểm của Cai cũng làm nó mạnh lên một chút.
+- **Đo bằng `choi`** ở `c06-m03`, cấp 11, đủ trang bị, 8 lượt mỗi bên: không điểm mất trung bình 36% máu, 46 giây; 10 Sức mạnh và 10 Thể lực mất 24% máu, 45 giây. `choi` có thêm chữ `diem=10,10,0,0,0`.
+- **Dòng nối nhỏ trong tệp của Chủ Tọa:** một nút ở `bag_ui.gd`; dòng nhắc phím và chữ `diem=` ở `world.gd`; một mục ở `setting.gd`.
+- **Thử:** `quest diem` và các bài chung đều đạt. Chưa có người chơi thử; chưa đo các trận trùm khi có điểm.
+
 ## 24/12: Nhà Ấp ở làng, đội quái, điểm chỉ số (Quản lý 1, theo lời chủ dự án)
 
 Báo Chủ Tọa: xong trên nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `a59ec66`, tức có cả trang bị, vuốt ve và mệnh lệnh của Chủ Tọa. Đọc `QUAI-DONG-MINH.md`, mục "Nhà Ấp ở làng" và "Điểm chỉ số".

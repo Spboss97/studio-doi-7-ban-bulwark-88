@@ -29,6 +29,8 @@ func run(t: Object, w: Node3D) -> void:
 	w.errand.refresh(); await tour.call("the quests"); w.errand.journal(); await tour.call("the quest book"); w.errand.journal(); w.get_tree().paused = false
 	for i in 2: s.chart.open(i); await tour.call("the chart %d" % i); s.chart.close()
 	s.party.open(); await tour.call("the companions"); s.party.close()
+	for lv in [1, 6, 50]: b.level = lv; b.merit = Merit.none(); s.merit.open(); await tour.call("the points %d" % lv); for i in 5: see(s.merit.spend(i, 50), "a point"); s.merit.fill(s.merit.spend(i, 50)); await tour.call("the points %d %d" % [lv, i])
+	s.merit.sure = true; s.merit.fill(); await tour.call("the points once more"); see("Hãy đến bên lửa trại, lúc không có quái đuổi theo.", "points"); s.merit.close(); s.merit.risen(); b.merit = Merit.none(); s.merit.risen(); await tour.call("points to spend")
 	b.brood = Brood.fresh(); for i in 6: b.brood.eggs.append({"kind": Pet.KINDS[i], "clan": i, "warm": 0.0 if i % 2 else 999.0}); b.brood.pets.append({"kind": Pet.KINDS[i], "clan": i + 5, "lv": [1, 6, 7, 50, 12, 5][i], "xp": 0, "full": 90.0 if i % 2 else 5.0, "team": i < 3, "st": [i, 0, 0, 0]})
 	for i in 2: b.brood.beds[i] = {"kind": Pet.KINDS[i], "clan": i, "warm": 999.0 * i, "at": Time.get_unix_time_from_system()}
 	s.brood.open(); await tour.call("the nest")

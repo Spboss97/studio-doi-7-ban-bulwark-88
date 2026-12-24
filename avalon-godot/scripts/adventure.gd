@@ -5,7 +5,7 @@ extends Node3D
 
 const REACH := 1.15                            # what is counted (coins, ore) comes to him from here
 const XP := 14
-var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var shop := Shop.new(); var brood := Brood.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
+var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var shop := Shop.new(); var brood := Brood.new(); var merit := Merit.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
 
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
@@ -14,7 +14,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	if real and not bag.done.has(Memory.key(10)) and Legend.of(world.key).is_empty():      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
 		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
-	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); add_child(brood.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
+	add_child(hud.begin(hero)); add_child(pack.begin(hero)); add_child(party.begin(self)); add_child(brood.begin(self)); add_child(merit.begin(self)); hero.fallen.connect(func(): gone = 3.2; hud.shout("Cai gục xuống. Tiếng chuông gọi anh về trại.", 2.4))
 	var land := int(plan.get("land", plan.get("chapter", 1))); chapter = land; var seat: Array = plan.king if plan.get("king") else plan.boss if plan.get("boss") else []; way = world.herd.way; world.herd.fell.connect(_spoils); world.herd.fell.connect(fought)
 	var alone := OS.get_environment("TRUMPHU"); if alone: seat = []      # only this rival, near the start: to try him out (Dau-trum-phu.bat)
 	if seat: var f := Foe.make(11 if land == 10 and not plan.get("king") else land, Vector2(seat[0], seat[1]), hero, world.herd); f.facing = float(plan.get("boss_face", f.facing)); add_child(f); f.fallen.connect(_spoils); foes.append(f); world.herd.big.append(f); hud.king = f
@@ -212,7 +212,7 @@ func scatter(ids: Array, at: Vector3, brief := false) -> void:      # brief: wha
 		var l := Loot.drop(ids[i], at + Vector3(0, 0.6, 0), p); if brief and not l.gear(): l.stays = 75.0
 		add_child(l)
 
-func _xp(n: int) -> void: if bag.gain(n): Sound.flat("cap"); hud.shout("Cấp %d" % bag.level, 1.6); hero.heal(hero.top); hero.vigor = hero.full; hero.ills.put("manh"); hero.cast(Spells.shine(hero.global_position, Color("ffd070"), 1.2))
+func _xp(n: int) -> void: if bag.gain(n): Sound.flat("cap"); hud.shout("Cấp %d" % bag.level, 1.6); merit.risen(); hero.heal(hero.top); hero.vigor = hero.full; hero.ills.put("manh"); hero.cast(Spells.shine(hero.global_position, Color("ffd070"), 1.2))
 
 func _open(b: Loot) -> void:
 	for l in b.open(): add_child(l)
