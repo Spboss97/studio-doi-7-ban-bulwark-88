@@ -15,6 +15,7 @@ var legend := Legend.new()                     # the tales told on the quiet hid
 var repose := Repose.new()                     # fires, benches and chairs he can sit by (scripts/repose.gd)
 var hidden := Hidden.new()                     # the ways into the hidden maps and out of them (scripts/hidden.gd)
 var castle := {}                               # the dark castle, if this map has it (scripts/castle.gd)
+var works := Workplace.new()                   # anvil, table, sieve: what people work at (scripts/workplace.gd)
 var story := Adventure.new()                   # monsters, chests, the bag (scripts/adventure.gd)
 
 const AMBER := Color("ffa24a"); const GHOST := Color("6fd8c4")
@@ -53,7 +54,7 @@ func _ready() -> void:
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
 	layer[4].add_child(solids)
 	var args := OS.get_cmdline_user_args(); var file := Land.file if Land.file else "res://maps/trai-dam-lay.json"
-	if args and args[0] == "album" and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
+	if args and args[0] in ["album", "works"] and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
 	for a in args: if a.ends_with(".json"): file = a
 	key = file.get_file().get_basename()
 	args = PackedStringArray(words()); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
@@ -155,7 +156,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"round_tent": return [Props.yurt(4 + i)]
 		"stall": return [Props.stall(5 + i)]
 		"forge": return [Props.forge(6 + i)]
-		"anvil": return [Props.anvil(7 + i)]
+		"anvil": return [Wares.anvil(99)]      # bare: whoever works at it brings the iron (workplace.gd)
 		"trough": return [Props.trough(8 + i)]
 		"campfire": return [Props.fire(9 + i)]
 		"bench": return [Props.bench(10 + i)]
@@ -221,6 +222,7 @@ func _trail() -> Array:   # the shortest way through the map, from where he come
 	return out
 
 func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant at his stall, the smith at the forge, the one of this chapter by the fire, and villagers who stroll
+	works.w = self
 	if plan.has("folk"): trail = _trail(); return plan.folk
 	var n := clampi(int(plan.get("land", plan.get("chapter", 1))), 1, 10); var out := []; var main := false; var vil := 0; var r := RandomNumberGenerator.new(); r.seed = n if plan.get("people") else n * 100 + int(plan.get("stage", 1)); trail = _trail()
 	var clear := func(p: Vector2, room: float) -> bool: return Hero.dry(p) and Land.deck(p.x, p.y) < -9 and free_at(p, room) and out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 1.3) and roads.room(p) > 0.5 and walked[roads.cell(p)] < Way.FAR and trail.all(func(q): return p.distance_to(q) > 1.1)
@@ -229,39 +231,48 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 		if who == "": who = "dan_%d" % (vil % 3) if main else OF_LAND[n - 1]; vil += int(main); main = true
 		var best := Vector2(0, 1); var least := 99.0
 		for l in Land.ROADS: for a in l: if Vector2(a.x - q[0], a.y - q[1]).length() < least: least = Vector2(a.x - q[0], a.y - q[1]).length(); best = Vector2(a.x - q[0], a.y - q[1])
-		out.append([who, q[0], q[1], rad_to_deg(atan2(best.x, best.y)), "work" if who == "tho_ren" else ""])
+		out.append([who, q[0], q[1], rad_to_deg(atan2(best.x, best.y)), "work" if who in ["tho_ren", "gunnar"] else ""]); _dress(out[-1])
 	var hub := Vector2(out[0][1], out[0][2]) if out else Vector2(plan.start[0], plan.start[1])   # a map without a camp: they are met near the place where he comes in
 	for k in 300:   # three more, each with a straight free way of a few steps
 		if vil >= 3: break
 		var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.0, 7.5); var b := a + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 4.0); var ok := true
 		for i in 13: ok = ok and clear.call(a.lerp(b, i / 12.0), 0.42)
 		if not ok or a.distance_to(Vector2(plan.start[0], plan.start[1])) < 1.5: continue
-		if not main: out.append([OF_LAND[n - 1], a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y))]); main = true
+		if not main: out.append([OF_LAND[n - 1], a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if n == 4 else ""]); _dress(out[-1]); main = true
 		else: out.append(["dan_%d" % maxi(vil, 0), a.x, a.y, r.randf() * 360.0, "", [[a.x, a.y], [b.x, b.y]]]); vil += 1
 	var own := "npc_%02d" % n
 	if Cast.PEOPLE.has(own) and ResourceLoader.exists("res://nhan-vat/%s.res" % own):   # the one found in this chapter only, busy with a trade of their own near the camp
 		for k in 400:
 			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.0 + k * 0.02)
-			if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.5: out.append([own, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
+			if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.5 and works.good(own, a, 0.0, 1.0 if k < 200 else 0.4 if k < 330 else 0.0): out.append([own, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); _dress(out[-1]); break
 	if GUESTS.has(key):
 		var who: String = GUESTS[key]
 		for k in 600:
 			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 5.0 + k * 0.02); var free: bool = clear.call(a, 0.9) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 2.0
 			for o in out: free = free and a.distance_to(Vector2(o[1], o[2])) > 1.8
-			if free: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
+			if free and works.good(who, a, 0.0, 1.0 if k < 300 else 0.0): out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); _dress(out[-1]); break
 	if not plan.has("hidden") and not plan.has("city"):      # wherever there are people, there is a smith to strike and a healer to brew
 		for who in ["tho_ren", "lai_buon"]:
 			if out.any(func(q): return q[0] == who): continue
-			for k in 600:
+			for k in 1400:
 				var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.5 + k * 0.02)
-				if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.8: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if who == "tho_ren" else ""]); break
+				if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.8 and works.good(who, a, 0.0, 1.0 if k < 400 else 0.4 if k < 1200 else 0.0): out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if who == "tho_ren" else ""]); _dress(out[-1]); break
 	return out
+
+func _dress(q: Array, who := "", may_turn := true) -> void:   # his anvil, his table, his sieve: they are set down with him, and he stands before them
+	var l := works.dress(who if who else q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), may_turn); q[1] = l[0].x; q[2] = l[0].y; q[3] = rad_to_deg(l[1])
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
 	var talks := "res://maps/loi/%s.json" % key; var chat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(talks)) if FileAccess.file_exists(talks) else {}      # who -> ten lines of small talk
 	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	var tale := Legend.of(key)      # a quiet hidden map: who lives there tells a hidden tale (scripts/legend.gd)
-	for q in _dwellers():
+	var all_ := _dwellers()
+	if tale: for q in all_: if q.size() > 4 and q[4] == "work": _dress(q, "ke_" + q[0] if q[0].begins_with("dan_") else q[0], false)
+	if plan.has("folk") and not tale:
+		all_ = all_.duplicate(true)
+		for q in all_: taken.append([Vector2(q[1], q[2]), 0.45])
+		for q in all_: var t: Dictionary = MenuTalk.person(key, q[0].substr(6)) if q[0].begins_with("nguoi:") else {}; _dress(q, "" if t.is_empty() else str(t.code) if t.code in ["thuoc", "quang"] else "tho_ren" if t.code == "ren" else str(t.get("body", t.get("like", ""))), false)
+	for q in all_:
 		if q[0].begins_with("nguoi:"): _townsman(q); continue
 		if not tale and not q[0].begins_with("dan_") and not ResourceLoader.exists("res://nhan-vat/%s.res" % q[0]): continue      # their body is still being made
 		var who: String = q[0]; var vil := who.begins_with("dan_") and not tale; var a := Legend.body(tale, int(plan.land)) if tale else Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
@@ -422,6 +433,8 @@ func puffs(p: Vector3, n: int, life: float, size: float, rise: float, col: Color
 
 func _air() -> void:
 	for f0 in fires:
+		if f0[0] == "hearth":      # a smith's small fire (workplace.gd)
+			var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(0.46, 0.34); f.mesh = m; f.material_override = sm("flame", {"seed": f0[1].x, "power": 2.0}); f.position = f0[1] + Vector3(0, 0.86, 0.04).rotated(Vector3.UP, f0[2]); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(f); puffs(f0[1] + Vector3(0, 0.95, 0), 6, 1.1, 0.03, 0.9, Color(1.0, 0.6, 0.2), true, Vector3(0.2, 0.05, 0.12), 0.2, 0.9, false); continue
 		var forge: bool = f0[0] == "forge"; var o := func(v: Vector3) -> Vector3: return f0[1] + v.rotated(Vector3.UP, f0[2])
 		var size := Vector2(0.75, 0.5) if forge else Vector2(0.95, 1.05)
 		for i in 2 if forge else 3: var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = size * (1.0 - 0.18 * i); f.mesh = m; f.material_override = sm("flame", {"seed": i * 3.7 + f0[1].x, "power": 2.0}); f.position = o.call(Vector3((i - 1) * 0.10, 0.74 if forge else 0.42, (0.55 if forge else 0.0) + 0.05 * i)); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; layer[6].add_child(f)
@@ -695,6 +708,23 @@ func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three v
 		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.save_jpg(dir + "/" + key + q[0] + ".jpg", 0.9)
 		if q[0] == "-2": im.resize(400, 225, Image.INTERPOLATE_LANCZOS); var f := FileAccess.open("res://maps/nho/%s.thumb" % key, FileAccess.WRITE); f.store_buffer(im.save_jpg_to_buffer(0.86)); f.close()
 	print("album ", key); var n := keys.find(key) + 1
+	if n >= keys.size(): get_tree().quit()
+	else: Land.file = "res://maps/%s.json" % keys[n]; get_tree().change_scene_to_file("res://main.tscn")
+func _do_works(dir: String) -> void:   # works DIR c01-m01 ... : has everybody who works something to work at, and a smith his anvil under the hammer? DIR "-": no pictures
+	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); var bad := []; hint.visible = false; clock.visible = false; hero.driven = true
+	for c: CanvasLayer in find_children("*", "CanvasLayer", true, false): c.visible = false
+	for f: Folk in folk:
+		var me := Vector2(f.position.x, f.position.z); var had := []; var kind := f.id
+		for k: String in works.done: var l := k.split(" "); if Vector2(float(l[1]), float(l[2])).distance_to(me) < 0.05: had = works.done[k][1].map(func(q): return q[0]); kind = l[0]
+		if f.chore == "work" and had.is_empty() and not f.roads: bad.append("%s works at nothing" % f.id)
+		if kind == "tho_ren" and not ("anvil" in had or "bar" in had): bad.append("a smith without an anvil: " + f.id)
+		if kind in Workplace.KIT or Workplace.of(kind) in Workplace.KIT: print("  %s %s: %s of %d" % [key, f.id, ", ".join(had), Workplace.KIT[Workplace.of(kind)].size()])
+		if dir == "-" or had.is_empty(): continue
+		heaven.set_now(11.0, "nang"); var t := f.home; var at_ := Workplace.out(me, t, 2.3, 3.3); hero.place(Vector3(me.x - sin(t) * 1.6, 0, me.y - cos(t) * 1.6), 0.8); hero.visible = false; free_cam = true; f.talking = false; f.body.hold("work" if f.chore else "", 0.0)
+		for i in 14: await get_tree().process_frame
+		var y := f.position.y; set_process(false); cam.look_at_from_position(Vector3(at_.x, y + 2.2, at_.y), f.position + Vector3(sin(t) * 0.5, 0.75, cos(t) * 0.5)); cam.fov = 42; for i in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s-%s.jpg" % [dir, key, f.id.replace(":", "_")], 0.9); set_process(true)
+	print("WORKS ", key, " OK" if bad.is_empty() else " FAIL " + "; ".join(bad)); var n := keys.find(key) + 1
 	if n >= keys.size(): get_tree().quit()
 	else: Land.file = "res://maps/%s.json" % keys[n]; get_tree().change_scene_to_file("res://main.tscn")
 func _do_folk(dir: String) -> void:   # he goes to each one in the camp and talks
