@@ -1,7 +1,8 @@
 """Moves of people: standing, walking, running, speaking, working and fighting. Hands and feet reach for places, the rest follows."""
+import json
 from human import *
 from scipy.spatial.transform import Rotation
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, CubicSpline
 
 PI, TAU = np.pi, 2 * np.pi
 _kc = {}
@@ -12,6 +13,23 @@ def kf(t, times, vals):
     key = (tuple(times), np.asarray(vals, float).tobytes())
     if key not in _kc: _kc[key] = PchipInterpolator(times, np.asarray(vals, float), axis=0)
     return _kc[key](np.clip(t, times[0], times[-1]))
+
+
+TUNE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chinh.json'))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chinh.json')) else {}
+
+
+def tuned(name, goals, dirs):
+    """The keys of a blow with small changes found by trying thousands of them against the measures of fist, shaft and body (metres; and how much a direction leans): with these a real forearm can follow."""
+    d = TUNE.get(name)
+    if not d: return goals, dirs
+    return [tuple(A(*q) + A(*e)) for q, e in zip(goals, d['q'])], [tuple(unit(A(*u)) + A(*e)) for u, e in zip(dirs, d['u'])]
+
+
+def flow(t, times, vals, w=.5):
+    """As kf, but it does not come to rest at every key: it swings a little past it, as an arm with weight does."""
+    key = (tuple(times), np.asarray(vals, float).tobytes(), 'flow')
+    if key not in _kc: _kc[key] = CubicSpline(times, np.asarray(vals, float), axis=0, bc_type='clamped')
+    return kf(t, times, vals) * (1 - w) + _kc[key](np.clip(t, times[0], times[-1])) * w
 
 
 def wave(t, n=1, ph=0.): return np.sin(TAU * (t * n + ph))
@@ -44,6 +62,14 @@ class Mover:
 
     def curl(s, p, side, a, b=None, thumb=None):
         g = 1 if side[-1] == 'L' else -1; b = a * 1.1 if b is None else b; ax = A(0, .25 * 0, 1); p.R['fing' + side] = rot((0, .12 * g, 1), -g * a); p.R['fing2' + side] = rot((0, .12 * g, 1), -g * b); p.R['thumb' + side] = eul(0, 0, -g * (a * .35 if thumb is None else thumb)) @ eul(0, -g * (a * .30 if thumb is None else thumb), 0); return p
+
+    soft = False      # True (Cai): hips lead, the chest follows, then the arms, last what they hold; nothing stops dead (24/12)
+    secs = 1.; drag = (0., 0.)      # how long the move is; how far the chest has just turned and bent: free arms come after it
+
+    def way(s, t, times, vals, late=0.):
+        """A road through poses. late: so many seconds behind the others (less than nought: before them); at both ends of the move all are together."""
+        if not s.soft: return kf(t, times, vals)
+        return flow(np.clip(t - late / s.secs * float(smooth(0, .16, t) * (1 - smooth(.80, 1., t))), 0, 1), times, vals)
 
     ease = True       # arms as a human has them; False: as everybody was made before 24/12
     roll = .5         # how much of the turn of a hand the forearm takes over, so that the wrist is not wrung like a wet cloth
@@ -197,7 +223,7 @@ class Mover:
     # ---- going
     def go(s, t, stride=.62, lift=.10, duty=.62, bob=.022, lean=.05, sway=.022, width=0., arms=None, twist=.12, run=0., heel=.55, look=(0, 0, 0), yaw=.10, low=0.):
         """One full cycle (two steps). t 0: the left heel strikes."""
-        p = s.pose(); ph2 = np.cos(TAU * 2 * (t - .06 if not run else t - .16)); h = -bob * ph2 * (1 if not run else -1) - .012 - .02 * run - low; sw = sway * np.cos(TAU * (t - .28)); s.trunk(p, lean * .7, -twist * np.cos(TAU * t) * 1.0, -.03 * np.cos(TAU * (t - .28)), (sw, h, lean * .10), lean * .3, twist * .8 * np.cos(TAU * t), .045 * np.cos(TAU * (t - .28)) * (1 - .3 * run), (look[0] - lean * .3, look[1] + 0 * t, look[2]))
+        p = s.pose(); ph2 = np.cos(TAU * 2 * (t - .06 if not run else t - .16)); h = -bob * ph2 * (1 if not run else -1) - .012 - .02 * run - low; sw = sway * np.cos(TAU * (t - .28)); c1 = twist * np.cos(TAU * t); c2 = twist * np.cos(TAU * (t - .035)) * 1.5 if s.soft else c1; nod = .018 * np.cos(TAU * 2 * (t - .12)) * s.soft; s.trunk(p, lean * .7 + nod, -c2, -.03 * np.cos(TAU * (t - .28)) * (1 + .5 * s.soft), (sw, h, lean * .10), lean * .3, .8 * c1, .045 * np.cos(TAU * (t - .28)) * (1 - .3 * run), (look[0] - lean * .3 - nod * .8, look[1] + (c2 - .8 * c1) * .8 * s.soft, look[2]))
         for S, o in (('L', 0.), ('R', .5)):
             q = (t + o) % 1.; half = stride / 2
             if q < duty: a = q / duty; z = half - stride * a; y = 0.; pit = -.30 * (1 - smooth(0, .16, a)) * (1 - .6 * run) + heel * smooth(.55, 1., a) ** 1.4
@@ -208,8 +234,12 @@ class Mover:
     def swing(s, p, t, run=0., amt=1., sides='LR'):
         for S, g, o in (('L', 1, 1.), ('R', -1, -1.)):
             if S in sides:
-                a = -np.cos(TAU * t) * o * amt; R, q = p.glob('clavi' + S); sh = p.up('arm' + S); base = p.glob('arm' + S)[1] / s.k
-                if run: s.hand(p, S, base + A(g * (.06 - .06 * max(a, 0)), -.30 + .08 * a, .10 + .27 * a), (g * .5, -.2, -1), curl=.9)
+                a = -np.cos(TAU * (t - .03 * s.soft)) * o * amt; R, q = p.glob('clavi' + S); sh = p.up('arm' + S); base = p.glob('arm' + S)[1] / s.k
+                if s.soft:      # the elbow folds after the upper arm has gone, and the hand hangs behind both
+                    b = -np.cos(TAU * (t - .10)) * o * amt; d = .5 + .5 * b; w_ = np.sin(TAU * (t - .08)) * o * amt
+                    if run: s.hand(p, S, base + A(g * (.07 - .09 * max(b, 0)), -.33 + .10 * d + .03 * a, .10 + .28 * a), (g * .5, -.2, -1), turn=(.16 * w_, 0, 0), curl=.85 + .12 * b)
+                    else: s.hand(p, S, base + A(g * (.10 - .035 * a), -.482 + .055 * d * d, .055 + .21 * a), (g * .5, -.1, -1), turn=(.20 * w_, 0, 0), curl=.36 + .08 * b)
+                elif run: s.hand(p, S, base + A(g * (.06 - .06 * max(a, 0)), -.30 + .08 * a, .10 + .27 * a), (g * .5, -.2, -1), curl=.9)
                 else: s.hand(p, S, base + A(g * (.10 - .02 * a), -.475 + .02 * abs(a), .06 + .21 * a), (g * .5, -.1, -1), curl=.35)
         return p
 
@@ -259,14 +289,22 @@ def steps(times, rows, secs, near_=.085):
 
 def act(m, C, name, secs, times, rows, hands, marks=None, loop=False, jaw=None):
     """A keyed move. rows per time: (trunk bend, turn, lean, hip x, y, z, hip bend, hip turn, head bend, head turn, Lx, Lz, Ly, Lpitch, Rx, Rz, Ry, Rpitch)."""
-    at = steps(times, rows, secs) if name != 'dash' and not loop else None
+    at = steps(times, rows, secs) if name != 'dash' and not loop else None; T_ = np.asarray(rows, float)
+
+    def body(t):      # hips before chest, chest before head; the feet as they are told
+        v = np.array(kf(t, times, rows))
+        if m.soft:
+            for c, e in ((slice(3, 8), -.050), (slice(0, 3), -.022), (slice(8, 10), .0)): v[c] = m.way(t, times, T_[:, c], e)
+        return v
+    m.secs = secs
 
     def fn(t):
-        v = np.array(kf(t, times, rows)); p = m.pose()
+        m.secs = secs; v = body(t); p = m.pose()
+        if m.soft: b = body(max(t - .075 / secs, 0.)); m.drag = (v[1] + v[7] - b[1] - b[7], v[0] + v[6] - b[0] - b[6])
         for S, c in (('L', 10), ('R', 14)):
             q = at(t, S) if at else None
             if q: v[c:c + 3] = q
-        m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3); hands(p, t)
+        m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3); hands(p, t); m.drag = (0., 0.)
         if jaw: p.turn('jaw', kf(t, *jaw))
         return m.skirts(p)
     C.bake(name, fn, secs, loop, marks=marks)
@@ -372,5 +410,5 @@ def fall(m, C, hands=None, secs=1.5, back=False, lie=.135):
 
 
 def flinch(m, C, arms, secs=.45):
-    def fn(t): e = np.sin(PI * min(t * 1.6, 1)) if t < .625 else 0.; e = pulse(t, 0, .16, .3, 1.); p = m.pose(); m.trunk(p, -.20 * e, .35 * e, .08 * e, (0, -.03 * e, -.07 * e), -.05 * e, .1 * e, 0, (.28 * e, -.25 * e, .1 * e)); m.leg(p, 'L', .012, .02 + .02 * e); m.leg(p, 'R', .02, -.03 - .10 * e, .16 * e * (1 - e), .25 * e); arms(p, t, 'idle'); return m.skirts(p)
+    def fn(t): e = np.sin(PI * min(t * 1.6, 1)) if t < .625 else 0.; e = pulse(t, 0, .16, .3, 1.); p = m.pose(); e0 = pulse(max(t - .17, 0.), 0, .16, .3, 1.); m.drag = (.45 * (e - e0) * m.soft, -.25 * (e - e0) * m.soft); m.trunk(p, -.20 * e, .35 * e, .08 * e, (0, -.03 * e, -.07 * e), -.05 * e, .1 * e, 0, (.28 * e, -.25 * e, .1 * e)); m.leg(p, 'L', .012, .02 + .02 * e); m.leg(p, 'R', .02, -.03 - .10 * e, .16 * e * (1 - e), .25 * e); arms(p, t, 'idle'); m.drag = (0., 0.); return m.skirts(p)
     C.bake('hit', fn, secs, False)
