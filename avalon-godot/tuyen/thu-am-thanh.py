@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GO
 
 src = (ROOT / "tuyen/am-thanh.py").read_text(encoding="utf8"); a = src.index("\nT = {}"); q = {}; exec(compile(src[a:src.index("\ndef ", a)], "am-thanh.py", "exec"), q)      # only its lists: the rest wants numpy and a graphics card
 names = [k + (f"-{i + 1}" if v[2] > 1 else "") for k, v in q["T"].items() for i in range(v[2])] + ["canh-" + k for k in q["P"]] + ["nhac-" + k for k in q["M"]]
+import giong; names += [f"loi/quai-{w}/{giong.name(l[0])}" for w, v in __import__("json").loads((ROOT / "maps/quai-noi.json").read_text(encoding="utf8")).items() for g in v.values() for l in g]      # what the creatures say
 
 
 def run(part):
@@ -23,4 +24,4 @@ for out in outs:
         if l.startswith(("ok ", "FAIL", "AM ")): print(l)
         if l.startswith("ASKED "): asked |= set(l.split()[1:])
     for l in wrong[:12]: print("FAIL", l[:300])
-print("not asked for in this test:", " ".join(n for n in names if n not in asked and n.rsplit("-", 1)[0] not in asked) or "none"); sys.exit(int(bad > 0))
+print("not asked for in this test:", " ".join(n for n in names if not n.startswith("loi/") and n not in asked and n.rsplit("-", 1)[0] not in asked) or "none"); sys.exit(int(bad > 0))

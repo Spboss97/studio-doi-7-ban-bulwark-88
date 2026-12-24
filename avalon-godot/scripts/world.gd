@@ -258,6 +258,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	var tale := Legend.of(key)      # a quiet hidden map: who lives there tells a hidden tale (scripts/legend.gd)
 	for q in _dwellers():
+		if not tale and not q[0].begins_with("dan_") and not ResourceLoader.exists("res://nhan-vat/%s.res" % q[0]): continue      # their body is still being made
 		var who: String = q[0]; var vil := who.begins_with("dan_") and not tale; var a := Legend.body(tale, int(plan.land)) if tale else Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
 		var f := Folk.make(a, tale.name if tale else Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small; f.id = who
@@ -277,7 +278,8 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	if f == null: return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
 	if s and not Legend.of(key): story.meet(f.id)      # who tells a hidden tale only looks like one of them
-	if s: Sound.flat("noi")
+	if s: Sound.flat("noi"); quiet = maxf(quiet, Voice.say("ke-" + key if Legend.of(key) else f.id, s) + 0.8)
+	else: Voice.hush()
 	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
@@ -286,7 +288,7 @@ func _company(dt: float) -> void:
 	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
 	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
 	quiet -= dt
-	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
+	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); Voice.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
 	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
 	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
@@ -507,12 +509,12 @@ func _marks() -> void:   # empty places for creatures, people and the boss: whoe
 			if p.size() > 2 and p[2] is String: m.set_meta("canh", p[2])   # the thing this person belongs to
 
 func _title(ui: CanvasLayer) -> void:
-	if not plan.has("stage"): return
-	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.stage); var next := [n, s + 1] if s < 10 else [n + 1, 1]; if next[0] <= 10: after = "res://maps/c%02d-m%02d.json" % next
+	var last: Array = Land.ENDS.get(key, []); if not plan.has("stage") and last.is_empty(): return
+	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.get("stage", 1)); var next := [n, s + 1] if s < 10 else [n + 1, 1]; var to: String = last[3] if last else "c%02d-m%02d" % next if next[0] <= 10 else Land.end_of(10); after = "res://maps/%s.json" % to if to else ""
 	if after and not FileAccess.file_exists(after) or plan.has("hidden"): after = ""
 	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
 	if words().size() > 1: return
-	var t := Label.new(); t.text = "Chương %d · %s\n%s" % [n, "map ẩn" if plan.has("hidden") else "màn %d" % s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
+	var t := Label.new(); t.text = "%s\n%s" % [last[1], plan.name] if last else "Chương %d · %s\n%s" % [n, "map ẩn" if plan.has("hidden") else "màn %d" % s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
 	if heaven.idea: var y := Label.new(); y.text = heaven.idea; y.add_theme_font_size_override("font_size", 21); y.add_theme_color_override("font_color", Color("efe9da")); y.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; y.custom_minimum_size = Vector2(860, 0); t.add_child(y); y.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); y.position.y += 64
 	var w := create_tween(); w.tween_interval(4.6); w.tween_property(t, "modulate:a", 0.0, 1.2); w.tween_callback(t.queue_free)
 

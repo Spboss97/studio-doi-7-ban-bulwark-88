@@ -1180,6 +1180,11 @@ def phu_10():
     C.bake('guard', lambda t: (lambda p: (m.trunk(p, .10, -.25, 0, (0, -.09, 0), .05, -.2, 0, (0, .35, 0)), m.leg(p, 'L', .05, .18, yaw=.2), m.leg(p, 'R', .06, -.20, 0, .15, yaw=.5), m.grip(p, 'R', (-.05, 1.22 + .008 * wave(t), .44), (.90, .45, .1), (0, 0, 1), elbow=(-.8, -.3, -.4)), m.hand(p, 'L', (.24, 1.34, .40 + .008 * wave(t)), (.8, -.4, -.3), along=(-.2, 1, .1), palm=(0, 0, 1), curl=.05), m.skirts(p))[-1])(m.pose()), 1.4)
     T_ = [0, .25, .42, .74, 1]; act(m, C, 'howl', 1.9, T_, [N, (.30, 0, 0, 0, -.14, 0, .12, 0, .3, 0) + N[10:], (-.22, 0, 0, 0, .02, 0, -.08, 0, -.4, .2) + N[10:], (-.22, 0, 0, 0, .02, 0, -.08, 0, -.4, -.2) + N[10:], N], keyed(T_, [r0, (-.20, 1.05, .36), (-.50, 1.56, .14), (-.50, 1.58, .14), r0], [d0, (0, 1, .1), (-.35, 1, 0), (-.35, 1, 0), d0], [(.24, .95, .12), (.14, 1.05, .36), (.54, 1.34, .24), (.54, 1.36, .24), (.24, .95, .12)], [(0, -.8, .6), (-.5, .5, .5), (.8, .3, .5), (.8, .3, .5), (0, -.8, .6)]), dict(strike=.80)); daze(m, C, lambda p, t, mode: (m.grip(p, 'R', (-.34, .98, .24), (-.12, 1, .15), elbow=(-.7, -.6, -.6)), m.hand(p, 'L', (.10, 1.44, .22), (.9, -.2, -.1), along=(-.4, 1, 0), palm=(0, 0, -1), curl=.4)), 1., 1.6)
     for n_ in list(C.all): glasses(C, n_, PANE, SPL, up(1.15))
+    old = len(sk.shields)
+    # a storm from behind: his back is a wide flat wall, or the middle of the cloak rolls round his waist and hangs before him; the places are those of the big body
+    for b, y, z, r in (('chest', 2.21, .02, .17), ('chest', 2.02, 0, .19), ('spine', 1.82, 0, .21), ('hips', 1.62, 0, .24), ('hips', 1.40, 0, .26), ('hips', 1.16, 0, .28), ('hips', .90, 0, .29)): sk.shield(b, A(-.62, y, z) / 1.72, A(.62, y, z) / 1.72, r / 1.72)
+    sk.shield('chest', A(0, 2.30, -.03) / 1.72, A(0, 2.52, -.02) / 1.72, .13 / 1.72)      # and the scarf goes round his neck
+    sk.shields = sk.shields[old:] + sk.shields[:old]      # do_tay.gd takes the last shape of each bone for his flesh: these are only for the cloth
     finish_big(sk, M, C, 'phu_10', 1.72, dict(main='aab4c8', second='56607a', metal='c8d2e4', cloth='1c2436', glow='bfe4ff', pale='e8f0ff'), 1.80, .62, looks=dict(rim=.35, rim_col='bfe4ff'), lights=[dict(bone='chest', off=[0, .15, .4], col='bfe4ff', range=3.2, power=.7)])
 
 

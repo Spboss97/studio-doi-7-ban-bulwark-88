@@ -80,6 +80,11 @@ static func _shape(x: float, z: float, far := -9.0, front := 0.0) -> Vector2:
 	return Vector2(h, on)
 
 static var shift := 0
+## The hundred maps keep their numbers. The fishing village comes before the first, the castle after the last: [name, what it is, the chapter whose list shows it, the map it leads to].
+const ENDS := {"mo-dau-song-ru": ["Làng Chài Sóng Ru", "Mở đầu", 1, "c01-m01"], "mo-dau-hac-thanh": ["Hắc Thành Trên Vách Biển", "Hồi kết", 10, ""]}
+static func end_of(chapter: int) -> String:
+	for k in ENDS: if ENDS[k][2] == chapter: return k
+	return ""
 static var file := ""   # the map that was chosen in the menu
 static func make() -> void:
 	_n = FastNoiseLite.new(); _n.seed = 21 + shift; _n.frequency = 0.11; _n.fractal_octaves = 2

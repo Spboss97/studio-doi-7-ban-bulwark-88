@@ -90,6 +90,7 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 | **Elen** | Gọi anh trai về, dù chỉ gặp một lần | Mỗi hồi chuông mất một năm đời. Cô tự xin ở lại, không ai khóa cô |
 | **Mari**, chừng 18 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
 | **Bà Nesta**, vá lưới, chữa bệnh | Giữ Mari và làng được yên | Lúc vớt lên, Cai không có hơi thở. Bà cũng biết Mari đến từ chiếc thuyền tu viện |
+| **Carys**, 30 tuổi, thợ khâu buồm, con gái ruột bà Nesta, chị nuôi của Mari **[chủ]** | Giữ Mari không bị bỏ lại lần nữa | Mang tiếng người phụ nữ đẹp nhất làng, tự giễu chuyện ấy. Chồng mất tích ngoài khơi sáu năm. Không yêu đương với Cai |
 | **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai. Ông mong con đừng nhớ ra, vì nhớ ra thì con sẽ quay lại lâu đài |
 
 Mari và Cai là tình anh em. Không viết thành chuyện yêu đương: Mari là đứa trẻ anh từng cứu.
