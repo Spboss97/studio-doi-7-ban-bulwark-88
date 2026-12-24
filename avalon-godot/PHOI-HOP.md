@@ -175,6 +175,44 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đã đặt vật riêng của chương 1 đến 9 vào map chính: 36 vật trên 26 map, đủ danh sách trong LICH-DEM.md.** Chỉ thêm vào cuối `things`; vật cũ, đường, quái, người giữ nguyên từng con số.
+
+| Map | Vật (x; z) |
+|---|---|
+| `c01-m02` | `c01_names` (-8,4; -1,9) |
+| `c01-m04` | `c01_roof` (-8,4; -4,6) |
+| `c01-m08` | `c01_press` (14,0; -4,6) |
+| `c01-m10` | `c01_roof` (6,8; -2,0) |
+| `c02-m08` | `c02_traps` (14,4; -3,4) |
+| `c02-m09` | `c02_den` (14,4; -6,6) |
+| `c02-m10` | `c02_oath` (14,8; -1,8) |
+| `c03-m05` | `c03_shrine` (-5,2; 1,8) |
+| `c03-m06` | `c03_lamps` (-9,6; -3,4) |
+| `c03-m08` | `c03_cocoons` (14,4; -5,0) |
+| `c03-m10` | `c03_shrine` (14,8; -1,8) |
+| `c04-m01` | `c04_tags` (14,8; -0,6) |
+| `c04-m04` | `c04_winch` (13,2; -0,2) |
+| `c04-m10` | `c04_hand` (-6,4; -2,0) |
+| `c05-m04` | `c05_seven` (4,4; -6,6) |
+| `c05-m06` | `c05_bell` (0,4; -3,0) |
+| `c05-m09` | `c05_book` (17,6; -1,8) |
+| `c06-m04` | `c06_buoy` (-8,4; -0,9) |
+| `c06-m08` | `c06_anchor` (2,4; -5,0), `c06_names` (-10,4; -2,6), `c06_buoy` (-1,5; 12,2) |
+| `c07-m01` | `c07_crest` (-3,2; -3,0) |
+| `c07-m02` | `c07_winch` (2,4; -3,0) |
+| `c07-m05` | `c07_armour` (-6,4; -0,2), `c07_armour` (-2,0; -1,4), `c07_armour` (3,2; -4,2), `c07_armour` (7,2; -0,2), `c07_armour` (11,2; -7,0) |
+| `c08-m08` | `c08_mammoth` (-9,6; -1,8), `c08_drum` (10,0; -1,0) |
+| `c08-m09` | `c08_knight` (16,0; -5,0), `c08_knight` (-12,4; -3,4), `c08_knight` (12,4; -0,2) |
+| `c09-m08` | `c09_nest` (14,8; 1,4), `c09_chain` (6,4; -4,2) |
+| `c09-m10` | `c09_crown` (14,4; 3,4) |
+
+- **Cách chọn chỗ:** cạnh đường, mặt quay về phía máy chơi, không lấn mép đường nào (kể cả đường nhánh), cách chỗ trùm và tinh anh hơn 6 m, tránh cửa map ẩn, đồ nhặt, người, chỗ vào và chỗ ra. Phao thả dưới nước.
+- **Đã thử trên cả 26 map:** `thu-ket` 0 lỗi, `test` OK, `nv` OK; `quest king` OK ở năm map cuối chương; 11 cửa map ẩn nằm trên các map này đi vào và đi ra được (`loi-an`); `dao` 1 phút, 6 người: 25/26 OK, xem dòng dưới.
+- **Đã xem hình ở góc máy chơi mọi món.** Vì xem hình mà dời: `c03_shrine` ở c03-m05 và hai `c07_armour` bị tán cây che, `c06_anchor` lẫn vào đồ phía sau. Vì đo đường mà dời: `c02_traps`, `c02_den`, `c03_lamps`, `c04_winch`, `c08_drum`, một `c08_knight`.
+- **Đã tự chọn:** năm `c07_armour` và ba `c08_knight`, vì bản đề nghị cho 4 đến 6 và 2 đến 3. Muốn bỏ món nào thì xóa đúng dòng đó trong `things`.
+- **Quản lý 4 xem giúp (lỗi có sẵn, tôi không sửa vì chỉ được thêm vật):** `c07-m02` có dân làng bị giữ chân ở (15,05; 8,15), giữa `castle_wall` (12,93; 8,83) và `rocks` (16,55; 8,0). Map gốc cũng bị, đúng chỗ đó. `thu-ket` không thấy vì Cai vẫn ra được.
+- Chưa có người chơi tay. Vật mới chỉ nằm trong tệp map: ai dựng lại một map từ đầu thì phải chép các dòng này sang.
+
 **Đợt năm, món 4: đã chơi thử 62 nhiệm vụ phụ. Cả bốn món của Quản lý 3 xong.**
 
 - **Chạy được hết.** Bài thử `nv` trên 86 map thật có dính tới nhiệm vụ (chép riêng ngoài kho): 86/86 `NV OK`. Đây là máy tự làm từng bước, chưa có người chơi tay.
