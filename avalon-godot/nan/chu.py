@@ -18,9 +18,9 @@ def om(c, gap=.016, nep=0., so=7):
     return f
 
 
-def dau(h, o, skin, hollow=.4, grin=0., detail=8000):
+def dau(h, o, skin, hollow=.4, grin=0., detail=8000, mat=None):
     """Đầu có lông mày nhuộm được."""
-    return face(h, dict(o, haircol=TOC, browcol=TOC), skin, detail=detail, hollow=hollow, grin=grin)
+    return face(h, dict(o, haircol=TOC, browcol=TOC), skin, detail=detail, hollow=hollow, grin=grin, mat=mat)
 
 
 def cat_tai(side=-1):
@@ -119,7 +119,7 @@ def lo(c, r=.020, tall=.070, cork='a07a4c', glow=.05, label=False):
 def nho(h):
     """Ô màu: mọi miếng da vào ô 5, mọi lọn tóc sáng vào ô 6."""
     for q in h.M.parts:
-        if getattr(q, 'mouth', None): continue
+        if getattr(q, 'mouth', None) or getattr(q, 'giu', None): continue
         q.slot[q.stuff == SKIN] = 5
         if (q.stuff == HAIR).any() and q.col[q.stuff == HAIR].mean() > .36: q.slot[q.stuff == HAIR] = 6
 

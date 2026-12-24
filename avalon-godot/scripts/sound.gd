@@ -230,7 +230,7 @@ func _town(dt: float) -> void:      # single sounds of the street, one at a time
 	street = rng.randf_range(9.0, 20.0) if big else rng.randf_range(16.0, 34.0); if world.heaven.daylight() < 0.5 or float(world.heaven.now.air.get("rain", 0.0)) > 0.4: return
 	var from: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(11.0, 17.0) + world.him(); at(["bua", "vo-ngua", "rao"][rng.randi() % 3] if big else ["vo-ngua", "bua"][rng.randi() % 2], from, -7.0)
 func _bell(times: int) -> void:
-	var w := world; for i in times: get_tree().create_timer(0.1 + 3.4 * i).timeout.connect(func(): if is_instance_valid(w) and w == world: flat("chuong-pho", -12.0))
+	var w := world.get_instance_id(); for i in times: get_tree().create_timer(0.1 + 3.4 * i).timeout.connect(func(): if is_instance_valid(world) and w == world.get_instance_id(): flat("chuong-pho", -12.0))
 
 func _hammer() -> void:      # where there is an anvil and it is day, somebody is at work: two or three blows, then a rest
 	var p: Vector2 = world.herd.here()
