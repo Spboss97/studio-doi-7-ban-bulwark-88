@@ -871,3 +871,13 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Cách ngã giữ như cũ, vì mỗi con đã có cách riêng. Tên động tác, độ dài, mốc `strike` không đổi.
 - Máy dò: 0 lỗi nặng. Lỗi nhẹ còn lại ở `ta_linh_xuong`: chân trượt 42 đến 60 cm ở ba đòn, liềm giật một nhịp. `soat` báo váy `ta_hon_lanh` căng 20 cm khi xác nằm xòe; nhìn hình không thấy hở.
 - Đạt: `co_tay`, `quest foes finds`. Bộ sưu tập chỉ còn 2 lỗi của `qua_sat`, `doi_do` (Quản lý 3). Chưa đo FPS.
+
+## 24/12: Kỵ Sĩ Quạ (`trum_08`) nặn lại, thêm thân thứ hai (Quản lý 1)
+
+- **Hai thân** từ `nan/boss_08.py`: `trum_08` 214.374 tam giác, 272 xương; `trum_08_2` 238.465 tam giác, 290 xương. Thân nhẹ 53.537 và 59.448. Mũ mỏ quạ có hàm và mào cử động, mỗi ngón cánh hai khớp, găng vuốt, quạ thật đậu trên vai và bay ra khi ông ra chiêu. Thân hai thêm đôi cánh xương thấp, tên người cháy trên lông, lồng ngực mở.
+- **Động tác:** `great3` đến `great8`, `phase` 2,4 giây (cánh khép kín ở 1,3 giây, đúng lúc đổi thân; hai thân dùng chung mã động tác), `die` 4,2 giây. Mốc ra đòn đã ghi vào `GREATS` (`nan/thu_trum.gd`), ngưỡng thân nhẹ vào `nan/xa.gd`.
+- **Đã thử, đều đạt, bản `RAYS=36`:** `thu_trum`, `soat`, `co_tay`, `thu-chuyen-dong` (0 lỗi cả hai thân), phòng trưng bày, `quest thrones`, và `quest king` ở chương 1 (ông gác chuông chương 1 theo `BY_LAND`). Kho không có map chính chương 1 có chỗ cho trùm, nên trận thử chạy trên bản sao của `c03-m01.json` đổi sang chương 1, không đưa vào kho.
+- **Chưa thử:** tốc độ khung hình trên card đồ hoạ, người thật chơi.
+- `Gauntlet.fine` trong `nan/giap.py`: mặc định 1 như cũ; đặt nhỏ hơn thì găng ít tam giác hơn.
+
+**Trùm phụ 1 và 2:** `phu_01` hết giật đầu quạ khi trúng đòn (lỗi nặng), xác hai con không còn chìm; `phu_02` đi không còn lún. Hàm `fall` trong `nan/moves.py` có thêm `lie`, thân to thì đặt cao hơn. Trong `nan/rivals.py` có hai hàm cùng tên `patch`, hàm sau đè hàm trước nên `phu_01` không nặn lại được; hàm sau nay tên `patch_on`. Còn lại, đều nhẹ: `phu_01` chạy trượt chân; `phu_02` lún 5 đến 6 cm ở `run attack2 attack3`, và `soat` báo da nách phải giãn khi đánh (có từ trước, nhìn gần không thấy).
