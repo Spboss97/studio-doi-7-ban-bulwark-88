@@ -13,10 +13,12 @@ W_ = 'f.b(float3(u.x * 1.6, u.y * 34, s)) * .8 + f.b(float3(u.x * .7, u.y * 6, s
 KIND = dict(plank=(.82, 0, W_, .9), timber=(.86, 0, W_, 1.), shingle=(.86, 0, W_, 1.), char=(.95, 0, W_, 1.), thatch=(.96, 0, 'f.b(float3(u.x * 1.8, u.y * 62, 1)) + f.b(float3(u.x * .8, u.y * 17, 7)) * .5', 1.6), rope=(.95, 0, 'f.b(p * .8)', .5), bark=(.96, 0, 'f.b(float3(u.x * 3, u.y * 24, 2)) + f.b(p * .1) * .4', 1.8), charbark=(.93, 0, 'f.b(float3(u.x * 9, u.y * 30, 2))', 1.8), birch=(.8, 0, 'f.b(float3(u.x * 14, u.y * 3, 2))', .5), cut=(.9, 0, 'f.b(p * .3)', .4),
     stone=(.9, 0, ST, 1.5), cobble=(.74, 0, ST, 1.3), rock=(.93, 0, ST + ' + f.b(p * .009) * .8', 2.4), mortar=(.97, 0, 'f.b(p * .4)', .8), plaster=(.94, 0, 'f.b(p * .02) * .9 + f.b(p * .09) * .3 + f.b(p * .7) * .1', .9), earth=(.95, 0, 'f.b(p * .02) * .7 + f.b(p * .1) * .4 + f.b(p * .45) * .25', 2.6), cloth=(.95, 0, 'f.b(p * .03) + sin(p.x * 9) * sin(p.y * 9) * .06', .6), metal=(.48, .8, 'f.b(p * .12)', .4), dark=(1, 0, '.5', 0), coal=(.95, 0, 'f.b(p * .5)', .6), glow=(.6, 0, '.5', 0), fruit=(.45, 0, 'f.b(p * .2)', .1))
 LEAFY = dict(leaf=(10, .30), grass=(16, .35), straw=(0, .25))
+def blank(name):      # the same asset filled anew, so that the meshes keep it
+    path = ROOT + '/Mat/' + name
+    if lib.does_asset_exist(path): m = lib.load_asset(path); mel.delete_all_material_expressions(m); return m
+    return tools.create_asset(name, ROOT + '/Mat', unreal.Material, unreal.MaterialFactoryNew())
 def material(n):
-    path = ROOT + '/Mat/L_' + n
-    if lib.does_asset_exist(path): lib.delete_asset(path)
-    m = tools.create_asset('L_' + n, ROOT + '/Mat', unreal.Material, unreal.MaterialFactoryNew()); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('used_with_nanite', True)
+    m = blank('L_' + n); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('used_with_nanite', True)
     def num(v, prop): c = E(unreal.MaterialExpressionConstant, -200, 300); c.set_editor_property('r', v); mel.connect_material_property(c, '', prop)
     vc = E(unreal.MaterialExpressionVertexColor, -1100, 0); wp = E(unreal.MaterialExpressionWorldPosition, -1100, 250); ti = E(unreal.MaterialExpressionTime, -1100, 700)
     if n == 'water':
@@ -40,14 +42,25 @@ def material(n):
     if n in ('coal', 'glow'): g = custom(m, NOISE + 'return pow(max(V, 0), 2.2) * saturate(1 - A) * %f * (.7 + .6 * f.n(float3(W.xy * .03, T * 1.7)));' % (60 if n == 'glow' else 14), ['V', 'A', 'W', 'T'], 3, -500, 850); link(vc, '', g, 'V'); link(vc, 'A', g, 'A'); link(wp, '', g, 'W'); link(ti, '', g, 'T'); mel.connect_material_property(g, '', P.MP_EMISSIVE_COLOR)
     mel.recompile_material(m); return m
 def smoke_stuff():
-    path = ROOT + '/Mat/L_smoke'
-    if lib.does_asset_exist(path): lib.delete_asset(path)
-    m = tools.create_asset('L_smoke', ROOT + '/Mat', unreal.Material, unreal.MaterialFactoryNew()); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+    m = blank('L_smoke'); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
     uv, ti, wp = E(unreal.MaterialExpressionTextureCoordinate, -900, 0), E(unreal.MaterialExpressionTime, -900, 200), E(unreal.MaterialExpressionObjectPositionWS, -900, 400); a = custom(m, NOISE + 'float h = 1 - U.y; float x = U.x - .5; float o = dot(O.xy, .013); x += (f.n(float3(h * 2.2 - T * .16, o, T * .05)) - .5) * .55 * h - .14 * h * h; float w = lerp(.05, .30, h); float s = exp(-x * x / (w * w)); float d = f.b(float3(x * 5, h * 5 - T * .30, o)) ; return saturate(s * smoothstep(.22, .62, d) * smoothstep(0, .06, h) * pow(1 - h, 1.3) * .55);', ['U', 'T', 'O'], 1, -500, 100); link(uv, '', a, 'U'); link(ti, '', a, 'T'); link(wp, '', a, 'O'); mel.connect_material_property(a, '', P.MP_OPACITY)
     c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.42, .40, .38, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
 
 class Later(Exception): pass
-def bring_new(n):      # only what has changed since the last time; saved as it goes, so that a run cut short is not lost
+KNOWN = sorted([*KIND, *LEAFY, 'water'], key=len, reverse=True)
+def dress(name, mats):      # every setting once: each change makes Unreal build the mesh anew
+    o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/' + name, True)) if isinstance(q, unreal.StaticMesh)), None)
+    if o is None: say('no mesh ' + name); return
+    slots = list(o.get_editor_property('static_materials')); new = []
+    for s in slots:
+        q = str(s.get_editor_property('material_slot_name')).lower(); t = q if q in KNOWN else next((x for x in KNOWN if x in q), None)
+        if t is None: say('%s: slot unknown: %s' % (name, q))
+        else: s.set_editor_property('material_interface', mats[t])
+        new.append(s)
+    o.set_editor_property('static_materials', new); s = o.get_editor_property('nanite_settings'); leafy = any(x in name for x in ('tuft', 'leaves', 'autumn', 'birch', 'spruce', 'shrub'))
+    if leafy and hasattr(unreal, 'NaniteShapePreservation'): s.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
+    if leafy or not s.get_editor_property('enabled'): s.set_editor_property('enabled', True); o.set_editor_property('nanite_settings', s)
+def bring_new(n, mats):      # only what has changed since the last time; saved as it goes, so that a run cut short is not lost
     book = OUT + '/da-nhap.json'; had = json.load(open(book)) if os.path.exists(book) else {}; t = time.time(); todo = []
     for i in range(n):
         name = M['meshes'][i]['name']; sign = hashlib.md5(open(SRC + '/m_%d.glb' % i, 'rb').read()).hexdigest()
@@ -56,27 +69,14 @@ def bring_new(n):      # only what has changed since the last time; saved as it 
     for k in range(0, len(todo), 6):
         if time.time() - t > 330: raise Later('%d left, run again' % (len(todo) - k))
         part = todo[k:k + 6]; D.bring([(SRC + '/m_%d.glb' % i, ROOT + '/Lang/' + name) for i, name, _ in part])
-        for i, name, sign in part: lib.save_directory(ROOT + '/Lang/' + name, False, True); had[name] = sign
+        for i, name, sign in part: dress(name, mats); lib.save_directory(ROOT + '/Lang/' + name, False, True); had[name] = sign
         json.dump(had, open(book, 'w')); say('%d brought in, %.0f s' % (k + len(part), time.time() - t))
 def build():
-    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); bring_new(n); mats, mesh = {}, []; se = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem); known = sorted(list(KIND) + list(LEAFY) + ['water'], key=len, reverse=True)
+    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); mats = {k: material(k) for k in [*KIND, *LEAFY, 'water']}; say('stuffs made'); bring_new(n, mats); mesh = []
     for i in range(n):
         o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/' + M['meshes'][i]['name'], True)) if isinstance(q, unreal.StaticMesh)), None); mesh.append(o)
         if o is None: say('no mesh %d %s' % (i, M['meshes'][i]['name'])); continue
-        slots = o.get_editor_property('static_materials')
-        for k, s in enumerate(slots):
-            q = str(s.get_editor_property('material_slot_name')).lower(); t = next((x for x in known if x == q), None) or next((x for x in known if x in q), None)
-            if t is None: say('slot unknown: ' + q); continue
-            if t not in mats: mats[t] = material(t)
-            o.set_material(k, mats[t])
-        try:
-            s = o.get_editor_property('nanite_settings'); s.set_editor_property('enabled', True)
-            if any(x in M['meshes'][i]['name'] for x in ('tuft', 'leaves', 'autumn', 'birch', 'spruce', 'shrub')):
-                try: s.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
-                except Exception: say('no area keeping') if i < 60 else None
-            se.set_nanite_settings(o, s, True)
-        except Exception as e: say('nanite %d: %s' % (i, e))
-    say('%d meshes, %d stuffs' % (len([q for q in mesh if q]), len(mats))); sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; count = 0
+    say('%d meshes' % len([q for q in mesh if q])); sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; count = 0
     for p in M['places']:
         i, at = p['mesh'], p['at']; name = M['meshes'][i]['name']
         if mesh[i] is None: continue
