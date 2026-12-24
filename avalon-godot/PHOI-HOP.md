@@ -205,6 +205,16 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt năm, món 4: đã chơi thử 62 nhiệm vụ phụ. Cả bốn món của Quản lý 3 xong.**
+
+- **Chạy được hết.** Bài thử `nv` trên 86 map thật có dính tới nhiệm vụ (chép riêng ngoài kho): 86/86 `NV OK`. Đây là máy tự làm từng bước, chưa có người chơi tay.
+- **Cảnh canh giữ** (11 cảnh): cho bot `choi` đứng canh với đồ đúng chương, mỗi cảnh ba lượt, thắng 32/33. Máu mất tăng đều từ khoảng 35% (chương 1) lên 50% (chương 9). `c10-treo-chuong` thua một lượt nên bớt từ 10 xuống 9 con, đo lại thắng 6/6.
+- **Tiền và kinh nghiệm: giữ nguyên.** Mỗi việc trả 65 đến 340 vàng, khoảng nửa tiền công việc chính của chương. Làm đủ 62 việc thì cuối game hơn khoảng 9 cấp (ước tính).
+- **Quà: đổi 23 nhiệm vụ.** Trước đó việc chỉ nhặt đồ lại cho Ấn thợ cả (giá 480), còn việc đánh khó cho Bình máu. Giờ việc khó được quà lớn. `c02-vong-da` không còn cho Ấn thợ cả, chuyển sang `c05-luoi-chuong`.
+- **Lời: sửa 6 câu, cả bản tiếng Anh.** Năm câu nhắc nói lệch với bước đang làm (ví dụ đang chờ gặp bác Tomos mà vẫn nhắc hái lá). `c09-rong-khoc` nói bốn đốt sống mà chỉ có ba. Chưa thu tiếng nên không phải thu lại.
+- **Dòng việc:** viết hoa đầu dòng ở bước chạm và giữ; `c03-den-cua-bo` giờ ghi rõ hồn lạnh ở Bến Thuyền Mục và ở đó đủ con.
+- **Nhờ Chủ Tọa, trong `errand.gd` (tôi không sửa):** `told()` ở bước `nhat` hiện sai tên quái: "quạ mỏ sắt · rừng thẳm đánh rơi", vì `Cast.KINDS[...]` là mảng nên rơi vào `beast_name(foe, 0)`. Đổi thành `Cast.KINDS[s.foe][0].to_lower()` thì ra "quạ mỏ sắt". Nhiệm vụ `nhat` cũng chưa nói tìm ở đâu.
+
 **Đợt năm, món 3: xong thân `thanh_nien`, Dewi, Ivo và Rhun đã dùng.**
 
 - `nan/thanh_nien.py`, `nhan-vat/thanh_nien.res`, `nhan-vat/xa/thanh_nien.res`: trai 18 đến 20, cao 1,75 m, tóc rối, áo khoác không tay buộc dây, khăn cổ, túi đeo chéo, giẻ lau giắt lưng. 176 xương (đủ 159 xương người, thêm vạt áo, túi, giẻ), 59.210 tam giác, bản nhẹ 29.600.
@@ -929,6 +939,8 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 
 **Đã xong phần động tác và máy chạy cảnh. Chưa đặt vào làng chài.**
 
+*Bảng việc mới (đẩy lên lúc cảnh này đã làm xong) ghi: gác lại, chờ `carys.res`, không dựng tạm. Cảnh đã làm rồi nên giữ nguyên. Thân tạm chỉ dùng trong `quest duo`, chưa chỗ nào trong game gọi tới. Khi có Carys thật thì làm theo đoạn dành cho Quản lý 2 bên dưới, chạy lại `quest duo` và xem lại ảnh rồi hãy đặt vào làng.*
+
 - Gọi: `var d := Duo.new(); add_child(d); d.lead(cai, mari, chỗ_Cai, hướng, {"at": tâm_ghế, "turn": hướng_ghế}, hàm_độ_cao, carys, chỗ_Carys_chạy_ra); await d.done`. Hai mục cuối bỏ trống được: `Duo` tự dựng thân cho dì và cho dì chạy ra từ phía trước.
 - Lời: nghe tín hiệu `says(ai, lời)`, mỗi câu phát đúng giây miệng người nói mấp máy. Bảy câu ở `Duo.LINES`, tiếng Anh đã có trong `maps/anh/carys.json`. `began(đoạn)` báo đoạn mới.
 - Các đoạn: `diu_thu` 7,6 giây (Mari kéo một mình, trượt, cả hai khuỵu), `diu_cho` (gọi dì, dì chạy tới), `diu_den` 6,0 (dì quỳ xuống bên kia), `diu_day` 5,0 (đếm một, hai, ba rồi đứng lên), `diu_di`, `diu_ngoi` 5,2. Cả cảnh chừng 50 giây khi ghế cách 3 m. Đặt `d.first = "diu_day"` trước khi gọi thì bỏ qua đoạn thử một mình.
@@ -953,6 +965,21 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - `c09-an1`: ổ trứng thứ hai về (10,6, 2,6), đầu tượng vua về (8,4, -3,2). Bỏ một khối `obsidian` ở chỗ ổ trứng. `grade` từ 80 lên 88. Ba lỗi còn lại là các tảng đá xếp sát nhau quanh rương và xương rồng, có từ trước; máy chấm không tính cỡ thu nhỏ 0,55 của chúng, nên để nguyên.
 - Trống trận không nằm trong bảng việc nhưng cũng bị chìm, nên đã tự chọn sửa luôn.
 - `thu-map-an.py c08-an1 c09-an1 --quai`: 13 trên 13 đạt. Đã xem ảnh từng vật trong game.
+
+## 24/12: Soi ba tòa thành trong game, và lỗi chuyển động nặng (Quản lý 4)
+
+**Ba tòa thành.** Đã xem 9 đến 10 góc mỗi thành, tới gặp đủ 36 người và bấm hết mọi câu trả lời.
+
+- Sửa: tường thấp phía nam của `thanh-1`, `thanh-2` hở khe 25 cm giữa các đoạn, nay liền. Hàm `side()` trong `tuyen/map_thanh_ve.py` tự nới đoạn tường khi thiếu.
+- Sửa: `thanh-2` mất một trong hai cột cờ trước dinh thự (`LOST co_thanh`), nay đã đủ hai.
+- Đi lại: `thu-ket.py thanh-1 thanh-2 thanh-3` không có lỗi. Từ cổng vào tới cổng ra và tới mọi cửa tiệm đều đi được.
+- Người: 36 trên 36 mở được bảng nói chuyện, tiệm đúng loại, rèn và bào chế đúng cửa sổ, tạm biệt xong Cai đi được ngay. Câu dài nhất 119 chữ vẫn vừa khung.
+- Mọi lời nói đều có tiếng Anh. Trước `thanh-3` không câu nào nhắc Elen hay thân thế Cai.
+- `quest noi` báo cả ba thành "leads to nowhere" vì `c04-m01`, `c07-m01`, `c10-m01` chưa có trong kho (còn trên SPBoss). Đây không phải lỗi của thành.
+- `grade` cho ba thành điểm thấp (40, 0, 0) vì nó tính nhà dựa vào tường thành là lỗi. Nhà dựa vào tường là cố ý.
+- Chưa làm: 16 người chưa có thân riêng (`body` để trống), đang dùng thân gần giống. Chưa nghe giọng đọc. Chưa chơi các nhiệm vụ phụ trong thành.
+
+**Lỗi chuyển động nặng.** Dò lại 85 thân, 1.076 động tác: chỉ còn một lỗi nặng, `trum_07_2` `attack1`, là thân của họa sĩ nên không sửa. Việc này hết. `nan/LOI-CHUYEN-DONG.md` đã cập nhật.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -983,6 +1010,8 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
 | Cảnh Mari và Carys dìu Cai dậy (đợt năm, việc 1) | xong động tác và máy chạy cảnh, chờ trộn và chờ đặt vào làng | commit có dòng này | `quest duo` đạt; dùng thân tạm; xem mục ngay trên |
 | Vật chương 8, 9 đứng lên vách đá (đợt năm, việc 2) | xong, chờ trộn | commit có dòng này | năm vật đã dời; xem mục ngay trên |
+| Soi ba tòa thành (đợt năm) | xong, chờ trộn | commit có dòng này | sửa khe tường và cột cờ; 36 người đều nói chuyện được |
+| Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.

@@ -77,13 +77,13 @@ def english():
 
 class Speaker:
     """audio.cpp's server with the model in it, for as long as it is needed."""
-    PORT = 8097
-    def __init__(s):
-        home = Path(os.environ.get("GIONG", "E:/AI/giong")); c = home / "may-chu.json"
+    def __init__(s, part=0):      # part: several may work side by side, each with a server of its own
+        s.PORT = 8097 + part
+        home = Path(os.environ.get("GIONG", "E:/AI/giong")); c = home / f"may-chu-{part}.json"
         c.write_text(json.dumps({"host": "127.0.0.1", "port": s.PORT, "backend": "cuda", "device": 0, "threads": 4, "models": [{"id": "giong", "family": "voxcpm2", "path": (home / "model/voxcpm2-bf16.gguf").as_posix(), "task": "tts", "mode": "offline"}]}))
-        s.p = subprocess.Popen([str(home / "may/audiocpp_server.exe"), "--config", str(c)], stdout=open(home / "may-chu.txt", "w"), stderr=subprocess.STDOUT)
+        s.p = subprocess.Popen([str(home / "may/audiocpp_server.exe"), "--config", str(c)], stdout=open(home / f"may-chu-{part}.txt", "w"), stderr=subprocess.STDOUT)
         for _ in range(120):
-            if s.p.poll() is not None: raise SystemExit("the server fell: see may-chu.txt")
+            if s.p.poll() is not None: raise SystemExit("the server fell: see may-chu-N.txt")
             try: urllib.request.urlopen(f"http://127.0.0.1:{s.PORT}/health", timeout=2).read(); return
             except OSError: time.sleep(.5)
         raise SystemExit("the server does not answer")
@@ -144,7 +144,21 @@ def ogg(f, x, r):
     half.replace(f)      # never half a file under the right name
 
 
+def book(kept, w=None):      # one book for all who work side by side: read what the others wrote, add one's own
+    lock = BOOK.with_suffix(".khoa"); t = time.time()
+    while True:
+        try: os.close(os.open(lock, os.O_CREAT | os.O_EXCL)); break
+        except (FileExistsError, PermissionError):
+            if time.time() - t > 20: lock.unlink(missing_ok=True)
+            time.sleep(.05)
+    try:
+        own = kept.get(w); kept |= json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}
+        if w: kept[w] = own; half = BOOK.with_suffix(".tam"); half.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf8"); half.replace(BOOK)
+    finally: lock.unlink(missing_ok=True)
+
+
 def pattern(s, w, v, kept):      # the first thing somebody says: from it comes all the rest
+    book(kept)
     f = OUT.parent / "mau" / (w + ".wav")
     if f.exists() and kept.get(w, {}).get("tell") == v["tell"]: return f
     lo, hi = bounds(v); seed = int(hashlib.md5(w.encode()).hexdigest()[:6], 16); best = None; mates = [q["hz"] for u, q in kept.items() if u != w and q["sex"] == v["sex"] and abs(q["age"] - v["age"]) < 12]
@@ -154,24 +168,25 @@ def pattern(s, w, v, kept):      # the first thing somebody says: from it comes 
         if bad == 0: break
     _, x, r, hz = best; f.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(f), "wb") as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(r); o.writeframes((x * 32767).astype("<i2").tobytes())
-    kept[w] = v | {"hz": round(hz), "tries": n + 1, "off": round(best[0])}; BOOK.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf8"); return f
+    kept[w] = v | {"hz": round(hz), "tries": n + 1, "off": round(best[0])}; book(kept, w); return f
 
 
 if __name__ == "__main__":
-    voices, lines = cast(); en = english(); job = sys.argv[1] if len(sys.argv) > 1 else "ai"; only = [a[4:].split(",") for a in sys.argv if a.startswith("chi=")]; BOOK = OUT.parent / "giong.json"
+    voices, lines = cast(); en = english(); job = sys.argv[1] if len(sys.argv) > 1 else "ai"; only = [a[4:].split(",") for a in sys.argv if a.startswith("chi=")]; BOOK = OUT.parent / "giong.json"; arg = lambda k, d: next((a[len(k) + 1:] for a in sys.argv if a.startswith(k + "=")), d); part, parts = map(int, arg("phan", "0/1").split("/")); most = int(arg("giay", 520))      # phan=0/2 and phan=1/2 side by side: every other person each
     todo = {w: [l for l in dict.fromkeys(lines[w]) if en.get(l)] for w in lines if w in voices and (not only or w in only[0])}
     if job == "ai":
         for w, v in voices.items(): print(f"{w:26} {len(lines.get(w, [])):3} lines, {len(todo.get(w, [])):3} in English  {v['tell']}")
         print(len(voices), "voices,", sum(map(len, lines.values())), "lines,", sum(map(len, todo.values())), "in English")
     else:
-        begun = time.time(); kept = json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}; made = left = 0; s = Speaker()
+        todo = {w: l for i, (w, l) in enumerate(todo.items()) if i % parts == part}; begun = time.time(); kept = json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}; made = left = 0; s = Speaker(part)
         try:
             for w, l in todo.items():
                 v = voices[w]; fresh = kept.get(w, {}).get("tell") != v["tell"]; need = [x for x in l if fresh or not (OUT / w / (name(x) + ".ogg")).exists()]
-                if need and time.time() - begun > 520: left += len(need); continue      # ten minutes is as long as one command may last
+                if need and time.time() - begun > most: left += len(need); continue      # ten minutes is as long as one command may last
                 if not need: continue
                 f = pattern(s, w, v, kept); slow = 0
                 for x in need:
+                    if time.time() - begun > most + 40: left += 1; continue
                     t = en[x].removeprefix("Cai: ").strip(); seed = int(name(x)[:6], 16)
                     for n in range(3):      # as long as such a line may last: a voice that runs on or breaks off is asked again
                         y, r = s.ask(t, seed + n, f); per = len(y) / r / max(6, len(t))
