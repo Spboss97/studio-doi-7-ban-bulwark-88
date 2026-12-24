@@ -434,6 +434,47 @@ const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 
 - **Để ý:** lưới xa của dơi còn 36.500 mặt, nặng nhất trong các con mới, vì lông và màng rách; nhiều dơi tinh anh cùng lúc thì nên đo khung hình.
 - **Chưa thử:** máy có card hình; ảnh trong bản đồ thật.
 
+## 24/12: Quản lý 4 giao bốn quái tinh anh cuối: Gã Vác Cổng Làng, Cụ Gai Mọc Rễ, Sư Cõng Chuông Nứt, Kỵ Sĩ Ôm Đầu (gửi Chủ Tọa)
+
+Đủ 9/9 con. Cùng ba con có trước, cả 12 loài đều đã có thân tinh anh riêng.
+
+| Tệp | Tên | Lưới gần (điểm/mặt) | Lưới xa (tam giác) | `strike` đòn 1 / đòn 2 / `howl` |
+|---|---|---|---|---|
+| `ta_linh_khien` | Gã Vác Cổng Làng | 39.298 / 64.696 | 16.170 | 0,74 / 0,66 / 1,05 1,55 2,05 |
+| `ta_cung_gai` | Cụ Gai Mọc Rễ | 50.170 / 73.813 | 18.451 | 0,76 / 0,78 / 1,05 1,60 2,15 |
+| `ta_tu_si_suong` | Sư Cõng Chuông Nứt | 38.314 / 64.630 | 16.156 | 0,74 / 0,72 / 1,05 1,75 |
+| `ta_ky_si` | Kỵ Sĩ Ôm Đầu | 53.562 / 91.866 | 22.964 | 0,73 / 0,78 / 1,05 |
+
+- Mã nặn: `nan/tinh_anh_linh_khien.py`, `nan/tinh_anh_cung_gai.py`, `nan/tinh_anh_tu_si_suong.py`, `nan/tinh_anh_ky_si.py`. Mỗi con đủ `idle walk run attack1 attack2 hit die howl` và 11 bộ phe.
+- **`die` riêng:** cổng làng đổ đè lên người vác; cụ cây khuỵu gối, tán cây đập xuống sau cùng; sư gục, chuông tuột khỏi lưng nằm nghiêng bên cạnh; ngựa quỵ chân trước rồi đổ nghiêng, mũ văng khỏi tay và lăn đi, thương rơi.
+- **Để hiện trong game, xin Chủ Tọa thay dòng `TA` của `scripts/beast.gd`** (tôi không sửa `scripts/`):
+
+```
+const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 0.80], "hon_lanh": [0.60, 0.0], "qua_sat": [0.75, 0.0], "coc_dam": [1.05, 0.0], "doi_do": [0.70, 0.0], "dom_lua": [0.65, 0.0], "linh_khien": [0.75, 0.0], "cung_gai": [0.65, 0.0], "tu_si_suong": [0.75, 0.0], "ky_si": [0.65, 1.20]}
+```
+
+- **Mắt nhìn từ xa:** soi ở góc máy game bằng lưới xa. Mắt `ta_linh_xuong` trước đây không thấy, nay đã sáng rõ; mắt `ta_tu_si_suong` cũng làm lớn lên.
+- `ta_soi`, `ta_linh_xuong`, `ta_nhen_dem` nặn lại để mọi động tác đều đặt lại đủ xương sau khi chết. `ta_soi` và `ta_nhen_dem` không đổi hình.
+- `nan/tinh_anh.py` thêm `lay` (trải vạt áo nằm trên đất) và `clear` (co chi nào thụt dưới đất). `nan/xa.gd` thêm ngưỡng riêng cho `ta_tu_si_suong`, vì ở ngưỡng chung mũ trùm bị lẹm.
+- **Đã đo:** vòng lặp khép (≤ 0,1°), `co_tay.gd` không gãy cổ tay con nào, chân đi và chạy của ba con dáng người trượt ≤ 1,2 cm.
+- **Đã thử** trên nhánh này sau khi gộp `main` 839c1b8, thêm dòng `TA` trên và một bài thử tạm cho tinh anh (chưa nằm trong kho): cả 12 con dùng hết chiêu, đánh trúng, ngã và biến mất; `quest foes` OK; bộ sưu tập 482 động tác OK.
+- **Bài `quest foes` đếm khung hình chứ không đếm giây**, nên máy bận thì thỉnh thoảng hỏng dòng Lính khiên. Chạy với `--fixed-fps 30` ba lần đều OK; nên dùng cách này.
+- **Còn lại, nhẹ:** `ta_ky_si` hơn mức 90 nghìn mặt 2%. Lúc chết: mép áo dưới bụng cụ cây chìm 14 cm, đuôi gậy của sư chạm sâu 16 cm giữa lúc rơi, chân người cưỡi bị ngựa đè chìm 19 cm; đều khuất hoặc thoáng qua. Đuôi `ta_soi` chìm khoảng 20 cm khi chạy và đánh nếu tắt lò xo (có từ trước, chưa sửa). Khi sư ngã, bàn chân dưới áo còn kéo lê.
+- **Chưa thử:** máy có card hình; ảnh trong bản đồ thật (thử một lần nhưng quá giờ, chưa có ảnh). `TEP.txt` chưa làm lại.
+
+## 24/12: Quản lý 4 sửa ngón tay giật khi cầm cán (gửi Chủ Tọa)
+
+Bản báo trước của tôi chỉ chữa phần ngọn. Chủ Tọa chỉ đúng chỗ ở `Mover.grip`; tôi kiểm lại và thấy có hai nguyên nhân, nay sửa cả hai.
+
+- **Nguyên nhân 1, `nan/moves.py`:** khi cán nằm dọc lòng bàn tay, độ nghiêng của cán nhảy từ cực này sang cực kia trong một khung. Nay số này đi qua 0 liên tục. Cán nằm ngang lòng bàn tay như thường thì ngón giữ nguyên.
+- **Nguyên nhân 2, `nan/people.py`:** thế nghỉ của đồng đội được chép mà quên chép việc tay đang cầm cán, nên khung đầu của đòn đánh, ngón khép bên ngoài cán. Rõ nhất ở `gunnar`.
+- **Lớp chặn cuối, `nan/bones.py`:** ngón xoay quá 0,36 mỗi khung thì giãn ra các khung bên cạnh.
+- **Đã đo** trên bản nặn thô, ngón xoay nhanh nhất trong 1/60 giây, trước rồi sau: `gunnar` 0,71 → 0,18; `edric` 0,64 → 0,18; `trum_07` 0,64 → 0,18; `trum_02` 0,49 → 0,18; `trum_03` 0,40 → 0,18; `trum_05` 0,37 → 0,18. Số "trước" của `trum_02`, `trum_03` đã gồm bản vá riêng của họa sĩ; số "sau" đo khi **bỏ** hai bản vá đó, nên họa sĩ có thể gỡ, để lại cũng không hại.
+- **Đã thử:** `thu_trum.gd` cho `trum_02`, `trum_03` OK; bộ sưu tập 482 động tác OK; `co_tay.gd` không gãy cổ tay ở trùm 2, 3, 5, 7 và cả bảy đồng đội; `do_tay.gd` không thêm lỗi nào so với trước.
+- **Phải nặn lại thì game mới thấy:** các tệp `.res` tôi chưa đổi. `trum_02`, `trum_03`, `trum_05`, `trum_07` do chủ của thân; bảy đồng đội nặn cùng lúc chuyển sang bộ xương 159.
+- **Lỗi khác, có từ trước, chưa sửa:** `trum_02`, `attack1`: tay trái khép bên cạnh mái chèo chứ không ôm (xem giây 0,20 và 1,05). `trum_08`, `die`: vạt áo rách 0,196 m.
+- Đã gộp `main` 57a1ae1. `TA` trên `main` còn thiếu bốn con cuối: `"linh_khien": [0.75, 0.0], "cung_gai": [0.65, 0.0], "tu_si_suong": [0.75, 0.0], "ky_si": [0.65, 1.20]`. Bài thử tinh anh với đủ 12 con: OK (chạy trước lần gộp này, trên `main` e955c0c).
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -444,8 +485,10 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Sửa khuỷu, cổ tay, xương đen, cách cầm vũ khí của 48 thân | xong, chờ trộn | 3a3e817 | 16 thân còn lỗi nhỏ, xem mục ngay trên |
 | Ba quái tinh anh: hon_lanh, qua_sat, coc_dam | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | có `die` riêng; xem mục ngay trên |
 | Hai quái tinh anh: doi_do, dom_lua | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 5/9 con; nặn lại cả ba con trước |
-| Hoạt ảnh chết của 12 loài quái thường | đã nhận tin, làm sau quái tinh anh | | |
-| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | làm ngay sau, bộ xương chung đã có | | linh_khien đã nặn gần xong |
+| Hoạt ảnh chết của 12 loài quái thường | chưa làm | | `LICH-DEM.md` xếp sau đợt nâng đồ hoạ |
+| Bốn quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 9/9 con; mắt linh_xuong đã sửa; đã gộp `main` 839c1b8 |
+| Ngón tay giật khi cầm cán (trùm 2, 3, 5, 7, gunnar, edric) | xong mã nguồn, chờ trộn; chủ của thân nặn lại | commit có dòng này | `nan/moves.py`, `nan/people.py`, `nan/bones.py` |
+
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
 - Kiểm tra: `-- quest rests maps/X.json` thử mọi ghế của map; ảnh: `canh … 3ngoi:mắt:nhìn:góc` cho Cai ngồi ghế thứ tư.
@@ -469,4 +512,3 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 7. **Làng Sóng Ru:** bãi cát Cai mở mắt ở (−10,6; −3,6), trống từ x −12 đến −9. Biển ở phía −z. Map dùng ánh sáng `sang`.
 
 Đã tự chọn: bệ ngồi là ngai vỡ thay vì ngồi thẳng lên bậc, vì bậc chỉ cao 0,16. Ngồi ghế: khi `cai.res` có `sit_seat` thì game tự dùng, chưa có thì dùng tư thế trong `seated.gd`.
-| Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |

@@ -212,11 +212,12 @@ ARM = ('arm', 'fore', 'hand', 'item', 'fing', 'fing2', 'thumb')
 class Deeds:
     """Moves that grow out of the idle pose of the arms and go back into it. arms: the hands of idle; also: other bones that idle moves (a lamp, a slate)."""
     def __init__(s, m, C, arms, also=()):
-        s.m, s.C, s.N = m, C, still(m); v = s.N; p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); arms(p, 0., 'idle'); s.R = {b: p.R.get(b, np.eye(3)) for b in [n + S for n in ARM for S in 'LR'] + list(also)}; s.t = {b: p.t[b] for b in also if b in p.t}; s.also = also
+        s.m, s.C, s.N = m, C, still(m); v = s.N; p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); arms(p, 0., 'idle'); s.R = {b: p.R.get(b, np.eye(3)) for b in [n + S for n in ARM for S in 'LR'] + list(also)}; s.t = {b: p.t[b] for b in also if b in p.t}; s.also = also; s.hold = dict(p.hold)      # and how far aslant the thing lies in each fist, else the fingers close beside it
 
     def rest(s, p):
         for b, R in s.R.items(): p.R[b] = R
         for b, t in s.t.items(): p.t[b] = t
+        p.hold.update(s.hold)
 
     def side(s, p, S, w, fn):
         """fn places hand S; w: how much of that is seen, 0 leaves it as in idle."""
@@ -224,6 +225,7 @@ class Deeds:
         fn()
         if w < 1:
             for n in ARM: b = n + S; a = Rotation.from_matrix(s.R[b]); d = (a.inv() * Rotation.from_matrix(p.R.get(b, np.eye(3)))).as_rotvec(); p.R[b] = (a * Rotation.from_rotvec(d * w)).as_matrix()
+            if S in s.hold and S in p.hold: p.hold[S] = s.hold[S] * (1 - w) + p.hold[S] * w
 
     def do(s, name, secs, T, rows, hands, marks=None, jaw=None):
         """rows may be cut short: what is missing stands as in idle. hands(p, t) calls side()."""
