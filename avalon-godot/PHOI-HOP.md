@@ -740,6 +740,17 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - **Đồng đội đứng im khi đánh, đã sửa** (`scripts/ally.gd`): cỡ 1 trên 100 lượt, có người dân đứng chắn sát vách thì Edric hoặc Bram né mãi về phía vách, chân chạy mà không tới được quái. Nay kẹt quá 0,6 giây thì đổi phía né. Thử riêng 720 lượt đánh gần: không còn lượt nào đứng im.
 - **Chưa đo FPS**, chưa có người chơi thật đánh thử. `TEP.txt` chưa dựng lại.
 
+## 24/12: gió trên `soi`, `phu_09`, `phu_10` (Quản lý 4)
+
+Đo ở gió lặng và gió 2,6 (bão tuyết), gió từ bốn phía, lúc đứng, chạy và đánh; `phu_10` đo thêm ở gió 1,0 và 2,1.
+
+- **`soi`, `phu_09`:** đạt, không sửa. Lông, đuôi, râu ngả theo gió và không đâm vào thân nhiều hơn lúc lặng.
+- **`phu_10`: có lỗi, đã sửa** (`nan/rivals.py`, `nhan-vat/phu_10.res`). Gió từ sau lưng làm giữa áo choàng trượt vòng qua hông ra trước người, hở lưng. Bộ đỡ cũ hẹp và tròn nên vải lăn sang bên. Nay thêm bảy khối đỡ nằm ngang rộng 1,24 m làm lưng phẳng và một khối ở cổ cho khăn. Lưới, xương, động tác giữ nguyên, nên `xa/phu_10.res` không phải dựng lại.
+- Giữa áo choàng nằm trước bụng: 2 trên 204 khung hình trước khi sửa, 0 sau khi sửa. Giữa áo choàng bị thổi ra trước, bên cạnh người: 40 xuống 14. Gió ngẫu nhiên nên mỗi lần đo lệch vài khung.
+- **Quản lý 2 xem giúp `cai`:** cùng lỗi, nhẹ hơn. Bão 2,6 thổi từ sau lúc `stab` thì áo choàng lòi ra trước, hở lưng; `sweep` 2 trên 128 khung. Ở gió 2,1 chưa thấy. Cách sửa: `sk.shield` nằm ngang, nửa rộng khoảng 0,36 m, bán kính 0,10 đến 0,17 m, từ ngực xuống đùi (xem cuối hàm `phu_10`). Tôi không sửa vì `cai` không phải phần của tôi.
+- Còn lại: khăn của `phu_10` vẫn chạm ngực trong vài khung lúc đánh giữa bão; góc áo có lúc quạt ra bên hông.
+- Đạt: `quest rivals foes blows`. **Chưa đo FPS** (thêm tám khối đỡ), chưa thử trong trận thật có bão. `TEP.txt` chưa dựng lại.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -761,6 +772,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
 | 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | đã vào main, `hinh.res` đã dựng |
 | Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
+| Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
