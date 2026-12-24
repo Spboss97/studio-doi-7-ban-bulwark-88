@@ -978,10 +978,12 @@ def phu_09():
     for i in range(NB): SEG.append((bk[i], B[i], A(0, 0, 1), up_, .96 - .045 * i))
     pl = []
     for var in range(3):       # three plates of cooled lava
-        c = Clay((-.34, -.10, -.22), (.34, .22, .20), .0068); c.ball((0, .035, -.01), (.225, .105, .150), 0); c.ball((0, .085, -.05), (.13, .065, .13), .05); c.ball((.17, .02, -.04), (.085, .050, .115), .04, sym=True); c.cone((.20, .03, -.09), (.305, .045, -.19), .034, .006, .03, sym=True); c.cone((0, .125, -.05), (0, .195, -.15), .034, .006, .03); c.cone((.09, .110, -.06), (.115, .155, -.145), .022, .005, .02, sym=True); c.bend(lambda p: -.018 * (fbm(p + var * 7, 9) - .5) - .010 * (np.abs(2 * noise(p * 7 + var * 5) - 1) < .10), .04); lo = c.like(); lo.d = lo.d; c.d = np.maximum(c.d, np.float32(-.045 - c.ax[1][None, :, None])); q = c.part(2300, stuff=STONE, slot=1); v = q.v; cr = np.abs(2 * noise(v * 7 + var * 5) - 1) < .075; q.col = np.ones((len(v), 3)) * (.60 + .6 * fbm(v, 12))[:, None]; q.stuff[cr] = GLOW; q.slot[cr] = 5; q.glow[cr] = .55; q.col[cr] = 1; pl.append(q)
-    bl = orb((0, -.035, -.01), 1., 16, (.185, .085, .145), stuff=SKIN, slot=0, col=hexc('e0551a')); bl.glow[:] = .17; bl.col *= (.34 + .75 * fbm(bl.v, 16))[:, None]; leg = {}
+        c = Clay((-.34, -.10, -.22), (.34, .22, .20), .0068); c.ball((0, .035, -.01), (.225, .105, .150), 0); c.ball((0, .085, -.05), (.13, .065, .13), .05); c.ball((.17, .02, -.04), (.085, .050, .115), .04, sym=True); c.cone((.20, .03, -.09), (.305, .045, -.19), .034, .006, .03, sym=True); c.cone((0, .125, -.05), (0, .195, -.15), .034, .006, .03); c.cone((.09, .110, -.06), (.115, .155, -.145), .022, .005, .02, sym=True); c.bend(lambda p: -.018 * (fbm(p + var * 7, 9) - .5) - .010 * (np.abs(2 * noise(p * 7 + var * 5) - 1) < .10), .04); lo = c.like(); lo.d = lo.d; c.d = np.maximum(c.d, np.float32(-.045 - c.ax[1][None, :, None])); q = c.part(3000, stuff=STONE, slot=1); v = q.v; cr = np.abs(2 * noise(v * 7 + var * 5) - 1) < .060; q.col = np.ones((len(v), 3)) * (.60 + .6 * fbm(v, 12))[:, None]; q.stuff[cr] = GLOW; q.slot[cr] = 5; q.glow[cr] = .55; q.col[cr] = 1; pl.append(q)
+    bl = orb((0, -.028, -.01), 1., 14, (.172, .076, .145), stuff=SKIN, slot=0, col=hexc('e0551a')); bl.glow[:] = .22; bl.col *= (.30 + .70 * fbm(bl.v, 16))[:, None]; leg = {}; sc = []
+    for var in range(3):       # the belly: a scute of crust on every ring, keeled, with a lobe at either side; the fire shows between them
+        c = Clay((-.24, -.20, -.18), (.24, .02, .17), .0066); c.ball((0, -.062, -.005), (.118, .052, .105), 0); c.ball((.128, -.040, -.012), (.052, .046, .088), .010, sym=True); c.cone((0, -.108, .075), (0, -.122, -.075), .016, .026, .03); c.cone((.07, -.095, .02), (.082, -.112, -.085), .020, .008, .025, sym=True); c.bend(lambda p: -.016 * (fbm(p + 40 + var * 5, 10) - .5) - .009 * (np.abs(2 * noise(p * 8 + 31 + var * 5) - 1) < .10), .04); q = c.part(1500, stuff=STONE, slot=1); v = q.v; edge = smooth(.06, .13, np.abs(v[:, 0])); q.col = np.stack([1.75 - .75 * edge, 1.05 - .15 * edge, .80 + .05 * edge], 1) * (.62 + .6 * fbm(v, 13))[:, None]; sc.append(q)
     for n, (bn, c0, d, b, s) in enumerate(SEG):
-        G = np.stack([np.cross(b, d), b, d], 1); M.add(pl[n % 3].copy().map(G, c0, s), bn, soft=0); M.add(bl.copy().map(G, c0, s), bn, soft=0); M.add(join([tube(ringat((0, -.035, z), (0, 0, 1), 1., 18) * 1. * A(.178, .088, 1) + A(0, -.034, 0), .008, 5, closed=True, stuff=STONE, slot=1) for z in (-.06, .05)]).map(G, c0, s), bn, soft=0)
+        G = np.stack([np.cross(b, d), b, d], 1); M.add(pl[n % 3].copy().map(G, c0, s), bn, soft=0); M.add(bl.copy().map(G, c0, s), bn, soft=0); M.add(sc[(n * 2 + 1) % 3].copy().map(G, c0, s), bn, soft=0);
         for S, g_ in (('L', 1), ('R', -1)):
             up = n in (3, 4, 5, 6); G2 = lambda x, y, z: c0 + G @ (A(x * g_, y, z) * s)
             if up: a, k, e = G2(.20, -.02, 0), G2(.40, .03, .12), G2(.36, -.24, .16)       # those of the raised part reach forward
@@ -1018,7 +1020,7 @@ def phu_09():
     def ringed(t):     # he lies down round his own fire and turns
         a = pulse(t, .05, .30, .78, .97); w = TAU * smooth(.18, .84, t) * 1.; b = kv(t, [0, .3, .8, 1], [Z6, [.42, .40, .34, .22, .05, -.1], [.42, .40, .34, .22, .05, -.1], Z6]); return pose(b, [.42 * a] * 6, [(0, -.52 * a + .11 * (1 - a) + .02 * wave(t, 3, -.1 * i)) for i in range(NB)], .0, x=.0, yaw=w * 1. + 0., head=(-.5 * a, .3 * a, 0), jaw=.5 * a, reach=.6 * a, t=t, n=7, go=pulse(t, .1, .2, .8, .95), st=.25)
     C.bake('attack1', ringed, 2.6, False, marks=dict(strike=1.05))
-    T_ = [0, .26, .42, .52, .74, 1]; C.bake('attack2', lambda t: pose(kv(t, T_, [Z6, [-.16, -.14, -.10, -.08, -.05, 0], [.36, .36, .34, .24, .10, 0], [.34, .34, .34, .24, .10, 0], [.18, .16, .12, .08, 0, 0], Z6]), sn(t, .16 * pulse(t, .4, .5, .7, .9), 5), [(c1(t, T_, [0, .06, -.02, -.03, .02, 0]) + .10 * wave(t, 4, -.11 * i) * pulse(t, .36, .5, .7, .9), .11 + .10 * wave(t, 3, -.1 * i) * pulse(t, .3, .5, .7, .9)) for i in range(NB)], c1(t, T_, [0, .06, -.03, -.03, 0, 0]), head=(c1(t, T_, [0, -.35, -.35, -.3, -.1, 0]), 0, 0), jaw=c1(t, T_, [.1, .7, .75, .6, .3, .1]), reach=c1(t, T_, [0, 1, .3, .3, .2, 0]), t=t, lift=lambda k, s: .06 * max(0, np.sin(t * 60 + k)) * pulse(t, .44, .5, .7, .85)), 1.9, False, marks=dict(strike=.80))
+    T_ = [0, .26, .42, .52, .74, 1]; C.bake('attack2', lambda t: pose(kv(t, T_, [Z6, [-.16, -.14, -.10, -.08, -.05, 0], [.36, .36, .34, .24, .10, 0], [.34, .34, .34, .24, .10, 0], [.18, .16, .12, .08, 0, 0], Z6]), sn(t, .16 * pulse(t, .4, .5, .7, .9), 5), [(c1(t, T_, [0, .06, .02, .02, .02, 0]) + .055 * wave(t, 4, -.11 * i) * pulse(t, .36, .5, .7, .9), .11 + .10 * wave(t, 3, -.1 * i) * pulse(t, .3, .5, .7, .9)) for i in range(NB)], c1(t, T_, [0, .06, -.03, -.03, 0, 0]), head=(c1(t, T_, [0, -.35, -.35, -.3, -.1, 0]), 0, 0), jaw=c1(t, T_, [.1, .7, .75, .6, .3, .1]), reach=c1(t, T_, [0, 1, .3, .3, .2, 0]), t=t, lift=lambda k, s: .06 * max(0, np.sin(t * 60 + k)) * pulse(t, .44, .5, .7, .85)), 1.9, False, marks=dict(strike=.80))
     T3 = [0, .20, .28, .36, .46, .53, .60, .72, .79, .88, 1]; ba = [-.20, -.18, -.14, -.10, -.08, -.05]; fw = [.12, .14, .14, .12, .10, .08]; C.bake('attack3', lambda t: pose(kv(t, T3, [Z6, ba, fw, fw, ba, fw, fw, ba, fw, fw, Z6]), [c1(t, T3, [0, .10, .05, .05, -.14, -.07, -.07, 0, 0, 0, 0])] * 6, curl(.22, .03, t, 3), 0, head=(c1(t, T3, [0, -.35, .25, .1, -.35, .25, .1, -.35, .25, .1, 0]), 0, 0), jaw=c1(t, T3, [.1, .3, 1., .8, .3, 1., .8, .3, 1., .7, .1]), reach=.4, t=t), 2.5, False, marks=dict(strike=.70, strike2=1.33, strike3=1.98))
     T_ = [0, .25, .42, .75, 1]; C.bake('howl', lambda t: pose(kv(t, T_, [Z6, [.10] * 6, [-.12, -.12, -.10, -.08, -.06, -.04], [-.13, -.12, -.10, -.08, -.06, -.04], Z6]), sn(t, .10 * pulse(t, .3, .45, .7, .9), 5), [(.02, .11 + .06 * wave(t, 4, -.1 * i)) for i in range(NB)], .02, head=(c1(t, T_, [0, .3, -.5, -.55, 0]), 0, 0), jaw=c1(t, T_, [.1, 0, .95, .85, .1]), reach=c1(t, T_, [0, -.3, 1.6, 1.6, 0]), t=t), 2.1, False, marks=dict(strike=.88))
     C.bake('stun', lambda t: pose([.26, .28, .24, .16, .10, .06], [.10 * wave(t, 1, -.1 * i) + .05 for i in range(6)], curl(.22, .03, t), -.03, head=(.25, .3 * wave(t, 1, .1), .2 * wave(t, 1, .3)), jaw=.35 + .1 * wave(t, 2), reach=-.5, t=t), 1.8); C.bake('hit', lambda t: (lambda e: pose([-.07 * e] * 6, [.08 * e] * 6, curl(.22), 0, head=(-.2 * e, .3 * e, 0), jaw=.15 + .5 * e, reach=.8 * e, t=0.))(pulse(t, 0, .2, .35, 1)), .5, False)
@@ -1038,19 +1040,33 @@ def fewer(q, faces, vs=None):
 
 def spare(C, name, S, most=.96):
     """A wrist that bends too far for a frame or two of a move: the hand and what it holds give way to the forearm, to at most `most`."""
+    if name not in C.all: return      # CHI=...: chỉ nướng vài động tác
     a = C.all[name]; i = C.sk.i('hand' + S); v0 = unit(C.sk.off('hand' + S))
     for q in a['q']:
         R = Rotation.from_quat(q[i]); v = R.apply(v0); b = np.arccos(np.clip(v @ v0, -1, 1))
         if b > most: w = (Rotation.from_rotvec(unit(np.cross(v, v0)) * (b - most)) * R).as_quat(); q[i] = w if w @ q[i] >= 0 else -w
 
 
+class sparing:
+    """with sparing(.7, 4, 4): ... clay gives this part of the faces it is asked for, a lock of hair has at most so many segments and sides."""
+    def __init__(s, k, segs, sides): s.a = k, segs, sides
+    def __enter__(s):
+        import human, head; k, m, n = s.a; s.part, s.lock = Clay.part, human.locks; s.mods = [x for x in (human, head, PP) if getattr(x, 'locks', None) is s.lock]; part, lock = s.part, s.lock
+        Clay.part = lambda c, tris=6000, **kw: part(c, max(int(tris * k), 100), **kw)
+        for x in s.mods: x.locks = lambda r, d, length, wide, thick=.35, segs=7, sides=6, *a, **kw: lock(r, d, length, wide, thick, min(segs, m), min(sides, n), *a, **kw)
+    def __exit__(s, *_):
+        Clay.part = s.part
+        for x in s.mods: x.locks = s.lock
+
+
 @rival
 def phu_10():
-    h = PP.cai_shape(); k, up, J, M = h.k, h.up, h.J, h.M; sk = h.sk; g = np.random.default_rng(10); hk = h.hk; pad(M); SIL = A(.80, .88, 1.)
+    with sparing(.48, 4, 4): h = PP.cai_shape()      # gương chỉ cần dáng của Cai, không cần từng sợi: dưới 120 nghìn tam giác
+    k, up, J, M = h.k, h.up, h.J, h.M; sk = h.sk; g = np.random.default_rng(10); hk = h.hk; pad(M); SIL = A(.80, .88, 1.)
     H0 = J['head']; keep = []
     for i, q in enumerate(M.parts):       # what the glass hides is left out; every other lock of fur does
         v = (q.v - H0) / hk; hid = (np.linalg.norm((v - A(0, .105, .020)) / A(.090, .125, .105), axis=1) < 1.) | ((v[:, 2] > .03) & (np.hypot(v[:, 0] / .088, (v[:, 1] - .105) / .122) < 1) & (v[:, 2] < .16)); ok = ~hid[q.f].all(1)
-        if q.stuff[0] == HAIR and len(q.f) > 12000: per = 40 if len(q.f) == 25600 else 70; ok &= np.random.default_rng(i).random(len(q.f) // per + 1)[np.arange(len(q.f)) // per] < (.45 if per == 40 else .75)
+        if q.stuff[0] == HAIR and len(q.f) > 6000: per = 32; ok &= np.random.default_rng(i).random(len(q.f) // per + 1)[np.arange(len(q.f)) // per] < (.42 if len(q.f) > 12000 else .70)
         if ok.any(): keep.append(q if ok.all() else fewer(q, ok))
     M.parts[:] = keep
     for q in M.parts:
