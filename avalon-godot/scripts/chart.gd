@@ -2,13 +2,13 @@ class_name Chart
 extends CanvasLayer
 ## The map: a small round one in the corner on every land, and the great one under M, with all hundred lands on its second leaf. Cai stands on it where he stands in the world.
 
-class Leaf extends Control:      # what is drawn over the land: houses, trees, people, himself
+class Sheet_ extends Control:      # what is drawn over the land: houses, trees, people, himself
 	var chart: Chart; var great := false
 	func _draw() -> void: chart.paint(self, great)
 
 const SMALL := 196.0; const INKS := [[0.62, 0.52, 0.42], [0.55, 0.62, 0.36], [0.46, 0.55, 0.40], [0.58, 0.60, 0.44], [0.50, 0.56, 0.62], [0.60, 0.62, 0.56], [0.58, 0.54, 0.50], [0.82, 0.86, 0.90], [0.50, 0.34, 0.28], [0.46, 0.44, 0.54]]
 const CROWNS := ["6a5530", "8a7a30", "45592f", "5a6234", "46583c", "4a5c4a", "566038", "b4c4d0", "3c3230", "6a7490"]      # the crowns of the trees of each land
-var story: Node3D; var world: Node3D; var ui; var span := 13.0; var corner := Control.new(); var leaf := Leaf.new(); var ground := ColorRect.new(); var book := Control.new(); var here := Control.new(); var all := Control.new(); var great := Leaf.new(); var field := ColorRect.new(); var title: Label; var tabs: Array[Button] = []; var font: Font; var face: Texture2D
+var story: Node3D; var world: Node3D; var ui; var span := 13.0; var corner := Control.new(); var leaf := Sheet_.new(); var ground := ColorRect.new(); var book := Control.new(); var here := Control.new(); var all := Control.new(); var great := Sheet_.new(); var field := ColorRect.new(); var title: Label; var tabs: Array[Button] = []; var font: Font; var face: Texture2D
 var houses := []; var trees := []; var fires := []; var full := Rect2(); var next := 0.0; var bodies := []
 
 func _init() -> void: layer = 3; process_mode = Node.PROCESS_MODE_ALWAYS
