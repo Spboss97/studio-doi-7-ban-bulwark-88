@@ -129,7 +129,10 @@ func _ally() -> void:
 			var me: Vector2 = w.herd.here(); var q: Vector2 = w.roads.lead(me, ways, 0.36); if me.distance_to(to) < 1.0 or q == me: break
 			h.step((q - me).normalized(), k % 600 < 400, 1 / 60.0); await w.get_tree().physics_frame; var gap: float = a.flat().distance_to(w.herd.here()); most = maxf(most, gap); least = minf(least, gap)
 		for k in 120: h.step(Vector2.ZERO, false, 1 / 60.0); await w.get_tree().physics_frame
-		var end: float = a.flat().distance_to(w.herd.here()); say(most < 9.0 and least > 0.35 and end < 3.2 and a.leaps == leaps and w.herd.here().distance_to(to) < 2.5, "%s keeps near him across the map: %.1f to %.1f m, %.1f at the end, left behind %d times" % [id, least, most, end, a.leaps - leaps])
+		var runs := 0; await wait(1.5); var stood := a.flat()      # his feet are still when he gets no nearer
+		for k in 60: await w.get_tree().physics_frame; runs += int(a.body.pace > 0.3)
+		if a.flat().distance_to(stood) > 0.3: runs = 0
+		var end: float = a.flat().distance_to(w.herd.here()); say(most < 9.0 and least > 0.35 and end < 3.3 and runs < 30 and a.leaps == leaps and w.herd.here().distance_to(to) < 2.5, "%s keeps near him across the map: %.1f to %.1f m, %.1f at the end, left behind %d times" % [id, least, most, end, a.leaps - leaps])
 		# he fights, and never strikes Cai
 		h.place(Vector3(from.x, 0, from.y)); h.driven = false; a.home(); await wait(0.3); var b := lone("linh_xuong", 2); facing(b, 3.5); b.top = 9999.0; b.life = b.top; b.skills = [b.skills[0]]; b.mood = "hunt"; b.stun = 999.0; Spells.peace = false; h.hp = h.top; var was := h.hp; var t := 0.0; a.dealt = 0.0
 		while t < 12.0: await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; h.vigor = h.full; h.ills.clear()

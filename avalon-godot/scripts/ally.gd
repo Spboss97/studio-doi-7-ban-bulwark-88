@@ -28,7 +28,7 @@ const ROOM := 0.32; const LEASH := 9.0; const FAR := 14.0
 
 var who := ""; var body: Actor; var world: Node3D; var hero: Hero; var roads: Way; var herd: Herd; var bag: Bag
 var facing := 0.0; var hp := 90.0; var top := 90.0; var down := false; var lying := 0.0; var help := 0.0; var safe := 0.0; var guard := 0.0; var wait := 0.0; var rest := 0.0; var quiet := 0.0
-var foe: Node3D; var look_in := 0.0; var coming := false; var lost := 0.0; var leaps := 0; var hits := 0; var dealt := 0.0; var calm := 25.0; var warned := 0.0
+var foe: Node3D; var look_in := 0.0; var coming := false; var post := Vector2.INF; var still := 0.0; var stays := Vector2.INF; var lost := 0.0; var leaps := 0; var hits := 0; var dealt := 0.0; var calm := 25.0; var warned := 0.0
 var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var sign_ := Label3D.new(); var tight := 0.0; var mind := Vector2.INF; var aid := 0.0; var told := {}; var prize: Loot; var hunt_ := 0.0; var hushed := []      # mind: a place he turns to for something that is no blow; aid: so long till the next help; told: what he has spoken of; prize: what Pip runs for; hushed: whom the whistle has turned away; tight: he squeezes himself out of a nook
 
 static func level(n: int) -> int: return STEPS.filter(func(s): return n >= s).size()
@@ -149,7 +149,11 @@ func _physics_process(dt: float) -> void:
 				elif rest <= 0 and absf(angle_difference(facing, want)) < 0.6: _begin("attack1")
 		elif is_instance_valid(prize): d = _toward(spot(prize), me, dt); fast = true
 		else:
-			coming = gap > (1.75 if coming else 2.7); if coming: d = _toward(h, me, dt); fast = gap > 3.6 or hero.speed > 3.0
+			if me.distance_to(post) > 0.25 or not coming: post = me; still = 0.0
+			else: still += dt
+			if still > 0.6 and gap < 4.0 and hero.speed < 0.3: stays = h      # no way leads him nearer: he waits there instead of running on the spot
+			if stays.is_finite() and (h.distance_to(stays) > 0.4 or gap > 4.0): stays = Vector2.INF
+			coming = gap > (1.75 if coming else 2.7) and not stays.is_finite(); if coming: d = _toward(h, me, dt); fast = gap > 3.6 or hero.speed > 3.0
 			elif gap < 1.2 and hero.speed > 0.5:      # Cai comes his way: a step aside
 				var v := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var o := v.orthogonal(); d = o if o.dot(me - h) >= 0 else -o; if not _goes(me + d * 0.3, me): d = -d
 		if d != Vector2.ZERO and body.acting != "hit":

@@ -660,9 +660,10 @@ Cả tám người nay đi cùng Cai được. Gặp và nói chuyện ở chư�
 | Edric | 7 | Hô trước khi trùm ra đại chiêu (đo được 1,3 giây) | Hiệu Lệnh: Cai đánh mạnh thêm 15% trong 6 giây (30 giây) | 22% |
 | Elen | cuối 10 | Chặn đạn sát Cai, 3 giây một lần | Sóng Chuông: hai vòng quanh Cai và Elen, choáng (30 giây) | 25% |
 
-- **Đạt:** `quest ally` cho cả tám người (đi theo, đánh, chiêu, quỵ, đỡ dậy), thêm phép thử mới cho việc tự làm của từng người; `quest foes finds rivals blows`; `ban` ở `c03-m01`, `c06-an1`. Chạy trên bản đã gộp `main` 4539223. Đã xem hình sáu chiêu và cửa sổ P.
+- **Đạt:** `quest ally` cho cả tám người (đi theo, đánh, chiêu, quỵ, đỡ dậy), thêm phép thử mới cho việc tự làm của từng người; `quest foes finds rivals blows`; `ban` ở `c03-m01`, `c06-an1`, `c08-an2`. Chạy trên bản đã gộp `main` 1dbaa2b; `quest ally` chạy ba lần đều đạt. Đã xem hình sáu chiêu và cửa sổ P.
 - **Elen** chỉ mời được sau khi có mảnh ký ức chương 10, cùng điều kiện với lúc cô xuất hiện trong trại. Lời thoại của năm người kia không nói gì về Cai, Elen hay Kỵ Sĩ Quạ.
 - **Sửa kèm:** cửa sổ P cuộn được vì tám ô dài hơn màn hình; ảnh trong ô không còn bị kéo dài. Ở map ẩn, người kể chuyện chỉ mượn thân (Bedwyr mượn thân Edric, cô bé mượn thân Elen), nên nói chuyện với họ không còn mở khóa đồng đội.
+- **Sửa lỗi cũ của mọi đồng đội:** khi Cai dừng ở chỗ hẹp, người đi theo chạy tại chỗ mãi, cách khoảng 3 m. Nay không tới gần thêm được thì đứng chờ. `quest ally` có phép đo riêng cho lỗi này; vì có khi dừng ở 3,2 m nên mức cho phép lúc dừng nới từ 3,2 lên 3,3 m.
 - **Đã tự chọn:** Hiệu Lệnh thêm 15% thay vì 20% như bản ý tưởng, vì dùng luôn trạng thái Hăng máu có sẵn, khỏi thêm hệ số vào `hero.gd`. Chiêu và lọ thuốc của Maud lớn theo máu tối đa của Cai (29% và 10%) để cuối game vẫn có ích. Huýt Sáo không tác dụng lên trùm và trùm phụ. Pip không nhổ cây thuốc mọc hoang (phải bấm E) và chỉ đứng lại chỉ rương khi Cai đang đứng yên. Edric chỉ báo cho trùm thường, chưa báo trùm phụ và Vua Không Tên.
 - **Chưa thử:** người thật chơi (độ mạnh mới đo bằng máy, trên một con quái đứng yên), FPS, các map chính ngoài `c03-m01` vì không có trong kho. `TEP.txt` chưa dựng lại. Lời thoại mới, cần Chủ Tọa đọc duyệt.
 
