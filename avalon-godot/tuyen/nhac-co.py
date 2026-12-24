@@ -13,11 +13,11 @@ from scipy.signal import butter, fftconvolve, sosfilt
 RATE = 44100; OUT = Path(__file__).resolve().parent.parent / "am"
 MODES = {"dorian": [0, 2, 3, 5, 7, 9, 10], "aeolian": [0, 2, 3, 5, 7, 8, 10], "mixolydian": [0, 2, 4, 5, 7, 9, 10], "ionian": [0, 2, 4, 5, 7, 9, 11], "lydian": [0, 2, 4, 6, 7, 9, 11]}
 # mode, final (midi), units in a bar, seconds of a bar, first voice, second voice, what plays the chords, drum
-PIECES = {19: ("mixolydian", 55, 6, 2.90, "lute", "recorder", "harp", 0.0)}
+PIECES = {19: ("mixolydian", 55, 6, 1.75, "lute", "recorder", "harp", 0.9)}
 OLD = json.loads((Path(__file__).with_suffix(".json")).read_text(encoding="utf8"))
 BAND = {1: ("vielle", "lute"), 2: ("recorder", "harp"), 3: ("lute", "vielle"), 4: ("psaltery", "recorder", "lute"), 5: ("organ", "vielle", "harp"), 6: ("harp", "vielle"), 7: ("recorder", "lute", "vielle"), 8: ("psaltery", "harp"), 9: ("vielle", "lute"), 10: ("recorder", "harp", "vielle"),      # who plays which voice, the highest first
     11: ("recorder", "psaltery"), 12: ("lute", "harp"), 13: ("recorder", "lute"), 14: ("lute", "vielle"), 15: ("harp", "vielle"), 16: ("recorder", "lute"), 17: ("lute", "harp"), 18: ("organ", "vielle"), 20: ("harp", "recorder", "vielle")}
-BEAT = {4: 0.5, 7: 0.4, 11: 0.6, 12: 0.4}      # a frame drum, every so many quarters
+TOWN = {11: 1.0, 12: 0.8, 13: 0.5, 19: 0.9}      # only in towns and cities there is a drum, a quick step and a strong tune; the open land is slow, low and thin
 WHERE = {"recorder": 0.22, "vielle": -0.25, "lute": -0.30, "harp": 0.32, "psaltery": 0.12, "organ": -0.05}; GAIN = {"recorder": 0.30, "vielle": 0.34, "lute": 0.42, "harp": 0.40, "psaltery": 0.30, "organ": 0.27}
 CELLS = {6: [[3, 3], [2, 1, 3], [2, 1, 2, 1], [1, 1, 1, 3], [3, 2, 1], [4, 2], [2, 2, 2]], 8: [[4, 4], [2, 2, 4], [3, 1, 4], [4, 2, 2], [3, 1, 2, 2], [2, 2, 2, 2]]}
 CHORDS = [[0, 6, 0, 4], [0, 3, 6, 0], [0, 2, 6, 4], [0, 0, 6, 4], [0, 4, 3, 0], [2, 6, 0, 4]]      # one step of the mode for each bar: the bass, its third and fifth lie over it
@@ -135,12 +135,12 @@ def piece(i):
         at += 8 * unit * u
     chords([0], at, 0.8, False)
     for k, s in enumerate((0, 4, 7, 11)): put(pluck("harp", final - 12 + tune.pitch(s)), at + unit * u + 0.16 * k, 0.26, 0.2)
-    return finish(dry, send, 77 + i)
+    return finish(dry, send, 77 + i, True)
 
 
-def finish(dry, send, seed):
+def finish(dry, send, seed, town=False):
     n = len(send); h = hall(seed); wet = np.stack([fftconvolve(send, h[:, c])[:n] for c in range(2)], 1); y = high(low(dry + wet * 0.25, 10500), 45)
-    e = np.sort([float((y[a:a + 4410].mean(1) ** 2).mean()) for a in range(0, n - 4410, 4410)]); y *= min(10 ** (-25 / 20) / np.sqrt(e[len(e) // 2:].mean()), 0.7 / np.abs(y).max()); f = int(4 * RATE); y[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5; y[:2000] *= np.linspace(0, 1, 2000)[:, None]
+    e = np.sort([float((y[a:a + 4410].mean(1) ** 2).mean()) for a in range(0, n - 4410, 4410)]); y *= min(10 ** ((-23 if town else -27) / 20) / np.sqrt(e[len(e) // 2:].mean()), 0.7 / np.abs(y).max()); f = int(4 * RATE); y[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5; y[:2000] *= np.linspace(0, 1, 2000)[:, None]
     return y.astype(np.float32)
 
 
@@ -149,7 +149,7 @@ def old(k):      # a piece as it stands in the old books, two or three voices
     def put(y, at, loud, pan, wet=1.0):
         a = int(max(0.0, at) * RATE); y = y[:n - a] * loud; dry[a:a + len(y), 0] += y * np.cos((pan + 1) * np.pi / 4); dry[a:a + len(y), 1] += y * np.sin((pan + 1) * np.pi / 4); send[a:a + len(y)] += y * wet
     for i, (v, kind) in enumerate(zip(o["voices"], BAND[k])):
-        mean = sum(m for _, m, _ in v) / len(v); up = 12 if kind in ("recorder", "psaltery") and mean < 70 or kind in ("harp", "organ") and i == 0 and mean < 66 else 0; much = GAIN[kind] * (1.0 if i == 0 else 0.66)
+        mean = sum(m for _, m, _ in v) / len(v); up = 12 if k in TOWN and kind in ("recorder", "psaltery") and mean < 70 or kind == "recorder" and mean < 62 or kind == "organ" and mean < 60 else 0; much = GAIN[kind] * (1.0 if i == 0 else 0.66)
         for j, (a, m, d) in enumerate(v):
             late = 1 + 0.14 * max(0.0, 1 - (end - a) / 8) ** 2; x = 0.4 + a * q * (1.0 if late == 1 else late ** 0.12) + rng.normal(0, 0.008); loud = much * rng.uniform(0.88, 1.05) * (1.0 if abs(a - round(a)) < 0.01 else 0.84)
             if kind in WARMTH:
@@ -159,10 +159,10 @@ def old(k):      # a piece as it stands in the old books, two or three voices
     low_ = o["voices"][-1]
     for a, m, d in low_:
         if d * q > 1.1 and BAND[k][-1] not in ("harp", "lute"): put(pluck("harp", m), 0.4 + a * q + 0.01, 0.17, 0.3)      # a harp gives the long notes of the lowest voice their beginning
-    if k in BEAT:
+    if k in TOWN:
         for b in range(0, int(end) - 4): 
-            if b >= 12 and (b % 3 == 0 or b % 3 == 2 and rng.random() < 0.5): put(skin(rng, BEAT[k] * (1.0 if b % 3 == 0 else 0.4)), 0.4 + b * q, 0.22, 0.05, 0.7)
-    return finish(dry, send, 77 + k)
+            if b >= 6 and (b % 3 == 0 or rng.random() < 0.6): put(skin(rng, TOWN[k] * (1.0 if b % 3 == 0 else 0.4)), 0.4 + b * q, 0.22, 0.05, 0.7)
+    return finish(dry, send, 77 + k, k in TOWN)
 
 
 def write(name, y, q=0.38):

@@ -99,7 +99,7 @@ def server():
 def run(flow):
     try: pid = call("/prompt", {"prompt": flow, "client_id": "am-thanh"})["prompt_id"]
     except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()[:600])
-    end = time.time() + 400
+    end = time.time() + float(os.environ.get("CHO", 400))
     while time.time() < end:
         time.sleep(0.25); h = call("/history/" + pid).get(pid)
         if not h: continue

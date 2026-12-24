@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent; s = importlib.util.spec_from_file_location("am_thanh", HERE / "am-thanh.py"); am = importlib.util.module_from_spec(s); s.loader.exec_module(am)
 OLD = json.loads((HERE / "nhac-co.json").read_text(encoding="utf8")); LEAST = 0.45; RATE = am.RATE
-BASE = "medieval instrumental, early music ensemble, acoustic period instruments, soft, gentle, calm, intimate stone chapel reverb, high quality live recording, background music, no vocals, no drums kit, "
-TAGS = {1: "solo vielle fiddle with lute, plaintive, burnt fields at dawn", 2: "wooden recorder and medieval harp, green forest, warm", 3: "lute and low vielle, misty marsh, slow and thoughtful", 4: "psaltery, recorder and lute, light frame drum, walking", 5: "portative organ, vielle and harp, quiet abbey, solemn",
-    6: "medieval harp and vielle, flowing river at dusk, lonely", 7: "recorder, lute and vielle, soft frame drum, old castle, noble", 8: "psaltery and harp, clear cold mountain air, delicate", 9: "vielle and lute, dark embers, low and tense but quiet", 10: "recorder, harp and vielle, shining lake, tender and hopeful",
-    11: "recorder and psaltery, light frame drum, cheerful market day", 12: "lute and harp, Greensleeves, gentle dance", 13: "recorder and lute, Scarborough Fair, sea breeze morning", 14: "solo lute and vielle, warm night, crickets, sleepy", 15: "medieval harp and vielle, moonlit lake, dreamy, slow",
-    16: "low recorder and lute, night fog on the river, very quiet", 17: "lute and harp, night watch, lantern light, peaceful", 18: "portative organ and vielle, candle light, snow outside, still", 19: "lute, recorder and harp, small tavern at night, cosy, slow", 20: "harp, recorder and vielle, lullaby, harbour at night, very soft"}
+BASE = "medieval instrumental, early music, acoustic period instruments, high quality live recording, no vocals, no drum kit, "; TOWN = "lively medieval dance, strong rhythm, frame drum and tambourine, bright, energetic, "; LAND = "very slow, soft, sparse, low register, calm ambient background, long notes, stone chapel reverb, no percussion, "
+TAGS = {1: "solo vielle fiddle with lute, plaintive, burnt fields at dawn", 2: "wooden recorder and medieval harp, green forest, warm", 3: "lute and low vielle, misty marsh, slow and thoughtful", 4: "psaltery, recorder and lute", 5: "portative organ, vielle and harp, quiet abbey, solemn",
+    6: "medieval harp and vielle, flowing river at dusk, lonely", 7: "recorder, lute and vielle, old castle, noble", 8: "psaltery and harp, clear cold mountain air, delicate", 9: "vielle and lute, dark embers, low and tense but quiet", 10: "recorder, harp and vielle, shining lake, tender and hopeful",
+    11: "recorder and psaltery, light frame drum, cheerful market day", 12: "lute and harp, Greensleeves, merry dance", 13: "recorder and lute, Scarborough Fair, sea breeze morning", 14: "solo lute and vielle, warm night, crickets, sleepy", 15: "medieval harp and vielle, moonlit lake, dreamy, slow",
+    16: "low recorder and lute, night fog on the river, very quiet", 17: "lute and harp, night watch, lantern light, peaceful", 18: "portative organ and vielle, candle light, snow outside, still", 19: "lute, recorder and harp, tavern at night, merry", 20: "harp, recorder and vielle, lullaby, harbour at night, very soft"}
 
 
 def lay(f):      # the old playing is handed to ComfyUI
@@ -26,10 +26,10 @@ def lay(f):      # the old playing is handed to ComfyUI
 
 
 def play(k, name, sec, melt, seed, codes=False):
-    q = OLD.get(str(k), {"quarter": 0.97})["quarter"]; bpm = 60 / q
+    q = OLD.get(str(k), {"quarter": 0.58})["quarter"]; bpm = 60 / q
     while bpm < 60: bpm *= 2
     return am.run({"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ace_step_1.5_turbo_aio.safetensors"}},
-        "2": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["1", 1], "tags": BASE + TAGS[k], "lyrics": "[Instrumental]", "seed": seed, "bpm": round(bpm), "duration": float(sec), "timesignature": "3", "language": "en", "keyscale": key(k), "generate_audio_codes": codes, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
+        "2": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["1", 1], "tags": BASE + (TOWN if k in (11, 12, 13, 19) else LAND) + TAGS[k], "lyrics": "[Instrumental]", "seed": seed, "bpm": round(bpm), "duration": float(sec), "timesignature": "3", "language": "en", "keyscale": key(k), "generate_audio_codes": codes, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
         "3": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["2", 0]}}, "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
         "9": {"class_type": "LoadAudio", "inputs": {"audio": name}}, "5": {"class_type": "VAEEncodeAudio", "inputs": {"audio": ["9", 0], "vae": ["1", 2]}},
         "6": {"class_type": "KSampler", "inputs": {"model": ["4", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["5", 0], "seed": seed, "steps": 12, "cfg": 1, "sampler_name": "euler", "scheduler": "simple", "denoise": melt}},
@@ -55,9 +55,9 @@ def like(a, b):      # as near as the notes are, less what two moments of the sa
     best = max(at(d) for d in range(-4, 5)); far = float(np.mean([at(d) for d in (150, 230, 310) if d < n - 50])); return (best - far) / (1 - far)
 
 
-def finish(x):      # as quiet as the old playing, no hiss of the beginning, an end that dies away
+def finish(x, k):      # as quiet as the old playing, no hiss of the beginning, an end that dies away
     loud = np.sqrt((x ** 2).mean(1)); w = 2205; e = np.array([loud[i:i + w].mean() for i in range(0, len(loud) - w, w)]); on = np.nonzero(e > e.max() * 0.03)[0]; x = x[max(0, on[0] - 1) * w:(on[-1] + 2) * w].copy()
-    y = am.level(x, -23.0, 0.7); f = min(len(y) // 4, 5 * RATE); y[-f:] *= (np.linspace(1, 0, f) ** 1.3)[:, None]; g = RATE // 20; y[:g] *= np.linspace(0, 1, g)[:, None]; return y.astype(np.float32)
+    y = am.level(x, -21.0 if k in (11, 12, 13, 19) else -25.0, 0.7); f = min(len(y) // 4, 5 * RATE); y[-f:] *= (np.linspace(1, 0, f) ** 1.3)[:, None]; g = RATE // 20; y[:g] *= np.linspace(0, 1, g)[:, None]; return y.astype(np.float32)
 
 
 def main(a):
@@ -70,9 +70,9 @@ def main(a):
             for melt, codes in [(m, g) for m in (0.5, 0.65, 0.8) for g in (False, True)] if ask else [(m, bool(opt.get("ma", 0))) for m in ([opt["tan"]] if "tan" in opt else [0.8, 0.7, 0.6, 0.5])]:
                 t = time.time(); seed = int(opt.get("giong", 1)) * 1000 + k; y = play(k, name, sec, melt, seed, codes); s = like(there, notes(y)); spec = np.abs(np.fft.rfft(y[:RATE * 60].mean(1))) ** 2; fr = np.fft.rfftfreq(min(len(y), RATE * 60), 1 / RATE)
                 print(f"{k:02d} dissolved {melt:.2f} codes {int(codes)} like {s:.2f}  {len(y) / RATE:5.1f} s  above 4 kHz {100 * spec[fr > 4000].sum() / spec.sum():.1f} %  {time.time() - t:.0f} s", flush=True)
-                if ask: am.write(f"thu-{k:02d}-{int(melt * 100)}-{int(codes)}", finish(y), 0.45); continue
+                if ask: am.write(f"thu-{k:02d}-{int(melt * 100)}-{int(codes)}", finish(y, k), 0.45); continue
                 if s >= LEAST: best = (y, melt, s, seed); break
-            if best: am.write(f"nhac-ai-{k:02d}", finish(best[0]), 0.45); keep[f"{k:02d}"] = {"tan": best[1], "giong": round(best[2], 2), "seed": best[3]}; book.write_text(json.dumps(keep, indent=0, sort_keys=True), "utf8")
+            if best: am.write(f"nhac-ai-{k:02d}", finish(best[0], k), 0.45); keep[f"{k:02d}"] = {"tan": best[1], "giong": round(best[2], 2), "seed": best[3]}; book.write_text(json.dumps(keep, indent=0, sort_keys=True), "utf8")
             elif not ask: print(f"{k:02d} strays from its tune, not kept", flush=True)
     finally:
         if c: c.terminate()
