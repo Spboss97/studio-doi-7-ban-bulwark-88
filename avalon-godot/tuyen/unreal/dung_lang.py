@@ -67,6 +67,9 @@ def smoke_stuff():
     link(wp, '', way, 'W'); link(cam, '', way, 'C'); mel.connect_material_property(way, '', P.MP_WORLD_POSITION_OFFSET); fade = E(unreal.MaterialExpressionDepthFade, -200, 100); fade.set_editor_property('fade_distance_default', 60.0); link(see, '', fade, 'Opacity'); mel.connect_material_property(fade, '', P.MP_OPACITY)
     c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.34, .33, .32, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
 
+def fresh(path):      # a level that exists is emptied: new_level does not write over it, and all would stand there twice
+    if not lib.does_asset_exist(path): levels.new_level(path); return
+    levels.load_level(path); old = [a for a in actors.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))]; actors.destroy_actors(old); say('%d old things taken away, %d left' % (len(old), len(actors.get_all_level_actors())))
 def put_(s, k, x):
     try: s.set_editor_property('override_' + k, True); s.set_editor_property(k, x)
     except Exception as e: say('%s: %s' % (k, e))
@@ -138,7 +141,7 @@ def bring_new(n, mats):      # only what has changed since the last time; saved 
         for i, name, sign in part: dress(name, mats); lib.save_directory(ROOT + '/Lang/' + name, False, True); had[name] = sign
         json.dump(had, open(book, 'w')); say('%d brought in, %.0f s' % (k + len(part), time.time() - t))
 def build():
-    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); mats = {k: material(k) for k in [*KIND, *LEAFY, *MORE]}; mats['smoke'] = smoke_stuff(); say('stuffs made'); bring_new(n, mats); mesh = []
+    fresh(ROOT + '/Oakheart'); say('begin'); [os.remove(OUT + '/' + f) for f in os.listdir(OUT) if f.startswith('huong_')]; n = len(M['meshes']); mats = {k: material(k) for k in [*KIND, *LEAFY, *MORE]}; mats['smoke'] = smoke_stuff(); say('stuffs made'); bring_new(n, mats); mesh = []
     for i in range(n):
         o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/' + M['meshes'][i]['name'], True)) if isinstance(q, unreal.StaticMesh)), None); mesh.append(o)
         if o is None: say('no mesh %d %s' % (i, M['meshes'][i]['name'])); continue
