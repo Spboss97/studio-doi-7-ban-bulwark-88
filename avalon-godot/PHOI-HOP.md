@@ -1107,3 +1107,15 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
 - **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
 - Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
+
+## 24/12: Đợt bốn, phần của Quản lý 1
+
+**(1) `scripts/pho.gd`, xong.** Lớp `Pho`, `KINDS` và `make(kind, i)` đúng khuôn `Haven`, thêm `Pho.SMOKE` (khói ống khói, như `Haven.SMOKE`).
+- Đủ 14 loại đã giao, thêm `lo_gom` (lò gốm). Mỗi loại ba dáng: gỗ và vôi, gạch và ván, đá mái dốc nửa tuyết nửa tro.
+- **Đuôi tên giữ cả phố một kiểu:** `tiem_giap_go`, `tiem_giap_gach`, `tiem_giap_da`. Tên trơn `tiem_giap` thì xoay vòng theo `i`. Quản lý 4 dùng đuôi nào hợp thành của mình cũng được; khi có đuôi, `i` chỉ đổi màu sơn.
+- Tam giác: tiệm 56.000 đến 70.000, quán trọ khoảng 90.000, nhà ở 51.000 đến 63.000 (bằng nhà ở làng Sóng Ru), món nhỏ 1.000 đến 25.000.
+- **Cần Chủ Tọa nối trong `world.gd`** (tôi đã thử trên bản chép, chạy đúng): `known()` thêm `Pho.KINDS[kind] if kind in Pho.KINDS else …` ở đầu; `_make()` dòng `_:` thêm `Pho.make(kind, i) if kind in Pho.KINDS else …`; chỗ đếm dáng thêm `or kind in Pho.KINDS` để có ba dáng; khói thêm một dòng cho `Pho.SMOKE` như `Haven.SMOKE`, không lật x.
+
+**(2) `tuyen/map_tran_ve.py`, xong.** `ALL(Map, curve, blob, hall, ring)` trả về ba map, `LAND` cho biết `land` của từng map (khóa `tran-1` không đọc được số chương từ tên). Người ghi `["nguoi:MÃ", x, z, hướng, "work"]`, đủ 10 mã mỗi map.
+- `K` của `map_an.py` chỉ đọc `world.gd`: `map_pho.py` cần đọc thêm `KINDS` của `pho.gd haven.gd joinery.gd shore.gd`.
+- Thử trên bản chép: ba map đặt đủ mọi món, thử kẹt 160 điểm mỗi map không lỗi. Lối vào hai đầu hiện mượn miệng hang của map ẩn, Chủ Tọa chọn cổng.
