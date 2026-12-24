@@ -1117,6 +1117,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Ba tòa thành, phần 2: lời của 36 người, `maps/pho/thanh.json`, `maps/anh/thanh.json` | xong, chờ bảng hỏi đáp và chờ dựng giọng | commit có dòng này | `.gitignore` đang chặn `maps/anh/`, xem mục ngay trên |
 | Kiểm 128 map lần nữa; 47 tệp map; dân làng kẹt (`folk.gd`) | xong, chờ trộn | ac1ca27, 524957c, 1ce299d | năm lỗi mã nguồn chờ chủ tệp, xem mục "kiểm map lần nữa" ngay trên |
 | Cảnh Mari và Carys dìu Cai với thân mới | xong, chờ trộn | ac1ca27 | chưa thử trong làng chài |
+| **Hỏi Chủ Tọa:** xóa được `E:\AI\thu-ql4` (2,3 GB) và `%TEMP%\ql4-*.txt` trên máy SPBoss chưa? | chờ trả lời | | cả hai do Quản lý 4 tạo để thử, phần tôi không cần nữa; chưa xóa gì. Có ai đang dùng thì ghi vào đây |
 | Ba tòa thành, phần 3: đặt vừa tiệm thật, bỏ tên trùng với thị trấn | xong | commit có dòng này | Gộp cùng nhánh Quản lý 1; hai thân lệch giới, xem mục ngay trên |
 | Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
 | Cảnh Mari và Carys dìu Cai dậy (đợt năm, việc 1) | xong động tác và máy chạy cảnh, chờ trộn và chờ đặt vào làng | commit có dòng này | `quest duo` đạt; dùng thân tạm; xem mục ngay trên |
