@@ -8,67 +8,16 @@ static func V(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 
 # ---------------------------------------------------------------- helpers
 ## Courses of blocks from a to b. ragged: how far the top is broken down; holes: openings, as (along, up, width, height).
-static func wall(m: MB, a: Vector3, b: Vector3, tall: float, thick: float, col: Color, ragged := 0.0, holes := []) -> void:
-	var d := b - a; var L := d.length(); d /= L; var yaw := atan2(-d.z, d.x); var y := -0.08; var ph := m.r(0, 6)
-	while y < tall:
-		var hh := m.r(0.30, 0.42); var x := -m.r(0, 0.35)
-		while x < L:
-			var w := m.r(0.45, 0.85); var x0 := maxf(x, 0); var x1 := minf(x + w, L); var mid := (x0 + x1) / 2; x += w
-			if x1 - x0 < 0.12 or y + hh * 0.6 > tall - ragged * (0.5 + 0.5 * sin(mid * 1.6 + ph)) * m.r(0.75, 1.0): continue
-			if holes.any(func(q): return absf(mid - q[0]) < q[2] / 2 + (x1 - x0) * 0.2 and y + hh * 0.5 > q[1] and y + hh * 0.5 < q[1] + q[3] - maxf(0, absf(mid - q[0]) - q[2] * 0.22) * 1.2): continue
-			m.box(T(a + d * mid + V(0, y + hh / 2, 0), V(0, yaw, 0)), V(x1 - x0 - 0.015, hh - 0.012, thick + m.r(-0.05, 0.05)), col.lerp(col.darkened(0.35), m.r(0, 0.8)), MB.STONE, 0.035)
-		y += hh
+static func wall(m: MB, a: Vector3, b: Vector3, tall: float, thick: float, col: Color, ragged := 0.0, holes := []) -> void: Mason.wall(m, a, b, tall, thick, col, ragged, holes)
 ## Shingles on two slopes, the ridge along x. gone: the share that has fallen off.
-static func roof(m: MB, W: float, D: float, y0: float, rise: float, col: Color, gone := 0.0) -> void:
-	var a := atan2(rise, D / 2); var long := Vector2(D / 2 + 0.3, rise * (D / 2 + 0.3) / (D / 2)).length(); var rows := int(long / 0.27); var n := int(W / 0.34) + 2
-	for sg in [-1.0, 1.0]:
-		for j in rows:
-			for i in n:
-				if m.rng.randf() < gone: continue
-				var t := (j + 0.5) / rows; var p := V(lerpf(-W / 2 - 0.22, W / 2 + 0.22, (i + (0.5 if j % 2 else 0.2)) / n), y0 + rise - sin(a) * long * t + 0.06, sg * cos(a) * long * t); m.box(T(p, V(sg * (a - 0.10), m.r(-0.05, 0.05), m.r(-0.02, 0.02))), V((W + 0.44) / n * 0.97, 0.045, long / rows * 1.35), col.lerp(col.darkened(0.4), m.r(0, 1)), MB.WOOD, 0.012)
-	m.board(V(-W / 2 - 0.25, y0 + rise + 0.09, 0), V(W / 2 + 0.25, y0 + rise + 0.09, 0), 0.2, 0.09, col.darkened(0.3))
+static func roof(m: MB, W: float, D: float, y0: float, rise: float, col: Color, gone := 0.0) -> void: Mason.roof(m, W, D, y0, rise, col, gone)
+static func house(s: int, burnt: bool) -> MB: return Mason.house(s, burnt)   # its door to +z
+static func round_tower(m: MB, R: float, tall: float, col: Color, ragged := 0.0, taper := 0.0) -> void: Mason.tower(m, R, tall, col, ragged, taper)   # rings of blocks
+static func cone(m: MB, R: float, y: float, tall: float, col: Color) -> void: Mason.cone(m, R, y, tall, col)
 static func bone(m: MB, a: Vector3, b: Vector3, w: float) -> void: Relics.bone(m, a, b, w, BONE)
 static func skull(m: MB, p: Vector3, s: float, turn: float) -> void: Relics.skull(m, T(p, V(0, turn, 0)), s, BONE)
 static func spike(m: MB, p: Vector3, top: Vector3, w: float, col: Color, sides := 6, stuff := MB.STONE) -> void: Relics.crystal(m, p, top, w, col, sides, stuff)
 
-static func house(s: int, burnt: bool) -> MB:   # its door to +z
-	var m := MB.new(s); var W := 3.1; var D := 2.5; var H := 1.75; var wood := CHAR if burnt else Props.DARKW; var clay := Color("6b5f52") if burnt else PLASTER
-	wall(m, V(-W / 2, 0, D / 2), V(W / 2, 0, D / 2), 0.36, 0.26, Props.GREY, 0.0, [[W / 2, -1, 0.7, 3]]); wall(m, V(-W / 2, 0, -D / 2), V(W / 2, 0, -D / 2), 0.36, 0.26, Props.GREY)
-	for x in [-W / 2, W / 2]: wall(m, V(x, 0, -D / 2), V(x, 0, D / 2), 0.36, 0.26, Props.GREY)
-	for z in [-D / 2, D / 2]:
-		for x in [-W / 2, -0.45, 0.45, W / 2]: m.board(V(x, 0.2, z), V(x + (m.r(-0.08, 0.08) if burnt else 0.0), H - (m.r(0, 0.7) if burnt and x == W / 2 else 0.0), z), 0.15, 0.15, wood, V(0, 0, 1))
-		if not (burnt and z > 0): m.board(V(-W / 2, H, z), V(W / 2, H, z), 0.16, 0.16, wood)
-		for q in [[-W / 4 - 0.2, 0], [W / 4 + 0.2, 1]]:
-			if burnt and q[1] and z > 0: continue
-			m.box(T(V(q[0], 1.02, z)), V(W / 2 - 0.55, H - 0.4, 0.09), clay, MB.CLOTH, 0.01); m.board(V(q[0] - 0.4, 0.4, z + 0.05 * signf(z)), V(q[0] + 0.4, 1.65, z + 0.05 * signf(z)), 0.10, 0.05, wood, V(0, 0, 1))
-	for x in [-W / 2, W / 2]:
-		m.box(T(V(x, 1.02, 0)), V(0.09, H - 0.4, D - 0.1), clay.darkened(0.08), MB.CLOTH, 0.01); m.board(V(x * 1.03, 0.4, -D / 2 + 0.2), V(x * 1.03, 1.6, D / 2 - 0.2), 0.10, 0.05, wood, V(1, 0, 0))
-		if not burnt or x < 0: m.face([V(x, H, -D / 2), V(x, H, D / 2), V(x, H + 1.35, 0)], V(x, 0, 0), clay, MB.CLOTH)
-	for i in 5: var x := lerpf(-W / 2, W / 2, i / 4.0); var cut := m.r(0.5, 1.0) if burnt and i > 1 else 1.0; m.board(V(x, H - 0.05, D / 2 + 0.2), V(x, lerpf(H, H + 1.35, cut), (D / 2 + 0.2) * (1 - cut)), 0.12, 0.12, wood); m.board(V(x, H - 0.05, -D / 2 - 0.2), V(x, H + 1.35, 0), 0.12, 0.12, wood)
-	if burnt:
-		roof(m, W, D, H, 1.35, Color("453a31"), 0.62)
-		for i in 7: m.board(V(m.r(-1.8, 1.8), 0.08, m.r(0.6, 1.9)), V(m.r(-1.8, 1.8), m.r(0.08, 0.5), m.r(0.4, 1.7)), 0.13, 0.1, COAL)
-		for i in 6: m.ball(V(m.r(-1.1, 1.1), 0.07, m.r(-0.8, 0.9)), Vector3.ONE * m.r(0.05, 0.1), Props.glow(Color("ff5a1c"), 0.8), MB.STONE, 6, 4)
-	else:
-		roof(m, W, D, H, 1.35, Color("6f5138")); m.box(T(V(0, 0.75, D / 2)), V(0.72, 1.5, 0.07), Color("5a4029")); m.ball(V(0.25, 0.75, D / 2 + 0.06), Vector3.ONE * 0.035, Props.IRON, MB.METAL, 6, 4)
-		m.box(T(V(1.0, 1.1, D / 2 + 0.05)), V(0.5, 0.5, 0.03), Props.glow(Color("ffb658"), 0.55)); m.board(V(1.0, 0.83, D / 2 + 0.08), V(1.0, 1.37, D / 2 + 0.08), 0.04, 0.03, wood, V(0, 0, 1)); m.board(V(0.75, 1.1, D / 2 + 0.08), V(1.25, 1.1, D / 2 + 0.08), 0.04, 0.03, wood)
-		wall(m, V(-1.15, H + 0.3, -0.5), V(-0.65, H + 0.3, -0.5), 1.5, 0.45, Props.GREY)
-	return m
-static func round_tower(m: MB, R: float, tall: float, col: Color, ragged := 0.0, taper := 0.0) -> void:   # rings of blocks
-	var y := -0.1; var ph := m.r(0, 6)
-	while y < tall:
-		var hh := m.r(0.34, 0.46); var rr := R - taper * y / tall; var n := int(TAU * rr / 0.62); var o := m.r(0, 1)
-		for i in n:
-			var a := TAU * (i + o) / n
-			if y + hh > tall - ragged * (0.5 + 0.5 * sin(a + ph)) * m.r(0.8, 1.0): continue
-			m.box(T(V(cos(a) * rr, y + hh / 2, sin(a) * rr), V(0, -a + PI / 2, 0)), V(TAU * rr / n * 0.99, hh - 0.01, 0.34 + m.r(-0.03, 0.03)), col.lerp(col.darkened(0.35), m.r(0, 0.8)), MB.STONE, 0.035)
-		y += hh
-	m.tube([V(0, 0, 0), V(0, tall - ragged - 0.1, 0)], [R - 0.12, R - taper - 0.12], col.darkened(0.6), MB.STONE, 14)
-static func cone(m: MB, R: float, y: float, tall: float, col: Color) -> void:
-	for j in 7:
-		var t := j / 7.0; var rr := R * (1 - t); var n := maxi(5, int(TAU * rr / 0.33)); var sl := atan2(tall, R)
-		for i in n: var a := TAU * (i + (j % 2) * 0.5) / n; m.box(T(V(cos(a) * rr * 0.93, y + tall * t + 0.08, sin(a) * rr * 0.93), V(0, -a + PI / 2, 0)) * T(Vector3.ZERO, V(sl, 0, 0)), V(TAU * rr / n * 1.02, 0.05, R / 7 / cos(sl) * 1.4), col.lerp(col.darkened(0.4), m.r(0, 1)), MB.WOOD, 0.012)
-	m.tube([V(0, y + tall - 0.2, 0), V(0, y + tall + 0.45, 0)], [0.07, 0.02], Props.IRON, MB.METAL, 7)
 static func figure(m: MB, y: float, k: float, col: Color, wings := false, sword := false, lost := 0) -> void: Relics.figure(m, y, k, col, wings, sword, lost)   # a robed person of stone
 static func plinth(m: MB, w: float, tall: float, col: Color) -> void: Relics.plinth(m, w, tall, col)
 static func flag(l: MB, p: Vector3, wide: float, tall: float, col: Color, torn := 0.3, sign := -1) -> void: Relics.banner(l, p, wide, tall, col, torn, sign)   # hangs from p to the right; its loose end moves in the wind
@@ -108,7 +57,7 @@ static func make(kind: String, s: int) -> Array:
 			for x in [-0.72, 0.72]: m.board(V(x, -0.1, 0), V(x, 2.0, 0), 0.13, 0.13, Props.OLD, V(0, 0, 1))
 			m.tube([V(-0.85, 1.55, 0), V(0.95, 1.55, 0)], [0.06, 0.06], Props.OAK); m.tube([V(0, 1.55, 0), V(0, 0.95, 0)], [0.018, 0.018], Props.ROPE, MB.STRAW, 5); m.tube([V(0, 0.68, 0), V(0, 0.95, 0)], [0.12, 0.15], Props.OAK, MB.WOOD, 10); roof(m, 1.5, 1.2, 1.95, 0.5, Color("63503c"), 0.08)
 		"windmill":
-			round_tower(m, 1.25, 3.7, Color("8b8272"), 0.0, 0.35); cone(m, 1.15, 3.7, 1.25, Color("57463a")); m.box(T(V(0, 0.75, 1.2)), V(0.75, 1.5, 0.12), Color("4d3827")); m.box(T(V(0, 2.4, 1.12)), V(0.4, 0.5, 0.1), COAL); m.tube([V(0, 3.75, 0.8), V(0, 3.75, 1.7)], [0.12, 0.09], Props.DARKW, MB.WOOD, 9)
+			round_tower(m, 1.25, 3.7, Color("8b8272"), 0.0, 0.35); cone(m, 1.15, 3.7, 1.25, Color("57463a")); Mason.door(m, 0, 0, 1.43, 0.72, 1.45, Color("5d432d"), Color("9a917f")); Mason.glass(m, 0, 2.15, 1.24, 0.34, 0.55, COAL, Color("9a917f"), 0.0); m.tube([V(0, 3.75, 0.8), V(0, 3.75, 1.7)], [0.12, 0.09], Props.DARKW, MB.WOOD, 9)
 			for i in 4:
 				var a := 0.45 + i * PI / 2; var d := V(cos(a), sin(a), 0); var e := V(-sin(a), cos(a), 0); var far: float = [2.3, 2.3, 1.1, 1.9][i]; var o := V(0, 3.75, 1.62); m.board(o, o + d * far, 0.12, 0.08, Props.DARKW, V(0, 0, 1))
 				for j in int(far / 0.28): var q := o + d * (0.45 + j * 0.28); if m.rng.randf() < 0.85 and 0.45 + j * 0.28 < far: m.board(q - e * 0.06, q + e * 0.5, 0.05, 0.03, Props.OLD, V(0, 0, 1))
@@ -242,37 +191,42 @@ static func make(kind: String, s: int) -> Array:
 			for x in [-W / 2, W / 2]:
 				wall(m, V(x, 0, -D / 2), V(x, 0, D / 2), 2.3, 0.32, st.darkened(0.06), 0.0, [[0.8, 0.8, 0.4, 1.1], [1.8, 0.8, 0.4, 1.1]])
 				for z in [-D / 2, D / 2]:
-					m.box(T(V(x * 1.06, 0.95, z * 1.05)), V(0.42, 2.0, 0.42), st, MB.STONE, 0.05)
-			m.box(T(V(0, 0.95, D / 2 - 0.12)), V(0.95, 1.9, 0.08), Color("4a3424"))
-			for x in [-1.05, 1.05]: m.box(T(V(x, 1.35, D / 2 - 0.08)), V(0.36, 1.0, 0.03), Props.glow([Color("ffc873"), Color("7fb0e8")][s], 0.5))
-			for i in 12: var y := 2.35 + i * 0.15; var w := W * (1 - i / 13.0); m.box(T(V(0, y, D / 2)), V(w, 0.15, 0.28), st, MB.STONE, 0.02); m.box(T(V(0, y, -D / 2)), V(w, 0.15, 0.28), st, MB.STONE, 0.02)
-			var q := MB.new(s + 40); q.at = T(Vector3.ZERO, V(0, PI / 2, 0)); m.at = q.at; roof(m, D, W, 2.3, 1.9, Color("4d5560")); m.at = Transform3D.IDENTITY; m.box(T(V(0, 4.65, D / 2)), V(0.09, 0.75, 0.09), GOLD, MB.METAL); m.box(T(V(0, 4.75, D / 2)), V(0.45, 0.09, 0.09), GOLD, MB.METAL)
+					Mason.pier(m, x * 1.06, z * 1.05, -0.1, 1.55, 0.44, 0.44, st); Mason.pier(m, x * 1.04, z * 1.03, 1.55, 2.10, 0.36, 0.36, st); Mason.hewn(m, T(V(x * 1.06, 1.57, z * 1.05)), V(0.50, 0.09, 0.50), st.lightened(0.1))
+			Mason.door(m, 0, 0, D / 2 + 0.06, 0.90, 1.84, Color("5b3f2a"), st.lightened(0.12))
+			var lit: Color = [Color("ffc873"), Color("7fb0e8")][s % 2]
+			for x in [-1.05, 1.05]: Mason.glass(m, x, 0.80, D / 2 - 0.06, 0.40, 1.10, lit, st, 0.5, false)
+			for sg in [-1.0, 1.0]:
+				m.at = T(Vector3.ZERO, V(0, sg * PI / 2, 0))
+				for x in [-0.5, 0.5]: Mason.glass(m, x, 0.80, W / 2 - 0.06, 0.40, 1.10, lit, st, 0.4, false)
+			m.at = Transform3D.IDENTITY; Mason.gable(m, W, D / 2, 2.3, 1.80, 0.30, st); Mason.gable(m, W, -D / 2, 2.3, 1.80, 0.30, st); Mason.glass(m, 0, 2.62, D / 2 + 0.16, 0.42, 0.62, lit, st.lightened(0.1), 0.5)
+			m.at = T(Vector3.ZERO, V(0, PI / 2, 0)); roof(m, D, W, 2.3, 1.9, Color("4d5560")); m.at = Transform3D.IDENTITY; Mason.hewn(m, T(V(0, 4.28, D / 2 + 0.05)), V(0.26, 0.22, 0.34), st); m.box(T(V(0, 4.72, D / 2 + 0.05)), V(0.075, 0.72, 0.075), GOLD, MB.METAL); m.box(T(V(0, 4.80, D / 2 + 0.05)), V(0.44, 0.075, 0.075), GOLD, MB.METAL); for q in [V(-0.23, 4.80, 0), V(0.23, 4.80, 0), V(0, 5.09, 0)]: m.ball(q + V(0, 0, D / 2 + 0.05), Vector3.ONE * 0.058, GOLD, MB.METAL, 8, 5)
 		"bell_tower":
 			var st := Color("85837d")
 			for x in [-0.85, 0.85]: for z in [-0.85, 0.85]: wall(m, V(x - 0.25, 0, z), V(x + 0.25, 0, z), 3.4, 0.5, st)
 			wall(m, V(-0.85, 0, 0.85), V(0.85, 0, 0.85), 2.1, 0.34, st, 0.0, [[0.85, -1, 0.75, 2.7]]); wall(m, V(-0.85, 0, -0.85), V(0.85, 0, -0.85), 2.1, 0.34, st)
 			for x in [-0.85, 0.85]: wall(m, V(x, 0, -0.85), V(x, 0, 0.85), 2.1, 0.34, st)
-			m.box(T(V(0, 3.5, 0)), V(2.35, 0.2, 2.35), st, MB.STONE, 0.04); cone(m, 1.55, 3.6, 1.5, Color("4d5560")); m.board(V(-0.9, 3.2, 0), V(0.9, 3.2, 0), 0.14, 0.14, Props.DARKW)
+			for k in 16: var u := (k % 4 - 1.5) * 0.59; m.at = T(Vector3.ZERO, V(0, PI / 2 * (k / 4), 0)); Mason.hewn(m, T(V(u, 3.5, 1.02)), V(0.575, 0.20, 0.36), Mason.tone(m, st).lightened(0.06), 0.03)
+			m.at = Transform3D.IDENTITY; m.box(T(V(0, 3.5, 0)), V(1.8, 0.16, 1.8), st, MB.STONE); cone(m, 1.55, 3.6, 1.5, Color("4d5560")); m.board(V(-0.9, 3.2, 0), V(0.9, 3.2, 0), 0.14, 0.14, Props.DARKW)
 			m.tube([V(0, 3.15, 0), V(0, 3.08, 0), V(0, 2.8, 0), V(0, 2.5, 0), V(0, 2.42, 0)], [0.06, 0.2, 0.26, 0.36, 0.44], GOLD.darkened(0.15), MB.METAL, 16); m.ball(V(0, 2.4, 0), Vector3.ONE * 0.08, Props.IRON, MB.METAL, 7, 5); m.box(T(V(0, 1.0, 0.2)), V(1.0, 2.0, 0.2), COAL, MB.LEATHER)
 		"abbey_wall":
 			wall(m, V(-1.7, 0, 0), V(1.7, 0, 0), 3.0, 0.42, Color("8c8a84"), 1.7 if s else 1.1, [[1.7, 0.75, 1.0, 2.0]])
 			for i in 5: m.stone(V(m.r(-1.6, 1.6), 0.08, m.r(0.35, 0.7)), Vector3.ONE * m.r(0.15, 0.28), Props.GREY)
-			for x in [-0.5, 0.0, 0.5]: m.tube([V(x, 0.75, 0), V(x, 2.0 - absf(x) * 0.5, 0)], [0.05, 0.05], Color("a3a39b"), MB.STONE, 7)
+			for x in [-0.26, 0.26]: m.tube([V(x, 0.70, 0), V(x, 0.78, 0), V(x, 0.80, 0), V(x, [1.9, 1.25][s % 2] if x > 0 else 1.62, 0)], [0.085, 0.085, 0.05, 0.048], Color("a3a39b"), Mason.HEWN, 9)      # what is left of the tracery
 		"castle_wall":
 			wall(m, V(-1.7, 0, 0), V(1.7, 0, 0), 2.5, 0.8, Color("8b8375"), 1.3 * s)
-			if s == 0: for i in 4: m.box(T(V(-1.35 + i * 0.9, 2.7, 0)), V(0.52, 0.5, 0.82), Color("8b8375"), MB.STONE, 0.05)
+			if s == 0: for i in 4: for k in 2: Mason.hewn(m, T(V(-1.35 + i * 0.9, 2.60 + 0.24 * k, 0)), V(0.54, 0.235, 0.80), Mason.tone(m, Color("8b8375")), 0.03); if k: Mason.hewn(m, T(V(-1.35 + i * 0.9, 2.99, 0)), V(0.62, 0.09, 0.90), Color("9a9284"), 0.03)
 			for i in 6: m.stone(V(m.r(-1.6, 1.6), 0.1, m.r(0.5, 0.95)), Vector3.ONE * m.r(0.16, 0.34), Color("7d766a"))
 		"tower":
-			round_tower(m, 1.35, 4.6, Color("8b8375"), 2.0 if s else 0.5); m.box(T(V(0, 0.8, 1.42)), V(0.8, 1.6, 0.12), Color("4d3827")); m.box(T(V(0, 2.5, 1.48)), V(0.2, 0.7, 0.08), COAL, MB.LEATHER)
-			for i in 7: m.stone(V(m.r(-1.7, 1.7), 0.1, m.r(1.5, 2.0)), Vector3.ONE * m.r(0.15, 0.32), Color("7d766a"))
+			round_tower(m, 1.35, 4.6, Color("8b8375"), 2.0 if s else 0.5); Mason.door(m, 0, 0, 1.60, 0.78, 1.55, Color("5d432d"), Color("9a9284")); Mason.glass(m, 0, 2.12, 1.53, 0.17, 0.72, COAL, Color("9a9284"), 0.0)
+			for i in 7: m.stone(V(m.r(0.85, 1.7) * (1 if i % 2 else -1), 0.1, m.r(1.3, 1.8)), Vector3.ONE * m.r(0.15, 0.32), Color("7d766a"))
 		"white_tower":
-			round_tower(m, 1.1, 5.2, MARBLE, 0.0, 0.2); cone(m, 1.25, 5.2, 1.9, Color("5f86a0")); m.box(T(V(0, 0.8, 1.2)), V(0.7, 1.6, 0.12), Color("5f86a0").darkened(0.3))
-			for y in [2.3, 3.8]: m.box(T(V(0, y, 1.14)), V(0.28, 0.6, 0.12), Props.glow(Color("ffe2a0"), 0.5))
+			round_tower(m, 1.1, 5.2, MARBLE, 0.0, 0.2); cone(m, 1.25, 5.2, 1.9, Color("5f86a0")); Mason.door(m, 0, 0, 1.34, 0.66, 1.48, Color("5f86a0").darkened(0.3), MARBLE)
+			for y in [2.02, 3.62]: Mason.glass(m, 0, y, 1.27 - y * 0.038, 0.30, 0.68, Color("ffe2a0"), MARBLE, 0.5)
 		"lighthouse":
 			round_tower(m, 1.15, 5.0, Color("8f8c84"), 0.0, 0.45); m.tube([V(0, 5.0, 0), V(0, 5.18, 0)], [1.15, 1.15], Props.DARKS, MB.STONE, 18); m.tube([V(0, 5.18, 0), V(0, 5.8, 0)], [0.42, 0.42], Props.glow(Color("ffd27a"), 1.0), MB.LEATHER, 12)
 			for i in 6: var a := TAU * i / 6; m.board(V(cos(a) * 0.75, 5.15, sin(a) * 0.75), V(cos(a) * 0.75, 5.9, sin(a) * 0.75), 0.07, 0.07, Props.IRON, V(cos(a), 0, sin(a)), MB.METAL)
-			cone(m, 1.05, 5.85, 0.8, Color("6e2f28")); m.box(T(V(0, 0.8, 1.2)), V(0.7, 1.6, 0.14), Color("4d3827"))
-			for y in [2.4, 3.7]: m.box(T(V(0, y, 1.0)), V(0.24, 0.4, 0.14), COAL, MB.LEATHER)
+			cone(m, 1.05, 5.85, 0.8, Color("6e2f28")); Mason.door(m, 0, 0, 1.39, 0.66, 1.48, Color("5d432d"), Color("a3a095"))
+			for y in [2.25, 3.55]: Mason.glass(m, 0, y, 1.33 - y * 0.09, 0.22, 0.46, COAL, Color("a3a095"), 0.0)
 		"column":      # 0 whole, 1 broken with its fallen drum, 2 a stump with a capital beside it
 			var c: Color = [MARBLE, MARBLE.darkened(0.08), MARBLE.lerp(SAND, 0.25)][s % 3].darkened(0.06); var y := 0.42; var up: int = [5, 3, 2][s % 3]; var B := Relics
 			B.block(m, T(V(0, 0.09, 0)), V(0.95, 0.32, 0.95), c.darkened(0.14), 5, 0.016, 0.045, 3); B.moulding(m, Vector3.ZERO, [Vector2(0.36, 0.25), Vector2(0.41, 0.265), Vector2(0.425, 0.295), Vector2(0.41, 0.325), Vector2(0.365, 0.335), Vector2(0.355, 0.355), Vector2(0.375, 0.365), Vector2(0.385, 0.385), Vector2(0.37, 0.41), Vector2(0.33, 0.425)], c)
@@ -291,7 +245,7 @@ static func make(kind: String, s: int) -> Array:
 			for x in [-1.1, 1.1]: wall(m, V(x, 0, -1.0), V(x, 0, 1.0), 1.7, 0.34, st); m.tube([V(x * 0.8, 0, 1.3), V(x * 0.8, 1.65, 1.3)], [0.16, 0.14], MARBLE.darkened(0.2), MB.STONE, 11)
 			m.box(T(V(0, 0.8, 0.85)), V(0.9, 1.6, 0.05), COAL, MB.LEATHER)
 			for i in 5: m.tube([V(-0.32 + i * 0.16, 0, 1.02), V(-0.32 + i * 0.16, 1.45, 1.02)], [0.018, 0.018], Props.IRON, MB.METAL, 5)
-			for i in 6: m.box(T(V(0, 1.75 + i * 0.14, 0.1)), V(2.7 * (1 - i / 7.0), 0.15, 2.7), st.darkened(0.1 * (i % 2)), MB.STONE, 0.03)
+			for i in 6: for k in 4: Mason.hewn(m, T(V(0, 1.75 + i * 0.14, 0.1 + (k - 1.5) * 0.675)), V(2.7 * (1 - i / 7.0) + m.r(-0.03, 0.03), 0.14, 0.66), Mason.tone(m, st).darkened(0.06 * (i % 2)), 0.03)
 			skull(m, V(0, 1.95, 1.42), 1.8, 0)
 		"dummy":
 			m.board(V(0, -0.2, 0), V(0, 1.75, 0), 0.1, 0.1, Props.OLD, V(0, 0, 1)); m.board(V(-0.62, 1.25, 0), V(0.62, 1.28, 0), 0.09, 0.09, Props.OLD); m.tube([V(0, 0.65, 0), V(0, 0.75, 0), V(0, 1.1, 0), V(0, 1.42, 0)], [0.12, 0.2, 0.23, 0.15], Color("a98f4e"), MB.STRAW, 11, 0.06); m.ball(V(0, 1.62, 0), V(0.14, 0.17, 0.14), Color("b09a6c"), MB.CLOTH, 9, 6)
@@ -369,7 +323,7 @@ static func make(kind: String, s: int) -> Array:
 		"arch":
 			  # the Mist Gate
 			for x in [-1.25, 1.25]: wall(m, V(x - 0.35, 0, 0), V(x + 0.35, 0, 0), 2.3, 0.75, MARBLE)
-			for i in 11: var a := PI * (i + 0.5) / 11; m.box(T(V(-cos(a) * 1.25, 2.3 + sin(a) * 1.25, 0), V(0, 0, PI / 2 - a)), V(0.42, 0.72, 0.72), MARBLE.lerp(MARBLE.darkened(0.25), m.r(0, 1)), MB.STONE, 0.04)
+			for i in 13: var a := PI * (i + 0.5) / 13; Mason.hewn(m, T(V(-cos(a) * 1.25, 2.3 + sin(a) * 1.25, 0), V(0, 0, PI / 2 - a)), V(0.34, 0.72, 0.74), Mason.tone(m, MARBLE, 0.2), 0.04); Mason.hewn(m, T(V(-cos(a) * 1.64, 2.3 + sin(a) * 1.64, 0), V(0, 0, PI / 2 - a)), V(0.40, 0.11, 0.86), MARBLE, 0.025)
 			m.box(T(V(0, 3.75, 0.05)), V(0.4, 0.5, 0.8), GOLD, MB.METAL, 0.05); l.sheet(func(u: float, w: float): return V(lerpf(-0.92, 0.92, u), w * (2.3 + 0.95 * sin(PI * u)), 0), 10, 8, Color("bfe3e6", 0.0), MB.CLOTH, Vector2(1, 1), V(0, 0, 1))
 		"throne":
 			var B := Relics; var M := MARBLE; B.block(m, T(V(0, 0.10, 0)), V(2.4, 0.30, 2.0), M.darkened(0.2), 7, 0.012, 0.04, 5); B.block(m, T(V(0, 0.36, -0.15)), V(1.8, 0.20, 1.4), M.darkened(0.1), 6, 0.010, 0.035, 4); B.block(m, T(V(0, 0.52, -0.2)), V(1.06, 0.12, 0.90), M.darkened(0.05), 2, 0.006, 0.03, 3); B.block(m, T(V(0, 0.78, -0.2)), V(0.95, 0.42, 0.80), M, 3, 0.006, 0.03, 3)
@@ -413,14 +367,7 @@ static func make(kind: String, s: int) -> Array:
 	return [m, l]
 static func _candle(m: MB, p: Vector3, tall: float) -> void: Relics.candle(m, p, tall)
 
-static func bridge(s: int, long: float, wide: float, col: Color) -> MB:   # of stone, along +z from 0 to long
-	var m := MB.new(s); var n := int(long / 0.42)
-	for i in n:
-		var t := (i + 0.5) / n; var y := Land.deck_at(t); var up := (Land.deck_at(t + 0.02) - Land.deck_at(t - 0.02)) / (0.04 * long)
-		for j in 3: m.box(T(V((j - 1) * wide * 0.67, y - 0.14, t * long), V(-atan(up), 0, 0)), V(wide * 0.66, 0.28, long / n * 1.01), col.lerp(col.darkened(0.35), m.r(0, 0.8)), MB.STONE, 0.03)
-		for sg in [-1.0, 1.0]: m.box(T(V(sg * (wide + 0.08), y + 0.14, t * long), V(-atan(up), 0, 0)), V(0.28, 0.5 if i % 4 else 0.85, long / n * 1.01), col.lerp(col.darkened(0.3), m.r(0, 0.8)), MB.STONE, 0.04)
-	for i in 9: var t := (i + 0.5) / 9; m.box(T(V(0, Land.deck_at(t) - 0.62 - 0.5 * absf(cos(PI * t)), t * long)), V(wide * 1.9, 0.8, long / 9 * 1.02), col.darkened(0.35), MB.STONE, 0.04)
-	return m
+static func bridge(s: int, long: float, wide: float, col: Color) -> MB: return Mason.bridge(s, long, wide, col)   # of stone, along +z from 0 to long
 static func flower(s: int) -> MB:
 	var m := MB.new(s); var cols := [Color("d9d3e8"), Color("8f9fd6"), Color("e3c46a"), Color("d98fa6")]
 	for i in 5: var a := m.r(0, TAU); var d := V(cos(a), 0, sin(a)) * m.r(0.02, 0.16); var h := m.r(0.2, 0.38); m.blade(d, h, d * 0.3, 0.008, Color("3d5a30"), Color("6f9145"), 2, 1.0); var top := d * 1.3 + V(0, h * 0.97, 0); for j in 6: var b := TAU * j / 6; m.leaf(top, V(cos(b), 0.35, sin(b)) * 0.055, V(-sin(b), 0, cos(b)) * 0.02, cols[s % 4], 1.0, Vector3.UP)

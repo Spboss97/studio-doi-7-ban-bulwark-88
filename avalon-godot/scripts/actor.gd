@@ -167,10 +167,11 @@ func hurt() -> void: flash = 1.0; play("hit")
 
 func die(burn := true) -> void:
 	if dead: return
-	hold("die", 0.14); dead = true; rests(); pace = 0; acting = ""
+	var how := "die_tay" if get_meta("weapon", "-") == "" and player.has_animation("die_tay") else "die"      # with nothing in his hand he falls otherwise
+	hold(how, 0.14); dead = true; rests(); pace = 0; acting = ""
 	for i in 2: tree.set("parameters/o%d/request" % i, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	if look: look.influence = 0
-	if burn: var t := create_tween(); t.tween_interval(player.get_animation("die").length + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
+	if burn: var t := create_tween(); t.tween_interval(length_of(how) + 0.7); t.tween_method(func(x: float): _gone(x), 0.0, 1.0, 1.3)
 
 func _gone(x: float) -> void:
 	if x > 0 and mat.shader in [skin_shader, near_shader]: mat.shader = burn_shader
@@ -180,15 +181,20 @@ func _gone(x: float) -> void:
 	if deep: deep.set_shader_parameter("gone", x)
 	for o in lamps: o.light_energy = float(o.get_meta("power")) * (1.0 - x)
 
-func rise() -> void:
+## up: he gets to his feet from where he lies (if this body can). Gives how long that takes.
+func rise(up := false) -> float:
 	dead = false; _gone(0.0); if mat.shader == burn_shader: mat.shader = near_shader if close else skin_shader
-	hold("", 0.4); off()
+	var n := "dung_day_tay" if held == "die_tay" else "dung_day"; up = up and held != "" and player.has_animation(n); hold("", 0.4)
+	if not up: off(); return 0.0
+	play(n); var long := length_of(n); create_tween().tween_callback(func(): if not dead: off()).set_delay(long); return long
 
 func look_to(who: Node3D, k := 0.8) -> void:
 	if look == null: return
 	if who: look.target_node = look.get_path_to((who as Actor).face if who is Actor else who)
 	create_tween().tween_property(look, "influence", k if who else 0.0, 0.5)
 
+## Moves in which he lies on his own cloak (meta.nam): it is posed in the move itself, between his back and the ground there is no room for it to swing.
+func _pinned() -> bool: return not dead and (acting in body.meta.get("nam", []) or held in body.meta.get("nam", []))
 func settle() -> void:   # after a leap to another place: cloth and hair start anew from there
 	if springs: springs.reset()
 
@@ -202,7 +208,7 @@ func _judge(dt: float) -> void:
 			if mat.shader == (skin_shader if close else near_shader): mat.shader = near_shader if close else skin_shader
 		if n != thrift:
 			thrift = n; if not paced: tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if n > 1 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-			if springs: springs.active = n == 0
+			if springs: springs.active = n == 0 and not _pinned()
 			for h in hems: h.active = n == 0
 
 func _spare(dt: float) -> void:
@@ -238,12 +244,15 @@ func live(dt: float) -> void:
 	if not paced: _small(dt)
 
 func _small(dt: float) -> void:   # what turns around it, lids and eyes
+	if springs and body.meta.has("nam"):
+		var on := thrift == 0 and not _pinned()
+		if on != springs.active: springs.active = on; springs.reset()
 	if orbit >= 0: clock += dt; skel.set_bone_pose_scale(orbit, skel.get_bone_pose_scale(orbit).lerp(Vector3.ONE * (0.02 if dead else 1.0), 1.0 - exp(-3.0 * dt))); skel.set_bone_pose_rotation(orbit, Quaternion(Vector3.UP, clock * 0.55)); skel.set_bone_pose_position(orbit, body.offsets[orbit] + Vector3(0, 0.03 * sin(clock * 1.3), 0))
 	next_blink -= dt; next_gaze -= dt
 	if next_blink < 0: blink = 1.0; next_blink = rng.randf_range(1.6, 5.5)
 	if next_gaze < 0: gaze_to = Vector2(rng.randf_range(-0.20, 0.20), rng.randf_range(-0.07, 0.09)) if rng.randf() < 0.6 else Vector2.ZERO; next_gaze = rng.randf_range(0.5, 2.6)
 	blink = maxf(0, blink - dt * 5.5); gaze = gaze.lerp(gaze_to, 1.0 - exp(-22.0 * dt)); var shut := 1.0 if dead else sin(PI * blink)
-	for i in 2:
+	for i in (0 if _pinned() else 2):      # his lids are part of the move then
 		if lids[i] >= 0:
 			var turn := Quaternion(Vector3.RIGHT, shut * 0.62 + gaze.y * 0.5); skel.set_bone_pose_rotation(lids[i], turn)
 			if under[i]: var u: Array = under[i]; skel.set_bone_pose_rotation(u[0], turn.inverse()); skel.set_bone_pose_position(u[0], turn.inverse() * u[1] - (u[1] - u[2]))

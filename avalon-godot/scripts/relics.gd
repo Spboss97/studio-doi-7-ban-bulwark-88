@@ -2,6 +2,7 @@ class_name Relics
 extends RefCounted
 ## What time has worn: hewn blocks with chipped edges, fluted drums, ivy, embroidered cloth that has torn. Props and Props2 build their ruins from these.
 
+const THREE := ["grave", "standing_stone", "column", "statue", "banner", "cairn", "sword_grave"]      # kinds of the map with three shapes, as Wares.THREE
 static var _n: FastNoiseLite
 static func V(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 static func nz(p: Vector3) -> float:   # smooth noise, -1 to 1; one hump is about 1 long
@@ -470,6 +471,11 @@ static func hollow(m: MB, bark: Color) -> void:
 		m.tube(path, th, dim(bark, q[2] * 1.12), MB.BARK, 8, 0.08, V(0, 0, 1), false)
 	for i in 7: var a: float = [0.3, 0.55, 2.7, 2.95, 3.3, -0.1, 2.45][i]; var p: Vector3 = ring.call(1.42, a) + V(0, 0, 0.05); var s := m.r(0.05, 0.085); m.tube([p - V(0, 0.010, 0), p, p + V(0, 0.028, 0)], [Vector2(s * 0.7, s * 0.7), Vector2(s, s), Vector2(s * 0.45, s * 0.45)], [Color("d8c6a0"), Color("b9683a"), Color("a4512c")], MB.SKIN, 9)
 	foot(m, 0.85, 10, false)
-static func bole_skirt(m: MB, bark: Color) -> void:      # the swollen base
-	var o := V(m.r(0, 90), 0, 0); skin(m, 13, 40, func(i: int, j: int) -> Vector3: var a := TAU * j / 40; var h := i / 13.0; var y := lerpf(-0.2, 2.15, h); var r := lerpf(0.92, 0.27, pow(clampf(h * 1.12, 0, 1), 0.55)); r *= 1.0 + 0.10 * (1 - h) * sin(a * 7 + h * 2.0 + o.x) + 0.05 * sin(a * 17 + h * 5) * (1 - 0.6 * h) + 0.05 * nz(V(cos(a) * 2, h * 4, sin(a) * 2) + o); var x := sin(a) * r; var in_: float = 0.55 * smoothstep(1.5, 0.9, pow(x / 0.29, 2) + pow((y - 0.6) / 0.5, 2)) if cos(a) > 0 else 0.0; return V(x + 0.05 * h, y, cos(a) * r - in_), func(i: int, j: int) -> Color: var a := TAU * j / 40; return dim(bark, 0.95 + 0.20 * sin(a * 7 + i / 13.0 * 2.0 + o.x) + 0.08 * sin(a * 17)), MB.BARK)
-	for i in 7: var a := TAU * i / 7 + 0.45; var d := V(sin(a), 0, cos(a)); m.tube([d * 0.55 + V(0, 0.48, 0), d * 0.92 + V(0, 0.14, 0), d * 1.20 + V(d.z, 0, -d.x) * 0.10 + V(0, 0.02, 0), d * 1.42 + V(0, -0.12, 0)], [0.17, 0.14, 0.08, 0.03], dim(bark, 0.95), MB.BARK, 8, 0.10)
+static func bole_skirt(m: MB, bark: Color) -> void:      # the swollen base; it follows the trunk that is already in m, which leans
+	var mid := []
+	for i in 14:
+		var y := lerpf(-0.2, 2.15, i / 13.0); var sum := V(0, 0, 0); var n := 0
+		for k in mini(m.v.size(), 100): if absf(m.v[k].y - y) < 0.30: sum += m.v[k]; n += 1
+		mid.append(V(sum.x / maxf(1, n), 0, sum.z / maxf(1, n)) * smoothstep(0.35, 0.75, i / 13.0))
+	var o := V(m.r(0, 90), 0, 0); skin(m, 13, 40, func(i: int, j: int) -> Vector3: var a := TAU * j / 40; var h := i / 13.0; var y := lerpf(-0.2, 2.15, h); var r := lerpf(0.92, 0.17, pow(h, 0.62)); r *= 1.0 + 0.10 * (1 - h) * sin(a * 7 + h * 2.0 + o.x) + 0.05 * sin(a * 17 + h * 5) * (1 - 0.6 * h) + 0.05 * nz(V(cos(a) * 2, h * 4, sin(a) * 2) + o); var x := sin(a) * r; var in_: float = 0.55 * smoothstep(1.5, 0.9, pow(x / 0.29, 2) + pow((y - 0.6) / 0.5, 2)) if cos(a) > 0 else 0.0; return V(x, y, cos(a) * r - in_) + mid[i], func(i: int, j: int) -> Color: var a := TAU * j / 40; return dim(bark, 0.95 + 0.20 * sin(a * 7 + i / 13.0 * 2.0 + o.x) + 0.08 * sin(a * 17)), MB.BARK)
+	for i in 7: var a := TAU * i / 7 + 0.45; var d := V(sin(a), 0, cos(a)); m.tube([d * 0.74 + V(0, 0.40, 0), d * 0.94 + V(0, 0.14, 0), d * 1.20 + V(d.z, 0, -d.x) * 0.10 + V(0, 0.02, 0), d * 1.42 + V(0, -0.12, 0)], [0.17, 0.14, 0.08, 0.03], dim(bark, 0.95), MB.BARK, 8, 0.10)

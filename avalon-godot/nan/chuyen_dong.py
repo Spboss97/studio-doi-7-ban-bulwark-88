@@ -11,7 +11,7 @@ def look(n):
     for s in 'LR':
         k = [N.index(q) for q in ('foot' + s, 'toe' + s, 'heel_02_' + s) if q in N]; i = np.flatnonzero((np.where(np.isin(b, k), w, 0).sum(1) > .9) & (v[:, 1] < .035)); feet[s] = i[:: max(1, len(i) // 150)]
     for nm, c in h['clips'].items():
-        n_ = max(int(round(c['secs'] * 60)), 8); t = np.linspace(0, c['secs'], n_ + 1); dt = t[1]; M = soat.poses(h, g, c, t); go = nm.split('_')[0]; pace = sp.get('sneak', 0) if nm.startswith('sneak') else sp.get(go, 0) if go in ('walk', 'run') else 0; row = dict(slip=0., sink=0., gap=0., jerk=0., who='')
+        n_ = max(int(round(c['secs'] * 60)), 8); t = np.linspace(0, c['secs'], n_ + 1); dt = t[1]; M = soat.poses(h, g, c, t); go = nm.split('_')[0]; pace = sp[nm] if nm in sp and nm not in ('walk', 'run', 'sneak') else sp.get('sneak', 0) if nm.startswith('sneak') else sp.get(go, 0) if go in ('walk', 'run') else 0; row = dict(slip=0., sink=0., gap=0., jerk=0., who='')
         for s, i in feet.items():
             p = np.einsum('vk,tvkij,vj->tvi', w[i], M[:, b[i]][..., :3, :3], v[i], optimize=True) + np.einsum('vk,tvki->tvi', w[i], M[:, b[i]][..., :3, 3]); y = p[..., 1]; row['sink'] = max(row['sink'], -y.min() * 1000)
             down = y < .012; d = np.diff(p, axis=0); d[..., 2] += pace * dt; on = down[1:] & down[:-1]

@@ -19,7 +19,7 @@ const NARROW := ["thrust", "stab"]; const HEAVY := ["smash", "slam"]
 var body: Actor; var facing := 0.0; var speed := 0.0; var strike := -1.0; var move := ""; var wading := false; var driven := false; var next := 0; var rest := 0.0; var asked := false; var dash := 0.0; var lean := 0.0; var turned := 0.0
 var busy := false                              # he talks, or looks into his bag, and stands still
 var bag := Bag.fresh(); var shown := {}; var kind := "thuong"; var el := ""; var give := {}; var link := 0; var streaks: Array[Streak] = []; var land_ := 0
-var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var trod := 0.0; var swung := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
+var hp := 120.0; var top := 120.0; var wait := {"bell": 0.0, "dash": 0.0, "drink": 0.0}; var whole := {"bell": 3.8, "dash": 0.9, "drink": 1.2}; var safe := 0.0; var slow := 0.0; var down := false; var rising := 0.0; var trod := 0.0; var swung := false; var rng := RandomNumberGenerator.new(); var sip := 42.0; var last_blow := false; var shove := Vector2.ZERO; var shoved := Vector2.ZERO      # shove: something throws or pulls him, metres a second
 
 func _init() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; var cs := CollisionShape3D.new(); var sh := CapsuleShape3D.new(); sh.radius = 0.28; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.95; add_child(cs)
@@ -62,7 +62,8 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 	var both := Vector2(global_position.x, global_position.z) + v * dt
 	if not dry(both): v = Vector2.ZERO; shove = Vector2.ZERO; shoved = Vector2.ZERO
 	velocity = Vector3(v.x, 0, v.y); var was := global_position; move_and_slide()
-	if not dry(Vector2(global_position.x, global_position.z)): global_position = was; velocity = Vector3.ZERO; shoved = Vector2.ZERO   # a tree at the bank must not push him out
+	if not dry(Vector2(global_position.x, global_position.z)):   # a tree at the bank must not push him out; but along the bank it may, or he would be stuck between the two for good
+		var to := global_position; global_position = Vector3(to.x, was.y, was.z) if dry(Vector2(to.x, was.z)) else Vector3(was.x, was.y, to.z) if dry(Vector2(was.x, to.z)) else was; velocity = Vector3.ZERO; shoved = Vector2.ZERO
 	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y, fy, 1.0 - exp(-22.0 * dt)); speed = Vector2(velocity.x, velocity.z).length()
 	if dir.length() > 0.1 and dash <= 0: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
 
@@ -72,13 +73,13 @@ static func dry(q: Vector2) -> bool: return Land.open(q.x, q.y)
 func blows() -> Array: return Gear.BLOWS[kind]
 ## Bends down and walks so, or stands up again. The animations: crouch (still) and sneak (walking).
 func bend(on: bool) -> void:
-	if on and (down or busy or sits or wading): return
+	if on and (down or busy or rising > 0 or sits or wading): return
 	if on != low: low = on; body.bend(on)
 
 ## He steps before the seat and sits down. The root of his body stays where his feet stand, meta "sit" metres before the seat, while he himself counts as being on it.
 var slide := {}      # his body on its way to a place beside himself: {a, b (none: to himself), wait, t, secs, then}
 func sit(s: Dictionary) -> void:
-	if down or busy or strike >= 0 or sits or up_ > 0: return
+	if down or busy or rising > 0 or strike >= 0 or sits or up_ > 0: return
 	var m := "sit_ground" if s.kind == "fire" else "sit_seat"; var was := body.global_position; var from := facing; var ahead: float = body.body.meta.get("sit", {}).get(m, 0.0) * body.size
 	bend(false); place(Vector3(s.at.x, 0, s.at.y), s.turn); sits = s
 	if not body.player.has_animation(m + "_down"): body.hold(m, 0.45); return
@@ -202,11 +203,11 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 		if hp < top * 0.34: gifts.on("low")
 	if hp <= 0: hp = 0; down = true; ills.clear(); strike = -1; move = ""; _put_back(); body.die(false); Sound.at("cai-guc", global_position); fallen.emit()
 
-func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; body.rise(); place(at); Sound.at("cai-day", at)
+func rise(at: Vector3) -> void: sits = {}; bend(false); down = false; hp = top; vigor = full; ills.clear(); slow = 0; rising = body.rise(true) * 0.9; safe = maxf(safe, rising); place(at); Sound.at("cai-day", at)
 
 func _physics_process(dt: float) -> void:
 	if driven: return
-	var d := Vector2.ZERO if busy or down else Input.get_vector("left", "right", "up", "down")
+	var d := Vector2.ZERO if busy or down or rising > 0 else Input.get_vector("left", "right", "up", "down")
 	up_ = maxf(0.0, up_ - dt)
 	if sits:
 		speed = 0.0; velocity = Vector3.ZERO; shove = Vector2.ZERO
@@ -215,7 +216,7 @@ func _physics_process(dt: float) -> void:
 	if up_ > 0: d = Vector2.ZERO
 	if low and (Input.is_action_pressed("run") and d.length() > 0.1 or wading): bend(false)
 	step(d, Input.is_action_pressed("run"), dt)
-	if busy or down: return
+	if busy or down or rising > 0: return
 	if Input.is_action_just_pressed("hit"): hit()
 	if Input.is_action_just_pressed("bell"): bell()
 	if Input.is_action_just_pressed("dash"): leap()
@@ -226,7 +227,7 @@ func _process(dt: float) -> void: animate(minf(dt, 0.05))
 func animate(dt: float) -> void:
 	gifts.clock += dt
 	for k in wait: wait[k] = maxf(0.0, wait[k] - dt)
-	safe = maxf(0.0, safe - dt); slow = maxf(0.0, slow - dt)
+	safe = maxf(0.0, safe - dt); rising = maxf(0.0, rising - dt); slow = maxf(0.0, slow - dt)
 	if not down:
 		var n := ills.step(dt); if n > 0 and not busy: hp = maxf(minf(hp, 1.0), hp - n)      # what burns in him never kills him, only the next blow does
 		if ills.has("hoi"): heal(2.0 * dt)

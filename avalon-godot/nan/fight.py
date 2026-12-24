@@ -1,6 +1,7 @@
 """How Cai holds and swings each kind of weapon. Every stance has its own idle, talk, walk, run, hit and bell (idle_kiem, walk_kiem ...)
 and its own blows. The spear's are in people.py; what a stance lacks, the spear's move serves (Actor.clip)."""
 from moves import *
+import guc
 
 
 class Named:
@@ -84,7 +85,7 @@ def fights(m, C):
     was = m.o; walks = dict(m.sk.meta['speed'])
     for st, arms in (('kiem', kiem), ('nang', nang), ('dao', dao), ('cung', cung)):
         m.o = styles[st]; N = Named(C, '_' + st); lean = dict(kiem=.07, nang=.05, dao=.14, cung=.05)[st]
-        common(m, N, arms, None, dict(stride=.70, lift=.09, lean=lean), dict(speed=4.7, stride=.92, lean=dict(nang=.20).get(st, .27)), wspeed=1.55); flinch(m, N, arms); low_and_sit(m, N, resting(arms, st), LAID[st]); N.bake('pick', lambda t, arms=arms, st=st: pick(t, arms, 'R' if st == 'cung' else 'L'), .85, False, marks=dict(strike=.42))
+        common(m, N, arms, None, dict(stride=.70, lift=.09, lean=lean), dict(speed=4.7, stride=.92, lean=dict(nang=.20).get(st, .27)), wspeed=1.55); flinch(m, N, arms); low_and_sit(m, N, resting(arms, st), LAID[st]); N.bake('pick', lambda t, arms=arms, st=st: pick(t, arms, 'R' if st == 'cung' else 'L'), .85, False, marks=dict(strike=.42)); guc.bake(m, C, arms, st)
     m.o = was; m.sk.meta['speed'] = walks
 
     def spear(p, t, mode): m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6))
@@ -93,7 +94,7 @@ def fights(m, C):
         if mode == 'crouch': m.grip(p, 'R', near(p, m, 'R', (-.09, -.36, .12)), (.06, .34 + .006 * wave(t), .94), (0, 1, 0), elbow=(-.7, -.1, -1)); m.hand(p, 'L', near(p, m, 'L', (.10, -.42, .16)), curl=.45); return
         m.grip(p, 'R', A(-.335 + .03 * g, 1.16 - .40 * g, .20 - .12 * g), (-.02, 1, .035), elbow=(-.7, -.6, -.6)); G, o = p.glob('itemR'); set_down(p, 'R', G, o + A(0, .40 * g, 0) * k); lap(p, g, t)      # his hand slides down the shaft
     low_and_sit(m, C, staff, LAID[''])
-    C.bake('pick', lambda t: pick(t, spear, 'L'), .85, False, marks=dict(strike=.42))
+    guc.bake(m, C, spear); guc.bake(m, C, spear, 'tay'); import phim; phim.cai_clips(m, C, spear); C.bake('pick', lambda t: pick(t, spear, 'L'), .85, False, marks=dict(strike=.42))
 
     # ---- one hand: a slash down across, one back, and the point
     N0 = row(.05, -.22, 0, (0, -.012, 0), 0, -.16, (0, .16), (.03, .13, 0, 0), (.05, -.13, 0, 0)); H0 = lambda S='R': None
