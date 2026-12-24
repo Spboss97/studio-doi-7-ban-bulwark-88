@@ -1655,3 +1655,13 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã tự chọn vệt than cho Signe vì lời thoại của người này có nhắc bôi than lên mặt.
 
 **Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` cả ba thị trấn và ba tòa thành: 0 lỗi. `thu-chuyen-dong` năm thân mới: 0 nặng, 1 nhẹ (nesse `work`, khăn choàng căng ở nách lúc nâng kiếm). Đã soi ảnh lúc đứng, nói, đi, mài kiếm. Chưa đo FPS, chưa thử trên máy thật; isolt 58, nesse 63, hedda 68, cerys 71, signe 72 nghìn tam giác, bốn người quá mức 60 nghìn.
+
+## 24/12: chữa lỗi chuyển động còn sót của NPC và đồng đội (Quản lý 2)
+
+- Báo Chủ Tọa: tin nhắn thẳng giữa hai phiên bị máy chủ từ chối, nên mọi báo cáo nằm ở sổ này.
+- Đã gộp `main` (a60918d). Quét 39 thân người bằng `tuyen/thu-chuyen-dong.py`: 33 lỗi trên 14 người, 3 lỗi nặng. Sau khi chữa còn 5 lỗi nhẹ trên 4 người, không còn lỗi nặng.
+- **Edric**: vỏ gươm cắm xuống đất 55 cm khi ngồi. Vỏ gươm nay có xương riêng (`vo`, xương thứ 211), lúc ngồi, quỳ, ngã thì nằm ngang sang trái, gươm trong vỏ đi theo. Vá luôn các đốm giáp lòi qua áo choàng.
+- Bram, Maud, Odo, Pip, lính gác, Gunnar, dì Carys: qua `nan/lanh.py` của Chủ Tọa. `npc_04`, `npc_07`, `npc_09`, chủ tạp hóa, trẻ gái: tay hết giật, chân đứng hết trượt khi làm việc.
+- Công cụ mới `nan/lanh_nguoi.py` (cách dùng ở đầu tệp) và `nan/bo_nhan.gd`: gỡ nhãn `mem` mà `lanh.py` để lại, vì nhãn ấy dành cho quái (đổi vật liệu da và cho thân uốn). **Ai chạy `lanh.py` cho người thì chạy thêm `python3 nan/lanh_nguoi.py TÊN:nhan`.** Đóng gói lại từ đầu một người trong danh sách trên thì phải chạy lại hai bước này.
+- Còn lại, đều nhẹ: dì Carys `diu_chay` ống chân giật 5 cm ở chỗ lặp; Gunnar đứng dậy cuốc chạm người 7 cm; `npc_02` quạt chạm người 4 cm (đứng, đi); `npc_07` khuỷu xòe một lúc khi tung bóng. `npc_02` để nguyên bản cũ vì chữa tự động làm chân trượt nặng hơn.
+- Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của tran-1/2/3 và thanh-1/2/3, đều đạt. Chưa đo FPS, chưa thử trên máy thật. Thân Cai, tên, độ dài và mốc của mọi động tác không đổi.
