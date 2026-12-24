@@ -20,8 +20,12 @@ def sink(h, d):
 
 
 # ---- tóc
+THUA = 1      # người đứng xa trong phố: 2 là bớt nửa số mắt dọc sợi tóc
+
+
 def ribbon(P, w, nn, col, seed):
     """Dải tóc mỏng ba điểm ngang, pháp tuyến cong như một lọn tròn."""
+    if THUA > 1 and len(P) > 24: i = np.unique(np.r_[np.arange(0, len(P), THUA), len(P) - 1]); col = np.asarray(col); col = col.reshape(len(P), 3, 3)[i].reshape(-1, 3) if col.ndim > 1 and len(col) == 3 * len(P) else col; P, w, nn = P[i], w[i], nn[i]
     n = len(P); T = unit(np.gradient(P, axis=0)); s = unit(np.cross(T, nn)); v = np.stack([P - s * w[:, None], P + nn * (w * .42)[:, None], P + s * w[:, None]], 1).reshape(-1, 3); m = np.stack([unit(nn - s * .75), nn, unit(nn + s * .75)], 1).reshape(-1, 3); i, j = np.meshgrid(np.arange(n - 1), np.arange(2), indexing='ij'); k = (i * 3 + j).ravel(); f = np.concatenate([np.stack([k, k + 1, k + 3], 1), np.stack([k + 1, k + 4, k + 3], 1)]); a = v[f[0]]
     if np.cross(a[1] - a[0], a[2] - a[0]) @ m[f[0, 0]] > 0: f = f[:, ::-1]
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; g = np.random.default_rng(seed); q = Part(v, f, m, uv=np.stack([np.repeat(L, 3) + g.random() * 7, np.tile([0, .5, 1.], n) * w.max() * 2 + g.random() * 7], 1), stuff=HAIR); q.col = col; return q
@@ -35,7 +39,7 @@ def hairline(p):
 def edge_(z): return .208 + 1.10 * (z - .069)      # mép trước của khăn
 
 
-def tress(h, mm, dark, light, tip, seed=12, grey=0.):
+def tress(h, mm, dark, light, tip, seed=12, grey=0., doi=False, roi=True):
     """Tóc rẽ giữa chải ôm thái dương, vòng trên tai ra sau gáy; vài sợi thoát ra rủ hai bên má."""
     cl = h.h['clay']; g = np.random.default_rng(seed); out = []; O = A(0, .115, -.012); NAPE = A(.036, .050, -.092); pull = lambda q: (setattr(q, 'v', mm.pull(q.v)), q)[1]
     h.onhead(pull(H.cap(h.h, hairline, .0025, 4000, C_(dark) * .85)))
@@ -46,18 +50,19 @@ def tress(h, mm, dark, light, tip, seed=12, grey=0.):
         for s_ in (1, -1):
             for i in range(N):
                 a = g.random() ** 1.15; j = g.normal(size=(5, 3)) * (.0020 + .0012 * lay); z0 = .086 - .100 * a; c = mix(C_(dark), C_(light), g.random() ** 1.2) if g.random() > grey else C_('c9c5bc') * g.uniform(.8, 1)
-                p = [A(s_ * .0022, .190 + .036 * smooth(0, .5, a), z0), A(s_ * (.030 + .010 * a), .183 + .035 * a, .076 - .090 * a), A(s_ * (.055 + .008 * a), .146 + .050 * a, .064 - .088 * a), A(s_ * .068, .116 + .044 * a, .038 - .072 * a), A(s_ * .076, .122 + .008 * a, -.006 - .046 * a), A(s_ * .050 + .016, .066, -.080)]
+                p = [A(s_ * .0022, .190 + .036 * smooth(0, .5, a), z0), A(s_ * (.030 + .010 * a), .183 + .035 * a, .076 - .090 * a), A(s_ * (.055 + .008 * a), .146 + .050 * a, .064 - .088 * a), A(s_ * .068, .116 + .044 * a, .038 - .072 * a), A(s_ * .076, .122 + .008 * a, -.006 - .046 * a), A(s_ * .050 + .016 * (not doi) + s_ * .014 * doi, .066, -.080)]
                 for m_ in range(5): p[m_ + 1] = p[m_ + 1] + j[m_]
                 out.append(strand(p, w * g.uniform(.65, 1.2), .0042 + .0022 * lay + .001 * g.random(), c * .92, c))
     for s_ in (1, -1):      # tóc sau tai và sau gáy chải về gốc bím bên trái
         for i in range(90):
             j = g.normal(size=(5, 3)) * .0022; u = g.random(); c = mix(C_(dark), C_(light), g.random() ** 1.3) if g.random() > grey else C_('c9c5bc') * g.uniform(.8, 1); lo = .034 + .045 * u
-            p = [A(.072, .112 + .02 * u, -.036), A(.068, .080 + .03 * u, -.052), A(.056, lo + .012, -.074), A(.046, lo + .004, -.084), A(.034, .058, -.090)] if s_ > 0 else [A(-.072, .108 + .02 * u, -.034), A(-.064, .070 + .03 * u, -.058), A(-.036, lo + .006, -.086), A(.004, lo + .004, -.094), A(.034, .058, -.090)]
-            out.append(strand([a_ + b_ for a_, b_ in zip(p, j)], .0045 * g.uniform(.6, 1.2), .003 + .003 * g.random(), c * .85, c * .95))
+            p = [A(.072, .112 + .02 * u, -.036), A(.068, .080 + .03 * u, -.052), A(.056, lo + .012, -.074), A(.046, lo + .004, -.084), A(.034, .058, -.090)] if s_ > 0 or doi else [A(-.072, .108 + .02 * u, -.034), A(-.064, .070 + .03 * u, -.058), A(-.036, lo + .006, -.086), A(.004, lo + .004, -.094), A(.034, .058, -.090)]
+            p = [q_ * A(s_, 1, 1) for q_ in p] if doi else p; out.append(strand([a_ + b_ for a_, b_ in zip(p, j)], .0045 * g.uniform(.6, 1.2), .003 + .003 * g.random(), c * .85, c * .95))
     # tóc con lởm chởm ở chân tóc
     n_ = 260; z = g.uniform(-.004, .082, n_); y = np.interp(z, [-.004, .008, .020, .036, .052, .066, .080], [.122, .110, .106, .115, .134, .159, .186]) + g.uniform(-.0045, .008, n_); sd = g.choice([-1., 1.], n_); x = np.interp(z, [0, .05, .066, .082], [.074, .060, .048, .002]) * sd; b0 = np.stack([x, y, z], 1); o = np.tile(O, (n_, 1)); d = unit(b0 - o); P = cl.hit(o + d * .26, -d, .0006); nn = cl.slope(P); dr = unit(np.stack([sd * .55, -.10 - .5 * (z < .055), -.75 + 0 * z], 1) + g.normal(size=(n_, 3)) * .16); dr = unit(dr - nn * (dr * nn).sum(1, keepdims=True) + nn * .10)
     with fine(1., 8, 3): out.append(locks(P, dr, g.uniform(.018, .040, n_), .00034, .3, 8, 3, (0, -1, 0), .15, .5, 9, col=C_(light) * .9, tipcol=C_(light), stuff=HAIR))
     h.onhead(pull(join(out)))
+    if not roi: return
     # tóc con ở chân tóc và sợi rủ: có xương để bay nhẹ
     k = h.hk; hd = h.J['head']
     for s_, S in ((1, 'L'), (-1, 'R')):
@@ -77,7 +82,7 @@ def plait(h, dark, light, tip, name='bim', long=1., side=1, seed=3, over=None, b
     n = 220; t = np.linspace(0, 1, n); L2 = curve(L_, n); T = unit(np.gradient(L2, axis=0)); f = unit(fv - T * (T @ fv)[:, None]); s = np.cross(T, f); w = np.interp(t, np.linspace(0, 1, 110), w)
     for j in range(3):
         a = t * turns * TAU + j * TAU / 3; C = L2 + s * (np.sin(a) * w * .86)[:, None] + f * (np.sin(2 * a) * w * .46)[:, None]; T2 = unit(np.gradient(C, axis=0)); f2 = unit(f - T2 * (f * T2).sum(1, keepdims=True)); s2 = np.cross(T2, f2)
-        base = tube(C, np.stack([w * .54, w * .70], 1), 10, ref=f, stuff=HAIR); base.col = C_(dark) * np.ones((len(base.v), 1)) * .9; parts.append(base)
+        base = tube(C[::THUA], np.stack([w * .54, w * .70], 1)[::THUA], 10 if THUA < 2 else 7, ref=f[::THUA], stuff=HAIR); base.col = C_(dark) * np.ones((len(base.v), 1)) * .9; parts.append(base)
         for i in range(21):      # sợi nằm dọc trên từng lọn, chải xuôi
             ph = i / 21 * TAU + g.normal() * .15; rr = 1.03 + .05 * g.random(); tw = ph + .5 * t * g.normal(); Q = C + f2 * (np.cos(tw) * w * .54 * rr)[:, None] + s2 * (np.sin(tw) * w * .70 * rr)[:, None]; nn = unit(f2 * (np.cos(tw) / .54)[:, None] + s2 * (np.sin(tw) / .70)[:, None]); parts.append(ribbon(Q[::2], np.full(110, .0019 * K) * g.uniform(.7, 1.25), nn[::2], mix(C_(dark), C_(light), .15 + .55 * g.random()) * np.tile([.86, 1.05, .86], 110)[:, None], int(g.integers(1e6))))
     ch = sk.chain(name, 'chest', [L_[i] for i in (46, 61, 77, 93, 109)], .004, stiff=2.6, drag=.45, grav=.0, kind='hair'); pt = lambda v: Part(v, np.zeros((0, 3), int), n=v)

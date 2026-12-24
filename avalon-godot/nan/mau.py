@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); BOX = (.13, .22, .26); ER_ = 
 class Mau:
     def __init__(s, name):
         z = np.load(os.path.join(HERE, 'mau', name + '.npz')); s.name = name; ok = z['ok'].copy(); ok[468:] = False; s.src, s.dst = z['src'][ok], z['dst'][ok]; d = z['dst']; s.all = d; s.prof = z['prof']
-        from PIL import Image; s.skin = np.asarray(Image.open(os.path.join(HERE, '..', 'nhan-vat', name + '_da.png'))).astype(float) / 255
+        from PIL import Image; f = os.path.join(HERE, '..', 'nhan-vat', name + '_da.png'); f = f if os.path.exists(f) else os.path.join(HERE, 'ra', name + '_da.png'); s.skin = np.asarray(Image.open(f)).astype(float) / 255
         iris = (d[473] + d[468] * [-1, 1, 1]) / 2; s.eye = A(iris[0], iris[1], iris[2] - .0012 - ER_)
 
     def field(s, clay):
@@ -97,7 +97,7 @@ def like(h, name, o, skin, detail=42000):
     for g in (1, -1):      # mí ôm sát nhãn cầu
         d = v - m.eye * A(g, 1, 1); r = np.linalg.norm(d, axis=1); w = (r < ER_ + .0011) & (d[:, 2] > -.002); v[w] = m.eye * A(g, 1, 1) + d[w] / r[w, None] * (ER_ + .0011)
     skin_.v = hd + v * k; n_ = normals(v, skin_.f); skin_.n = n_ * np.sign((n_ * skin_.n).sum())
-    u, c, a = m.at(v); yy, xx = np.mgrid[0:m.skin.shape[0], 0:m.skin.shape[0]] / m.skin.shape[0]; Y_, X_ = BOX[1] - yy * BOX[2], xx * BOX[2] - BOX[0]; tone = lambda lo, hi, w_: m.skin[(Y_ > lo) & (Y_ < hi) & (np.abs(X_) < w_) & (m.skin[..., 3] > .9)][:, :3].mean(0); m.brow = tone(.138, .150, .03); m.tone = mix(tone(.008, .020, .03), m.brow, .5); base = mix(m.tone, m.brow, smooth(.05, .13, v[:, 1])[:, None]); front = smooth(.05, .40, skin_.n[:, 2]) * smooth(-.01, .02, v[:, 2]); t_ = (smooth(-.022, .004, v[:, 1]) * smooth(-.03, .03, v[:, 2]))[:, None]; skin_.col = mix(base * (.96 + .08 * fbm(v, 30)[:, None]), c, t_ * a[:, None] ** 2); skin_.uv = np.where((front > 0)[:, None], u + 40, u * 0 + 1); m.front = front
+    u, c, a = m.at(v); yy, xx = np.mgrid[0:m.skin.shape[0], 0:m.skin.shape[0]] / m.skin.shape[0]; Y_, X_ = BOX[1] - yy * BOX[2], xx * BOX[2] - BOX[0]; tone = lambda lo, hi, w_: next(q[:, :3].mean(0) for q in (m.skin[(Y_ > lo) & (Y_ < hi) & (np.abs(X_) < w_) & (m.skin[..., 3] > e_)] for e_ in (.9, .5, .15, -1)) if len(q)); m.brow = tone(.138, .150, .03); m.tone = mix(tone(.008, .020, .03), m.brow, .5); base = mix(m.tone, m.brow, smooth(.05, .13, v[:, 1])[:, None]); front = smooth(.05, .40, skin_.n[:, 2]) * smooth(-.01, .02, v[:, 2]); t_ = (smooth(-.022, .004, v[:, 1]) * smooth(-.03, .03, v[:, 2]))[:, None]; skin_.col = mix(base * (.96 + .08 * fbm(v, 30)[:, None]), c, t_ * a[:, None] ** 2); skin_.uv = np.where((front > 0)[:, None], u + 40, u * 0 + 1); m.front = front
     if getattr(h, 'old', 0):      # nếp trán phía trên tấm da
         y_, x_ = v[:, 1], v[:, 0]; wr = sum(np.exp(-((y_ - c_ - .0035 * np.cos(x_ * 60 + c_ * 90) * .6) / .0011) ** 2) * smooth(.052, .030, np.abs(x_ - o_)) for c_, o_ in ((.1545, .0), (.1615, .004), (.1690, -.005), (.1765, .003))) * smooth(.03, .06, v[:, 2]); skin_.v = skin_.v - skin_.n * (wr * .0011 * k)[:, None]; v = (skin_.v - hd) / k; skin_.col = skin_.col * (1 - .16 * wr)[:, None]; n_ = normals(v, skin_.f); skin_.n = n_ * np.sign((n_ * skin_.n).sum())
     import xuong; v, W, lips_ = mouth(m, sk, skin_, v, W, hd, k); W = (xuong.mat159(sk, m, W, k) if sk.full else xuong.mat(sk, m.all, v, W, hd, k)); skin_.flesh = True

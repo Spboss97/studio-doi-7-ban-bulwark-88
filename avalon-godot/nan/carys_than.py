@@ -1,6 +1,7 @@
-"""Dáng người Carys: một lớp da liền từ cổ xuống ngón chân, mặc áo lót vải trơn và quần tới gối. Dùng để chốt vai, eo, hông, tay, chân trước khi may đồ.
-Người thợ buồm 30 tuổi: vai và tay khoẻ, eo rõ, hông và đùi đầy, đứng vững.   python3 carys_than.py [RAYS=12]   ra ra/carys_than.bin"""
-from carys import *
+"""Thân người liền một lớp da từ cổ tới ngón chân, vải lót là lớp rời, thế chữ T và bộ soát lỗi lưới (kiem). than_t.py dùng để dựng năm người mới; carys.py dùng diu_bong."""
+from npc import *
+import xuong, lang_chai as lc, trimesh
+from scipy.spatial import cKDTree
 from mari import _sculpt
 import cai_tran as ct
 ct.co_bap.flesh = lambda *a, **k: None      # không đắp thớ cơ kiểu đàn ông
@@ -101,20 +102,3 @@ def kiem(h, poses):
         for t, i in (('áo', 1), ('quần', 2)):
             q = body_[i]; tr = cKDTree(V[i]); g = np.cross(V[i][q.f[:, 1]] - V[i][q.f[:, 0]], V[i][q.f[:, 2]] - V[i][q.f[:, 0]]); N = np.zeros_like(V[i]); [np.add.at(N, q.f[:, j], g) for j in range(3)]; N = unit(N); N *= np.sign((N * np.einsum('vb,bij,vj->vi', W[i], T[:, :, :3], q.n)).sum(1))[:, None]; d, j = tr.query(V[0]); o = ((V[0] - V[i][j]) * N[j]).sum(1); X = body_[0].v / k - A(0, up(0) / k, 0); sau = (vest_ if i == 1 else shorts_)(X, .010); lo = sau & (d < .02) & (o > 0); loi += int(lo.sum() > 0); print('  thế %-5s da lòi qua %s: %d điểm%s' % (name, t, lo.sum(), ' quanh ' + noi(np.median(body_[0].v[lo], 0)) if lo.any() else ''))
     print('  KẾT QUẢ:', 'sạch' if not loi else '%d chỗ cần xem' % loi)
-
-
-def shape():
-    h = Than(1.73, fem=1., headk=.965, wide=.98, limb=.94, bust=.80, leg=1.0, seed=611); k = h.k; lc.sink(h, .024); H.sculpt = soft_face
-    try: mm = mau.like(h, 'carys', FACE, SK)
-    finally: H.sculpt = _sculpt
-    h.face_skin = [p for p in h.M.parts if p.stuff[0] == SKIN][0]; tone = ''.join('%02x' % int(round(q * 255)) for q in np.clip(mm.tone, 0, 1)); h.tone = mm.tone; mane(h, mm); lc.nape(h, mm.tone); body(h, tone); ct.foot(h, tone); h.hands(skin=tone, tris=6000); lc.plait(h, DARK, LIGHT, TIP, name='bim', long=1.25, side=-1, seed=5, over=lc.whole(h)); return h
-
-
-if __name__ == '__main__':
-    h = shape(); m = Mover(h, 0., dict(hipr=.050, shift=.026, tilt=.050, feet=((.0, .05), (.0, -.03)))); xuong.them(h); half = lambda p, t: xuong.face(p, smile=.30, up=.06, squint=.22); C = xuong.Clips(h.sk, dict(idle=half, walk=half, run=half, talk=half))
-
-    def arms(p, t, mode):
-        if mode in ('walk', 'run'): m.swing(p, t, 1. if mode == 'run' else 0.); return
-        for S, g in (('L', 1), ('R', -1)): q = p.glob('arm' + S)[1] / h.k; m.hand(p, S, q + A(g * .150, -.450 + .004 * wave(t, 1), .060 + .02 * (g > 0)), curl=.40)
-    h.softly = lambda p, ao, was=h.softly: diu_bong(h, p, was(p, ao))
-    common(m, C, arms, None, dict(stride=.60, lift=.082, sway=.026, width=-.010, bob=.024), dict(speed=4.0, stride=.86), wspeed=1.30, secs=5.0); C.bake('chu_t', lambda t: chu_t(m, h), 1.0); h.sk.meta['tall'] = 1.73; h.sk.was = {}; kiem(h, dict(nghi=Pose(h.sk), chu_t=chu_t(m, h))); finish(h, 'carys_than', C)
