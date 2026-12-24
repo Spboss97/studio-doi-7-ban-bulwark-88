@@ -51,7 +51,7 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             elif x: lines.setdefault("cai" if x.startswith("Cai: ") else w, []).append(x)
     J = lambda p: json.loads(p.read_text(encoding="utf8"))
     for f in sorted((MAPS / "loi").glob("*.json")):
-        for w, l in J(f).items(): says(w.split("/")[0], l)
+        for w, l in J(f).items(): says("quai-" + w, list(l.values())) if isinstance(l, dict) else says(w.split("/")[0], l)      # a rival's words come in three heaps: mo, gian, nga
     for key, q in J(MAPS / "ke-an.json").items():      # whoever tells a hidden tale is one of their own
         w = "ke-" + key; who[w] = (q.get("sex", "nam" if q["who"] in ("dan_1", "linh_ma", "tho_ren", "bram", "odo", "gunnar", "edric", "hien_gia") else "nu"), q.get("age", 10 if key.startswith("c10") else 60)); says(w, [q["lines"], q["after"], q["quest"]["ask"], q["quest"]["remind"], q["quest"]["thanks"]])
     for f in sorted((MAPS / "pho").glob("*.json")) if (MAPS / "pho").exists() else []:
