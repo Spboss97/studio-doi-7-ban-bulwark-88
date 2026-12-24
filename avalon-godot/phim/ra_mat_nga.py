@@ -73,6 +73,7 @@ def f(t, y, a, b):      # quiet
     elif NO in (2, 4): b.hide(); y.ring(t % 2.2, (.6, .9, .9), .7, 6, (0, .05, -.4), 'vong_tan', 1.4)
     else: struck(b, L, (.6, 0, -1.6)); b.lay(); lights(y, b, t - .5); going(b, t - .5); b.lay(); glow(b, .02)
     n.world(n.pose('idle', t + .4), (-1.05, 0, 3.3), .30); n.wind(t, (.7, .15, .4), .16); n.lay(); h = n.bone('head'); lens(V3(mix(-.2, .25, u), mix(1.0, 1.25, u), mix(7.3, 6.5, u)) + shake(t, .006), (mix(-.15, .05, u), mix(1.30, 1.45, u), 2.), 28); y.rims(.7, front=60); storm_(y, t + 50, 0.); y.look(h, (1., .93, .84), 26); y.light(y.pt, (.6, 1.4, -1.2), HUE * .5 + .5, 60 * math.sin(min(t / 3.6, 1) * 3.14)); spear(y, n, t, .12)
+    if WET: y.ring(t % 1.9, (.7, .95, .95), .8, 1.6, (-1.05, .05, 3.3), 'vong_chan', 1.6)
     if NO in (2, 4): souls(y, t, 44, 5., 6., 1.4, 91, .12) if NO == 2 else bubbles(y, t, .6, 1.6, 50)
     if NO != 8 and 'birds' in y.__dict__: y.birds.off()
     post(bloom=.13, rays=.75, exp=1.28, black=ease((t - 3.7) / .3), white=.25 * math.exp(-5 * t))
