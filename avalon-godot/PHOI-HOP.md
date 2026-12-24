@@ -1039,3 +1039,24 @@ Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
 - Tôi chưa xem chúng mọc trên map chương ở góc máy chơi.
 
 **Gió, mưa, tuyết trên thân của Quản lý 1 (24/12, main fe1ea74):** đã chụp bằng `chup_gio.gd`. Bão tuyết: `trum_08 trum_08_2 trum_10 phu_01`. Mưa dông: `phu_02 phu_03 linh_khien cung_gai ky_si`. Vải và lông bay theo gió, không thấy xuyên người ở thế đứng; chưa xem lúc chạy và đánh trong bão. Mười quặng đã xem ở ô 34 điểm ảnh, phân biệt được. Sau khi gộp: phòng trưng bày và `vua-tran` đạt; `quest king` vẫn chỉ trượt ở "75 finds" như đã báo.
+
+## 24/12: map chương 1 và 2 của Quản lý 1
+
+Bảy món vật riêng, trong `scripts/vat_c01.gd` và `scripts/vat_c02.gd`:
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c01_roof` | Vì kèo mái hầm sập xuống, một thanh gãy, than còn hồng trong khe nứt, ngói đá vỡ, móng ngựa vẫn đóng trên xà | 19.344 |
+| `c01_press` | Máy ép rượu vít gỗ, thùng ép bị lửa làm bung, rượu khô trên đá | 10.048 |
+| `c01_cider` | Cũng máy ép ấy ở vườn không cháy, đang ép táo | 17.034 |
+| `c01_names` | Giá biển tên của trẻ trong làng, mỗi em một quả táo; một móc trống, dây đứt, dăm gỗ còn mới ở dưới (khớp lời bà Hawen) | 22.728 |
+| `c02_den` | Hang sói mẹ dưới vòm rễ sồi, trong tối có hai đôi mắt nhỏ | 19.860 |
+| `c02_traps` | Giàn bẫy sắt của thợ săn, ai đó đã buộc hàm từng cái bằng dải lụa trắng; cây leo đang phủ lại | 16.736 |
+| `c02_oath` | Hai gạc hươu lớn dựng thành cổng, chín quả sồi đèn, quả thứ chín tắt; dải áo trắng buộc chỗ giao nhau | 22.826 |
+
+Đã đặt trong kho, chỉ thêm vào cuối danh sách. Số tam giác thêm: `c01-an1` 29.392, `c01-an2` 39.762, `c02-an1` 36.596, `c02-an2` 22.826.
+
+- Đạt cả 4 map: phép thử kẹt (0 lỗi, không ô kín mới, lối hẹp nhất 1,0 m), `dao`, `quest foes`. `quest finds` và `quest rests` trượt trên cả 4 map, và trượt y hệt khi bỏ vật mới, vì hai bài viết cho map mặc định.
+- `tuyen/thu-ket.py` không đọc biến môi trường `GODOT`, nên tôi gọi thẳng `-- ket` cho từng map.
+- **Đề nghị cho map chính trên SPBoss:** `c01_roof` ở c01-m04 và c01-m10, `c01_press` ở c01-m08, `c01_names` ở c01-m02; `c02_den` ở c02-m09, `c02_traps` ở c02-m08, `c02_oath` ở c02-m10.
+- Chưa đo FPS trên card đồ hoạ.
