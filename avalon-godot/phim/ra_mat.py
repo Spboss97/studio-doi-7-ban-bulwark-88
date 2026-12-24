@@ -170,11 +170,37 @@ def quick(W=640):      # the bodies alone, drawn flat in a moment, to judge how 
             if not len(i): continue
             o_ = np.argsort(dd); i, dd, cc = i[o_], dd[o_], cc[o_]; last = np.full(H * W, -1); last[i] = np.arange(len(i)); m = last >= 0; m &= np.where(m, dd[last], -1e9) > Z; Z[m] = dd[last[m]]; pic.reshape(-1, 3)[m] = (cc[last[m], None] * np.array([215, 235, 235])).astype(np.uint8)
     return pic[:, :, ::-1] / 255.
+class Kit:
+    """kieu=ai: what another AI needs to paint over a film (bo_quay/). For every picture: mau (the colours, without flash, fade, grain; softer glow), sau (depth, near is white), mat_na (the boss white, all else black), net (outlines). What was left out is written to bu.json, so that lap.py can put it back."""
+    def __init__(s):
+        s.note = {}; s.path = os.path.join(OUT, 'bu%s.json' % A.get('part', '').replace('/', '_')); [os.makedirs(os.path.join(OUT, q), exist_ok=True) for q in ('mau', 'sau', 'mat_na', 'net')]; w, h = map(int, A.get('khung', '16:9').split(':')); sc.render.resolution_y = int(Wd * h / w) // 2 * 2
+        m = s.mat = new_mat('do_ai'); n = N(m); z = n('ShaderNodeCameraData', out=1); near, far = 1.5, 40.; v = n.m('DIVIDE', n.m('SUBTRACT', n.m('DIVIDE', 1., z), 1 / far), 1 / near - 1 / far, clamp=True); g = n('ShaderNodeNewGeometry'); d = n('ShaderNodeVectorMath', g.node.outputs['Normal'], g.node.outputs['Incoming'], operation='DOT_PRODUCT', out=1); n('ShaderNodeOutputMaterial', n('ShaderNodeEmission', n('ShaderNodeCombineXYZ', v, n('ShaderNodeObjectInfo', out='Object Index'), n.m('ABSOLUTE', d)), 1.))
+    def take(s, nm, no):
+        import cv2; q = 'p%s-%05d.png' % (film, no); keep = {k: float(POST.get(k, 0)) for k in ('white', 'black', 'lid')}; POST.update(white=0., black=0., lid=0., bloom=POST['bloom'] * .6, rays=POST['rays'] * .6, grain=0.); save(develop(render(SMP), no), os.path.join(OUT, 'mau', q))
+        mine = {id(p['ob']) for k in Actor.all_ for p in k.parts.values()}; [setattr(o, 'pass_index', int(id(o) in mine)) for o in bpy.data.objects]
+        for k in Actor.all_:
+            for p in k.parts.values(): p['ob'].pass_index = 1
+        away = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and any(q_ and q_.node_tree and any(k.type == 'BSDF_TRANSPARENT' for k in q_.node_tree.nodes) or q_ and q_.name.startswith(('soi_', 'tia', 'ten')) for q_ in o.data.materials) and o.pass_index == 0]; [setattr(o, 'hide_render', True) for o in away]
+        layer = sc.view_layers[0]; w = sc.world; dof = cd.dof.use_dof; layer.material_override = s.mat; sc.world = None; sc.cycles.use_denoising = False; cd.dof.use_dof = False; x = render(4); sc.cycles.use_denoising = True; cd.dof.use_dof = dof; layer.material_override = None; sc.world = w; [setattr(o, 'hide_render', False) for o in away]
+        d = np.clip(x[..., 0], 0, 1) ** (1 / 2.2); b = np.clip(x[..., 1], 0, 1); f = np.clip(x[..., 2], 0, 1); u8 = lambda a: (a * 255).astype(np.uint8); c_, lab, st, _ = cv2.connectedComponentsWithStats((d > .03).astype(np.uint8)); bits = np.isin(lab, np.where(st[:, 4] < d.size * .0004)[0]) & (b < .5); d = np.where(bits, 0, d); f = np.where(bits, 0, f); three = lambda a: np.repeat(a[..., None], 3, 2); e = cv2.Canny(cv2.GaussianBlur(u8(d), (3, 3), 0), 12, 36) | cv2.Canny(cv2.GaussianBlur(u8(f), (3, 3), 0), 70, 170)
+        for k, a in (('sau', d), ('mat_na', b), ('net', cv2.GaussianBlur(e, (3, 3), 0) / 255.)): save(three(a), os.path.join(OUT, k, q))
+        s.note['%d' % no] = keep; s.write()
+    def write(s):
+        import json; old = json.load(open(s.path)) if os.path.exists(s.path) else {}; json.dump({**old, **s.note}, open(s.path, 'w'))
+def portraits():      # kieu=nguoi: each of his two bodies alone before grey, from four sides, for an AI that has to know what he looks like
+    a, b = yard('lanh')[1:]; [setattr(o, 'hide_render', True) for o in bpy.data.objects if o.type in ('MESH', 'LIGHT', 'CURVE')]; W = bpy.data.worlds.new('xam'); W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.16, .165, .175, 1); W.node_tree.nodes['Background'].inputs[1].default_value = 1.; sc.world = W; sc.render.resolution_x = sc.render.resolution_y = Wd; POST.clear(); post(bloom=.05, exp=1.15); POST['grain'] = 0.
+    lamp('AREA', (5, 6, 7), (1., .96, .9), 1500, 5, look=(0, 2, 0), name='n1'); lamp('AREA', (-7, 4, 3), (.75, .85, 1.), 700, 5, look=(0, 2, 0), name='n2'); lamp('AREA', (0, 7, -7), (1., 1., 1.), 1800, 4, look=(0, 2, 0), name='n3')
+    for k, c in (('man1', a), ('man2', b)):
+        a.hide(); b.hide(); c.hide(False); c.world(c.pose('idle', .5), (0, 0, 0), 0); c.lay(); glow(c, .5); v = np.concatenate([p['now'] for p in c.parts.values() if 'now' in p and not p['ob'].hide_render]); lo, hi = np.percentile(v, .5, 0), np.percentile(v, 99.5, 0); mid = (lo + hi) / 2; r = np.linalg.norm(hi - lo) / 2; h = c.bone('head')
+        def fit(yaw, up, at): d = unit(V3(math.sin(yaw), up, math.cos(yaw))); sx = unit(np.cross([0, 1., 0], d)); q = v[::7] - at; return float((np.maximum(np.abs(q @ sx), np.abs(q @ np.cross(d, sx))) / .36 + q @ d).max()) * 1.06      # as near as he still fits
+        for nm, yaw, at, dist, up in (('truoc', 0, mid, fit(0, .12, mid), .12), ('cheo', .7, mid, fit(.7, .18, mid), .18), ('sau_lung', math.pi - .35, mid, fit(math.pi - .35, .15, mid), .15), ('mat', .25, h, max(r * .95, 1.6), .05)): path = os.path.join(OUT, '%s-%s.png' % (k, nm)); lens(at + V3(math.sin(yaw) * dist, up * dist, math.cos(yaw) * dist), at, 50); save(develop(render(SMP), 0), path); print(path, flush=True)
 def go():
     machine(); sc.cycles.max_bounces = 3; sc.cycles.diffuse_bounces = 1; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 28; i, n = map(int, A.get('part', '0/1').split('/')); base = 0; job = []
     for nm, (dur, f, sub) in SHOTS.items():
         if not nm.startswith(film + '.'): continue
         k = round(dur * FPS); job += [(nm, f, j / FPS, base + j) for j in (range(0, k, STEP) if 'at' not in A else [round(float(x) * FPS) for x in A['at'].split(',')])] if not only or nm == FILM else []; base += k
+    kit = A.get('kieu') == 'ai' and Kit(); folder = os.path.join(OUT, 'net') if kit else OUT
+    if A.get('kieu') == 'nguoi': return portraits()
     import song, vai; alive = A.get('song') != '0'; last = None; fast = A.get('kieu') == 'dong'; alive and song.wake(Actor)
     if fast: YARD['y'] = Nul(); Actor.flat = True; two = globals().get('BODY') or 'trum_08'; YARD['a'] = Actor(two, 1.); YARD['b'] = Actor(two + '_2', 1.001)
     if fast:
@@ -186,7 +212,7 @@ def go():
             return g
         G = globals(); keep = {id(q[1]) for q in SHOTS.values()}; [G.__setitem__(k, soft(v)) for k, v in list(G.items()) if type(v).__name__ == 'function' and id(v) not in keep and k not in ('go', 'save', 'quick', 'yard')]
     for nm, f, t, no in job[i::n]:
-        path = os.path.join(OUT, 'p%s-%05d.png' % (film, no))
+        path = os.path.join(folder, 'p%s-%05d.png' % (film, no))
         if os.path.exists(path): continue
         t0 = time.time(); sky_ = 'mau' if nm in WARM else 'lanh'
         if alive and nm != last: song.NOW['shot'] = nm; song.NOW['part'] = (lambda *q: vai.part(int(re.match(r'\d+', film)[0]), *q)) if A.get('vai') != '0' else None; song.take_down((soft if fast else lambda q: q)(lambda j: f(j / FPS, *yard(sky_))), round(SHOTS[nm][0] * FPS)); last = nm; print('%s lives  %.1f s' % (nm, time.time() - t0), flush=True)
@@ -199,5 +225,7 @@ def go():
                 except Exception as e: err = e
                 two.append(quick(Wd))
             save(np.concatenate(two, 1), path); continue
-        f(t, *yard(sky_)); [setattr(m.cycles, 'emission_sampling', 'NONE') for m in bpy.data.materials]; save(depth() if A.get('kieu') == 'sau' else develop(render(SMP), no), path); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True)
+        f(t, *yard(sky_)); [setattr(m.cycles, 'emission_sampling', 'NONE') for m in bpy.data.materials]
+        if kit: kit.take(nm, no); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True); continue
+        save(depth() if A.get('kieu') == 'sau' else develop(render(SMP), no), path); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True)
 if __name__ == '__main__': go()

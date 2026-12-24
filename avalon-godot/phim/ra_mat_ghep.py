@@ -1,6 +1,6 @@
 """Puts a boss's film together: the pictures of ra_mat.py, his name in the letters of the game, and a sound made from numbers.
 python ra_mat_ghep.py 8a FRAMES-FOLDER OUT.mp4 [w=1280]     OUT.ogv next to it is what the game plays. Needs ffmpeg with libass and libtheora, numpy, scipy."""
-import sys, os, re, glob, subprocess, tempfile, wave
+import sys, os, re, glob, shutil, subprocess, tempfile, wave
 film, folder, out = sys.argv[1:4]; A = dict(q.split('=') for q in sys.argv[4:]); here = os.path.dirname(os.path.abspath(__file__)); tmp = tempfile.mkdtemp(); W = int(A.get('w', 1280))
 FILMS = {'8a': dict(dur=[2.4, 1.8, 1.6, 1.8, 3.6], name='THE CROW KNIGHT', title='Kẻ săn những cái tên', at=8.75, col='3FA9FF'),      # when the name comes; the glow behind it, blue-green-red
          '8b': dict(dur=[1.5, 1.8, 1.3, 1.8, 3.4], name='THE CROW KNIGHT', title='Những cái tên trở về', at=7.15, col='2A6BFF')}
@@ -43,7 +43,7 @@ got = sorted(glob.glob(os.path.join(glob.escape(folder), 'p%s-*.png' % film))); 
 with open(tmp + '/l.txt', 'w') as f:      # pictures that are missing are shown longer, so a rough cut may have only every n-th
     for i, (g, k) in enumerate(zip(got, no)): f.write("file '%s'\nduration %.5f\n" % (os.path.abspath(g), ((no[i + 1] if i + 1 < len(no) else end) - k) / 24))
     f.write("file '%s'\n" % os.path.abspath(got[-1]))
-h = round(W * 804 / 1920 / 2) * 2; chu = os.path.join(here, '..', 'giao-dien', 'chu'); vf = 'fps=24,scale=%d:%d:flags=lanczos,ass=%s/p.ass:fontsdir=%s,tpad=stop_mode=add:stop_duration=0.4:color=black' % (W, h, tmp, os.path.abspath(chu)); ff = ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', tmp + '/l.txt', '-i', tmp + '/t.wav', '-vf', vf]
-subprocess.run(ff + ['-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
-if out.endswith('.mp4') and not A.get('nhap'): subprocess.run(ff + ['-c:v', 'libtheora', '-q:v', '8', '-g', '24', '-pix_fmt', 'yuv420p', '-c:a', 'libvorbis', '-q:a', '5', '-shortest', out[:-4] + '.ogv'], check=True)
+h = round(W * 804 / 1920 / 2) * 2; chu = os.path.join(here, '..', 'giao-dien', 'chu'); vf = 'fps=24,scale=%d:%d:flags=lanczos,ass=p.ass:fontsdir=chu,tpad=stop_mode=add:stop_duration=0.4:color=black' % (W, h); shutil.copytree(chu, tmp + '/chu', ignore=lambda d, q: [x for x in q if not x.lower().endswith(('.ttf', '.otf')) and not os.path.isdir(os.path.join(d, x))]); out = os.path.abspath(out); ff = [os.environ.get('FFMPEG', 'ffmpeg'), '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', tmp + '/l.txt', '-i', tmp + '/t.wav', '-vf', vf]
+subprocess.run(ff + ['-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True, cwd=tmp)
+if out.endswith('.mp4') and not A.get('nhap'): subprocess.run(ff + ['-c:v', 'libtheora', '-q:v', '8', '-g', '24', '-pix_fmt', 'yuv420p', '-c:a', 'libvorbis', '-q:a', '5', '-shortest', out[:-4] + '.ogv'], check=True, cwd=tmp)
 print(out, len(got), 'pictures of', end, '%.1f MB' % (os.path.getsize(out) / 1e6))
