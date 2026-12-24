@@ -58,7 +58,7 @@ def npc_09():
     W[:, h.sk.i('glass')] = 1 - W.sum(1); M.add(s.map(toZ, ce), w=W); M.add(lathe([(.0125, -.075), (.022, -.066), (.030, -.045), (.020, -.03)], 12, stuff=GLOW, col=C_('ff7a28'), glow=.8).map(toZ, ce), 'glass', soft=0)
     h.sk.meta['lights'] = [dict(bone='glass', off=[0, 0, 0], col='ff7a30', range=3.4, power=.70)]
 
-    m = Mover(h, .05, dict(feet=((.070, .09), (.075, -.06)), shift=.010, turn=-.06, hipr=.01)); C = Clips(h.sk)
+    m = Mover(h, .05, dict(feet=((.070, .09), (.075, -.06)), shift=.010, turn=-.06, hipr=.01)); C = hop(h, dict(cuoi=.12, cau=.25))
 
     def blowpipe(p, at, d, spin=0., size=0., el=(-.8, -.45, -.6), el2=(.85, -.55, -.4), on=.41, left=1., free=None, flip=False):
         """Nắm tay phải ở at, ống chỉ theo d; tay trái đỡ ở on. size 0..1: quả cầu nhỏ hay phồng."""

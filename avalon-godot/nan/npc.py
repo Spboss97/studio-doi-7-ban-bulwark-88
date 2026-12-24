@@ -8,6 +8,7 @@ import human, people, head as H
 from human import *
 from moves import *
 from people import held_arms, free_arms, staff, lantern, beard, hood, longhair, run_all
+from mat_cu import hop
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ra')
 MOST = 60000            # tam giác
 FINE = [.62]            # đất sét của human.py và people.py ra bao nhiêu phần lưới so với họ xin

@@ -60,7 +60,7 @@ def npc_10():
     q = sh.core.hit(A(0, up(1.355), .5)[None], A(0, 0, -1), .020)[0]; a = np.linspace(.6, 5.7, 14); put(h, [tube(np.stack([np.cos(a) * .020, np.sin(a) * .020, 0 * a], 1), np.interp(a, [.6, 3.1, 5.7], [.0015, .0055, .0015]), 6, stuff=METAL, col=C_('d5dbe6'))], 'chest', rot((0, 0, 1), PI / 2), q)
     h.held(harp(), side='L'); h.sk.meta['lights'] = [dict(bone='itemL', off=[0, .1, 0], col='9fdcff', range=2.8, power=.5)]
 
-    m = Mover(h, .04, dict(feet=((.010, .055), (.015, -.045)), shift=.018, hipr=.030, turn=.05, tilt=-.03)); C = Clips(h.sk); AT, FR = A(.265, 1.120, .335), A(1, 0, .30)
+    m = Mover(h, .04, dict(feet=((.010, .055), (.015, -.045)), shift=.018, hipr=.030, turn=.05, tilt=-.03)); C = hop(h, dict(cuoi=.25)); AT, FR = A(.265, 1.120, .335), A(1, 0, .30)
 
     def hold(p, at=AT, lean=0.):
         m.grip(p, 'L', at, unit(A(-.06 + lean, 1, -.05)), FR, elbow=(.8, -.75, -.4)); G, o = p.glob('itemL'); return lambda x, y, z: (o + G @ (np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]) @ A(x, y, z))) / k
