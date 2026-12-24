@@ -4,11 +4,20 @@ extends RefCounted
 ## san: a Cai whom nothing kills walks to him from the start, falls once, comes back, runs about and strikes until he is dead; everything is checked by feeling for it.
 ## bay (a word behind the map): he is put into a rock, and the trial must say so.
 ## san-ket (any map): a creature whose leap was cut off comes down again; Cai, pressed into a slope or a bank, gets out in some direction.
+## do=thuong: he wears nothing but ordinary things, do=du: the best of that chapter.
 ## san-that: a middling Cai with the gear of that chapter, three flasks and one life; he sees every other skill early enough. Who wins, and how long does it take?
 
 const DT := 1 / 60.0
 var w: Node3D; var h: Hero; var s: Adventure; var f: Foe; var way: Way; var bad := {}; var rng := RandomNumberGenerator.new(); var t := 0; var real := false
 var goal := Vector2.INF; var far := PackedInt32Array(); var asked := 0; var held := 0; var aside := 0; var way_ := Vector2.ZERO; var before := Vector2.INF; var turns := 0; var still := 0; var where := []; var laps := {}; var let_go := 0; var was_awake := false; var skills := {}; var seen := -1; var last := 0; var start := Vector2.ZERO; var up_ := 0.0; var crowd := {}; var seen_at := 0; var dodge := false
+
+func _dress(n: int) -> void:
+	if "do=du" in OS.get_cmdline_user_args(): s.full_gear(n)
+	if not "do=thuong" in OS.get_cmdline_user_args(): return
+	h.bag.things.clear(); h.bag.worn.clear()
+	for place in Items.PLACES:
+		var of := Items.of_rank(0, [place]).filter(func(k): return place != "vk" or Gear.kind_of(k) == "kiem"); if of: h.bag.add(of[n % of.size()], false); h.bag.wear(h.bag.things.size() - 1)
+	h.carry(h.bag)
 
 func flat() -> Vector2: return Vector2(h.global_position.x, h.global_position.z)
 func xy(p: Vector2) -> String: return "%.1f %.1f" % [p.x, p.y]
@@ -22,7 +31,7 @@ func run(world: Node3D, part: String) -> void:
 	if part == "san-ket": await _presses(lot); return
 	seed(lot); rng.seed = lot; s.rng.seed = lot; start = Vector2(w.plan.start[0], w.plan.start[1]); var out := Vector2(w.plan.exit[0], w.plan.exit[1])
 	if s.foes.is_empty(): print("FAIL no boss on this map"); w.get_tree().quit(1); return
-	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
+	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); _dress(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
 	w.creatures(-1, true); var made: int = w.herd.made; for b in w.herd.all: if b.at.distance_to(f.home) < b.r + f.wide: say("a creature is set out inside him", "%s at %s" % [b.name, xy(b.at)])
 	if "bay" in OS.get_cmdline_user_args():      # the trial of this trial: he stands in the middle of a thing, and that must be found out
 		for c in w.solids.get_children(): if c is CollisionShape3D and way.room(Vector2(c.position.x, c.position.z)) < -0.5: f.home = Vector2(c.position.x, c.position.z); f.global_position = Vector3(f.home.x, 0, f.home.y); break
