@@ -57,7 +57,7 @@ func _ready() -> void:
 	if args and args[0] in ["album", "works", "yen"] and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
 	for a in args: if a.ends_with(".json"): file = a
 	key = file.get_file().get_basename()
-	args = PackedStringArray(words()); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
+	args = PackedStringArray(words()); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); _enter(); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
 	if args and args[0] == "grade": _grade(); return
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
@@ -148,7 +148,7 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 
 static func own_(kind: String) -> GDScript:      # things of one land only: c10_NAME lives in vat_c10.gd
 	return load("res://scripts/vat_%s.gd" % kind.left(3)) if kind.length() > 4 and kind[0] == "c" and kind[3] == "_" and kind.substr(1, 2).is_valid_int() else null
-static func known(kind: String) -> Array: return own_(kind).KINDS[kind] if own_(kind) else KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Pho.KINDS[kind] if kind in Pho.KINDS else Thanh.KINDS[kind] if kind in Thanh.KINDS else Shore.KINDS[kind]
+static func known(kind: String) -> Array: return own_(kind).KINDS[kind] if own_(kind) else Crops.KINDS[kind] if kind in Crops.KINDS else KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Pho.KINDS[kind] if kind in Pho.KINDS else Thanh.KINDS[kind] if kind in Thanh.KINDS else Shore.KINDS[kind]
 
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
@@ -175,7 +175,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return own_(kind).make(kind, i) if own_(kind) else Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Pho.make(kind, i) if kind in Pho.KINDS else Thanh.make(kind, i) if kind in Thanh.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
+		_: return own_(kind).make(kind, i) if own_(kind) else Crops.make(kind, i) if kind in Crops.KINDS else Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Pho.make(kind, i) if kind in Pho.KINDS else Thanh.make(kind, i) if kind in Thanh.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as its lowest root
 	var y := Land.h(x, z); for i in 8: var d := Vector2.from_angle(i * TAU / 8) * 0.75; y = minf(y, Land.h(x + d.x, z + d.y) + 0.10)
@@ -514,7 +514,10 @@ func _camera(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("hero_pos", h); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
-	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6 or Land.RIM and after != "" and absf(hero.global_position.x - Land.EDGE.end.x) < 2.2 and plan.exit[0] > 0 and Land.trodden(hero.global_position.x, hero.global_position.z) > 0.3
+	if at_exit and plan.has("doors"):
+		var d := _door(); at_exit.visible = not d.is_empty()
+		if d and at_door != d[2]: at_door = d[2]; after = "res://maps/%s.json" % d[2]; at_exit.text = "Enter  ·  " + Names.of(name_of(d[2]))
+	elif at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6 or Land.RIM and after != "" and absf(hero.global_position.x - Land.EDGE.end.x) < 2.2 and plan.exit[0] > 0 and Land.trodden(hero.global_position.x, hero.global_position.z) > 0.3
 	var t := Time.get_ticks_msec() / 1000.0; clock.modulate.a = 0.0 if Speech.on else 1.0; hint.modulate.a = clock.modulate.a; clock.text = heaven.words() + ("" if pace < 0 else "\n%d FPS, %s" % [Engine.get_frames_per_second(), PACES[pace][0]]); tally.position.y = tall_ + (0 if pace < 0 else 28); RenderingServer.global_shader_parameter_set("g_time", t)
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_company(dt); _camera(1 - exp(-7.0 * dt))
@@ -583,6 +586,17 @@ func creatures(n: int, play := false) -> void:   # play: packs, elites and sense
 
 # ---------------------------------------------------------------- places for those who live here; the way on
 var after := ""; var at_exit: Label
+## A map with several ways out: "doors": [[x, z, key of the map it leads to], ...]. One goes in where the way from the last map comes out.
+var at_door := ""
+static var left := ""      # the map he came from
+func _door() -> Array:      # the way out he stands at
+	for q in plan.get("doors", []): if Vector2(hero.global_position.x - q[0], hero.global_position.z - q[1]).length() < 2.8 and FileAccess.file_exists("res://maps/%s.json" % q[2]): return q
+	return []
+func _enter() -> void:      # he comes in by the door that leads back to where he was
+	for q in plan.get("doors", []): if q[2] == left: plan.start = [q[0], q[1]]
+	left = key
+static func name_of(k: String) -> String: var f := "res://maps/%s.json" % k; return str(JSON.parse_string(FileAccess.get_file_as_string(f)).get("name", "")) if FileAccess.file_exists(f) else ""
+
 func _marks() -> void:   # empty places for creatures, people and the boss: whoever makes them finds these by group and puts his scenes there
 	for q in [["cho_quai", plan.get("spawns", [])], ["cho_nguoi", plan.get("people", [])], ["cho_trum", [plan.boss] if plan.get("boss") else []], ["cho_vao", [plan.start]], ["cho_ra", [plan.exit]]]:
 		for i in q[1].size():

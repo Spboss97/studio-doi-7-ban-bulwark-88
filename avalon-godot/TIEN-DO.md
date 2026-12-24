@@ -21,6 +21,7 @@ Chủ dự án: *"bạn lưu tiến trình từ đây đi, mai tôi với bạn 
 8. Máy chủ dự án vẫn chạy bản cũ `b0ec05d`; tệp exe còn cũ hơn. Chưa cập nhật.
 
 ## Chờ chủ dự án
+- **DUYỆT 100 MAP MỚI:** bảng tên và ý tưởng ở `THIET-KE-100-MAP.md` (viết từ `tuyen/ke_hoach_100.py`). Chưa duyệt thì không ai dựng. Map mẫu: `maps/mau-c01-m06.json` (Willowfield Plains), có ruộng (`scripts/crops.gd`) và nhiều cổng ra vào (`doors` trong tệp map). Khi dựng thật phải dời theo: nhiệm vụ phụ, lối vào map ẩn, trùm phụ về map 05.
 - **Các map: ngừng tự dựng lại. Chủ dự án và Chủ Tọa cùng thiết kế**, kể cả ruộng cho nông dân. c01-m01 (Làng Tro) đã xếp lại trước lệnh ngừng: giữ, hay lấy lại bản cũ (ở commit `ed34454`, `maps/c01-m01.json`)?
 - Pet mạnh 15–17 % Cai có được không? Trứng chỉ ở tổ, hay cả cửa hàng và nhiệm vụ?
 - Có xoá đồ thừa không: 4 plugin (dialogic, beehave, gloot, phantom_camera), 14 món map không dùng, `carys_tam.res`? Chưa xoá gì.

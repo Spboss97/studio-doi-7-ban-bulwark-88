@@ -22,6 +22,7 @@ static func _l3(a: Array) -> Array: return a.map(func(q): return Vector3(q[0], q
 
 static var ISLE := PackedVector2Array(); static var FLATS := []; static var sea := NAN; static var beach := 0.0   # a map on a cliff: its outline, outside of which the land falls to the sea; [x, z, width, depth, height]: ground made level by people
 static func read(p: Dictionary) -> void:
+	FIELDS = p.get("things", []).filter(func(q): return str(q[0]).begins_with("field")).map(func(q): return Vector2(q[1], q[2]))
 	STREAMS = p.get("streams", []).map(_l3); ROADS = p.get("roads", []).map(_l3); PONDS = p.get("ponds", []).map(func(q): return [q[0], q[1], q[2], q[3], q[4] if q.size() > 4 and not q[4] is String else (-0.49 if q.size() > 4 and q[4] == "shallow" and int(p.get("land", 3)) != 9 else -1.1)])   # lava pools are never shallow
 	BRIDGES = p.get("bridges", []).map(func(b): return [Vector2(b[0], b[1]), Vector2(b[2], b[3]), b[4] if b.size() > 4 else 1.1])
 	shift = int(p.seed) if p.has("land") else 0; DEEP = -0.02 if int(p.get("land", 3)) == 9 else 0.34; stone_bridges = int(p.get("land", 3)) in [5, 7, 8, 9, 10]
@@ -148,7 +149,9 @@ static func floor_at(x: float, z: float) -> float: return maxf(h(x, z), deck(x, 
 ## May one stand here?
 static func open(x: float, z: float) -> bool: return EDGE.has_point(Vector2(x, z)) and (deck(x, z) > -9 or (depth(x, z) < DEEP and h(x, z) < STEEP))
 
+static var FIELDS := []      # tilled ground (Crops): no wild grass grows there
 static func grassiness(x: float, z: float) -> float:
+	for q in FIELDS: if absf(x - q.x) < Crops.W / 2 and absf(z - q.y) < Crops.D / 2: return 0.0
 	var hh := h(x, z); var g := smoothstep(-0.24, -0.02, hh) * (1.0 - smoothstep(0.15, 0.7, trodden(x, z)))
 	g *= smoothstep(1.3, 0.5, absf(h(x + 0.3, z) - h(x - 0.3, z)) + absf(h(x, z + 0.3) - h(x, z - 0.3)))   # none on a rock face
 	g *= smoothstep(-0.30, 0.10, _n.get_noise_2d(x * 1.4 + 200, z * 1.4) + 0.12)
