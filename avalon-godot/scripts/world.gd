@@ -59,7 +59,7 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống   E: nhặt, nói   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống máu   1–8: thuốc   E: nhặt, nói   F: rèn, bào chế, nhận việc, lưu điểm hồi sinh   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F3: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
@@ -245,6 +245,12 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 5.0 + k * 0.02); var free: bool = clear.call(a, 0.9) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 2.0
 			for o in out: free = free and a.distance_to(Vector2(o[1], o[2])) > 1.8
 			if free: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
+	if not plan.has("hidden"):      # wherever there are people, there is a smith to strike and a healer to brew
+		for who in ["tho_ren", "lai_buon"]:
+			if out.any(func(q): return q[0] == who): continue
+			for k in 600:
+				var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.5 + k * 0.02)
+				if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.8: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if who == "tho_ren" else ""]); break
 	return out
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
@@ -439,14 +445,18 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
 	if e is InputEventKey and e.pressed and e.keycode == KEY_T: heaven.skip += 1.0
 	if e is InputEventKey and e.pressed and e.keycode == KEY_F9: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: _pace()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: _pace()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: story.trade.use()
 	if e is InputEventKey and e.pressed and e.keycode == KEY_F8: heaven.turn_next(3.0)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_Z, KEY_CTRL]: hero.bend(not hero.low)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_V: repose.use()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: story.party.open()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R and is_instance_valid(ally): var why := ally.use(); if why: story.hud.tell(why, Ally.ALL[ally.who].pic)
 	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
-	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode <= KEY_8:
+		if e.keycode == KEY_8: (hero.sip_of(hero.bag.flask()) if hero.bag.flask() else story.hud.tell("Chưa có linh dược nào"))
+		elif e.ctrl_pressed: show_layers(e.keycode - KEY_0)      # for whoever builds the map
+		else: hero.sip_of(Craft.BELT[e.keycode - KEY_1])
 
 # ---------------------------------------------------------------- creatures
 var many := 0
@@ -683,6 +693,15 @@ func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 	get_tree().quit()
 
 func _wait(s: float) -> void: await get_tree().create_timer(s).timeout
+
+func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, and what grows here
+	hint.visible = false; var b := story.bag; for g in Items.GOODS: b.goods[g] = 3 + hash(g) % 9
+	b.goods["vp-dong_vang"] = 2400; b.done["den"] = 6; b.add("vk-kiem_bang", false); b.wear(b.things.size() - 1); b.add("tb-giap_vay", false); b.wear(b.things.size() - 1); b.add("tb-mu_qua", false)
+	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; for g in Craft.FEE[7]: b.goods[g] = 2 * int(Craft.FEE[7][g])
+	hero.wear(); await _wait(0.3); story.trade.ui.open("ren"); await snap(dir + "/ren.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-tl_03"; story.trade.ui.open("thuoc"); await snap(dir + "/thuoc.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-mon_ham"
+	if story.trade.bells: story.trade.ui.open("trai", 0); await snap(dir + "/trai.png", 6); story.trade.ui.close(); hint.visible = true; hero.place(story.trade.bells[0].global_position + Vector3(0.9, 0, 0.5), -2.0); far = 7; aim = hero.global_position + Vector3(0, 0.8, 0); await snap(dir + "/chuong.png", 12)
+	if story.garden: var l: Loot = story.garden[0]; hero.place(l.to + Vector3(0.9, 0, 0.3), -1.8); far = 6; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/hai.png", 12)
+	get_tree().quit()
 
 func _do_bag(dir: String) -> void:   # the bag, with many things in it
 	hint.visible = false; var b := story.bag; var i := 0

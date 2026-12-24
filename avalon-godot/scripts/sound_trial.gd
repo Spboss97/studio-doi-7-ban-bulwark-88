@@ -60,7 +60,7 @@ func _finds() -> void:
 	await hears("a barrel", ["vo"], func(): var b := Loot.chest("vp-thung", p, 0.0, []); s.add_child(b); s._open(b)); free_(); h.bag.goods.erase("vp-chia_khoa")
 	await hears("a locked chest", ["khoa"], func(): var b := Loot.chest("vp-ruong_sat", p, 0.0, []); s.add_child(b); s.near = b; s.act()); await hears("a level", ["cap"], func(): s._xp(500), 0.0)
 	h.busy = false; await hears("the bag opens", ["tui"], func(): s.bag_(), 0.1); for k in ["vp-manh_chuong", "vp-quang_sao", "vp-dong_vang"]: h.bag.goods[k] = 999
-	await hears("a thing is chosen, put on, forged", ["nut", "mac", "ren"], func(): s.pack.choose(0); s.pack._wear(0); s.pack._forge(), 0.0); await hears("the bag closes", ["tui-dong"], func(): s.pack.close(), 0.0)
+	await hears("a thing is chosen, put on, forged", ["nut", "mac", "ren"], func(): s.pack.choose(0); s.pack._wear(0); _strike(), 0.0); await hears("the bag closes", ["tui-dong"], func(): s.pack.close(), 0.0)
 	if w.folk: var f: Folk = w.folk[0]; h.place(f.global_position + Vector3(0, 0, 1.3)); await wait(0.2); await hears("somebody talks", ["noi"], func(): w.talk(), 0.0); w.talk(); h.place(p); await wait(0.3); h.busy = false
 	await hears("a shard of memory", ["ky-uc", "nhac-ky-uc"], func(): var m := Memory.new(); s.add_child(m); m.tell(1), 2.0); await hears("thunder", ["sam"], func(): Sound.later("sam", 0.3), 0.6)
 
@@ -121,3 +121,7 @@ func _menu() -> void:
 	var was: Dictionary = Sound.level.duplicate(); Sound.put_level("Nhac", 0.0, false); Sound.put_level("Tieng", 0.5, false); var i := AudioServer.get_bus_index("Nhac"); var j := AudioServer.get_bus_index("Tieng"); say(AudioServer.is_bus_mute(i) and absf(AudioServer.get_bus_volume_db(j) + 6.02) < 0.1, "the three levels reach the loudspeaker"); var f := "user://am-thanh-thu.cfg"; Sound.save_levels(f)
 	Sound.level = {"Nhac": 1.0, "Tieng": 1.0, "Canh": 1.0}; Sound.read_ = false; Sound.load_levels(f); say(Sound.level.Nhac == 0.0 and Sound.level.Tieng == 0.5 and Sound.level.Canh == was.Canh, "and are remembered: %s" % Sound.level); DirAccess.remove_absolute(ProjectSettings.globalize_path(f)); Sound.level = was; for b in was: Sound._set_level(b)
 	await hears("the menu", ["nhac-menu"], func(): Sound.menu(), 0.4)
+
+func _strike() -> void:
+	s.trade.ui.bag = h.bag; s.trade.ui.pick = 0; h.bag.things[0].forge = 0; for g in Craft.FEE[0]: h.bag.goods[g] = 99
+	s.trade.ui.strike_()
