@@ -51,6 +51,7 @@ func run(world: Node3D) -> void:
 	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)); var limit := int(float(arg("giay", "150")) * 60); var kq := "HETGIO"
 	for p in stands: p.follow(DT)
 	_middle(1.0); for i in 45: await _tick(false)
+	var full := two.map(func(f): return roundi(f.top)); var force := two.map(func(f): return snappedf(f.strength, 0.1))      # life of the first act and what a blow costs, before anything has happened
 	for f in two: f._wake(); f.cool = 1.0 + 0.7 * two.find(f)
 	while t < limit and not two.any(func(f): return f.dead): await _tick(true)
 	var won := -1; for i in 2: if two[i].dead: won = 1 - i
@@ -64,7 +65,7 @@ func run(world: Node3D) -> void:
 	print("DUMB ", " ".join(dumb))
 	if lack.size(): say("sounds without a file", " ".join(lack))
 	for i in 2: if moves.get(i, {}).size() < 3: say("he shows too little", "%s: %s" % [two[i].id, moves.get(i, {}).keys()])
-	each.sort(); print("DAU ", JSON.stringify({"map": w.key, "a": two[0].id, "b": two[1].id, "thang": kq, "giay": snappedf(end * DT, 0.1), "man": two.map(func(f): return f.act), "mau": two.map(func(f): return roundi(maxf(0, f.hp))), "trung": stands.map(func(p): return p.hits), "dan": [snappedf(crowd.get("gan", 99.0), 0.1), crowd.get("buoc", 0)], "dong_tac": [moves.get(0, {}).size(), moves.get(1, {}).size()], "chieu": spells.size(), "tieng": Sound.asked.size(), "tieng_cung_luc": loud, "hieu_ung_cung_luc": lights, "ms_giua": snappedf(each[each.size() / 2], 0.01), "ms_99": snappedf(each[int(each.size() * 0.99)], 0.01), "loi": bad}))
+	each.sort(); print("DAU ", JSON.stringify({"map": w.key, "a": two[0].id, "b": two[1].id, "thang": kq, "giay": snappedf(end * DT, 0.1), "man": two.map(func(f): return f.act), "mau": two.map(func(f): return roundi(maxf(0, f.hp))), "trung": stands.map(func(p): return p.hits), "nhan": stands.map(func(p): return roundi(p.took)), "tran": full, "suc": force, "vai": arg("a", "") + " " + arg("b", ""), "lot": lot, "dan": [snappedf(crowd.get("gan", 99.0), 0.1), crowd.get("buoc", 0)], "dong_tac": [moves.get(0, {}).size(), moves.get(1, {}).size()], "chieu": spells.size(), "tieng": Sound.asked.size(), "tieng_cung_luc": loud, "hieu_ung_cung_luc": lights, "ms_giua": snappedf(each[each.size() / 2], 0.01), "ms_99": snappedf(each[int(each.size() * 0.99)], 0.01), "loi": bad}))
 	print("MOVES ", moves); print("SPELLS ", spells); w.get_tree().quit(int(not bad.is_empty()))
 
 func _place(f: Foe, p: Vector2) -> Vector3:      # the nearest spot with room for him
