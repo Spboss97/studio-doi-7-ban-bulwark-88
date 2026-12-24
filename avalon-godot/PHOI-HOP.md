@@ -1719,3 +1719,11 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Công cụ mới `nan/lanh_nguoi.py` (cách dùng ở đầu tệp) và `nan/bo_nhan.gd`: gỡ nhãn `mem` mà `lanh.py` để lại, vì nhãn ấy dành cho quái (đổi vật liệu da và cho thân uốn). **Ai chạy `lanh.py` cho người thì chạy thêm `python3 nan/lanh_nguoi.py TÊN:nhan`.** Đóng gói lại từ đầu một người trong danh sách trên thì phải chạy lại hai bước này.
 - Còn lại, đều nhẹ: dì Carys `diu_chay` ống chân giật 5 cm ở chỗ lặp; Gunnar đứng dậy cuốc chạm người 7 cm; `npc_02` quạt chạm người 4 cm (đứng, đi); `npc_07` khuỷu xòe một lúc khi tung bóng. `npc_02` để nguyên bản cũ vì chữa tự động làm chân trượt nặng hơn.
 - Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của tran-1/2/3 và thanh-1/2/3, đều đạt. Chưa đo FPS, chưa thử trên máy thật. Thân Cai, tên, độ dài và mốc của mọi động tác không đổi.
+
+### Sửa nốt các lỗi nhẹ (Quản lý 2, cùng ngày)
+
+- Hết cả 5 lỗi nhẹ ghi ở trên: dì Carys `diu_chay` (chân qua chỗ lặp), Gunnar đứng dậy (cuốc), `npc_02` (quạt lúc đứng và đi), `npc_07` (khuỷu lúc tung bóng). Thêm Nesse (`chu_vu_khi_nesse`): khăn choàng hết bị kéo giãn khi làm việc.
+- Quét lại 46 người sau khi gộp `main` f4b5aa5: người nào game đang dùng cũng 0 lỗi. Chỉ còn `carys_tam.res` (thân tạm cũ, 2 lỗi nhẹ): không cảnh nào gọi tới, sổ này ghi là đã xóa mà tệp vẫn còn trong kho. Em chưa xóa, xin Chủ Tọa quyết.
+- `nan/lanh_nguoi.py` có thêm việc `het tay lap nghieng em da` và ghi khóa động tác mịn hơn, vì ghi thô làm bàn chân đứng yên rung li ti.
+- Các `*.res` của `nan/lanh_nguoi.py`: đóng gói lại từ đầu thì chạy lại: `carys:lap:diu_chay:L gunnar:tay:sit_ground_up:ra npc_02:nghieng:idle:ca:R:x:12:1 npc_02:nghieng:walk:ca:R:z:-16:1 npc_07:tay:work:khuyu npc_07:chan:work chu_vu_khi_nesse:da`.
+- Đã thử: `soat seats gal co_tay duo tran`, `ally` trên c01-m03, `test` của sáu màn trấn và thành, đều đạt. Bản chép cũ phải `--import` lại sau khi gộp, không thì báo thiếu lớp `Brood`, `Pet`, `Nest`. Chưa đo FPS, chưa thử máy thật.

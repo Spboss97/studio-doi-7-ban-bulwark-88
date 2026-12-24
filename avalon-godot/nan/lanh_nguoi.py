@@ -1,6 +1,10 @@
 """Chữa nốt lỗi nhẹ của người đã đóng gói, sau (hoặc thay cho) lanh.py: GODOT=... python3 nan/lanh_nguoi.py VIỆC...
   TÊN:giat:động_tác:giây:L     cả cánh tay bên ấy đi qua chỗ giật trong một phần tư giây, không nhảy trong một khung
   TÊN:het:động_tác             như trên, tự tìm mọi chỗ giật của hai tay
+  TÊN:tay:động_tác:khuyu|ra    khuỷu xòe, hoặc tay và đồ cầm lấn vào người
+  TÊN:da                       vải hay da bị kéo giãn
+  TÊN:lap:động_tác:L           chân giật ở chỗ vòng lặp khép lại
+  TÊN:nghieng:động_tác:giây|ca:R:x|y|z:độ:giây_rộng   đồ cầm nghiêng đi một chút
   TÊN:em:động_tác:xương       một xương rung trong vòng lặp thì đi êm lại
   TÊN:chan:động_tác            bàn chân đứng yên suốt động tác thì đứng yên thật
   edric:vo                     vỏ gươm có xương riêng (`vo`): lúc ngồi, quỳ, nằm thì nằm ngang ra sau, không cắm xuống đất
@@ -11,7 +15,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d as gauss, maximum_filter1d as wide
 from scipy.spatial.transform import Rotation as Rot
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import mem, lanh
-T_ = mem.T_
+T_ = mem.T_; tho = mem.thin; mem.thin = lambda x, d: tho(x, d * .25)      # ghi khóa mịn hơn, kẻo bàn chân đứng yên rung li ti
 
 
 def con(b, goc):
@@ -50,6 +54,34 @@ def chan(b, c):
     R[-1], T[-1] = R[0], T[0]
 
 
+def tay(b, n, d, c, loi):
+    """Chỉ phần tay của lanh.py: `khuyu` khuỷu xòe, `ra` tay hoặc đồ cầm lấn vào người. Chân và thân để nguyên."""
+    h, V, B, W, ix, M, S_ = lanh.thu.read(f'{d}/{n}.bin'); k = float(np.clip(h['tall'] * h['size'] / 1.7, .35, 4)) / h['size']; R, T = b.C[c]; held = {}
+    caps = [(q['bone'], np.array(q['a'], float), np.array(q['b'], float), float(q['r'])) for q in b.h['shields'] if q['bone'] in ('hips', 'spine', 'spine_002', 'spine_005', 'chest', 'neck', 'head', 'thighL', 'thighR')]
+    for S in 'LR':
+        v = np.nonzero((W * (B == b.i('item' + S))).sum(1) > .9)[0] if 'item' + S in b.N else np.zeros(0, int); held[S] = V[v[::max(1, len(v) // 90)]] - b.rest[b.i('item' + S)] if len(v) else []
+    print('  ', c, loi, lanh.arms(b, R, T, k, caps, held, b.h['clips'][c]['loop'], loi == 'khuyu', loi == 'ra'))
+
+
+def da(b, n, d):
+    """Chỗ vải hay da bị kéo giãn: chia lại xương cho các điểm quanh đó."""
+    h, V, B, W, ix, M, S = lanh.thu.read(f'{d}/{n}.bin'); k = float(np.clip(h['tall'] * h['size'] / 1.7, .35, 4)) / h['size']; r = lanh.share(b, V, B, W, ix, k, set(h['loose']))
+    if r: print('   da: %d điểm, giãn nhất %.0f cm' % (len(r[0]), r[2] * 100))
+    return r[:2] if r else None
+
+
+def chan_lap(b, c, S):
+    """Chân giật ở chỗ vòng lặp khép lại: đùi, ống, bàn chân đi êm qua chỗ nối."""
+    R = b.C[c][0]; m = len(R) - 1; w = np.zeros(m); w[[0, 1, 2, 3, -1, -2, -3, -4]] = 1; w = np.tile(np.clip(gauss(w, 1.2, mode='wrap') * 1.1, 0, 1), 3)
+    for q in ('thigh', 'shin', 'foot'): i = b.i(q + S); R[:-1, i] = lanh.ease(np.concatenate([R[:-1, i]] * 3), w, 2.6)[m:2 * m]; R[-1, i] = R[0, i]
+
+
+def nghieng(b, c, giay, S, truc, do, rong):
+    """Đồ cầm nghiêng đi `do` độ quanh trục của người (x sang trái, y lên, z trước) quanh lúc `giay` (`ca`: suốt động tác)."""
+    R, T = b.C[c]; K = len(R); G, X = b.fk(R, T); h = b.i('hand' + S); t = np.linspace(0, b.h['clips'][c]['secs'], K); w = np.ones(K) if giay == 'ca' else np.exp(-((t - float(giay)) / float(rong)) ** 2); D = Rot.from_rotvec(np.outer(w * np.radians(float(do)), np.eye(3)['xyz'.index(truc)])).as_matrix(); C = G[:, b.i('hips')]
+    R[:, h] = T_(G[:, b.P[h]]) @ C @ D @ T_(C) @ G[:, h]
+
+
 def vo(b, d):
     """Vỏ gươm: các mảnh cứng ở hông trái, miệng vỏ ở trên. Trả về phần chia lại lưới và xương mới."""
     from scipy.sparse import coo_matrix
@@ -78,12 +110,17 @@ def vo(b, d):
 if __name__ == '__main__':
     viec = collections.OrderedDict(); [viec.setdefault(a.split(':')[0], []).append(a.split(':')[1:]) for a in sys.argv[1:]]; d = tempfile.mkdtemp(); run = lambda *a: subprocess.run([mem.GODOT, '--headless', '--path', os.path.dirname(HERE), '-s', *a], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout; lam = [n for n, l in viec.items() if l != [['nhan']]]
     if lam: run('nan/mem_ra.gd', '--', 'ra', d, *lam)
-    if any(['vo'] in l for l in viec.values()): run('nan/do_chuyen_dong.gd', '--', d, 'edric')
+    luoi = [n for n in lam if any(q[0] in ('vo', 'tay', 'da') for q in viec[n])]
+    if luoi: run('nan/do_chuyen_dong.gd', '--', d, *luoi)
     for n in lam:
         print(n); b = mem.Beast_(f'{d}/{n}.mem'); more, skin = [], None
         for q in viec[n]:
             if q[0] == 'giat': giat(b, *q[1:])
             if q[0] == 'het': het(b, q[1], b.h.get('tall', 1.7) / 1.7)
+            if q[0] == 'da': skin = da(b, n, d)
+            if q[0] == 'tay': tay(b, n, d, *q[1:])
+            if q[0] == 'lap': chan_lap(b, *q[1:])
+            if q[0] == 'nghieng': nghieng(b, *q[1:])
             if q[0] == 'em':
                 R_, i = b.C[q[1]][0], b.i(q[2]); m = len(R_) - 1; R_[:-1, i] = lanh.ease(np.concatenate([R_[:-1, i]] * 3), np.ones(3 * m), 3.)[m:2 * m]; R_[-1, i] = R_[0, i]
             if q[0] == 'chan': chan(b, q[1])
