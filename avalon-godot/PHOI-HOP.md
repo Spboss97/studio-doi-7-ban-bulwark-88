@@ -140,6 +140,33 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt đồ hoạ, lô 4 xong: hai trùm phụ `phu_07`, `phu_08`.** Đồ thêm nằm ở tệp riêng `nan/linh_bay.py`, gọi từ hàm của tôi trong `rivals.py`.
+
+| Trùm phụ | Xương | Tam giác lưới nhẹ (dùng trong map) | Thêm gì |
+|---|---|---|---|
+| `phu_07` | 71 → 114 | 38.158 → 91.358 | 15 thanh kiếm sau lưng mỗi thanh một xương, xoè ra khi gầm và khi bổ; tua mũ đuôi ngựa; mũ có chữ thập vàng, lỗ thở, đinh tán; huy hiệu, vết chém và dây khoá trên giáp ngực; giấy ghi tên người chết; mũ thủng đeo hông |
+| `phu_08` | 93 → 123 | 148.426 → 120.145 | mắt có mí, mặt nạ sắt có sừng, áo phủ có tua và chuông, bốn khiên, sọ treo, bó giáo gãy; người đánh trống có râu băng, vòng răng |
+
+- Chết: `phu_07` buông bốn vũ khí nằm phẳng xuống đất, không còn cây giáo dựng đứng.
+- Bài dò chuyển động: `phu_07` 3 lỗi → 0, `phu_08` 11 → 1 (nhẹ). Cả game 284 → 264, vẫn 37 lỗi nặng, không cái nào của tôi. Bảng `nan/LOI-CHUYEN-DONG.md` đã làm mới.
+- Đã chạy và đạt: `quest finds`, `quest foes`, `quest rivals`, phòng trưng bày đủ 4 phần. **`soat.py` vẫn báo `phu_08` có da bị kéo giãn lúc chết:** 35 cm, 200 cạnh, khuất trong lông chân sau; bản cũ là 43 cm, 730 cạnh.
+- Đã tự chọn `full=False` cho `phu_07`, vì mặt khuất sau mũ sắt nên không cần xương mặt (nếu để đủ thì thành 241 xương).
+- **Đính chính lô 3:** tôi ghi phòng trưng bày đã đạt là sai, lần đó gọi sai cách nên bài chưa chạy. Chạy đúng thì `qua_sat` và `doi_do` có lỗi ở `attack2` (đầu cánh nhảy hơn 0,5 m một khung hình). Đã sửa trong lô này, mốc `strike` giữ nguyên. Độ dài `die` cũng ghi lại cho đúng: quạ và dơi 1,35 giây, đốm lửa 1,5 giây.
+- Chưa đo FPS, chưa nhìn hai trùm này trong map thật.
+- Lỗi `fan0L`, `fin0bL` ở `attack2` mà Chủ Tọa giao trong đợt hai chính là lỗi đã sửa ở trên. Đã gộp `main` 64db72b, nặn lại cả năm thân và thử lại trên bản gộp: đạt.
+
+**Đợt đồ hoạ, lô 3 xong: ba quái `qua_sat`, `doi_do`, `dom_lua` nặn lại, cả 33 bộ đồ phe.** Mã nặn ở tệp riêng `nan/quai_bay.py`.
+
+| Quái | Xương | Tam giác lưới nhẹ (dùng trong map) | Thêm gì |
+|---|---|---|---|
+| Quạ sắt | 29 → 51 | 18.288 → 34.280 | mặt nạ sắt đinh tán, mắt cháy, gươm cũ xen lông cánh, giáp vai, ngón chân cử động, đuôi xoè, xích đứt, tên gãy trên lưng |
+| Dơi đỏ | 39 → 58 | 13.369 → 34.048 | mõm sói, mũi lá, răng nanh, tai rách hai khớp, ngón cánh hai khớp, màng thủng có gân, chân quắp |
+| Đốm lửa | 35 → 60 | 6.764 → 23.073 | sọ vỡ đỉnh, sừng gãy, xương sống và sườn trong lửa, bàn tay xương năm ngón, vòng cổ có khoá và xích |
+
+- Dáng chết của cả ba làm lại, không còn chìm đất. Tên động tác, độ dài đòn và mốc `strike` giữ nguyên (riêng `die` có đổi, xem lô 4).
+- Đã chạy: bài dò chuyển động 0 lỗi, `soat.py`, `quest foes` đều đạt (phòng trưng bày: xem đính chính ở lô 4). **Lưới nhẹ nặng gấp 2 đến 3 lần: nhờ Chủ Tọa đo FPS map đông quạ hoặc dơi.** Nếu nặng: tăng số của con ấy trong bảng `SEEN` ở `nan/xa.gd` rồi chạy lại tệp đó, lưới nhẹ sẽ thưa đi.
+- Đã tự chọn đặt mã ra tệp riêng thay vì để trong `beasts.py`, vì hai tệp chung đang có người khác sửa.
+
 **Đợt đồ hoạ, lô 2 xong: dò lỗi chuyển động cho cả 75 thân. Bảng: `nan/LOI-CHUYEN-DONG.md`, chia sẵn theo người sửa.**
 - 770 động tác, 110.171 khung hình: 284 lỗi, 37 lỗi nặng. Quản lý 1: xem `phu_03`. Quản lý 2: `hon_lanh`, `phu_04`, `phu_05`. Quản lý 4: `coc_dam`, `nhen_dem`, `phu_09`, `phu_10`, `soi`. Trùm chính: `trum_02`, `trum_07`, `trum_10`. **Cai có 13 lỗi nặng ở cổ tay và khuỷu, đồng đội `gunnar` có 2; hai thân này chưa giao cho ai, nhờ Chủ Tọa giao.**
 - Sửa xong một thân thì tự dò lại: `python3 tuyen/thu-chuyen-dong.py soi phu_01` (vài giây; đặt `GODOT=` đường dẫn Godot). Không ghi tên thì dò tất cả (khoảng một phút) và viết lại bảng.
@@ -686,6 +713,17 @@ Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo đượ
 - `nan/xa.gd`: thêm ngưỡng `linh_khien` 5,5 cm để lưới nhẹ còn 10 nghìn. `nan/chup_trum.gd`: chụp được cả thân không ghi chiều cao.
 
 **Phần đồ họa Quản lý 1 được giao (nhà, ba boss phụ, ba quái) đã xong.** Tinh anh `linh_khien cung_gai ky_si` do Quản lý 4 nhận.
+
+**Vua Không Tên, sửa nốt lỗi hình (Quản lý 1, 24/12)**, cả hai thân `trum_10` và `trum_10_2`:
+
+- **Giáp hông:** trước bị vạt áo nuốt mỗi khi chân nâng. Nay mỗi tấm bám theo mảng áo ngay dưới nó (`ride()` trong `nan/boss_10.py`). Đo từng khung hình 26 động tác thân một và 25 động tác thân hai: không khung nào áo nhô qua giáp. Hoa văn dây leo trên giáp trước bị chìm, nay nổi đủ.
+- **Vương miện ở `attack2`:** trước tính vị trí theo đầu nên lún vào ngón hoặc trôi khỏi tay. Nay lơ lửng ngay trên vuốt tay trái, xoay chậm một vòng, theo đúng bàn tay (`aloft()`). Chỗ gần tay nhất 4,4 cm. Độ dài và bốn mốc `strike` giữ nguyên.
+- **Kiếm:** mép lưỡi thân một có gờ mài liền, hết nét trắng đứt đoạn; gai quanh mắt lửa nằm trên mặt thép.
+- **Vòng than răng cưa là lỗi máy chụp:** `nan/chup_trum.gd` luôn chụp lưới nhẹ. Nay ở gần thì chụp lưới đầy đủ như trong game. Ai từng thấy trùm "vỡ cạnh" trong ảnh chụp gần thì chụp lại.
+- **Bản nặn của vua từng bị hỏng sau lần trộn 24/12:** `moves.py` gọi `easy(..., note=)`. Vua có bộ giải tay riêng, nên `boss_10.py` tự tắt `reach shoulder clear onto yields share`. Không sửa `moves.py`.
+- **Cho phim Blender (Chủ Tọa):** tên xương và tên động tác giữ nguyên, sáu động tác `phim_` chỉ đổi giáp hông, mũi chân và xương cầm đồ tay trái (`itemL`, ở `phim_bat`, tới 19°). Cần xuất lại: `cd nan && python bosses.py trum_10 && python blend.py trum_10`.
+- **Đạt:** `thu_trum`, `co_tay`, `soat` cả hai thân, phòng trưng bày, `quest vua-tran` (hai mạng, 61 giây và 128 giây). **Chưa làm:** đo FPS card đồ họa, chơi thật, xuất lại file Blender.
+
 | Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |
 
 ## 23/12: Cai gục ngã và chống vũ khí đứng dậy (NHÂN VẬT, Quản lý 2)
@@ -761,3 +799,37 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Tên, độ dài động tác và mốc `strike` giữ nguyên. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` vẫn báo da căng ở nách như bản cũ; xem ảnh lúc gầm và trồi lên không thấy rách. Chưa đo FPS.
 - **Gửi Quản lý 4:** `steps()` trong `moves.py` báo lỗi `IndexError` khi hàng cuối của động tác còn nhấc chân (chiêu Độn Thổ của `phu_04`). Tôi không sửa hàm chung, chỉ tránh ở riêng động tác đó.
 - `phu_05`, `phu_06`: động tác không đổi. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` còn báo da căng ở nách `phu_05` lúc gầm và ở chân váy gỗ `phu_06` lúc đánh; xem ảnh không thấy rách. Khi `phu_05` nằm chết, tua dây thừng thõng xuống dưới mặt đất. Hai con này hơi quá mức 120.000 tam giác của LICH-DEM; đã tự chọn giữ vì mỗi trận chỉ có một con và bản nhìn xa nhẹ. Chưa đo FPS.
+
+## 24/12: Mari và bà Nesta dùng bộ 159 xương (Quản lý 2)
+
+| Thân | Xương trước | Xương nay | Tam giác | Bản xa |
+|---|---|---|---|---|
+| `mari` | 121 | 213 (đủ 159 xương chuẩn, thêm xương đỡ khớp và tóc, váy) | 351.951 | 87.874 |
+| `nesta` | bộ riêng | 218 (đủ 159 xương chuẩn) | 421.737 | 104.993 |
+
+- `nan/xuong.py`: `mat159` đặt xương mặt chuẩn theo khuôn mặt đã nắn giống hình mẫu; `look159` đổi các nét mặt cũ (cười, lo, cau, khẩu hình) thành chuyển động của xương chuẩn. Cách gọi `face(p, smile=…)` không đổi, tên và độ dài động tác không đổi.
+- `nan/ngoi.py`: tay đặt trên đùi không còn chìm dưới váy, tạp dề (`ngoi`, `ngoi_cat` và lúc ngồi xuống, đứng lên).
+- `tongue_002` gần như không kéo da: nằm trong miệng, không thấy từ ngoài.
+- Đã chạy: `bo_xuong`, `co_tay`, `soat`, bộ sưu tập, `quest rests duo foes`: 0 lỗi. Chưa thử: tốc độ khung hình; cảnh phim thật của Chủ Tọa với hai thân mới.
+
+## 24/12: ba quái thường của Quản lý 2, kèm hoạt ảnh chết riêng
+
+| Thân | Tam giác trước → sau | Bản xa | Xương | Đổi gì | Chết thế nào |
+|---|---|---|---|---|---|
+| `linh_xuong` | 39.588 điểm lưới → 68.539 tam giác | 8.026 | 122 | Đầu lâu đúng giải phẫu, răng từng chiếc; mũ có gờ, đinh, má mũ lủng lẳng; khiên ván ghép có đai, vết rìu, tên cắm; khăn, đai, băng quấn, giáp ống chân, tên xuyên sườn | 2,1 giây: rời từng khúc, đầu lăn ra trước, kiếm rơi sau cùng |
+| `hon_lanh` | 34.816 điểm lưới → 66.438 tam giác | 16.608 | 128 | Mũ trùm có nếp và mũi khâu; ngực rách lộ sườn và tim băng; vải liệm; cùm và xích đứt; băng trên vai, tay áo | 2,1 giây: bị nhấc lên, kêu, rồi áo rỗng đổ xuống |
+| `tu_si_suong` | 32.009 điểm lưới → 62.440 tam giác | 7.800 | 137 | Mặt nạ sứ nứt vá vàng, miệng khâu; bùa giấy, nến, dây thừng, sách; viền tay áo | 2,4 giây: quỳ, vịn gậy, đổ xuống; gậy đứng thêm một nhịp rồi mới ngã |
+
+- Vượt mức 15 đến 35 nghìn trên bảng, ngang ba quái của Quản lý 1 (75 đến 80 nghìn). Đã tự chọn như vậy vì bản xa vẫn nhẹ. Nếu nặng máy: giảm ở `nan/ba_quai.py`.
+- Mỗi ngón tay có ba khớp riêng. Tên động tác, mốc `strike` giữ nguyên; chỉ `die` dài hơn (trước 1,5 giây).
+- Mã: `nan/ba_quai.py` (đồ mặc, cú ngã), `nan/dau_lau.py` (đầu lâu mới, ai cần thì gọi `so(h)` và `mat(h)`; hàm `skull` cũ giữ nguyên).
+- Đạt: `co_tay`, `soat`, bộ sưu tập, `quest foes finds`, xem ảnh 4 phe mỗi loài. **Còn:** khi nằm, lớp váy phía dưới thân lún quá 5 cm (`hon_lanh` 17 cm, `tu_si_suong` 10 cm), nhìn ngoài không thấy; chìa khóa của `linh_xuong` lún 5,6 cm. Chưa đo FPS.
+
+## 24/12: sửa lỗi chuyển động Gunnar và Mari (Quản lý 2)
+
+- **`gunnar`: 0 lỗi** (trước: 2 nặng, 1 nhẹ). Tay trái xòe ra khi đưa tới cán rồi mới nắm; giữa cú bổ `skill`, cán vòng qua bên hông thay vì xuyên bụng. Mốc `strike` và độ dài giữ nguyên.
+- **`mari`: hết lỗi nặng.** `diu_ngoi`: trước đây cẳng tay trái xuyên qua ngực mình 10 cm; nay cô buông cổ tay Cai, chống tay lên đùi, rồi đứng thẳng. `diu_day`: chân nhấc khỏi đất thay vì lê. Độ dài giữ nguyên nên phim không phải chỉnh. **Phim 3 cần quay lại nếu muốn có động tác mới.**
+- Máy dò còn báo `mari diu_di` trượt 40 cm (nhẹ): báo nhầm, vì `diu_di` là động tác đi mà máy đo như đứng yên. Ai giữ `tuyen/thu-chuyen-dong.py` có thể tính nó như `walk`.
+- Đạt: `co_tay`, `soat`, `quest duo rests`.
+- **`phu_04`, `phu_05`: hết lỗi nặng.** Chuột chũi: xác nằm trên mặt đất (trước chìm 31% thân), vuốt không cắm xuyên đất ở `attack2`. Người Đánh Chuông Câm: quả lắc không cắm xuống đất ở `attack3`, `howl`. Còn lỗi nhẹ: da nách `phu_04` kéo giãn khi giơ tay cao (có lông phủ), `run` trượt chân; khuỷu phải `phu_05` xòe 145 độ một nhịp. `quest rivals` đạt.
+- Mới: `nan/cham_dat.py`, lớp `Dat(sk, M)` tìm điểm thấp nhất của da trong một thế và nâng thân lên khỏi đất (`lift`). Ai có xác chìm đất thì dùng được.

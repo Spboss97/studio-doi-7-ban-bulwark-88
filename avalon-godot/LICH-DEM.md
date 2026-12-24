@@ -4,21 +4,21 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 
 ## Đợt một tới đâu (main 52239bc)
 
+**Chủ Tọa duyệt, 24/12:** Quản lý 2 (lính xương, hồn lạnh, tu sĩ sương, Gunnar, Mari, `phu_04 phu_05`) và Quản lý 3 (`phu_07 phu_08`, cánh quạ và dơi) đã gộp, thử đạt, đã xem ảnh. Quản lý 3 làm tiếp map chương 6, 7: vật riêng trong `scripts/vat_c06.gd`, `vat_c07.gd` (xem "Cách cắm"), chỉ thêm, không dời vật cũ, chạy `thu-ket.py`; đẩy lên từng chương. Xong rồi mới tới `ta_doi_do ta_dom_lua ta_qua_sat`. Ai cũng đẩy lên theo từng món nhỏ để tôi duyệt kịp.
+
 | Người | Đã vào main | Còn lại |
 |---|---|---|
-| Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | lỗi hình của vua; trùm 8 cả hai thân |
-| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | `linh_xuong hon_lanh tu_si_suong`, bộ xương 159 cho Mari và bà Nesta |
-| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | `phu_07 phu_08`; `doi_do dom_lua qua_sat` |
-| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10`, `soi nhen_dem coc_dam` |
-| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 9 đủ hai thân; ba phim nháp | trùm 5, 6, 7; phim bản hai |
+| Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | trùm 8 cả hai thân |
+| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | map chương 3, 4, 5 |
+| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
+| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | lỗi tay của Cai; `phu_09 phu_10` |
+| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
 
 ## Lỗi chuyển động nặng: ai sửa thân nào (bảng `nan/LOI-CHUYEN-DONG.md`)
 
 | Người | Thân | Ghi chú |
 |---|---|---|
 | **Quản lý 4** | **`cai` trước hết**, rồi `coc_dam nhen_dem soi phu_09 phu_10` | Cai có 13 lỗi nặng: cổ tay vặn 159 đến 185 độ, khuỷu xòe, tay lún vào người. Đây là thân người chơi nhìn suốt game. Bốn lỗi tay lún vào người: `slash2 sweep swing` |
-| **Quản lý 2** | `gunnar`, rồi `hon_lanh phu_04 phu_05` | Gunnar: tay trái rời cán 11 cm ở `attack1`, `skill` |
-| **Quản lý 1** | `phu_03`, `trum_10` | Vua: khuỷu phải xòe 179 độ ở `vanh` |
 | **Họa sĩ** | `trum_02 trum_07` | nặn lại bằng luật ngón tay mới |
 
 Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài động tác và mốc `strike`. Sửa xong dò lại: `GODOT=... python3 tuyen/thu-chuyen-dong.py TÊN`.
@@ -41,6 +41,7 @@ Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài �
 1. Chụp ở góc máy chơi ít nhất sáu chỗ: cửa vào, trại, chỗ trùm, đường chính, bờ nước, góc rìa. Trong kho có `cXX-an1`, `cXX-an2` cho mỗi chương; ai có bản chép map chính thì dùng thêm.
 2. Tìm chỗ trống, chỗ phẳng, vật lặp cạnh nhau, vật lơ lửng hoặc chìm, chỗ nhìn không ra là gì.
 3. Làm ba món vật **chỉ chương đó có**, theo đúng câu chuyện của vùng (xem `biome.gd`), để người chơi nhìn là biết đang ở chương nào. Tệp mới tên `scripts/vat_cXX.gd` để không giẫm lên nhau.
+   **Cách cắm:** không phải sửa `world.gd` hay danh sách nào. Đặt tên vật là `cXX_TÊN` (ví dụ `c10_bell`), viết trong `scripts/vat_cXX.gd` với bảng `KINDS` và hàm `make(kind, i)`; game tự tìm theo tên. Mẫu: `scripts/vat_c10.gd` (bồn nước trăng, chuông bạc vỡ, thuyền đưa tang vua), đã đặt ở `maps/c10-an1.json`. Lỗi dễ mắc: `for a in b: x; for c in d: y; z` trên một dòng thì `z` nằm trong vòng lặp con.
 4. Vật mới không chặn lối: chạy `python tuyen/thu-ket.py cXX`. Ghi số tam giác thêm vào mỗi map.
 5. Tệp map trong kho chỉ thêm vật, không dời vật cũ. Map chính nằm trên SPBoss: ghi đề nghị vào `PHOI-HOP.md`, Chủ Tọa đưa vào sau.
 

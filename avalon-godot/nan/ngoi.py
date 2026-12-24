@@ -8,9 +8,9 @@ def down(m, w, seat=.44, floor=False, bend=.10, look=(0, 0, 0), t=0.):
     m.trunk(p, .48 * f + (bend + (.24 if floor else 0)) * g + .012 * b, 0, 0, (.012 * (1 - g), y - .010 * (1 - g), z), .26 * f - (.16 if floor else .03) * g, 0, 0, (-.22 * f + look[0] * g - .02 * b, look[1] * g, look[2] * g)); m.leg(p, 'L', (.06 if floor else 0) * g, .03 + (.13 if floor else 0) * g, yaw=.2, knee=(.2, .6 * g, 1)); m.leg(p, 'R', (.03 if floor else 0) * g, -.03 + (.06 if floor else 0) * g, yaw=.22, knee=(-.2, .6 * g, 1)); return p
 
 
-def rest(m, p, S, w=1., out=0., up=.132, fwd=.55):
+def rest(m, p, S, w=1., out=0., up=.132, fwd=.55, curl=.34, tilt=0.):
     """Bàn tay để trên đùi."""
-    g = 1 if S == 'L' else -1; Q, a = p.glob('shin' + S); R, b = p.glob('thigh' + S); on = (a * fwd + b * (1 - fwd) + A(g * out, up, 0) * m.k) / m.k; hang = p.glob('arm' + S)[1] / m.k + A(g * .115, -.455, .06); m.hand(p, S, hang * (1 - w) + on * w + A(g * .04, .02, .05) * 4 * w * (1 - w), (g * .8, -.2, -.8), along=unit(A(-g * .30, -.9 + .75 * w, .1 + .85 * w)), palm=unit(A(-g * (1 - w), -w, -.1)), curl=.34)
+    g = 1 if S == 'L' else -1; Q, a = p.glob('shin' + S); R, b = p.glob('thigh' + S); on = (a * fwd + b * (1 - fwd) + A(g * out, up, 0) * m.k) / m.k; hang = p.glob('arm' + S)[1] / m.k + A(g * .115, -.455, .06); m.hand(p, S, hang * (1 - w) + on * w + A(g * .04, .02, .05) * 4 * w * (1 - w), (g * .8, -.2, -.8), along=unit(A(-g * .30, -.9 + (.75 + tilt) * w, .1 + .85 * w)), palm=unit(A(-g * (1 - w), -w, -.1)), curl=.34 * (1 - w) + curl * w)
 
 
 def both_ways(m, C, name, pose, secs, a=1.3, b=1.15, **kw):
@@ -24,7 +24,7 @@ def nesta_clips(m, C, mood):
         G, o = p.glob('itemR'); H, q = p.glob('hips'); set_down(p, 'R', H @ eul(1.5, 0, .2), o * (1 - w) + (q + H @ (A(-.150, .035, .095) * k)) * w)
     def ngoi(t, w):
         p = down(m, w, bend=.06, look=(.05 + .03 * wave(t, 1, .2), .16 * wave(t, 1), 0), t=t)
-        for S in 'LR': rest(m, p, S, smooth(.2, .95, w))
+        for S in 'LR': rest(m, p, S, smooth(.2, .95, w), up=.198, curl=.14, tilt=.24)
         tuck(p, smooth(0, .3, w)); return m.skirts(p, sat=smooth(0, 1, w), long=1.)
     C.mood.update({n: mood['yen'] for n in ('ngoi', 'ngoi_xuong', 'ngoi_len')}); C.mood['lau'] = mood['lau']
     both_ways(m, C, 'ngoi', ngoi, 4.6)
@@ -44,12 +44,12 @@ def mari_clips(m, C, mood):
         p = m.pose(); hy = m.J['hips'][1] / k; b = wave(t); g = smooth(0, 1, w); f = pulse(w, .05, .45, .55, 1.); e = smooth(0, .42, w); e2 = smooth(.22, .62, w)
         m.trunk(p, .20 * f + .05 * g + .012 * b, 0, 0, (.012 * (1 - g), -(hy - .235) * smooth(.05, 1, w) - .010 * (1 - g), -.14 * g), .10 * f - .02 * g, 0, 0, (.10 * f - .04 * g - .02 * b, .24 * wave(t, 1) * g, .04 * g))
         for S, x, z, q in (('L', .0, -.03, e2), ('R', .0, -.03, e)): m.leg(p, S, x * q, (.03 if S == 'L' else -.03) * (1 - q) + (-.36) * q, .05 * np.sin(PI * q), 1.45 * q, yaw=.2 * (1 - q) + .05 * q, knee=(.12 if S == 'L' else -.12, -.55 * g, 1))
-        for S in 'LR': rest(m, p, S, smooth(.35, 1., w), -.03, .175, .60)
+        for S in 'LR': rest(m, p, S, smooth(.35, 1., w), -.03, .228, .60, .14, .16)
         return m.skirts(p, sat=g, long=2.)
     both_ways(m, C, 'ngoi_cat', cat, 5.4, 1.5, 1.35)
     def ghe(t, w):
         p = down(m, w, bend=.05, look=(.03, .20 * wave(t, 1), .03), t=t)
-        for S in 'LR': rest(m, p, S, smooth(.2, .95, w), -.035)
+        for S in 'LR': rest(m, p, S, smooth(.2, .95, w), -.035, .190, curl=.14, tilt=.26)
         return m.skirts(p, sat=smooth(0, 1, w), long=1.)
     both_ways(m, C, 'ngoi', ghe, 4.4)
     def che(t):
