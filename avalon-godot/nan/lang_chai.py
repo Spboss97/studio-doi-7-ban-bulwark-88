@@ -16,6 +16,7 @@ def sink(h, d):
     for n in ('head', 'jaw', 'lidL', 'lidR', 'eyeL', 'eyeR'):
         i = h.sk.i(n); h.sk.pos[i] = h.sk.pos[i] - A(0, d, 0); a, b, r, r2 = h.sk.cap[n]; h.sk.cap[n] = (a - A(0, d, 0), b - A(0, d, 0), r, r2)
     a, b, r, r2 = h.sk.cap['neck']; h.sk.cap['neck'] = (a, b - A(0, d, 0), r, r2)
+    if h.sk.full: i = h.sk.i("spine_005"); h.sk.pos[i] = h.sk.pos[i] - A(0, d / 2, 0); a, b, r, r2 = h.sk.cap["spine_005"]; h.sk.cap["spine_005"] = (a - A(0, d / 2, 0), b - A(0, d, 0), r, r2)
 
 
 # ---- tóc

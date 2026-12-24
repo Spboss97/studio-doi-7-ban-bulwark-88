@@ -735,3 +735,15 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Tên, độ dài động tác và mốc `strike` giữ nguyên. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` vẫn báo da căng ở nách như bản cũ; xem ảnh lúc gầm và trồi lên không thấy rách. Chưa đo FPS.
 - **Gửi Quản lý 4:** `steps()` trong `moves.py` báo lỗi `IndexError` khi hàng cuối của động tác còn nhấc chân (chiêu Độn Thổ của `phu_04`). Tôi không sửa hàm chung, chỉ tránh ở riêng động tác đó.
 - `phu_05`, `phu_06`: động tác không đổi. Đạt: phòng trưng bày, `quest rivals finds foes`, `co_tay`. `soat` còn báo da căng ở nách `phu_05` lúc gầm và ở chân váy gỗ `phu_06` lúc đánh; xem ảnh không thấy rách. Khi `phu_05` nằm chết, tua dây thừng thõng xuống dưới mặt đất. Hai con này hơi quá mức 120.000 tam giác của LICH-DEM; đã tự chọn giữ vì mỗi trận chỉ có một con và bản nhìn xa nhẹ. Chưa đo FPS.
+
+## 24/12: Mari và bà Nesta dùng bộ 159 xương (Quản lý 2)
+
+| Thân | Xương trước | Xương nay | Tam giác | Bản xa |
+|---|---|---|---|---|
+| `mari` | 121 | 213 (đủ 159 xương chuẩn, thêm xương đỡ khớp và tóc, váy) | 351.951 | 87.874 |
+| `nesta` | bộ riêng | 218 (đủ 159 xương chuẩn) | 421.737 | 104.993 |
+
+- `nan/xuong.py`: `mat159` đặt xương mặt chuẩn theo khuôn mặt đã nắn giống hình mẫu; `look159` đổi các nét mặt cũ (cười, lo, cau, khẩu hình) thành chuyển động của xương chuẩn. Cách gọi `face(p, smile=…)` không đổi, tên và độ dài động tác không đổi.
+- `nan/ngoi.py`: tay đặt trên đùi không còn chìm dưới váy, tạp dề (`ngoi`, `ngoi_cat` và lúc ngồi xuống, đứng lên).
+- `tongue_002` gần như không kéo da: nằm trong miệng, không thấy từ ngoài.
+- Đã chạy: `bo_xuong`, `co_tay`, `soat`, bộ sưu tập, `quest rests duo foes`: 0 lỗi. Chưa thử: tốc độ khung hình; cảnh phim thật của Chủ Tọa với hai thân mới.
