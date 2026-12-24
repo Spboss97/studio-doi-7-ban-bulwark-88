@@ -31,6 +31,8 @@ const SEEN := {   # how far (metres) the light body may stray from the true one
 	"ta_tu_si_suong": 0.05,
 	"doi_do": 0.03,
 	"dom_lua": 0.02,
+	"trum_06": 0.070,
+	"trum_06_2": 0.090,
 }
 const LEAST := 4500                                # triangles
 
