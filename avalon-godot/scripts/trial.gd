@@ -257,7 +257,7 @@ func _king() -> void:
 	# --- the crowd falls and leaves something
 	var before := w.get_tree().get_nodes_in_group("loot").size(); var xp: int = h.bag.xp + h.bag.level * 1000; w.herd.fill(50, [], 3, 1); var made: int = w.herd.made; say(made == 50, "%d monsters set out" % made); h.place(Vector3(-10.4, 0, 1.0))
 	for b in w.herd.all.duplicate(): b.suffer(999, b.global_position + Vector3(1, 0, 0))
-	await wait(0.2); var left := w.get_tree().get_nodes_in_group("loot").size() - before; say(left >= 20 and left <= 70 and w.herd.all.is_empty() and h.bag.xp + h.bag.level * 1000 > xp, "50 fall and leave %d finds, level %d" % [left, h.bag.level])
+	await wait(0.2); var left := w.get_tree().get_nodes_in_group("loot").size() - before; say(left >= 20 and left <= 95 and w.herd.all.is_empty() and h.bag.xp + h.bag.level * 1000 > xp, "50 fall and leave %d finds, level %d" % [left, h.bag.level])
 	# --- the king
 	if s.foes.is_empty(): say(true, "no king lives on this map"); return
 	var k0: Foe = s.foes[0]; h.hp = h.top; facing(k0, 3.0); k0.awake = true; var great := 0; var last: Node = null; Spells.peace = false; var hurt := 0

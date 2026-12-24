@@ -67,12 +67,12 @@ func paint(c: Control, big: bool) -> void:
 	for f in fires:
 		var p := put(c, f, big); if seen.call(p): c.draw_circle(p, 4.5, Color("3a1c0c")); c.draw_circle(p, 3.2, Color("ff9a3c"))
 	if big:
-		for b: Beast in world.herd.all: if b.life > 0: _dot(c, put(c, b.at, big), 4.0 if b.elite else 2.6, Color("d8402c"))
+		for b in world.herd.all: if is_instance_valid(b) and b.life > 0: _dot(c, put(c, b.at, big), 4.0 if b.elite else 2.6, Color("d8402c"))
 	if not big:
 		for b in bodies:
 			if not is_instance_valid(b) or b.life <= 0: continue
 			var p := put(c, b.at, big); if seen.call(p): _dot(c, p, 4.6 if b.elite else 3.0, Color("e8452e"))
-	for l: Loot in story.garden:
+	for l in story.garden:
 		if not is_instance_valid(l) or l.taken: continue
 		var p := put(c, Vector2(l.to.x, l.to.z), big); if seen.call(p): _dot(c, p, 2.4, Color("7ee070"))
 	for f in story.foes: if is_instance_valid(f) and not f.dead: _sign(c, _keep(put(c, _flat(f), big), mid, rim, big), Color("a01c14"), "!", big, f.tag.text.split("\n")[0])
