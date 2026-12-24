@@ -27,12 +27,10 @@ static func roof(m: MB, W: float, D: float, y0: float, rise: float, col: Color, 
 				if m.rng.randf() < gone: continue
 				var t := (j + 0.5) / rows; var p := V(lerpf(-W / 2 - 0.22, W / 2 + 0.22, (i + (0.5 if j % 2 else 0.2)) / n), y0 + rise - sin(a) * long * t + 0.06, sg * cos(a) * long * t); m.box(T(p, V(sg * (a - 0.10), m.r(-0.05, 0.05), m.r(-0.02, 0.02))), V((W + 0.44) / n * 0.97, 0.045, long / rows * 1.35), col.lerp(col.darkened(0.4), m.r(0, 1)), MB.WOOD, 0.012)
 	m.board(V(-W / 2 - 0.25, y0 + rise + 0.09, 0), V(W / 2 + 0.25, y0 + rise + 0.09, 0), 0.2, 0.09, col.darkened(0.3))
-static func bone(m: MB, a: Vector3, b: Vector3, w: float) -> void: var mid := (a + b) / 2; m.tube([a, a.lerp(b, 0.12), mid, a.lerp(b, 0.88), b], [w * 1.5, w, w * 0.75, w, w * 1.5], BONE, MB.SKIN, 7, 0.06)
-static func skull(m: MB, p: Vector3, s: float, turn: float) -> void:
-	var q := T(p, V(0, turn, 0)); m.ball(q * V(0, 0.1 * s, 0), V(0.1, 0.1, 0.12) * s, BONE, MB.STONE, 9, 6); m.box(q * T(V(0, 0.02 * s, 0.08 * s)), V(0.11, 0.06, 0.08) * s, BONE, MB.STONE, 0.01)
-	for sg in [-1.0, 1.0]: m.ball(q * V(sg * 0.04 * s, 0.095 * s, 0.105 * s), V(0.027, 0.03, 0.02) * s, COAL, MB.STONE, 6, 4)
-static func spike(m: MB, p: Vector3, top: Vector3, w: float, col: Color, sides := 6, stuff := MB.STONE) -> void:   # a crystal: straight sides, then a point
-	var d := top - p; m.tube([p - d * 0.05, p + d * 0.02, p + d * 0.72, top], [w * 0.8, w, w * 0.8, 0.012], col, stuff, sides, 0.10, V(1, 0, 0), false)
+static func bone(m: MB, a: Vector3, b: Vector3, w: float) -> void: Relics.bone(m, a, b, w, BONE)
+static func skull(m: MB, p: Vector3, s: float, turn: float) -> void: Relics.skull(m, T(p, V(0, turn, 0)), s, BONE)
+static func spike(m: MB, p: Vector3, top: Vector3, w: float, col: Color, sides := 6, stuff := MB.STONE) -> void: Relics.crystal(m, p, top, w, col, sides, stuff)
+
 static func house(s: int, burnt: bool) -> MB:   # its door to +z
 	var m := MB.new(s); var W := 3.1; var D := 2.5; var H := 1.75; var wood := CHAR if burnt else Props.DARKW; var clay := Color("6b5f52") if burnt else PLASTER
 	wall(m, V(-W / 2, 0, D / 2), V(W / 2, 0, D / 2), 0.36, 0.26, Props.GREY, 0.0, [[W / 2, -1, 0.7, 3]]); wall(m, V(-W / 2, 0, -D / 2), V(W / 2, 0, -D / 2), 0.36, 0.26, Props.GREY)
@@ -71,16 +69,9 @@ static func cone(m: MB, R: float, y: float, tall: float, col: Color) -> void:
 		var t := j / 7.0; var rr := R * (1 - t); var n := maxi(5, int(TAU * rr / 0.33)); var sl := atan2(tall, R)
 		for i in n: var a := TAU * (i + (j % 2) * 0.5) / n; m.box(T(V(cos(a) * rr * 0.93, y + tall * t + 0.08, sin(a) * rr * 0.93), V(0, -a + PI / 2, 0)) * T(Vector3.ZERO, V(sl, 0, 0)), V(TAU * rr / n * 1.02, 0.05, R / 7 / cos(sl) * 1.4), col.lerp(col.darkened(0.4), m.r(0, 1)), MB.WOOD, 0.012)
 	m.tube([V(0, y + tall - 0.2, 0), V(0, y + tall + 0.45, 0)], [0.07, 0.02], Props.IRON, MB.METAL, 7)
-static func figure(m: MB, y: float, k: float, col: Color, wings := false, sword := false) -> void:   # a robed person of stone
-	m.tube([V(0, y, 0), V(0, y + 0.1 * k, 0), V(0, y + 0.55 * k, 0.02), V(0, y + 0.85 * k, 0), V(0, y + 1.12 * k, 0), V(0, y + 1.2 * k, 0)], [Vector2(0.27, 0.25) * k, Vector2(0.28, 0.25) * k, Vector2(0.19, 0.17) * k, Vector2(0.2, 0.14) * k, Vector2(0.17, 0.11) * k, 0.05 * k], col, MB.STONE, 12, 0.05); m.ball(V(0, y + 1.33 * k, 0.02), V(0.105, 0.135, 0.12) * k, col, MB.STONE, 10, 7)
-	for sg in [-1.0, 1.0]:
-		m.tube([V(sg * 0.2, y + 1.08 * k, 0), V(sg * 0.24, y + 0.85 * k, 0.08), V(sg * 0.06, y + 0.8 * k, 0.22)], [0.07 * k, 0.06 * k, 0.045 * k], col, MB.STONE, 8, 0.04)
-		if wings: for i in 6: var a := 0.5 + i * 0.27; m.board(V(sg * 0.08, y + 1.0 * k, -0.12), V(sg * (0.1 + sin(a) * 0.75), y + 1.0 * k + cos(a) * 0.75, -0.25), 0.15 * k, 0.05, col, V(0, 0, 1), MB.STONE)
-	if sword: m.board(V(0, y + 0.05, 0.27), V(0, y + 0.95 * k, 0.25), 0.07, 0.03, col.lightened(0.1), V(0, 0, 1), MB.STONE); m.box(T(V(0, y + 0.8 * k, 0.25)), V(0.3, 0.05, 0.06), col, MB.STONE)
-static func plinth(m: MB, w: float, tall: float, col: Color) -> void: m.box(T(V(0, 0.1, 0)), V(w * 1.25, 0.34, w * 1.25), col.darkened(0.15), MB.STONE, 0.04); m.box(T(V(0, 0.27 + tall / 2, 0)), V(w, tall, w), col, MB.STONE, 0.04); m.box(T(V(0, 0.3 + tall, 0)), V(w * 1.15, 0.12, w * 1.15), col.darkened(0.08), MB.STONE, 0.03)
-static func flag(l: MB, p: Vector3, wide: float, tall: float, col: Color, torn := 0.3) -> void:   # hangs from p to the right; its loose end moves in the wind
-	var ph := l.r(0, 6); var trim := col.lightened(0.35)
-	l.sheet(func(u: float, w: float): var low := 1.0 - torn * (0.5 + 0.5 * sin(u * 23.0 + ph)) * (0.4 + 0.6 * u); return p + V(u * wide, -w * tall * low, 0.05 * sin(u * 7 + w * 3 + ph) * u), 14, 10, func(u: float, w: float): var c := trim if w < 0.08 or absf(u - 0.5) < 0.09 and absf(w - 0.45) < 0.22 or absf(w - 0.4) < 0.05 and absf(u - 0.5) < 0.25 else col; c.a = clampf(u * 0.75 + w * 0.25, 0, 1); return c, MB.CLOTH, Vector2(1, 1), V(0, 0.3, 1))
+static func figure(m: MB, y: float, k: float, col: Color, wings := false, sword := false, lost := 0) -> void: Relics.figure(m, y, k, col, wings, sword, lost)   # a robed person of stone
+static func plinth(m: MB, w: float, tall: float, col: Color) -> void: Relics.plinth(m, w, tall, col)
+static func flag(l: MB, p: Vector3, wide: float, tall: float, col: Color, torn := 0.3, sign := -1) -> void: Relics.banner(l, p, wide, tall, col, torn, sign)   # hangs from p to the right; its loose end moves in the wind
 
 # ---------------------------------------------------------------- trees
 static func grown(kind: String, s: int) -> Array:
@@ -161,8 +152,13 @@ static func make(kind: String, s: int) -> Array:
 			for x in [-0.36, 0.0, 0.36]: m.box(T(V(x, 0.24, 0)), V(0.07, 0.49, 0.55), GOLD, MB.METAL, 0.01); m.tube([V(x - 0.035, 0.47, 0), V(x + 0.035, 0.47, 0)], [0.275, 0.275], GOLD, MB.METAL, 14)
 			m.box(T(V(0, 0.42, 0.29)), V(0.14, 0.18, 0.05), GOLD.lightened(0.2), MB.METAL)
 		"banner":
-			m.tube([V(0, -0.2, 0), V(0.03, 1.6, 0), V(0, 3.0, 0)], [0.055, 0.045, 0.035], Props.OLD, MB.WOOD, 8, 0.04); m.tube([V(-0.05, 2.8, 0), V(0.95, 2.86, 0)], [0.03, 0.025], Props.OLD, MB.WOOD, 6); m.tube([V(0, 3.0, 0), V(0, 3.05, 0), V(0, 3.3, 0)], [0.03, 0.06, 0.008], Props.IRON, MB.METAL, 6); flag(l, V(0.05, 2.78, 0.02), 0.85, 1.45, [Color("7d2a28"), Color("2f4360")][s], 0.35)
-			for i in 3: m.stone(V(m.r(-0.2, 0.2), 0.03, m.r(-0.2, 0.2)), Vector3.ONE * 0.14, Props.GREY)
+			m.tube([V(0, -0.2, 0), V(0.012, 0.5, 0), V(0.03, 1.6, 0), V(0.012, 2.4, 0), V(0, 3.0, 0)], [0.058, 0.052, 0.046, 0.04, 0.035], Props.OLD, MB.WOOD, 9, 0.05); m.tube([V(-0.10, 2.79, 0.01), V(0.4, 2.815, 0.02), V(1.0, 2.86, 0.01)], [0.028, 0.030, 0.024], Props.OLD, MB.WOOD, 7, 0.05)
+			for x in [-0.11, 1.01]: m.ball(V(x, 2.79 + (x + 0.1) * 0.063, 0.01), V(0.042, 0.042, 0.042), Props.IRON, MB.METAL, 8, 5)
+			for i in 5: m.tube([V(-0.045, 2.77 + i * 0.018, 0.03), V(0.0, 2.78 + i * 0.018, 0.055), V(0.05, 2.79 + i * 0.016, 0.03), V(0.0, 2.79 + i * 0.018, -0.05), V(-0.045, 2.77 + i * 0.018, 0.03)], [0.009, 0.009, 0.009, 0.009, 0.009], Props.ROPE, MB.STRAW, 5)
+			m.tube([V(0.02, 2.78, 0.05), V(0.05, 2.62, 0.06), V(0.03, 2.45, 0.05)], [0.008, 0.007, 0.004], Props.ROPE, MB.STRAW, 5); m.tube([V(0, 2.96, 0), V(0, 3.0, 0), V(0, 3.03, 0), V(0, 3.06, 0)], [0.036, 0.05, 0.05, 0.026], Props.IRON, MB.METAL, 8); m.tube([V(0, 3.05, 0), V(0, 3.11, 0), V(0, 3.32, 0)], [Vector2(0.012, 0.008), Vector2(0.052, 0.012), Vector2(0.004, 0.003)], Props.IRON.lightened(0.15), MB.METAL, 6); m.tube([V(0, 0.0, 0), V(0, 0.09, 0)], [0.068, 0.062], Props.IRON, MB.METAL, 9)
+			flag(l, V(0.05, 2.78, 0.02), 0.90, 1.55, [Color("7d2a28"), Color("2f4360"), Color("3d4a34")][s % 3], [0.32, 0.45, 0.55][s % 3], [0, 1, 2][s % 3])
+			for i in 7: var a := i * 0.9; m.stone(V(cos(a) * 0.15, 0.03, sin(a) * 0.15), V(0.11, 0.09, 0.10) * m.r(0.7, 1.25), Props.GREY, 9)
+			Relics.foot(m, 0.2, 5, false)
 		"standing_stone":
 			m.stone(V(0, 0.95 - s * 0.15, 0), V(0.46, 1.5 - s * 0.25, 0.32), Color("85847c"), 9); m.stone(V(0.45, 0.06, 0.2), V(0.22, 0.17, 0.2), Props.GREY)
 			for i in 3: m.box(T(V(0, 0.85 + i * 0.3, 0.30), V(-0.12, 0, m.r(-0.5, 0.5))), V(0.19, 0.03, 0.05), Props.glow(Color("7fd6c0"), 0.35), MB.STONE, 0.004)
@@ -176,7 +172,7 @@ static func make(kind: String, s: int) -> Array:
 			for x in [-0.6, 0.6]: m.box(T(V(x, 0.55, 0)), V(0.35, 0.6, 0.7), Props.GREY, MB.STONE, 0.04)
 			m.box(T(V(0, 0.95, 0)), V(1.75, 0.2, 0.95), Color("8d8b84"), MB.STONE, 0.04); _candle(m, V(-0.65, 1.05, 0.1), 0.24); _candle(m, V(0.7, 1.05, -0.1), 0.18); _candle(m, V(0.5, 1.05, 0.2), 0.12); m.tube([V(0, 1.06, 0), V(0, 1.1, 0), V(0, 1.18, 0)], [0.10, 0.17, 0.22], GOLD, MB.METAL, 12)
 		"skull_pile":
-			for i in 11: var a := i * 2.4; var k := sqrt(i) * 0.14; skull(m, V(cos(a) * k, 0.02 + maxf(0, 0.24 - k * 0.55), sin(a) * k), m.r(0.9, 1.25), m.r(-1.2, 1.2))
+			for i in 11: var a := i * 2.4; var k := sqrt(i) * 0.14; Relics.skull(m, T(V(cos(a) * k, 0.02 + maxf(0, 0.24 - k * 0.55), sin(a) * k), V(m.r(-0.75, 0.1), m.r(-1.2, 1.2), m.r(-0.35, 0.35))), m.r(0.95, 1.25), BONE.lerp(Color("9c8f6c"), m.r(0, 0.45)), i % 3 != 0)
 			for i in 5: var a := m.r(0, TAU); bone(m, V(cos(a) * 0.3, 0.06, sin(a) * 0.3), V(cos(a + 0.5) * 0.75, 0.05, sin(a + 0.5) * 0.75), 0.03)
 			m.board(V(0, 0, -0.15), V(0.05, 1.25, -0.2), 0.06, 0.06, Props.OLD, V(0, 0, 1)); skull(m, V(0.05, 1.2, -0.17), 1.4, 0.1)
 		"net_rack":
@@ -222,7 +218,7 @@ static func make(kind: String, s: int) -> Array:
 			for i in 13: var a := TAU * i / 12; ring.append(V(cos(a) * 0.3 + 1.85, sin(a) * 0.3 + 3.4, 0.16))
 			m.tube(ring, ring.map(func(_q): return 0.035), Props.IRON, MB.METAL, 5, 0.0, V(0, 0, 1), false); m.tube([V(1.98, 3.3, 0.1), V(1.98, 1.35, 0.1)], [0.022, 0.022], Props.ROPE, MB.STRAW, 5); m.tube([V(1.98, 0.8, 0.1), V(1.98, 1.25, 0.1)], [0.22, 0.29], Props.OAK, MB.WOOD, 11); m.tube([V(-0.55, 0.75, 0), V(0.55, 0.75, 0)], [0.16, 0.16], Props.ROPE, MB.STRAW, 10)
 		"statue":
-			plinth(m, 0.75, 0.55, Props.GREY); figure(m, 0.9, 1.15, Color("a3a39b"), s == 0, s == 1)
+			plinth(m, 0.75, 0.55, Props.GREY); figure(m, 0.9, 1.15, Color("a3a39b"), s % 3 == 0, s % 3 == 1, 1 if s % 3 == 2 else 0)
 		"swan":
 			plinth(m, 0.95, 0.4, MARBLE); m.ball(V(0, 1.0, 0), V(0.32, 0.28, 0.52), MARBLE, MB.STONE, 13, 8); m.tube([V(0, 1.05, 0.38), V(0, 1.4, 0.58), V(0, 1.75, 0.48), V(0, 1.9, 0.3), V(0, 1.86, 0.42), V(0, 1.72, 0.66)], [0.14, 0.09, 0.075, 0.085, 0.085, 0.02], MARBLE, MB.STONE, 10)
 			for sg in [-1.0, 1.0]: for i in 6: m.board(V(sg * 0.25, 1.05, 0.2 - i * 0.07), V(sg * (0.38 + i * 0.05), 1.3 + i * 0.09, -0.45 - i * 0.06), 0.17, 0.05, MARBLE, V(sg, 0, 0), MB.STONE)
@@ -264,11 +260,19 @@ static func make(kind: String, s: int) -> Array:
 			for i in 6: var a := TAU * i / 6; m.board(V(cos(a) * 0.75, 5.15, sin(a) * 0.75), V(cos(a) * 0.75, 5.9, sin(a) * 0.75), 0.07, 0.07, Props.IRON, V(cos(a), 0, sin(a)), MB.METAL)
 			cone(m, 1.05, 5.85, 0.8, Color("6e2f28")); m.box(T(V(0, 0.8, 1.2)), V(0.7, 1.6, 0.14), Color("4d3827"))
 			for y in [2.4, 3.7]: m.box(T(V(0, y, 1.0)), V(0.24, 0.4, 0.14), COAL, MB.LEATHER)
-		"column":
-			var c := MARBLE if s == 0 else MARBLE.darkened(0.1); m.box(T(V(0, 0.1, 0)), V(0.95, 0.36, 0.95), c.darkened(0.1), MB.STONE, 0.04); var y := 0.28
-			for i in [5, 3][s]: m.tube([V(0, y, 0), V(0, y + 0.03, 0), V(0, y + 0.52, 0), V(0, y + 0.55, 0)], [0.31, 0.33, 0.32, 0.30], c, MB.STONE, 14, 0.03); y += 0.55
-			if s == 0: m.box(T(V(0, y + 0.1, 0)), V(0.85, 0.22, 0.85), c, MB.STONE, 0.04)
-			else: m.tube([V(0.6, 0.26, 0.45), V(1.25, 0.26, 0.2)], [0.29, 0.29], c, MB.STONE, 14, 0.04)
+		"column":      # 0 whole, 1 broken with its fallen drum, 2 a stump with a capital beside it
+			var c: Color = [MARBLE, MARBLE.darkened(0.08), MARBLE.lerp(SAND, 0.25)][s % 3].darkened(0.06); var y := 0.42; var up: int = [5, 3, 2][s % 3]; var B := Relics
+			B.block(m, T(V(0, 0.09, 0)), V(0.95, 0.32, 0.95), c.darkened(0.14), 5, 0.016, 0.045, 3); B.moulding(m, Vector3.ZERO, [Vector2(0.36, 0.25), Vector2(0.41, 0.265), Vector2(0.425, 0.295), Vector2(0.41, 0.325), Vector2(0.365, 0.335), Vector2(0.355, 0.355), Vector2(0.375, 0.365), Vector2(0.385, 0.385), Vector2(0.37, 0.41), Vector2(0.33, 0.425)], c)
+			for i in up: var hh: float = (0.28 + [5, 3, 2][s % 3] * 0.55 - 0.42) / up; B.drum(m, V(m.r(-0.008, 0.008), 0, m.r(-0.008, 0.008)), y, y + hh, 0.325 - 0.007 * i, c.lerp(SAND, m.r(0, 0.14)), 16, 0.30 if s % 3 and i == up - 1 else 0.0); y += hh
+			var cap := func(at: Vector3) -> void:
+				B.moulding(m, at, [Vector2(0.29, -0.30), Vector2(0.315, -0.29), Vector2(0.315, -0.265), Vector2(0.285, -0.255), Vector2(0.285, -0.14), Vector2(0.31, -0.04), Vector2(0.37, 0.0)], c)
+				for i in 8: B.acanthus(m, at + V(0, -0.255, 0), TAU * i / 8, 0.285, 0.165, 0.10, c); B.acanthus(m, at + V(0, -0.225, 0), TAU * (i + 0.5) / 8, 0.285, 0.235, 0.095, c)
+				B.block(m, T(at + V(0, 0.045, 0)), V(0.82, 0.08, 0.82), c, 3, 0.008, 0.02); B.block(m, T(at + V(0, 0.12, 0)), V(0.88, 0.08, 0.88), c.lightened(0.05), 5, 0.008, 0.025, 3)
+			if s % 3 == 0: cap.call(V(0, y + 0.06, 0))
+			elif s % 3 == 1: B.drum(m, V(0.62, 0.27, 0.47), 0.0, 0.62, 0.31, c, 16, 0.10, Basis(V(0, 0, 1), -1.5) * Basis(V(0, 1, 0), 1.0)); B.block(m, T(V(-0.52, 0.06, 0.52), V(0.3, 0.7, 0.25)), V(0.34, 0.18, 0.26), c, 6)
+			else: m.at = T(V(0.72, 0.32, 0.36), V(0.25, 0.4, -1.25)); cap.call(V(0, 0, 0)); m.at = Transform3D.IDENTITY
+			for i in 6: var a := i * 2.4 + s; B.block(m, T(V(cos(a), 0, sin(a)) * m.r(0.56, 0.78) + V(0, 0.03, 0), V(m.r(-0.5, 0.5), a, m.r(-0.5, 0.5))), V(0.18, 0.12, 0.14) * m.r(0.6, 1.4), c, 4, 0.01, 0.025, 1)
+			B.ivy(m, func(a: float, h: float) -> Vector3: return V(cos(a), 0, sin(a)) * (0.335 if h > 0.2 else 0.42 - 0.4 * h) + V(0, 0.26 + h, 0), 0.6 + s, y * 0.72 - 0.2, 3.4, 95); B.foot(m, 0.49, 13)
 		"crypt":
 			var st := Color("77757a"); wall(m, V(-1.1, 0, 1.0), V(1.1, 0, 1.0), 1.7, 0.34, st, 0.0, [[1.1, -1, 0.85, 2.4]]); wall(m, V(-1.1, 0, -1.0), V(1.1, 0, -1.0), 1.7, 0.34, st)
 			for x in [-1.1, 1.1]: wall(m, V(x, 0, -1.0), V(x, 0, 1.0), 1.7, 0.34, st); m.tube([V(x * 0.8, 0, 1.3), V(x * 0.8, 1.65, 1.3)], [0.16, 0.14], MARBLE.darkened(0.2), MB.STONE, 11)
@@ -361,7 +365,7 @@ static func make(kind: String, s: int) -> Array:
 			m.tube([V(0, 0.3, 0), V(0, 4.0, 0)], [0.11, 0.07], Color("3a332d"), MB.WOOD, 9); m.tube([V(-1.3, 3.4, 0.08), V(1.3, 3.5, 0.08)], [0.06, 0.05], Color("3a332d"), MB.WOOD, 7); flag(l, V(-1.2, 3.38, 0.12), 2.4, 1.9, Color("33303a"), 0.4); m.box(T(V(2.4, 1.75, 0)), V(0.2, 0.3, 0.2), Props.glow(Color("6fd8c4"), 0.8)); m.tube([V(2.4, 1.0, 0), V(2.4, 1.65, 0)], [0.04, 0.03], Props.IRON, MB.METAL, 6)
 		_: push_error("no such thing: " + kind)
 	return [m, l]
-static func _candle(m: MB, p: Vector3, tall: float) -> void: m.tube([p, p + V(0, 0.02, 0), p + V(0, tall, 0)], [0.09, 0.06, 0.05], Color("d8cba8"), MB.SKIN, 8, 0.06); m.tube([p + V(0, tall, 0), p + V(0, tall + 0.05, 0), p + V(0, tall + 0.16, 0)], [0.012, 0.028, 0.002], Props.glow(Color("ffc060"), 1.0), MB.LEATHER, 6)
+static func _candle(m: MB, p: Vector3, tall: float) -> void: Relics.candle(m, p, tall)
 
 static func bridge(s: int, long: float, wide: float, col: Color) -> MB:   # of stone, along +z from 0 to long
 	var m := MB.new(s); var n := int(long / 0.42)

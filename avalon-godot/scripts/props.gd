@@ -209,16 +209,22 @@ static func hut(s: int) -> MB:   # on stilts in the lake
 	for x in [-0.95, -0.4]: m.tube([Vector3(x, -1.6, 2.6), Vector3(x, F + 0.35, 1.93)], [0.05, 0.04], OLD, MB.WOOD, 6)
 	return m
 static func pillar(s: int, tall: float, arch: float) -> MB:   # an old stone gatepost; arch: which way a piece of the broken arch still reaches
-	var m := MB.new(s); m.box(T(Vector3(0, 0.08, 0)), Vector3(1.05, 0.4, 1.05), DARKS, MB.STONE, 0.05); var y := 0.28
+	var m := MB.new(s); var GREEN := GREY.lerp(Color("6f7560"), 0.35); Relics.block(m, T(Vector3(0, 0.02, 0)), Vector3(1.05, 0.28, 1.05), DARKS, 5, 0.02, 0.05, 3); Relics.block(m, T(Vector3(0, 0.22, 0)), Vector3(0.94, 0.14, 0.94), GREY, 3, 0.012, 0.05, 3); var y := 0.28; var low := y; var n := 0
 	while y < tall:
-		var hh := m.r(0.3, 0.46); var turn := PI / 2 * (m.v.size() / 24 % 2); var cut := m.r(-0.12, 0.12)
-		for sg in [-1.0, 1.0]: var w: float = 0.40 + sg * cut; m.box(T(Vector3(0, y + hh / 2, 0), Vector3(0, turn, 0)) * T(Vector3(sg * (0.40 - w / 2), m.r(-0.01, 0.01), m.r(-0.025, 0.025)), Vector3(0, m.r(-0.03, 0.03), 0)), Vector3(w * 0.99, hh * 1.0, 0.80), GREY.lerp(DARKS, m.r(0, 1)), MB.STONE, 0.03)
+		var hh := m.r(0.3, 0.46); var turn := PI / 2 * (n % 2); var cut := m.r(-0.12, 0.12); var last := y + hh >= tall and arch == 0; n += 1
+		for sg in [-1.0, 1.0]:
+			var w: float = 0.40 + sg * cut; var h2 := hh * (m.r(0.45, 0.6) if last and sg > 0 else 1.0); if last and sg > 0 and s % 3 == 1: continue      # one stone of the last course is gone
+			Relics.block(m, T(Vector3(0, y + h2 / 2, 0), Vector3(0, turn, 0)) * T(Vector3(sg * (0.40 - w / 2), 0, m.r(-0.025, 0.025)), Vector3(0, m.r(-0.03, 0.03), 0)), Vector3(w * 0.975, h2 * 0.965, 0.80), GREY.lerp(DARKS, m.r(0, 0.8)).lerp(GREEN, m.r(0, 0.5)), 2 + (4 if last else 0), 0.014, 0.032)
 		y += hh
-	if arch != 0: 
-		m.box(T(Vector3(0, y + 0.09, 0)), Vector3(0.98, 0.18, 0.98), GREY, MB.STONE, 0.04)
-		for i in 3: var a := 0.22 + i * 0.36; m.box(T(Vector3(0, y + 0.3 + sin(a) * 1.0 - 0.1, arch * (1.15 - cos(a) * 1.15)), Vector3(arch * (a - 0.1), 0, 0)), Vector3(0.62, 0.42, 0.46), GREY.lerp(DARKS, m.r(0, 0.7)), MB.STONE, 0.05)
-	else: m.stone(Vector3(0.05, y, 0), Vector3(0.42, 0.24, 0.4), GREY, 9)
-	return m
+	m.box(T(Vector3(0, (y + low) / 2 - (0.16 if arch == 0 else 0.0), 0)), Vector3(0.67, y - low - (0.32 if arch == 0 else 0.0), 0.67), Color("37342f"), MB.STONE, 0.01)      # the dark of the joints
+	if arch != 0:
+		Relics.block(m, T(Vector3(0, y + 0.05, 0)), Vector3(0.90, 0.12, 0.90), GREY, 2); Relics.block(m, T(Vector3(0, y + 0.14, 0)), Vector3(1.02, 0.10, 1.02), GREY.lightened(0.06), 4)
+		for i in 3: var a := 0.22 + i * 0.36; Relics.block(m, T(Vector3(0, y + 0.3 + sin(a) * 1.0 - 0.1, arch * (1.15 - cos(a) * 1.15)), Vector3(arch * (a - 0.1), 0, 0)), Vector3(0.62, 0.42, 0.44), GREY.lerp(DARKS, m.r(0, 0.6)), [2, 3, 7][i], 0.014, 0.04)
+	else:
+		for i in 4: m.stone(Vector3(m.r(-0.22, 0.22), y - 0.02, m.r(-0.22, 0.22)), Vector3(0.17, 0.12, 0.15) * m.r(0.7, 1.1), GREY, 9)
+	for i in 5: var a := i * 2.4 + s; Relics.block(m, T(Vector3(cos(a), 0, sin(a)) * m.r(0.62, 0.80) + Vector3(0, 0.03, 0), Vector3(m.r(-0.4, 0.4), a, m.r(-0.4, 0.4))), Vector3(0.24, 0.15, 0.18) * m.r(0.6, 1.2), GREY.lerp(DARKS, m.r(0, 1)), 4, 0.01, 0.03, 1)
+	var wall := func(a: float, h: float) -> Vector3: var d := Vector3(cos(a), 0, sin(a)); return d * (minf(0.415 / maxf(absf(d.x), absf(d.z)), 0.555)) + Vector3(0, 0.25 + h, 0)
+	Relics.ivy(m, wall, s * 1.7, tall * 0.92, 1.5, 150); Relics.ivy(m, wall, s * 1.7 + 2.6, tall * 0.55, -1.1, 80); Relics.foot(m, 0.53, 16); return m
 static func sign_(s: int) -> MB:
 	var m := MB.new(s); m.tube([Vector3(0, -0.2, 0), Vector3(0.02, 1.6, 0)], [0.07, 0.055], OLD, MB.WOOD, 8, 0.05); m.box(T(Vector3(0.16, 1.32, 0.06), Vector3(0, 0, 0.05)), Vector3(0.95, 0.24, 0.05), OAK); m.box(T(Vector3(0.66, 1.345, 0.06), Vector3(0, 0, 0.05 + PI / 4)), Vector3(0.17, 0.17, 0.045), OAK); m.box(T(Vector3(-0.14, 1.0, 0.06), Vector3(0, 0, -0.06)), Vector3(0.8, 0.2, 0.05), OAK.darkened(0.15)); return m
 static func boat(s: int) -> MB:   # along x
