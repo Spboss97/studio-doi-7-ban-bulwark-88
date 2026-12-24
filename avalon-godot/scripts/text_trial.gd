@@ -29,9 +29,16 @@ func run(t: Object, w: Node3D) -> void:
 	w.errand.refresh(); await tour.call("the quests"); w.errand.journal(); await tour.call("the quest book"); w.errand.journal(); w.get_tree().paused = false
 	for i in 2: s.chart.open(i); await tour.call("the chart %d" % i); s.chart.close()
 	s.party.open(); await tour.call("the companions"); s.party.close()
-	b.brood = Brood.fresh(); for i in 6: b.brood.eggs.append({"kind": Pet.KINDS[i], "clan": i, "warm": 0.0 if i % 2 else 999.0}); b.brood.pets.append({"kind": Pet.KINDS[i], "clan": i + 5, "lv": [1, 4, 7, 10, 2, 5][i], "xp": 0, "full": 90.0 if i % 2 else 5.0})
-	s.brood.open(); await tour.call("the nest"); for what in ["egg", "pet"]: for i in 6: for sure in [false, true]: s.brood.sel = [what, i]; s.brood.sure = sure; b.brood.keep = 3; b.brood.out = 3; s.brood.fill(); await tour.call("the nest, %s %d" % [what, i])
-	b.brood = Brood.fresh(); s.brood.fill(); await tour.call("the empty nest"); s.brood.close()
+	b.brood = Brood.fresh(); for i in 6: b.brood.eggs.append({"kind": Pet.KINDS[i], "clan": i, "warm": 0.0 if i % 2 else 999.0}); b.brood.pets.append({"kind": Pet.KINDS[i], "clan": i + 5, "lv": [1, 6, 7, 50, 12, 5][i], "xp": 0, "full": 90.0 if i % 2 else 5.0, "team": i < 3, "st": [i, 0, 0, 0]})
+	for i in 2: b.brood.beds[i] = {"kind": Pet.KINDS[i], "clan": i, "warm": 999.0 * i, "at": Time.get_unix_time_from_system()}
+	s.brood.open(); await tour.call("the nest")
+	for here in [false, true]:
+		s.brood.here = here; b.brood.keep = 3; b.brood.out = 2
+		for q in [["egg", 6], ["bed", 2], ["pet", 6]] + ([["shelf", 6]] if here else []):
+			for i in q[1]: for sure in ([false, true] if here else [false]): s.brood.tab = "pet" if q[0] == "pet" else "egg"; s.brood.sel = [q[0], i]; s.brood.sure = sure; b.brood.gift = i % 2 == 1; s.brood.fill(); await tour.call("the nest, %s %d" % [q[0], i])
+	for line in Brood.LINES + Brood.SMALL: see(line, "the keeper")
+	b.brood = Brood.fresh(); s.brood.here = false; for side in ["egg", "pet"]: s.brood.tab = side; s.brood.fill(); await tour.call("the empty nest")
+	s.brood.close()
 	s.hero.busy = false
 	for k in Ally.ALL: for x in Ally.ALL[k].values() if Ally.ALL[k] is Dictionary else Ally.ALL[k]: if x is String and " " in x: see(x, "ally " + k)
 	for f: Folk in w.folk:

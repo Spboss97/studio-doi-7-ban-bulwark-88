@@ -7,6 +7,16 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Nhà Ấp ở làng, đội quái, điểm chỉ số (Quản lý 1, theo lời chủ dự án)
+
+Báo Chủ Tọa: xong trên nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `f4b5aa5`. Đọc `QUAI-DONG-MINH.md`, mục "Nhà Ấp ở làng" và "Điểm chỉ số".
+
+- **Nhà Ấp** ở 18 làng, trại, thị trấn, thành: chọn trứng một trong sáu loài (quả đầu tặng, sau đó mua bằng vàng), ba chậu tro tự ấm theo giờ thật, đổi đội ba con, những con ở nhà đi dạo quanh lò. Người Giữ Tổ mượn thân `chu_duoc`, màu áo theo chương.
+- **Cấp** của quái đồng minh lên đến 50 nhưng không quá cấp của Cai. **Điểm:** 2 điểm mỗi cấp cho sức đánh, sinh lực, da dày, nhanh nhẹn; cộng lại được ở Nhà Ấp.
+- Thay cho số cũ ở mục dưới: tổ chứa 12 con (không phải 6), cấp đến 50 (không phải 10), đại chiêu từ cấp 10 (không phải 7).
+- Tệp mới: `scripts/nest_house.gd`. Sửa: `brood.gd pet.gd pet_trial.gd text_trial.gd`, móc nhỏ trong `adventure.gd bag.gd hud.gd chart.gd`. Không đụng `world.gd`.
+- **Ai sửa map làng:** nếu thêm nhà hay đồ lớn thì chạy `quest pets-nha res://maps/<tên>.json`; Nhà Ấp tự tìm chỗ khác, hết chỗ thì bài thử báo hỏng.
+
 ## 24/12: Quản lý 1 trả lời năm câu hỏi của Chủ Tọa về trứng và quái đồng minh
 
 Phần này đã làm xong theo yêu cầu trực tiếp của chủ dự án, không còn là ý tưởng. Tin nhắn thẳng bị hệ thống chặn nên trả lời ở đây.

@@ -1,17 +1,18 @@
 class_name PetTrial
 extends RefCounted
 ## Eggs, hatching and the creature that goes with Cai: godot --headless --fixed-fps 30 --path . res://main.tscn -- quest pets res://maps/c01-m03.json
-## pets-kho: only what is kept and grown (quick); pets-soi, pets-qua_sat ...: only how this kind follows and fights; pets: everything.
+## pets-kho: only what is kept and grown (quick); pets-nha: the nest house of a village and the points (on a map of a village); pets-soi, pets-qua_sat ...: only how this kind follows and fights; pets: everything.
 var T: Trial; var w: Node3D; var s: Adventure; var h: Hero; var B: Brood
 
 func ticks(n: int) -> void: for i in n: await w.get_tree().physics_frame
 func start() -> Vector3: return Vector3(w.plan.start[0], 0, w.plan.start[1])
-func with(kind: String, clan: int, lv: int) -> Pet: s.bag.brood = Brood.fresh(); var d := Brood.born(kind, clan); d.lv = lv; d.full = 100.0; s.bag.brood.pets.append(d); s.bag.brood.out = 0; B.bring(); return B.pet
+func with(kind: String, clan: int, lv: int) -> Pet: s.bag.brood = Brood.fresh(); var d := Brood.born(kind, clan); d.lv = lv; d.full = 100.0; d.team = true; s.bag.level = 50; s.bag.brood.pets.append(d); s.bag.brood.out = 0; B.bring(); return B.pet
 
 func run(t: Trial, only := "") -> void:
 	T = t; w = t.w; s = t.s; h = t.h; B = s.brood
 	if only in ["", "kho"]: await _book()
-	if only != "kho": for k: String in Pet.KINDS: if only in ["", k]: await _with_him(k)
+	if only in ["", "nha"] and Brood.village(w): await _house()
+	if only not in ["kho", "nha"]: for k: String in Pet.KINDS: if only in ["", k]: await _with_him(k)
 
 func _book() -> void:
 	# --- every one of them, grown, is smaller than Cai
@@ -21,7 +22,7 @@ func _book() -> void:
 	T.say(most < him - 0.05, "the tallest that can go with him, %s, is %.2f m high with all its spikes; Cai %.2f" % [worst, most, him])
 	# --- the nests of this map
 	Spells.peace = true; w.creatures(-1, true); await T.wait(0.1); s.bag.done = {}; B.lay_nests(); var kinds := {}; for b in w.herd.all: kinds[b.kind] = 1
-	var small := kinds.keys().any(func(k): return k in Pet.KINDS); T.say(B.nests.size() == (0 if not small else 1 if int(w.plan.stage) < 6 else mini(2, B.nests.size())) , "%d nests lie among %s" % [B.nests.size(), kinds.keys()])
+	var small := kinds.keys().any(func(k): return k in Pet.KINDS); T.say(B.nests.size() == (0 if not small else 1 if int(w.plan.get("stage", 1)) < 6 else mini(2, B.nests.size())) , "%d nests lie among %s" % [B.nests.size(), kinds.keys()])
 	if B.nests:
 		var n: Nest = B.nests[0]; var ways: PackedInt32Array = w.roads.spread(Vector2(n.to.x, n.to.z), 0.36); T.say(ways[w.roads.cell(Vector2(start().x, start().z))] != Way.FAR and w.herd.all.any(func(b): return b.kind == n.kind and b.home.distance_to(Vector2(n.to.x, n.to.z)) < 9.0), "%s: he can walk there, and its kin live beside it" % n.title())
 		w.herd.clear_all(); s.bag.brood = Brood.fresh(); h.place(n.to + Vector3(0.6, 0, 0.4)); await T.wait(0.4); T.say(s.near == n, "he stands before it: " + s.label()); s.act(); await T.wait(0.8); T.say(s.bag.brood.eggs.size() == 1 and s.bag.brood.eggs[0].kind == n.kind and s.bag.done.has(n.key), "the egg is his"); B.lay_nests(); T.say(B.nests.is_empty(), "and is not there again at once")
@@ -36,20 +37,51 @@ func _book() -> void:
 	# --- it hatches
 	T.say(B.hatch(0) != "" and b.eggs.size() == 2, "it does not hatch before its time"); b.eggs[0].warm = 100.0; h.place(start()); await T.wait(0.2); T.say(B.hatch(0) == "" and b.eggs.size() == 1 and b.pets.size() == 1 and b.out == 0, "it hatches, and is written down at once"); await T.wait(Brood.SHAKES + 0.6); T.say(is_instance_valid(B.pet) and B.pet.kind == "soi" and B.pet.data == b.pets[0] and B.pet.at.distance_to(w.herd.here()) < 3.0, "there it stands beside him"); if not is_instance_valid(B.pet): return
 	# --- it eats and grows
-	var p: Pet = B.pet; var d: Dictionary = p.data; var tall0 := p.tall; d.full = 10.0; var weak := p.strength(); d.full = 60.0; T.say(weak < p.strength() * 0.7, "a hungry one strikes weaker"); s.bag.goods["vp-thit"] = 2; T.say(B.feed(0, "vp-thit") == "" and d.full == 100.0 and d.xp == 8 and B.feed(0, "vp-thit") != "" and s.bag.count("vp-thit") == 1, "it eats until it is full, and grows by it")
-	var seen := [p.skills.size()]; for q in 9: B.grow(d, Brood.up_to(d.lv)); seen.append(p.skills.size())
-	T.say(d.lv == 10 and seen == [1, 1, 1, 2, 2, 2, 3, 3, 3, 3] and p.tall > tall0 * 1.9, "ten levels, skills %s, from %.2f to %.2f m" % [seen, tall0, p.tall]); B.grow(d, 500); T.say(d.lv == 10 and d.xp == 0, "and no farther")
-	d.full = 100.0; var was: float = d.full; await T.wait(5.0); T.say(d.full < was - 0.3 and d.full > was - 1.0, "it grows hungry slowly: %.2f in 5 seconds" % (was - d.full)); d.lv = 1; d.xp = 0; p.grow(true); var f: Beast = w.herd.add("linh_xuong", 0, w.herd.here() + Vector2(2, 0)); f.suffer(9999, h.global_position); await T.wait(0.1); T.say(d.xp == 3, "what falls beside it makes it grow")
+	var p: Pet = B.pet; var d: Dictionary = p.data; var tall0 := p.tall; d.full = 10.0; var weak := p.strength(); d.full = 60.0; T.say(weak < p.strength() * 0.7, "a hungry one strikes weaker"); s.bag.goods["vp-thit"] = 2; T.say(B.feed(0, "vp-thit") == "" and d.full == 100.0 and d.xp == 12 and B.feed(0, "vp-thit") != "" and s.bag.count("vp-thit") == 1, "it eats until it is full, and grows by it")
+	var seen := [p.skills.size()]; s.bag.level = 50; for q in Pet.WHOLE - 1: B.grow(d, Brood.up_to(d.lv)); seen.append(p.skills.size())
+	T.say(d.lv == Pet.WHOLE and seen == [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3] and p.tall > tall0 * 1.9, "fifteen levels, skills %s, from %.2f to %.2f m" % [seen, tall0, p.tall]); var big := p.tall; B.grow(d, 99999); T.say(d.lv == Pet.TOP and d.xp == 0 and is_equal_approx(p.tall, big), "it stops at level %d, no bigger than before" % d.lv)
+	d.full = 100.0; var was: float = d.full; await T.wait(5.0); T.say(d.full < was - 0.3 and d.full > was - 1.0, "it grows hungry slowly: %.2f in 5 seconds" % (was - d.full)); d.lv = 1; d.xp = 0; p.grow(true); var f: Beast = w.herd.add("linh_xuong", 0, w.herd.here() + Vector2(2, 0)); f.suffer(9999, h.global_position); await T.wait(0.1); T.say(d.xp == 5, "what falls beside it makes it grow")
 	# --- the window
 	B.open(); await w.get_tree().process_frame; T.say(B.visible and h.busy and w.get_tree().paused, "the window opens"); for q in [["egg", 0], ["pet", 0]]: B.sel = q; B.fill(); await w.get_tree().process_frame
 	B.close(); T.say(not h.busy and not w.get_tree().paused, "and shuts"); T.say(B.send(-1) == "" and B.pet == null, "it stays in the nest when he says so"); T.say(B.send(0) == "" and is_instance_valid(B.pet), "and comes again")
 	# --- kept and read again
 	b.eggs[0].warm = 33.0; d.lv = 6; d.xp = 5; var file := "user://thu-to.json"; s.bag.silent = false; s.bag.save(file); s.bag.silent = true; var c := Bag.load_(file); T.say(c.brood.eggs.size() == 1 and c.brood.eggs[0].warm == 33.0 and c.brood.pets.size() == 1 and c.brood.pets[0].lv == 6 and c.brood.pets[0].xp == 5 and c.brood.out == 0, "kept and read again"); DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
-	var odd := Brood.clean({"eggs": [{"kind": "ky_si", "clan": 1}, {"kind": "soi", "clan": 99}, "x", {"kind": "soi", "clan": 2, "warm": 9999}], "pets": [{"kind": "soi", "clan": 1, "lv": 77, "xp": -4, "full": "no"}, 5], "out": 9, "keep": -3}); T.say(odd.eggs.size() == 1 and odd.eggs[0].warm == 100.0 and odd.pets.size() == 1 and odd.pets[0].lv == 10 and odd.out == 0 and odd.keep == 0 and Brood.clean(null) == Brood.fresh(), "what is wrong in the file is left out")
+	var odd := Brood.clean({"eggs": [{"kind": "ky_si", "clan": 1}, {"kind": "soi", "clan": 99}, "x", {"kind": "soi", "clan": 2, "warm": 9999}], "pets": [{"kind": "soi", "clan": 1, "lv": 77, "xp": -4, "full": "no"}, 5], "out": 9, "keep": -3}); T.say(odd.eggs.size() == 1 and odd.eggs[0].warm == 100.0 and odd.pets.size() == 1 and odd.pets[0].lv == Pet.TOP and odd.out == 0 and odd.keep == 0 and Brood.clean(null) == Brood.fresh(), "what is wrong in the file is left out")
 	B.let_free(0); T.say(b.pets.is_empty() and b.out == -1 and B.pet == null, "it can be let go for good")
 
+## The nest house, the choosing, the three who go along, the points, and that none stands higher than Cai.
+func _house() -> void:
+	Spells.peace = true; w.herd.clear_all(); h.driven = true; s.bag.brood = Brood.fresh(); s.bag.level = 5; s.bag.goods["vp-dong_vang"] = 0; B.settle(); await T.wait(0.3); T.say(B.house != null, "there is a nest house in " + w.key); if B.house == null: return
+	var p := B.house.flat(); var ways: PackedInt32Array = w.roads.spread(Vector2(start().x, start().z), 0.34); var before := p + Vector2(sin(B.house.turn_), cos(B.house.turn_)) * 1.75
+	T.say(ways[w.roads.cell(before)] != Way.FAR and ways[w.roads.cell(Vector2(w.plan.exit[0], w.plan.exit[1]))] != Way.FAR, "he can walk to it, and still out of the village: %.1f, %.1f" % [p.x, p.y]); T.say(is_instance_valid(B.keeper), "its keeper stands there")
+	if B.keeper: var q := Vector2(B.keeper.position.x, B.keeper.position.z); T.say(range(16).any(func(i): return ways[w.roads.cell(q + Vector2.from_angle(i * TAU / 16) * 1.1)] != Way.FAR) and w.folk.has(B.keeper), "he can talk to them: " + B.keeper.who)
+	h.place(Vector3(before.x, 0, before.y)); await T.wait(0.3); T.say(s.near == B.house, "he stands before it: " + (s.label() if s.near else "-")); s.act(); await w.get_tree().process_frame; T.say(B.visible and B.here and B.sel == ["shelf", 0], "it opens"); var b: Dictionary = s.bag.brood
+	# --- choosing an egg
+	T.say(B.shelf().map(func(e): return e.kind) == Pet.KINDS and B.buy(3) == "" and b.eggs.size() == 1 and b.eggs[0].kind == Pet.KINDS[3], "he chooses one of six, the first for nothing"); T.say(B.buy(0) != "" and b.eggs.size() == 1, "the next one is not"); s.bag.goods["vp-dong_vang"] = B.cost() + 7; T.say(B.buy(0) == "" and b.eggs.size() == 2 and s.bag.count("vp-dong_vang") == 7, "it costs %d" % B.cost())
+	# --- the basins keep them warm by the clock
+	T.say(B.lay_down(0) == "" and b.eggs.size() == 1 and b.beds[0].kind == Pet.KINDS[3] and B.house.eggs[0] != null, "an egg lies in a basin"); b.beds[0].at -= 300.0; B.tend(); T.say(absf(b.beds[0].warm - 50.0) < 1.0, "five minutes away warm it by %.0f" % b.beds[0].warm); T.say(B.hatch(0, true) != "", "not before its time")
+	b.beds[0].at -= 9000.0; B.tend(); T.say(b.beds[0].warm == Brood.need(int(b.beds[0].clan)), "and then it is ripe"); T.say(B.take_up(0) == "" and b.eggs.size() == 2 and not b.eggs[1].has("at") and B.house.eggs[0] == null and B.lay_down(1) == "", "he can take it up and lay it down again")
+	# --- three go along, the others stay
+	for i in 3: var d := Brood.born("soi", i); d.team = true; b.pets.append(d)
+	T.say(B.hatch(0, true) == "" and b.pets.size() == 4 and not b.pets[3].team and b.beds[0] == null, "a fourth hatches and stays"); B.close(); await T.wait(Brood.SHAKES + 0.6); T.say(B.house.stay.any(func(o): return is_same(o.data, b.pets[3])), "it is seen at the house")
+	T.say(B.join(3) != "" and B.send(3) != "", "there is no room for it among the three"); T.say(B.send(0) == "" and is_instance_valid(B.pet) and B.join(0) == "" and B.pet == null and b.out == -1 and B.join(3) == "" and B.send(3) == "" and B.pet.kind == Pet.KINDS[3], "he changes one for another"); await T.wait(0.2); T.say(B.house.stay.size() == 3 and not B.house.stay.any(func(o): return is_same(o.data, b.pets[3])), "who goes with him is not at the house too")
+	var clash := 0; h.place(start()); for n in 900: await w.get_tree().physics_frame; for o in B.house.stay: clash += int(w.roads.room(o.at) < o.r - 0.12)
+	T.say(clash == 0, "those at home walk into nothing"); var o0: Loot = B.house.stay[0]; o0.idle = 99.0; o0.aim = Vector2.INF; var side: Vector2 = (o0.at - p).normalized().orthogonal(); h.place(Vector3(o0.at.x + side.x * 0.75, 0, o0.at.y + side.y * 0.75), atan2(-side.x, -side.y)); await T.wait(0.1); T.say(s.near is NestHouse.Home_, "he can speak to one: " + (s.label() if s.near else "-")); var to_: Loot = s.near; s.act(); T.say(B.visible and B.tab == "pet" and is_same(b.pets[B.sel[1]], to_.data), "and its page opens"); B.close()
+	# --- none higher than Cai
+	var d3: Dictionary = b.pets[3]; for k in 60: d3.full = 100.0; B.grow(d3, 200)
+	T.say(d3.lv == 5 and d3.xp == Brood.up_to(5), "Cai is of level 5, so it stops at %d" % d3.lv); s.bag.level = 6; await T.wait(1.2); T.say(d3.lv == 6 and d3.xp == 0, "and goes on when he does: %d" % d3.lv)
+	for o in b.pets: o.full = 100.0
+	var x1: int = b.pets[1].xp; B.feed_growth(10); T.say(d3.xp == 10 and b.pets[1].xp == x1 + 4 and b.pets[0].xp == 0, "the others of the three learn a little, those at home nothing")
+	# --- the points
+	B.unlearn(3); var hits := B.pet.strength(); var top := B.pet.top; T.say(Pet.left(d3) == 10 and B.spend(3, 0, 5) == "" and Pet.left(d3) == 5 and B.pet.strength() > hits * 1.2, "ten points at level 6; five in strength: %.2f to %.2f" % [hits, B.pet.strength()]); T.say(B.spend(3, 0, 5) == "" and d3.st[0] == 6 and B.spend(3, 0) != "", "no point goes higher than its level"); T.say(B.spend(3, 1, 9) == "" and B.pet.top > top * 1.2 and Pet.left(d3) == 0 and B.spend(3, 2) != "", "the rest in health: %.0f to %.0f" % [top, B.pet.top])
+	B.pet.safe = 0.0; B.pet.life = B.pet.top; B.pet.suffer(10.0, h.global_position); var one := B.pet.top - B.pet.life; B.unlearn(3); T.say(d3.st == [0, 0, 0, 0] and Pet.left(d3) == 10 and is_equal_approx(B.pet.strength(), hits), "and all taken back"); B.spend(3, 2, 6); B.spend(3, 3, 4); B.pet.safe = 0.0; B.pet.life = B.pet.top; B.pet.suffer(10.0, h.global_position); T.say(B.pet.top - B.pet.life < one * 0.9 and B.pet.cool() < Pet.COOL - 0.5, "a thicker hide: %.2f instead of %.2f; quicker: %.1f s" % [B.pet.top - B.pet.life, one, B.pet.cool()])
+	# --- kept
+	B.lay_down(0); var file := "user://thu-nha.json"; s.bag.silent = false; s.bag.save(file); s.bag.silent = true; var c := Bag.load_(file); DirAccess.remove_absolute(ProjectSettings.globalize_path(file)); T.say(c.brood.beds[0] != null and c.brood.beds[0].at > 1e9 and c.brood.gift and c.brood.pets.size() == 4 and c.brood.pets.map(func(q): return q.team) == [false, true, true, true] and c.brood.pets[3].st == [0, 0, 6, 4], "kept and read again")
+	var cheat := Brood.clean({"pets": [{"kind": "soi", "clan": 1, "lv": 40, "st": [9, 9, 9, 9]}, {"kind": "soi", "clan": 1, "lv": 3, "st": [3, 3, 3, 3]}]}, 12); T.say(cheat.pets[0].lv == 12 and cheat.pets[0].st == [0, 0, 0, 0] and cheat.pets[1].st == [0, 0, 0, 0], "a file that says more than there can be is put right")
+	s.bag.brood = Brood.fresh(); s.bag.level = 50; B.house.look(); B.bring(); h.driven = false
+
 func _with_him(k: String) -> void:
-	var i := Pet.KINDS.find(k); var clan: int = [0, 7, 2, 6, 3, 9][i]; Spells.peace = true; w.herd.clear_all(); s.bag.ally = ""; w.bring_ally(); h.driven = true; h.ills.clear(); h.hp = h.top; h.place(start()); var p := with(k, clan, 10); await T.wait(0.3)
+	var i := Pet.KINDS.find(k); var clan: int = [0, 7, 2, 6, 3, 9][i]; Spells.peace = true; w.herd.clear_all(); s.bag.ally = ""; w.bring_ally(); h.driven = true; h.ills.clear(); h.hp = h.top; h.place(start()); var p := with(k, clan, Pet.WHOLE); await T.wait(0.3)
 	# --- it follows him all across the map, and does not stand in him
 	var most := 0.0; var least := 9.0; var to := Vector2(w.plan.exit[0], w.plan.exit[1]); var ways: PackedInt32Array = w.roads.spread(to, 0.36); var leaps := p.leaps
 	for n in 1800:
@@ -65,11 +97,15 @@ func _with_him(k: String) -> void:
 	while t < 40.0: var x := h.hp; await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; hurt += int(h.hp < x - 0.01); h.vigor = h.full; h.ills.clear(); p.data.full = 100.0
 	var each := p.dealt / t; var full := h.power() * 1.7; var keys: Array = p.skills.filter(func(q): return p.used.has(q)); T.say(each > full * 0.05 and each < full * 0.19, "%s strikes: %.1f a second, %.0f%% of what Cai does, by %s" % [k, each, 100.0 * each / full, p.used.keys().filter(func(q): return q != "plain")]); T.say(hurt == 0 and keys.size() >= 2, "with %d of its 3 skills, and Cai is never struck by it" % keys.size())
 	var had := b.life; p.wait_ = 0.0; p.rest = 5.0; var no := "-"; for n in 240: if no != "" or p.wait_ <= 0: no = p.use(); await w.get_tree().physics_frame
-	await T.wait(1.5); T.say(no == "" and p.wait_ > 8.0 and p.used.has(Spells.ELITE[k]) and b.life < had, "its great skill %s" % Spells.ELITE[k]); T.say(p.use() == "" and p.wait_ > 5.0, "not again at once")
+	await T.wait(2.2); T.say(no == "" and p.wait_ > 8.0 and p.used.has(Spells.ELITE[k]) and b.life < had, "its great skill %s%s" % [Spells.ELITE[k], "" if no == "" and b.life < had else ": '%s' wait %.1f gap %.1f lost %.1f" % [no, p.wait_, p.at.distance_to(b.at), had - b.life]]); T.say(p.use() == "" and p.wait_ > 5.0, "not again at once")
 	# --- what strikes there strikes it too; it lies down and gets up again
 	Spells.peace = true; w.herd.clear_all(); await T.wait(0.3); p.safe = 0.0; p.life = p.top; var e := Spells.mob("howl", p.global_position, p.global_position + Vector3(1, 0, 0)); e.prey = []; e.hurt = 10.0; e.add_to_group("evil"); s.add_child(e); var low := p.top; for n in 96: await w.get_tree().physics_frame; low = minf(low, p.life)
 	T.say(p.top - low > 1.0 and not p.down, "a blow of the others reaches it: %.1f of %.0f" % [p.top - low, p.top])
 	p.safe = 0.0; p.suffer(99999.0, h.global_position); await T.wait(1.0); T.say(p.down and p.use() != "", "it lies down"); h.place(Vector3(p.at.x + 1.0, 0, p.at.y)); await T.wait(Pet.LIES * 0.5 + 1.0); T.say(not p.down and p.life >= p.top * 0.49, "and gets up again, sooner with him beside it")
+	# --- the strongest there can be: level 50, every point in strength and swiftness
+	p = with(k, clan, Pet.TOP); p.data.st = [50, 0, 0, 48]; p.grow(true); h.place(start()); p.come(); b = T.lone("linh_xuong", 2); b.top = 99999.0; b.life = b.top; T.facing(b, 3.5); Spells.peace = false; t = 0.0; p.dealt = 0.0
+	while t < 30.0: await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; h.hp = h.top; p.data.full = 100.0
+	T.say(p.dealt / t < full * 0.36 and p.dealt / t > each, "level 50, all in strength and swiftness: %.0f%% of what Cai does" % (100.0 * p.dealt / t / full)); Spells.peace = true; w.herd.clear_all()
 	# --- the smallest of them can do it too
 	p = with(k, clan, 1); h.place(start()); p.come(); b = T.lone("linh_xuong", 2); b.top = 99999.0; b.life = b.top; T.facing(b, 3.5); Spells.peace = false; t = 0.0
 	while t < 14.0: await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; h.hp = h.top

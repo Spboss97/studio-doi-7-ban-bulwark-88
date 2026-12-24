@@ -227,6 +227,7 @@ func act() -> bool:      # what E does here when nobody is there to talk to
 		if not l.secret and l.id in ["vp-ruong_sat", "vp-ruong_vang"] and not bag.take("vp-chia_khoa"): hud.tell("Rương khóa. Cần một chìa khóa.", "vp-chia_khoa"); Sound.at("khoa", l.to); return true
 		hero.pick_up(); _open(l); return true
 	if l is Nest: brood.pick(l); return true
+	if l is NestHouse or l is NestHouse.Home_: brood.use_house(l); return true
 	hero.pick_up(); (_gather(l) if l.wild else _take(l)); return true
 
 ## What grows wild on the map: the herbs of this land, a few of each, off the way and near what grows already. Whatever he gathers is there again after ten minutes.
@@ -282,6 +283,7 @@ func _process(dt: float) -> void:
 		if (l.gear() or l.wild) and d < best: best = d; near = l
 		elif not l.gear() and not l.wild and d < REACH: _take(l)
 	for b in boxes: if is_instance_valid(b) and not b.breaks() and not b.opened: var d := b.global_position.distance_to(me); if d < best: best = d; near = b
+	if near == null: near = brood.at_hand(me, best)
 	if world.legend.on_it() or world.errand.on_it(): near = null
 	for f in foes:
 		if not f.awake or f.dead: continue
@@ -292,6 +294,8 @@ func _process(dt: float) -> void:
 
 func label() -> String:
 	if near == null: return ""
+	if near is NestHouse: return "E · Nhà Ấp"
+	if near is NestHouse.Home_: return "E · %s · Cấp %d" % [near.title(), near.data.lv]
 	if near is Nest: return "E · Lấy trứng %s" % Cast.KINDS[near.kind][0]
 	return ("E · Mở " + near.title().to_lower() + (" (cần chìa khóa)" if not near.secret and near.id in ["vp-ruong_sat", "vp-ruong_vang"] and bag.count("vp-chia_khoa") == 0 else "")) if near.is_box() else (("E · Đào " if near.id.begins_with("vp-qu_") else "E · Hái ") + near.title().to_lower() if near.wild else "E · Nhặt " + near.title())
 

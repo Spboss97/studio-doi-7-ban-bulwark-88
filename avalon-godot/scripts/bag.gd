@@ -109,7 +109,7 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	if d.get("friends") is Dictionary: for k in d.friends: if Ally.ALL.has(k): b.friends[k] = maxi(0, int(d.friends[k]))
 	if b.friends.has(d.get("ally", "")): b.ally = d.ally
 	if Craft.ELIXIR.has(d.get("elixir", "")): b.elixir = d.elixir
-	b.brood = Brood.clean(d.get("brood"))
+	b.brood = Brood.clean(d.get("brood"), int(d.get("level", 1)))
 	if d.get("called") is String: b.called = Called.clean(d.called)
 	b.level = clampi(int(d.get("level", 1)), 1, 50); b.xp = maxi(0, int(d.get("xp", 0))); return fresh() if b.things.is_empty() else b
 
