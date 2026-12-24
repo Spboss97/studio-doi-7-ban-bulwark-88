@@ -692,6 +692,54 @@ Mỗi món có hai dáng, ở `scripts/vat_c08.gd` và `scripts/vat_c09.gd`.
 - **Thử:** bộ dò 0 lỗi nặng ở cả ba; `soat.py` OK ở `ta_soi`, `ta_coc_dam`, `coc_dam`; `quest foes finds rivals blows` và bộ sưu tập OK trên bản đã trộn nhánh chính.
 - **Còn nhẹ:** `ta_coc_dam` khựng một ngón ở chỗ lặp khi chạy, khuỷu xòe 85° khi đi; `ta_soi` chìm bàn chân 5 cm khi đi. Ngón chân sói chưa có xương riêng. Chưa đo FPS.
 
+## 24/12: sáu đồng đội vào `Ally.ALL` (Quản lý 4)
+
+Cả tám người nay đi cùng Cai được. Gặp và nói chuyện ở chương của họ thì mở, phím P mời, phím R ra chiêu.
+
+| Người | Mở ở | Tự làm | Chiêu R (hồi chiêu) | Sức đánh so với Cai |
+|---|---|---|---|---|
+| Maud | 3 | Ném lọ độc từ xa; Cai dưới nửa máu thì ném lọ thuốc, 20 giây một lần | Sương Lành: hồi 35 máu, xóa hiệu ứng xấu (35 giây) | 15% |
+| Gunnar | 4 | Cuốc làm quái vỡ giáp | Nện Đất: choáng 1 giây trong 3 m (22 giây) | 19% |
+| Anselm | 5 | Năng lượng của Cai hồi nhanh thêm 25% | Chuông Câm: xóa đạn trong 5 m, quái chậm 3 giây (28 giây) | 18% |
+| Pip | 6 | Nhặt đồ rơi, chỉ tay về rương ẩn trong 9 m | Huýt Sáo: quái thường ngừng đuổi 3 giây (30 giây) | 18% |
+| Edric | 7 | Hô trước khi trùm ra đại chiêu (đo được 1,3 giây) | Hiệu Lệnh: Cai đánh mạnh thêm 15% trong 6 giây (30 giây) | 22% |
+| Elen | cuối 10 | Chặn đạn sát Cai, 3 giây một lần | Sóng Chuông: hai vòng quanh Cai và Elen, choáng (30 giây) | 25% |
+
+- **Đạt:** `quest ally` cho cả tám người (đi theo, đánh, chiêu, quỵ, đỡ dậy), thêm phép thử mới cho việc tự làm của từng người; `quest foes finds rivals blows`; `ban` ở `c03-m01`, `c06-an1`, `c08-an2`. Chạy trên bản đã gộp `main` 1dbaa2b; `quest ally` chạy ba lần đều đạt. Đã xem hình sáu chiêu và cửa sổ P.
+- **Elen** chỉ mời được sau khi có mảnh ký ức chương 10, cùng điều kiện với lúc cô xuất hiện trong trại. Lời thoại của năm người kia không nói gì về Cai, Elen hay Kỵ Sĩ Quạ.
+- **Sửa kèm:** cửa sổ P cuộn được vì tám ô dài hơn màn hình; ảnh trong ô không còn bị kéo dài. Ở map ẩn, người kể chuyện chỉ mượn thân (Bedwyr mượn thân Edric, cô bé mượn thân Elen), nên nói chuyện với họ không còn mở khóa đồng đội.
+- **Sửa lỗi cũ của mọi đồng đội:** khi Cai dừng ở chỗ hẹp, người đi theo chạy tại chỗ mãi, cách khoảng 3 m. Nay không tới gần thêm được thì đứng chờ. `quest ally` có phép đo riêng cho lỗi này; vì có khi dừng ở 3,2 m nên mức cho phép lúc dừng nới từ 3,2 lên 3,3 m.
+- **Đã tự chọn:** Hiệu Lệnh thêm 15% thay vì 20% như bản ý tưởng, vì dùng luôn trạng thái Hăng máu có sẵn, khỏi thêm hệ số vào `hero.gd`. Chiêu và lọ thuốc của Maud lớn theo máu tối đa của Cai (29% và 10%) để cuối game vẫn có ích. Huýt Sáo không tác dụng lên trùm và trùm phụ. Pip không nhổ cây thuốc mọc hoang (phải bấm E) và chỉ đứng lại chỉ rương khi Cai đang đứng yên. Edric chỉ báo cho trùm thường, chưa báo trùm phụ và Vua Không Tên.
+- **Chưa thử:** người thật chơi (độ mạnh mới đo bằng máy, trên một con quái đứng yên), FPS, các map chính ngoài `c03-m01` vì không có trong kho. `TEP.txt` chưa dựng lại. Lời thoại mới, cần Chủ Tọa đọc duyệt.
+
+## 24/12: 25 hình vật phẩm (Quản lý 4)
+
+Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_thuoc.py [tên không có vp-]` rồi `nan/pack.gd`.
+
+- **Năm thuốc:** `ruou_manh` sừng uống rượu nút vải đỏ; `cao_soi` hũ vỏ sồi mở nắp; `thuoc_gio` bình xoắn có cánh; `thuoc_hoi` bình hồ lô mọc mầm; `thuoc_qua` bình đen có con mắt, đứng trên vuốt quạ.
+- **Mười linh dược:** hũ tro nứt than hồng, giọt nước giữa đôi gạc, bình trong hoa sen, hộp đồng sáu cạnh bám rêu, cây nến, bình bè bọc lưới, chai hoa hồng gai, bình đỏ trong băng, vò đá cháy, quả táo bạc.
+- **Vật nhiệm vụ:** `nv_06` khoen neo còn đoạn thừng, `nv_07` mặt nạ hề, `nv_08` hai thẻ tên và xích, `nv_09` đá núi lửa, `nv_10` cuộn dây đàn với chốt.
+- **Năm món ăn:** thịt nướng, cá trên lá, tô canh, bánh mật ong thiếu một miếng, nồi hầm trên than.
+- Mỗi món từ 2.594 đến 4.100 tam giác, đứng trên mặt đất, gốc ở 0. Tổng 2,1 MB. Đã xem ở ô 68 điểm ảnh: nhận ra được từng món.
+- Đạt: `quest gear trade finds foes ills`.
+- `vat-pham/hinh.res`: Chủ Tọa đã dựng lại ở b1c4aba.
+- Đã tự chọn: thuốc hồi sinh lực màu xanh bạc hà thay vì đỏ, để khỏi lẫn với bình máu.
+
+## 24/12: lông sói `soi`, trùm phụ `phu_09`, `phu_10` (Quản lý 4)
+
+| Thân | Tam giác | Xương | Có gì mới |
+|---|---|---|---|
+| `soi` | 72.064 → 86.704 | 50 | Lớp lông ngắn sát da ở hông, bụng, mép trước đùi; bốn chân dày hơn và có lông. Mười một bộ đồ phe không đổi |
+| `phu_09` Rết Than | 95.556 → 109.640 | 125 → 156 | Khe nứt khoét thật vào vỏ, lửa ở đáy khe. Mỗi đốt một phiến giáp có xương riêng, dựng lên khi gầm. Kìm hai khớp, râu miệng ba khớp, càng đuôi ba khớp, ống phun than, răng, gai chân |
+| `phu_10` Người Trong Gương | 118.063 → 119.586 | 200 → 215 | Mười mảnh gương mỗi mảnh một xương: thủ thì khép thành tường, đánh thì bung ra, choáng thì rũ xuống. Mặt gương vỡ một góc có năm mảnh lơ lửng, khung vàng có mào, lưỡi kính ở vai, tay, ống chân, tua kính ở gấu váy |
+
+- **Bản đóng băng của Cai:** `nan/guong.py` chép riêng dáng, cách đi và cách đánh của Cai ngày 24/12. Nặn lại `cai` trong `people.py`, `fight.py` thì `phu_10` không đổi theo. So với bản cũ: 55 động tác, lệch lớn nhất 0,36°. File này vẫn dùng chung `human.py`, `moves.py`, `guc.py`; sửa ba file đó rồi nặn lại `phu_10` thì vẫn có thể đổi.
+- **Đã tự chọn:** bỏ 70 động tác trùm không dùng (ngồi, rình, dìu, cảnh phim, uống, nhặt), file từ 5,1 MB còn 4,3 MB. Muốn lấy lại thì sửa dòng `CAN` trong `nan/guong.py`.
+- Đạt: `quest rivals foes finds blows ally`, bộ sưu tập bốn phần, `co_tay`. Dò chuyển động: `phu_09` không lỗi; `phu_10` 14 lỗi nhẹ, `soi` 3 lỗi nhẹ, không lỗi nặng.
+- Bản nhẹ `nhan-vat/xa/` của ba thân đã dựng lại.
+- **Đồng đội đứng im khi đánh, đã sửa** (`scripts/ally.gd`): cỡ 1 trên 100 lượt, có người dân đứng chắn sát vách thì Edric hoặc Bram né mãi về phía vách, chân chạy mà không tới được quái. Nay kẹt quá 0,6 giây thì đổi phía né. Thử riêng 720 lượt đánh gần: không còn lượt nào đứng im.
+- **Chưa đo FPS**, chưa có người chơi thật đánh thử. `TEP.txt` chưa dựng lại.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -710,6 +758,9 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Lỗi chuyển động nặng của `cai coc_dam phu_09 phu_10`; `pine yew` bản nhẹ | xong, chờ trộn | commit có dòng này | xem mục "lỗi chuyển động của Cai" ngay trên; chưa đo FPS |
 | Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
 | Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
+| Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
+| 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | đã vào main, `hinh.res` đã dựng |
+| Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -960,6 +1011,16 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Máy dò: 0 lỗi nặng. Lỗi nhẹ còn lại ở `ta_linh_xuong`: chân trượt 42 đến 60 cm ở ba đòn, liềm giật một nhịp. `soat` báo váy `ta_hon_lanh` căng 20 cm khi xác nằm xòe; nhìn hình không thấy hở.
 - Đạt: `co_tay`, `quest foes finds`. Bộ sưu tập chỉ còn 2 lỗi của `qua_sat`, `doi_do` (Quản lý 3). Chưa đo FPS.
 
+## 24/12: Kỵ Sĩ Quạ (`trum_08`) nặn lại, thêm thân thứ hai (Quản lý 1)
+
+- **Hai thân** từ `nan/boss_08.py`: `trum_08` 214.374 tam giác, 272 xương; `trum_08_2` 238.465 tam giác, 290 xương. Thân nhẹ 53.537 và 59.448. Mũ mỏ quạ có hàm và mào cử động, mỗi ngón cánh hai khớp, găng vuốt, quạ thật đậu trên vai và bay ra khi ông ra chiêu. Thân hai thêm đôi cánh xương thấp, tên người cháy trên lông, lồng ngực mở.
+- **Động tác:** `great3` đến `great8`, `phase` 2,4 giây (cánh khép kín ở 1,3 giây, đúng lúc đổi thân; hai thân dùng chung mã động tác), `die` 4,2 giây. Mốc ra đòn đã ghi vào `GREATS` (`nan/thu_trum.gd`), ngưỡng thân nhẹ vào `nan/xa.gd`.
+- **Đã thử, đều đạt, bản `RAYS=36`:** `thu_trum`, `soat`, `co_tay`, `thu-chuyen-dong` (0 lỗi cả hai thân), phòng trưng bày, `quest thrones`, và `quest king` ở chương 1 (ông gác chuông chương 1 theo `BY_LAND`). Kho không có map chính chương 1 có chỗ cho trùm, nên trận thử chạy trên bản sao của `c03-m01.json` đổi sang chương 1, không đưa vào kho.
+- **Chưa thử:** tốc độ khung hình trên card đồ hoạ, người thật chơi.
+- `Gauntlet.fine` trong `nan/giap.py`: mặc định 1 như cũ; đặt nhỏ hơn thì găng ít tam giác hơn.
+
+**Trùm phụ 1 và 2:** `phu_01` hết giật đầu quạ khi trúng đòn (lỗi nặng), xác hai con không còn chìm; `phu_02` đi không còn lún. Hàm `fall` trong `nan/moves.py` có thêm `lie`, thân to thì đặt cao hơn. Trong `nan/rivals.py` có hai hàm cùng tên `patch`, hàm sau đè hàm trước nên `phu_01` không nặn lại được; hàm sau nay tên `patch_on`. Còn lại, đều nhẹ: `phu_01` chạy trượt chân; `phu_02` lún 5 đến 6 cm ở `run attack2 attack3`, và `soat` báo da nách phải giãn khi đánh (có từ trước, nhìn gần không thấy).
+
 ## 24/12: map chương 3, 4, 5 của Quản lý 2
 
 Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
@@ -982,6 +1043,18 @@ Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
 - **Đề nghị cho map chính trên SPBoss (Chủ Tọa đặt):** `c03_lamps` ở c03-m06, `c03_cocoons` ở c03-m08, `c03_shrine` ở c03-m05 và m10; `c04_tags` ở c04-m01, `c04_winch` ở c04-m04, `c04_hand` ở c04-m10; `c05_bell` ở c05-m06, `c05_seven` ở c05-m04, `c05_book` ở c05-m09. Đặt xong nhớ chạy `thu-ket` và `dao`: `c05_book` cạnh ghế và ao từng làm dân làng bị vướng.
 - Thấy mà không sửa (vật chung): nấm `mushrooms` có mũ màu xanh nhạt sáng đều, ban ngày nhìn như mảng phẳng không có khối. Nên giảm phần tự sáng.
 - Đã tự chọn: giá bảy nến làm dạng vòng tròn thay vì bảy nhánh thẳng hàng, vì dạng thẳng hàng trùng với đồ thờ của một tôn giáo có thật.
+
+**Chủ Tọa xem giúp (Quản lý 1, 24/12):** `quest king` trên `main` 1dbaa2b báo `FAIL 50 fall and leave 75 finds` (mức cho phép ở `trial.gd` là 20 đến 70). Chạy `main` nguyên bản cũng vậy, nên là do luật rơi quặng và cây mới. Tôi không sửa mức này: nên bớt đồ rơi hay nới bài thử là do Chủ Tọa chọn.
+
+## 24/12: 18 vật phẩm mới, phần của Quản lý 1
+
+- Tệp nặn: `nan/vat_ren.py` (`python3 vat_ren.py [tên]`). Mười quặng `vp-qu_01` đến `vp-qu_10`, `vp-da_may`, `vp-dau_toi`, `vp-an_tho`, năm vật nhiệm vụ `vp-nv_01` đến `vp-nv_05`. Khoảng 1.000 đến 5.500 tam giác. Ngoài mức 1.500 đến 4.000 của phiếu: `an_tho` 574, `qu_08` 1.021 (hình khối đơn giản, không cần hơn), `qu_06` 5.518, `nv_03` 4.544, `nv_04` 4.007.
+- Đã xem ở ô 68 điểm ảnh: mỗi món một dáng, một màu, không lẫn nhau.
+- **Chủ Tọa cần làm khi gộp:** dựng lại `vat-pham/hinh.res`. Chưa dựng thì ảnh nhỏ của các món này trong túi bị trống, vì có tệp `.res` là game thôi mượn hình cũ (theo phiếu, tôi không tự dựng).
+- Đạt: `quest trade foes`, phòng trưng bày, `quest finds` trên map mặc định `trai-dam-lay`. Trên `c03-m01.json` bài `finds` trượt cả khi không có 18 món này, vì nó được viết cho map mặc định.
+- Tôi chưa xem chúng mọc trên map chương ở góc máy chơi.
+
+**Gió, mưa, tuyết trên thân của Quản lý 1 (24/12, main fe1ea74):** đã chụp bằng `chup_gio.gd`. Bão tuyết: `trum_08 trum_08_2 trum_10 phu_01`. Mưa dông: `phu_02 phu_03 linh_khien cung_gai ky_si`. Vải và lông bay theo gió, không thấy xuyên người ở thế đứng; chưa xem lúc chạy và đánh trong bão. Mười quặng đã xem ở ô 34 điểm ảnh, phân biệt được. Sau khi gộp: phòng trưng bày và `vua-tran` đạt; `quest king` vẫn chỉ trượt ở "75 finds" như đã báo.
 
 ## 24/12: Cai, đầu liền da và tóc bay theo gió (Quản lý 2)
 

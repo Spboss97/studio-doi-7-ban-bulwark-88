@@ -32,29 +32,29 @@ func _text(c: Control, at: Vector2, t: String, size := 16, col := Color.WHITE, w
 
 func paint(c: Control) -> void:
 	var H := c.size.y; var o := Vector2(26, H - 104); var w := 330.0
-	c.draw_rect(Rect2(o - Vector2(2, 2), Vector2(w + 4, 22)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o, Vector2(w, 18)), Color("2a1212")); var k := clampf(hero.hp / hero.top, 0, 1); var s := clampf(shown / hero.top, 0, 1); c.draw_rect(Rect2(o, Vector2(w * maxf(s, k), 18)), Color("e8c48a")); c.draw_rect(Rect2(o, Vector2(w * k, 18)), Color("b3261e") if k > 0.3 else Color("e0402a")); c.draw_rect(Rect2(o, Vector2(w * k, 7)), Color(1, 1, 1, 0.16)); _text(c, o + Vector2(0, 15), "%d / %d" % [roundi(hero.hp), roundi(hero.top)], 14, Color("fff1dc"), w, HORIZONTAL_ALIGNMENT_CENTER)
+	c.draw_style_box(Frame.of("bang", 32.0, Vector2.ZERO, 0.3), Rect2(o - Vector2(10, 10), Vector2(w + 20, 62))); c.draw_rect(Rect2(o - Vector2(2, 2), Vector2(w + 4, 22)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o, Vector2(w, 18)), Color("2a1212")); var k := clampf(hero.hp / hero.top, 0, 1); var s := clampf(shown / hero.top, 0, 1); c.draw_rect(Rect2(o, Vector2(w * maxf(s, k), 18)), Color("e8c48a")); c.draw_rect(Rect2(o, Vector2(w * k, 18)), Color("b3261e") if k > 0.3 else Color("e0402a")); c.draw_rect(Rect2(o, Vector2(w * k, 7)), Color(1, 1, 1, 0.16)); _text(c, o + Vector2(0, 15), "%d / %d" % [roundi(hero.hp), roundi(hero.top)], 14, Color("fff1dc"), w, HORIZONTAL_ALIGNMENT_CENTER)
 	var b := hero.bag; _vigor(c, o + Vector2(0, 22), w); c.draw_rect(Rect2(o + Vector2(0, 38), Vector2(w, 4)), Color(0, 0, 0, 0.7)); c.draw_rect(Rect2(o + Vector2(0, 38), Vector2(w * float(b.xp) / b.need(), 4)), Color("d8b45a")); var on_ := hero.ills.on.duplicate(); if hero.link: on_["vang"] = {left = 1.0, whole = 99.0}
-	_signs(c, o + Vector2(0, -72), w, on_); _text(c, o + Vector2(0, -8), "Cai · Cấp %d" % b.level, 19, Color("f0dcb4"))
-	if hero.link: _text(c, o + Vector2(0, -8), "Cộng hưởng %d" % hero.link, 15, Color("ffc864"), w, HORIZONTAL_ALIGNMENT_RIGHT)
+	_signs(c, o + Vector2(0, -72), w, on_); _text(c, o + Vector2(0, -15), "Cai · Cấp %d" % b.level, 19, Color("f0dcb4"))
+	if hero.link: _text(c, o + Vector2(0, -15), "Cộng hưởng %d" % hero.link, 15, Color("ffc864"), w, HORIZONTAL_ALIGNMENT_RIGHT)
 	var potion := "vp-thuoc_mau" if b.count("vp-thuoc_mau") > 0 or b.count("vp-thuoc_lon") == 0 else "vp-thuoc_lon"; var p := Vector2(o.x + w + 26, H - 122)
 	var pal: Ally = hero.get_tree().get_first_node_in_group("ban"); var slots := [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]
 	if pal: slots.append([Ally.ALL[pal.who].pic, "R", pal.wait, pal.whole(), ""]); _friend(c, o + Vector2(0, -124), pal)
 	for q in slots:
-		var r := Rect2(p, Vector2(SLOT, SLOT)); c.draw_rect(r.grow(2), Color(0, 0, 0, 0.7)); c.draw_rect(r, Color(0.11, 0.12, 0.14, 0.92)); var t := pic(q[0]) if q[0] else null; if t: c.draw_texture_rect(t, r.grow(-3), false)
+		var r := Rect2(p, Vector2(SLOT, SLOT)); c.draw_style_box(Frame.cell(Items.rank(q[0]) if q[1] == "Space" and Items.ALL.has(q[0]) else -1, "", SLOT), r.grow(3)); var t := pic(q[0]) if q[0] else null; if t: c.draw_texture_rect(t, r.grow(-6), false)
 		var cost: float = {"Q": Hero.COST.bell, "C": Hero.COST.dash}.get(q[1], 0.0); var poor: bool = cost > hero.vigor
-		if poor: c.draw_rect(r.grow(-1), Color(0.03, 0.10, 0.26, 0.62))
+		if poor: c.draw_rect(r.grow(-4), Color(0.03, 0.10, 0.26, 0.62))
 		if q[2] > 0: _pie(c, r, q[2] / q[3], Color(0.02, 0.03, 0.05, 0.74)); _text(c, p + Vector2(0, 40), "%.1f" % q[2] if q[2] < 3 else str(ceili(q[2])), 22, Color.WHITE, SLOT, HORIZONTAL_ALIGNMENT_CENTER)
 		elif was.get(q[1], 0.0) > 0: ready_[q[1]] = 0.45
 		was[q[1]] = q[2]; if ready_.get(q[1], 0.0) > 0: c.draw_rect(r.grow(3.0 * ready_[q[1]] / 0.45), Color(1.0, 0.9, 0.55, ready_[q[1]] / 0.45), false, 4.0)      # it can be used again: a flash round it
 		if q[1] == "Space": var g := Gifts.of(hero.bag.weapon()); if g and g[1] == "hit": for j in int(g[2]): c.draw_rect(Rect2(p + Vector2(5 + j * (SLOT - 10.0) / g[2], 4), Vector2((SLOT - 10.0) / g[2] - 2, 5)), Items.col(hero.bag.weapon()) if j < hero.gifts.count.get(hero.bag.weapon(), 0) else Color(0, 0, 0, 0.6))      # how many blows are gathered for what sleeps in the weapon
 		if cost > 0: _text(c, p + Vector2(5, SLOT - 5), str(int(cost)), 14, Color("ff8a70") if poor else Color("8fd0ff"))
-		c.draw_rect(r, Color("b08a48") if q[2] <= 0 else Color(0.35, 0.35, 0.36), false, 1.6); _text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(c, p + Vector2(0, SLOT + 17), q[1], 14, Color(1, 1, 1, 0.85), SLOT, HORIZONTAL_ALIGNMENT_CENTER); if q[4] != "": _text(c, p + Vector2(0, 16), q[4], 16, Color("ffd890"), SLOT - 5, HORIZONTAL_ALIGNMENT_RIGHT)
 		p.x += SLOT + 12
 	var belt := Vector2(o.x + w + 26, H - 182)      # the belt: only the draughts he has
 	for i in Craft.BELT.size() + 1:
 		var id: String = Craft.BELT[i] if i < Craft.BELT.size() else b.flask(); if b.count(id) == 0: continue
-		var r := Rect2(belt, Vector2(42, 42)); c.draw_rect(r.grow(1), Color(0, 0, 0, 0.7)); c.draw_rect(r, Color(0.11, 0.12, 0.14, 0.9)); var t := pic(id); if t: c.draw_texture_rect(t, r.grow(-2), false)
-		c.draw_rect(r, Color(Items.col(id), 0.8), false, 1.3); _text(c, belt + Vector2(3, 14), str(i + 1), 13, Color("ffd890")); _text(c, belt + Vector2(0, 39), str(b.count(id)), 14, Color.WHITE, 39, HORIZONTAL_ALIGNMENT_RIGHT); belt.x += 49
+		var r := Rect2(belt, Vector2(42, 42)); c.draw_style_box(Frame.cell(Items.rank(id), "", 46), r.grow(2)); var t := pic(id); if t: c.draw_texture_rect(t, r.grow(-4), false)
+		_text(c, belt + Vector2(3, 14), str(i + 1), 13, Color("ffd890")); _text(c, belt + Vector2(0, 39), str(b.count(id)), 14, Color.WHITE, 39, HORIZONTAL_ALIGNMENT_RIGHT); belt.x += 49
 	if is_instance_valid(king) and king.awake and not king.dead:
 		var W_ := 620.0; var a := Vector2(c.size.x / 2 - W_ / 2, 58); _text(c, a + Vector2(0, -10), king.tag.text, 22, Color("f2d8a0"), W_, HORIZONTAL_ALIGNMENT_CENTER); c.draw_rect(Rect2(a - Vector2(2, 2), Vector2(W_ + 4, 16)), Color(0, 0, 0, 0.8)); var two: bool = king.lives() > 1; if two and king.act == 1: c.draw_rect(Rect2(a, Vector2(W_, 12)), Color("5b1f78"))      # the second bar lies under the first
 		c.draw_rect(Rect2(a, Vector2(W_ * king.late, 12)), Color("e8c48a")); c.draw_rect(Rect2(a, Vector2(W_ * king.hp / king.top, 12)), Color("a8201c") if king.act == 1 else Color("8d34b8"))
