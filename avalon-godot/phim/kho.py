@@ -156,9 +156,10 @@ def qfrom(a, b):
     return qax([1, 0, .01], math.pi) if w < 1e-5 else np.r_[c, w] / np.linalg.norm(np.r_[c, w])
 
 class Actor:
+    all_ = []; flat = False
     """One body. pose(move, t) gives (places, turns) of the bones in their parents; show(pose, at, yaw) lays the skin."""
     def __init__(s, name, power=1.):
-        d = s.d = Data(name); h = s.h = d.h; s.name = name; s.par = h['parents']; s.off = np.array(h['offsets'], np.float32); s.ix = {b: i for i, b in enumerate(h['bones'])}; s.rest = s.off.copy(); s.parts = {}; s.t = 0.
+        Actor.all_.append(s); d = s.d = Data(name); h = s.h = d.h; s.name = name; s.par = h['parents']; s.off = np.array(h['offsets'], np.float32); s.ix = {b: i for i, b in enumerate(h['bones'])}; s.rest = s.off.copy(); s.parts = {}; s.t = 0.
         for i, p in enumerate(s.par):
             if p >= 0: s.rest[i] += s.rest[p]
         s.mv = {k: np.frombuffer(d.b[m['at'][0]:m['at'][0] + m['at'][1]], 'f4').reshape(m['frames'], -1, 7) for k, m in h['moves'].items()}
@@ -202,7 +203,7 @@ class Actor:
     def wind(s, t, force=(0, 0, -1.), k=.12, gust=1.):      # cloth and hair in the wind: every link turns a little more than the one it hangs on
         f = np.asarray(force, float); f = f / np.linalg.norm(f)
         for i, link, b in s.sway:
-            col = sum(map(ord, b.split('_')[0])); a = k * (.55 + .45 * math.sin(t * 2.1 * gust + col - link * .55) + .25 * math.sin(t * 5.3 * gust + col * 1.7 - link * .9)); down = np.array([0, -1., 0]); ax = np.cross(down, f); ax = ax / np.linalg.norm(ax); s.spin(b, qrot(qax(ax, a * (1.6 if b.startswith('scarf') else .30 if b.startswith('sk') else 1.)))); 
+            col = sum(map(ord, b.split('_')[0])); a = k * (.55 + .45 * math.sin(t * 2.1 * gust + col - link * .55) + .25 * math.sin(t * 5.3 * gust + col * 1.7 - link * .9)); down = np.array([0, -1., 0]); ax = np.cross(down, f); ax = ax / max(np.linalg.norm(ax), 1e-6); s.spin(b, qrot(qax(ax, a * (1.6 if b.startswith('scarf') else .30 if b.startswith('sk') else 1.)))); 
     def bone(s, b, off=(0, 0, 0)): i = s.ix[b]; return s.T[i] + s.R[i] @ np.asarray(off, float)
     def tip(s):      # where the point of what he holds is, and which way it looks
         p = s.parts['treo_vk']['p']; i = s.ix[p['bone']]; X = np.array(p['at']); B = X[:3].T; q = np.array([0, p['tip'], 0.]); return s.T[i] + s.R[i] @ (B @ q + X[3]), s.R[i] @ B @ np.array([0, 1., 0])
@@ -215,7 +216,9 @@ class Actor:
                 M = (R[b] * w[..., None, None]).sum(1); v = np.einsum('nij,nj->ni', M, V) + (D[b] * w[..., None]).sum(1); n = np.einsum('nij,nj->ni', M, q['n'])
             else: p = q['p']; X = np.array(p['at']); B = X[:3].T; i = s.ix[p['bone']]; M = s.R[i] @ B; v = q['v'] * s.k @ M.T + s.T[i] + s.R[i] @ X[3] * s.k; n = q['n'] @ M.T
             if q.get('go'): v, n = q['go'](v, n)
-            q['now'] = v; n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); me = ob.data; old = q.get('was'); me.vertices.foreach_set('co', (v @ C.T).astype('f4').ravel()); me.normals_split_custom_set_from_vertices((n @ C.T).astype('f4')); me.update()
+            q['now'] = v
+            if s.flat: continue
+            n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); me = ob.data; old = q.get('was'); me.vertices.foreach_set('co', (v @ C.T).astype('f4').ravel()); me.normals_split_custom_set_from_vertices((n @ C.T).astype('f4')); me.update()
         return s
     def split(s, name, seeds, seed=1):
         """Breaks a piece of armour into shards that can fly: q['id'] says which shard a point belongs to. The bodies wear the same picture as before until 'go' moves them."""

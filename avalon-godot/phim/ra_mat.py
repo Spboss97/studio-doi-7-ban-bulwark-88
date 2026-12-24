@@ -2,7 +2,7 @@
 godot --headless --path . -s phim/xuat.gd -- phim/so trum_08        his two bodies as numbers
 python ra_mat.py 8a[.SHOT] OUT [w=1280] [s=20] [step=1] [part=0/1] [at=1.5]     pictures, 24 a second; then ra_mat_ghep.py: names, sound, one file"""
 from dung import *
-import dung, kho
+import dung, kho, re
 AMB, ICE, FIRE = np.array([1., .50, .12]), np.array([.42, .62, 1.]), np.array([1., .24, .04])
 R = lambda seed: np.random.default_rng(seed)
 def unit(v): v = np.asarray(v, float); return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
@@ -143,13 +143,61 @@ def depth(near=1.5, far=40.):      # for an AI that paints over the film: how fa
     if m is None: m = new_mat('do_sau'); n = N(m); z = n('ShaderNodeCameraData', out=1); v = n.m('DIVIDE', n.m('SUBTRACT', n.m('DIVIDE', 1., z), 1 / far), 1 / near - 1 / far, clamp=True); n('ShaderNodeOutputMaterial', n('ShaderNodeEmission', v, 1.))
     away = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and any(q and q.node_tree and any(k.type == 'BSDF_TRANSPARENT' for k in q.node_tree.nodes) or q and q.name.startswith(('soi_', 'tia', 'ten')) for q in o.data.materials)]; [setattr(o, 'hide_render', True) for o in away]
     layer = sc.view_layers[0]; w = sc.world; layer.material_override = m; sc.world = None; x = render(1); layer.material_override = None; sc.world = w; [setattr(o, 'hide_render', False) for o in away]; return np.clip(np.repeat(x[..., :1], 3, 2), 0, 1) ** (1 / 2.2)
+class Nul:      # stands for the whole place when only the bodies matter
+    def __getattr__(s, k):
+        if k.startswith('__'): raise AttributeError(k)
+        return s
+    def __call__(s, *a, **k): return s
+    def __getitem__(s, k): return s
+    def __setitem__(s, k, v): pass
+    def __iter__(s): return iter(())      # or a loop over it would never end
+    def __setattr__(s, k, v): pass
+    __lt__ = __gt__ = __le__ = __ge__ = lambda s, o: False
+    __add__ = __radd__ = __mul__ = __rmul__ = __sub__ = __rsub__ = __truediv__ = __neg__ = lambda s, *a: s
+def quick(W=640):      # the bodies alone, drawn flat in a moment, to judge how they move: kieu=dong
+    import cv2; H = int(W * 804 / 1920) // 2 * 2; im = np.full((H, W, 3), (.10, .11, .13)); c = np.array(cam.matrix_world); R_, o = c[:3, :3], c[:3, 3]; f = cd.lens / 36 * W; tr = lambda v: (v @ C.T - o) @ R_; px = lambda q: np.c_[W / 2 + f * q[:, 0] / -q[:, 2], H / 2 - f * q[:, 1] / -q[:, 2]]; pic = (im * 255).astype(np.uint8)
+    for u in np.arange(-14, 14.1, 1.):
+        for q in (np.stack([np.full(57, u), np.zeros(57), np.linspace(-14, 14, 57)], 1), np.stack([np.linspace(-14, 14, 57), np.zeros(57), np.full(57, u)], 1)): q = tr(q); q = q[q[:, 2] < -.3]; len(q) > 1 and cv2.polylines(pic, [px(q).astype(np.int32)], False, (70, 66, 60), 1, cv2.LINE_AA)
+    tri, col, dep = [], [], []
+    for a in Actor.all_:
+        for q in a.parts.values():
+            if q['ob'].hide_render or 'now' not in q: continue
+            v = tr(q['now']); F = q['f']; F = F[::1 + len(F) // 60000]; F = F[(v[F][:, :, 2] < -.05).all(1)]; n = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); sh = np.clip(.16 + .62 * np.abs(n @ unit(V3(-.5, .7, .6))) + .25 * np.abs(n[:, 0]), 0, 1); tri.append(px(v)[F]); dep.append(v[F][:, :, 2].mean(1)); col.append(sh)
+    if tri:
+        tri, col, dep = np.concatenate(tri), np.concatenate(col), np.concatenate(dep); g = np.array([(i, j, 3 - i - j) for i in range(4) for j in range(4 - i)]) / 3.; q = np.einsum('kj,fjc->kfc', g, tri).reshape(-1, 2); d = np.tile(dep, len(g)); c_ = np.tile(col, len(g)); Z = np.full(H * W, -1e9)      # each face as ten dots, the nearest wins
+        for dx, dy in ((0, 0), (1, 1)):
+            x, y = (q[:, 0] + dx * .7).astype(int), (q[:, 1] + dy * .7).astype(int); ok = (x >= 0) & (x < W) & (y >= 0) & (y < H) & (np.abs(q).max(1) < 9000); i = y[ok] * W + x[ok]; dd = d[ok]; cc = c_[ok]
+            if not len(i): continue
+            o_ = np.argsort(dd); i, dd, cc = i[o_], dd[o_], cc[o_]; last = np.full(H * W, -1); last[i] = np.arange(len(i)); m = last >= 0; m &= np.where(m, dd[last], -1e9) > Z; Z[m] = dd[last[m]]; pic.reshape(-1, 3)[m] = (cc[last[m], None] * np.array([215, 235, 235])).astype(np.uint8)
+    return pic[:, :, ::-1] / 255.
 def go():
     machine(); sc.cycles.max_bounces = 3; sc.cycles.diffuse_bounces = 1; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 28; i, n = map(int, A.get('part', '0/1').split('/')); base = 0; job = []
     for nm, (dur, f, sub) in SHOTS.items():
         if not nm.startswith(film + '.'): continue
         k = round(dur * FPS); job += [(nm, f, j / FPS, base + j) for j in (range(0, k, STEP) if 'at' not in A else [round(float(x) * FPS) for x in A['at'].split(',')])] if not only or nm == FILM else []; base += k
+    import song, vai; alive = A.get('song') != '0'; last = None; fast = A.get('kieu') == 'dong'; alive and song.wake(Actor)
+    if fast: YARD['y'] = Nul(); Actor.flat = True; two = globals().get('BODY') or 'trum_08'; YARD['a'] = Actor(two, 1.); YARD['b'] = Actor(two + '_2', 1.001)
+    if fast:
+        def soft(fn):
+            def g(*a, **k):
+                try: return fn(*a, **k)
+                except song.Seen: raise
+                except Exception: return Nul()
+            return g
+        G = globals(); keep = {id(q[1]) for q in SHOTS.values()}; [G.__setitem__(k, soft(v)) for k, v in list(G.items()) if type(v).__name__ == 'function' and id(v) not in keep and k not in ('go', 'save', 'quick', 'yard')]
     for nm, f, t, no in job[i::n]:
         path = os.path.join(OUT, 'p%s-%05d.png' % (film, no))
         if os.path.exists(path): continue
-        t0 = time.time(); f(t, *yard('mau' if nm in WARM else 'lanh')); [setattr(m.cycles, 'emission_sampling', 'NONE') for m in bpy.data.materials]; save(depth() if A.get('kieu') == 'sau' else develop(render(SMP), no), path); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True)
+        t0 = time.time(); sky_ = 'mau' if nm in WARM else 'lanh'
+        if alive and nm != last: song.NOW['shot'] = nm; song.NOW['part'] = (lambda *q: vai.part(int(re.match(r'\d+', film)[0]), *q)) if A.get('vai') != '0' else None; song.take_down((soft if fast else lambda q: q)(lambda j: f(j / FPS, *yard(sky_))), round(SHOTS[nm][0] * FPS)); last = nm; print('%s lives  %.1f s' % (nm, time.time() - t0), flush=True)
+        song.NOW['f'] = round(t * FPS)
+        if fast:
+            two = []
+            for q in ((-1, song.NOW['f']) if A.get('song') == '2' else (song.NOW['f'],)):      # song=2: left as it was, right alive
+                song.NOW['f'] = q
+                try: f(t, *yard(sky_))
+                except Exception as e: err = e
+                two.append(quick(Wd))
+            save(np.concatenate(two, 1), path); continue
+        f(t, *yard(sky_)); [setattr(m.cycles, 'emission_sampling', 'NONE') for m in bpy.data.materials]; save(depth() if A.get('kieu') == 'sau' else develop(render(SMP), no), path); print('%s %.2f -> %05d  %.0f s' % (nm, t, no, time.time() - t0), flush=True)
 if __name__ == '__main__': go()
