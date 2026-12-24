@@ -3,7 +3,7 @@ extends SceneTree
 ## seen from there and carries no point that this level does not use, so the graphics card need not bend them all in every frame. Run it after pack.gd:
 ## godot --headless --path . -s nan/xa.gd -- [names]
 
-const SEEN := {"beast": 0.042, "person": 0.0225, "qua_sat": 0.065, "trum_10": 0.034, "trum_01": 0.036, "trum_01_2": 0.038, "trum_04_2": 0.025, "trum_03": 0.036, "trum_03_2": 0.036, "trum_10_2": 0.034, "trum_02": 0.036, "trum_02_2": 0.040, "trum_09": 0.041, "trum_09_2": 0.050, "ta_tu_si_suong": 0.05}   # how far (metres) the light body may stray from the true one
+const SEEN := {"beast": 0.042, "person": 0.0225, "qua_sat": 0.065, "linh_khien": 0.055, "trum_10": 0.034, "trum_01": 0.036, "trum_01_2": 0.038, "trum_04_2": 0.025, "trum_03": 0.036, "trum_03_2": 0.036, "trum_10_2": 0.034, "trum_02": 0.036, "trum_02_2": 0.040, "trum_09": 0.041, "trum_09_2": 0.050, "ta_tu_si_suong": 0.05}   # how far (metres) the light body may stray from the true one
 const LEAST := 4500                                # triangles
 
 func _init() -> void:
@@ -12,7 +12,7 @@ func _init() -> void:
 		var n := f.get_basename()
 		if not f.ends_with(".res") or (want.is_empty() and n.contains("-")) or (want and not n in want): continue   # the clans' trimmings are light already
 		var b: Resource = load("res://nhan-vat/" + f)
-		if b.mesh: one(n, b, b.mesh, SEEN.get(n, 0.06 if n.begins_with("ta_") else SEEN["beast" if n in Beast.KIN else "person"]), sum)
+		if b.mesh: one(n, b, b.mesh, SEEN.get(n, 0.06 if n.begins_with("ta_") else 0.045 if n.begins_with("phu_") else SEEN["beast" if n in Beast.KIN else "person"]), sum)
 	print("points in all: %d before, %d now" % sum); quit()
 
 func one(n: String, body: Resource, mesh: ArrayMesh, seen: float, sum: Array) -> void:

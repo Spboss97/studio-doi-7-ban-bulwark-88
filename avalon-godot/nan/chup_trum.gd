@@ -14,7 +14,7 @@ func _all() -> void:
 	quit()
 
 func _one(folder: String, q: PackedStringArray) -> void:
-	var view := q[1]; var move := q[2]; var game := view == "game" or view.begins_with("goc"); var shots: Array[Image] = []; act = Actor.make(q[0]); root.add_child(act); act.tempo = 1.0; act.rng.seed = 5; act.next_blink = 99; act.next_gaze = 99; var tall := float(act.body.meta.tall)
+	var view := q[1]; var move := q[2]; var game := view == "game" or view.begins_with("goc"); var shots: Array[Image] = []; act = Actor.make(q[0]); root.add_child(act); act.tempo = 1.0; act.rng.seed = 5; act.next_blink = 99; act.next_gaze = 99; var tall := float(act.body.meta.get("tall", 2.6))
 	if game: cai = Actor.make("cai"); root.add_child(cai); cai.position = Vector3(2.3, 0, 1.6); cai.rotation.y = -PI * 0.75
 	if game:
 		var g := deg_to_rad(28.0 if view == "game" else float(view.substr(3))); var e := deg_to_rad(43.0); cam.fov = 32; var at := Vector3(0.5, 0.9, 0.5); cam.look_at_from_position(at + Vector3(sin(g) * cos(e), sin(e), cos(g) * cos(e)) * 15.5, at)

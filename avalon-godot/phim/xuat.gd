@@ -6,11 +6,12 @@ var buf := PackedByteArray(); var to := ""
 func _init() -> void:
 	to = OS.get_cmdline_user_args()[0]; DirAccess.make_dir_recursive_absolute(to)
 	_castle()
+	if OS.get_cmdline_user_args().has("lau_dai"): quit(); return      # the castle alone
 	var cai := Actor.make("cai"); Gear.arm(cai, "vk-thuong_cu", 3)
 	for id in ["tb-giap_vua", "tb-gang_sat", "tb-ung_gio", "tb-choang_vua", "tb-mu_vua"]: Gear.put(cai, id, 2)
 	_actor("cai_giap", cai, ["idle", "raise", "rise", "thrust", "stab", "run", "walk", "hit", "die", "bell", "cast", "sweep", "talk"])
 	var bare := Actor.make("cai"); Gear.arm(bare, "vk-thuong_cu", 0); _actor("cai", bare, ["idle", "die", "hit", "rise", "talk"])
-	_actor("vua", Actor.make("trum_10"), ["idle", "talk", "catch", "day", "howl", "run", "walk", "attack1", "attack2", "attack3", "tram", "dam", "blast", "roi"])
+	_actor("vua", Actor.make("trum_10"), ["idle", "talk", "catch", "day", "howl", "run", "walk", "attack1", "attack2", "attack3", "tram", "dam", "blast", "roi", "phim_ngoi", "phim_dung", "phim_bat", "phim_nghieng", "phim_cui", "phim_vo"])
 	_actor("mari", Actor.make("mari"), ["idle", "goi", "talk"]); _actor("nesta", Actor.make("nesta"), ["idle", "walk", "cham"]); _actor("elen", Actor.make("elen"), ["idle", "attack1", "skill", "talk"])
 	quit()
 
@@ -33,8 +34,12 @@ func _castle() -> void:
 	for sg in [-1.0, 1.0]:
 		for q in [[11.6, 21.6, F + 4.02, 2.2, 11.0], [29.0, 16.0, F + 5.62, 2.2, 9.5]]: Castle.banner(cloth, Vector3(sg * q[0], q[1], q[2]), q[3], q[4], Color("4e0d17"))
 	for q in [["cong", Castle.gatehouse(5)], ["thap", Castle.keep(6)], ["trai", Castle.walls(7, -1.0)], ["phai", Castle.walls(8, 1.0)], ["san", Castle.court(9)], ["vach", Castle.cliff(10, plan.isle, plan.sea)], ["co", cloth]]:
-		var m: MB = q[1]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = m.v; a[Mesh.ARRAY_NORMAL] = m.n; a[Mesh.ARRAY_COLOR] = m.c; a[Mesh.ARRAY_TEX_UV] = m.uv; a[Mesh.ARRAY_TEX_UV2] = m.uv2; a[Mesh.ARRAY_INDEX] = m.ix; h.parts.append(part(q[0], a))
+		var m: MB = q[1]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = m.v; a[Mesh.ARRAY_NORMAL] = m.n; a[Mesh.ARRAY_COLOR] = m.c; a[Mesh.ARRAY_TEX_UV] = m.uv; a[Mesh.ARRAY_TEX_UV2] = _plain(m.uv2) if m != cloth else m.uv2; a[Mesh.ARRAY_INDEX] = m.ix; h.parts.append(part(q[0], a))
 	save("lau_dai", h)
+
+func _plain(u: PackedVector2Array) -> PackedVector2Array:      # the newer stuffs of the castle told as the nearest of the eight that phim/kho.py knows
+	var o := u.duplicate(); for i in o.size(): var k := roundi(o[i].x); if k > 7: o[i].x = 2.0 if k < 10 else 4.0
+	return o
 
 func pal(m: ShaderMaterial) -> Array: return Array(m.get_shader_parameter("pal")).map(func(v): return [v.x, v.y, v.z])
 func xf(t: Transform3D) -> Array: return [t.basis.x, t.basis.y, t.basis.z, t.origin].map(func(v): return [v.x, v.y, v.z])
