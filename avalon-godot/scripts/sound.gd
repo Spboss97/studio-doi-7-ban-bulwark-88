@@ -2,20 +2,20 @@ class_name Sound
 extends Node
 ## Everything that is heard. Whoever does something says so in one line: Sound.at("no-lua", place), Sound.flat("nut"); the music and what the land sounds like are chosen here, from what goes on.
 ## The files are am/NAME.ogg, or am/NAME-1.ogg, -2, -3 when there are several takes; all their names are in tuyen/am-thanh.py. What has no file is not heard, and nothing else changes.
+## What am/ does not have may lie in am/trum/: the bosses and the elements, reckoned by tuyen/tieng-trum.py.
 ## One node lives beside the scenes for as long as the game runs, so the music goes on from the menu into a map. Run with --headless there is none at all, unless a test asks for it (sound_trial.gd).
 
-const DIR := "res://am/"; const FILE := "user://am-thanh.cfg"
+const DIR := "res://am/"; const SPARE := "res://am/trum/"; const FILE := "user://am-thanh.cfg"
 const BUSES := {"Nhac": "Nhạc", "Tieng": "Tiếng", "Canh": "Cảnh", "Loi": "Lời"}      # what the player can turn up and down
 const SPACE := 24; const FLAT := 8; const LOOPS := 6      # how many voices there are: in space, at the ear, sounds of the land
 const APART := 0.06      # the same sound does not begin twice within this time
 const FAR := 26.0
 ## the beginning of a name -> how loud (dB), how much it matters: when all voices are taken, the one that matters least gives way
-const KINDS := {"loi/": [0, 3], "gom": [-9, 1], "no": [-4, 2], "vung": [-9, 1], "trung": [-5, 2], "keu": [-8, 1], "dau": [-8, 1], "chet": [-5, 2], "gam": [1, 4], "doi": [2, 4], "chan": [-15, 0], "cai": [-5, 3], "nhat": [-9, 1], "nut": [-10, 1], "noi": [-10, 1], "sam": [-3, 2], "ky": [-2, 4], "cap": [-3, 3], "bi": [-3, 3], "bao": [-4, 3]}
+const KINDS := {"loi/": [0, 3], "buoc": [-8, 1], "dong": [-13, 0], "truot": [-7, 1], "chieu": [-2, 3], "gom": [-9, 1], "no": [-4, 2], "vung": [-9, 1], "trung": [-5, 2], "keu": [-8, 1], "dau": [-8, 1], "chet": [-5, 2], "gam": [1, 4], "doi": [2, 4], "chan": [-15, 0], "cai": [-5, 3], "nhat": [-9, 1], "nut": [-10, 1], "noi": [-10, 1], "sam": [-3, 2], "ky": [-2, 4], "cap": [-3, 3], "bi": [-3, 3], "bao": [-4, 3]}
 const OTHERS := [-6, 2]
 ## what a body sounds like when a blade meets it, by its kind and by its throne; the ten rivals after them
 const HIDE := {"soi": "thit", "linh_khien": "giap", "cung_gai": "xuong", "hon_lanh": "linh", "tu_si_suong": "thit", "qua_sat": "giap", "linh_xuong": "xuong", "coc_dam": "thit", "doi_do": "thit", "ky_si": "giap", "dom_lua": "linh", "nhen_dem": "thit"}
 const THRONES := ["thit", "xuong", "da", "giap", "thit", "da", "giap", "giap", "giap", "giap", "giap"]; const RIVALS := ["xuong", "xuong", "da", "thit", "thit", "xuong", "giap", "thit", "giap", "giap"]
-const LENT := [8, 1, 3, 9, 5, 2, 7, 9, 4, 10]      # the rivals have no voices of their own yet: whose roar each of them borrows
 const CLAWS := {"linh_khien": "kiem", "linh_xuong": "kiem", "ky_si": "nang", "tu_si_suong": "gay", "cung_gai": "cung"}      # what they strike with; the others with claws
 
 ## Every part of a map has a sound of its own, by what stands there. what: the things that make such a place; need: so many of them make it whole, a single one is heard as its share; hall: how much the walls give back.
@@ -78,7 +78,8 @@ static func remember(seconds: float) -> void: _noted("nhac-ky-uc"); if _up(): me
 
 static func hide(f: Node3D) -> String:      # what a body is made of
 	return RIVALS[f.who - 1] if f is Rival else THRONES[f.throne - 1] if f is Foe else HIDE.get(f.kind, "thit") if f is Beast else "da"
-static func voice(f: Node3D) -> String: return "%02d" % (LENT[f.who - 1] if f is Rival else 3 if f.throne == 11 else f.throne) if f is Foe else f.kind
+static func voice(f: Node3D) -> String: return "p%02d" % f.who if f is Rival else "%02d" % f.throne if f is Foe else "ta_" + f.kind if f.elite else f.kind      # whose sounds they are: gam-, keu-, dau-, chet-, buoc-, vung-, dong-
+static func near(p: Vector3) -> bool: return not is_instance_valid(me) or not is_instance_valid(me.world) or p.distance_to(me._here()) < FAR
 static func steps(w: Node3D, p: Vector3) -> String:      # what is under his feet
 	if Land.deck(p.x, p.z) > -9: return "chan-da" if Land.stone_bridges else "chan-go"
 	if Land.depth(p.x, p.z) > 0.03: return "chan-nuoc"
@@ -129,8 +130,11 @@ static func load_levels(file := FILE) -> void:
 
 static func there(n: String) -> bool:      # is there such a file?
 	if not fake.is_empty(): return fake.has(n)
-	if not known.has(n): known[n] = ResourceLoader.exists(DIR + n + ".ogg") or FileAccess.file_exists(DIR + n + ".ogg")
+	if not known.has(n): known[n] = path(n) != ""
 	return known[n]
+static func path(n: String) -> String:
+	for d in [DIR, SPARE]: if ResourceLoader.exists(d + n + ".ogg") or FileAccess.file_exists(d + n + ".ogg"): return d + n + ".ogg"
+	return ""
 static func takes(n: String) -> Array:      # NAME, or NAME-1, NAME-2 ...
 	if book.has(n): return book[n]
 	var l := [n] if there(n) else []; var i := 1
@@ -144,8 +148,8 @@ static func stream(n: String, round_ := false) -> AudioStream:      # round_: it
 	if streams.has(n): return streams[n]
 	var s: AudioStream
 	if not fake.is_empty(): var w := AudioStreamWAV.new(); w.mix_rate = 8000; var d := PackedByteArray(); d.resize(160000 if quiet_song(n) else 1600 if not round_ else 8000); w.data = d; s = w      # a fifth of a second of nothing
-	elif ResourceLoader.exists(DIR + n + ".ogg"): s = load(DIR + n + ".ogg")
-	else: s = AudioStreamOggVorbis.load_from_file(DIR + n + ".ogg")      # as am-thanh.py has laid it there, before Godot has taken it in
+	elif ResourceLoader.exists(path(n)): s = load(path(n))
+	else: s = AudioStreamOggVorbis.load_from_file(path(n))      # as am-thanh.py has laid it there, before Godot has taken it in
 	if s is AudioStreamOggVorbis: s.loop = round_
 	if s is AudioStreamWAV and round_: s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_end = 8000
 	streams[n] = s; return s
@@ -299,7 +303,7 @@ static func listen(n: String) -> void:
 
 func _growl() -> void:      # one of those who are near and at rest is heard now and then
 	var p: Vector2 = world.herd.here(); var l: Array = world.herd.all.filter(func(b): return b.mood in ["rest", "stroll"] and b.at.distance_to(p) < 12.0)
-	if l: var b: Beast = l[rng.randi() % l.size()]; at("keu-" + b.kind, b.global_position, -5.0)
+	if l: var b: Beast = l[rng.randi() % l.size()]; at("keu-" + voice(b), b.global_position, -5.0)
 
 func _water(p: Vector2) -> float:      # how far it is to the water
 	for r: float in [0.0, 1.5, 3.0, 5.0, 7.5]:

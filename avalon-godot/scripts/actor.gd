@@ -15,7 +15,7 @@ static var sheer_shader: Shader; static var skin_shader: Shader; static var deep
 const NEAR := 9.5                # metres from the camera: nearer than this it wears its fine mesh, farther the light one (nan/xa.gd)
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var looks := {}; var worn := {}; var hung := {}; var stance := ""; var goers: Array[AnimationNodeAnimation] = []
-var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0
+var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0; var heard := false      # heard: its steps are listened to (stir.gd), so also behind the picture it moves every third frame
 var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var mane: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
 
 static func read(name_: String) -> Body:
@@ -218,7 +218,7 @@ func settle() -> void:   # after a leap to another place: cloth and hair start a
 func _judge(dt: float) -> void:
 	look_in -= dt
 	if look_in < 0:
-		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else 3 if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
+		look_in = randf_range(0.25, 0.35); var c := get_viewport().get_camera_3d(); var d := c.global_position.distance_to(global_position) if c else 0.0; var n := 0 if not frugal else (2 if heard and d < 40 else 3) if seen and not seen.is_on_screen() else 2 if d > 34 else 1 if d > 22 else 0
 		if light and close != (d < float(body.meta.get("near", NEAR)) + (1.0 if close else 0.0)):
 			close = not close; skin.mesh = body.mesh if close else light
 			if mat.shader == (skin_shader if close else near_shader): mat.shader = near_shader if close else skin_shader

@@ -30,6 +30,7 @@ func run(world: Node3D) -> void:
 	if part in ["", "cai"]: await _cai(); await _finds()
 	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _ballads(); await _menu(); _speech()
 	if part in ["", "vua"]: await _kings()
+	if part.begins_with("than"): var k := int(part.trim_prefix("than")); await _bodies(k * 9, k * 9 + 9)      # than0 to than3: nine bodies each
 	keep(); var off := all.keys().filter(func(k): return not on_list(k)); say(off.is_empty(), "every name asked for is on the list (%d)" % all.size() if off.is_empty() else "names that nobody makes: %s" % [off])
 	print("ASKED ", " ".join(all.keys()))
 	print("AM ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
@@ -81,7 +82,35 @@ func _kings() -> void:
 		await hears("he falls", ["chet-" + v, "nhac-thang"], func(): f.turning = 0.0; f.act = f.lives(); f.hp = 1.0; f.suffer(9999.0, h.global_position), 0.6)
 		Spells.peace = true; s.foes.clear(); f.queue_free(); for q in w.get_tree().get_nodes_in_group("evil"): q.queue_free()
 		Sound.me.won = 0.0; await wait(0.1)
-	for c in range(1, 11): var r := Rival.of(c, at_, h, w.herd); s.add_child(r); await hears("rival %d" % c, ["gam-" + Sound.voice(r)], func(): Spells.peace = false; r.suffer(1.0, h.global_position); Spells.peace = true, 0.0); r.queue_free(); await wait(0.05)
+	for c in range(1, 11): var r := Rival.of(c, at_, h, w.herd); s.add_child(r); await hears("rival %d" % c, ["gam-" + Sound.voice(r), "dau-" + Sound.voice(r)], func(): Spells.peace = false; r.suffer(1.0, h.global_position); r.ached = 0.0; r.suffer(1.0, h.global_position); Spells.peace = true, 0.0); r.queue_free(); await wait(0.05)
+
+## Every large body walks, runs and does all its moves by itself: do its feet, its limbs and what it wears make themselves heard, and is a limb heard near the moment the blow lands?
+func _bodies(from: int, to: int) -> void:
+	var l := []; for i in range(1, 12): l.append("trum_%02d" % i if i < 11 else "trum_gac"); if i < 11: l.append("phu_%02d" % i)
+	for k in Beast.TA: l.append("ta_" + k)
+	Spells.peace = true
+	for i in range(from, mini(to, l.size())):
+		var id: String = l[i]; var f: Node3D
+		if id.begins_with("ta_"): f = Beast.make(id.substr(3), 0, Vector2(7.4, 0.9), true); f.sees = 0.0
+		elif id.begins_with("phu"): f = Rival.of(int(id.right(2)), Vector2(7.4, 0.9), h, w.herd)
+		else: f = Foe.make(Foe.BY_LAND.find(11 if id == "trum_gac" else int(id.right(2))) + 1, Vector2(7.4, 0.9), h, w.herd)
+		s.add_child(f); f.set_physics_process(false); f.set_process(false); if f is Beast: f.global_position = Vector3(7.4, Land.floor_at(7.4, 0.9), 0.9)
+		h.place(Vector3(7.4, 0, 5.0)); await wait(0.3); var st: Stir = f.get_node("Stir"); var v := Sound.voice(f); var b: Actor = f.body; Actor.frugal = false; b.look_in = 0.0; var out := []; var few := []; var got := func(q: String) -> int: return Stir.heard.get(v + " " + q, 0)
+		for g in ["walk", "run"]:
+			b.pace = b.speed_of(g); await wait(0.6); var n: int = got.call("buoc"); await wait(3.0); var m: int = got.call("buoc") - n; out.append("%s %.1f/s of %.2f s" % [g, m / 3.0, b.length_of(g) if b.player.has_animation(g) else 0.0]); if m < 2 or m > 36: few.append(g)
+		if st.feet.is_empty() != (v in Stir.GLIDES): few.append("no feet found")
+		b.pace = 0.0; await wait(0.5); var n0: int = got.call("buoc"); await wait(2.0); if got.call("buoc") - n0 > 1 and not v in Stir.FLAPS: few.append("stands and is heard to step %d times" % (got.call("buoc") - n0))
+		for a in b.player.get_animation_list():
+			if a in ["idle", "walk", "run", "die", "hit", "sneak", "RESET", "stun"] or a.begins_with("die_") or not b.player.get_animation(a).has_marker("strike") and not a in ["howl", "phase"]: continue
+			if a.contains("_") : continue
+			var c0: int = got.call("vung"); var d0: int = got.call("dong"); var at_ := []; var t0: float = st.clock; b.play(a); var many := c0; var much := b.length_of(a) + 0.1; var top_ := 0.0
+			while st.clock - t0 < much: await w.get_tree().process_frame; top_ = maxf(top_, st.over); if got.call("vung") > many: many = got.call("vung"); at_.append(snappedf(st.clock - t0, 0.01))
+			var hit := b.mark_of(a); var near_ := INF; for q in at_: near_ = minf(near_, absf(q - hit))
+			out.append("%s@%.2f top %.1f %s" % [a, hit, top_, at_]); if a != "howl" and a != "phase" and near_ > 0.45: few.append(a)
+			if got.call("dong") == d0: few.append(a + " without what he wears")
+			b.stop(); await wait(0.25)
+		say(few.is_empty(), "%s: %s%s" % [id, "; ".join(out), "" if few.is_empty() else "  WRONG " + ", ".join(few)]); f.queue_free(); await wait(0.05)
+	for q in Stir.heard: all[q.get_slice(" ", 1) + "-" + q.get_slice(" ", 0)] = 1
 
 func _spells() -> void:      # nothing is waited for: a spell knows from the start what will be heard
 	var a := Vector3(0, 0, 0); var b := Vector3(3, 0, 0); var l := []; var mute := []; var most := 0
@@ -89,6 +118,11 @@ func _spells() -> void:      # nothing is waited for: a spell knows from the sta
 	for t in Spells.THRONES: for k in t: l.append(Spells.king(k, a, b))
 	for c in range(1, 11): l.append(Spells.counter(c, a, b)); for k in 3: l.append(Feats.make(c, k, a, b, 1.0))
 	for k in Decree.CALLED: if not King.MOVE.has(k): for q in Decree.all_of(k, a, b, [1.0, 1.8, 2.6, 3.4]): l.append(q[1])      # throne and eclipse are among the spells above
+	var own_ := {}
+	for x: Spells in l:      # each great one and each of a side boss or an elite has a sound of its own
+		var n := String(x.name); var mob := x in l.slice(0, Spells.MOB.size()); n = ("dap_01" if n == "combo" else "t_" + n if mob else n); if n == "": continue
+		x.sign(n); own_[n] = own_.get(n, 0) + int(x.cues.any(func(q): return q.name == "chieu-" + n))
+	var bare := own_.keys().filter(func(n): return own_[n] == 0 or not on_list("chieu-" + n)); say(bare.is_empty(), "%d skills have a sound of their own" % own_.size() if bare.is_empty() else "skills without a sound of their own: %s" % [bare])
 	for x: Spells in l:
 		if x.cues.is_empty(): mute.append(x.name)
 		most = maxi(most, x.cues.size()); for q in x.cues: all[q.name] = 1; if q.name.begins_with("gom-") and q.from > 1.05: say(false, "%s gathers without a sound" % x.name)

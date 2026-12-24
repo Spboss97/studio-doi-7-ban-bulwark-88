@@ -27,7 +27,7 @@ static func make(kind_: String, clan_: int, p: Vector2, elite_ := false) -> Beas
 	if b.body.kit: b.body.kit.lod_bias = FINE[kind_]
 	if b.long > 0: var bx := BoxShape3D.new(); bx.size = Vector3(b.r * 1.7, 1.8, (b.long + b.r * 0.8) * 2); b.shape.shape = bx; b.shape.rotation.y = b.facing   # as long as it looks: nobody walks through its back
 	else: var cy := CylinderShape3D.new(); cy.radius = b.r; cy.height = 1.8; b.shape.shape = cy
-	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_])
+	if elite_: b.top *= 4.0; b.life = b.top; b.harm *= 1.6; b.skills.erase(Spells.ELITE[kind_]); b.skills.push_front(Spells.ELITE[kind_]); Stir.of(b)
 	b.shape.position.y = 0.9; b.add_child(b.shape); return b
 
 func called() -> String: return ("Tinh anh · " if elite else "") + Cast.beast_name(kind, clan)
@@ -43,7 +43,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 		push += (at - p).normalized() * minf(12.0 * float(b.get("push", 0.25)), 7.0) * (1.0 if long == 0.0 else 0.45) * (0.4 if elite else 1.0)
 	if ills.has("giap"): n *= 1.15
 	ills.after(b, n, 0.3)
-	life -= n; stung.emit(self); if life > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 500; Sound.at("dau-" + kind, global_position)      # not at every cut
+	life -= n; stung.emit(self); if life > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 500; Sound.at("dau-" + Sound.voice(self), global_position)      # not at every cut
 	body.flash = 1.0; Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, bell or n > 28)
 	if b.get("slow", false): slow = 1.5; ills.put("cham", 1.5)
 	if bell: stun = 0.5; ills.put("choang", 0.5); leapt = []; body.visible = true; forget()
@@ -76,7 +76,7 @@ func _mark() -> void:   # small signs above its life: what clings to it
 		marks[i].texture = Ills.icon(ids[i]); marks[i].offset = Vector2((i - (ids.size() - 1) * 0.5) * 104.0, 0); marks[i].position = Vector3(0, tall + 0.62, 0)
 
 func _fall() -> void:
-	Sound.at("chet-" + kind, global_position, 2.0 if elite else 0.0); Voice.cry(self, kind, "chet", tall + 0.6)
+	Sound.at("chet-" + Sound.voice(self), global_position, 2.0 if elite else 0.0); Voice.cry(self, kind, "chet", tall + 0.6)
 	mood = "dead"; ills.clear(); _mark(); want = Vector2.ZERO; leapt = []; body.visible = true; forget(); if bar: bar.visible = false
 	shape.set_deferred("disabled", true); remove_from_group("quai"); remove_from_group("prey"); body.die(); died.emit(self)
 	await get_tree().create_timer(body.player.get_animation("die").length + 2.1).timeout; queue_free()
@@ -88,7 +88,7 @@ func near_to(p: Vector3) -> Vector3:
 ## It has become aware of him: a mark over its head for a moment.
 func alarm() -> void:
 	if sees == 0.0: return      # one of a crowd set out for a test
-	Sound.at("keu-" + kind, global_position, 2.0 if elite else 0.0); Voice.cry(self, kind, "thay", tall + 1.1)
+	Sound.at("keu-" + Sound.voice(self), global_position, 2.0 if elite else 0.0); Voice.cry(self, kind, "thay", tall + 1.1)
 	var l := Label3D.new(); l.text = "!"; l.font_size = 110; l.pixel_size = 0.0055; l.outline_size = 22; l.modulate = Color("ffc23a"); l.outline_modulate = Color(0.12, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = tall + 0.45; add_child(l)
 	var t := l.create_tween(); t.tween_property(l, "position:y", tall + 0.75, 0.18).set_trans(Tween.TRANS_BACK); t.tween_interval(0.55); t.tween_property(l, "modulate:a", 0.0, 0.25); t.tween_callback(l.queue_free)
 
@@ -97,8 +97,9 @@ func reaches() -> float: return maxf(Spells.RANGE.get(skills[turn_ % skills.size
 
 ## It gathers itself for the skill whose turn it is and strikes at where he stands now.
 func let_go(hero: Node3D, all_ := []) -> void:      # hero: whom it aims at; all_: whom it may hit
-	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; if elite or turn_ % 3 == 1: Sound.at("keu-" + kind, global_position); Voice.cry(self, kind, "danh", tall + 1.1)
-	var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = all_ if all_ else [hero]; spell.hurt = harm; spell.add_to_group("evil"); hero.get_parent().add_child(spell)
+	var s: String = skills[turn_ % skills.size()]; turn_ += 1; plain = false; if elite or turn_ % 3 == 1: Sound.at("keu-" + Sound.voice(self), global_position); Voice.cry(self, kind, "danh", tall + 1.1)
+	var to := hero.global_position; spell = Spells.mob(s, global_position, to, Color(Spells.CLANS[clan]), self); spell.prey = all_ if all_ else [hero]; spell.hurt = harm; spell.add_to_group("evil"); if elite: spell.sign("t_" + s)
+	hero.get_parent().add_child(spell)
 	var a := "howl" if (s == "howl" or elite and s == Spells.ELITE[kind]) and body.player.has_animation("howl") else "attack1" if turn_ % 2 else "attack2"; body.play(a, clampf(body.mark_of(a) / Spells.T, 0.35, 1.8)); face_to = atan2(to.x - at.x, to.z - at.y); leapt = Spells.leap_of(s, global_position, to, spell, wide + 0.45)
 
 ## Some skills carry it to him, away from him, or through the shadow. True: it is on its way, nothing else moves it.

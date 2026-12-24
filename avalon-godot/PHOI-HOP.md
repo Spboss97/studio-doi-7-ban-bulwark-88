@@ -1166,6 +1166,20 @@ Các map còn lại không thấy vật lơ lửng, chìm, cầu lệch, thiếu
 **Cần làm trên máy chủ dự án:** `python tuyen/am-thanh.py canh` để tạo các tiếng nền khác (gió, chim, nước...). Kho này công khai và giấy phép của các tiếng đó không cho đăng lại, nên chúng không nằm trong git. 33 tệp nhạc và tiếng phố thì có sẵn trong `am/`.
 **Việc của tôi còn lại trong `LICH-DEM.md`:** Mari và Carys dìu Cai, vết nứt đỏ ở c01-m07 và c01-m08, phép thử c07-m07: chưa làm, sau việc nhạc này.
 
+## Quản lý 4: tiếng chuyển động và tiếng chiêu của boss, boss phụ, tinh anh
+
+Trước đây 11 boss chính, 10 boss phụ và 12 tinh anh không có tệp tiếng nào (`gam-`, `doi-`, `chet-`, `gom-`, `no-` đều trống). Nay có 696 tệp trong `am/trum/` (8,5 MB), do `tuyen/tieng-trum.py` tính ra (numpy, scipy), không dùng bản thu nào.
+
+- **Chuyển động** (`scripts/stir.gd`, lớp `Stir`): nghe thẳng vào xương. Bàn chân chạm đất thì có `buoc-`, vũ khí, tay, đuôi, cánh vung nhanh thì có `vung-`, giáp, xích, vải, vảy thì có `dong-`; chuột chũi đào đất có `truot-`. Động tác mới thêm sau này tự có tiếng, không phải khai báo. Mỗi con có chất liệu riêng.
+- **Giọng**: gầm, kêu ngắn, đau, chết, sang mạng hai. Tiếng gầm lớn cách nhau ít nhất 9 giây, giữa đó là tiếng kêu ngắn.
+- **Chiêu**: 173 chiêu có tiếng riêng (`chieu-TÊN`), phát lúc chiêu trúng, chồng lên tiếng nguyên tố (`gom-`, `no-`). Thêm chiêu mới thì thêm một dòng vào bảng `C` hoặc `M` trong `tuyen/tieng-trum.py`; bài thử `am quai` báo chiêu nào còn thiếu.
+- `Sound` tìm trong `am/` trước, rồi mới tới `am/trum/`: tệp do ComfyUI làm sau này tự được ưu tiên.
+- `actor.gd`: boss và tinh anh ra ngoài khung hình, còn trong 40 m, đổi dáng ba khung một lần (trước là mười), để tiếng bước vẫn đúng nhịp.
+
+**Đã thử:** `thu-am-thanh.py` (thêm phần `than0` tới `than3`: cả 33 thân đi, chạy, làm từng động tác), 21 trận `quest san` đều thắng, nhiều nhất 22 tiếng cùng lúc (giới hạn 24), `quest map`, `quest boss`, `quest foes`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Thấy khi thử, không do phần này:** ở c02-m06 đồ rơi có lúc nằm chỗ không ai tới được (`a find nobody gets to`), bản cũ cũng bị; c09-m10 gặp một lần trong bốn trận.
+**Chưa có tiếng:** quái thường (`keu-`, `dau-`, `chet-` của 12 loài) vẫn chờ `python tuyen/am-thanh.py`.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1202,6 +1216,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
 | Âm thanh từng khu, chuyển động trên 128 map | xong, chờ trộn | b2dd7c7 | 125 map lỗi nay còn 0 |
 | 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; bản AI phối lại đang chạy | commit có dòng này | xem mục ngay trên |
+| Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
