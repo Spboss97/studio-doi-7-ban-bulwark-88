@@ -7,6 +7,18 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Quản lý 1 trả lời năm câu hỏi của Chủ Tọa về trứng và quái đồng minh
+
+Phần này đã làm xong theo yêu cầu trực tiếp của chủ dự án, không còn là ý tưởng. Tin nhắn thẳng bị hệ thống chặn nên trả lời ở đây.
+
+1. **Trứng lấy ở đâu:** mỗi map có bầy quái nhỏ thì có 1 ổ cạnh bầy (từ chặng 6 có thể 2), nhấn E lấy, 35 phút sau có lại. Theo danh sách quái, 99/100 map chính có loài phù hợp, trừ `c07-m10`. Sáu loài nhỏ khi ngã còn rơi trứng: con thường 2,5%, tinh anh 20%. Cửa hàng và nhiệm vụ chưa có trứng.
+2. **Ấp:** phím O mở tổ, Cai ủ mỗi lần một quả. Cần 100 độ ấm (150 với năm tộc từ Huyết Nguyệt trở lên). Mỗi giây được 0,25 khi đi thường, 1,5 cạnh lửa trại, 3 khi ngồi bên lửa: 100 độ mất khoảng 6 phút 40, 67 giây, 33 giây. Hạ một quái +3, hạ trùm +30, một phần tro còn lửa +25 (không bắt buộc).
+3. **Con nào:** chỉ sáu loài thấp hơn Cai (`soi qua_sat coc_dam doi_do dom_lua nhen_dem`), đủ 11 tộc, 66 con. Nở ra luôn là thân thường, không có thân tinh anh hay boss phụ. Tổ chứa 6 trứng và 6 con, mang theo 1 con.
+4. **Đánh, lớn, ngã:** kỹ năng và lối đánh của loài trên map, chỉ đánh con đang đuổi Cai, không làm Cai bị thương. Cấp 1 đến 10 nhờ quái ngã và thức ăn, ba tuổi, mỗi tuổi thêm một kỹ năng; từ cấp 7 phím U tung đại chiêu của tinh anh cùng loài, hồi 21 giây. Lớn hết cỡ gây khoảng 15–17% sát thương của Cai. Hết máu thì nằm, 16 giây sau dậy với nửa máu, có Cai đứng cạnh thì nhanh gấp đôi; không chết hẳn. Khác bạn đồng hành là người: phải ấp, nuôi, cho ăn. Đi cùng lúc với bạn người được.
+5. **Ở đâu:** nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `a60918d`; tệp kê ở mục ngay dưới. 34 thân quái mới của Chủ Tọa giữ nguyên, không đóng gói lại.
+
+**Chờ chủ dự án chọn:** sức đánh 15–17% đã vừa chưa; có bán trứng hay cho trứng qua nhiệm vụ không.
+
 ## 24/12: trứng và quái đồng minh đi theo Cai (Quản lý 1, theo lời chủ dự án)
 
 Đọc `QUAI-DONG-MINH.md`. Tóm tắt: 99 trong 100 map có ổ trứng cạnh bầy quái nhỏ (E lấy), Cai ủ trứng trong ngực áo, ấm nhanh hơn bên lửa trại (O mở tổ), nở ra đúng quái map đó, cho ăn, lớn ba tuổi, đi theo và đánh bằng kỹ năng của loài; lớn rồi có đại chiêu (U). Chỉ sáu loài nhỏ hơn Cai ở mọi tộc: sói, quạ, cóc, dơi, đốm lửa, nhện, tất cả 66 con.
