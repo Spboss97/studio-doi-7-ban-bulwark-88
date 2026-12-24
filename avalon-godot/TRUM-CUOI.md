@@ -46,7 +46,7 @@ Hai thanh máu, hai độ khó, mười lăm chiêu. Mỗi chiêu một động 
 | **Bão Kiếm** (`bao`) | một tay chém phải, trái, rồi từ dưới lên, cuối cùng đâm. Tay kia vung ra sau giữ thăng bằng | ba quạt hẹp, rồi dải 6,7 m | 0,70 · 1,12 · 1,54 · 2,16 | 75 | giữ khoảng cách, nhát cuối bước sang bên |
 | **Mặt Trời Rơi** (`roi`) | nhún gối, nhảy lên 5 m, treo dưới vành nhật nằm ngang, rồi rơi xuống sau mũi kiếm | bóng ông theo Cai rồi dừng lại | 1,72, sóng lửa sau đó 0,55 | 39 | lướt đi khi bóng dừng, rồi lướt ngược vào qua vành lửa |
 | **Khóa Hai Lối** (`khoa`) | bàn tay mở nâng hai tường lửa lên, bổ xuống như rìu, rồi tới lượt thanh kiếm bổ xuống | hai tường lửa, nửa đường tím rồi nửa đường cam | 1,10 · 1,90 · 2,50 | 48 | đổi bên một lần |
-| **Nhật Thực Đen** (`eclipse`) | tháo vương miện, nâng lên che mặt trời | bốn luồng tối | 1,05 · 1,30 · 1,55 · 1,79 | 104 | đi theo chiều quay |
+| **Nhật Thực Đen** (`eclipse`) | vương miện rời đầu, lơ lửng trên vuốt tay trái giơ cao, che mặt trời | bốn luồng tối | 1,05 · 1,30 · 1,55 · 1,79 | 104 | đi theo chiều quay |
 | **Hồi Chuông Thứ Mười** (`chuong`) | cắm kiếm đứng trên đất như một quả chuông, nắm tay kia gõ vào không khí ba lần | gần, rồi xa, rồi khắp nơi trừ một cửa | 1,24 · 1,98 · 2,80 | 50 | lùi ra, bước vào, rồi tìm cửa |
 
 ## Đã đo
