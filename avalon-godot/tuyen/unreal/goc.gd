@@ -9,10 +9,11 @@ func go() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
 	var m = (load("res://main.tscn") as PackedScene).instantiate(); root.add_child(m)
 	for i in 90: await process_frame
-	for l in root.find_children("*", "CanvasLayer", true, false): l.visible = false
+	root.canvas_cull_mask = 0; print("WEATHER ", m.heaven.kind, " ", m.heaven.hour)
 	var c := Camera3D.new(); c.near = 0.1; c.far = 400.0; root.add_child(c); var rates := []
 	for k in views.size():
 		var v: Array = views[k]; c.fov = v[2]; c.look_at_from_position(Vector3(v[0][0], v[0][1], v[0][2]), Vector3(v[1][0], v[1][1], v[1][2]))
+		m.far = Vector3(v[0][0], v[0][1], v[0][2]).distance_to(Vector3(v[1][0], v[1][1], v[1][2])); m.heaven.apply()      # its haze begins behind what the camera looks at, by the game's own rule
 		for l in root.find_children("*", "DirectionalLight3D", true, false): l.directional_shadow_max_distance = 80.0
 		for i in 60: c.make_current(); await process_frame
 		var t := Time.get_ticks_usec(); var n := 0
