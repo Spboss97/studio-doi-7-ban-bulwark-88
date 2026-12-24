@@ -1,41 +1,42 @@
-"""The voices of the game, in English: every line of maps/anh/*.json is spoken by whoever says it, each with a voice of their own.
-  python tuyen/giong.py ai                 who speaks, with which voice
-  python tuyen/giong.py doc [part=0/4]     speaks what has not been spoken yet into am/loi/WHO/HASH.ogg
-  python tuyen/giong.py nghe WHO FILE.wav  one line of WHO, to listen to
-Needs: pip install kokoro-onnx soundfile scipy; KOKORO=folder with kokoro-v1.0.onnx (or m.onnx) and voices-v1.0.bin (or voices.bin). Kokoro 82M: Apache 2.0.
-A voice = two speakers of the model mixed, how fast, how high (it moves the throat too: a child's is small, an old one's low), how it trembles, how much breath is in it. Nobody shares one."""
-import hashlib, json, os, sys
+"""The voices of the game, in English: every line of maps/anh/*.json and maps/quai-noi.json is spoken by whoever says it, each with a voice of their own.
+  python giong.py ai                 who speaks, and how the voice is described
+  python giong.py doc [chi=WHO,WHO]  speaks what has not been spoken yet into am/loi/WHO/HASH.ogg; may be stopped and begun again
+Runs on the Windows machine, in E:/AI/giong/kho (tuyen/giong.py and maps/ laid there): GIONG=E:/AI/giong holds may/ (audio.cpp 0.9.9) and model/ (VoxCPM2, Apache 2.0). Python with numpy, scipy, av.
+A voice is described in words once; the first thing said with it (am/mau/WHO.wav) is the pattern from which all other lines of that person are spoken, so it stays the same.
+Every pattern is measured: too high or too low for that sex and age, or too near somebody else's, and another is made."""
+import hashlib, io, json, os, subprocess, sys, time, urllib.error, urllib.request, wave
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; MAPS = ROOT / "maps"; OUT = ROOT / "am" / "loi"
-WOMEN = ["bf_emma", "bf_isabella", "bf_alice", "bf_lily", "af_heart", "af_bella", "af_kore", "af_sarah", "af_aoede", "af_nova"]
-MEN = ["bm_george", "bm_fable", "bm_lewis", "bm_daniel", "am_michael", "am_fenrir", "am_onyx", "am_puck", "am_echo", "am_adam"]
 # those who are there from the beginning: sex, age
 FOLK = {"cai": ("nam", 27), "bram": ("nam", 71), "odo": ("nam", 38), "maud": ("nu", 67), "gunnar": ("nam", 52), "pip": ("nam", 11), "edric": ("nam", 74), "linh_ma": ("nam", 30), "hien_gia": ("nam", 82), "elen": ("nu", 19),
         "npc_01": ("nu", 44), "npc_02": ("nam", 24), "npc_03": ("nam", 78), "npc_04": ("nu", 31), "npc_06": ("nam", 58), "npc_07": ("nam", 35), "npc_08": ("nu", 49), "npc_09": ("nam", 46), "npc_10": ("nu", 40), "lunet": ("nu", 26),
         "mari": ("nu", 18), "nesta": ("nu", 69), "lai_buon": ("nam", 55), "tho_ren": ("nam", 43), "dan_0": ("nu", 34), "dan_1": ("nam", 41), "dan_2": ("nu", 76)}
-# creatures with a mouth and a man's shape: deep, hoarse, a second voice an octave under it, a cellar round it. high: how low; rasp, under, cave: 0 to 1
-FIENDS = {"linh_khien": ("bm_lewis", "am_onyx", .80, .7, .45, .35), "linh_xuong": ("am_adam", "bm_fable", .74, 1.0, .35, .5), "tu_si_suong": ("bm_george", "bm_lewis", .70, .55, .6, .8), "cung_gai": ("af_nicole", "bf_isabella", .74, .9, .5, .4), "ky_si": ("am_onyx", "bm_daniel", .68, .6, .7, .5), "hon_lanh": ("af_nicole", "bf_alice", .82, .5, .7, 1.0),
-          "trum_02": ("bm_george", "am_echo", .66, .9, .6, .8), "trum_05": ("bm_daniel", "bm_george", .68, .7, .8, 1.0), "trum_06": ("bf_isabella", "af_nicole", .76, .45, .8, 1.0), "trum_07": ("am_fenrir", "am_onyx", .60, 1.0, .8, .5), "trum_08": ("bm_lewis", "bm_fable", .74, .6, .5, .5), "trum_10": ("am_onyx", "bm_george", .62, .7, 1.0, 1.0)}
+# how they sound, besides sex and age; whoever is not here gets something from GRAIN, MANNER and SPEECH by their name
+SOUND = {"cai": "low quiet warm voice, tired, honest, holds back, soft British accent", "bram": "gravelly warm voice of an old ferryman, slow, dry humour", "odo": "easy-going round voice, cheerful, a little hoarse", "maud": "thin cracked voice, slow, kind, tired, country accent", "gunnar": "deep gruff loud voice, slow, northern accent",
+         "pip": "high clear voice, a little breathless, curious, lively", "edric": "dry precise scholarly voice, slow, slightly nasal", "linh_ma": "hollow soldier's voice, quiet, far away, sad", "hien_gia": "low frail trembling voice, very slow, calm", "elen": "clear gentle voice, sad, soft", "lunet": "cool bright voice, clever, quick", "mari": "soft warm voice, shy but brave", "nesta": "smoky sharp old voice, sly, amused", "lai_buon": "smooth oily merchant's voice, quick, friendly", "tho_ren": "deep rough strong voice, short sentences"}
+GRAIN = ["slightly hoarse", "clear and firm", "soft and airy", "nasal", "round and full", "dry and thin", "rough", "bright", "dark and warm", "smoky", "crisp", "muffled and gentle"]
+MANNER = ["calm", "wary", "friendly", "tired", "proud", "nervous", "blunt", "dreamy", "cheerful", "bitter", "patient", "stern"]
+SPEECH = ["southern English accent", "northern English accent", "Scottish accent", "Irish accent", "Welsh accent", "West Country accent", "plain British accent"]
+# creatures with a mouth and a man's shape: how they are to sound, then what is done to it: lower (pitch and throat together), under (a second voice far below), cave (the room round it)
+FIENDS = {"linh_khien": ("Undead soldier, deep hoarse monstrous growling voice, rasping throat, slow, menacing, horror", .60, .5, .3), "linh_xuong": ("Skeleton warrior, dry rattling hoarse voice, very low, raspy, sinister, horror", .62, .4, .5), "tu_si_suong": ("Dead monk, hollow deep hoarse voice, slow solemn whisper, dread, horror", .62, .6, .8), "cung_gai": ("Cruel woman hunter turned monster, low hoarse hissing voice, slow, sinister, horror", .70, .5, .4), "ky_si": ("Dead knight inside a closed helmet, very deep hoarse voice, slow, proud, menacing", .60, .7, .5), "hon_lanh": ("Cold ghost woman, breathy hollow hoarse voice, low, eerie, slow, haunting horror", .72, .6, 1.),
+          "trum_02": ("Drowned ferryman, deep gurgling hoarse voice, slow, hungry, horror", .56, .7, .8), "trum_05": ("Mad burning priest, deep hoarse roaring voice, solemn, raging, horror", .56, .8, 1.), "trum_06": ("Ice queen turned monster, low cold hoarse woman's voice, slow, cruel, horror", .66, .8, 1.), "trum_07": ("Giant demon blacksmith king, extremely deep guttural growl, gravelly, slow, furious, horror monster", .50, .8, .6), "trum_08": ("Old warrior turned monster, deep broken hoarse voice, grief and anger, slow", .62, .5, .5), "trum_10": ("Ancient undead king, extremely deep hoarse voice, cold, slow, menacing, gravelly, horror", .52, .8, 1.)}
+PATTERN = ["The road was long, and the night was longer, but somebody had to keep the lamp burning until the morning came.", "I will tell you what I know, and after that you may do as you please. The bell has not rung here for ten years."]
 MUTE = {"anselm", "npc_05"}
 
 
 def name(line): return hashlib.md5(line.encode("utf8")).hexdigest()[:12]      # the Vietnamese line, as the game shows it (scripts/voice.gd reckons it the same way)
 
 
-def make(who, sex, age, taken):
-    """A voice for this one: chosen by the name, so that it stays the same; moved on until nobody else has it."""
-    seed = int(hashlib.md5(who.encode()).hexdigest(), 16); pool = WOMEN if sex == "nu" or age < 14 else MEN      # a boy whose voice has not broken
-    used = {p: sum(q[0] == p for q in taken) for p in pool}; first = sorted(pool, key=lambda p: (used[p], hashlib.md5((who + p).encode()).hexdigest()))      # whoever has spoken for the fewest
-    for k in range(400):
-        a = first[k // 40 % len(first)]; b = pool[(seed // 97 + k * 3 + 1) % len(pool)]; mix = [80, 65, 50][(seed // 13 + k // 10) % 3]
-        if a != b and (a, b, mix) not in taken: break
-    taken.add((a, b, mix)); r = ((seed // 1009) % 100) / 100 - .5
-    if age < 14: high = (1.30 if sex == "nu" else 1.24) - .012 * (age - 8); pace, shake, breath = 1.02, 0.0, .0
-    elif age < 25: high, pace, shake, breath = 1.05, 1.02, 0.0, .0
-    elif age < 50: high, pace, shake, breath = 1.0, .97, 0.0, .0
-    elif age < 65: high, pace, shake, breath = .96, .93, .0, .15
-    else: high, pace, shake, breath = .93 - .0015 * (age - 65), .86 - .002 * (age - 65), .35 + .02 * (age - 65), .45
-    return {"a": a, "b": b, "mix": mix, "high": round(high + .05 * r, 3), "pace": round(pace + .06 * r, 3), "shake": round(shake, 2), "breath": breath, "sex": sex, "age": age}
+def make(who, sex, age):
+    h = [int(hashlib.md5((who + k).encode()).hexdigest(), 16) for k in "abc"]; one = {"nam": ("boy", "man"), "nu": ("girl", "woman")}[sex]
+    years = f"A {age} year old {one[0]}, high small child's voice" if age < 14 else f"A {age} year old {one[1]}" + (", young voice" if age < 25 else "" if age < 58 else ", ageing voice" if age < 66 else ", old wavering voice, slow")
+    return {"tell": years + ", " + SOUND.get(who, f"{GRAIN[h[0] % len(GRAIN)]}, {MANNER[h[1] % len(MANNER)]}, {SPEECH[h[2] % len(SPEECH)]}"), "sex": sex, "age": age}
+
+
+def bounds(v):      # how high such a voice may be, in Hz
+    if v["sex"] == "quai": return 40, 900
+    if v["age"] < 14: return 225, 420
+    return ((150, 275) if v["age"] < 60 else (135, 285)) if v["sex"] == "nu" else ((85, 175) if v["age"] < 60 else (75, 190))
 
 
 def cast():      # everyone who speaks -> voice, and what each says: who -> [Vietnamese]
@@ -59,10 +60,8 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             says(w, [q["ask"], q.get("remind", ""), q["thanks"]])
             for n, s in enumerate(q["steps"]):
                 if s.get("lines"): v = f"nv-{i}-{n}"; who[v] = (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1])); says(v, s["lines"])
-    talk = J(MAPS / "quai-noi.json"); fiends = {w: {"a": a, "b": b, "mix": 60, "high": h, "pace": .92, "shake": .3, "breath": .5, "rasp": ra, "under": un, "cave": ca, "sex": "quai", "age": 0} for w, (a, b, h, ra, un, ca) in FIENDS.items()}
-    for w, q in talk.items(): says("quai-" + w, [l[0] for l in sum(q.values(), [])])
-    f = ROOT / "am" / "giong.json"; kept = J(f) if f.exists() else {}; taken = {(v["a"], v["b"], v["mix"]) for w, v in kept.items() if w in who}      # who has a voice keeps it
-    return {w: kept[w] if w in kept and (kept[w]["sex"], kept[w]["age"]) == tuple(who[w]) else make(w, *who[w], taken) for w in who if w not in MUTE} | {"quai-" + w: v for w, v in fiends.items()}, lines
+    for w, q in J(MAPS / "quai-noi.json").items(): says("quai-" + w, [l[0] for l in sum(q.values(), [])])
+    return {w: make(w, *who[w]) for w in who if w not in MUTE} | {"quai-" + w: {"tell": f[0], "lower": f[1], "under": f[2], "cave": f[3], "sex": "quai", "age": 0} for w, f in FIENDS.items()}, lines
 
 
 def english():
@@ -72,49 +71,110 @@ def english():
 
 
 class Speaker:
+    """audio.cpp's server with the model in it, for as long as it is needed."""
+    PORT = 8097
     def __init__(s):
-        from kokoro_onnx import Kokoro
-        d = Path(os.environ["KOKORO"]); p = lambda *n: str(next(d / q for q in n if (d / q).exists())); s.k = Kokoro(p("kokoro-v1.0.onnx", "m.onnx"), p("voices-v1.0.bin", "voices.bin"))
-    def say(s, v, text):
-        import numpy as np
-        from scipy.signal import butter, resample, sosfilt
-        style = s.k.get_voice_style(v["a"]) * (v["mix"] / 100) + s.k.get_voice_style(v["b"]) * (1 - v["mix"] / 100)
-        x, rate = s.k.create(text, voice=style, speed=max(.5, min(2.0, v["pace"] / v["high"])), lang="en-gb" if v["a"].startswith("b") else "en-us"); x = np.asarray(x, dtype=np.float64)
-        x = resample(x, int(len(x) / v["high"])); t = np.arange(len(x)) / rate; g = np.random.default_rng(len(text))      # shorter waves: higher, and a smaller throat
-        if v["shake"]:      # an old voice wavers, five and a half times a second, never quite evenly
-            slow = np.interp(t, np.linspace(0, t[-1], 40), g.uniform(.4, 1.0, 40)); d = .00022 * v["shake"] * slow * np.sin(2 * np.pi * 5.6 * t); x = np.interp(t - d, t, x) * (1 - .13 * v["shake"] * slow * (.5 + .5 * np.sin(2 * np.pi * 5.6 * t + .8)))
-        if v["breath"]: e = np.convolve(np.abs(x), np.ones(480) / 480, "same"); x = x + .10 * v["breath"] * e * sosfilt(butter(2, [1800, 7000], "band", fs=rate, output="sos"), g.standard_normal(len(x)))
-        if v.get("rasp"): x = s.fiend(x, rate, v, g)
-        loud = np.sqrt(np.mean(x[np.abs(x) > .01] ** 2)) if (np.abs(x) > .01).any() else 1.0; x = np.tanh(x * .115 / loud * 1.1) / 1.1; return np.concatenate([x, np.zeros(int(rate * .08))]), rate
+        home = Path(os.environ.get("GIONG", "E:/AI/giong")); c = home / "may-chu.json"
+        c.write_text(json.dumps({"host": "127.0.0.1", "port": s.PORT, "backend": "cuda", "device": 0, "threads": 4, "models": [{"id": "giong", "family": "voxcpm2", "path": (home / "model/voxcpm2-bf16.gguf").as_posix(), "task": "tts", "mode": "offline"}]}))
+        s.p = subprocess.Popen([str(home / "may/audiocpp_server.exe"), "--config", str(c)], stdout=open(home / "may-chu.txt", "w"), stderr=subprocess.STDOUT)
+        for _ in range(120):
+            if s.p.poll() is not None: raise SystemExit("the server fell: see may-chu.txt")
+            try: urllib.request.urlopen(f"http://127.0.0.1:{s.PORT}/health", timeout=2).read(); return
+            except OSError: time.sleep(.5)
+        raise SystemExit("the server does not answer")
+    def close(s): s.p.terminate(); s.p.wait(20)
+    def ask(s, text, seed, pattern=None, words=""):
+        q = {"model": "giong", "input": text, "response_format": "wav", "options": {"seed": seed}}
+        if pattern: q |= {"voice_ref": pattern.as_posix()}
+        try: d = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{s.PORT}/v1/audio/speech", json.dumps(q).encode(), {"Content-Type": "application/json"}), timeout=180).read()
+        except urllib.error.HTTPError as e: raise SystemExit("refused: " + e.read().decode("utf8", "replace")[:600])
+        return wav(io.BytesIO(d))
 
-    def fiend(s, x, rate, v, g):      # no throat of a living man
-        import numpy as np
-        from scipy.signal import butter, fftconvolve, resample, sosfilt
-        x = np.concatenate([x, np.zeros(int(rate * .5))]); n = len(x); t = np.arange(n) / rate; x = x / (np.abs(x).max() + 1e-9)
-        # the same words an octave lower, laid under piece by piece so that they keep their pace
-        w = int(rate * .06); hop = w // 2; win = np.hanning(w * 1); under = np.zeros(n + 2 * w)
-        for i in range(0, n - w, hop): j = np.clip(i + w // 2 + (np.arange(w) - w // 2) * .5, 0, n - 1); under[i:i + w] += np.interp(j, np.arange(n), x) * win
-        crack = np.interp(t, np.arange(0, t[-1] + .02, .013), g.uniform(0, 1, int(t[-1] / .013) + 3)[:len(np.arange(0, t[-1] + .02, .013))]); fry = .5 + .5 * np.sign(np.sin(2 * np.pi * np.cumsum(34 + 22 * crack) / rate)); fry = np.convolve(fry, np.ones(60) / 60, "same")      # the voice breaks up thirty to fifty times a second
-        x = x * (1 - .62 * v["rasp"] * fry * (.4 + .6 * crack)) + v["under"] * .55 * under[:n]
-        air = sosfilt(butter(2, [900, 5200], "band", fs=rate, output="sos"), g.standard_normal(n)); x = np.tanh(x * (1.5 + 2.2 * v["rasp"])) + .30 * v["rasp"] * air * np.convolve(np.abs(x), np.ones(360) / 360, "same")
-        x = sosfilt(butter(2, 62, "high", fs=rate, output="sos"), x); x = .75 * x + 1.1 * sosfilt(butter(2, [1100, 4200], "band", fs=rate, output="sos"), x)      # words must be understood on a small loudspeaker
-        k = int(rate * (.25 + .55 * v["cave"])); room = g.standard_normal(k) * np.exp(-np.linspace(0, 6.5, k)); room = sosfilt(butter(2, 2600, "low", fs=rate, output="sos"), room); room /= np.sqrt((room ** 2).sum()); return x + .30 * v["cave"] * fftconvolve(x, room)[:n]
+
+def wav(f):
+    import numpy as np
+    w = wave.open(f); return np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, w.getnchannels()).mean(1) / 32768, w.getframerate()
+
+
+def pitch(x, r):      # the middle of how high it is, over all pieces with a tone in them
+    import numpy as np
+    s = max(1, r // 12000); y = x[:len(x) // s * s].reshape(-1, s).mean(1); q = r // s; k = int(.05 * q); f = []
+    for i in range(0, len(y) - k, k // 2):
+        z = y[i:i + k] - y[i:i + k].mean()
+        if np.sqrt((z ** 2).mean()) < .02: continue
+        a = np.correlate(z, z, "full")[k - 1:]; lo, hi = q // 450, q // 60; near = a[lo:hi]; top = near.max()
+        if top < .45 * a[0]: continue
+        j = lo + next(n for n in range(1, len(near) - 1) if near[n] >= .88 * top and near[n] >= near[n - 1] and near[n] >= near[n + 1]) if any(near[n] >= .88 * top and near[n] >= near[n - 1] and near[n] >= near[n + 1] for n in range(1, len(near) - 1)) else lo + int(near.argmax()); f.append(q / j)
+    return float(np.median(f)) if f else 0.0
+
+
+def lower(x, r, k):      # pitch and throat lowered together, the pace kept: overlapping pieces laid in step with each other
+    import numpy as np
+    n = len(x); w = int(r * .06) // 2 * 2; hop = w // 2; win = np.hanning(w); y = np.zeros(n + 3 * w); seek = int(r * .012); X = np.concatenate([np.zeros(w), x, np.zeros(3 * w)]); T = np.arange(len(X)); prev = None; few = np.arange(0, hop, 8)
+    for i in range(0, n, hop):
+        best = i + w
+        if prev is not None: c = np.arange(best - seek, best + seek, 24); best = int(c[int(np.argmax([np.dot(np.interp(j + few * k, T, X), prev[::8]) for j in c]))])
+        p = np.interp(best + np.arange(w) * k, T, X); y[i:i + w] += p * win; prev = p[hop:]
+    return y[:n]
+
+
+def fiend(x, r, v):      # no throat of a living man: what the model acts, lowered, with a second voice far below, in a vault
+    import numpy as np
+    from scipy.signal import butter, fftconvolve, sosfilt
+    x = np.concatenate([x, np.zeros(int(r * .7))]); a = lower(x, r, v["lower"]); b = lower(x, r, v["lower"] * .55); y = np.tanh(1.8 * (a / abs(a).max() + v["under"] * b / abs(b).max()))
+    y = sosfilt(butter(2, 60, "high", fs=r, output="sos"), y); y = .8 * y + .5 * sosfilt(butter(2, [1200, 4200], "band", fs=r, output="sos"), y)      # words must be understood on a small loudspeaker
+    m = int(r * (.25 + .6 * v["cave"])); h = np.random.default_rng(7).standard_normal(m) * np.exp(-np.linspace(0, 6.5, m)); h = sosfilt(butter(2, 2400, "low", fs=r, output="sos"), h); h /= np.sqrt((h ** 2).sum()); return y + .28 * v["cave"] * fftconvolve(y, h)[:len(y)]
+
+
+def level(x, r):      # everybody equally loud, no silence before and after
+    import numpy as np
+    on = np.nonzero(np.abs(x) > .012 * np.abs(x).max() + .002)[0]; x = x[max(0, on[0] - r // 50):on[-1] + r // 12]; loud = np.sqrt(np.mean(x[np.abs(x) > .05 * np.abs(x).max()] ** 2)); x = x * .13 / loud; return np.where(np.abs(x) < .6, x, np.sign(x) * (.6 + .35 * np.tanh((np.abs(x) - .6) / .35)))
+
+
+def ogg(f, x, r):
+    import av, numpy as np
+    f.parent.mkdir(parents=True, exist_ok=True); half = f.with_suffix(".tam")
+    with av.open(str(half), "w", format="ogg") as o:
+        s = o.add_stream("libvorbis", rate=r, layout="mono", bit_rate=80000); at = 0; x = x.astype(np.float32)
+        for i in range(0, len(x), 1024): q = av.AudioFrame.from_ndarray(x[None, i:i + 1024].copy(), format="fltp", layout="mono"); q.sample_rate = r; q.pts = at; at += q.samples; o.mux(s.encode(q))
+        o.mux(s.encode(None))
+    half.replace(f)      # never half a file under the right name
+
+
+def pattern(s, w, v, kept):      # the first thing somebody says: from it comes all the rest
+    f = OUT.parent / "mau" / (w + ".wav")
+    if f.exists() and kept.get(w, {}).get("tell") == v["tell"]: return f
+    lo, hi = bounds(v); seed = int(hashlib.md5(w.encode()).hexdigest()[:6], 16); best = None; mates = [q["hz"] for u, q in kept.items() if u != w and q["sex"] == v["sex"] and abs(q["age"] - v["age"]) < 12]
+    for n in range(6):
+        x, r = s.ask(f"({v['tell']})" + PATTERN[n % 2], seed + n); hz = pitch(x, r); bad = max(0, lo - hz, hz - hi) + (4 if v["sex"] != "quai" and any(abs(hz - m) < 3 for m in mates) else 0)      # nobody of the same sex and about the same age speaks at the same height
+        if best is None or bad < best[0]: best = (bad, x, r, hz)
+        if bad == 0: break
+    _, x, r, hz = best; f.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(f), "wb") as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(r); o.writeframes((x * 32767).astype("<i2").tobytes())
+    kept[w] = v | {"hz": round(hz), "tries": n + 1, "off": round(best[0])}; BOOK.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf8"); return f
 
 
 if __name__ == "__main__":
-    voices, lines = cast(); en = english(); job = sys.argv[1] if len(sys.argv) > 1 else "ai"; import collections
-    todo = [(w, l) for w in lines if w in voices for l in dict.fromkeys(lines[w]) if en.get(l)]
+    voices, lines = cast(); en = english(); job = sys.argv[1] if len(sys.argv) > 1 else "ai"; only = [a[4:].split(",") for a in sys.argv if a.startswith("chi=")]; BOOK = OUT.parent / "giong.json"
+    todo = {w: [l for l in dict.fromkeys(lines[w]) if en.get(l)] for w in lines if w in voices and (not only or w in only[0])}
     if job == "ai":
-        for w, v in voices.items(): print(f"{w:28} {v['sex']:4} {v['age']:3}  {v['a']}:{v['mix']} {v['b']}  high {v['high']}  pace {v['pace']}  {len(lines.get(w, []))} lines, {sum(1 for l in lines.get(w, []) if en.get(l))} in English")
-        print(len(voices), "voices,", sum(map(len, lines.values())), "lines,", len(todo), "in English"); (OUT.parent / "giong.json").write_text(json.dumps(voices, ensure_ascii=False, indent=1), encoding="utf8") if OUT.parent.exists() else None
+        for w, v in voices.items(): print(f"{w:26} {len(lines.get(w, [])):3} lines, {len(todo.get(w, [])):3} in English  {v['tell']}")
+        print(len(voices), "voices,", sum(map(len, lines.values())), "lines,", sum(map(len, todo.values())), "in English")
     else:
-        import soundfile as sf
-        s = Speaker()
-        if job == "nghe": l = next(l for w, l in todo if w == sys.argv[2]); sf.write(sys.argv[3], *s.say(voices[sys.argv[2]], en[l])); print(en[l])
-        else:
-            i, n = map(int, ([a[5:] for a in sys.argv if a.startswith("part=")] or ["0/1"])[0].split("/")); made = 0
-            for w, l in todo[i::n]:
-                f = OUT / w / (name(l) + ".ogg")
-                if f.exists(): continue
-                f.parent.mkdir(parents=True, exist_ok=True); x, r = s.say(voices[w], en[l]); sf.write(f, x, r, format="OGG", subtype="VORBIS"); made += 1
-            print("spoken", made)
+        begun = time.time(); kept = json.loads(BOOK.read_text(encoding="utf8")) if BOOK.exists() else {}; made = left = 0; s = Speaker()
+        try:
+            for w, l in todo.items():
+                v = voices[w]; fresh = kept.get(w, {}).get("tell") != v["tell"]; need = [x for x in l if fresh or not (OUT / w / (name(x) + ".ogg")).exists()]
+                if need and time.time() - begun > 520: left += len(need); continue      # ten minutes is as long as one command may last
+                if not need: continue
+                f = pattern(s, w, v, kept); slow = 0
+                for x in need:
+                    t = en[x].removeprefix("Cai: ").strip(); seed = int(name(x)[:6], 16)
+                    for n in range(3):      # as long as such a line may last: a voice that runs on or breaks off is asked again
+                        y, r = s.ask(t, seed + n, f); per = len(y) / r / max(6, len(t))
+                        if .035 < per < .16 or len(t) < 14 and len(y) / r < 4.5: break
+                    else: slow += 1
+                    ogg(OUT / w / (name(x) + ".ogg"), level(fiend(y, r, v) if "lower" in v else y, r), r); made += 1
+                k = kept[w]; print(f"{w:22} {k['hz']:4} Hz, off by {k['off']}, {k['tries']} tries, {len(need)} lines" + (f", {slow} of a strange length" if slow else ""), flush=True)
+        finally: s.close()
+        print("spoken", made, "still to do", left, "in %d s" % (time.time() - begun))
