@@ -42,7 +42,7 @@ static func grown(kind: String, s: int, light := false) -> Array:
 			out = [m, l]
 		_:   # ash_tree: burnt, a few embers left in it
 			Props.BARKC = Color("38322e"); out = Props.tree("snag", s); out[1] = MB.new(s); var m: MB = out[0]
-			for i in 5: var a := m.r(0, TAU); m.ball(V(cos(a) * 0.27, m.r(0.3, 2.0), sin(a) * 0.27), V(0.05, 0.11, 0.05), Props.glow(Color("ff5a1c"), 0.75), MB.STONE, 6, 4)
+			Relics.embers(m)
 	Props.BARKC = bark; Props.PAL = pal; return out
 
 # ---------------------------------------------------------------- things
@@ -287,11 +287,8 @@ static func make(kind: String, s: int) -> Array:
 			for q in [[-0.80, 0.25, 0.55, 0.30], [-0.72, -0.28, 0.45, -0.35], [0.58, 0.26, -0.2, 0.35], [0.70, -0.24, 0.3, -0.45]]:
 				var h := V(q[0], 0.42, q[1] * 0.4); var kn := h + V(q[2] * 0.35, -0.24, q[1] * 1.0); var an := kn + V(-q[2] * 0.3, -0.13, q[3] * 0.65); kn.y = maxf(kn.y, 0.07); an.y = 0.035; B.bone(m, h, kn, 0.034, old); B.bone(m, kn, an, 0.026, old); m.tube([an, an + V(0.05, 0.0, q[3] * 0.12), an + V(0.10, -0.01, q[3] * 0.22)], [0.026, 0.036, 0.046], B.dim(Color("5b5044"), 1.0), MB.LEATHER, 7)
 			m.ball(V(-0.92, 0.50, 0.0), V(0.13, 0.08, 0.15), old, MB.SKIN, 9, 5); B.foot(m, 0.35, 5)
-		"ice_spikes":
-			for i in 9: var a := i * 2.4 + s; var d := V(cos(a), 0, sin(a)); var k := 0.085 * i; spike(m, d * k, d * (k + 0.12 * i) + V(0, [2.2, 1.7, 1.3, 1.5, 1.0, 0.8, 0.9, 0.6, 0.5][i], 0), 0.24 - i * 0.014, Props.glow(ICE.lerp(Color("5f9cc0"), 0.12 * i), 0.10), 5, MB.LEATHER)
-		"obsidian":
-			for i in 9: var a := i * 2.4 + s; var d := V(cos(a), 0, sin(a)); var k := 0.095 * i; spike(m, d * k, d * (k + 0.16 * i) + V(0, [1.9, 1.5, 1.1, 1.35, 0.85, 0.7, 0.8, 0.5, 0.45][i], 0), 0.27 - i * 0.015, OBSID.lerp(Color("453a55"), 0.09 * i), 5, MB.LEATHER)
-			m.ball(V(0, 0.06, 0), V(0.5, 0.05, 0.5), Props.glow(Color("ff5a1c"), 0.6), MB.STONE, 10, 4)
+		"ice_spikes": Relics.ice(m, s)
+		"obsidian": Relics.obsidian(m, s)
 		"cairn":
 			var y := 0.0
 			for i in 7:
@@ -304,8 +301,7 @@ static func make(kind: String, s: int) -> Array:
 			if s % 3 == 1: Relics.skull(m, T(V(0.05, 0.42, 0.44), V(-0.2, 0.15, 0)), 1.1, BONE)
 			for i in 6: var a := i * 1.05 + 0.4; m.stone(V(cos(a) * m.r(0.62, 0.8), 0.02, sin(a) * m.r(0.55, 0.75)), V(0.12, 0.08, 0.10) * m.r(0.7, 1.4), Props.GREY, 8)
 			Relics.foot(m, 0.58, 10, false)
-		"basalt":
-			for i in 13: var a := i * 2.4; var k := sqrt(i) * 0.36; var hh := maxf(0.3, (2.3 - k * 1.2) * m.r(0.75, 1.1)); m.tube([V(cos(a) * k, -0.2, sin(a) * k), V(cos(a) * k, hh - 0.03, sin(a) * k), V(cos(a) * k, hh, sin(a) * k)], [0.31, 0.31, 0.27], BASALT.lerp(Color("565258"), m.r(0, 0.6)), MB.STONE, 6, 0.0, V(1, 0, 0))
+		"basalt": Relics.basalt(m, s, BASALT)
 		"dragon_bones":
 			var B := Relics; var old := BONE.lerp(Color("9c8f6c"), 0.25)
 			for i in 6:
@@ -322,9 +318,7 @@ static func make(kind: String, s: int) -> Array:
 				for i in 9: var t := i / 8.0; var p := V(2.28, 0.27, sg * 0.235).lerp(V(2.86, 0.165, sg * 0.095), t); var L := 0.16 if i in [6, 7] else m.r(0.07, 0.11); if m.rng.randf() < 0.9: m.tube([p, p - V(0.01, L * 0.5, -sg * 0.008), p - V(0.035, L, 0)], [0.022, 0.016, 0.002], B.dim(old, 1.12), MB.SKIN, 6)
 				for i in 7: var p := V(2.34, 0.08, sg * 0.25).lerp(V(2.80, 0.07, sg * 0.10), i / 6.0); m.tube([p, p + V(-0.015, m.r(0.05, 0.09), 0)], [0.017, 0.002], B.dim(old, 1.08), MB.SKIN, 5)
 			for q in [[-1.2, 1.15], [0.9, -1.2]]: var p := V(q[0], 0.09, q[1]); B.bone(m, p, p + V(0.62, 0, 0.16 * signf(q[1])), 0.075, old); for k in 4: B.bone(m, p + V(0.70 + 0.02 * k, -0.03, 0.16 * signf(q[1]) + (k - 1.5) * 0.09), p + V(0.98, -0.05, 0.18 * signf(q[1]) + (k - 1.5) * 0.17), 0.026, old)
-		"vent":
-			for i in 11: var a := TAU * i / 11; m.stone(V(cos(a) * 0.55, 0.12, sin(a) * 0.55), V(0.27, m.r(0.25, 0.45), 0.24), BASALT, 8)
-			m.ball(V(0, 0.1, 0), V(0.45, 0.12, 0.45), Props.glow(Color("ff6a1e"), 0.9), MB.STONE, 12, 5)
+		"vent": Relics.vent(m, s)
 		"arch":
 			  # the Mist Gate
 			for x in [-1.25, 1.25]: wall(m, V(x - 0.35, 0, 0), V(x + 0.35, 0, 0), 2.3, 0.75, MARBLE)

@@ -811,6 +811,34 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 
 Đã thử ở bản riêng, tiệm tạm thay bằng `house`, người tạm thay bằng thân dân: `ket` ba map không lỗi, tới được cả 12 người và cửa ra; `quest map foes blows` đạt; đã xem ảnh từng thành. **Chưa thử:** với tiệm thật của `pho.gd` (chưa có trên nhánh nào), `map_pho.py`, và tốc độ khung hình. `quest map` chưa đi qua ba map này vì chúng chưa nằm trong danh sách của game.
 
+## Quản lý 4: ba tòa thành, phần 2 (lời của 36 người, Việt và Anh)
+
+- **BÁO GẤP CHO MỌI NGƯỜI: `.gitignore` dòng 3 là `anh/`, nên git bỏ qua cả thư mục `maps/anh/`.** `git add -A` không báo gì mà tệp không lên nhánh. Tôi đã thêm tệp của mình bằng `git add -f maps/anh/thanh.json`. Đề nghị Chủ Tọa đổi dòng ấy thành `/anh/`; trước lúc đó ai viết `tran.json`, `nhiem-vu.json`, `cu.json` cũng phải dùng `-f`.
+- `maps/pho/thanh.json`: ba thành, mỗi thành 12 người, đúng mã trong bảng; mỗi người 2 câu chào, 3 đến 4 mục hỏi (mỗi mục 2 câu trả lời), 10 câu phiếm, có `sex` và `age`. `maps/anh/thanh.json`: 654 câu tiếng Anh, khóa đúng nguyên văn.
+- Không có câu nào trùng giữa hai người, nên không ai phải dùng chung giọng. Tên mục hỏi ("Hỏi về …") không có bản tiếng Anh vì `giong.py` không đọc chúng.
+- **Đã tự chọn:** mạch riêng của ba thành là số phận quả chuông. Đồng Hoen đúc chuông cho cả nước, giờ chuông nào im thì bị xe kinh đô chở về nấu. Cờ Trắng đã nấu chuông thành bốn mươi thanh gươm, mỗi lá cờ trắng là khăn trải bàn của một nhà còn chờ người. Thành Bạc bọc vải quả lắc vì biết Elen trả mỗi hồi chuông bằng một năm đời.
+- Giữ bí mật: `thanh-1`, `thanh-2` không nhắc Cai là ai, Elen, Mari hay cha anh, chỉ gợi (đội gác cổng bắc điểm danh mười mà được chín tên). `thanh-3` đứng sau chương 9 nên bà Aeronwy nói thẳng tên Elen.
+- **Cho Quản lý 2:** giới tôi dùng cho các thân mới là `chu_vu_khi` nữ, `chu_giap` nam, `chu_duoc` nam, `chu_trang_suc` nữ, `chu_tro` nam, `linh_gac` nam, `chu_thanh` nữ (`chu_tap_hoa`: xem phần 3). Ai khác giới thì tôi không ghi `body`, chỉ ghi `like`.
+- **Cho Chủ Tọa:** trẻ con: Wick (9 tuổi) và Colm (12) mượn thân `pip`; Ebba (11) mượn `dan_0`. Quan trấn thủ Osric mượn thân `edric`, nên trùng mặt với Edric ở chương 7; nếu có thân khác thì đổi giúp.
+- Đã thử: `giong.cast()` và `giong.english()` đọc đủ 36 người, không câu nào thiếu tiếng Anh. **Chưa thử:** hiện trong game (bảng hỏi đáp chưa có), và chưa dựng âm thanh.
+
+## Quản lý 4: năm món đồ còn thô ở chương 8, 9
+
+- `basalt`: 19 cột sáu cạnh đứng khít nhau, nứt ngang thành từng khúc, đầu cột mòn, vài khúc rơi dưới chân. `vent`: ống lửa có họng nóng, vỏ nứt phát sáng và lưỡi nham thạch đã nguội. `obsidian`: mảnh kính đen có vết ghè, đứng trên vỏ đất nứt đỏ thay cho đĩa cam phẳng. `ice_spikes`: vân nứt trắng trong băng, kim sương, chân phủ tuyết. `ash_tree`: vết than hồng chạy dọc thân, tro dưới gốc.
+- Mã mới ở cuối `relics.gd`; `props2.gd` chỉ đổi năm nhánh ấy. Tên, vùng chặn, đèn giữ nguyên, không phải sửa map nào.
+- **Nặng hơn trước** (tam giác một món, trước → nay): `basalt` khoảng 470 → 6.700, `ice_spikes` 405 → 5.800, `obsidian` 485 → 9.000, `vent` 3.600 → 10.200, `ash_tree` 3.900 → 6.800. `c09-an1` có hơn 40 cụm cột đá, nên khi đo FPS lại thì xem map ấy trước; cần nhẹ hơn thì bảo tôi làm bản `_far` như cây thông.
+- Đã thử: `quest foes`, `finds`, `blows`, `map` đều OK; đã xem ảnh `c04-an1`, `c08-an1`, `c09-an1`, `c09-an2`. **Chưa thử:** FPS.
+- Thấy mà không sửa vì không phải hàm của tôi: `Props.tree` để lộ mặt cắt ở đầu trên của rễ, nhìn gần cây cháy sẽ thấy.
+
+## Quản lý 4: ba tòa thành, phần 3 (tiệm thật của Quản lý 1)
+
+- Lấy `scripts/pho.gd` từ nhánh `claude/loving-goodall-lk81ur` (6c9a1b5) đặt vào bản chép để thử; **không** đưa tệp ấy lên nhánh của tôi. Gộp nhánh Quản lý 1 trước hoặc cùng lúc với nhánh này, nếu không ba map sẽ thiếu tiệm.
+- Mỗi thành một kiểu nhà: `thanh-1` dùng đuôi `_gach`, `thanh-2` `_go`, `thanh-3` `_da`.
+- Quầy tiệm thật chìa ra trước 0,30 m so với tôi đã chừa. `map_thanh_ve.py` nay lùi mọi tiệm 0,30 m (`AHEAD`), nên người bán đứng ngoài quầy và đường trước cửa đủ rộng.
+- Tên trùng với thị trấn nên tôi đổi bên mình: Torvald → **Sigurd Đập Bẹp**, Nia → **Ebba ở lều số ba**. Ba đứa trẻ ghi `body` là `tre_trai`, `tre_gai` như Quản lý 1.
+- **Quản lý 2, giới của thân dùng chung cho cả sáu nơi:** `chu_tap_hoa` nam (ba thị trấn đều nam, nên Mags và Tilda của tôi chỉ ghi `like`). Còn hai thân lệch: `chu_duoc` hai nam (thành) một nữ (bà Merrin); `chu_tro` ba nam (Madoc, Hamo, Gethin) hai nữ (Rosamund, Astrid). Đề nghị nặn nam cho cả hai; Quản lý 1 bỏ `body` ở ba người nữ ấy.
+- Đã thử trên bản chép có nối `Pho` và `Thanh`: phép soát của ba map sạch; thử kẹt 60 điểm mỗi map không lỗi, tới được đủ 12 người, đồ nhặt và lối ra; `quest map`, `foes` OK; đã xem ảnh. **Chưa thử:** `map_pho.py` (chưa có), lời trong game, FPS (mỗi tiệm 56.000 đến 70.000 tam giác, mỗi thành bảy tiệm).
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -835,6 +863,9 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
 | Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
 | Ba tòa thành, phần 1: `thanh.gd`, `map_thanh_ve.py` | xong, chờ nối `world.gd` và chờ `tiem_*` | commit có dòng này | bốn dòng cần nối ở mục ngay trên |
+| Ba tòa thành, phần 2: lời của 36 người, `maps/pho/thanh.json`, `maps/anh/thanh.json` | xong, chờ bảng hỏi đáp và chờ dựng giọng | commit có dòng này | `.gitignore` đang chặn `maps/anh/`, xem mục ngay trên |
+| Ba tòa thành, phần 3: đặt vừa tiệm thật, bỏ tên trùng với thị trấn | xong | commit có dòng này | Gộp cùng nhánh Quản lý 1; hai thân lệch giới, xem mục ngay trên |
+| Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
