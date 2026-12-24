@@ -634,6 +634,19 @@ Mỗi món có hai dáng, ở `scripts/vat_c08.gd` và `scripts/vat_c09.gd`.
 - **Đề nghị cho map chính trên SPBoss:** `c08-m08` (nhà của ma mút) nên có `c08_mammoth` và `c08_drum`; `c08-m09` rải hai đến ba `c08_knight`; `c09-m08` Nghĩa Địa Rồng nên có `c09_nest` và `c09_chain`; map trùm chương 9 nên có `c09_crown`. `c09_crown` chỉ dùng từ chương 9 trở đi vì nó nói trước chuyện nhà vua.
 - **Còn lại:** chưa đo FPS. Ba đống lửa ở `c08-an1` và năm hạt giống ở `c09-an1` theo `COT-TRUYEN-AN.md` chưa có trong mã; ai đặt thì tránh các vật mới này.
 
+## 24/12: ba tinh anh của Quản lý 4
+
+| Thân | Tam giác trước → sau | Xương | Đổi gì |
+|---|---|---|---|
+| `ta_coc_dam` | 42.722 → 59.483 | 56 → 90 | lưỡi bốn khúc quất ra khi cắn, thè khi gầm và khi chết; mỗi ngón tay, ngón chân một xương, màng theo ngón; hai dải bùa và lá cờ rách ở miếu; rêu rủ sườn; nọc nằm lọt trong bướu |
+| `ta_soi` | 89.234 → 89.834 | 66 → 72 | bàn chân tròn của thú thay bàn chân dài giống người; lông chân dày hơn; vành tai và lưỡi có lò xo |
+| `ta_nhen_dem` | 89.692, giữ nguyên | 69 | đã đủ mức, bộ dò không báo lỗi, nhìn khác hẳn con thường nên không sửa |
+
+- **Lỗi nặng đã hết:** `ta_coc_dam` chạy trượt chân 2,0 m/s. Cú nhảy viết lại, chân đang đứng thì lùi đúng bằng đất; tốc độ chạy và mốc `strike` giữ như cũ.
+- **Sửa kèm:** rêu của `coc_dam` thường có ngọn trắng do đặt nhầm màu; nay xanh. Mép miệng `ta_coc_dam` trước còn vài sợi da dính giữa hai môi, nay sạch.
+- **Thử:** bộ dò 0 lỗi nặng ở cả ba; `soat.py` OK ở `ta_soi`, `ta_coc_dam`, `coc_dam`; `quest foes finds rivals blows` và bộ sưu tập OK trên bản đã trộn nhánh chính.
+- **Còn nhẹ:** `ta_coc_dam` khựng một ngón ở chỗ lặp khi chạy, khuỷu xòe 85° khi đi; `ta_soi` chìm bàn chân 5 cm khi đi. Ngón chân sói chưa có xương riêng. Chưa đo FPS.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -651,6 +664,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | 5d519f4 | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
 | Lỗi chuyển động nặng của `cai coc_dam phu_09 phu_10`; `pine yew` bản nhẹ | xong, chờ trộn | commit có dòng này | xem mục "lỗi chuyển động của Cai" ngay trên; chưa đo FPS |
 | Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
+| Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
