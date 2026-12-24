@@ -48,16 +48,22 @@ def hon_lanh():
     for S, s in (('L', 1), ('R', -1)): m_ = A(s, 1, 1); sk.add('ax' + S, 'chest', a0 * m_, e0 * m_, .03 * k); sk.add('bx' + S, 'ax' + S, e0 * m_, h0 * m_, .024 * k); sk.add('cx' + S, 'bx' + S, h0 * m_, (h0 + dl * .10 * k) * m_, .02 * k)
     WR = .455 * k; W0 = V(0, 1.44, -.300); sk.add('gieng', 'chest', W0); sk.add('vong', 'gieng', W0); pad(sk, M)
     # ---- đầu: sọ xanh xao, một mắt sáng sâu, mắt kia sau tóc
-    skull(h, col=(.93, .98, 1.02), tris=3200); h.onhead(deep_eye((.0325, .121, .074), (.05, -.05, 1), .0255, .12, 1.4)); h.onhead(orb_((.0345, .123, .078), (.056, .060, .030), 12, stuff=SKIN, col=hexc('05080b'))); h.onhead(orb_((.0350, .128, .099), .0350, 12, stuff=GLOW, slot=5, glow=.95)); h.onhead(orb_((-.0325, .121, .070), .0085, 9, stuff=GLOW, slot=5, glow=.5))
+    import dau_lau as DL, xuong as XU; DL.so(h, crack=8, tris=6400, gone=(-3, 6, -9), col=(.90, .98, 1.05)); h.onhead(orb_((.0300, .1215, .056), .0125, 16, stuff=GLOW, slot=5, glow=1.5)); h.onhead(orb_((.0300, .1215, .050), A(.0200, .0180, .008), 14, stuff=GLOW, slot=5, glow=.45)); h.onhead(orb_((-.0300, .1215, .054), .0052, 12, stuff=GLOW, slot=5, glow=.7))
     h.onhead(orb_((0, .163, -.028), (.086, .090, .104), 18, stuff=CLOTH, slot=4, col=(1.02,) * 3))
     # ---- áo cưới: thân, váy ba tầng rách dài, tay áo rộng
-    sh = h.shirt(.018, .60, .050, .95, col='e6eaec', slot=1, amp=1.5, open_neck=1.455); h.skirt(up(1.03), up(.11), .25 * k, 11, .024 * k, 'e2e8ea', slot=1, grow=.020, rows=30, cols=120, thick=.009, edgefn=lambda Q: k * (.16 * np.abs(np.sin(Q * 6 + 1)) ** 1.5 + .14 * np.abs(np.sin(Q * 11.3)) ** 2))
+    n0 = len(M.parts); sh = h.shirt(.018, .60, .050, .95, col='e6eaec', slot=1, amp=1.5, open_neck=1.455); shp = M.parts[n0]; h.skirt(up(1.03), up(.11), .25 * k, 11, .024 * k, 'e2e8ea', slot=1, grow=.020, rows=30, cols=120, thick=.009, edgefn=lambda Q: k * (.16 * np.abs(np.sin(Q * 6 + 1)) ** 1.5 + .14 * np.abs(np.sin(Q * 11.3)) ** 2))
     h.skirt(up(1.045), up(.52), .17 * k, 9, .022 * k, 'd4dadd', slot=4, grow=.046, rows=20, cols=100, thick=.009, a0=.42, a1=TAU - .42, edgefn=lambda Q: k * (.16 * np.abs(np.sin(Q * 5)) ** 1.4 + .10 * np.abs(np.sin(Q * 13))))
     for S, s in (('L', 1), ('R', -1)):
         m_ = A(s, 1, 1); f0, f1 = J['fore'] * m_, J['hand'] * m_; ln = [[f0 + (f1 - f0) * t + A(0, -.018 * k, 0) + (A(s * .015, -.125 - .05 * t, -.020) * k) * i for i in range(4)] for t in (-.12, .72)]; cloth(sk, M, 'tay' + S, 'fore' + S, ln, 12, 9, .008, .022 * k, 1.4, .16 * k, 1, slot=1, col=(.94, .96, .97), out=(0, 0, -1), spring=dict(stiff=.8, drag=.4, grav=.6), seed=3 + s)
     pad(sk, M)
     for d_ in (.010, -.010): M.add(longbone(J['fore'] + A(0, 0, d_ * k), J['hand'] + A(0, 0, d_ * .8 * k), .0082 * k), ['foreL'], mirror=True, soft=0)
     bonehand(h, 1.5, r=1.25)
+    # ---- cổ xương dài nối đầu với ngực, cổ áo ren rách, nếp vải và dải liệm quấn eo
+    import ba_quai as BQ; BQ.drape_(shp, .013, 6.5, 4, .34)
+    y0, y1 = up(1.42), H_[1] + .035 * hk
+    for i, y in enumerate(np.linspace(y0, y1, 8)): u = i / 7; z = (-.030 + .012 * np.sin(u * PI)) * k; M.add(join([lathe([(0, -.0120), (.0150, -.0120), (.0185, -.008), (.0140, 0), (.0185, .008), (.0150, .0120), (0, .0120)], 12, stuff=BONE, slot=6, col=(.88, .95, 1.0)).map(None, (0, y, z), k), horn([(0, y, z - .012 * k), (0, y - .008 * k, z - .034 * k), (0, y - .020 * k, z - .046 * k)], .0070 * k, 7, 6, col=(.8, .88, .94))] + [longbone((0, y, z), (g_ * .028 * k, y + .002, z - .012 * k), .0042 * k, 6, col=(.84, .92, .97)) for g_ in (1, -1)]), ['chest', 'neck', 'head'], eps=.03)
+    M.add(longbone(V(.012, 1.425, .070), J['arm'] * A(.72, 1, 1) + K(0, .045, .02), .0085 * k, 9, col=(.86, .93, .98)), ['chest', 'claviL'], mirror=True, eps=.03)
+    for i, (at_, ax_, w_) in enumerate((((0, up(1.395), 0), (0, 1, -.28), .020), ((0, up(1.375), 0), (.06, 1, -.22), .013), ((0, up(1.15), 0), (.34, 1, .05), .019), ((0, up(1.12), 0), (-.30, 1, .08), .017))): BQ.wraps(h, [shp], at_, ax_, w_ * k, None, 'f4f8f8' if i < 2 else 'c9d4d8', 1, i + 5, .004, bones=('hips', 'spine', 'chest', 'claviL', 'claviR'))
     # ---- hai tay nhỏ ôm ngực, tay áo sát
     q = tube(curve([a0 - K(.02, -.01, .03), a0, a0 * .5 + e0 * .5, e0, e0 * .45 + h0 * .55], 21), np.interp(np.linspace(0, 1, 21), np.linspace(0, 1, 5), [.036, .036, .031, .030, .036]) * k, 12, stuff=CLOTH, slot=1, col=(.86, .90, .92)); d_ = np.clip(((q.v - e0) @ dl) / (.07 * k) + .5, 0, 1); w_ = np.zeros((len(q.v), len(sk.names)))
     for S, s in (('L', 1), ('R', -1)): p2 = q.map() if s > 0 else q.map(np.diag([-1., 1, 1]), A(0, 0, 0)); p2 = wind(p2) if s < 0 else p2; w2 = w_.copy(); w2[:, sk.i('ax' + S)] = 1 - d_; w2[:, sk.i('bx' + S)] = d_; M.add(p2, w=w2)
@@ -89,7 +95,8 @@ def hon_lanh():
     flows(sk, 'chest', [V(.16, 1.435, -.085), V(0, 1.46, -.17), V(-.16, 1.435, -.085)], K(0, -.30, -.045)); sk.add('orbit', 'root', (0, up(1.05), 0)); pad(sk, M); sk.meta['looks_at'] = True; sk.meta['lights'] = [dict(bone='vong', off=[0, 0, .3], col='slot5', range=4.5, power=.9)]
 
     # ================================================================ động tác
-    m = Mover(h, .20); C = Clips(sk)
+    XU.them(h); pad(sk, M)
+    m = Mover(h, .20); C = XU.Clips(sk)
 
     def fl(p, t, y=.13, x=0., pitch=.08, turn=0., head=0., drift=.16, sway=1., dz=0., lean=0.):
         b = wave(t); m.trunk(p, x, turn, lean + .03 * wave(t, 1, .2) * sway, (.02 * wave(t, 1, .1) * sway, y + .030 * b * sway, dz), pitch, 0, .02 * b * sway, (head, 0, .06 * wave(t, 1, .3) * sway)); [(p.turn('thigh' + S, .25 + .08 * wave(t, 1, q) * sway), p.turn('shin' + S, .55 + .1 * wave(t, 1, q + .2) * sway), p.turn('foot' + S, .6)) for S, q in (('L', 0), ('R', .4))]
