@@ -25,7 +25,7 @@ func _process(dt: float) -> void:
 	shown = lerpf(shown, hero.hp, 1.0 - exp(-8.0 * dt)); face.queue_redraw(); visible = not hide_ and not Speech.on
 
 func pic(id: String) -> Texture2D:
-	if not pics.has(id): pics[id] = Items.picture(id)
+	if not pics.has(id): pics[id] = Brood.picture(id) if id.begins_with("thu-") or id.begins_with("trung-") else Items.picture(id)
 	return pics[id]
 
 func _text(c: Control, at: Vector2, t: String, size := 16, col := Color.WHITE, wide := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void: t = Names.of(t); c.draw_string(font, at + Vector2(1, 2), t, al, wide, size, Color(0, 0, 0, 0.75 * col.a)); c.draw_string(font, at, t, al, wide, size, col)
@@ -39,6 +39,7 @@ func paint(c: Control) -> void:
 	var potion := "vp-thuoc_mau" if b.count("vp-thuoc_mau") > 0 or b.count("vp-thuoc_lon") == 0 else "vp-thuoc_lon"; var p := Vector2(o.x + w + 26, H - 122)
 	var pal: Ally = hero.get_tree().get_first_node_in_group("ban"); var slots := [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]
 	if pal: slots.append([Ally.ALL[pal.who].pic, "R", pal.wait, pal.whole(), ""]); _friend(c, o + Vector2(0, -124), pal)
+	var thu: Pet = hero.get_tree().get_first_node_in_group("thu"); if thu: _pet(c, o + Vector2(0, -160 if pal else -124), thu); if Pet.age(int(thu.data.lv)) == 3: slots.append([Brood.pic_of("thu", thu.data), "U", thu.wait_, thu.cool(), ""])
 	for q in slots:
 		var r := Rect2(p, Vector2(SLOT, SLOT)); c.draw_style_box(Frame.cell(Items.rank(q[0]) if q[1] == "Space" and Items.ALL.has(q[0]) else -1, "", SLOT), r.grow(3)); var t := pic(q[0]) if q[0] else null; if t: c.draw_texture_rect(t, r.grow(-6), false)
 		var cost: float = {"Q": Hero.COST.bell, "C": Hero.COST.dash}.get(q[1], 0.0); var poor: bool = cost > hero.vigor
@@ -74,6 +75,13 @@ func _friend(c: Control, o: Vector2, a: Ally) -> void:
 	if a.down: c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * clampf(maxf(a.help / 2.0, a.lying / 25.0), 0, 1), 10)), Color("8a8f7a")); _text(c, o + Vector2(0, 17), "đang quỵ", 12, Color.WHITE, w, HORIZONTAL_ALIGNMENT_CENTER)
 	else: c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * k, 10)), Color("e8c070") if a.guard > 0 else Color("6fae4a") if k > 0.3 else Color("d8702e"))
 
+## The creature that goes with him: name, level, life, and under it how full it is.
+func _pet(c: Control, o: Vector2, a: Pet) -> void:
+	var w := 210.0; var k := clampf(a.life / a.top, 0, 1); _text(c, o, Cast.KINDS[a.kind][0], 17, Color(Spells.CLANS[a.clan]).lightened(0.35)); _text(c, o, "Cấp %d" % a.data.lv, 14, Color("ffd890"), w, HORIZONTAL_ALIGNMENT_RIGHT)
+	c.draw_rect(Rect2(o + Vector2(-2, 6), Vector2(w + 4, 17)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w, 9)), Color("1c2414")); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * k, 9)), Color("8a8f7a") if a.down else Color("4a9e8a") if k > 0.3 else Color("d8702e")); c.draw_rect(Rect2(o + Vector2(0, 19), Vector2(w * float(a.data.full) / 100.0, 2.5)), Color("d8b45a") if not a.hungry() else Color("e0402a"))
+	if a.down: _text(c, o + Vector2(0, 17), "đang nằm nghỉ", 12, Color.WHITE, w, HORIZONTAL_ALIGNMENT_CENTER)
+	elif a.order != "theo": _text(c, o + Vector2(0, 17), Pet.ORDERS[a.order], 12, Color("ffe6a0"), w, HORIZONTAL_ALIGNMENT_CENTER)
+
 ## His strength: the bell and the dash take of it. It turns red for a moment when it is not enough.
 func _vigor(c: Control, o: Vector2, w: float) -> void:
 	var k := clampf(strength / hero.full, 0, 1); var red := lack > 0 and fmod(lack, 0.2) > 0.1
@@ -101,7 +109,7 @@ func _pie(c: Control, r: Rect2, k: float, col: Color) -> void:      # the part k
 
 func tell(text: String, id := "") -> void:      # a line at the side, gone after a while
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", soft); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.size_flags_horizontal = Control.SIZE_SHRINK_END; var h := HBoxContainer.new(); p.add_child(h); h.add_theme_constant_override("separation", 10)
-	if id: var t := TextureRect.new(); t.texture = pic(id); t.custom_minimum_size = Vector2(46, 46); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; h.add_child(t)
+	if id: var t := TextureRect.new(); t.texture = pic(id); t.custom_minimum_size = Vector2(46, 46); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; h.add_child(t)
 	var l := Label.new(); text = Called.fit(text); l.text = text; l.add_theme_font_size_override("font_size", 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text.length() > 34 else TextServer.AUTOWRAP_OFF; if text.length() > 34: l.custom_minimum_size.x = 270
 	l.add_theme_color_override("font_color", Items.col(id).lightened(0.15) if id and (Items.ALL.has(id) or Items.GOODS.has(id)) else Color("f0e6d2")); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(l); news.add_child(p)
 	if news.get_child_count() > 6: news.get_child(0).free()

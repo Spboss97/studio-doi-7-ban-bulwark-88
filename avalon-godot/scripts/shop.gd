@@ -13,6 +13,7 @@ const BACK := 0.25      # so much of the price he gets for what he sells
 static func price(id: String) -> int:      # 0: not for sale
 	if Items.ALL.has(id): return BY_RANK[Items.rank(id)] if Items.rank(id) < 4 else 0
 	if PRICE.has(id): return PRICE[id]
+	if Tack.ALL.has(id): return Tack.PRICE[Tack.ALL[id][1]]
 	var n := int(id.right(2)) if id.right(2).is_valid_int() else 0
 	return 14 + 8 * n if id.begins_with("vp-qu_") else 20 + 6 * n if id.begins_with("vp-co_") else 90 + 25 * n if id.begins_with("vp-tl_") else 0
 static func worth(t: Dictionary) -> int: return floori(price(t.id) * BACK * (1.0 + 0.15 * int(t.forge)))
@@ -35,6 +36,8 @@ static func stock(kind: String, map: String, land: int, level: int) -> Array:
 		"quang": out += ["vp-manh_chuong", "vp-quang_sao", "vp-qu_%02d" % maxi(1, n - 2)] + two.call("vp-qu_") + ["vp-dau_toi", "vp-da_may"] + (["vp-an_tho"] if n >= 7 else [])
 		"tap_hoa": out += ["vp-chia_khoa", "vp-thuoc_mau", "vp-thuoc_giai", "vp-cao_soi", "vp-vo_soi", "vp-long_gio", "vp-mat_qua", "vp-tro_lua", "vp-dau_toi"]
 		"vu_khi", "giap": out += ["vp-dau_toi"]
+	var fit := {"giap": ["co", "lung"], "trang_suc": ["bua"], "tap_hoa": ["co", "bua"]}      # for the creature that goes with him: what this far a smith or a jeweller has
+	if fit.has(kind): out += Tack.ALL.keys().filter(func(k): return Tack.place(k) in fit[kind] and Tack.ALL[k][1] <= (0 if kind == "tap_hoa" else best))
 	var once := []; for k in out: if k not in once: once.append(k)
 	return once
 
@@ -84,7 +87,7 @@ func fill() -> void:
 func _detail() -> void:
 	var gear := Items.ALL.has(pick); var t: Dictionary = bag.things[at] if at >= 0 else {"id": pick, "forge": 0, "extra": []}; var col := Items.col(pick); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); right.add_child(h); h.add_child(ui._framed(pick, 110)); var v := VBoxContainer.new(); h.add_child(v)
 	v.add_child(Frame.title(ui._label(Items.name_of(pick) + ("  +%d" % t.forge if t.forge > 0 else ""), 25, col, 390), 26, col)); v.add_child(ui._label("%s%s" % [Items.RANKS[Items.rank(pick)], " · " + Items.PLACE_NAMES[Items.place(pick)] if gear else ""], 17, col.lightened(0.2)))
-	right.add_child(ui._label(Items.ALL[pick][3] if gear else Items.GOODS[pick][2], 18, Color(1, 1, 1, 0.75), 526))
+	right.add_child(ui._label(Items.ALL[pick][3] if gear else (Items.GOODS[pick][2] + ("\n" + Tack.tell(pick) if Tack.ALL.has(pick) else "")), 18, Color(1, 1, 1, 0.75), 526))
 	if gear:
 		var place := Items.place(pick); var old := bag.at(place); var a := Items.gives(old.id, old.forge, old.get("extra", [])) if old else {}; var b := Items.gives(pick, t.forge, t.get("extra", [])); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 5); right.add_child(g)
 		var keys := b.keys(); for k in a: if not k in keys: keys.append(k)
