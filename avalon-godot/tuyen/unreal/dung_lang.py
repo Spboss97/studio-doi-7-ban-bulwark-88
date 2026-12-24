@@ -1,6 +1,6 @@
 """Run inside Unreal, beside Nguon/ made by lang.py: brings the village in, dresses it, lights a low autumn sun, saves the level /Game/Avalon/Oakheart, takes one picture for each of the four cameras (Anh/*.png), measures frames a second (Anh/fps.txt), closes.
 UnrealEditor.exe AvalonThu.uproject -ExecCmds="py E:/AI/Avalon-Unreal/dung_lang.py"   (add -LangGiu to keep the window open; -LangChup to skip building and only take pictures)"""
-import json, math, os, random, sys, time, traceback
+import hashlib, json, math, os, random, sys, time, traceback
 import unreal
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); SRC = HERE + '/Nguon'; ROOT = '/Game/Avalon'; OUT = HERE + '/Anh'; os.makedirs(OUT, exist_ok=True)
 import dung_map as D
@@ -46,10 +46,22 @@ def smoke_stuff():
     uv, ti, wp = E(unreal.MaterialExpressionTextureCoordinate, -900, 0), E(unreal.MaterialExpressionTime, -900, 200), E(unreal.MaterialExpressionObjectPositionWS, -900, 400); a = custom(m, NOISE + 'float h = 1 - U.y; float x = U.x - .5; float o = dot(O.xy, .013); x += (f.n(float3(h * 2.2 - T * .16, o, T * .05)) - .5) * .55 * h - .14 * h * h; float w = lerp(.05, .30, h); float s = exp(-x * x / (w * w)); float d = f.b(float3(x * 5, h * 5 - T * .30, o)) ; return saturate(s * smoothstep(.22, .62, d) * smoothstep(0, .06, h) * pow(1 - h, 1.3) * .55);', ['U', 'T', 'O'], 1, -500, 100); link(uv, '', a, 'U'); link(ti, '', a, 'T'); link(wp, '', a, 'O'); mel.connect_material_property(a, '', P.MP_OPACITY)
     c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.42, .40, .38, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
 
-def build():
-    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); D.bring([(SRC + '/m_%d.glb' % i, ROOT + '/Lang/m_%d' % i) for i in range(n)]); say('brought in'); mats, mesh = {}, []; se = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem); known = sorted(list(KIND) + list(LEAFY) + ['water'], key=len, reverse=True)
+class Later(Exception): pass
+def bring_new(n):      # only what has changed since the last time; saved as it goes, so that a run cut short is not lost
+    book = OUT + '/da-nhap.json'; had = json.load(open(book)) if os.path.exists(book) else {}; t = time.time(); todo = []
     for i in range(n):
-        o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/m_%d' % i, True)) if isinstance(q, unreal.StaticMesh)), None); mesh.append(o)
+        name = M['meshes'][i]['name']; sign = hashlib.md5(open(SRC + '/m_%d.glb' % i, 'rb').read()).hexdigest()
+        if had.get(name) != sign or not lib.does_directory_exist(ROOT + '/Lang/' + name): todo.append((i, name, sign))
+    say('%d of %d to bring in' % (len(todo), n))
+    for k in range(0, len(todo), 6):
+        if time.time() - t > 330: raise Later('%d left, run again' % (len(todo) - k))
+        part = todo[k:k + 6]; D.bring([(SRC + '/m_%d.glb' % i, ROOT + '/Lang/' + name) for i, name, _ in part])
+        for i, name, sign in part: lib.save_directory(ROOT + '/Lang/' + name, False, True); had[name] = sign
+        json.dump(had, open(book, 'w')); say('%d brought in, %.0f s' % (k + len(part), time.time() - t))
+def build():
+    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); bring_new(n); mats, mesh = {}, []; se = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem); known = sorted(list(KIND) + list(LEAFY) + ['water'], key=len, reverse=True)
+    for i in range(n):
+        o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/' + M['meshes'][i]['name'], True)) if isinstance(q, unreal.StaticMesh)), None); mesh.append(o)
         if o is None: say('no mesh %d %s' % (i, M['meshes'][i]['name'])); continue
         slots = o.get_editor_property('static_materials')
         for k, s in enumerate(slots):
@@ -105,4 +117,5 @@ class Shots:      # looks through each camera, waits until the light has settled
 try:
     levels.load_level(ROOT + '/Oakheart') if '-LangChup' in LINE else build()
     shots = Shots()
+except Later as e: say(str(e)); unreal.SystemLibrary.quit_editor()
 except Exception: say(traceback.format_exc()); unreal.SystemLibrary.quit_editor()
