@@ -647,6 +647,25 @@ Mỗi món có hai dáng, ở `scripts/vat_c08.gd` và `scripts/vat_c09.gd`.
 - **Thử:** bộ dò 0 lỗi nặng ở cả ba; `soat.py` OK ở `ta_soi`, `ta_coc_dam`, `coc_dam`; `quest foes finds rivals blows` và bộ sưu tập OK trên bản đã trộn nhánh chính.
 - **Còn nhẹ:** `ta_coc_dam` khựng một ngón ở chỗ lặp khi chạy, khuỷu xòe 85° khi đi; `ta_soi` chìm bàn chân 5 cm khi đi. Ngón chân sói chưa có xương riêng. Chưa đo FPS.
 
+## 24/12: sáu đồng đội vào `Ally.ALL` (Quản lý 4)
+
+Cả tám người nay đi cùng Cai được. Gặp và nói chuyện ở chương của họ thì mở, phím P mời, phím R ra chiêu.
+
+| Người | Mở ở | Tự làm | Chiêu R (hồi chiêu) | Sức đánh so với Cai |
+|---|---|---|---|---|
+| Maud | 3 | Ném lọ độc từ xa; Cai dưới nửa máu thì ném lọ thuốc, 20 giây một lần | Sương Lành: hồi 35 máu, xóa hiệu ứng xấu (35 giây) | 15% |
+| Gunnar | 4 | Cuốc làm quái vỡ giáp | Nện Đất: choáng 1 giây trong 3 m (22 giây) | 19% |
+| Anselm | 5 | Năng lượng của Cai hồi nhanh thêm 25% | Chuông Câm: xóa đạn trong 5 m, quái chậm 3 giây (28 giây) | 18% |
+| Pip | 6 | Nhặt đồ rơi, chỉ tay về rương ẩn trong 9 m | Huýt Sáo: quái thường ngừng đuổi 3 giây (30 giây) | 18% |
+| Edric | 7 | Hô trước khi trùm ra đại chiêu (đo được 1,3 giây) | Hiệu Lệnh: Cai đánh mạnh thêm 15% trong 6 giây (30 giây) | 22% |
+| Elen | cuối 10 | Chặn đạn sát Cai, 3 giây một lần | Sóng Chuông: hai vòng quanh Cai và Elen, choáng (30 giây) | 25% |
+
+- **Đạt:** `quest ally` cho cả tám người (đi theo, đánh, chiêu, quỵ, đỡ dậy), thêm phép thử mới cho việc tự làm của từng người; `quest foes finds rivals blows`; `ban` ở `c03-m01`, `c06-an1`. Chạy trên bản đã gộp `main` 4539223. Đã xem hình sáu chiêu và cửa sổ P.
+- **Elen** chỉ mời được sau khi có mảnh ký ức chương 10, cùng điều kiện với lúc cô xuất hiện trong trại. Lời thoại của năm người kia không nói gì về Cai, Elen hay Kỵ Sĩ Quạ.
+- **Sửa kèm:** cửa sổ P cuộn được vì tám ô dài hơn màn hình; ảnh trong ô không còn bị kéo dài. Ở map ẩn, người kể chuyện chỉ mượn thân (Bedwyr mượn thân Edric, cô bé mượn thân Elen), nên nói chuyện với họ không còn mở khóa đồng đội.
+- **Đã tự chọn:** Hiệu Lệnh thêm 15% thay vì 20% như bản ý tưởng, vì dùng luôn trạng thái Hăng máu có sẵn, khỏi thêm hệ số vào `hero.gd`. Chiêu và lọ thuốc của Maud lớn theo máu tối đa của Cai (29% và 10%) để cuối game vẫn có ích. Huýt Sáo không tác dụng lên trùm và trùm phụ. Pip không nhổ cây thuốc mọc hoang (phải bấm E) và chỉ đứng lại chỉ rương khi Cai đang đứng yên. Edric chỉ báo cho trùm thường, chưa báo trùm phụ và Vua Không Tên.
+- **Chưa thử:** người thật chơi (độ mạnh mới đo bằng máy, trên một con quái đứng yên), FPS, các map chính ngoài `c03-m01` vì không có trong kho. `TEP.txt` chưa dựng lại. Lời thoại mới, cần Chủ Tọa đọc duyệt.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -665,6 +684,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Lỗi chuyển động nặng của `cai coc_dam phu_09 phu_10`; `pine yew` bản nhẹ | xong, chờ trộn | commit có dòng này | xem mục "lỗi chuyển động của Cai" ngay trên; chưa đo FPS |
 | Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
 | Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
+| Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.

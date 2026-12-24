@@ -11,7 +11,7 @@ const ALL := {
 	"anselm": {name = "Anselm", land = 5, role = "Giữ nhịp", does = "Đánh bằng chuông tay. Có ông bên cạnh, năng lượng của Cai hồi nhanh thêm 25%.", skill = "Chuông Câm", tells = "Xóa đạn trong 5 m, quái quanh đó chậm đi 3 giây.", cool = 28.0, life = 0.85, harm = 0.75, every = 2.1, pic = "vp-chuong_tay"},
 	"pip": {name = "Pip", land = 6, role = "Tìm đồ", does = "Nhặt đồ rơi ném về cho Cai, chỉ tay về phía rương ẩn khi tới gần.", skill = "Huýt Sáo", tells = "Quái thường ngừng đuổi trong 3 giây.", cool = 30.0, life = 0.65, harm = 0.60, every = 1.7, pic = "vp-ruong_go"},
 	"edric": {name = "Edric", land = 7, role = "Chỉ huy", does = "Chém gươm cạnh Cai, hô báo trước khi trùm sắp ra đại chiêu.", skill = "Hiệu Lệnh", tells = "Cai đánh mạnh thêm 15% trong 6 giây.", cool = 30.0, life = 0.95, harm = 0.90, every = 2.3, pic = "vk-kiem_linh"},
-	"elen": {name = "Elen", land = 10, role = "Cộng hưởng", does = "Đẩy sóng âm từ xa, chặn đạn bay sát Cai, 3 giây một lần.", skill = "Sóng Chuông", tells = "Hai vòng sóng quanh Cai và Elen, đẩy lùi và làm choáng quái trong 4,5 m.", cool = 30.0, life = 0.7, harm = 0.72, every = 1.8, pic = "vp-manh_chuong", where = "ở chương 10, sau khi Vua Không Tên ngã xuống"}}
+	"elen": {name = "Elen", land = 10, role = "Cộng hưởng", does = "Đẩy sóng âm từ xa, chặn đạn bay sát Cai, 3 giây một lần.", skill = "Sóng Chuông", tells = "Hai vòng sóng quanh Cai và Elen, đẩy lùi và làm choáng quái trong 4,5 m.", cool = 30.0, life = 0.7, harm = 0.72, every = 1.8, pic = "vp-manh_chuong", where = "ở cuối chương 10"}}
 const FROM := {"odo": 6.0, "maud": 4.6, "elen": 4.6}      # these fight from so far
 const AFTER := {"elen": 10}      # she comes only when the king of this chapter has fallen
 const SAYS := {
@@ -267,7 +267,7 @@ func _seeks(gap: float, me: Vector2, h: Vector2, dt: float) -> void:      # Pip:
 	if aid > 0 or body.acting != "": return
 	aid = 0.4; var best := 6.0
 	for l: Loot in get_tree().get_nodes_in_group("loot"):
-		if l.taken or l.is_box() or l.clock < l.flying + 0.4 or told.has(l): continue
+		if l.taken or l.wild or l.is_box() or l.clock < l.flying + 0.4 or told.has(l): continue
 		var d := spot(l).distance_to(h); if d > 1.2 and d < best: best = d; prize = l; hunt_ = 0.0
 	if prize or hero.body.pace > 0.3 or gap > 4.0: return      # he only stands and points while Cai is not on his way
 	for c in world.story.secrets:
