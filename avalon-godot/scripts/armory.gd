@@ -13,7 +13,7 @@ func _ready() -> void:
 	for e in ENDS: all.append(["end", e, "%s: %s" % [Items.KINDS[e[0]], e[2]]])
 	for c in 11: all.append(["bell", c, "Sóng chuông" if c == 0 else "Hồi %d: %s" % [c, Items.name_of("vk-" + String(Items.RES[c - 1][1]))]])
 	for s in Spells.MOB: all.append(["mob", s, Spells.MOB[s]])
-	for c in 10: for s in Spells.THRONES[c]: all.append(["king", s, Spells.KING[s], c + 1])
+	for c in 11: for s in Spells.THRONES[c]: all.append(["king", s, Spells.KING[s], c + 1])
 	for c in 10: all.append(["combo", c + 1, Spells.COMBO[c]])
 	for c in 10: for k in 3: all.append(["phu", "%d-%d" % [c + 1, k + 1], Feats.NAMES[c][k], c + 1, k])
 	for n: String in King.DECREES: all.append(["vua", n, Decree.CALLED[n], King.DECREES[n][3]])

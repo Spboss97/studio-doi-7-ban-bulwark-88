@@ -24,6 +24,6 @@ func _init() -> void:
 		for c in old.moves.get_animation_list() if OS.get_environment("CHI") else []:
 			if not lib.has_animation(c): lib.add_animation(c, old.moves.get_animation(c))
 		var lost := Array(old.moves.get_animation_list()).filter(func(c): return not lib.has_animation(c)); old.moves = lib
-		if h.meta.has("shield"): old.meta["shield"] = h.meta.shield
+		for k in ["shield", "nam"]: if h.meta.has(k): old.meta[k] = h.meta[k]
 		var e := ResourceSaver.save(old, "res://nhan-vat/%s.res" % n, ResourceSaver.FLAG_COMPRESS); print("thay ", n, " ", error_string(e), " ", h.clips.size(), " động tác, xương lệch %.4f" % off, " MẤT %s" % [lost] if lost else "")
 	quit()

@@ -45,13 +45,13 @@ func _init() -> void: layer = 5; visible = false; process_mode = Node.PROCESS_MO
 func begin(s: Adventure) -> Shop:
 	story = s; ui = s.pack; var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	root.set_anchors_preset(Control.PRESET_CENTER); root.offset_left = -640; root.offset_right = 640; root.offset_top = -380; root.offset_bottom = 380; add_child(root); Frame.window(root, "tui", 1280)
-	title = Frame.title(ui._label(""), 25); title.position = Vector2(340, -13); title.size = Vector2(600, 44); title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; root.add_child(title)
-	for q in [[Vector2(38, 96), Vector2(620, 630)], [Vector2(668, 96), Vector2(574, 630)]]: root.add_child(Frame.field(q[0], q[1]))
+	title = Frame.title(ui._label(""), 25); title.position = Vector2(340, -18); title.size = Vector2(600, 44); title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; root.add_child(title)
+	for q in [[Vector2(38, 96), Vector2(620, 556)], [Vector2(668, 96), Vector2(574, 556)]]: root.add_child(Frame.field(q[0], q[1]))
 	for i in 2: var b := ui._button(["Mua", "Bán"][i], turn.bind(i == 1)); b.position = Vector2(40 + i * 110, 50); b.custom_minimum_size.x = 100; root.add_child(b); tabs.append(b)
 	var coin := ui._framed("vp-dong_vang", 38); coin.position = Vector2(690, 50); root.add_child(coin); gold = ui._label("", 22, Color("ffe0a0")); gold.position = Vector2(738, 54); root.add_child(gold)
 	var x := ui._button("Đóng  (Esc)", close); x.position = Vector2(1112, 50); root.add_child(x)
-	var sc := ScrollContainer.new(); sc.position = Vector2(50, 108); sc.size = Vector2(598, 606); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(sc); left.add_theme_constant_override("h_separation", 8); left.add_theme_constant_override("v_separation", 8); sc.add_child(left)
-	right.position = Vector2(690, 114); right.size = Vector2(530, 596); right.add_theme_constant_override("separation", 12); root.add_child(right); return self
+	var sc := ScrollContainer.new(); sc.position = Vector2(50, 108); sc.size = Vector2(598, 532); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(sc); left.add_theme_constant_override("h_separation", 8); left.add_theme_constant_override("v_separation", 8); sc.add_child(left)
+	right.position = Vector2(690, 114); right.size = Vector2(530, 522); right.add_theme_constant_override("separation", 12); root.add_child(right); return self
 
 func open(p: Dictionary, map_: String) -> void:
 	keeper = p; map = map_; bag = story.hero.bag; visible = true; story.hero.busy = true; get_tree().paused = true; Sound.flat("nut"); turn(false)
