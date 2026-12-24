@@ -45,7 +45,7 @@ def material(name):
             col = custom(m, 'return T * lerp(.42, 1.1, smoothstep(0, 1, A)) * lerp(1, V * 2, .6);', ['T', 'V', 'A'], 3, -400, 0); link(t, 'RGB', col, 'T')
         else: col = custom(m, 'return pow(max(V, 0), 2.2);', ['V', 'A'], 3, -400, 0)
         link(vc, '', col, 'V'); link(vc, 'A', col, 'A'); half = E(unreal.MaterialExpressionMultiply, -150, 150); half.set_editor_property('const_b', .45); link(col, '', half, 'A'); mel.connect_material_property(half, '', P.MP_SUBSURFACE_COLOR)
-        m.set_editor_property('tangent_space_normal', False); no = E(unreal.MaterialExpressionVertexNormalWS, -600, 700); up = custom(m, 'return N * Parameters.TwoSidedSign;', ['N'], 3, -400, 700); link(no, '', up, 'N'); mel.connect_material_property(up, '', P.MP_NORMAL)      # the normals of a crown point outwards on both sides of a leaf
+        m.set_editor_property('tangent_space_normal', False); no = E(unreal.MaterialExpressionVertexNormalWS, -600, 700); mel.connect_material_property(no, '', P.MP_NORMAL)      # the normals of a crown point outwards on both sides of a leaf
         ti = E(unreal.MaterialExpressionTime, -900, 600); wind = custom(m, NOISE + 'float g = f.n(float3(W.xy * .0016 - T * float2(.55, .12), 0)); float s = sin(T * 2.6 + W.x * .017 + W.y * .023) * .5; float2 w = float2(.92, .38) * (g * g * 1.25 + s * .16 * (.4 + g)) * %f; return float3(w * A * A, -dot(w, w) * .0045 * A * A);' % (26 if name == 'grass' else 14), ['W', 'T', 'A'], 3, -400, 500)
         link(wp, '', wind, 'W'); link(ti, '', wind, 'T'); link(vc, 'A', wind, 'A'); mel.connect_material_property(wind, '', P.MP_WORLD_POSITION_OFFSET); rough.set_editor_property('r', .85)
     else:

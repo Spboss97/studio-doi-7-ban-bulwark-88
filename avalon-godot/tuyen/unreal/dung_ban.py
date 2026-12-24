@@ -32,7 +32,7 @@ def build():
         if len(at) == 1: t = D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], t.translation); a.set_actor_transform(t, False, False); a.set_actor_label(name); continue
         a = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([D.place(q) for q in at], False, True)
     say('%d copies stand' % count)
-    for x, y, z, w, d in M['water']: a = actors.spawn_actor_from_object(lib.load_asset('/Engine/BasicShapes/Plane'), unreal.Vector(x * 100, (z + d / 2 - 400) * 100, y * 100)); a.set_actor_scale3d(unreal.Vector(1200, 800, 1)); a.static_mesh_component.set_material(0, mats['water']); a.set_actor_label('water')      # out to the horizon
+    for x, y, z, w, d in M['water']: a = actors.spawn_actor_from_object(lib.load_asset('/Engine/BasicShapes/Plane'), unreal.Vector(x * 100, (z + d / 2 - 2000) * 100, y * 100)); a.set_actor_scale3d(unreal.Vector(8000, 4000, 1)); a.static_mesh_component.set_material(0, mats['water']); a.set_actor_label('water')      # out to the horizon
     L.M = dict(people=[dict(who=FOLK[q[0]], eye=[q[1], floor(q[1], q[2]), q[2]], yaw=-q[3], clip='work' if len(q) > 4 and q[4] == 'work' else 'talk', rate=1.0) for q in M.get('folk', []) if q[0] in FOLK]); got = L.bring_people({k: L.material(k) for k in L.PEOPLE})
     for q in L.M['people']:
         if q['who'] not in got: continue

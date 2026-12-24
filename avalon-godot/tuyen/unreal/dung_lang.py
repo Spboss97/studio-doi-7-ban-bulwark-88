@@ -168,8 +168,12 @@ def build():
     lib.save_directory(ROOT, False, True); levels.save_current_level(); say('SAVED')
 
 class Shots:      # looks through each camera, waits until the light has settled, takes the picture, counts frames
-    def __init__(s, name='huong'): s.i, s.t, s.step, s.n, s.fps = 0, time.time(), 'wait', 0, []; s.h = unreal.register_slate_post_tick_callback(s.tick); s.cams = sorted([a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Canh_')], key=lambda a: a.get_actor_label()); s.name = name; s.look()
-    def look(s): a = s.cams[s.i]; levels.eject_pilot_level_actor(); levels.editor_set_viewport_realtime(True); levels.editor_set_game_view(True); unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(a.get_actor_location(), a.get_actor_rotation()); s.t = time.time(); s.step = 'wait'; s.n = 0
+    def __init__(s, name='huong'): s.i, s.t, s.step, s.n, s.fps = 0, time.time(), 'wait', 0, []; s.h = unreal.register_slate_post_tick_callback(s.tick); s.cams = sorted([a for a in actors.get_all_level_actors() if a.get_actor_label().startswith('Canh_')], key=lambda a: a.get_actor_label()); s.name = name; s.home = [(a.get_actor_location(), a.get_actor_rotation()) for a in s.cams]; s.look()
+    def look(s): a = s.cams[s.i]; levels.eject_pilot_level_actor(); levels.editor_set_viewport_realtime(True); levels.editor_set_game_view(True); s.hold(); s.t = time.time(); s.step = 'wait'; s.n = 0
+    def hold(s):      # a picture through a camera leaves the view tied to it, and the next move of the view drags that camera along: every one is put back where it belongs
+        for a, (at, turn) in zip(s.cams, s.home):
+            if (a.get_actor_location() - at).length() > .1 or abs(a.get_actor_rotation().yaw - turn.yaw) > .01 or abs(a.get_actor_rotation().pitch - turn.pitch) > .01: say('%s had moved' % a.get_actor_label()); a.set_actor_location_and_rotation(at, turn, False, False)
+        unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(*s.home[s.i])
     def quiet(s):      # no shader or texture is still being made
         try: return unreal.AssetRegistryHelpers.get_asset_registry() and s.warm()
         except Exception: return time.time() - s.t > 45
@@ -177,11 +181,11 @@ class Shots:      # looks through each camera, waits until the light has settled
         s.beat = getattr(s, 'beat', []) + [time.time()]; b = s.beat[-21:]; s.beat = b; return len(b) == 21 and b[-1] - b[0] < 2
     def tick(s, dt):
         try:
-            past = time.time() - s.t
+            past = time.time() - s.t; s.step == 'shoot' and s.hold()
             if s.step == 'wait' and (past > 12 and s.quiet() or past > 200): s.step = 'count'; s.t = time.time(); s.n = 0
             elif s.step == 'count':
                 s.n += 1
-                if past > 4: s.fps.append(s.n / past); s.file = '%s/%s_%d.png' % (OUT, s.name, s.i); os.path.exists(s.file) and os.remove(s.file); unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, s.file, s.cams[s.i]); s.step = 'shoot'; s.t = time.time()
+                if past > 4: s.hold(); s.fps.append(s.n / past); s.file = '%s/%s_%d.png' % (OUT, s.name, s.i); os.path.exists(s.file) and os.remove(s.file); unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, s.file, s.cams[s.i]); s.step = 'shoot'; s.t = time.time()
             elif s.step == 'shoot' and ((os.path.exists(s.file) and past > 3) or past > 90):
                 say('picture %d %s fps %.0f' % (s.i, os.path.exists(s.file), s.fps[-1])); s.i += 1
                 if s.i < len(s.cams): s.look()
