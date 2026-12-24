@@ -28,7 +28,7 @@ func run(world: Node3D) -> void:
 	Sound.fake = names; Sound.book = {}; Sound.streams = {}; Sound.note = true; await wait(0.6)
 	var part := "" if w.words().size() < 2 or w.words()[1].contains("=") else String(w.words()[1])
 	if part in ["", "cai"]: await _cai(); await _finds()
-	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _menu(); _speech()
+	if part in ["", "quai"]: await _creatures(); _spells(); await _land(); await _limits(); await _ballads(); await _menu(); _speech()
 	if part in ["", "vua"]: await _kings()
 	keep(); var off := all.keys().filter(func(k): return not on_list(k)); say(off.is_empty(), "every name asked for is on the list (%d)" % all.size() if off.is_empty() else "names that nobody makes: %s" % [off])
 	print("ASKED ", " ".join(all.keys()))
@@ -70,7 +70,7 @@ func _creatures() -> void:
 			var b: Beast = w.herd.add(k, 0, Vector2(7.4, 0.9)); b.sees = 1.0; b.wait = 999.0; await wait(0.05); b.alarm(); b.suffer(1.0, h.global_position); h.landed(b, 1.0); b.suffer(9999.0, h.global_position), 0.1)
 	await hears("a hard blow", ["trung-nang"], func(): var b: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); h.landed(b, 99.0), 0.0); w.herd.clear_all(); await wait(0.2)
 	var b2: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); b2.wait = 999.0; h.place(Vector3(7.4, 0, 2.6), PI); free_(); await hears("a real blow of the spear", ["vung-thuong", "trung-thit"], func(): h.hit(), 0.8)
-	b2.life = 9999.0; b2.top = 9999.0; Spells.peace = false; h.safe = 99.0; await hears("a fight begins", ["nhac-danh-*"], func(): b2.mood = "hunt", 1.0); Spells.peace = true; w.herd.clear_all(); await wait(6.5); say(Sound.me.tune.begins_with("nhac-nen"), "after the fight the song of the land comes back: " + Sound.me.tune); h.safe = 0.0
+	b2.life = 9999.0; b2.top = 9999.0; Spells.peace = false; h.safe = 99.0; await hears("a fight begins", ["nhac-danh-*"], func(): b2.mood = "hunt", 1.0); Spells.peace = true; w.herd.clear_all(); await wait(6.5); say(Sound.quiet_song(Sound.me.tune), "after the fight the song of the land comes back: " + Sound.me.tune); h.safe = 0.0
 
 func _kings() -> void:
 	var at_ := Vector2(7.4, 0.9)
@@ -101,7 +101,9 @@ func _land() -> void:
 		w.plan.land = n; w.plan.biome = n; w.B = Biome.of(w.plan)
 		for sky in [[12.0, "quang"], [1.0, "quang"], [12.0, "mua"], [12.0, "dong"], [12.0, "gio"], [1.0, "bao_tuyet"]]: w.heaven.set_now(sky[0], sky[1]); var q := Sound.me._airs(); most = maxi(most, q.size()); for k in q: o[k] = 1
 		if Sound.me._airs().is_empty(): sad.append(n)
-		all[Sound.me.songs()[-1]] = 1; if not on_list(Sound.me.songs()[-1]): say(false, "no song for land %d" % n)
+		for day in [true, false]:
+			var l := Songs.here(w.plan, day); if l.size() < 2: say(false, "too few pieces for land %d" % n)
+			for s_ in l: all[s_] = 1; if not on_list(s_): say(false, "nobody makes " + s_)
 	for k in o: all[k] = 1
 	w.B = Biome.of({"land": 8}); var white := Sound.steps(w, h.global_position); w.B = b; var hall: Variant = w.castle; w.castle = {"x": 1}; var stone := Sound.steps(w, h.global_position); w.castle = hall; all[white] = 1; all[stone] = 1; say(white == "chan-tuyet" and stone == "chan-da", "in the snow and in a hall: %s, %s" % [white, stone])
 	w.plan = was; w.B = b; say(sad.is_empty() and o.size() > 15, "the twelve lands have %d sounds of their own, at most %d at once" % [o.size(), most])
@@ -133,3 +135,12 @@ func _speech() -> void:      # what is said: the file is found by the line, crea
 	say(Voice.heard.size() == 1, "of sixty that see him at once one speaks: %d" % Voice.heard.size()); say(Voice.fiend("ky_si", "chet", p, true) != "", "a boss is not kept waiting"); say(Voice.fiend("soi", "thay", p, true) == "", "a wolf says nothing")
 	var o := true; for k in q: for t in ["thay", "danh", "chet"]: o = o and q[k].has(t) and q[k][t].all(func(x): return x.size() == 2 and x[0] != "" and x[1] != "")
 	say(o and q.size() == 12, "%d creatures have words, each with its English" % q.size()); say(Voice.say("bram", "Không có tiếng này") == 0.0, "a line without a voice keeps nobody waiting")
+
+func _ballads() -> void:      # one quiet piece, two minutes of the land alone, the next one; the night has others
+	var m: Sound = Sound.me; w.heaven.hour = 12.0; Sound.me.song = ""; m.rest = m.clock; m.turn = 0; await wait(1.0); var day := Songs.here(w.plan, true); var night := Songs.here(w.plan, false)
+	say(day.size() == 2 and night.size() == 2 and not day.any(func(n): return n in night), "this land has its own by day %s and by night %s" % [day, night]); say(m.tune == day[0], "at noon: " + m.tune)
+	for v in m.decks: if v.name == m.song: v.p.stop()      # the test runs faster than its loudspeaker, so the end is brought about
+	await wait(0.6); say(m.tune == "" and absf(m.rest - m.clock - Songs.GAP) < 3.0, "it ends, then %.0f s without music" % (m.rest - m.clock)); m.rest = m.clock + 1.0; await wait(1.6); say(m.tune == day[1], "then the next: " + m.tune)
+	w.heaven.hour = 23.5; await wait(6.0); say(m.tune == night[0], "at night: " + m.tune); w.heaven.hour = 12.0; await wait(6.0); say(m.tune in day, "in the morning: " + m.tune)
+	say(Songs.LIST.size() == 20 and range(1, 21).all(func(i): return names.has("nhac-co-%02d" % i)), "twenty pieces, each on the list")
+	var plan := {"city": true, "land": 4}; say(Songs.here(plan, true) != Songs.here(plan, false) and Songs.here(plan, true) != Songs.here({"land": 4}, true), "a city has other music than the land round it, and by night another")

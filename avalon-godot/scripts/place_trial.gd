@@ -21,7 +21,7 @@ func run(world: Node3D) -> void:
 	Sound.fake = names; Sound.book = {}; Sound.streams = {}; Sound.enter(w); for i in 4: await w.get_tree().physics_frame
 	way = Way.new().build(w.solids); for f in w.folk: way.block(Vector2(f.position.x, f.position.z), 0.35)
 	var t0 := Time.get_ticks_msec(); var spent := []
-	var parts := [_tour, _body, _heard, _live, _skies] if DisplayServer.get_name() == "headless" else [_seen]      # drawn, only the look of it: the rest needs no picture
+	var parts := [_tour, _body, _heard, _live, _town, _skies] if DisplayServer.get_name() == "headless" else [_seen]      # drawn, only the look of it: the rest needs no picture
 	for f: Callable in parts: await f.call(); spent.append(snappedf((Time.get_ticks_msec() - t0) / 1000.0, 0.1)); print("PART ", f.get_method(), " ", spent[-1])
 	o.giay = spent[-1]
 	o.map = w.key; o.loi = bad.size(); for q in bad.slice(0, 12): print("FAIL ", q)
@@ -110,6 +110,16 @@ func _seen() -> void:      # with a picture: in a strong wind the land itself mo
 		var n := 0; var all := 0; for x in range(0, two[0].get_width(), 4): for y in range(0, two[0].get_height(), 4): all += 1; var c: Color = two[0].get_pixel(x, y); var d: Color = two[1].get_pixel(x, y); n += int(absf(c.r - d.r) + absf(c.g - d.g) + absf(c.b - d.b) > 0.06)
 		got.append(snappedf(100.0 * n / all, 0.1))
 	o.hinh_dong = got; if got.max() < 1.0: fail("gió thổi mà cảnh đứng im: %s %% điểm ảnh động" % str(got))
+
+func _town() -> void:      # where people live they are heard: by day, more softly by night, the tower at noon
+	if not Songs.town(w.plan) and not Songs.village(w.plan): return
+	var what := "canh-pho" if Songs.town(w.plan) else "canh-xom"; var loud := []; var f: Node3D = w.folk[0] if w.folk else null; if f: h.place(f.global_position + Vector3(0, 0, 1.4))
+	for q in [[12.0, "-ngay"], [0.5, "-dem"]]:
+		w.heaven.set_now(q[0], "quang" if "quang" in w.heaven.list else w.heaven.list[0]); await w.get_tree().process_frame; var a: Dictionary = Sound.me._airs(); loud.append(snappedf(a.get(what + q[1], 0.0), 0.01)); if loud[-1] < 0.1 or loud[-1] > 0.65: fail("tiếng người ở %s là %.2f" % [what + q[1], loud[-1]])
+	w.heaven.hour = 11.99; Sound.note = true; Sound.asked = {}; for i in 120: await w.get_tree().process_frame
+	if not Sound.asked.has("chuong-pho"): fail("giữa trưa không nghe chuông")
+	Sound.me.street = 0.0; for i in 4: await w.get_tree().process_frame
+	o.pho = loud; o.nhac = [Songs.here(w.plan, true), Songs.here(w.plan, false)]; Sound.note = false
 
 func _live() -> void:      # the loudspeakers themselves follow him from one place to the most different one
 	if trail.size() < 2: return

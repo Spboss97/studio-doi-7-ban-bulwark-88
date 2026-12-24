@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent)); from lam_map import GODOT, ROOT
 
 src = (ROOT / "tuyen/am-thanh.py").read_text(encoding="utf8"); a = src.index("\nT = {}"); q = {}; exec(compile(src[a:src.index("\ndef ", a)], "am-thanh.py", "exec"), q)      # only its lists: the rest wants numpy and a graphics card
-names = [k + (f"-{i + 1}" if v[2] > 1 else "") for k, v in q["T"].items() for i in range(v[2])] + ["canh-" + k for k in q["P"]] + ["nhac-" + k for k in q["M"]]
+names = [k + (f"-{i + 1}" if v[2] > 1 else "") for k, v in q["T"].items() for i in range(v[2])] + ["canh-" + k for k in q["P"]] + ["nhac-" + k for k in q["M"]] + q["OWN"]
 import giong; names += [f"loi/quai-{w}/{giong.name(l[0])}" for w, v in __import__("json").loads((ROOT / "maps/quai-noi.json").read_text(encoding="utf8")).items() for g in v.values() for l in g]; names += [f"loi/quai-{w}/{giong.name(l)}" for w, v in __import__("json").loads((ROOT / "maps/loi/boss-phu.json").read_text(encoding="utf8")).items() for g in v.values() for l in g]      # what the creatures say
 
 

@@ -52,7 +52,7 @@ const APART_ := 5.5     # things farther from each other than this are two place
 static var me: Sound; static var fake := {}; static var note := false; static var asked := {}      # for tests: names that are to be there though no file is; count what is asked for
 static var level := {"Nhac": 0.7, "Tieng": 0.9, "Canh": 0.7, "Loi": 1.0}; static var known := {}; static var book := {}; static var read_ := false
 var clock := 0.0; var voices := []; var ears := []; var decks := []; var loops := []; var last := {}; var serial := 0; var tick := 0.0; var world: Node3D; var ear := AudioListener3D.new(); var at_menu := false
-var tune := ""; var kept := {}; var fight := 0.0; var won := 0.0; var recall := 0.0; var hushed := 0.0; var quiet := 1.0; var growl := 5.0; var mouth: AudioStreamPlayer; var spots := []; var places := []; var hall := 0.0; var echo := AudioEffectReverb.new(); var smith := 2.0; var airs := {}; var rng := RandomNumberGenerator.new()
+var tune := ""; var song := ""; var rest := 2.0; var turn := 0; var wish := ""; var kept := {}; var fight := 0.0; var won := 0.0; var recall := 0.0; var hushed := 0.0; var quiet := 1.0; var growl := 5.0; var mouth: AudioStreamPlayer; var spots := []; var places := []; var hall := 0.0; var echo := AudioEffectReverb.new(); var smith := 2.0; var airs := {}; var rng := RandomNumberGenerator.new()
 
 # ---------------------------------------------------------------- what the others call
 ## A sound at a place. from: begin so many seconds into it. Gives back a number by which it can be stopped, 0 when it is not heard.
@@ -143,7 +143,7 @@ static var streams := {}
 static func stream(n: String, round_ := false) -> AudioStream:      # round_: it goes on and on
 	if streams.has(n): return streams[n]
 	var s: AudioStream
-	if not fake.is_empty(): var w := AudioStreamWAV.new(); w.mix_rate = 8000; var d := PackedByteArray(); d.resize(1600 if not round_ else 8000); w.data = d; s = w      # a fifth of a second of nothing
+	if not fake.is_empty(): var w := AudioStreamWAV.new(); w.mix_rate = 8000; var d := PackedByteArray(); d.resize(160000 if quiet_song(n) else 1600 if not round_ else 8000); w.data = d; s = w      # a fifth of a second of nothing
 	elif ResourceLoader.exists(DIR + n + ".ogg"): s = load(DIR + n + ".ogg")
 	else: s = AudioStreamOggVorbis.load_from_file(DIR + n + ".ogg")      # as am-thanh.py has laid it there, before Godot has taken it in
 	if s is AudioStreamOggVorbis: s.loop = round_
@@ -212,9 +212,25 @@ func _round(p: Vector2, day: float, rain: float, life: float) -> Dictionary:
 			if k > 0.03: o["canh-" + n] = maxf(o.get("canh-" + n, 0.0), k)
 	return o
 
+## Towns and villages: people talk, softly, and there is an even hush under it; louder where many stand together, by night only behind the shutters.
+func _street(p: Vector2, day: float, rain: float) -> Dictionary:
+	var big := Songs.town(world.plan); var near := 0.0; for f in world.folk: if is_instance_valid(f): near += 1.0 - smoothstep(3.0, 11.0, p.distance_to(Vector2(f.global_position.x, f.global_position.z)))
+	if not big and not Songs.village(world.plan) and near < 0.05: return {}
+	var k := (0.26 if big else 0.14 if Songs.village(world.plan) else 0.0) + (0.34 if big else 0.28) * clampf(near / 3.0, 0.0, 1.0); k *= 1.0 - 0.6 * smoothstep(0.1, 0.6, rain); var what := "canh-pho" if big else "canh-xom"
+	return {what + "-ngay": k * day, what + "-dem": k * 0.8 * (1.0 - day)}
+var hour_ := -1; var street := 6.0
+func _town(dt: float) -> void:      # single sounds of the street, one at a time and never near: a hammer, hoofs, somebody who cries his wares; the tower tells morning, noon, evening and midnight
+	var big := Songs.town(world.plan); if not big and not Songs.village(world.plan): return
+	var h := int(world.heaven.hour); if h != hour_: if hour_ >= 0 and h in [6, 12, 18, 0]: _bell(3)
+	hour_ = h; street -= dt; if street > 0.0: return
+	street = rng.randf_range(9.0, 20.0) if big else rng.randf_range(16.0, 34.0); if world.heaven.daylight() < 0.5 or float(world.heaven.now.air.get("rain", 0.0)) > 0.4: return
+	var from: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(11.0, 17.0) + world.him(); at(["bua", "vo-ngua", "rao"][rng.randi() % 3] if big else ["vo-ngua", "bua"][rng.randi() % 2], from, -7.0)
+func _bell(times: int) -> void:
+	var w := world; for i in times: get_tree().create_timer(0.1 + 3.4 * i).timeout.connect(func(): if is_instance_valid(w) and w == world: flat("chuong-pho", -12.0))
+
 func _hammer() -> void:      # where there is an anvil and it is day, somebody is at work: two or three blows, then a rest
 	var p: Vector2 = world.herd.here()
-	for q in places: if q[0] == "lo-ren" and p.distance_to(q[1]) < 13.0 and world.heaven.daylight() > 0.4: at("ren", Vector3(q[1].x, 1.0, q[1].y), -9.0); return
+	for q in places: if q[0] == "lo-ren" and p.distance_to(q[1]) < 13.0 and world.heaven.daylight() > 0.4: at("bua" if not takes("bua").is_empty() else "ren", Vector3(q[1].x, 1.0, q[1].y), -9.0); return
 
 func _title() -> void: _leave(); at_menu = true
 func _leave() -> void:
@@ -228,8 +244,9 @@ func _process(dt: float) -> void:
 	if world and world.is_inside_tree(): var c := get_viewport().get_camera_3d(); ear.global_transform = Transform3D(c.global_basis if c else Basis.IDENTITY, world.him() + Vector3(0, 1.4, 0))      # it is Cai who hears, left and right are those of the picture
 	tick -= dt; if tick <= 0: tick = 0.25; _look()
 	var wet := move_toward(echo.wet, (hall if world else 0.0) * 0.5, dt * 0.25); if wet != echo.wet: echo.wet = wet; AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Tieng"), 0, wet > 0.004)
+	if world and world.is_inside_tree() and not get_tree().paused: _town(dt)
 	if world and not get_tree().paused: smith -= dt; if smith <= 0: smith = rng.randf_range(1.6, 2.4) if rng.randf() < 0.6 else rng.randf_range(5.0, 9.0); _hammer()
-	_mix(decks, dt, 0.7); _mix(loops, dt, 0.45)
+	_mix(decks, dt, 0.3 if tune == "" or quiet_song(tune) else 0.7); _mix(loops, dt, 0.45)
 	if world and not get_tree().paused: growl -= dt; if growl <= 0: growl = rng.randf_range(4.0, 9.0); _growl()
 
 func _mix(l: Array, dt: float, quick: float) -> void:      # each goes towards how loud it is to be; what has faded is stopped
@@ -247,20 +264,21 @@ func _look() -> void:
 		if loops.any(func(v): return v.name == k): continue
 		var free := loops.filter(func(v): return v.name == ""); if free.is_empty(): break
 		free[0].name = k; free[0].k = 0.0; free[0].p.stream = stream(k, true); free[0].p.play(rng.randf() * 20.0 if fake.is_empty() else 0.0)
+	for v in decks: if v.name != "" and v.name == song and v.k > 0.0 and not v.p.playing: kept.erase(song); v.name = ""; v.k = 0.0; song = ""; wish = ""; rest = clock + Songs.GAP      # played to its end: now the land alone is heard for a while
 	var want := _wants(); if want == tune: return
 	tune = want; if note and want: _noted(want)
 	if want == "": return
 	var d: Dictionary = {}
 	for v in decks: if v.name == want: d = v
 	if d.is_empty(): d = decks[0] if decks[0].k <= decks[1].k else decks[1]; if d.p.playing and d.name: kept[d.name] = d.p.get_playback_position()
-	if d.name != want: d.name = want; d.k = 0.0; d.p.stream = stream(want, want != "nhac-thang"); d.p.play(float(kept.get(want, 0.0)) if want.begins_with("nhac-nen") else 0.0)      # the song of the land goes on from where a fight broke into it
+	if d.name != want: d.name = want; d.k = 0.0; d.p.stream = stream(want, want != "nhac-thang" and not quiet_song(want)); d.p.play(float(kept.get(want, 0.0)) if want.begins_with("nhac-nen") or quiet_song(want) else 0.0)      # the song of the land goes on from where a fight broke into it
 
 func _wants() -> String:      # what is to be played now: the first of these that is there
 	for n: String in songs(): if there(n): return n
 	return ""
 func songs() -> Array:
-	if world == null: return ["nhac-menu"] if at_menu else []
-	var land := int(world.plan.get("biome", world.plan.get("land", world.plan.get("chapter", 3)))); var l := ["nhac-nen-%02d" % land]
+	if world == null: return ([wish] if wish else ["nhac-menu"] + _ballad([10, 13].map(Songs.file).filter(there))) if at_menu else []
+	var land := int(world.plan.get("biome", world.plan.get("land", world.plan.get("chapter", 3)))); var quiet_ := Songs.here(world.plan, world.heaven.daylight() > 0.5); var l := _ballad(quiet_) if not quiet_.is_empty() else ["nhac-nen-%02d" % land]
 	if clock < recall: return ["nhac-ky-uc"] + l
 	if clock < won: return ["nhac-thang"] + l
 	for f in world.story.foes:
@@ -269,6 +287,15 @@ func songs() -> Array:
 		return (["nhac-trum-%02d-2" % f.throne] if f.act > 1 else []) + ["nhac-trum-%02d" % f.throne, "nhac-danh-3"] + l
 	var me_: Vector2 = world.herd.here(); if not world.hero.down and world.herd.all.any(func(b): return b.mood == "hunt" and b.at.distance_to(me_) < 13.0): fight = clock + 5.0      # it does not break off between two of them
 	return (["nhac-danh-%d" % (1 + land % 3)] if clock < fight else []) + l
+
+static func quiet_song(n: String) -> bool: return n.begins_with("nhac-co-") or n.begins_with("nhac-ai-")
+func _ballad(l: Array) -> Array:      # one of these, or nothing while it is time to rest. From map to map of one land it goes on; day and night, town and field change it
+	if song != "" and not song in l: kept.erase(song); song = ""; turn = 0; rest = clock + 4.0
+	if song == "" and clock >= rest and not l.is_empty(): song = l[turn % l.size()]; turn += 1
+	return [song] if song != "" else []
+## A piece out of the list of the first screen, at once.
+static func listen(n: String) -> void:
+	if _up(): me.kept.erase(n); me.song = n; me.wish = n; me.tick = 0.0
 
 func _growl() -> void:      # one of those who are near and at rest is heard now and then
 	var p: Vector2 = world.herd.here(); var l: Array = world.herd.all.filter(func(b): return b.mood in ["rest", "stroll"] and b.at.distance_to(p) < 12.0)
@@ -303,6 +330,7 @@ func _airs() -> Dictionary:      # what the land sounds like here and now: name 
 	var gale := smoothstep(1.3, 2.4, wind); add.call("gio", gale * lerpf(0.85, 0.35, most)); add.call("gio-hu", gale * lerpf(0.30, 0.75, most))      # a gale roars over open ground and howls between things
 	add.call("gio", 0.42 * (1.0 - smoothstep(0.05, 0.45, most)) * (0.4 if under else 1.0))      # on open ground nothing breaks the wind
 	for k in here: o[k] = maxf(o.get(k, 0.0), here[k])
+	var town := _street(p, day, rain); for k in town: if town[k] > 0.03: o[k] = town[k]
 	var d := _water(p); var near := clampf(1.0 - d / 9.0, 0.0, 1.0)
 	if d < INF and float(world.B.get("lava", 0.0)) > 0.5: add.call("soi-suc", 0.7 * near)
 	elif d < INF and land < 11 and float(world.B.get("ice", 0.0)) < 0.5: add.call("song", (0.7 if not Land.STREAMS.is_empty() else 0.2) * near)
