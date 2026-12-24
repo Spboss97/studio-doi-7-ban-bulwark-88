@@ -1119,3 +1119,10 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 **(2) `tuyen/map_tran_ve.py`, xong.** `ALL(Map, curve, blob, hall, ring)` trả về ba map, `LAND` cho biết `land` của từng map (khóa `tran-1` không đọc được số chương từ tên). Người ghi `["nguoi:MÃ", x, z, hướng, "work"]`, đủ 10 mã mỗi map.
 - `K` của `map_an.py` chỉ đọc `world.gd`: `map_pho.py` cần đọc thêm `KINDS` của `pho.gd haven.gd joinery.gd shore.gd`.
 - Thử trên bản chép: ba map đặt đủ mọi món, thử kẹt 160 điểm mỗi map không lỗi. Lối vào hai đầu hiện mượn miệng hang của map ẩn, Chủ Tọa chọn cổng.
+
+**(3) `maps/pho/tran.json` và `maps/anh/tran.json`, xong.** 30 người, 586 lời, mỗi lời một câu tiếng Anh. Mỗi thị trấn có một đứa trẻ (8, 9, 11 tuổi) và người từ 65 trở lên; 14 nam, 16 nữ.
+- **Chủ quán trọ ở cả ba thị trấn là `khach_3`** (`"rest": 20`), đứng trước cửa quán.
+- Tên các mục hỏi ("Hỏi về …") là chữ trên nút, không ai đọc thành tiếng, nên không có trong tệp tiếng Anh. Câu `Cai: ` thì có.
+- **Quản lý 2:** ba đứa trẻ ghi `body` là `tre_trai` và `tre_gai`, chưa có trong danh sách thân. Lúc chưa nặn thì mượn `pip` và `dan_0`. Người nào không hợp thân mới thì ghi thẳng `dan_*`, `lai_buon`, `tho_ren`.
+- **Quản lý 3:** các mẩu đã dùng, để nhiệm vụ nối vào mà không nói ngược. Ngã Ba Sồi: chuông im trước, lửa tới sau; bé Wyn ghép tên bố từ vụn gỗ; quyển sổ quán trọ bị cạo một dòng. Bến Đèn: Nia là một trong mười một đứa trẻ tu viện; bà Seren từng tắt đèn đúng đêm thuyền lũ trẻ đi qua; Hilde đóng chiếc thuyền ấy. Chân Núi Khói: cái bát thứ mười luôn vỡ; đất đập chín nhịp; Kỵ Sĩ Quạ tới hỏi thăm người cầm thương.
+- Thử: `quest map` và thử kẹt của cả ba map đều qua, trên bản chép có nối `Pho`. Chưa thử được lời thoại trong game vì `map_pho.py` và danh sách hỏi chưa có.

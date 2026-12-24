@@ -173,7 +173,7 @@ static func _snow(m: MB, W: float, D: float, y0: float, rise: float) -> void:   
 
 # ---------------------------------------------------------------- shops
 static func _shop(m: MB, trade: String, look: int, i: int) -> void:
-	var W := 4.0; var D := 3.0; var H1 := 2.12; var H2 := 1.62; var z := D / 2; var n: int = ["vu_khi", "giap", "duoc", "luong", "tap_hoa", "trang_suc", "quang"].find(trade); var paint: Color = PAINT[(n + i) % 4]; var gf := n % 2 == 0 or look == 2
+	var W := 4.0; var D := 3.0; var H1 := 2.12; var H2 := 1.62; var z := D / 2; var n: int = ["vu_khi", "giap", "duoc", "luong", "tap_hoa", "trang_suc", "quang"].find(trade); var paint: Color = PAINT[(n + i) % 4]; var gf := n % 2 == 0
 	_house(m, look, W, D, H1, H2, [1.75, 1.60, 2.35][look], gf, [[-1.05, -0.2, 0.86, 1.90], [0.72, 0.90, 1.66, 0.98]], [[0.80, H1 + 0.50, 0.62, 0.72]] if n % 3 else [[0.35, H1 + 0.50, 0.50, 0.72], [1.25, H1 + 0.50, 0.50, 0.72]], paint)
 	Haven._door(m, -1.05, z + 0.02, 0.76, 1.56, paint)
 	# the open window: a small room with shelves and a warm light in it
@@ -390,7 +390,7 @@ static func _well(m: MB, look: int) -> void:
 	m.tube([V(w, y, 0), V(w + 0.05, y, 0), V(w + 0.05, y - 0.26, 0.10), V(w + 0.22, y - 0.26, 0.10)], [0.018, 0.018, 0.018, 0.022], IRON, MB.METAL, 6); Wares.cord(m, [V(0.05, y - 0.10, 0.09), V(0.05, 0.98, 0.09)], 0.013); Haven._bucket(m, V(0.05, 0.62, 0.09), 0.85); Haven._bucket(m, V(-0.95, 0, 0.55), 1.0); _tub(m, V(1.02, 0, 0.52), 0.75, 9)
 	Wares.foot(m, 0.95, 0.95, 12, 10)
 static func _spring(m: MB) -> void:      # the mountain has hot water: a round basin that is never cold, with a stone mouth it runs from
-	_ringwall(m, 0.98, 0.46, 0.26, true); m.sheet(func(u: float, v: float) -> Vector3: var a := u * TAU; return V(cos(a) * v * 0.90, 0.34 + 0.012 * sin(v * 22.0 + a * 3.0), sin(a) * v * 0.90).lerp(V(0, 0.34, 0), 0.0 if v > 0.02 else 0.5), 28, 10, func(u: float, v: float) -> Color: return Props.glow(Color("5fb0b4").lerp(Color("c8ecec"), smoothstep(0.75, 1.0, v) + 0.4 * smoothstep(0.35, 0.0, v)), 0.10), MB.METAL, Vector2(1, 1))
+	_ringwall(m, 0.98, 0.46, 0.26, true); m.sheet(func(u: float, v: float) -> Vector3: var a := u * TAU; var q := maxf(v, 0.006) * 0.90; return V(cos(a) * q, 0.34 + 0.012 * sin(q * 24.0 + a * 3.0), sin(a) * q), 28, 10, func(u: float, v: float) -> Color: return Props.glow(Color("5fb0b4").lerp(Color("c8ecec"), smoothstep(0.75, 1.0, v) + 0.4 * smoothstep(0.35, 0.0, v)), 0.10), MB.METAL, Vector2(1, 1))
 	Mason.pier(m, 0, -1.10, -0.1, 1.55, 0.62, 0.42, Color("a8a397")); Mason.hewn(m, T(V(0, 1.62, -1.10)), V(0.80, 0.16, 0.56), Color("b8b3a6"), 0.03); m.ball(V(0, 1.02, -0.86), V(0.20, 0.22, 0.12), Color("9a978c"), MB.STONE, 14, 9); for e: float in [-1.0, 1.0]: m.ball(V(e * 0.075, 1.07, -0.755), V(0.028, 0.020, 0.014), Color("2a2a28"), MB.STONE, 7, 5); m.ball(V(e * 0.14, 1.22, -0.88), V(0.05, 0.075, 0.04), Color("9a978c"), MB.STONE, 8, 5)      # a bear's head, worn by hands
 	m.tube([V(0, 0.95, -0.74), V(0, 0.90, -0.62), V(0, 0.72, -0.52), V(0, 0.36, -0.47)], [0.040, 0.048, 0.055, 0.080], Props.glow(Color("a8dcdc"), 0.18), MB.METAL, 9); m.ball(V(0, 1.74, -1.10), V(0.42, 0.10, 0.30), SNOW, MB.CLOTH, 14, 6)
 	for k in 5: var a := 2.2 + 0.5 * k; m.ball(V(sin(a) * 1.0, 0.52, cos(a) * 1.0), V(0.20, 0.055, 0.15), SNOW.lerp(ASH, 0.3 * (k % 2)), MB.CLOTH, 10, 5, Basis(Vector3.UP, a))
