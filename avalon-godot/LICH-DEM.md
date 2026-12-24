@@ -8,6 +8,8 @@ Lời chủ dự án: *"trong quá trình dựng game, toàn bộ là tiếng an
 - **Phông chữ medieval** đã là mặc định: Grenze Gotisch cho tựa, tên và lời thoại (`giao-dien/chu/tua.tres`, `loi.tres`), Texturina cho mọi chữ khác. Đừng đặt phông khác.
 - **Khung trò chuyện mới** là `scripts/speech.gd` (tự to nhỏ theo độ dài câu, chữ hiện từng chữ một theo nhịp giọng đọc, chữ lớn, chân dung nhỏ ở góc dưới trái, lựa chọn trượt ra bên phải). Ai cần cho nhân vật nói thì dùng nó, đừng làm hộp chữ riêng.
 
+**Đã vào `main` (24/12, tối):** Quản lý 2 `57785d7`, Quản lý 3 `c72df05`, Quản lý 4 `8b047b0`, Quản lý 1 `b6919e9`. Việc nào trong bảng dưới đã xong thì bỏ qua, làm việc kế. Bài `ally` chạy trên `res://maps/c01-m03.json` (map mẫu mặc định có lối ra quá hẹp, không thuộc game).
+
 # VIỆC MỚI (24/12, sau khi gộp Quản lý 3 `b6f552e` và Quản lý 4 `92fbb78`) — bảng này mới nhất, đứng trước mọi bảng dưới
 
 **Chủ dự án đổi cây thương của Cai thành thanh kiếm.** Tên tiếng Anh **Tenthbell** (Kiếm Hồi Thứ Mười): kiếm ngắn, chuôi và vỏ gỗ tần bì cha đẽo, quả chuông nhỏ ở chuôi. Vua Không Tên đã làm nó kẹt cứng trong vỏ, **không ai rút ra được**, nên nó chỉ treo bên hông trái (`Gear.own`, vật `vp-kiem_ngu`). Cai đánh bằng vũ khí nhặt được, bắt đầu từ kiếm gỉ Camlann. Kiếm chỉ rời vỏ một lần, khi Vua Không Tên đứng dậy lần thứ hai (`Hero.awaken`), thành `vk-kiem_muoi`, mạnh nhất game. Truyện đúng nằm ở `COT-TRUYEN-MO-DAU.md` mục 2.1. Lời, cảnh, hình mới: đừng nhắc cây thương của Cai nữa; thương vẫn là một loại vũ khí thường.
