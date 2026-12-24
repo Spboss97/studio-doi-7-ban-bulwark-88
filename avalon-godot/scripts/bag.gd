@@ -58,9 +58,12 @@ func brew(id: String) -> bool:
 ## What he does not need goes back into the fire: shards and ore, more for a better thing. What he wears stays.
 func melt(i: int) -> int:
 	if is_worn(i): return 0
-	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + 2 * int(things[i].forge); things.remove_at(i)
-	for p in worn: if worn[p] > i: worn[p] -= 1
+	var n: int = [1, 2, 3, 5, 8][Items.rank(things[i].id)] + 2 * int(things[i].forge); lose(i)
 	goods["vp-manh_chuong"] = count("vp-manh_chuong") + n; goods["vp-quang_sao"] = count("vp-quang_sao") + n; changed.emit(); return n
+
+func lose(i: int) -> void:      # it is his no more
+	things.remove_at(i)
+	for p in worn: if worn[p] > i: worn[p] -= 1
 
 func resonance() -> int:      # the relic weapon and the charm of one chapter ring together
 	var a := Items.chapter(at("vk").id) if worn.has("vk") else 0; var b := Items.chapter(at("phu").id) if worn.has("phu") else 0; return a if a == b else 0

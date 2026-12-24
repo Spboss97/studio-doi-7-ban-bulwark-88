@@ -5,7 +5,7 @@ extends Node3D
 
 const REACH := 1.15                            # what is counted (coins, ore) comes to him from here
 const XP := 14
-var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
+var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var shop := Shop.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
 
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
@@ -25,7 +25,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
 	if alone and not real: _ready_for(r)
 	add_child(trade); trade.begin(self); _grow(plan); if not "hai" in world.words(): world.lawn.clear()
-	add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
+	add_child(shop.begin(self)); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
 
 ## Whoever only tries out a side boss comes as strong as he would be by that chapter.
 func _ready_for(n: int) -> void:
@@ -246,7 +246,8 @@ func _gather(l: Loot) -> void:
 	get_tree().create_timer(0.24).timeout.connect(func(): _have(id))
 
 func _take(l: Loot) -> void:
-	l.take(hero); if l.key: bag.done[l.key] = 1; unsaved = 1.0
+	l.take(hero); if l.has_meta("nv"): world.errand.got(l.get_meta("nv")); return      # what a side quest looks for
+	if l.key: bag.done[l.key] = 1; unsaved = 1.0
 	var id := l.id; get_tree().create_timer(0.24).timeout.connect(func(): _have(id))      # by then it may be gone itself
 
 func _have(id: String) -> void:
@@ -274,7 +275,7 @@ func _process(dt: float) -> void:
 		if (l.gear() or l.wild) and d < best: best = d; near = l
 		elif not l.gear() and not l.wild and d < REACH: _take(l)
 	for b in boxes: if is_instance_valid(b) and not b.breaks() and not b.opened: var d := b.global_position.distance_to(me); if d < best: best = d; near = b
-	if world.legend.on_it(): near = null
+	if world.legend.on_it() or world.errand.on_it(): near = null
 	for f in foes:
 		if not f.awake or f.dead: continue
 		hud.king = f      # his is the bar at the top

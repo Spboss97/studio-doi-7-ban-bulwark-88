@@ -10,6 +10,7 @@ var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := Ran
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
 var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
 var folk: Array[Folk] = []; var partner: Folk; var quiet := 0.0; var key := ""; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
+var menu := MenuTalk.new(); var errand := Errand.new(); var aside_ := 0.0      # who has more to say than one line; what people ask for (scripts/menu_talk.gd, errand.gd); how long a word of his own still stands there
 var legend := Legend.new()                     # the tales told on the quiet hidden maps, and what is asked for (scripts/legend.gd)
 var repose := Repose.new()                     # fires, benches and chairs he can sit by (scripts/repose.gd)
 var hidden := Hidden.new()                     # the ways into the hidden maps and out of them (scripts/hidden.gd)
@@ -144,7 +145,7 @@ func put(m: Array, x: float, z: float, turn := 0.0, size := Vector2.ZERO, scale_
 
 static func own_(kind: String) -> GDScript:      # things of one land only: c10_NAME lives in vat_c10.gd
 	return load("res://scripts/vat_%s.gd" % kind.left(3)) if kind.length() > 4 and kind[0] == "c" and kind[3] == "_" and kind.substr(1, 2).is_valid_int() else null
-static func known(kind: String) -> Array: return own_(kind).KINDS[kind] if own_(kind) else KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Shore.KINDS[kind]
+static func known(kind: String) -> Array: return own_(kind).KINDS[kind] if own_(kind) else KINDS[kind] if kind in KINDS else Haven.KINDS[kind] if kind in Haven.KINDS else Joinery.KINDS[kind] if kind in Joinery.KINDS else Pho.KINDS[kind] if kind in Pho.KINDS else Thanh.KINDS[kind] if kind in Thanh.KINDS else Shore.KINDS[kind]
 
 func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 	match kind:
@@ -171,7 +172,7 @@ func _make(kind: String, i: int) -> Array:   # the bodies of one thing
 		"willow": return Props.tree("willow", [41, 45][i])
 		"autumn_tree": return Props.tree("crown", [52, 57][i])
 		"dead_tree": return Props.tree("snag", [63, 68][i])
-		_: return own_(kind).make(kind, i) if own_(kind) else Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
+		_: return own_(kind).make(kind, i) if own_(kind) else Haven.make(kind, i) if kind in Haven.KINDS else Joinery.make(kind, i) if kind in Joinery.KINDS else Pho.make(kind, i) if kind in Pho.KINDS else Thanh.make(kind, i) if kind in Thanh.KINDS else Shore.make(kind, i) if kind in Shore.KINDS else Props2.make(kind, i)
 
 func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as its lowest root
 	var y := Land.h(x, z); for i in 8: var d := Vector2.from_angle(i * TAU / 8) * 0.75; y = minf(y, Land.h(x + d.x, z + d.y) + 0.10)
@@ -180,7 +181,7 @@ func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
 	var bodies := func(kind: String) -> Array:   # two shapes of a kind (three of those that have them) are built, then turned and sized
-		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] or own_(kind) != null else 2); count[kind] = i + 1; var key := kind + str(i)
+		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in Thanh.THREE or kind in Pho.KINDS or kind in ["rocks", "stump", "fallen_log"] or own_(kind) != null else 2); count[kind] = i + 1; var key := kind + str(i)
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else []); if kind in ["pine", "yew"]: b = _make(kind + "_far", i); far_of[made[key][0]] = [b[0].mesh(stuff[known(kind)[0]]), b[1].mesh(leaves)]
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
@@ -190,6 +191,7 @@ func _things() -> void:
 		if kind in ["lantern", "ghost_lantern", "mine_gate"]: for n in thing.get_children(): n.layers = 2   # the light burns inside its glass: a lantern must not stand in its own light
 		var y0: float = Land.h(q[1], q[2]) if y == INF else y
 		for l in K[3]: lamp(Vector3(q[1], y0, q[2]) + (l[0] * sc).rotated(Vector3.UP, turn), l[1], l[2], l[3], l[4])
+		for book: Dictionary in [Pho.SMOKE, Thanh.SMOKE]: if kind in book: smokes.append([Vector3(q[1], y0, q[2]) + ((book[kind][0] as Vector3) * sc).rotated(Vector3.UP, turn), book[kind][1]])
 		if kind in Haven.SMOKE: smokes.append([Vector3(q[1], y0, q[2]) + ((Haven.SMOKE[kind][0] as Vector3) * Vector3(-1.0 if kind == "fisher_house" and count[kind] % 2 == 0 else 1.0, 1, 1) * sc).rotated(Vector3.UP, turn), Haven.SMOKE[kind][1]])
 		if kind == "campfire" or kind == "forge": fires.append([kind, Vector3(q[1], y0, q[2]), turn])
 	if plan.get("castle", false): castle = Castle.build(self)
@@ -245,7 +247,7 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 5.0 + k * 0.02); var free: bool = clear.call(a, 0.9) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 2.0
 			for o in out: free = free and a.distance_to(Vector2(o[1], o[2])) > 1.8
 			if free: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
-	if not plan.has("hidden"):      # wherever there are people, there is a smith to strike and a healer to brew
+	if not plan.has("hidden") and not plan.has("city"):      # wherever there are people, there is a smith to strike and a healer to brew
 		for who in ["tho_ren", "lai_buon"]:
 			if out.any(func(q): return q[0] == who): continue
 			for k in 600:
@@ -258,6 +260,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	var tale := Legend.of(key)      # a quiet hidden map: who lives there tells a hidden tale (scripts/legend.gd)
 	for q in _dwellers():
+		if q[0].begins_with("nguoi:"): _townsman(q); continue
 		if not tale and not q[0].begins_with("dan_") and not ResourceLoader.exists("res://nhan-vat/%s.res" % q[0]): continue      # their body is still being made
 		var who: String = q[0]; var vil := who.begins_with("dan_") and not tale; var a := Legend.body(tale, int(plan.land)) if tale else Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
@@ -265,6 +268,18 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 		if small and who not in OF_LAND: f.lines = chat.get(who + "/truyen", [])      # only the one of this land has a tale to tell first
 		for p in [Vector2(q[1], q[2])] + beat: taken.append([p, 0.45])
 		if vil: f.roam_on(roads, folk, trail, herd)      # the villagers go where they like; the others stay where he can find them
+
+## Somebody of a town or a city (maps/pho/*.json): he has a name, a trade and things one can ask him (scripts/menu_talk.gd).
+func _townsman(q: Array) -> void:
+	var p := MenuTalk.person(key, q[0].substr(6)); if p.is_empty(): return
+	add_folk(p, Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4] if q.size() > 4 else "")
+
+func add_folk(p: Dictionary, at: Vector2, turn: float, does := "") -> Folk:
+	var b: String = p.get("body", ""); if b == "" or not ResourceLoader.exists("res://nhan-vat/%s.res" % b) and not b.begins_with("dan_"): b = p.like
+	var land := int(plan.get("land", 1)); var a: Actor = Actor.make(b, -1, {"pal": p.pal}) if p.get("pal") else Cast.villager(int(b.right(1)), int(p.get("wear", land))) if b.begins_with("dan_") else Actor.make(b)
+	if p.get("age", 40) < 14 and b != "pip" and not b.begins_with("tre_"): a.size = 0.8; a.skel.scale = Vector3.ONE * 0.8      # a child in a grown one's body
+	if does and not a.player.has_animation(does): does = ""
+	var f := Folk.make(a, p.name, [], at, turn, Land.floor_at, does); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.id = p.id; f.person = p; taken.append([at, 0.45]); return f
 
 func _talk_ui(ui: CanvasLayer) -> void:
 	for l in [ask, speaker, says]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
@@ -276,6 +291,7 @@ func _talk_ui(ui: CanvasLayer) -> void:
 func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
+	if f.person: menu.open(f); return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
 	if s and not Legend.of(key): story.meet(f.id)      # who tells a hidden tale only looks like one of them
 	if s: Sound.flat("noi"); quiet = maxf(quiet, Voice.say("ke-" + key if Legend.of(key) else f.id, s) + 0.8)
@@ -283,11 +299,16 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
+func aside(line: String, name_ := "Cai", voice := "cai") -> void:      # said in passing, while he goes on
+	if partner: return
+	speaker.text = name_; says.text = line.trim_prefix("Cai: "); box.visible = true; Sound.flat("noi"); aside_ = maxf(2.2 + 0.055 * line.length(), Voice.say(voice, line) + 0.6)
+
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
-	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
+	for f in folk: var d := f.distance(); if d < Folk.NEAR and d - (0.6 if f.person else 0.0) < best: best = d - (0.6 if f.person else 0.0); near_one = f      # who has something to ask comes before who only strolls by
 	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
-	if partner == null and legend.on_it(): near_one = null
+	if partner == null and (legend.on_it() or errand.on_it()): near_one = null
+	if aside_ > 0 and partner == null: aside_ -= dt; if aside_ <= 0: box.visible = false
 	quiet -= dt
 	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); Voice.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
@@ -479,7 +500,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am", "ket"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "nv", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am", "ket"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); add_child(menu); menu.begin(self); errand.begin(self); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -524,7 +545,7 @@ func _marks() -> void:   # empty places for creatures, people and the boss: whoe
 
 func _title(ui: CanvasLayer) -> void:
 	var last: Array = Land.ENDS.get(key, []); if not plan.has("stage") and last.is_empty(): return
-	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.get("stage", 1)); var next := [n, s + 1] if s < 10 else [n + 1, 1]; var to: String = last[3] if last else "c%02d-m%02d" % next if next[0] <= 10 else Land.end_of(10); after = "res://maps/%s.json" % to if to else ""
+	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.get("stage", 1)); var to := Land.next_of(key, n, s); after = "res://maps/%s.json" % to if to else ""
 	if after and not FileAccess.file_exists(after) or plan.has("hidden"): after = ""
 	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
 	if words().size() > 1: return
@@ -864,8 +885,9 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			for j in range(i + 1, herd.all.size()):
 				var o: Beast = herd.all[j]; if absf(o.at.x - b.at.x) > 3.2 or absf(o.at.y - b.at.y) > 3.2: continue
 				var k := [b, o]; var q := Herd.between(b, o); var l := q.length(); var full := b.r + o.r; var M: Dictionary = pair.get(k, {}); if M.is_empty(): pair[k] = M
-				if l > full or [b, o].any(func(u): return u.leapt and (float(u.leapt[4]) > 0.5 or float(u.leapt[3]) < 0.05)): M.erase("from"); M.low = 9.0; M.deep = 0; if l <= full: continue   # one of them leaps over the other, or steps through the shadow
+				if l > full or [b, o].any(func(u): return u.leapt and (float(u.leapt[4]) > 0.5 or float(u.leapt[3]) < 0.05)): M.erase("from"); M.low = 9.0; M.deep = 0   # one of them leaps over the other, or steps through the shadow
 				elif not M.has("from"): M["from"] = o.at.direction_to(b.at); M.low = l / full
+				if l <= full and not M.has("from"): continue
 				M.low = minf(M.get("low", 9.0), l / full); if M.low < 0.6 and M.has("from") and o.at.direction_to(b.at).dot(M["from"]) < -0.6: M["from"] = -M["from"]; say.call("one goes through another", nm + " and " + o.name)
 				M.deep = M.get("deep", 0) + 1 if l < full * 0.65 else 0; if M.deep == 8: say.call("one inside another", nm + " and " + o.name)   # for two thirds of a second on end
 				M.held = M.get("held", 0) + 1 if l < full * 1.02 and b.stuck > 0.5 and o.stuck > 0.5 and b.at.distance_to(h) > 3.5 else 0; if M.held == 48: say.call("two hold each other fast", nm + " and " + o.name)   # four seconds, and not because they crowd round him
