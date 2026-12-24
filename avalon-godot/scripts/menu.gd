@@ -12,7 +12,7 @@ func _ready() -> void:
 	var bg := ColorRect.new(); bg.color = DARK; bg.set_anchors_preset(PRESET_FULL_RECT); add_child(bg)
 	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
 	add_child(out); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); out.add_child(row)
-	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 5); row.add_child(left)
+	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 1); row.add_child(left)
 	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 128 map"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
 	var tale := Button.new(); tale.text = "Bắt đầu câu chuyện"; tale.tooltip_text = "Trận trước Hắc Thành, rồi tỉnh dậy ở Làng Chài Sóng Ru. Đồ và cấp đang có vẫn giữ nguyên."; tale.custom_minimum_size.y = 48; tale.add_theme_font_size_override("font_size", 23); _dress(tale, Color(GOLD, 0.12)); tale.pressed.connect(func(): Prologue.start(get_tree())); left.add_child(tale)
 	for i in list.size():
