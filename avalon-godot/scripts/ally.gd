@@ -5,18 +5,31 @@ extends Node3D
 
 const ALL := {
 	"bram": {name = "Bram", land = 1, role = "Đỡ đòn", does = "Cầm khiên đứng chắn, đánh con quái gần Cai nhất.", skill = "Khiên Thề", tells = "4 giây: quái quanh 6 m quay sang đánh Bram, ông chỉ chịu 40% sát thương.", cool = 24.0, life = 1.1, harm = 0.90, every = 2.1, pic = "tb-khien_go"},
-	"odo": {name = "Odo", land = 2, role = "Bắn xa", does = "Bắn cung từ xa, lùi lại khi quái áp sát.", skill = "Tiễn Vũ", tells = "Ba mũi tên liền nhau, mỗi mũi xuyên qua cả hàng quái.", cool = 16.0, life = 0.8, harm = 0.78, every = 1.9, pic = "vk-cung_san"}}
-const COMING := {"maud": ["Maud", 3], "gunnar": ["Gunnar", 4], "anselm": ["Anselm", 5], "pip": ["Pip", 6], "edric": ["Edric", 7], "elen": ["Elen", 10]}      # drawn up, not made yet
+	"odo": {name = "Odo", land = 2, role = "Bắn xa", does = "Bắn cung từ xa, lùi lại khi quái áp sát.", skill = "Tiễn Vũ", tells = "Ba mũi tên liền nhau, mỗi mũi xuyên qua cả hàng quái.", cool = 16.0, life = 0.8, harm = 0.78, every = 1.9, pic = "vk-cung_san"},
+	"maud": {name = "Maud", land = 3, role = "Hồi máu", does = "Ném lọ độc từ xa. Cai còn dưới nửa máu thì ném cho anh một lọ thuốc, 20 giây một lần.", skill = "Sương Lành", tells = "Hồi 35 máu và xóa mọi hiệu ứng xấu.", cool = 35.0, life = 0.75, harm = 0.62, every = 2.2, pic = "vp-thuoc_mau"},
+	"gunnar": {name = "Gunnar", land = 4, role = "Phá giáp", does = "Bổ cuốc chậm mà nặng, làm quái vỡ giáp nên trúng đòn đau hơn.", skill = "Nện Đất", tells = "Quái trong 3 m trúng đòn và choáng 1 giây.", cool = 22.0, life = 1.0, harm = 0.95, every = 2.5, pic = "vk-bua_mo"},
+	"anselm": {name = "Anselm", land = 5, role = "Giữ nhịp", does = "Đánh bằng chuông tay. Có ông bên cạnh, năng lượng của Cai hồi nhanh thêm 25%.", skill = "Chuông Câm", tells = "Xóa đạn trong 5 m, quái quanh đó chậm đi 3 giây.", cool = 28.0, life = 0.85, harm = 0.75, every = 2.1, pic = "vp-chuong_tay"},
+	"pip": {name = "Pip", land = 6, role = "Tìm đồ", does = "Nhặt đồ rơi ném về cho Cai, chỉ tay về phía rương ẩn khi tới gần.", skill = "Huýt Sáo", tells = "Quái thường ngừng đuổi trong 3 giây.", cool = 30.0, life = 0.65, harm = 0.60, every = 1.7, pic = "vp-ruong_go"},
+	"edric": {name = "Edric", land = 7, role = "Chỉ huy", does = "Chém gươm cạnh Cai, hô báo trước khi trùm sắp ra đại chiêu.", skill = "Hiệu Lệnh", tells = "Cai đánh mạnh thêm 15% trong 6 giây.", cool = 30.0, life = 0.95, harm = 0.90, every = 2.3, pic = "vk-kiem_linh"},
+	"elen": {name = "Elen", land = 10, role = "Cộng hưởng", does = "Đẩy sóng âm từ xa, chặn đạn bay sát Cai, 3 giây một lần.", skill = "Sóng Chuông", tells = "Hai vòng sóng quanh Cai và Elen, đẩy lùi và làm choáng quái trong 4,5 m.", cool = 30.0, life = 0.7, harm = 0.72, every = 1.8, pic = "vp-manh_chuong", where = "ở chương 10, sau khi Vua Không Tên ngã xuống"}}
+const FROM := {"odo": 6.0, "maud": 4.6, "elen": 4.6}      # these fight from so far
+const AFTER := {"elen": 10}      # she comes only when the king of this chapter has fallen
 const SAYS := {
 	"bram": {come = ["Đi nào, cháu. Khiên này còn chắn được.", "Có ta đi trước, cháu cứ yên tâm."], fall = ["Hự... cho ta thở một chút, cháu."], rise = ["Ta còn đứng được. Đi tiếp thôi.", "Cảm ơn cháu. Xương già mà vẫn cứng lắm."], skill = ["Lại đây! Đánh vào khiên này!", "Lời thề Làng Tro vẫn còn!"], calm = ["Ngày trước cả làng nghe chuông mà dậy. Giờ ta nghe tiếng chân cháu.", "Bước chậm thôi, cháu. Tro che mất nhiều thứ lắm."], low = ["Cháu bị thương rồi, lùi ra sau ta!"]},
-	"odo": {come = ["Khẽ thôi. Tôi đi sau, mắt tôi đi trước.", "Cung lên dây rồi. Đi thôi, cậu."], fall = ["Chúng áp sát quá... tôi cần một lúc."], rise = ["Tay còn kéo được dây. Đi tiếp.", "Tôi nợ cậu một mũi tên."], skill = ["Cúi đầu xuống, cậu!", "Đứng yên cho tôi ngắm!"], calm = ["Gió đổi chiều rồi. Có thứ gì đó vừa đi qua đây.", "Dấu chân này còn mới. Cậu nhìn xem."], low = ["Máu cậu thấp rồi, uống thuốc đi!"]}}
+	"odo": {come = ["Khẽ thôi. Tôi đi sau, mắt tôi đi trước.", "Cung lên dây rồi. Đi thôi, cậu."], fall = ["Chúng áp sát quá... tôi cần một lúc."], rise = ["Tay còn kéo được dây. Đi tiếp.", "Tôi nợ cậu một mũi tên."], skill = ["Cúi đầu xuống, cậu!", "Đứng yên cho tôi ngắm!"], calm = ["Gió đổi chiều rồi. Có thứ gì đó vừa đi qua đây.", "Dấu chân này còn mới. Cậu nhìn xem."], low = ["Máu cậu thấp rồi, uống thuốc đi!"]},
+	"maud": {come = ["Chờ ta gom mấy lọ thuốc đã, con. Rồi, đi thôi.", "Con đi trước, ta giữ thuốc cho."], fall = ["Chân ta lún mất rồi... con đừng quay lại."], rise = ["Đầm Sương còn chưa giữ nổi ta.", "Tay con ấm thật. Đi tiếp nào."], skill = ["Hít sâu vào, con. Sương này lành lắm.", "Đứng yên cho ta, chỉ một nhịp thôi!"], calm = ["Nước ở đây trong hơn đầm nhà ta.", "Ông nhà ta từng nói, sương dày thì nghe bằng tai."], low = ["Con chảy máu nhiều quá, lùi lại!"], aid = ["Bắt lấy này, con!", "Uống đi, đắng mà khỏi."]},
+	"gunnar": {come = ["Được, để tôi vác cuốc theo.", "Hầm tối tôi còn đi được, đường này nhằm nhò gì."], fall = ["Sập rồi... kéo tôi ra với."], rise = ["Đá đè tôi còn dậy được mà.", "Còn thở là còn đào. Đi."], skill = ["Coi chừng chân, tôi nện đây!", "Đất ơi, rung lên!"], calm = ["Gõ vào vách kia nghe rỗng. Chắc có gì phía sau.", "Lâu lắm tôi mới thấy trời rộng thế này."], low = ["Cậu sắp gục rồi, ra sau lưng tôi!"]},
+	"anselm": {come = ["(Ông gật đầu, buộc lại dây chuông)", "(Ông viết: Ta đi cùng.)"], fall = ["(Chiếc chuông rơi khỏi tay ông)"], rise = ["(Ông đặt tay lên vai Cai, rồi đứng dậy)", "(Ông viết: Cảm ơn con.)"], skill = ["(Ông giơ chuông. Mọi tiếng động tắt lịm)", "(Ba tiếng chuông không ai nghe thấy)"], calm = ["(Ông viết: Im lặng cũng là một lời cầu.)", "(Ông nghiêng đầu nghe gió, rồi mỉm cười)"], low = ["(Ông kéo áo Cai, chỉ ra phía sau)"]},
+	"pip": {come = ["Cho em đi với! Em tinh mắt lắm.", "Em cầm chèo rồi, đi thôi anh!"], fall = ["Đau quá... anh ơi!"], rise = ["Em không sao! Thật đấy.", "Anh đừng kể với ai là em khóc nhé."], skill = ["Bịt tai lại, em huýt đây!", "Ê, lũ kia, nhìn đây này!"], calm = ["Ở bến đò em nhặt được cả một chiếc giày vàng cơ. Có một chiếc thôi.", "Anh đi nhanh thế, chân em ngắn mà."], low = ["Anh chảy máu kìa! Chạy đi anh!"], find = ["Anh ơi, phía này có gì đó!", "Em thấy cái gì lấp ló đằng kia kìa!"]},
+	"edric": {come = ["Tuân lệnh. Gươm này lại có người để theo.", "Đi thôi. Ta giữ bên trái cho cậu."], fall = ["Tường... đổ rồi..."], rise = ["Người lính cuối cùng chưa được phép ngã.", "Đa tạ. Về lại hàng ngũ thôi."], skill = ["Tiến lên! Không lùi một bước!", "Theo hiệu lệnh của ta, đánh!"], calm = ["Ngày trước ta gác đêm cùng ba mươi người. Giờ thì có cậu.", "Nhìn thế đất này, ta sẽ đặt lính gác ở kia."], low = ["Lui về, cậu bị thương rồi!"], ahead = ["Nó gom sức đấy, tránh ra!", "Đại chiêu! Rời khỏi chỗ đó!"]},
+	"elen": {come = ["Lần này em đi cùng anh.", "Em không phải đếm nữa rồi. Mình đi thôi."], fall = ["Em mệt một chút thôi... anh đừng lo."], rise = ["Em đây. Em vẫn ở đây.", "Tay anh vẫn ấm như hồi đó."], skill = ["Anh nghe nhé, tiếng này là của hai anh em mình!", "Ngân lên đi!"], calm = ["Im lặng thế này nghe cũng hay, anh nhỉ.", "Táo ở đây ngọt hơn em tưởng."], low = ["Anh lùi lại đi, để em!"]}}
 const STEPS := [30, 120, 300, 600, 1000]      # so many fallen together make them closer by one
 const ROOM := 0.32; const LEASH := 9.0; const FAR := 14.0
 
 var who := ""; var body: Actor; var world: Node3D; var hero: Hero; var roads: Way; var herd: Herd; var bag: Bag
 var facing := 0.0; var hp := 90.0; var top := 90.0; var down := false; var lying := 0.0; var help := 0.0; var safe := 0.0; var guard := 0.0; var wait := 0.0; var rest := 0.0; var quiet := 0.0
 var foe: Node3D; var look_in := 0.0; var coming := false; var lost := 0.0; var leaps := 0; var hits := 0; var dealt := 0.0; var calm := 25.0; var warned := 0.0
-var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var sign_ := Label3D.new(); var tight := 0.0      # tight: he squeezes himself out of a nook
+var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var sign_ := Label3D.new(); var tight := 0.0; var mind := Vector2.INF; var aid := 0.0; var told := {}; var prize: Loot; var hunt_ := 0.0; var hushed := []      # mind: a place he turns to for something that is no blow; aid: so long till the next help; told: what he has spoken of; prize: what Pip runs for; hushed: whom the whistle has turned away; tight: he squeezes himself out of a nook
 
 static func level(n: int) -> int: return STEPS.filter(func(s): return n >= s).size()
 static func can_come(id: String, b: Bag) -> bool: return ALL.has(id) and b.friends.has(id)
@@ -104,7 +117,7 @@ func _choose() -> void:
 	var l := _foes(); var me := flat(); var h := Vector2(hero.global_position.x, hero.global_position.z); foe = null; var best := INF
 	for f in l:
 		var p := spot(f); var worth: float = p.distance_to(h) + 0.35 * p.distance_to(me)
-		if who == "odo": worth = absf(p.distance_to(me) - 6.0) + (6.0 if not roads.straight(me, p, 0.05, true) else 0.0)
+		if FROM.has(who): worth = absf(p.distance_to(me) - FROM[who]) + (6.0 if not roads.straight(me, p, 0.05, true) else 0.0)
 		if worth < best: best = worth; foe = f
 
 func _physics_process(dt: float) -> void:
@@ -117,22 +130,24 @@ func _physics_process(dt: float) -> void:
 		calm -= dt; hp = minf(top, hp + top * 0.03 * dt)
 		if calm <= 0: calm = randf_range(70.0, 130.0); if not hero.busy: say("calm")
 	elif warned <= 0 and hero.hp < hero.top * 0.3 and not hero.down: warned = 40.0; say("low")
-	if gap > FAR and not hero.down: leap_to_him(); return
+	if gap > FAR and not hero.down: prize = null; leap_to_him(); return
+	if not hero.down: _habit(gap, me, h, dt)
 	if body.acting in ["attack1", "skill"]:
-		if is_instance_valid(foe): var to := spot(foe) - me; want = atan2(to.x, to.y)
+		if mind.is_finite() or is_instance_valid(foe): var to := (mind if mind.is_finite() else spot(foe)) - me; want = atan2(to.x, to.y)
 	else:
 		var d := Vector2.ZERO; var fast := false
 		if foe and gap < LEASH:
 			var p := spot(foe); var off := p.distance_to(me); var wide: float = foe.wide; want = atan2(p.x - me.x, p.y - me.y)
-			if who == "odo":
+			if FROM.has(who):
 				var sees := roads.straight(me, p, 0.05, true); var near := INF
 				for b in herd.all: if b.mood == "hunt": near = minf(near, b.at.distance_to(me) - b.r)
 				if near < 1.9 and rest > 0.3: d = _away(p, me); fast = true
-				elif not sees or off > 7.0: d = _toward(p, me, dt); fast = true
+				elif not sees or off > FROM[who] + 1.0: d = _toward(p, me, dt); fast = true
 				elif rest <= 0 and absf(angle_difference(facing, want)) < 0.35: _begin("attack1")
 			else:
 				if off > wide + 1.15: d = _toward(p, me, dt); fast = true
 				elif rest <= 0 and absf(angle_difference(facing, want)) < 0.6: _begin("attack1")
+		elif is_instance_valid(prize): d = _toward(spot(prize), me, dt); fast = true
 		else:
 			coming = gap > (1.75 if coming else 2.7); if coming: d = _toward(h, me, dt); fast = gap > 3.6 or hero.speed > 3.0
 			elif gap < 1.2 and hero.speed > 0.5:      # Cai comes his way: a step aside
@@ -160,34 +175,114 @@ func use() -> String:
 	if down: return called() + " đang quỵ"
 	if wait > 0: return ""
 	if hero.down or hero.busy: return ""
-	if who == "odo":
-		_choose(); if foe == null: return "Chưa có quái nào để bắn"
+	if body.acting in ["attack1", "skill"] and mind.is_finite(): return ""      # his hands are full for a moment
+	_choose()
+	match who:
+		"odo": if foe == null: return "Chưa có quái nào để bắn"
+		"maud": if hero.hp >= hero.top and not hero.ills.on.keys().any(func(q): return not Ills.ALL[q][1]): return "Cai chưa cần chữa"
+		"gunnar", "elen": if foe == null or minf(spot(foe).distance_to(flat()), spot(foe).distance_to(Vector2(hero.global_position.x, hero.global_position.z)) if who == "elen" else INF) > 4.0 + foe.wide: return "Quái còn ở xa quá"
+		"pip": if not herd.all.any(func(q): return q.mood == "hunt" and q.at.distance_to(flat()) < 10.0): return "Chưa có quái nào đuổi theo"
 	wait = whole(); say("skill"); _begin("skill"); return ""
 
 func strength() -> float: return hero.power() * float(ALL[who].harm)
 func _strikes(m: String) -> void:
 	if down or not is_inside_tree(): return
-	if who == "bram":
-		if m == "skill":
+	if mind.is_finite():      # no blow: he throws Cai a flask, or points
+		mind = Vector2.INF; if who == "maud": hero.heal(maxf(12.0, hero.top * 0.10)); _show(Spells.drink(hero.global_position))
+		return
+	if m == "skill": _skill(); return
+	if FROM.has(who):
+		if is_instance_valid(foe): var to := spot(foe) - flat(); facing = atan2(to.x, to.y); body.rotation.y = facing
+		var kind_: Array = {"odo": ["arrow", ""], "maud": ["glob", "doc"], "elen": ["star", "thanh"]}[who]; var s := Spells.bolt(kind_[0], kind_[1], global_position + _ahead() * 0.5 + Vector3(0, 1.3, 0), facing)
+		s.prey = _prey(); s.hurt = strength(); s.struck.connect(func(_w, _b): hits += 1; dealt += strength()); hero.get_parent().add_child(s); return
+	Sound.at("vung-nang", global_position); var c := {"kind": "cone", "at": global_position, "r": 1.75, "turn": facing, "arg": 1.1, "long": 0.0, "n": 1.0, "push": 0.35, "slow": false, "from": global_position, "el": ""}
+	if who == "gunnar": c.el = "da"; c.sure = true      # what his pick strikes cracks
+	_hit(c, strength(), 3)
+
+func _ahead() -> Vector3: return Vector3(sin(facing), 0, cos(facing))
+func _show(s: Spells) -> void: s.prey = []; hero.get_parent().add_child(s)      # something to look at that hurts nobody
+func _ring(at: Vector3, r_: float, n: float, el := "") -> Dictionary: return {"kind": "ring", "at": at, "r": r_, "turn": 0.0, "arg": PI, "long": 0.0, "n": n, "push": 0.45, "slow": false, "from": at, "el": el}
+func _near(r_: float) -> Array: return herd.all.filter(func(b): return b.mood != "dead" and b.at.distance_to(flat()) < r_)
+
+func _skill() -> void:
+	match who:
+		"bram":
 			guard = 4.0; hero.cast(Spells.shine(global_position, Color("ffcf70"), 0.8)); Fx.shake = maxf(Fx.shake, 0.2)
 			for b in herd.all: if b.at.distance_to(flat()) < 6.0 and not Spells.peace: b.taunt = 4.0; b.mood = "hunt"; b.wait = 0.0
-			return
-		Sound.at("vung-nang", global_position); var c := {"kind": "cone", "at": global_position, "r": 1.75, "turn": facing, "arg": 1.1, "long": 0.0, "n": 1.0, "push": 0.35, "slow": false, "from": global_position, "el": ""}; _hit(c, strength(), 3)
-	else:
-		if is_instance_valid(foe): var to := spot(foe) - flat(); facing = atan2(to.x, to.y); body.rotation.y = facing
-		var ahead := Vector3(sin(facing), 0, cos(facing)); var s := Spells.bolt("arrow", "thanh" if m == "skill" else "", global_position + ahead * 0.5 + Vector3(0, 1.3, 0), facing)
-		if m == "skill": hero.get_parent().add_child(s); s.prey = []; _hit({"kind": "lane", "at": global_position + ahead * 4.2, "r": 0.45, "turn": facing, "arg": 0.0, "long": 4.2, "n": 1.0, "push": 0.45, "slow": false, "from": global_position, "el": ""}, strength() * 1.3, 99)
-		else: s.prey = _prey(); s.hurt = strength(); s.struck.connect(func(_w, _b): hits += 1; dealt += strength()); hero.get_parent().add_child(s)
+		"odo":
+			if is_instance_valid(foe): var to := spot(foe) - flat(); facing = atan2(to.x, to.y); body.rotation.y = facing
+			_show(Spells.bolt("arrow", "thanh", global_position + _ahead() * 0.5 + Vector3(0, 1.3, 0), facing)); _hit({"kind": "lane", "at": global_position + _ahead() * 4.2, "r": 0.45, "turn": facing, "arg": 0.0, "long": 4.2, "n": 1.0, "push": 0.45, "slow": false, "from": global_position, "el": ""}, strength() * 1.3, 99)
+		"maud":
+			hero.ills.cure(); hero.slow = 0.0; hero.heal(maxf(35.0, hero.top * 0.29)); _show(Spells.drink(hero.global_position)); _show(Spells.shine(global_position, Color("bfe8a0"), 1.2))
+		"gunnar":
+			var at := global_position + _ahead() * 0.9; var s := Spells.new(); s._set_up(global_position, at); s.impact("da", at, 1.7, 0, true); _show(s); Fx.shake = maxf(Fx.shake, 0.35); var c := _ring(at, 3.0, 1.5, "da"); c.sure = true; var l := herd.all.filter(func(b): return Fx.inside(c, Fx.spot(b, at))); _hit(c, strength() * 1.2, 99)
+			for b in l: if is_instance_valid(b) and b.mood != "dead": b.stun = 1.0; b.ills.put("choang", 1.0)
+		"anselm":
+			Sound.at("cai-chuong", global_position, -6.0); _show(Spells.bell(global_position, 0, 5.0 / (239 * Fx.PX)))
+			for q in get_tree().get_nodes_in_group("evil"): q.quell(global_position + Vector3(0, 0.9, 0), 5.0)
+			for b in _near(6.0): b.slow = 3.0; b.ills.put("cham", 3.0)
+			for o in herd.big: if not o.dead and o.flat().distance_to(flat()) < 6.0: o.slow = 3.0
+		"pip":
+			_show(Spells.shine(global_position, Color("8ff0e0"), 0.7)); hushed = [3.0]
+			for b in _near(10.0): if b.mood == "hunt": b.mood = "home"; b.wait = 5.0; b.taunt = 0.0; b.forget(); hushed.append(b)
+		"edric":
+			if not hero.ills.has("manh") or hero.ills.on["manh"].left < 6.0: hero.ills.put("manh", 6.0)
+			_show(Spells.shine(hero.global_position, Color("ffb04a"), 1.1)); _show(Spells.shine(global_position, Color("ffcf70"), 0.7))
+		"elen":
+			Sound.at("cai-chuong", global_position); var a := _ring(global_position, 4.5, 1.5, ""); var b := _ring(hero.global_position, 4.5, 1.5, ""); _show(Spells.bell(global_position, 0, 4.5 / (239 * Fx.PX))); _show(Spells.bell(hero.global_position, 0, 4.5 / (239 * Fx.PX)))
+			var one := _prey().filter(func(q): return Fx.inside(a, Fx.spot(q, global_position))); _hit(a, strength() * 1.5, 99); _hit(b, strength() * 1.5, 99, one)      # nobody is struck by both
+
+## What each of them does unasked, beside fighting.
+func _habit(gap: float, me: Vector2, h: Vector2, dt: float) -> void:
+	aid = maxf(0.0, aid - dt)
+	match who:
+		"maud":
+			if aid <= 0 and hero.hp < hero.top * 0.5 and gap < 8.0 and body.acting == "" and roads.straight(me, h, 0.05, true): aid = 20.0; mind = h; say("aid"); _begin("attack1")
+		"anselm": if not hero.ills.has("te"): hero._gain(Hero.BACK * 0.25 * dt)
+		"pip": _seeks(gap, me, h, dt)
+		"edric":
+			if aid > 0: return
+			for o in herd.big:
+				if o.dead or not o.awake or o is Rival or o is King: continue
+				if o.cool < 1.3 and (o.turn_ + 1) % (2 if o.act > 1 else 3) == 0 and told.get(o, -1) != o.turn_: told[o] = o.turn_; aid = 2.0; say("ahead"); return
+			for q in get_tree().get_nodes_in_group("evil"): if q.great and q.age < 0.25 and q.prey == [hero]: aid = 5.0; say("ahead"); return
+		"elen":
+			if aid > 0: return
+			var at := hero.global_position + Vector3(0, 0.9, 0)
+			for q in get_tree().get_nodes_in_group("evil"):
+				if q.shots.any(func(s): return not s.done and q.age >= s.a and q.age < s.a + s.d and q._shot_at(s, q.age - s.a).distance_to(at) < 1.7): q.quell(at, 1.7); aid = 3.0; _show(Spells.shine(hero.global_position, Color("ffe0a0"), 0.6)); return
+
+func _seeks(gap: float, me: Vector2, h: Vector2, dt: float) -> void:      # Pip: what lies about, and what is hidden
+	if hushed:
+		hushed[0] -= dt
+		if hushed[0] <= 0: for b in hushed.slice(1): if is_instance_valid(b) and b.mood in ["home", "rest", "stroll"] and not Spells.peace: b.mood = "hunt"; b.wait = 0.0
+		if hushed[0] <= 0: hushed = []
+	if foe: prize = null; return
+	if is_instance_valid(prize):
+		hunt_ += dt; var off := spot(prize).distance_to(me)
+		if prize.taken: prize = null
+		elif off < 0.9: world.story._take(prize); prize = null
+		elif hunt_ > 5.0 or gap > 6.0: told[prize] = 1; prize = null
+		return
+	if aid > 0 or body.acting != "": return
+	aid = 0.4; var best := 6.0
+	for l: Loot in get_tree().get_nodes_in_group("loot"):
+		if l.taken or l.is_box() or l.clock < l.flying + 0.4 or told.has(l): continue
+		var d := spot(l).distance_to(h); if d > 1.2 and d < best: best = d; prize = l; hunt_ = 0.0
+	if prize or hero.body.pace > 0.3 or gap > 4.0: return      # he only stands and points while Cai is not on his way
+	for c in world.story.secrets:
+		if not is_instance_valid(c) or c.opened or told.has(c) or spot(c).distance_to(me) > 9.0: continue
+		told[c] = 1; mind = spot(c); say("find"); _begin("skill"); return
 
 func _prey() -> Array: return get_tree().get_nodes_in_group("prey").filter(func(q): return not q is Loot)
-func _hit(b: Dictionary, n: float, most: int) -> void:
-	var l := _prey().filter(func(q): return Fx.inside(b, Fx.spot(q, global_position))); l.sort_custom(func(x, y): return spot(x).distance_squared_to(flat()) < spot(y).distance_squared_to(flat()))
+func _hit(b: Dictionary, n: float, most: int, but := []) -> void:
+	var l := _prey().filter(func(q): return q not in but and Fx.inside(b, Fx.spot(q, global_position))); l.sort_custom(func(x, y): return spot(x).distance_squared_to(flat()) < spot(y).distance_squared_to(flat()))
 	for q in l.slice(0, most): Sound.at("trung-" + Sound.hide(q), q.global_position, -3.0); q.suffer(n, global_position, b); hits += 1; dealt += n; hero.cast(Spells.spark(q.global_position + Vector3(0, 0.85, 0), "", false))
 
 func suffer(n: float, _from: Vector3, _b := {}) -> void:
 	if down or safe > 0 or hero.down: return
 	safe = 0.2; n *= 0.4 if guard > 0 else 0.35; hp -= n; body.flash = 1.0
-	if hp <= 0: hp = 0.0; down = true; lying = 0.0; help = 0.0; guard = 0.0; foe = null; body.pace = 0.0; body.die(false); say("fall"); world.story.hud.tell("%s quỵ xuống. Đứng cạnh và giữ E để đỡ dậy." % called(), ALL[who].pic); return
+	if hp <= 0: hp = 0.0; down = true; lying = 0.0; help = 0.0; guard = 0.0; foe = null; prize = null; mind = Vector2.INF; body.pace = 0.0; body.die(false); say("fall"); world.story.hud.tell("%s quỵ xuống. Đứng cạnh và giữ E để đỡ dậy." % called(), ALL[who].pic); return
 	if body.acting == "": body.play("hit")
 
 func _kneel(dt: float) -> void:

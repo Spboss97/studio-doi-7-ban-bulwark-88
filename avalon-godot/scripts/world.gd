@@ -270,7 +270,8 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
-	if s: story.meet(f.id); Sound.flat("noi")
+	if s and not Legend.of(key): story.meet(f.id)      # who tells a hidden tale only looks like one of them
+	if s: Sound.flat("noi")
 	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
@@ -467,7 +468,7 @@ func bring_ally(new := false) -> void:
 	ally = null; var id: String = story.bag.ally; if id == "": return
 	var at := Ally.beside(self); var turn := hero.facing
 	for f in folk.duplicate():
-		if f.id != id: continue
+		if f.id != id or Legend.of(key): continue
 		if new and f.distance() < 9.0: at = Vector2(f.global_position.x, f.global_position.z); turn = f.facing
 		if partner == f: partner = null; hero.busy = false; box.visible = false
 		if near_one == f: near_one = null

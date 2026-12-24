@@ -263,7 +263,7 @@ func _home() -> void:
 
 ## Cai has talked to somebody who could go with him: from now on he may ask him.
 func meet(id: String) -> void:
-	if not Ally.ALL.has(id) or bag.friends.has(id): return
+	if not Ally.ALL.has(id) or bag.friends.has(id) or Ally.AFTER.has(id) and not bag.done.has(Memory.key(Ally.AFTER[id])): return
 	bag.friends[id] = 0; unsaved = 1.0; hud.shout("%s có thể đi cùng Cai" % Ally.ALL[id].name, 2.0); hud.tell("Nhấn P để mời %s đi cùng" % Ally.ALL[id].name, Ally.ALL[id].pic)
 
 ## One goes with him, or nobody (""). Returns why not.
