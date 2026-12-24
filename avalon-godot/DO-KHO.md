@@ -68,6 +68,7 @@ Số cần cân là `FORCE` trong `scripts/hero.gd` (mỗi đòn mạnh bao nhi�
 
 Mỗi loại đánh 20 map quái và 21 trùm; "trước" đánh một lượt (41 trận), "sau" đánh hai lượt (82 trận). Trùm và quái cũng đổi giữa hai lần đo, nên chỉ so các loại với nhau trong cùng một cột.
 
+- Bảng đo trước khi gộp động tác vũ khí mới từ `main`. Lúc đó cung là 1,13; động tác mới bắn nhanh hơn nên giảm còn 1,03 để sức mỗi giây giữ nguyên. Đo lại sau khi gộp, một lượt: kiếm 33/41 (80%), thương 31/41 (76%), cung 26/41 (63%).
 - Trước khi cân, kiếm thắng gấp rưỡi trượng và cung. Giờ loại thấp nhất là 68%, cao nhất 80%.
 - Cung thấp nhất là do bot đứng yên mà bắn. Người chơi biết vừa lùi vừa bắn sẽ được hơn, nên không nâng thêm.
 - Bot cầm thương đứng xa hơn bot cầm kiếm 0,55 m, đúng lợi thế của cây thương.
