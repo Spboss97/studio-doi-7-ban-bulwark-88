@@ -163,3 +163,7 @@ Danh sách 301 tiếng và tên từng tệp: `tuyen/am-thanh.py`. Tệp tiếng
 - Gắn vào: gồng và nổ của chiêu (`Fx`), đòn và bước chân của Cai theo mặt đất, quái kêu, đau, chết; trùm gầm, đổi dạng, chết; nhặt đồ, mở rương; menu, túi đồ; thời tiết và sấm; nhạc theo vùng, theo trận, theo hồi của trùm.
 - Ba thanh chỉnh âm lượng trong menu, có lưu.
 - Bài thử: tạo tiếng giả ngắn lúc chạy, đếm xem mỗi việc có gọi đúng tên tiếng không.
+
+## Thêm ngày 24/12: nặn hình vật phẩm mới
+
+Xem `VAT-PHAM-MOI.md`. QL1: quặng rèn và 5 vật nhiệm vụ. QL3: cây, nguyên liệu, thực phẩm. QL4: thuốc, linh dược, 5 vật nhiệm vụ, món ăn. QL2: không nhận, làm Cai trước. Xong việc đang làm dở rồi hãy bắt đầu.

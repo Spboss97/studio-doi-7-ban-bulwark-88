@@ -10,8 +10,6 @@ const KINDS := {"thuong": "Thương", "kiem": "Kiếm", "nang": "Vũ khí nặng
 const NATURES := {"lua": "Lửa", "bang": "Băng", "set": "Sét", "doc": "Độc", "bong": "Bóng tối", "thanh": "Ánh sáng", "mau": "Máu", "gio": "Gió", "la": "Rừng", "da": "Đá", "hon": "Hồn", "nuoc": "Nước", "": "Thép"}
 const PLACES := ["vk", "khien", "mu", "giap", "gang", "ung", "choang", "phu"]
 const PLACE_NAMES := {"vk": "Vũ khí", "khien": "Khiên", "mu": "Mũ", "giap": "Giáp", "gang": "Găng", "ung": "Ủng", "choang": "Áo choàng", "phu": "Hộ phù"}
-const COST := [1, 2, 2]              # shards and ore for each of the three heats
-const GOLD := [15, 40, 90]            # and what the smith asks for it
 
 # id: [name, rank, what it gives, story, chapter of a relic]
 const ALL := {
@@ -119,8 +117,25 @@ const ALL := {
 }
 # what is counted, not worn: [name, rank, what it is for]
 const GOODS := {
-	"vp-manh_chuong": ["Mảnh chuông", 2, "Dùng để rèn vũ khí và trang bị."], "vp-quang_sao": ["Quặng sao", 2, "Đá Camlann nóng như than, dùng để rèn."], "vp-tui_vang": ["Túi vàng", 1, "Vàng của những người không trở lại."], "vp-dong_vang": ["Đồng vàng", 0, "Thợ rèn nhận nó khi rèn đồ."],
-	"vp-thuoc_mau": ["Bình máu", 0, "Hồi 42 máu."], "vp-thuoc_lon": ["Bình máu lớn", 1, "Hồi 80 máu."], "vp-thuoc_xanh": ["Bình sương", 1, "Hồi chuông và lướt ngay lập tức."], "vp-thuoc_giai": ["Thuốc giải", 1, "Hết chậm, hồi 20 máu."], "vp-thao_duoc": ["Thảo dược", 0, "Đủ ba bó, Cai tự sắc một bình máu."], "vp-nam_dem": ["Nấm đêm", 0, "Ăn ngay, hồi 10 máu."], "vp-da_kinh": ["Đá kinh nghiệm", 1, "Ký ức của người đi trước."], "vp-chia_khoa": ["Chìa khóa", 1, "Mở được rương sắt và rương vàng."], "vp-cuon_giay": ["Thư cũ", 1, "Một mẩu chuyện của người đã qua đây."]}
+	"vp-manh_chuong": ["Mảnh chuông", 2, "Dùng để rèn vũ khí và trang bị."], "vp-quang_sao": ["Quặng sao", 2, "Đá Camlann nóng như than, dùng để rèn."], "vp-tui_vang": ["Túi vàng", 1, "Vàng của những người không trở lại."], "vp-dong_vang": ["Đồng vàng", 0, "Thợ rèn và lái buôn nhận nó."],
+	"vp-thuoc_mau": ["Bình máu", 0, "Hồi 42 máu."], "vp-thuoc_lon": ["Bình máu lớn", 1, "Hồi 80 máu."], "vp-thuoc_xanh": ["Bình sương", 1, "Đầy năng lượng, hồi chuông và lướt ngay lập tức."], "vp-thuoc_giai": ["Thuốc giải", 1, "Hết chậm, hồi 20 máu."], "vp-thao_duoc": ["Thảo dược", 0, "Lái buôn bào chế thành thuốc máu."], "vp-nam_dem": ["Nấm đêm", 0, "Bào chế thuốc năng lượng và thuốc mắt quạ."], "vp-da_kinh": ["Đá kinh nghiệm", 1, "Ký ức của người đi trước."], "vp-chia_khoa": ["Chìa khóa", 1, "Mở được rương sắt và rương vàng."], "vp-cuon_giay": ["Thư cũ", 1, "Một mẩu chuyện của người đã qua đây."],
+	# for the smith
+	"vp-qu_01": ["Sắt cháy", 1, "Đinh và bản lề nhặt trong tro. Rèn lên +1."], "vp-qu_02": ["Gạc hoá đá", 1, "Gạc hươu nằm lâu đến mức thành đá. Rèn lên +2."], "vp-qu_03": ["Quặng bùn đầm", 1, "Sắt mọc dưới đáy đầm, nặng và đen. Rèn lên +3."], "vp-qu_04": ["Đồng đỏ", 2, "Quặng non của mỏ Đồng Đỏ. Rèn lên +4."], "vp-qu_05": ["Bạc tu viện", 2, "Chảy ra từ những chân nến bị bỏ quên. Rèn lên +5."], "vp-qu_06": ["Đá đáy sông", 2, "Nước mài một trăm năm, dao mài không mòn. Rèn lên +6."], "vp-qu_07": ["Thép thành cũ", 2, "Then cửa thành, bẻ mãi mới gãy. Rèn lên +7."], "vp-qu_08": ["Thép băng Camlann", 3, "Lạnh đến mức lửa rèn phải đợi. Rèn lên +8."], "vp-qu_09": ["Vảy rồng non", 3, "Còn ấm. Rồng thay vảy bên khe lửa. Rèn lên +9."], "vp-qu_10": ["Lõi sao", 4, "Thứ còn lại khi một ngôi sao rơi xuống đảo. Rèn lên +10."],
+	"vp-da_may": ["Đá may mắn", 2, "Đặt lên đe: thêm 15% thành công cho một lần đập."],
+	# for the healer
+	"vp-hoa_suong": ["Hoa sương", 0, "Nở lúc trời chưa sáng. Dùng bào chế."], "vp-mat_ong": ["Mật ong rừng", 0, "Đắng hơn mật nhà. Dùng bào chế."], "vp-re_son": ["Rễ son", 0, "Bẻ ra thấy nhựa đỏ. Dùng bào chế."], "vp-tro_lua": ["Tro còn lửa", 1, "Một nhúm tro chưa chịu nguội. Dùng bào chế."], "vp-vo_soi": ["Vỏ sồi già", 0, "Dày và chát. Dùng bào chế."], "vp-long_gio": ["Lông vũ gió", 1, "Thả tay ra là nó tự bay. Dùng bào chế."], "vp-noc_nhen": ["Nọc nhện", 1, "Một giọt giết người, nửa giọt cứu người. Dùng bào chế."], "vp-mat_qua": ["Mắt quạ khô", 1, "Vẫn còn nhìn. Dùng bào chế."],
+	"vp-thit": ["Thịt rừng", 0, "Nướng trên lửa trại."], "vp-ca": ["Cá sông", 0, "Nướng trên lửa trại."], "vp-cu_rung": ["Củ rừng", 0, "Nấu canh, nấu hầm trên lửa trại."],
+	"vp-ruou_manh": ["Rượu hăng máu", 1, "Đánh mạnh hơn 15% trong 90 giây."], "vp-cao_soi": ["Cao da sồi", 1, "Giảm 20% sát thương nhận vào trong 90 giây."], "vp-thuoc_gio": ["Thuốc chân gió", 1, "Chạy nhanh hơn 20%, năng lượng hồi nhanh trong 90 giây."], "vp-thuoc_hoi": ["Thuốc hồi sinh lực", 1, "Hồi 2 máu mỗi giây trong 40 giây."], "vp-thuoc_qua": ["Thuốc mắt quạ", 2, "Thêm 15% chí mạng trong 90 giây."],
+	# the rare plant of each land, and what is brewed from it there
+	"vp-co_01": ["Cỏ hồi tro", 1, "Mọc trên nền nhà cháy. Cây quý của hồi 1."], "vp-co_02": ["Lan sừng hươu", 1, "Chỉ nở nơi hươu trắng đã nằm. Cây quý của hồi 2."], "vp-co_03": ["Sen sương đêm", 1, "Khép lại khi có người gọi tên. Cây quý của hồi 3."], "vp-co_04": ["Rêu đồng", 2, "Xanh như đồng cũ, bám nơi mạch quặng. Cây quý của hồi 4."], "vp-co_05": ["Cúc nến", 2, "Cánh sáng như ngọn nến, không ai thấy nó tàn. Cây quý của hồi 5."], "vp-co_06": ["Rong đáy sông", 2, "Nước rút mới lộ ra. Cây quý của hồi 6."], "vp-co_07": ["Hồng gai thành đổ", 2, "Bám trên tường vỡ, gai dài hơn hoa. Cây quý của hồi 7."], "vp-co_08": ["Huyết băng thảo", 3, "Đỏ dưới lớp băng trong. Cây quý của hồi 8."], "vp-co_09": ["Hoa lõi lửa", 3, "Nở bên khe dung nham. Cây quý của hồi 9."], "vp-co_10": ["Táo bạc Avalon", 3, "Cây chỉ ra quả cho người đi lạc. Cây quý của hồi 10."],
+	"vp-tl_01": ["Cao hồi tro", 1, "Hồi 60 máu, rồi 2 máu mỗi giây trong 40 giây."], "vp-tl_02": ["Nước lan hươu", 1, "Chạy nhanh 2 phút và hồi máu dần 25 giây."], "vp-tl_03": ["Rượu sen sương", 2, "Đầy năng lượng, thêm 15% chí mạng trong 2 phút."], "vp-tl_04": ["Cao rêu đồng", 2, "Hết hiệu ứng xấu, giảm 20% sát thương nhận vào trong 150 giây."], "vp-tl_05": ["Nước cúc nến", 2, "Hết hiệu ứng xấu, hồi máu dần 1 phút, giảm sát thương nhận vào 1 phút."], "vp-tl_06": ["Thuốc rong đen", 2, "Chạy nhanh và giảm sát thương nhận vào trong 150 giây."], "vp-tl_07": ["Rượu hồng gai", 3, "Đánh mạnh hơn 150 giây, hồi máu dần 40 giây."], "vp-tl_08": ["Huyết băng tửu", 3, "Đánh mạnh hơn và thêm 15% chí mạng trong 150 giây."], "vp-tl_09": ["Rượu lõi lửa", 3, "Đánh mạnh hơn và chạy nhanh trong 3 phút."], "vp-tl_10": ["Nước táo bạc", 4, "Hồi đầy máu và năng lượng. Đánh mạnh, chạy nhanh, chí mạng, giảm sát thương trong 3 phút."],
+	# what the ones of the chapters miss
+	"vp-nv_01": ["Chìa khoá ám khói", 1, "Của một căn nhà ở làng Tro. Wenna đang tìm."], "vp-nv_02": ["Bánh tổ ong vỡ", 1, "Perrin đang tìm."], "vp-nv_03": ["Phao lờ khắc tên", 1, "Ông lão Hobb đang tìm."], "vp-nv_04": ["Thẻ đồng thợ mỏ", 1, "Ebba đang tìm."], "vp-nv_05": ["Mẩu nến nguyện", 1, "Sơ Odile đang tìm."], "vp-nv_06": ["Khoen neo", 1, "Thuyền trưởng Corm đang tìm."], "vp-nv_07": ["Mặt nạ gánh hát", 1, "Anh hề Fitch đang tìm."], "vp-nv_08": ["Thẻ tên lính", 1, "Sigrun đang tìm."], "vp-nv_09": ["Thuỷ tinh núi lửa", 1, "Renard đang tìm."], "vp-nv_10": ["Dây đàn bạc", 1, "Morwen đang tìm."]}
+## Until a thing has a body of its own (vat-pham/ID.res) it borrows one.
+const LIKE := {"vp-qu_01": "vp-quang_sao", "vp-qu_02": "vp-quang_sao", "vp-qu_03": "vp-quang_sao", "vp-qu_04": "vp-quang_sao", "vp-qu_05": "vp-quang_sao", "vp-qu_06": "vp-quang_sao", "vp-qu_07": "vp-quang_sao", "vp-qu_08": "vp-quang_sao", "vp-qu_09": "vp-quang_sao", "vp-qu_10": "vp-da_kinh", "vp-co_01": "vp-nam_dem", "vp-tl_01": "vp-thuoc_xanh", "vp-co_02": "vp-thao_duoc", "vp-tl_02": "vp-thuoc_giai", "vp-co_03": "vp-nam_dem", "vp-tl_03": "vp-thuoc_lon", "vp-co_04": "vp-thao_duoc", "vp-tl_04": "vp-thuoc_xanh", "vp-co_05": "vp-nam_dem", "vp-tl_05": "vp-thuoc_giai", "vp-co_06": "vp-thao_duoc", "vp-tl_06": "vp-thuoc_lon", "vp-co_07": "vp-nam_dem", "vp-tl_07": "vp-thuoc_xanh", "vp-co_08": "vp-thao_duoc", "vp-tl_08": "vp-thuoc_giai", "vp-co_09": "vp-nam_dem", "vp-tl_09": "vp-thuoc_lon", "vp-co_10": "vp-thao_duoc", "vp-tl_10": "vp-thuoc_xanh", "vp-thit": "vp-tui_vang", "vp-ca": "vp-manh_chuong", "vp-cu_rung": "vp-quang_sao", "vp-mon_thit": "vp-tui_vang", "vp-mon_ca": "vp-manh_chuong", "vp-mon_canh": "vp-nam_dem", "vp-mon_banh": "vp-dong_vang", "vp-mon_ham": "vp-thuoc_lon", "vp-da_may": "vp-da_kinh", "vp-hoa_suong": "vp-thao_duoc", "vp-mat_ong": "vp-thuoc_giai", "vp-re_son": "vp-thao_duoc", "vp-tro_lua": "vp-quang_sao", "vp-vo_soi": "vp-thao_duoc", "vp-long_gio": "vp-thao_duoc", "vp-noc_nhen": "vp-thuoc_giai", "vp-mat_qua": "vp-nam_dem", "vp-ruou_manh": "vp-thuoc_lon", "vp-cao_soi": "vp-thuoc_giai", "vp-thuoc_gio": "vp-thuoc_xanh", "vp-thuoc_hoi": "vp-thuoc_mau", "vp-thuoc_qua": "vp-thuoc_xanh",
+	"vp-nv_01": "vp-chia_khoa", "vp-nv_02": "vp-tui_vang", "vp-nv_03": "vp-cuon_giay", "vp-nv_04": "vp-dong_vang", "vp-nv_05": "vp-cuon_giay", "vp-nv_06": "vp-chia_khoa", "vp-nv_07": "vp-manh_chuong", "vp-nv_08": "vp-dong_vang", "vp-nv_09": "vp-quang_sao", "vp-nv_10": "vp-chia_khoa"}
+static func shape(id: String) -> String: return LIKE[id] if LIKE.has(id) and not ResourceLoader.exists("res://vat-pham/%s.res" % id) else id
+static func glow(forge: int) -> int: return 0 if forge < 1 else 1 if forge < 4 else 2 if forge < 7 else 3      # how bright it burns, 0 to 3
 const LETTERS := ["\"Con ơi, nếu đèn bến tắt thì đừng qua cầu. Mẹ đứng bên này.\"", "\"Chuông thứ ba im rồi. Bác thợ nề vẫn trát tường, như thể tường nghe được.\"", "\"Tôi để cây kiếm lại dưới gốc liễu. Ai nhặt được, xin đừng trả nó cho tôi.\"", "\"Mười hồi chuông, mười cái tên. Tôi chỉ nhớ được chín.\"", "\"Đừng ăn nấm phát sáng. Tái bút: ngon lắm.\""]
 const RES := [["phu_la", "gac_ngoc"], ["phu_den", "lao_dua_do"], ["phu_gach", "giu_thanh"], ["phu_oc", "nanh_song"], ["phu_an", "but_kiem"], ["phu_hong", "sao_bang"], ["phu_gang", "bua_sam"], ["phu_tram", "long_qua"], ["phu_trung", "riu_rong"], ["phu_vuong", "vo_danh"]]
 
@@ -128,22 +143,23 @@ const RES := [["phu_la", "gac_ngoc"], ["phu_den", "lao_dua_do"], ["phu_gach", "g
 const WEIGHT := {"cong": 1.0, "thu": 1.5, "mau": 0.3, "nhanh": 1.0, "chi": 0.6, "chuong": 0.5, "luot": 0.4, "dan": 0.4, "hut": 2.5}
 const BUDGET := {"vk": [3.0, 7.0, 11.0, 16.0, 22.0], "khien": [4.5, 7.5, 11.0, 14.5, 18.0], "giap": [4.5, 7.5, 11.0, 14.5, 18.0], "": [3.0, 5.5, 8.5, 12.0, 16.0]}
 const PACE := {"thuong": 1.7, "kiem": 2.3, "nang": 1.4, "dao": 3.6, "cung": 1.4, "gay": 1.5, "tay": 1.9}      # blows a second, from the lengths of the moves
-static func worth(id: String, forge := 0) -> float:
-	var n := 0.0; var g := gives(id, forge)
+static func worth(id: String, forge := 0, extra := []) -> float:
+	var n := 0.0; var g := gives(id, forge, extra)
 	for k in g: n += WEIGHT[k] * g[k]
 	return n
 
-static func name_of(id: String) -> String: return ALL[id][0] if ALL.has(id) else GOODS[id][0]
-static func rank(id: String) -> int: return ALL[id][1] if ALL.has(id) else GOODS[id][1]
+static func name_of(id: String) -> String: return ALL[id][0] if ALL.has(id) else Craft.MEALS[id][0] if Craft.MEALS.has(id) else GOODS[id][0]
+static func rank(id: String) -> int: return ALL[id][1] if ALL.has(id) else Craft.MEALS[id][1] if Craft.MEALS.has(id) else GOODS[id][1]
 static func col(id: String) -> Color: return COLS[rank(id)]
 static func place(id: String) -> String: return "vk" if id.begins_with("vk-") else id.trim_prefix("tb-").get_slice("_", 0)
 static func chapter(id: String) -> int: return ALL[id][4] if ALL.has(id) else 0
 static func element(id: String) -> String: return Thing.read(id).meta.get("element", "") if id != "" else ""
 
-static func gives(id: String, forge := 0) -> Dictionary:      # every heat adds 3 to a blade, 2 to what protects, a fifth to the rest
+static func gives(id: String, forge := 0, extra := []) -> Dictionary:      # every heat adds to what it is (Craft.adds), and a little to the rest; extra: what woke in it from +7 on
 	var d: Dictionary = ALL[id][2].duplicate(); var main := "cong" if place(id) == "vk" else "thu"
-	for k in d: if k != main and d[k] > 0: d[k] = roundi(d[k] * (1.0 + 0.2 * forge))
-	if forge > 0: d[main] = d.get(main, 0) + (3 if main == "cong" else 1 if chapter(id) == 0 else 2) * forge
+	for k in d: if k != main and d[k] > 0: d[k] = roundi(d[k] * (1.0 + 0.2 * mini(forge, 3) + 0.1 * maxi(forge - 3, 0)))
+	if forge > 0: var a := Craft.adds(id, forge); for k in a: d[k] = d.get(k, 0) + a[k]
+	for q in extra: d[q[0]] = d.get(q[0], 0) + q[1]
 	return d
 
 static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places)
@@ -160,9 +176,10 @@ static func roll(rng: RandomNumberGenerator, luck: int, where := "", land := 1, 
 # ---------------------------------------------------------------- pictures: one sheet, made by chup_vat.tscn -- atlas
 const CELL := 112; const WIDE := 12
 static var sheet: Texture2D; static var order := {}
-static func picture(id: String) -> Texture2D:
+static func picture(id_: String) -> Texture2D:
+	var id := shape(id_)
 	if sheet == null and ResourceLoader.exists("res://vat-pham/hinh.res"): sheet = load("res://vat-pham/hinh.res")
 	if order.is_empty(): var l := pictured(); for i in l.size(): order[l[i]] = i
 	if sheet == null or not order.has(id): return null
 	var a := AtlasTexture.new(); a.atlas = sheet; a.region = Rect2(order[id] % WIDE * CELL, order[id] / WIDE * CELL, CELL, CELL); return a
-static func pictured() -> Array: return ALL.keys() + GOODS.keys() + ["vp-chuong_tay", "vp-ruong_go", "vp-ruong_sat", "vp-ruong_vang"]
+static func pictured() -> Array: return ALL.keys() + GOODS.keys().filter(func(k): return not LIKE.has(k)) + ["vp-chuong_tay", "vp-ruong_go", "vp-ruong_sat", "vp-ruong_vang"] + LIKE.keys().filter(func(k): return shape(k) == k)      # new ones only at the end: the sheet is made in this order
