@@ -140,6 +140,23 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt hai, lô 7 xong: ba tinh anh, và cách chết của ba quái thường.**
+
+| Thân | Xương trước / sau | Tam giác trước / sau | Bản nhẹ trước / sau |
+|---|---|---|---|
+| `ta_qua_sat` Quạ Nuốt Gươm | 36 / 70 | 70.335 / 89.347 | 35.167 / 44.673 |
+| `ta_doi_do` Dơi Bụng Đèn | 46 / 86 | 73.338 / 89.750 | 36.500 / 44.770 |
+| `ta_dom_lua` Lò Ba Đầu Lâu | 78 / 104 | 59.403 / 68.799 | 14.849 / 17.175 |
+
+- **Quạ:** cánh phủ lông kín (trước trơn như ống), vai lợp mảnh khiên vỡ. Gươm ở đầu cánh chia ba nhóm có xương, sáu dải vải bay, ngón chân có đốt, có lưỡi, yếm cổ, mí mắt và nếp da.
+- **Dơi:** ngón cánh hai khớp, màng có mạch máu, tai có gân và cụp được, mặt nhăn có bờm trán. Bụng rung hai tầng, có giọt máu và đầu dây khâu đung đưa. Đốm trắng cạnh mõm đã hết.
+- **Lò:** mỗi tay năm ngón hai đốt, kẹp than mở khép, cột sống cháy đỡ cái sọ người, thêm than đen.
+- **Chết:** ba con thường đã có kiểu ngã riêng từ lô 3 (`qua_sat` lộn một vòng rồi nằm sấp, `doi_do` rũ cánh như áo choàng rơi, `dom_lua` rơi, nảy hai lần rồi lăn nghiêng). Lô này nhấc phần còn lún: ngón tay `dom_lua` từ 16 xuống 6 cm, yếm `qua_sat` từ 11 xuống 8 cm. Cánh của `ta_doi_do` trước lơ lửng khi chết, nay nằm sát đất.
+- **Chưa đạt đúng mức 5 cm:** vài sợi lông, dây xích và dải vải còn chạm sâu 6 đến 10 cm. Dây treo của ba tinh anh rủ theo trọng lực và không biết mặt đất, nên lúc chết có thể chui xuống đất.
+- **`soat.py` còn báo hai chỗ giãn nhỏ:** `ta_qua_sat` lúc chết 18 cm (18 cạnh, ở lông đùi), `ta_doi_do` ở `attack2` 19 cm (4 cạnh, ở mép màng). Tôi chưa sửa.
+- **Đạt:** dò chuyển động 6 thân: 0 lỗi. Bộ sưu tập đủ 4 phần. `quest finds foes rivals`. `co_tay.gd`. Cai tự đánh thắng ở `c06-an1` và `c07-an1`, nhưng tinh anh gặp ở đó là loại khác, nên **ba con này chưa được thử trong trận**. Chưa đo FPS.
+- Tên thân, tên động tác, độ dài và mốc `strike` giữ nguyên.
+
 **Đợt hai, lô 6 xong: map chương 6 và 7** (bốn map trong kho). Mỗi chương ba món riêng, ở `scripts/vat_c06.gd` và `scripts/vat_c07.gd`.
 
 | Món | Là gì | Tam giác | Đặt ở |
