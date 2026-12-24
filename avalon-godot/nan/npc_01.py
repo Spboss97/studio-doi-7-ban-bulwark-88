@@ -75,7 +75,7 @@ def npc_01():
     # sàng tro nằm ở một khớp riêng, đi theo tay trái; mảnh chuông nằm trong sàng, đi theo sàng
     at = J['hand'] + A(.26, .06, .10); h.sk.add('sieve', 'handL', at); put(h, sieve(), 'sieve', None, at); sp = at + A(-.055, .036, .035); h.sk.add('shard', 'sieve', sp); put(h, shard(), 'shard', rot((1, 0, 0), -1.2), sp); h.sk.meta['lights'] = [dict(bone='sieve', off=[0, .10, 0], col='ff8a3a', range=2.2, power=.40)]
 
-    m = Mover(h, .07, dict(hipr=-.05, shift=.022, feet=((.02, .05), (.03, -.04)), nod=.02)); C = Clips(h.sk); R0 = .216
+    m = Mover(h, .07, dict(hipr=-.05, shift=.022, feet=((.02, .05), (.03, -.04)), nod=.02)); C = hop(h, dict(cuoi=.2)); R0 = .216
 
     def hold(p, c, tilt=(0, 0), hands=('L',), at_=None):
         """Sàng ở c (tính theo cỡ người), tay nắm vành. tilt: nghiêng ra trước, nghiêng sang bên."""

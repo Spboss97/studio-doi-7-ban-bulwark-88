@@ -7,6 +7,21 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: mọi người và NPC đã có đủ 159 xương (Quản lý 1, chủ dự án báo "khung xương chưa hoàn thiện")
+
+**Lỗi thấy:** 25 thân nặn trước 24/12 vẫn nằm trong game với 35 xương: ngón tay chỉ hai đốt, mặt đứng im khi nói. Mã nặn đã có bộ 159 nhưng chưa ai nặn lại.
+
+**Đã nặn lại 26 thân:** `bram odo maud anselm pip edric elen gunnar linh_ma hien_gia lai_buon tho_ren dan_0..2 npc_01..10 lunet`, mỗi người 182 đến 228 xương.
+- **Nét mặt (mới, `nan/mat_cu.py`):** `hop(h, mood)` thay cho `Clips(sk)`. Người nặn mặt bằng `head.py` nay cũng nhướng mày, mấp máy môi theo lời, nghiến khi đánh, nhăn khi trúng đòn. Tính nết từng người nằm ở `cuoi nheo cau lo may`.
+- **Xương đỡ khớp:** khuỷu, cổ tay, vai, hông, gối, cổ chân, eo, cổ gập tròn, không bẹp.
+- **Tay:** khuỷu của `npc_06`, `lunet` và tay phải `npc_02` hạ xuống đúng chỗ. `npc_08` hết rách ở gối.
+- **Bản nhẹ** của `dan_0 npc_04 npc_05 npc_07` giữ nhiều tam giác hơn vì mặt không râu bị méo khi nhìn từ xa. Các bản nhẹ khác nặng như cũ, chỉ thêm xương.
+- **Đạt:** `soat` và `co_tay` cả 26 thân. `do_tay` còn ba lỗi nhẹ: `odo` giương cung khuỷu cao, `pip` tay trái lún 5 cm lúc đánh, `npc_02` ấm chạm đùi 4 cm lúc đi.
+- **Còn xương cũ, có chủ ý:** quái đông (`linh_khien cung_gai ky_si linh_xuong hon_lanh tu_si_suong`), vì đeo găng, che mặt và một map có tới 100 con.
+- **Chưa đo:** FPS khi nhiều NPC đứng cùng lúc.
+
+**Công cụ:** `nan/chup_loat.gd` chụp nhanh nhiều người, nhiều động tác vào một tờ (26 người khoảng 30 giây).
+
 ## 24/12: Đợt năm (1), Quản lý 1: năm thân chủ tiệm
 
 **Xong:** `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nguồn `nan/chu.py` là phần chung, mỗi người một tệp `nan/chu_*.py`). Đủ `idle talk walk work`, có bản nhẹ, 51 đến 60 nghìn tam giác. Đạt `soat`, `co_tay`, `do_tay`, `chup_gio` và bài thử bộ sưu tập. Động tác `work`: mài kiếm rồi ngắm sống lưỡi; gò mũ sắt; lau ca rồi soi nắng; giã thuốc rồi ngửi; thò tay vào sọt lấy con lật đật giơ lên rao.

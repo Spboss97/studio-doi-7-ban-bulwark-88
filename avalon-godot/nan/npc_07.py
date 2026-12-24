@@ -62,7 +62,7 @@ def npc_07():
     for i, (a_, b_) in enumerate(((STRAW, PLUM), ('e3dcc8', INK), (MINT, 'b5533c'))):
         h.sk.add('ball%d' % i, 'root', A((i - 1) * .1, .5, .3)); s = lathe([(R_ * np.sin(e), -R_ * np.cos(e)) for e in np.linspace(0, PI, 9)], 16, stuff=LEATHER); e = np.arctan2(s.v[:, 0], s.v[:, 2]) % TAU; s.col = np.where((np.floor(e / TAU * 4) % 2 > 0)[:, None], C_(a_), C_(b_)); put(h, s, 'ball%d' % i, None, h.sk.at('ball%d' % i))
 
-    m = Mover(h, .02, dict(feet=((.005, .075), (.030, -.045)), turn=-.10, hipy=-.12, looky=.10, hipr=.045, shift=.026, tilt=.06)); C = Clips(h.sk); bw_ = A(.766, .643, 0)
+    m = Mover(h, .02, dict(feet=((.005, .075), (.030, -.045)), turn=-.10, hipy=-.12, looky=.10, hipr=.045, shift=.026, tilt=.06)); C = hop(h, dict(cuoi=.4, may=.5)); bw_ = A(.766, .643, 0)
 
     def cup(p, S, off=0.):
         """Tâm quả bóng nằm trong lòng bàn tay S."""

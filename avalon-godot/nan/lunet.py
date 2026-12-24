@@ -201,7 +201,7 @@ def lunet():
     REST = [A(-.42, 1.50, .16), A(.40, 1.66, -.04), A(-.30, 1.86, -.12)]; SZ = (1.05, .90, .78)
     for i in range(3): moth(h, 'buom%d' % i, REST[i] * k, SZ[i] * 1.15)
 
-    m = Mover(h, 0., dict(hipr=.055, shift=.024, tilt=.05, nod=.03, feet=((.0, .045), (.0, -.025)))); C = Clips(sk)
+    m = Mover(h, 0., dict(hipr=.055, shift=.024, tilt=.05, nod=.03, feet=((.0, .045), (.0, -.025)))); C = hop(h, dict(cuoi=.35))
 
     def fly(p, i, pos, head_, beats, t, open_=.95, pit=0.):
         q = pos * k; R = rot((0, 1, 0), head_) @ rot((1, 0, 0), pit); putbone(p, 'buom%d' % i, R, q); f = .30 + open_ * (.5 + .5 * np.sin(TAU * beats * t + i * 2.1))
@@ -212,7 +212,7 @@ def lunet():
             if i in skip: continue
             a = TAU * (t + i / 3.); w = .035 if mode == 'walk' else .13; c = REST[i] + A(w * np.sin(a), .045 * np.sin(2 * a + i) * (w / .13 + .2), w * .8 * np.cos(a)); hd_ = a + PI / 2 if mode != 'walk' else .15 * np.sin(a); fly(p, i, c, hd_, 3 if mode == 'walk' else 17 + i, t, pit=-.25)
 
-    def lamp(p, at_, swing=0., side=0.): m.grip(p, 'L', at_, (0, .05, 1), (0, 1, 0), elbow=(.7, -.8, -.6)); p.face('den', eul(swing, 0, side))
+    def lamp(p, at_, swing=0., side=0.): m.grip(p, 'L', at_, (.35, .05, 1), (0, 1, 0), elbow=(.25, -1, -.5)); p.face('den', eul(swing, 0, side))
 
     def arms(p, t, mode):
         b = .004 * wave(t, 2 if mode == 'walk' else 1); b_ = p.glob('armL')[1] / k; moths(p, t, mode)
