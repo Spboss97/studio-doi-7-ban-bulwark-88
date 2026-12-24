@@ -7,6 +7,15 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Đợt năm (3), Quản lý 1: soi từng góc ba thị trấn
+
+Đã chụp mỗi map 12 góc bằng máy quay của game, thêm hai đầu đường, rồi sửa trong `tuyen/map_tran_ve.py`:
+- **`tran-2`, lỗi nặng nhất:** hai căn nhà phía trước che kín cả lối vào lẫn lối ra, Cai đứng sau mái nhà. Đã dời hai nhà xuống sát mép dưới; chỗ trống trồng vườn, thêm gà, củi, xe đẩy, thùng. Bếp lửa và người đun thuốc ra khỏi mái che, cột đèn thôi đứng trước cuộn thừng.
+- **`tran-1`:** nhà góc phải có cửa úp vào tường nhà bên. Đã xoay ra mặt đường, thành dãy ba nhà.
+- **`tran-3`:** thêm cột đèn ở hai đầu đường; biển chỉ đường ra khỏi sau ống khói lò rèn.
+- Không thấy vật lơ lửng. `quest map` đạt cả ba, thử kẹt 160 điểm mỗi map không lỗi, tới đủ người và lối ra.
+- **Chưa làm:** người thật chơi thử; hai đầu đường `tran-3` vẫn dừng ở mép vực đá, đúng kiểu viền của chương 9.
+
 ## 24/12: Đợt năm (2), Quản lý 1: ba tinh anh
 
 - `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si`: đã xem lúc chạy, hai đòn đánh, tuyệt chiêu, ngã và trong gió bão (`chup_gio` đạt). Cổng đè lên người khi Gã Vác Cổng ngã ngửa; cây trên lưng Cụ Gai nghiêng theo thân; ngựa quỵ rồi đổ, mũ lăn khỏi tay.
