@@ -25,7 +25,7 @@ func _go() -> void:
 		var line := "%-10s" % s[0]
 		for k in sum: line += "  %s %.0f" % [k, sum[k][0] / sum[k][1]]
 		print(line); if s[0] == "lang": root.set_meta("calm", sum.duplicate(true))
-		else:
+		elif root.has_meta("calm"):
 			for k in sum: if k.ends_with("scarf") or k.ends_with("cape"): if s[1] > 2.0 and sum[k][0] / sum[k][1] < root.get_meta("calm")[k][0] / root.get_meta("calm")[k][1] + 6.0: bad += 1; print("FAIL ", k, " does not follow the wind")
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [dir, s[0]])
 	print("RESULT air ", "OK" if bad == 0 else "%d FAULTS" % bad); quit(mini(bad, 1))

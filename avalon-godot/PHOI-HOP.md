@@ -140,6 +140,51 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Phiếu `VAT-PHAM-MOI.md`, phần QL3 xong đủ 21 món** (`nan/vat_cay.py`, 21 tệp `vat-pham/vp-*.res`, tổng khoảng 1 MB).
+
+- Nguyên liệu: `hoa_suong mat_ong re_son tro_lua vo_soi long_gio noc_nhen mat_qua`. Cây hiếm: `co_01` đến `co_10`. Thực phẩm: `thit ca cu_rung`.
+- Mỗi món 2.136 đến 3.996 tam giác, đứng trên mặt đất, gốc (0,0,0). Đã xem ở ô 68 điểm ảnh, và xem 18 món mọc hoang (`Loot.growing`) từ trên xuống trong một cảnh thử riêng. Chưa xem trên bản đồ thật.
+- **Cần Chủ Tọa dựng lại `vat-pham/hinh.res`.** Tôi không dựng, đúng phiếu. Trước khi dựng, ô ảnh của 21 món trong túi sẽ trống: tấm cũ có 120 ô, danh sách nay cần 138.
+- Thử: `quest finds`, `quest foes`, `quest rivals` đạt, không lỗi script. Chưa đo FPS.
+- Đã tự chọn băng của Huyết băng thảo là đá đục, đỏ dần vào gốc cây, vì chất trong suốt có sẵn (vải ma) nhìn ra một khối đặc. Muốn băng trong thật thì phải thêm chất mới vào `actor.gdshaderinc`.
+- Đã tự chọn bầu đất và đá tảng làm bằng chất xương, vì chất đá có sẵn bóng như ngọc.
+- Nặn lại: `python3 nan/vat_cay.py [tên]`, rồi `nan/pack.gd -- vp-tên`.
+- Nhánh đã gộp `main` tới `4539223` (`f3ca7fd`).
+
+**Đợt hai, lô 7 xong: ba tinh anh, và cách chết của ba quái thường.**
+
+| Thân | Xương trước / sau | Tam giác trước / sau | Bản nhẹ trước / sau |
+|---|---|---|---|
+| `ta_qua_sat` Quạ Nuốt Gươm | 36 / 70 | 70.335 / 89.347 | 35.167 / 44.673 |
+| `ta_doi_do` Dơi Bụng Đèn | 46 / 86 | 73.338 / 89.750 | 36.500 / 44.770 |
+| `ta_dom_lua` Lò Ba Đầu Lâu | 78 / 104 | 59.403 / 68.799 | 14.849 / 17.175 |
+
+- **Quạ:** cánh phủ lông kín (trước trơn như ống), vai lợp mảnh khiên vỡ. Gươm ở đầu cánh chia ba nhóm có xương, sáu dải vải bay, ngón chân có đốt, có lưỡi, yếm cổ, mí mắt và nếp da.
+- **Dơi:** ngón cánh hai khớp, màng có mạch máu, tai có gân và cụp được, mặt nhăn có bờm trán. Bụng rung hai tầng, có giọt máu và đầu dây khâu đung đưa. Đốm trắng cạnh mõm đã hết.
+- **Lò:** mỗi tay năm ngón hai đốt, kẹp than mở khép, cột sống cháy đỡ cái sọ người, thêm than đen.
+- **Chết:** ba con thường đã có kiểu ngã riêng từ lô 3 (`qua_sat` lộn một vòng rồi nằm sấp, `doi_do` rũ cánh như áo choàng rơi, `dom_lua` rơi, nảy hai lần rồi lăn nghiêng). Lô này nhấc phần còn lún: ngón tay `dom_lua` từ 16 xuống 6 cm, yếm `qua_sat` từ 11 xuống 8 cm. Cánh của `ta_doi_do` trước lơ lửng khi chết, nay nằm sát đất.
+- **Chưa đạt đúng mức 5 cm:** vài sợi lông, dây xích và dải vải còn chạm sâu 6 đến 10 cm. Dây treo của ba tinh anh rủ theo trọng lực và không biết mặt đất, nên lúc chết có thể chui xuống đất.
+- **`soat.py` còn báo hai chỗ giãn nhỏ:** `ta_qua_sat` lúc chết 18 cm (18 cạnh, ở lông đùi), `ta_doi_do` ở `attack2` 19 cm (4 cạnh, ở mép màng). Tôi chưa sửa.
+- **Đạt:** dò chuyển động 6 thân: 0 lỗi. Bộ sưu tập đủ 4 phần. `quest finds foes rivals`. `co_tay.gd`. Cai tự đánh thắng ở `c06-an1` và `c07-an1`, nhưng tinh anh gặp ở đó là loại khác, nên **ba con này chưa được thử trong trận**. Chưa đo FPS.
+- Tên thân, tên động tác, độ dài và mốc `strike` giữ nguyên.
+
+**Đợt hai, lô 6 xong: map chương 6 và 7** (bốn map trong kho). Mỗi chương ba món riêng, ở `scripts/vat_c06.gd` và `scripts/vat_c07.gd`.
+
+| Món | Là gì | Tam giác | Đặt ở |
+|---|---|---|---|
+| `c06_anchor` | mỏ neo của con tàu bị bỏ lại, treo thuyền đồ chơi của lũ trẻ và một ngọn đèn lạnh | 10.544 | `c06-an1`, `c06-an2` |
+| `c06_names` | giàn biển tên tàu, tên đã bị bào mất, nến bên dưới | 7.964 | `c06-an1` |
+| `c06_buoy` | phao chuông nổi trên nước, có đèn | 3.356 | `c06-an1`, `c06-an2` |
+| `c07_winch` | tời cầu treo còn quấn xích, sau lưng là cửa song sắt gãy | 18.180 | `c07-an1` |
+| `c07_crest` | phù điêu trên cổng thành: vương miện, chuông, nguyệt quế; rơi vỡ đôi | 21.838 | `c07-an1`, `c07-an2` |
+| `c07_armour` | bộ giáp trên giá, không ai về mặc; ba dáng | khoảng 7.000 | `c07-an1` (3) |
+
+- Thêm vào mỗi map: `c06-an1` khoảng 22 nghìn tam giác, `c06-an2` 14 nghìn, `c07-an1` 61 nghìn, `c07-an2` 22 nghìn. Chỉ thêm vật, không dời vật cũ.
+- Đạt: `thu-ket.py` c06, c07, c10; `thu-map-an.py` cho mười map chương 6 đến 10 (có `--quai` ở `c06-an1`, `c07-an1`); `quest finds`, `quest foes`. Chưa đo FPS.
+- Sửa một chỗ trong `world.gd` (tệp chung): vật riêng `cXX_` có ba dáng thay vì hai.
+- **Đề nghị cho map chính trên SPBoss** (tôi chưa thử ở đó): `c06-m08` Nghĩa Địa Tàu thêm cả ba món; `c06-m04` Hải Đăng thêm `c06_buoy`; `c07-m05` Kho Vũ Khí Đổ thêm 4 đến 6 `c07_armour`; `c07-m02` Cầu Hào Nước thêm `c07_winch` ở đầu cầu; `c07-m01` thêm `c07_crest`.
+- Lưu ý: vật mới chỉ nằm trong tệp map. Chạy lại `tuyen/map_an.py` sẽ mất chúng, giống các món `c10_`.
+
 **Đợt đồ hoạ, lô 5 xong: cây cỏ. Phần map của tôi trong đợt một đã đủ.** Đã xem trước và sau ở góc máy chơi: `c02-an2`, `c03-an1`, `c07-an2`.
 
 | Món | Tam giác trước → sau | Đổi gì |
@@ -606,6 +651,47 @@ Dò bằng `tuyen/thu-chuyen-dong.py`: `cai coc_dam phu_09 phu_10` trước có 
 - **Gửi Quản lý 3:** `sneak*`, `dau_di`, `diu_*` là động tác đi, thân dời theo gốc. Bộ dò đang coi là đứng yên nên báo trượt 38 đến 56 cm. Nên tính như `walk`.
 - Chưa đo FPS. Chưa xem lại phim mở đầu với động tác mới của Cai. `TEP.txt` chưa dựng lại; người gộp dựng.
 
+## 24/12: map chương 8 và 9, sáu món riêng (Quản lý 4)
+
+Đã chụp mỗi map trong kho sáu chỗ ở góc máy chơi. Thấy: `c08` lặp cột băng, cửa vào và nửa dưới trống, không có gì cho biết đây là Camlann; `c09-an1` tên Lò Ấp Trứng Rồng mà không có trứng; `c09-an2` lặp nấm. Không thấy vật lơ lửng hay chìm.
+
+| Món | Tam giác | Chuyện |
+|---|---|---|
+| `c08_drum` | 16.800 | trống trận của lữ đoàn băng, có sừng ở hai đầu xà; dáng hai thì mặt trống đã rách |
+| `c08_knight` | 10.200 đến 10.900 | hiệp sĩ Camlann đóng băng: một người quỳ tựa kiếm, một người đứng cầm khiên và thương |
+| `c08_mammoth` | 9.200 đến 10.800 | sọ ma mút nửa chìm trong tuyết, ngà bọc đai sắt, chuông treo giữa hai ngà; dáng hai gãy một ngà |
+| `c09_nest` | 23.000 | ổ trứng rồng: cành cháy và xương đan vòng, năm quả trứng có vảy, một quả đã nở |
+| `c09_chain` | 12.900 | cột bazan từng xích rồng, mắt xích cuối còn đỏ, còng đã trống |
+| `c09_crown` | 23.400 | đầu tượng vua đội vương miện, nửa mặt vỡ, bên trong chỉ có lửa ("Dưới vương miện không có ai") |
+
+Mỗi món có hai dáng, ở `scripts/vat_c08.gd` và `scripts/vat_c09.gd`.
+
+| Map | Thêm | Tam giác thêm |
+|---|---|---|
+| `c08-an1` | sọ ma mút ở cửa vào, trống cạnh lửa trại, ba hiệp sĩ dọc đường | khoảng 59.000 |
+| `c08-an2` | trống sau suối, một hiệp sĩ | 26.900 |
+| `c09-an1` | hai ổ trứng, trụ xích, đầu vua | 82.400 |
+| `c09-an2` | đầu vua ở cửa vào, ổ trứng, trụ xích | 59.400 |
+
+- **Thử:** `thu-ket.py` với 480 điểm: bốn map không lỗi. Chỗ hẹp nhất 1,0 m; ở `c09-an1` trước đó là 1,2 m. Hai ô kín của `c09-an1` đã có từ trước. `quest finds foes` OK, `test` với `c09-an1` OK. Chỉ thêm vật, không dời vật cũ.
+- **Cần biết:** rương giấu do game tự chọn chỗ theo khoảng trống, nên vài rương trên bốn map này đổi chỗ.
+- **Đã tự chọn:** đặt đầu vua ngay cửa `c09-an2`, vì sau bụi đá làm lối tới thảo dược chỉ còn 0,68 m.
+- **Đề nghị cho map chính trên SPBoss:** `c08-m08` (nhà của ma mút) nên có `c08_mammoth` và `c08_drum`; `c08-m09` rải hai đến ba `c08_knight`; `c09-m08` Nghĩa Địa Rồng nên có `c09_nest` và `c09_chain`; map trùm chương 9 nên có `c09_crown`. `c09_crown` chỉ dùng từ chương 9 trở đi vì nó nói trước chuyện nhà vua.
+- **Còn lại:** chưa đo FPS. Ba đống lửa ở `c08-an1` và năm hạt giống ở `c09-an1` theo `COT-TRUYEN-AN.md` chưa có trong mã; ai đặt thì tránh các vật mới này.
+
+## 24/12: ba tinh anh của Quản lý 4
+
+| Thân | Tam giác trước → sau | Xương | Đổi gì |
+|---|---|---|---|
+| `ta_coc_dam` | 42.722 → 59.483 | 56 → 90 | lưỡi bốn khúc quất ra khi cắn, thè khi gầm và khi chết; mỗi ngón tay, ngón chân một xương, màng theo ngón; hai dải bùa và lá cờ rách ở miếu; rêu rủ sườn; nọc nằm lọt trong bướu |
+| `ta_soi` | 89.234 → 89.834 | 66 → 72 | bàn chân tròn của thú thay bàn chân dài giống người; lông chân dày hơn; vành tai và lưỡi có lò xo |
+| `ta_nhen_dem` | 89.692, giữ nguyên | 69 | đã đủ mức, bộ dò không báo lỗi, nhìn khác hẳn con thường nên không sửa |
+
+- **Lỗi nặng đã hết:** `ta_coc_dam` chạy trượt chân 2,0 m/s. Cú nhảy viết lại, chân đang đứng thì lùi đúng bằng đất; tốc độ chạy và mốc `strike` giữ như cũ.
+- **Sửa kèm:** rêu của `coc_dam` thường có ngọn trắng do đặt nhầm màu; nay xanh. Mép miệng `ta_coc_dam` trước còn vài sợi da dính giữa hai môi, nay sạch.
+- **Thử:** bộ dò 0 lỗi nặng ở cả ba; `soat.py` OK ở `ta_soi`, `ta_coc_dam`, `coc_dam`; `quest foes finds rivals blows` và bộ sưu tập OK trên bản đã trộn nhánh chính.
+- **Còn nhẹ:** `ta_coc_dam` khựng một ngón ở chỗ lặp khi chạy, khuỷu xòe 85° khi đi; `ta_soi` chìm bàn chân 5 cm khi đi. Ngón chân sói chưa có xương riêng. Chưa đo FPS.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -622,6 +708,8 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Phế tích và đồ u ám: 21 món dựng lại, ba dáng cho bảy món | xong, chờ trộn | c738672 | xem mục "phế tích và đồ u ám" ngay trên; chưa đo FPS |
 | Ba quái thường `soi coc_dam nhen_dem` nặn lại, mỗi con một cách ngã; sửa `steps()` | xong, chờ trộn | 5d519f4 | xem mục "ba quái thường nặn lại" ngay trên; chưa đo FPS |
 | Lỗi chuyển động nặng của `cai coc_dam phu_09 phu_10`; `pine yew` bản nhẹ | xong, chờ trộn | commit có dòng này | xem mục "lỗi chuyển động của Cai" ngay trên; chưa đo FPS |
+| Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
+| Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -914,3 +1002,5 @@ Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
 - **Chủ Tọa cần làm khi gộp:** dựng lại `vat-pham/hinh.res`. Chưa dựng thì ảnh nhỏ của các món này trong túi bị trống, vì có tệp `.res` là game thôi mượn hình cũ (theo phiếu, tôi không tự dựng).
 - Đạt: `quest trade foes`, phòng trưng bày, `quest finds` trên map mặc định `trai-dam-lay`. Trên `c03-m01.json` bài `finds` trượt cả khi không có 18 món này, vì nó được viết cho map mặc định.
 - Tôi chưa xem chúng mọc trên map chương ở góc máy chơi.
+
+**Gió, mưa, tuyết trên thân của Quản lý 1 (24/12, main fe1ea74):** đã chụp bằng `chup_gio.gd`. Bão tuyết: `trum_08 trum_08_2 trum_10 phu_01`. Mưa dông: `phu_02 phu_03 linh_khien cung_gai ky_si`. Vải và lông bay theo gió, không thấy xuyên người ở thế đứng; chưa xem lúc chạy và đánh trong bão. Mười quặng đã xem ở ô 34 điểm ảnh, phân biệt được. Sau khi gộp: phòng trưng bày và `vua-tran` đạt; `quest king` vẫn chỉ trượt ở "75 finds" như đã báo.

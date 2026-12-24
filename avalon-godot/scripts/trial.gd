@@ -22,6 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()
+	if part in ["", "map"]: await _map()
 	if part in ["", "finds"]: await _finds()
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
@@ -408,6 +409,17 @@ func beside(f: Folk) -> void:      # where F means this one, not somebody who st
 		h.place(p); await wait(0.1); if s.trade.npc == f: return
 
 ## The smith, the healer, the errand of the chapter and the bell where he wakes.
+func _map() -> void:      # M opens and closes the map, and he stands on it where he stands
+	var c: Chart = s.chart; say(c.corner.visible, "the small map is there"); var bad := 0; var r := RandomNumberGenerator.new(); r.seed = 4
+	for i in 12:
+		var p := Vector2(r.randf_range(Land.EDGE.position.x, Land.EDGE.end.x), r.randf_range(Land.EDGE.position.y, Land.EDGE.end.y)); if not s.fits(p): continue
+		h.place(Vector3(p.x, 0, p.y)); await wait(0.05); var me := c._me(); var at := c.put(c.great, me, true) / c.great.size * c.full.size + c.full.position; var mid := c.put(c.leaf, me, false)
+		if at.distance_to(me) > 0.01 or mid.distance_to(c.leaf.size / 2) > 0.5 or not Rect2(Vector2.ZERO, c.great.size).has_point(c.put(c.great, me, true)): bad += 1
+	say(bad == 0, "wherever he goes both maps show him there")
+	var k := InputEventKey.new(); k.keycode = KEY_M; k.physical_keycode = KEY_M; k.pressed = true; Input.parse_input_event(k); await w.get_tree().create_timer(0.2, true).timeout; say(c.book.visible and w.get_tree().paused, "M opens the great map and the world waits")
+	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 130, "%d fields for all lands" % c.all.get_child_count())
+	Input.parse_input_event(k.duplicate()); await w.get_tree().create_timer(0.2, true).timeout; say(not c.book.visible and not w.get_tree().paused and not h.busy, "M closes it again"); c.mark(); say(s.bag.done.has("qua:" + w.key), "this land counts as visited")
+
 func _trade() -> void:
 	var b := h.bag; for g in Items.GOODS: b.goods[g] = 9999
 	var r0 := RandomNumberGenerator.new(); r0.seed = 4; own("vk-kiem_linh"); var i: int = b.worn.vk; var last := 0.0; var steps := []
