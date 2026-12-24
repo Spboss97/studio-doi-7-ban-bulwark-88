@@ -16,13 +16,14 @@ def souls(y, t, n=30, r=7., h=4.5, k=1., seed=8, spin=.25):      # lost ones: pa
 def drops(y, t, A_, n=90, seed=4, k=1.): g = R(seed); p = np.c_[g.normal(0, .8, n), (g.uniform(0, 4.6, n) - 7 * t) % 4.6, g.normal(0, .7, n)]; y.c('giot', 'spark').lay(p, .012, (.6, .95, 1.), 2.2 * k, lens.at, vel=np.tile([[0, -.09, 0]], (n, 1)))
 def splash(y, s, v=8., k=1., at=(0, 0, 0), seed=11): y.spray(s, (.5, .9, 1.), 260, v, 3.5 * k, seed, V3(*at) + (0, .1, 0), (.6, 2.2), size=1.7, name='nuoc', decay=1.); y.dust(s, (.16, .24, .27), 26, v * .55, .5 * k, seed + 1, at, 'bot', 1.4)
 def arms(y, t, u, n=9, r=2.6, seed=71, power=.7, h=2.6):      # hands of water that come up out of the river
-    g = R(seed); P_, W = [], []
+    g = R(seed); P_, W, RR = [], [], []; keep = kho.tube.__defaults__[-1]
+    if 'soi_tay' not in keep: m = keep['soi_tay'] = new_mat('soi_tay'); k = N(m); f_ = k('ShaderNodeLayerWeight', .45, out=1); c = k.attr('Mau'); k('ShaderNodeOutputMaterial', k('ShaderNodeBsdfPrincipled', i={'Base Color': k.mul(c, .12), 'Roughness': .12, 'Emission Color': c, 'Emission Strength': k.m('MULTIPLY', k.fac('own'), k.m('ADD', .10, k.m('MULTIPLY', k.m('POWER', f_, 2.5), 2.6)))}))      # water: dark within, bright at the edge
     for i in range(n):
-        a = i / n * 6.283 + g.uniform(-.2, .2); e = float(ease_((u - .05 * (i % 5)) / .5)); H = h * g.uniform(.7, 1.2) * e
+        a = .95 + i / (n - 1) * 4.38 + g.uniform(-.12, .12); e = float(ease_((u - .05 * (i % 5)) / .5)); H = h * g.uniform(.7, 1.2) * e
         if e < .02: continue
-        q = np.linspace(0, 1, 18)[:, None]; d = V3(math.sin(a), 0, math.cos(a)); s = V3(d[2], 0, -d[0]); at_ = lambda q: d * (r * (1 - .10 * q) - .9 * q * q) + V3(0, 1, 0) * H * q + s * .28 * np.sin(q * 4 + t * 3 + i); arm = at_(q); P_.append(arm); W.append(power)
-        for f in range(4): b = arm[-1]; o = s * (f - 1.5) * .17 - d * .10; w = np.linspace(0, 1, 8)[:, None]; P_.append(b + o * w * 1.3 + V3(0, 1, 0) * .46 * e * w - d * .34 * w * w * (1 + .3 * math.sin(t * 5 + f + i))); W.append(power)
-    if P_: y.line('tay', P_, .050, (.10, .62, .60), W); y.line('gan', P_, .064, (.05, .30, .30), [w * .35 for w in W]) if False else None
+        q = np.linspace(0, 1, 18)[:, None]; d = V3(math.sin(a), 0, math.cos(a)); s = V3(d[2], 0, -d[0]); at_ = lambda q: d * (r * (1 - .10 * q) - .9 * q * q) + V3(0, 1, 0) * H * q + s * .28 * np.sin(q * 4 + t * 3 + i); arm = at_(q); P_.append(arm); W.append(power); x = q[:, 0]; RR.append(.17 - .11 * x + .055 * np.exp(-((x - .96) / .06) ** 2) + .012 * np.sin(x * 17 - t * 7 + i))
+        for f in range(4): b = arm[-1]; o = s * (f - 1.5) * .17 - d * .10; w = np.linspace(0, 1, 8)[:, None]; P_.append(b + o * w * 1.3 + V3(0, 1, 0) * .46 * e * w - d * .34 * w * w * (1 + .3 * math.sin(t * 5 + f + i))); W.append(power); RR.append(.045 * (1 - .75 * w[:, 0]))
+    if P_: y.line('tay', P_, RR, (.10, .72, .68), W)
 LAND = dict(water=(.004, .012, .014), crack=TEAL * .9, ember=(.3, 1., .9), props=props, seed=12, skies=dict(
     a=dict(up=11, tint=(.20, .42, .52), cloud=(.008, .018, .024), glow=(.20, .36, .42), light=(.50, .85, 1.), rad=.12, seed=7, sun=1.6, fog=dict(col=(.010, .024, .032), near=5, far=40, most=.85, thick=3.2)),
     b=dict(up=11, tint=(.08, .60, .60), cloud=(.004, .026, .028), glow=(.09, .60, .56), light=(.25, 1., .95), rad=.12, seed=9, sun=2.2, fog=dict(col=(.005, .045, .048), near=5, far=42, most=.80, thick=3.6))))
