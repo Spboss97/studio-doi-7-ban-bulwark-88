@@ -203,7 +203,9 @@ class Actor:
     def wind(s, t, force=(0, 0, -1.), k=.12, gust=1.):      # cloth and hair in the wind: every link turns a little more than the one it hangs on
         f = np.asarray(force, float); f = f / np.linalg.norm(f)
         for i, link, b in s.sway:
-            col = sum(map(ord, b.split('_')[0])); a = k * (.55 + .45 * math.sin(t * 2.1 * gust + col - link * .55) + .25 * math.sin(t * 5.3 * gust + col * 1.7 - link * .9)); down = np.array([0, -1., 0]); ax = np.cross(down, f); ax = ax / max(np.linalg.norm(ax), 1e-6); s.spin(b, qrot(qax(ax, a * (1.6 if b.startswith('scarf') else .30 if b.startswith('sk') else 1.)))); 
+            col = sum(map(ord, b.split('_')[0])); a = k * (.55 + .45 * math.sin(t * 2.1 * gust + col - link * .55) + .25 * math.sin(t * 5.3 * gust + col * 1.7 - link * .9)); down = np.array([0, -1., 0]); ax = np.cross(down, f); u_ = np.linalg.norm(ax)
+            if u_ < 1e-3: o = s.T[i] - s.T[0]; ax = np.cross(down, np.array([o[0], 0, o[2] + 1e-4])); u_ = np.linalg.norm(ax)      # wind from below: it swells outward all round, there is no side to lean to
+            ax = ax / max(u_, 1e-6); s.spin(b, qrot(qax(ax, a * (1.6 if b.startswith('scarf') else .30 if b.startswith('sk') else 1.)))); 
     def bone(s, b, off=(0, 0, 0)): i = s.ix[b]; return s.T[i] + s.R[i] @ np.asarray(off, float)
     def tip(s):      # where the point of what he holds is, and which way it looks
         p = s.parts['treo_vk']['p']; i = s.ix[p['bone']]; X = np.array(p['at']); B = X[:3].T; q = np.array([0, p['tip'], 0.]); return s.T[i] + s.R[i] @ (B @ q + X[3]), s.R[i] @ B @ np.array([0, 1., 0])
