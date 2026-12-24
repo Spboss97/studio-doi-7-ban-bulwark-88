@@ -512,3 +512,26 @@ Mã mới ở `scripts/wares.gd`; các hàm cũ trong `props.gd` giữ nguyên t
 - `shore.gd`, rương và đồ rơi: đã xem, đang đẹp nên để nguyên (đã tự chọn, dễ làm thêm sau). `shore.gd` phần lớn mới có hai dáng.
 - Đạt: `quest sit` trên bốn map, `rests`, `finds`, `foes`, `duo`. Đã xem ảnh trong game ở `c03-m01`. Chưa đo FPS; chưa xem trên map tuyết và map cháy.
 - Có lớp mới (`Wares`): ai chạy Godot bằng lệnh thì chạy `--import` một lần trước.
+
+## 24/12: động tác cho phim mở đầu, tên bắt đầu bằng `phim_` (NHÂN VẬT, Quản lý 2)
+
+Chủ Tọa thay được dáng tạm trong `phim/dung.py` (hàm `people` của `Beach`): không cần tự lật Cai nằm nữa, dáng nằm đã có trong động tác. Mã ở `nan/phim.py`.
+
+**Phim 3, bãi cát.** Cai đặt ở gốc, nằm ngửa, đầu quay về -z, chân về +z, mặt cát ở y = 0. Mari đặt theo `meta.phim_mari` của Cai: `[x, y, z, góc xoay quanh trục đứng]`. Hai người khớp nhau khi chạy cùng hàng dưới đây, cùng lúc.
+
+| Cai | Mari | Dài | Nội dung |
+|---|---|---|---|
+| `phim_nam` (lặp) | `phim_quy` (lặp) | 4,4 giây | Cai bất tỉnh, thở nhẹ, mắt nhắm. Mari quỳ đếm, mỗi số gõ một nhịp trên vai anh |
+| `phim_nam` | `phim_goi` | 4,0 | "Mười. Này, anh gì ơi! Dậy đi!": hai tay lay vai |
+| `phim_mo_mat` | `phim_quy` | 6,0 | Hít một hơi, ngón tay giật, mi hé rồi nhắm vì chói, mở mắt lúc 3,0 đến 4,4 giây, quay sang nhìn Mari |
+| `phim_mo_mat` (từ giây 3) hoặc `phim_tinh` | `phim_che_mieng` | 4,2 | "Lạ thật": giật mình, hai tay che miệng |
+| `phim_tinh` (lặp) | `phim_goi_ba` | 4,0 / 3,8 | "Bà ơi! Anh ấy thở rồi!": một tay còn trên ngực anh, ngoái lại, tay kia khum bên miệng |
+| `phim_ngoi_day` | `phim_do_day` | 4,6 | Lần đầu nhổm được nửa chừng rồi ngã lại; Mari luồn tay đỡ lưng, lần hai mới ngồi được |
+| `phim_ngoi` (lặp) | `phim_do` (lặp) | 4,0 | Ngồi thở, tay ôm sườn, Mari đỡ sau lưng. Nối tiếp được sang `diu_day` (cần chuyển cảnh, chỗ đứng của Mari khác nhau) |
+
+Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên trên cát: quay cận bàn tay được.
+
+**Phim 1 và 2, một mình Cai.** `phim_dung_len` (3,4 giây: quỳ một gối, chống thương đứng dậy), `phim_ghi` (2,0 giây, lặp: mũi thương bị giữ, hai tay ghì, người run), `phim_vang` (2,6 giây: trúng đòn, bay ngửa, tay vẫn nắm thương; gốc đứng yên, cảnh phim tự dời gốc theo đường bay). Giơ thương, đâm: dùng `raise`, `thrust` đã có.
+
+- Mắt, áo choàng và khăn của năm động tác nằm, ngồi đã đặt sẵn trong động tác (`meta.nam`). Trong Blender đừng cho gió thổi áo choàng ở các đoạn này, vì anh đang nằm lên nó. Trong Godot, `Actor` tự tắt vải đung đưa và chớp mắt lúc ấy.
+- Muốn đưa vào Blender: thêm các tên trên vào danh sách của `phim/xuat.gd` (tệp của Chủ Tọa, tôi không sửa).

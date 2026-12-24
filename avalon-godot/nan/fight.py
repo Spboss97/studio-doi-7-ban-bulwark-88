@@ -94,7 +94,7 @@ def fights(m, C):
         if mode == 'crouch': m.grip(p, 'R', near(p, m, 'R', (-.09, -.36, .12)), (.06, .34 + .006 * wave(t), .94), (0, 1, 0), elbow=(-.7, -.1, -1)); m.hand(p, 'L', near(p, m, 'L', (.10, -.42, .16)), curl=.45); return
         m.grip(p, 'R', A(-.335 + .03 * g, 1.16 - .40 * g, .20 - .12 * g), (-.02, 1, .035), elbow=(-.7, -.6, -.6)); G, o = p.glob('itemR'); set_down(p, 'R', G, o + A(0, .40 * g, 0) * k); lap(p, g, t)      # his hand slides down the shaft
     low_and_sit(m, C, staff, LAID[''])
-    guc.bake(m, C, spear); guc.bake(m, C, spear, 'tay'); C.bake('pick', lambda t: pick(t, spear, 'L'), .85, False, marks=dict(strike=.42))
+    guc.bake(m, C, spear); guc.bake(m, C, spear, 'tay'); import phim; phim.cai_clips(m, C, spear); C.bake('pick', lambda t: pick(t, spear, 'L'), .85, False, marks=dict(strike=.42))
 
     # ---- one hand: a slash down across, one back, and the point
     N0 = row(.05, -.22, 0, (0, -.012, 0), 0, -.16, (0, .16), (.03, .13, 0, 0), (.05, -.13, 0, 0)); H0 = lambda S='R': None
