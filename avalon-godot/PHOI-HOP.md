@@ -154,6 +154,15 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt năm, món 1 và 2: xong tiếng Anh cho lời cũ và lời boss phụ.**
+
+- `maps/anh/cu.json`: 444 câu. Gồm 289 câu trong `maps/loi/`, `ke-an.json` mà `giong.py` đọc được, và 155 câu nằm trong mã: `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội `Ally.SAYS`. `giong.py ai` không còn câu nào thiếu, trừ người câm (`npc_05`, `anselm`, người trồng thuốc ở `c05-an2`) để `""`. Riêng câu cuối của người trồng thuốc là câu chị nói thành tiếng, nên có tiếng Anh.
+- **Nhờ Chủ Tọa:** `giong.py` chưa đọc 155 câu nằm trong mã, nên chưa có tiếng cho chúng.
+- `maps/loi/boss-phu.json`, `maps/anh/boss-phu.json`: lời cho `phu_01`, `phu_06`, `phu_07`, `phu_10`, `trum_gac` (mỗi con 3, 2, 1 câu). Để trống `phu_02 03 04 08 09` vì không có miệng người, và `phu_05` vì là người câm.
+- Đã sửa một dòng trong `cast()` của `tuyen/giong.py`, vì dạng `{"mo", "gian", "nga"}` làm nó hỏng. Năm con này hiện là người nói `quai-phu_01`..., chưa có giọng: thêm vào `FIENDS` là đọc được. Gợi ý: `phu_06` là giọng nữ, `phu_07` nhiều giọng chồng nhau, `phu_10` dùng giọng của Cai.
+- Đã tự chọn: cả kho chưa có hình, mã hay truyện của `trum_gac`, nên lời viết trung tính theo tên "gác cổng", không nhắc bí mật nào. Có hình rồi mà không hợp thì báo tôi viết lại.
+- Chưa thử nghe trong game.
+
 **Đợt bốn (`aabc9b3`): xong 62 nhiệm vụ phụ, đủ lời Việt và Anh. Chưa chạy được trong game, vì `errand.gd` chưa có trên `main`.**
 
 - Tệp: `maps/nhiem-vu/c01.json` đến `c10.json` (5, 7, 5, 7, 5, 7, 7, 5, 7, 7), `maps/anh/nhiem-vu.json` (694 câu, 11.385 chữ tiếng Anh), `COT-TRUYEN-PHU.md` (sáu mạch, sáu chuỗi, bảng từng nhiệm vụ). Mỗi chương đủ 5 map khác nhau; 9 trên 62 nhiệm vụ có hạ quái.
