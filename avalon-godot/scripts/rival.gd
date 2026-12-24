@@ -138,7 +138,8 @@ func _rise() -> void:
 	under = false; body.visible = true; body.settle(); toward = to_him(); facing = toward; reset_physics_interpolation(); if not dead and not is_in_group("prey"): add_to_group("prey")
 
 func _own_blows(w: float) -> void:      # three blows of the kind of weapon Cai holds, in the order he would strike them
-	_mirror(); var l: Array = Gear.BLOWS.get(hero.kind, Gear.BLOWS.thuong); var each := 0.62
+	_mirror(); var l: Array = Gear.BLOWS.get(hero.kind, Gear.BLOWS.thuong).filter(func(m): return body.player.has_animation(m)); var each := 0.62      # only what this body can do
+	if l.is_empty(): l = Gear.BLOWS.thuong.slice(0, 2)
 	for i in 3:
 		var a: String = l[i % l.size()]; var m1 := body.mark_of(a); var hit := w + each * i; var warn := w if i == 0 else 0.55; var rate := 0.8
 		after(hit - warn, func(): toward = to_him(); _give("don", global_position, hero.global_position, warn, [], {i = i, kind = hero.kind, el = hero.el}))

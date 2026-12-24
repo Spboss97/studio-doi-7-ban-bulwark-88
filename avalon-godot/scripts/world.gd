@@ -61,7 +61,7 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    Z sneak    V sit    H drink    1–8 potions    E take, talk    F forge, camp, save    M map    I bag    N quests    P companions    R their skill    O settings    Esc maps"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    Z sneak    V sit    H drink    1–8 potions    E take, talk    F forge, camp, save    M map    I bag    N quests    P companions    R their skill    O nest    U great skill    F10 settings    Esc maps"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
@@ -496,7 +496,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_Z, KEY_CTRL]: hero.bend(not hero.low)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_V: repose.use()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: story.party.open()
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_O: story.settings.open()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10: story.settings.open()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R and is_instance_valid(ally): var why := ally.use(); if why: story.hud.tell(why, Ally.ALL[ally.who].pic)
 	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode <= KEY_8:

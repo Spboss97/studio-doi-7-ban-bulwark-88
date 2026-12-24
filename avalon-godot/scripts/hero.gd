@@ -15,7 +15,7 @@ const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
 const FORCE := {"thuong": 1.0, "kiem": 0.95, "nang": 1.65, "dao": 0.62, "cung": 0.95, "gay": 0.95, "tay": 0.55}
 const ORB := {"lua": "fire", "bang": "ice", "hon": "soul", "thanh": "star", "doc": "glob", "la": "star"}
-const NARROW := ["thrust", "stab"]; const HEAVY := ["smash", "slam"]
+const NARROW := ["thrust", "stab", "punch1", "kick"]; const HEAVY := ["smash", "slam"]
 var body: Actor; var facing := 0.0; var speed := 0.0; var strike := -1.0; var move := ""; var wading := false; var driven := false; var next := 0; var rest := 0.0; var asked := false; var dash := 0.0; var lean := 0.0; var turned := 0.0
 var busy := false                              # he talks, or looks into his bag, and stands still
 var bag := Bag.fresh(); var shown := {}; var kind := "thuong"; var el := ""; var give := {}; var link := 0; var streaks: Array[Streak] = []; var land_ := 0
@@ -193,7 +193,7 @@ func cast(s: Spells, strength := 0.0, shot := false) -> Spells:      # shot: an 
 ## The moment a blow lands (Actor calls it at every mark in the move).
 func _land(m: String) -> void:
 	if m != move or not is_inside_tree(): return
-	if m in ["shoot", "volley", "cast"]: _aim()      # the one he aims at may have moved
+	if m in ["shoot", "shoot2", "volley", "cast"]: _aim()      # the one he aims at may have moved
 	land_ += 1; var ahead := Vector3(sin(facing), 0, cos(facing)); var forge := Items.glow(int(bag.at("vk").get("forge", 0))); var end := last_blow and land_ == _marks(m)
 	if m == "bell":
 		Sound.at("cai-chuong", global_position)
@@ -202,7 +202,7 @@ func _land(m: String) -> void:
 		return
 	if not m in blows(): return
 	var force: float = power() * FORCE[kind] * (1.5 if end else 1.0)
-	if m in ["shoot", "volley"]:
+	if m in ["shoot", "shoot2", "volley"]:
 		var three := m == "volley"; cast(Spells.bolt("arrow", el, global_position + ahead * 0.5 + Vector3(0, 1.25, 0), facing, 3 if three else 1, 0.35), force * (0.8 if three else 1.0), true); cast(Spells.finish("cung", el, global_position, facing, forge)); return
 	if m == "cast": cast(Spells.bolt(ORB.get(el, "star"), el, global_position + ahead * 0.6 + Vector3(0, 1.35, 0), facing), force, true); return
 	var heavy: bool = m in HEAVY or m == "raise"; var r: float = 1.25 if heavy else REACH[kind]; var at := global_position + ahead * (3.0 if m == "raise" else 1.6) if heavy else global_position
@@ -281,7 +281,7 @@ func animate(dt: float) -> void:
 	var turn := angle_difference(turned, facing) / maxf(dt, 0.001); turned = facing; lean = lerpf(lean, clampf(-turn * speed * 0.010, -0.16, 0.16), 1.0 - exp(-8.0 * dt)); body.rotation = Vector3(0, facing, lean); body.pace = 0.0 if dash > 0 else speed; _trail(dt)
 
 func _trail(dt: float) -> void:   # the streak the edge draws through the air behind it
-	var on := move in blows() and not move in ["shoot", "volley", "cast", "raise"] and body.acting == move; var near := false
+	var on := move in blows() and not move in ["shoot", "shoot2", "volley", "cast", "raise"] and body.acting == move; var near := false
 	if on: for k in ["strike", "strike2"]: var an := body.player.get_animation(body.clip(move)); near = near or (an.has_marker(k) and absf(body.act_t - an.get_marker_time(k) + 0.02) < 0.15)
 	if on and near and not swung: Sound.at("vung-" + kind, global_position + Vector3(0, 1, 0), 2.0 if last_blow else 0.0)
 	swung = near; _tread(dt)

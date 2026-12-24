@@ -6,8 +6,12 @@ const FIST := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))      
 const PLACES := {"mu": "Mũ", "giap": "Giáp", "gang": "Găng", "ung": "Ủng", "choang": "Áo choàng", "khien": "Khiên", "phu": "Hộ phù"}
 const TWO := ["thuong", "nang", "cung", "gay"]                                    # both hands are needed: the shield goes on the back
 
-const STANCES := {"kiem": "kiem", "nang": "nang", "dao": "dao", "cung": "cung"}
-const BLOWS := {"thuong": ["thrust", "sweep", "slam"], "kiem": ["slash1", "slash2", "stab"], "nang": ["swing", "rise", "smash"], "dao": ["cut1", "cut2", "cut3"], "cung": ["shoot", "shoot", "volley"], "gay": ["cast", "sweep", "raise"], "tay": ["thrust", "sweep"]}
+const STANCES := {"kiem": "kiem", "nang": "nang", "dao": "dao", "cung": "cung", "tay": "tay"}
+const BLOWS := {"thuong": ["thrust", "sweep", "slam"], "kiem": ["slash1", "slash2", "stab"], "nang": ["swing", "rise", "smash"], "dao": ["cut1", "cut2", "cut3"], "cung": ["shoot", "shoot2", "volley"], "gay": ["cast", "sweep", "raise"], "tay": ["punch1", "punch2", "kick"]}
+
+## Fist and guard: these have a guard close above the place they are held by, and the first finger went into it. So far (metres) they stand higher in the fist.
+const LIFT := {"vk-but_kiem": 0.043, "vk-kiem_mau": 0.034, "vk-nanh_song": 0.029, "vk-kiem_linh": 0.017, "vk-kiem_dot": 0.015, "vk-giu_thanh": 0.014, "vk-vo_danh": 0.013, "vk-long_qua": 0.012, "vk-kiem_cong": 0.012, "vk-dao_san": 0.019, "vk-dao_vang": 0.012, "vk-dao_suong": 0.011, "vk-dai_da": 0.015, "vk-dai_lua": 0.011, "vk-dai_kiem": 0.010}
+static func held(id: String) -> Transform3D: return Transform3D(FIST, Vector3(0, 0, LIFT.get(id, 0.0)))
 
 static func fit(a: Actor, ids: Array, forge := 1) -> void:
 	for id in ids: if String(id).begins_with("vk-"): arm(a, id, forge)
@@ -27,9 +31,10 @@ static func arm(a: Actor, id: String, forge := 1) -> Thing:
 	if a.hung.has("khien"): put(a, a.get_meta("khien"), int(a.get_meta("khien_forge", 1)))
 	if id == "": return null
 	var k := kind_of(id); var t := Thing.make(id, forge)
-	if k == "cung": a.hang("vk", "itemL", t, Transform3D(FIST, Vector3.ZERO)); t.add_child(BowString.new().of(a, t))
-	else: a.hang("vk", "itemR", t, Transform3D(FIST, Vector3.ZERO))
-	if k == "dao": a.hang("vk2", "itemL", Thing.make(id, forge), Transform3D(FIST, Vector3.ZERO))
+	if k == "cung": a.hang("vk", "itemL", t, held(id)); t.add_child(BowString.new().of(a, t))
+	else: a.hang("vk", "itemR", t, held(id))
+	if k == "dao": a.hang("vk2", "itemL", Thing.make(id, forge), held(id))
+	for q in ["vk", "vk2"]: if a.hung.has(q): var h: Thing = a.hung[q].get_child(0); h.add_child(OffGround.new().of(a, h))
 	return t
 
 static func put(a: Actor, id: String, forge := 1) -> void:

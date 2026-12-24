@@ -1,10 +1,11 @@
 class_name Settings
 extends CanvasLayer
-## The settings: O in every land, the button on the first screen. On the left what can be set (so far: Audio), on the right how loud the music, the land and the effects are. Heard at once and kept (Sound.put_level).
+## The settings: F10 in every land, the button on the first screen. On the left what can be set, on the right the leaf of it. Only Audio can do something yet: how loud the music, the land and the effects are, heard at once and kept (Sound.put_level). The others wait for their work: _leaf(name) gives the box to fill.
 ## What is spoken goes with the effects: three bars, not four.
 
+const TABS := ["Video", "Graphics", "Audio", "Controls", "Language"]
 const AUDIO := [["Nhac", "Music"], ["Canh", "Ambience"], ["Tieng", "Sound Effects"]]
-var story: Node3D; var was := false; var root := PanelContainer.new(); var bars := {}; var tells := {}; var page := VBoxContainer.new()
+var story: Node3D; var was := false; var root := PanelContainer.new(); var bars := {}; var tells := {}; var page: VBoxContainer; var tabs := VBoxContainer.new(); var leaves := {}; var on := ""
 
 func _init() -> void: layer = 9; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -13,11 +14,18 @@ func begin(s: Node3D = null) -> Settings:
 	root.add_theme_stylebox_override("panel", Frame.of("khung", 215.0, Vector2(46, 42))); add_child(root); var rows := VBoxContainer.new(); rows.add_theme_constant_override("separation", 16); root.add_child(rows)
 	var top := HBoxContainer.new(); rows.add_child(top); var t := Frame.title(Label.new(), 34); t.text = "Settings"; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t); top.add_child(_button("Close  (Esc)", close))
 	var both := HBoxContainer.new(); both.add_theme_constant_override("separation", 26); rows.add_child(both)
-	var tabs := VBoxContainer.new(); tabs.custom_minimum_size.x = 150; both.add_child(tabs); tabs.add_child(_button("Audio", func(): pass, true))
-	page.custom_minimum_size = Vector2(620, 0); page.add_theme_constant_override("separation", 18); both.add_child(page)
-	for q in AUDIO: _bar(q[0], q[1])
-	var foot := Control.new(); foot.custom_minimum_size.y = 6; page.add_child(foot)
+	tabs.custom_minimum_size.x = 170; tabs.add_theme_constant_override("separation", 8); both.add_child(tabs); var hold := VBoxContainer.new(); hold.custom_minimum_size = Vector2(620, 300); both.add_child(hold)
+	for n in TABS: hold.add_child(_leaf(n))
+	page = leaves.Audio; for q in AUDIO: _bar(q[0], q[1])
+	for n in TABS: if leaves[n].get_child_count() == 1: leaves[n].add_child(_label("Coming soon", 19, Color(1, 1, 1, 0.45)))
+	turn("Audio")
 	return self
+
+func _leaf(n: String) -> VBoxContainer: var v := VBoxContainer.new(); v.name = n; v.add_theme_constant_override("separation", 18); v.add_child(Frame.title(_label(n, 26), 26)); leaves[n] = v; return v
+func turn(n: String) -> void:
+	on = n; for k in leaves: leaves[k].visible = k == n
+	for c in tabs.get_children(): tabs.remove_child(c); c.queue_free()
+	for k in TABS: var b := _button(k, turn.bind(k), k == n); b.name = k; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; tabs.add_child(b)
 
 func open() -> void:
 	if visible or story and (story.hero.down or story.hero.busy): return
@@ -26,7 +34,7 @@ func open() -> void:
 	root.reset_size(); root.position = (root.get_viewport_rect().size - root.get_combined_minimum_size()) * 0.5
 func close() -> void:
 	Sound.flat("nut"); visible = false; if story: story.hero.busy = false; get_tree().paused = false
-func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_O, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
+func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_F10, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
 
 func set_(bus: String, x: float) -> void:
 	Sound.put_level(bus, x); _tell(bus); if bus == "Tieng": Sound.put_level("Loi", x)

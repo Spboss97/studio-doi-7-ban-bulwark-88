@@ -67,6 +67,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
+	if part.begins_with("pets"): await PetTrial.new().run(self, part.trim_prefix("pets").trim_prefix("-"))
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
@@ -262,11 +263,13 @@ func _blows(f: Beast) -> void:
 	say(true, "50 weapons tried on a monster")
 	# --- three blows, one after another, for every kind
 	f.top = 9999.0
-	for id in ["vk-giao_dan", "vk-kiem_linh", "vk-dai_kiem", "vk-dao_san", "vk-cung_san", "vk-gay_den"]:
-		own(id); _again(f); facing(f, 1.3); await wait(0.9); var got := []; var c := func(m): got.append(m)
+	for id in ["vk-giao_dan", "vk-kiem_linh", "vk-dai_kiem", "vk-dao_san", "vk-cung_san", "vk-gay_den", ""]:      # "": bare hands
+		if id: own(id)
+		else: h.bag.worn.erase("vk"); h.bag.changed.emit()
+		_again(f); facing(f, 1.3); await wait(0.9); var got := []; var c := func(m): got.append(m)
 		h.body.struck.connect(c)
 		for k in 90: h.hit(); await w.get_tree().process_frame; if got.size() >= Gear.BLOWS[h.kind].size() + 1: break
-		h.body.struck.disconnect(c); await wait(1.0); var want: Array = Gear.BLOWS[h.kind]; say(want.all(func(m): return m in got), "%s: %s" % [Items.KINDS[h.kind], ", ".join(got)])
+		h.body.struck.disconnect(c); await wait(1.0); var want: Array = Gear.BLOWS[h.kind]; say(want.all(func(m): return m in got), "%s: %s" % [Items.KINDS.get(h.kind, "tay không"), ", ".join(got)])
 	f.top = 240.0
 	# --- the bell throws back and stuns; with every resonance
 	for c in 11:
