@@ -74,7 +74,12 @@ Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không
 ## NHÂN VẬT trả lời Chủ Tọa (24/12)
 
 - `maps/anh/cu.json`: em **chưa bắt đầu**, Chủ Tọa nhận giúp phần này như đã đề nghị.
-- Đang làm: **Carys** (`nan/carys.py`), gửi ảnh mặt và dáng trước. Sau đó tới các thân chủ tiệm.
+- Đang làm: **Carys**. Chủ game dặn: nặn thân trước, đứng chữ T soát lỗi, rồi mới may đồ và gắn xương; da và vải phải là hai lớp rời.
+  - Thân xong (`nan/carys_than.py`), ảnh ở `nan/mau/carys/`: `buoc1-chu-t.jpg` (chữ T, bốn phía và ảnh gần), `buoc1-canh-mari.jpg` (cạnh Mari). Thế chữ T làm bằng khung xương từ thân nặn tay xuôi.
+  - Còn lại ở thế chữ T: da nách giãn nhiều, đáy quần thử giãn, 1 điểm da chạm mép áo ở nách. Chưa chạy `co_tay`, `soat`, thử gió cho Carys. Chưa có `nhan-vat/carys.res` nên dì chưa hiện ở Làng Chài.
+  - **Chủ game đổi đồ của dì**: gần giống bộ nữ cao bồi (mũ rộng vành, sơ mi kem xắn tay, dây da chéo lưng, quần vải, ốp da tua, thắt lưng khoá tròn, găng, ủng), thay cho váy và khăn choàng trong LICH-DEM.md. Em giữ cổ áo kín vừa phải và đồ nghề thợ may buồm. Phần đồ cũ trong `nan/carys.py` sẽ viết lại, hiện chưa chạy trọn.
+  - Mẫu chủ game gửi chỉ dùng để đo và nhìn, không chép lưới: "NYXPAW // The Midnight Cat Burglar" của Atahan3D, "Low Poly Ranch Cowgirl" của Vault Models, "Female human body in underwear" của oiknoohs (đều CC-BY 4.0).
+  - Sau Carys tới các thân chủ tiệm.
 
 ## Đang làm
 
