@@ -15,6 +15,8 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 - **`trial.gd` đếm theo giây, không theo hình nữa:** hàm `wait` và năm vòng chờ giả định 30 hình mỗi giây, nên `blows`, `ally`, `pets`, `rivals-4`, `rivals-5` báo sai khi chạy `--fixed-fps 60`. Nay có `frames(giây)`; bài mới xin dùng nó. Game không đổi.
 - **Đã chạy trên bản trộn `main` a59ec66:** `test` cả 128 map (trừ `trai-dam-lay`), `quai=32` trên map thứ tư của mười chương, và ở 60 hình: `foes king blows gear soat seats duo tran co_tay finds ills rests trade map`, `rivals-1` đến `rivals-10`, `pets` (c01-m03, c08-m05), `ally` (c01-m03), `vua`: đều đạt. Trước khi trộn: `thu-ket.py` 126 map 0 lỗi; `san` 10 trùm chính và 10 trùm phụ, `thrones`.
 - **Gửi người giữ `pet_trial.gd`:** ở c08-m05, khoảng cách xa nhất của thú tới Cai dao động 7,0 đến 9,5 m mà mức là 9, nên bài lúc đạt lúc không (2 trong 5 lần trượt). Nó chưa lần nào bị bỏ lại.
+- **Dòng phím ở đáy (`world.gd`, một dòng):** ở cửa sổ 16:10 bị thanh máu đè lên vì đứng ở chỗ cố định; nay neo vào đáy màn hình. MAP giữ nguyên giúp.
+- **Sau khi trộn tiếp `main` 7412fc3:** chạy lại ở 60 hình 14 bài `quest` (thêm `gal thrones`), 10 trùm phụ, `pets`, `ally`, `vua`, `quai=32` ba map và `test` mười map: đều đạt.
 - **Chưa xuất hiện khi mới mở map, đúng ý:** thân màn hai của trùm (đổi giữa trận), khoảng 71 màu của quái tinh anh (cả game chỉ có chừng 80 chỗ), `cai_tran` (thân mẫu), `carys_tam` (bản cũ, chờ chủ dự án cho xóa).
 - **Còn lại:** `test trai-dam-lay` (map thử đời đầu) kẹt ở `south road and small bridge`: có vật đứng trên vạch đi thẳng của bài thử ở -13.8, 1.4. Có trước lần sửa này.
 - FPS chưa đo, chưa thử trên máy thật.
