@@ -2,8 +2,8 @@
 python ra_mat_ghep.py 8a FRAMES-FOLDER OUT.mp4 [w=1280]     OUT.ogv next to it is what the game plays. Needs ffmpeg with libass and libtheora, numpy, scipy."""
 import sys, os, re, glob, subprocess, tempfile, wave
 film, folder, out = sys.argv[1:4]; A = dict(q.split('=') for q in sys.argv[4:]); here = os.path.dirname(os.path.abspath(__file__)); tmp = tempfile.mkdtemp(); W = int(A.get('w', 1280))
-FILMS = {'8a': dict(dur=[2.4, 1.8, 1.6, 1.8, 3.6], name='CROW KNIGHT', title='Kẻ săn những cái tên', at=8.75, col='3FA9FF'),      # when the name comes; the glow behind it, blue-green-red
-         '8b': dict(dur=[1.5, 1.8, 1.3, 1.8, 3.4], name='CROW KNIGHT', title='Những cái tên trở về', at=7.15, col='2A6BFF')}
+FILMS = {'8a': dict(dur=[2.4, 1.8, 1.6, 1.8, 3.6], name='THE CROW KNIGHT', title='Kẻ săn những cái tên', at=8.75, col='3FA9FF'),      # when the name comes; the glow behind it, blue-green-red
+         '8b': dict(dur=[1.5, 1.8, 1.3, 1.8, 3.4], name='THE CROW KNIGHT', title='Những cái tên trở về', at=7.15, col='2A6BFF')}
 MORE = compile(open(here + '/ra_mat_tieng.py', encoding='utf8').read(), 'ra_mat_tieng', 'exec'); exec(MORE); FILMS.update(films(here))      # the ten others
 F_ = FILMS[film]; DUR = F_['dur']
 # the instruments are those of tieng.py: everything there that stands before its first word

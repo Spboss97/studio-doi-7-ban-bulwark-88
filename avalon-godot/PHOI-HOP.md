@@ -1455,13 +1455,17 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - **`.gitignore` chặn mất `maps/anh/`** (dòng `anh/` vốn dành cho ảnh chụp). Tôi thêm `!maps/anh/`. Quản lý 2, 3, 4: lấy dòng này trước khi đẩy tệp tiếng Anh, không thì git lặng lẽ bỏ qua.
 - **Chủ Tọa xem giúp:** `-- test` đang báo `FAIL south road and small bridge` ở `c03-m01`, Cai kẹt tại (−14,07; 1,82). `main` ở 135ab24 trở đi cũng báo đúng như vậy, và bản của tôi trước khi gộp cũng thế, nên không phải do thị trấn. Tôi không sửa vì map và phép thử là phần của Chủ Tọa.
 
-## 24/12: video giới thiệu boss, mẫu Kỵ Sĩ Quạ (Quản lý 5)
+## 24/12: video boss dựng bằng Blender (Quản lý 5)
 
-**Đổi cách làm:** người chơi muốn dựng bằng Blender, thay cho cách "dựng thẳng trong game" ở bảng giao việc, và muốn mỗi boss có hiệu ứng kỹ xảo riêng. Mới làm mẫu Kỵ Sĩ Quạ, **chờ người chơi duyệt** rồi mới làm chín boss kia.
+Người chơi yêu cầu: dựng bằng Blender, mỗi boss có hiệu ứng kỹ xảo riêng, tên boss bằng tiếng Anh, làm đủ mười con còn lại, thêm đoạn gục ngã có Cai.
 
-- `phim/xuat.gd -- THƯ-MỤC trum_08`: chép hai thân của boss và mọi thế động thành số. Không có `trum_` thì chạy như cũ.
-- `phim/ra_mat.py 8a|8b`: nghĩa địa đêm trăng, bầy quạ, lông vũ, lửa. `phim/ra_mat_08.py`: chín cảnh của Kỵ Sĩ Quạ. Boss khác sẽ là `ra_mat_NN.py`.
-- `phim/ra_mat_ghep.py`: ghép hình, tên boss, tiếng; ra `.mp4` để xem và `.ogv` để game phát.
-- 8a (11,2 giây) ra mắt: quạ rời bia mộ, xoáy thành cột, hắn rơi xuống, mắt sáng, dang cánh. 8b (9,8 giây) chuyển màn: những cái tên hắn đã cạo rời khỏi bia, bay vào hắn, nổ sáng, thân hai hiện ra.
-- Danh hiệu ở màn 2 đang để "Những cái tên trở về", tôi tự đặt, chờ duyệt.
-- **Chưa làm:** chưa nối vào game, chưa sửa `entrance.gd`, `foe.gd`, `king.gd`, `world.gd`, nên chưa chạy `quest` nào. Hiện game vẫn dùng đoạn ra mắt cũ.
+- **Mỗi boss ba phim:** `Na` ra mắt (khoảng 10 giây), `Nb` sang màn 2 (khoảng 9 giây), `Nc` gục ngã có Cai (11 giây). N là số ngai 1 đến 10, 11 là Kẻ Gác Cổng.
+- `phim/xuat.gd -- THƯ-MỤC trum_08`: chép hai thân của boss và mọi thế động thành số; `-- THƯ-MỤC cai`: chỉ chép Cai mặc giáp. Không có gì thì chạy như cũ.
+- `phim/ra_mat.py PHIM THƯ-MỤC`: vẽ phim. `phim/ra_mat_dat.py`: đất, nước, trời, lửa, sét, mưa dùng chung. `phim/ra_mat_NN.py`: cảnh của từng boss. `phim/ra_mat_nga.py`: năm cảnh gục ngã dùng chung, mỗi con có cách tan riêng.
+- `phim/ra_mat_ghep.py` và `phim/ra_mat_tieng.py`: ghép hình, tên, tiếng; ra `.mp4` để xem và `.ogv` để game phát.
+- **Tên hiện trong phim** lấy đúng `maps/ten.json`: The Gravewarden Hart, The Ferryman, The Stone Knight, The Deep Lake Serpent, The Red Abbot, The Frost Queen, The Thunder Smith, The Crow Knight, The Ash Dragon, The Nameless King, The Gatekeeper. Đổi tên ở `ten.json` thì đổi `WHO` trong `ra_mat_tieng.py` rồi ghép lại, không phải vẽ lại.
+- Dòng chữ nhỏ dưới tên vẫn là tiếng Việt: ở ra mắt lấy từ `HOW` trong `entrance.gd`, ở màn 2 và lúc gục là tôi tự đặt.
+- **Kỵ Sĩ Quạ không chết ở trận đầu**, nên `8c` cho hắn tan thành bầy quạ bay đi, khớp với `_fly_off` trong `foe.gd`.
+- Cai trong phim luôn mặc giáp vua, dù người chơi đang mặc bộ khác.
+- **Đang có:** bản nháp ra mắt và màn 2 của mười boss đã gửi người chơi; bản nháp gục ngã đang vẽ; bản đẹp Kỵ Sĩ Quạ sắp xong. Phim chưa để trong kho.
+- **Chưa làm:** chưa nối vào game, chưa sửa `entrance.gd`, `turning.gd`, `foe.gd`, `king.gd`, `world.gd`. Hiện game vẫn dùng đoạn ra mắt cũ.

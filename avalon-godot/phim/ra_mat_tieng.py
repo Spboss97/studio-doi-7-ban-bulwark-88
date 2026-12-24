@@ -1,14 +1,14 @@
 # Names, words and sounds of the other bosses' films. Read twice by ra_mat_ghep.py: first for WHO, then, with its instruments at hand, for score(film).
-WHO = {1: ('GRAVE STAG', 'Kẻ cõng nghĩa địa của ngày mai', 'Những nấm mồ đứng dậy', '6AFF29'), 2: ('OLD FERRYMAN', 'Kẻ thu khuôn mặt làm tiền đò', 'Những kẻ không trả nổi tiền đò', 'CCD91A'), 3: ('STONE KNIGHT', 'Người cuối cùng còn đứng gác', 'Cánh cổng đóng lên lưng người gác', '3A7AFF'),
-       4: ('LAKE SERPENT', 'Thứ nằm dưới đáy hồ', 'Mặt hồ sôi lên', '1AFF6B'), 5: ('RED ABBOT', 'Người đếm những đứa trẻ', 'Trang cuối viết bằng máu', '2418FF'), 6: ('FROST QUEEN', 'Mùa đông không chịu tan', 'Băng vỡ từ bên trong', 'FFD18C'), 7: ('THUNDER SMITH', 'Nhịp búa của trời giông', 'Nhát búa cuối giáng lên chính mình', 'FF9E66'),
-       9: ('ASH DRAGON', 'Ngọn lửa cuối cùng của phương Bắc', 'Tro tàn nhớ lại ngọn lửa', '1550FF'), 10: ('NAMELESS KING', 'Người đã dập tắt mặt trời', 'The Quenched Sun', '3A8CFF'), 11: ('GATEKEEPER', 'Không ai đi qua mà còn đứng thẳng', 'Cánh cửa đã mở ra từ bên trong', '2458FF')}      # name, words of the first act (those of scripts/entrance.gd), words of the second, glow behind the name (blue, green, red)
+WHO = {1: ('THE GRAVEWARDEN HART', 'Kẻ cõng nghĩa địa của ngày mai', 'Những nấm mồ đứng dậy', '6AFF29'), 2: ('THE FERRYMAN', 'Kẻ thu khuôn mặt làm tiền đò', 'Những kẻ không trả nổi tiền đò', 'CCD91A'), 3: ('THE STONE KNIGHT', 'Người cuối cùng còn đứng gác', 'Cánh cổng đóng lên lưng người gác', '3A7AFF'),
+       4: ('THE DEEP LAKE SERPENT', 'Thứ nằm dưới đáy hồ', 'Mặt hồ sôi lên', '1AFF6B'), 5: ('THE RED ABBOT', 'Người đếm những đứa trẻ', 'Trang cuối viết bằng máu', '2418FF'), 6: ('THE FROST QUEEN', 'Mùa đông không chịu tan', 'Băng vỡ từ bên trong', 'FFD18C'), 7: ('THE THUNDER SMITH', 'Nhịp búa của trời giông', 'Nhát búa cuối giáng lên chính mình', 'FF9E66'),
+       9: ('THE ASH DRAGON', 'Ngọn lửa cuối cùng của phương Bắc', 'Tro tàn nhớ lại ngọn lửa', '1550FF'), 10: ('THE NAMELESS KING', 'Người đã dập tắt mặt trời', 'The Quenched Sun', '3A8CFF'), 11: ('THE GATEKEEPER', 'Không ai đi qua mà còn đứng thẳng', 'Cánh cửa đã mở ra từ bên trong', '2458FF')}      # name, words of the first act (those of scripts/entrance.gd), words of the second, glow behind the name (blue, green, red)
 FALL = [1.7, 1.2, 1.0, 3.2, 4.0]      # the shots of ra_mat_nga.py, the same for all
 def films(here):      # how long the shots are is written over the shots themselves
     out = {}
     for k, (name, one, two, col) in WHO.items():
         src = open('%s/ra_mat_%02d.py' % (here, k), encoding='utf8').read()
         for f, say in (('a', one), ('b', two)): d = [float(x) for x in re.findall(r"^@shot\('%d%s\.\d', ([\d.]+)\)" % (k, f), src, re.M)]; out['%d%s' % (k, f)] = dict(dur=d, name=name, title=say, at=sum(d[:-1]) + 1.15, col=col)
-    for k in list(WHO) + [8]: name, col = (WHO[k][0], WHO[k][3]) if k in WHO else ('CROW KNIGHT', '3FA9FF'); out['%dc' % k] = dict(dur=FALL, name=name, title='Đã bay đi cùng bầy quạ' if k == 8 else 'Đã gục ngã', at=sum(FALL[:-1]) + 1.5, col=col)
+    for k in list(WHO) + [8]: name, col = (WHO[k][0], WHO[k][3]) if k in WHO else ('THE CROW KNIGHT', '3FA9FF'); out['%dc' % k] = dict(dur=FALL, name=name, title='Đã bay đi cùng bầy quạ' if k == 8 else 'Đã gục ngã', at=sum(FALL[:-1]) + 1.5, col=col)
     return out
 def score(film):
     k, one = int(film[:-1]), film[-1] == 'a'; fade = lambda x, a=.1, b=.4: x * np.minimum(np.minimum(np.arange(len(x)) / (a * SR), (len(x) - np.arange(len(x))) / (b * SR)), 1)
