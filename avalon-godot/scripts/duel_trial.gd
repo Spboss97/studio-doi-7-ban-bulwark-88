@@ -76,6 +76,7 @@ func _middle(much: float) -> void:      # Cai is not to be seen; he only stands 
 	var q := h.global_position.lerp(Vector3(m.x, Land.floor_at(m.x, m.y) + 0.8, m.y), much); h.global_position = q
 
 func _tick(fight: bool) -> void:
+	if film and int(arg("thua", "1")) > 1: RenderingServer.render_loop_enabled = over % int(arg("thua", "1")) == 0      # thua: only every so many pictures are drawn, all is heard
 	await w.get_tree().physics_frame; t += int(fight); over += 1; var t0 := Time.get_ticks_usec()
 	for p in stands: p.follow(DT)
 	for i in 2:
