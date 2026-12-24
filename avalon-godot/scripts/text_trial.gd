@@ -29,6 +29,9 @@ func run(t: Object, w: Node3D) -> void:
 	w.errand.refresh(); await tour.call("the quests"); w.errand.journal(); await tour.call("the quest book"); w.errand.journal(); w.get_tree().paused = false
 	for i in 2: s.chart.open(i); await tour.call("the chart %d" % i); s.chart.close()
 	s.party.open(); await tour.call("the companions"); s.party.close()
+	b.brood = Brood.fresh(); for i in 6: b.brood.eggs.append({"kind": Pet.KINDS[i], "clan": i, "warm": 0.0 if i % 2 else 999.0}); b.brood.pets.append({"kind": Pet.KINDS[i], "clan": i + 5, "lv": [1, 4, 7, 10, 2, 5][i], "xp": 0, "full": 90.0 if i % 2 else 5.0})
+	s.brood.open(); await tour.call("the nest"); for what in ["egg", "pet"]: for i in 6: for sure in [false, true]: s.brood.sel = [what, i]; s.brood.sure = sure; b.brood.keep = 3; b.brood.out = 3; s.brood.fill(); await tour.call("the nest, %s %d" % [what, i])
+	b.brood = Brood.fresh(); s.brood.fill(); await tour.call("the empty nest"); s.brood.close()
 	s.hero.busy = false
 	for k in Ally.ALL: for x in Ally.ALL[k].values() if Ally.ALL[k] is Dictionary else Ally.ALL[k]: if x is String and " " in x: see(x, "ally " + k)
 	for f: Folk in w.folk:
