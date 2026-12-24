@@ -512,3 +512,16 @@ Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo đượ
 **Đã thử:** `test` trên c01-an2, c03-m01, c05-an2, c10-an1; `quest foes`, `quest rivals`, `dao` trên c03-m01, đều đạt. `quest finds` trên c03-m01 vẫn hỏng 3 mục như đã ghi ở trên, có từ trước. **Chưa thử:** các nhà không có trong map nào (`chapel`, `tower`…) mới xem trên map tạm, chưa đi thử quanh chúng.
 
 **Lô 1b, bậc và lan can lâu đài** (`castle.gd`, hàm `court`): 18 bậc nay xếp từng viên dài ngắn khác nhau, mòn giữa, có viên gãy đôi và đá vụn; lan can có mũ đá từng viên, con tiện tròn, vài con gãy, trụ mất chóp. Sân từ 56 700 lên 118 500 tam giác. Độ cao từng bậc và chỗ ngai không đổi, nên phim không phải sửa. `test` và `quest vua-tran` trên mo-dau-hac-thanh, `test` trên mo-dau-song-ru đều đạt.
+
+**Lô 2, ba boss phụ `phu_01 phu_02 phu_03`** (`nan/rivals.py`, kho chi tiết mới `nan/kho.py`):
+
+| Thân | Tam giác trước, sau | Lưới nhẹ `xa/` | Xương trước, sau | Thêm gì |
+|---|---|---|---|---|
+| `phu_01` bù nhìn | 80 800, 122 400 | 61 200 | 63, 208 | mũ rơm tết từng vòng, thắt lưng thừng bện, vạt vá có mũi chỉ to, áo rách lòi rơm, hàng cúc (rụng một), tua sờn, dây quấn ống chân, xà gỗ nứt có đinh; ngô khô, búp bê rơm, sọ quạ, chuông đung đưa bằng xương riêng |
+| `phu_02` sồi rỗng | 74 200, 121 600 | 60 800 | 46, 176 | vỏ cây nứt mảng, rễ quấn chân tay và thân, nấm tầng, rêu, địa y rủ, bàn tay cành to hơn có dăm gỗ, tổ chim, quả sồi, rìu và tên cắm lưng, nến trong hốc, đèn lồng treo |
+| `phu_03` cua mang nhà mồ | 82 600, 124 100 | 62 000 | 63, 74 | nhà mồ xếp từng viên đá, vòm cửa, ngói từng tấm; gai và vòng khớp ở chân, răng càng, san hô, cỏ, sọ người, xích đứt có quả nặng, râu đung đưa |
+
+- **Lỗi chuyển động đã sửa:** `phu_01` tay trái lún vào ngực 5 cm lúc lấy đà `attack1`, cán hái chạm hông 6 cm; `phu_02` khuỷu tay phải giơ quá mức ở `attack1`. `do_tay.gd` và `co_tay.gd`: cả hai đạt. `soat.py`: `phu_01`, `phu_03` đạt; `phu_02` còn 7 cạnh căng 20 cm ở nách khi giơ tay (thân cao 4 m).
+- **Cần biết khi dựng lại thân người cũ:** `pack.gd` xong phải chạy ngay `xa.gd`. Số xương đổi từ 63 lên 190 mà lưới nhẹ cũ còn khoác vào thì chân tay văng lung tung.
+- `nan/xa.gd`: boss phụ `phu_*` nay dùng ngưỡng 4,5 cm (trước 2,25 cm như người thường). Không có nó thì lưới nhẹ nặng bằng lưới đầy đủ.
+- `quest rivals` trên c03-m01 và phòng trưng bày (482 động tác) đạt. **Chưa đo FPS.**
