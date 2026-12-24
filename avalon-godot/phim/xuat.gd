@@ -9,10 +9,10 @@ func _init() -> void:
 	if OS.get_cmdline_user_args().has("lau_dai"): quit(); return      # the castle alone
 	var cai := Actor.make("cai"); Gear.arm(cai, "vk-thuong_cu", 3)
 	for id in ["tb-giap_vua", "tb-gang_sat", "tb-ung_gio", "tb-choang_vua", "tb-mu_vua"]: Gear.put(cai, id, 2)
-	_actor("cai_giap", cai, ["idle", "raise", "rise", "thrust", "stab", "run", "walk", "hit", "die", "bell", "cast", "sweep", "talk"])
-	var bare := Actor.make("cai"); Gear.arm(bare, "vk-thuong_cu", 0); _actor("cai", bare, ["idle", "die", "hit", "rise", "talk"])
+	_actor("cai_giap", cai, ["idle", "raise", "rise", "thrust", "stab", "run", "walk", "hit", "die", "bell", "cast", "sweep", "talk", "phim_dung_len", "phim_ghi", "phim_vang"])
+	var bare := Actor.make("cai"); Gear.arm(bare, "vk-thuong_cu", 0); _actor("cai", bare, ["idle", "die", "hit", "rise", "talk", "phim_nam", "phim_mo_mat", "phim_tinh", "phim_ngoi_day", "phim_ngoi", "phim_vang"])
 	_actor("vua", Actor.make("trum_10"), ["idle", "talk", "catch", "day", "howl", "run", "walk", "attack1", "attack2", "attack3", "tram", "dam", "blast", "roi", "phim_ngoi", "phim_dung", "phim_bat", "phim_nghieng", "phim_cui", "phim_vo"])
-	_actor("mari", Actor.make("mari"), ["idle", "goi", "talk"]); _actor("nesta", Actor.make("nesta"), ["idle", "walk", "cham"]); _actor("elen", Actor.make("elen"), ["idle", "attack1", "skill", "talk"])
+	_actor("mari", Actor.make("mari"), ["idle", "goi", "talk", "phim_quy", "phim_goi", "phim_che_mieng", "phim_goi_ba", "phim_do_day", "phim_do"]); _actor("nesta", Actor.make("nesta"), ["idle", "walk", "cham"]); _actor("elen", Actor.make("elen"), ["idle", "attack1", "skill", "talk"])
 	quit()
 
 func put_(a: PackedByteArray) -> Array: var k := buf.size(); buf.append_array(a); return [k, a.size()]

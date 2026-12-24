@@ -132,7 +132,24 @@ static func grassiness(x: float, z: float) -> float:
 	if beach > 0.0: g *= smoothstep(north + beach - 1.6, north + beach + 1.8, z + _n.get_noise_2d(x * 1.1 + 60, z * 1.1) * 3.5)
 	return g * (1.0 - 0.75 * smoothstep(1.0, 0.64, Vector2((x - camp.x) * 0.85, z - camp.y).length() / maxf(camp.z, 0.01)))   # the ground of the camp is worn
 
+## Where a place lies on its road: metres to the right of the middle, metres along it, how wide the road is here to one side, and 1 where it is the only road here (0 where two meet).
+static func track(p: Vector2) -> Array:
+	var best := 99.0; var next := 99.0; var got := [0.0, 0.0, 0.0, 0.0]
+	for l in ROADS:
+		var near := 99.0; var run := 0.0; var mine := got
+		for i in l.size() - 1:
+			var a := Vector2(l[i].x, l[i].y); var ab := Vector2(l[i + 1].x, l[i + 1].y) - a; var long := ab.length(); var t := clampf((p - a).dot(ab) / maxf(long * long, 0.0001), 0, 1); var off := p - a - ab * t; var d := off.length()
+			if d < near: near = d; mine = [d * signf(ab.cross(off)), run + long * t, lerpf(l[i].z, l[i + 1].z, t), 1.0]
+			run += long
+		if near < best: next = best; best = near; got = mine
+		else: next = minf(next, near)
+	got[3] = smoothstep(0.7, 1.7, next - got[2]); return got
+
 static func mesh() -> ArrayMesh:
+	var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); uv.resize(NX * NZ); uv2.resize(NX * NZ)   # the ruts and footprints of the roads
+	for j in NZ:
+		for i in NX:
+			if road[j * NX + i] > 0.0: var q := track(Vector2(X0 + i * STEP, Z0 + j * STEP)); uv[j * NX + i] = Vector2(q[0], q[1]); uv2[j * NX + i] = Vector2(q[2], q[3])
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); v.resize(NX * NZ); n.resize(NX * NZ); c.resize(NX * NZ)
 	for j in NZ:
 		for i in NX:
@@ -140,8 +157,10 @@ static func mesh() -> ArrayMesh:
 			var l := hs[k - 1] if i > 0 else hs[k]; var r := hs[k + 1] if i < NX - 1 else hs[k]; var u := hs[k - NX] if j > 0 else hs[k]; var d := hs[k + NX] if j < NZ - 1 else hs[k]
 			n[k] = Vector3(l - r, 2 * STEP, u - d).normalized(); c[k] = Color(grassiness(x, z), road[k], smoothstep(-0.08, -0.36, hs[k]))
 			if i < NX - 1 and j < NZ - 1: ix.append_array([k, k + 1, k + NX, k + 1, k + NX + 1, k + NX])
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 
 static func picture() -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_from_data(NX, NZ, false, Image.FORMAT_RF, hs.to_byte_array()))
+static func roads_picture() -> ImageTexture:   # how trodden the land is, for the paving stones: each asks for its own middle, so that none is cut through
+	return ImageTexture.create_from_image(Image.create_from_data(NX, NZ, false, Image.FORMAT_RF, road.to_byte_array()))

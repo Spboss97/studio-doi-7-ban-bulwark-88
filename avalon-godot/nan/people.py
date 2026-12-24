@@ -73,6 +73,7 @@ def cai_shape():
     for g in (1, -1): q = coat.hit(A(g * .098, up(1.415), .4)[None], A(0, 0, -1), .03)[0]; nn = unit(A(g * .35, .25, 1)); M.add(join([lathe([(0, .010), (.012, .008), (.020, .003), (.023, 0), (.023, -.003), (0, -.003)], 20, stuff=METAL, col=GOLD, edge=.3), crystal((0, .006, 0), (0, 1, 0), .008, .008, 6, 1, stuff=STONE, col=hexc('3a8f8a'))]).map(frame(nn) @ rot((1, 0, 0), PI / 2), q), 'chest')
     # the cloak lies over the skirt and the hip plates, not over the bare legs: larger shapes for it to rest on
     h.sk.shield('hips', A(-.11, up(.70), -.050), A(.11, up(.70), -.050), .205 * k); h.sk.shield('hips', A(-.09, up(.90), -.030), A(.09, up(.90), -.030), .165 * k)
+    for b_, y_ in (('chest', 1.31), ('chest', 1.22), ('spine', 1.13), ('spine', 1.05)): h.sk.shield(b_, A(-.085, up(y_), -.040), A(.085, up(y_), -.040), .135 * k)      # the cloak stays outside his back when he bends
     for S_, g in (('L', 1), ('R', -1)): m_ = A(g, 1, 1); h.sk.shield('thigh' + S_, J['thigh'] * m_ - A(0, .16, .02) * k, J['shin'] * m_ - A(0, 0, .03) * k, .135 * k); h.sk.shield('shin' + S_, J['shin'] * m_ - A(0, .04, .02) * k, J['foot'] * m_ + A(0, .06, -.02) * k, .115 * k)
     group('cloak'); h.coat, h.G, h.capew, h.capet, h.capeu = coat, G, W, T, U; return h
 
@@ -108,8 +109,9 @@ def cai_moves(h):
     act(m, C, 'dash', .42, T_, [N0, D0, D0, N0], lambda p, t: (lambda w: (m.grip(p, 'R', A(-.335, 1.16, .20) * (1 - w) + A(-.30, .95, -.10) * w, A(-.02, 1, .035) * (1 - w) + A(.1, -.10, 1) * w, A(0, 0, 1) * (1 - w) + A(0, -1, .1) * w), m.hand(p, 'L', p.glob('armL')[1] / k + A(.14, -.40, -.16 * w), curl=.8)))(pulse(t, 0, .25, .6, 1.)))
     T_ = [0, .25, .4, .72, 1]
     act(m, C, 'drink', 1.3, T_, [N0, (-.02, 0, 0, .02, -.01, 0, 0, -.05, -.15, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.42, .05) + N0[10:], (-.10, 0, 0, .02, -.01, 0, 0, -.05, -.46, .05) + N0[10:], N0], lambda p, t: (m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6)), m.hand(p, 'L', kf(t, T_, [(.27, .98, .06), (.17, 1.30, .26), (.10, 1.54, .22), (.10, 1.56, .22), (.27, .98, .06)]), (.8, -.7, -.1), curl=1.0)))
-    flinch(m, C, arms); fall(m, C, lambda p, t: p.face('itemR', aim((0, 0, 1), (0, -1, 0), unit(A(-.02, 1, .03) * (1 - smooth(.2, .8, t)) + A(-.9, .02, .5) * smooth(.2, .8, t)), (0, .2, 1)) if t > .02 else np.eye(3)))
-    from fight import fights; fights(m, C); return m, C, arms
+    flinch(m, C, arms)
+    from fight import fights; fights(m, C)
+    from diu import cai_clips; cai_clips(m, C); return m, C, arms
 
 
 @person
@@ -212,11 +214,12 @@ ARM = ('arm', 'fore', 'hand', 'item', 'fing', 'fing2', 'thumb')
 class Deeds:
     """Moves that grow out of the idle pose of the arms and go back into it. arms: the hands of idle; also: other bones that idle moves (a lamp, a slate)."""
     def __init__(s, m, C, arms, also=()):
-        s.m, s.C, s.N = m, C, still(m); v = s.N; p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); arms(p, 0., 'idle'); s.R = {b: p.R.get(b, np.eye(3)) for b in [n + S for n in ARM for S in 'LR'] + list(also)}; s.t = {b: p.t[b] for b in also if b in p.t}; s.also = also
+        s.m, s.C, s.N = m, C, still(m); v = s.N; p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); arms(p, 0., 'idle'); s.R = {b: p.R.get(b, np.eye(3)) for b in [n + S for n in ARM for S in 'LR'] + list(also)}; s.t = {b: p.t[b] for b in also if b in p.t}; s.also = also; s.hold = dict(p.hold)      # and how far aslant the thing lies in each fist, else the fingers close beside it
 
     def rest(s, p):
         for b, R in s.R.items(): p.R[b] = R
         for b, t in s.t.items(): p.t[b] = t
+        p.hold.update(s.hold)
 
     def side(s, p, S, w, fn):
         """fn places hand S; w: how much of that is seen, 0 leaves it as in idle."""
@@ -224,6 +227,7 @@ class Deeds:
         fn()
         if w < 1:
             for n in ARM: b = n + S; a = Rotation.from_matrix(s.R[b]); d = (a.inv() * Rotation.from_matrix(p.R.get(b, np.eye(3)))).as_rotvec(); p.R[b] = (a * Rotation.from_rotvec(d * w)).as_matrix()
+            if S in s.hold and S in p.hold: p.hold[S] = s.hold[S] * (1 - w) + p.hold[S] * w
 
     def do(s, name, secs, T, rows, hands, marks=None, jaw=None):
         """rows may be cut short: what is missing stands as in idle. hands(p, t) calls side()."""
