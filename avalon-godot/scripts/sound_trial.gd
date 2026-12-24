@@ -123,5 +123,5 @@ func _menu() -> void:
 	await hears("the menu", ["nhac-menu"], func(): Sound.menu(), 0.4)
 
 func _strike() -> void:
-	s.trade.ui.bag = h.bag; s.trade.ui.pick = 0; h.bag.things[0].forge = 0; for g in Craft.FEE[0]: h.bag.goods[g] = 99
+	s.trade.ui.bag = h.bag; s.trade.ui.pick = 0; h.bag.things[0].forge = 0; for g in Craft.fee(0, "vp-qu_01"): h.bag.goods[g] = 99
 	s.trade.ui.strike_()

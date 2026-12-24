@@ -698,7 +698,7 @@ func _wait(s: float) -> void: await get_tree().create_timer(s).timeout
 func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, and what grows here
 	hint.visible = false; var b := story.bag; for g in Items.GOODS: b.goods[g] = 3 + hash(g) % 9
 	b.goods["vp-dong_vang"] = 2400; b.done["den"] = 6; b.add("vk-kiem_bang", false); b.wear(b.things.size() - 1); b.add("tb-giap_vay", false); b.wear(b.things.size() - 1); b.add("tb-mu_qua", false)
-	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; for g in Craft.FEE[7]: b.goods[g] = 2 * int(Craft.FEE[7][g])
+	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; story.trade.ui.ore = "vp-qu_06"
 	hero.wear(); await _wait(0.3); story.trade.ui.open("ren"); await snap(dir + "/ren.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-tl_03"; story.trade.ui.open("thuoc"); await snap(dir + "/thuoc.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-mon_ham"
 	if story.trade.bells: story.trade.ui.open("trai", 0); await snap(dir + "/trai.png", 6); story.trade.ui.close(); hint.visible = true; hero.place(story.trade.bells[0].global_position + Vector3(0.9, 0, 0.5), -2.0); far = 7; aim = hero.global_position + Vector3(0, 0.8, 0); await snap(dir + "/chuong.png", 12)
 	if story.garden: var l: Loot = story.garden[0]; hero.place(l.to + Vector3(0.9, 0, 0.3), -1.8); far = 6; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/hai.png", 12)

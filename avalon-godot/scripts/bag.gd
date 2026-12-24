@@ -28,12 +28,16 @@ func at(place: String) -> Dictionary: return things[worn[place]] if worn.has(pla
 func weapon() -> String: return at("vk").get("id", "")
 
 func has_all(fee: Dictionary) -> bool: return fee.keys().all(func(k): return count(k) >= fee[k])
-func can_forge(i: int, stone := false) -> bool: var f: int = things[i].forge; return f < Craft.TOP and has_all(Craft.FEE[f]) and (not stone or count("vp-da_may") > 0)
-## One stroke at the smith's: 1 it holds, 0 it fails (what was paid is gone, the level stays, the next stroke is likelier), -1 he cannot pay. x: the throw, 0 to 1.
-func forge(i: int, stone := false, x := randf()) -> int:
-	if not can_forge(i, stone): return -1
-	var t := things[i]; var p := Craft.chance(t, stone); var fee: Dictionary = Craft.FEE[t.forge]; for k in fee: goods[k] = count(k) - fee[k]
-	if stone: goods["vp-da_may"] -= 1
+func ore_for(i: int) -> String:      # the plainest ore he has enough of; the plainest of all if there is none
+	for k in Craft.ORES: if things[i].forge < Craft.TOP and count(k) >= Craft.FEE[things[i].forge][0]: return k
+	return Craft.ORES.keys()[0]
+func can_forge(i: int, ore := "", help := "") -> bool: var f: int = things[i].forge; return f < Craft.TOP and has_all(Craft.fee(f, ore if ore else ore_for(i))) and (help == "" or count(help) > 0)
+## One stroke at the smith's: 1 it holds, 0 it fails (what was paid is gone, the level stays, the next stroke is a little likelier), -1 he cannot pay. x: the throw, 0 to 1.
+func forge(i: int, ore := "", help := "", x := randf()) -> int:
+	if ore == "": ore = ore_for(i)
+	if not can_forge(i, ore, help): return -1
+	var t := things[i]; var p := Craft.chance(t, ore, help); var fee := Craft.fee(t.forge, ore); for k in fee: goods[k] = count(k) - fee[k]
+	if help: goods[help] -= 1
 	if x * 100.0 >= p: t.luck = int(t.get("luck", 0)) + 1; changed.emit(); return 0
 	t.forge += 1; t.luck = 0
 	if t.forge >= Craft.EXTRA_FROM: var r := RandomNumberGenerator.new(); r.randomize(); t.extra = t.get("extra", []) + [Craft.extra(t, r)]
@@ -83,7 +87,7 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	var b := Bag.new(); var map := {}; var list: Variant = d.get("things", [])
 	if list is Array:
 		for i in list.size():
-			var t: Variant = list[i]; if t is Dictionary and Items.ALL.has(t.get("id", "")): map[i] = b.things.size(); b.things.append({"id": String(t.id), "forge": clampi(int(t.get("forge", 0)), 0, Craft.TOP), "new": bool(t.get("new", false)), "luck": clampi(int(t.get("luck", 0)), 0, 99), "extra": _extra(t.get("extra"))})
+			var t: Variant = list[i]; if t is Dictionary and Items.ALL.has(t.get("id", "")): map[i] = b.things.size(); b.things.append({"id": String(t.id), "forge": clampi(int(t.get("forge", 0)), 0, Craft.TOP), "new": bool(t.get("new", false)), "luck": clampi(int(t.get("luck", 0)), 0, 999), "extra": _extra(t.get("extra"))})
 	var w: Variant = d.get("worn", {})
 	if w is Dictionary: for p in w: if map.has(int(w[p])) and Items.place(b.things[map[int(w[p])]].id) == p: b.worn[p] = map[int(w[p])]
 	var g: Variant = d.get("goods", {})

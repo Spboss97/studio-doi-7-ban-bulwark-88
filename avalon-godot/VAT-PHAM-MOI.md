@@ -16,17 +16,19 @@ Phần chơi đã xong và chạy được. Món nào chưa có hình thì đang
 
 | Mã | Tên | Bậc | Ý |
 |---|---|---|---|
-| `vp-qu_01` | Sắt cháy | 1 | Đinh và bản lề nhặt trong tro. Rèn lên +1. |
-| `vp-qu_02` | Gạc hoá đá | 1 | Gạc hươu nằm lâu đến mức thành đá. Rèn lên +2. |
-| `vp-qu_03` | Quặng bùn đầm | 1 | Sắt mọc dưới đáy đầm, nặng và đen. Rèn lên +3. |
-| `vp-qu_04` | Đồng đỏ | 2 | Quặng non của mỏ Đồng Đỏ. Rèn lên +4. |
-| `vp-qu_05` | Bạc tu viện | 2 | Chảy ra từ những chân nến bị bỏ quên. Rèn lên +5. |
-| `vp-qu_06` | Đá đáy sông | 2 | Nước mài một trăm năm, dao mài không mòn. Rèn lên +6. |
-| `vp-qu_07` | Thép thành cũ | 2 | Then cửa thành, bẻ mãi mới gãy. Rèn lên +7. |
-| `vp-qu_08` | Thép băng Camlann | 3 | Lạnh đến mức lửa rèn phải đợi. Rèn lên +8. |
-| `vp-qu_09` | Vảy rồng non | 3 | Còn ấm. Rồng thay vảy bên khe lửa. Rèn lên +9. |
-| `vp-qu_10` | Lõi sao | 4 | Thứ còn lại khi một ngôi sao rơi xuống đảo. Rèn lên +10. |
-| `vp-da_may` | Đá may mắn | 2 | Đặt lên đe: thêm 15% thành công cho một lần đập. |
+| `vp-qu_01` | Sắt cháy | 1 | Đinh và bản lề nhặt trong tro. Dùng rèn mọi cấp. |
+| `vp-qu_02` | Gạc hoá đá | 1 | Gạc hươu nằm lâu đến mức thành đá. Dùng rèn mọi cấp, thêm 0,5% thành công. |
+| `vp-qu_03` | Quặng bùn đầm | 1 | Sắt mọc dưới đáy đầm, nặng và đen. Dùng rèn mọi cấp, thêm 1% thành công. |
+| `vp-qu_04` | Đồng đỏ | 2 | Quặng non của mỏ Đồng Đỏ. Dùng rèn mọi cấp, thêm 1,5% thành công. |
+| `vp-qu_05` | Bạc tu viện | 2 | Chảy ra từ những chân nến bị bỏ quên. Dùng rèn mọi cấp, thêm 2% thành công. |
+| `vp-qu_06` | Đá đáy sông | 2 | Nước mài một trăm năm, dao mài không mòn. Dùng rèn mọi cấp, thêm 3% thành công. |
+| `vp-qu_07` | Thép thành cũ | 2 | Then cửa thành, bẻ mãi mới gãy. Dùng rèn mọi cấp, thêm 4% thành công. |
+| `vp-qu_08` | Thép băng Camlann | 3 | Lạnh đến mức lửa rèn phải đợi. Dùng rèn mọi cấp, thêm 5% thành công. |
+| `vp-qu_09` | Vảy rồng non | 3 | Còn ấm. Rồng thay vảy bên khe lửa. Dùng rèn mọi cấp, thêm 6% thành công. |
+| `vp-qu_10` | Lõi sao | 4 | Thứ còn lại khi một ngôi sao rơi xuống đảo. Dùng rèn mọi cấp, thêm 8% thành công. |
+| `vp-da_may` | Đá may mắn | 2 | Đặt lên đe: thêm 5% thành công cho một lần đập. |
+| `vp-dau_toi` | Dầu tôi thép | 1 | Lọ dầu sẫm của thợ rèn. |
+| `vp-an_tho` | Ấn thợ cả | 3 | Con dấu thép của bậc thầy rèn. |
 | `vp-nv_01` | Chìa khoá ám khói | 1 | Của một căn nhà ở làng Tro. Wenna đang tìm. |
 | `vp-nv_02` | Bánh tổ ong vỡ | 1 | Perrin đang tìm. |
 | `vp-nv_03` | Phao lờ khắc tên | 1 | Ông lão Hobb đang tìm. |

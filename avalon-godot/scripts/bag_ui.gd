@@ -110,7 +110,7 @@ func _tell() -> void:      # the chosen thing
 		if diff: info.add_child(_label("Khi mặc: " + ", ".join(diff), 16, Color("9cc8ff"), 350))
 	info.add_child(_label(Items.ALL[id][3], 16, Color("d8cbb0"), 350)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); info.add_child(h); h.add_child(_button("Tháo ra" if bag.is_worn(pick) else "Trang bị", _wear.bind(pick), not bag.is_worn(pick)))
 	if not bag.is_worn(pick): h.add_child(_button("Rã", func(): bag.melt(pick); pick = -1; fill()))
-	info.add_child(_label("Đã rèn đến +10." if t.forge >= Craft.TOP else "Nâng lên +%d ở thợ rèn (đứng gần, nhấn F): %d%% thành công." % [t.forge + 1, Craft.chance(t)], 15, Color(1, 1, 1, 0.6), 350))
+	info.add_child(_label("Đã rèn đến +10." if t.forge >= Craft.TOP else "Nâng lên +%d ở thợ rèn (đứng gần, nhấn F): %s thành công." % [t.forge + 1, Craft.pct(Craft.chance(t))], 15, Color(1, 1, 1, 0.6), 350))
 
 func _doll() -> void:
 	if doll == null: doll = Actor.make("cai"); doll.tempo = 1.0; doll.process_mode = Node.PROCESS_MODE_ALWAYS; view.add_child(doll)
