@@ -28,7 +28,7 @@ const ROOM := 0.32; const LEASH := 9.0; const FAR := 14.0
 
 var who := ""; var body: Actor; var world: Node3D; var hero: Hero; var roads: Way; var herd: Herd; var bag: Bag
 var facing := 0.0; var hp := 90.0; var top := 90.0; var down := false; var lying := 0.0; var help := 0.0; var safe := 0.0; var guard := 0.0; var wait := 0.0; var rest := 0.0; var quiet := 0.0
-var foe: Node3D; var look_in := 0.0; var coming := false; var post := Vector2.INF; var still := 0.0; var stays := Vector2.INF; var lost := 0.0; var leaps := 0; var hits := 0; var dealt := 0.0; var calm := 25.0; var warned := 0.0
+var foe: Node3D; var look_in := 0.0; var coming := false; var post := Vector2.INF; var still := 0.0; var stays := Vector2.INF; var held := Vector2.INF; var stuck := 0.0; var round_ := 0.0; var side_ := 1.0; var lost := 0.0; var leaps := 0; var hits := 0; var dealt := 0.0; var calm := 25.0; var warned := 0.0
 var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var sign_ := Label3D.new(); var tight := 0.0; var mind := Vector2.INF; var aid := 0.0; var told := {}; var prize: Loot; var hunt_ := 0.0; var hushed := []      # mind: a place he turns to for something that is no blow; aid: so long till the next help; told: what he has spoken of; prize: what Pip runs for; hushed: whom the whistle has turned away; tight: he squeezes himself out of a nook
 
 static func level(n: int) -> int: return STEPS.filter(func(s): return n >= s).size()
@@ -83,7 +83,7 @@ func _walk(d: Vector2, pace: float, me: Vector2, dt: float) -> float:      # one
 	var side := Vector2.ZERO
 	for o in world.folk + herd.all + [hero]:
 		var at_: Vector2 = o.at if o is Beast else Vector2(o.global_position.x, o.global_position.z); var to := at_ - me; var full: float = (o.wide if o is Beast else 0.3) + 0.7
-		if absf(to.x) < full and absf(to.y) < full and to.length() < full and to.dot(d) > 0 and o != foe: side += d.orthogonal() * -1.0 - to.normalized() * 0.6 * (full - to.length()) / full
+		if absf(to.x) < full and absf(to.y) < full and to.length() < full and to.dot(d) > 0 and o != foe: side += d.orthogonal() * -side_ - to.normalized() * 0.6 * (full - to.length()) / full
 	if side != Vector2.ZERO: d = (d + side * 1.2).normalized()
 	var step := d * pace * dt; var q := me + step
 	if not _goes(q, me): var n := roads.out(me); q = me + step - n * minf(step.dot(n), 0.0) + n * 0.004
@@ -147,6 +147,10 @@ func _physics_process(dt: float) -> void:
 			else:
 				if off > wide + 1.15: d = _toward(p, me, dt); fast = true
 				elif rest <= 0 and absf(angle_difference(facing, want)) < 0.6: _begin("attack1")
+			if d == Vector2.ZERO or me.distance_to(held) > 0.25: held = me; stuck = 0.0
+			else: stuck += dt
+			if stuck > 0.6: stuck = 0.0; round_ = 0.5; side_ = -side_      # he runs and comes no nearer (somebody stands between, and a wall beside): now round on this side, now on that
+			if round_ > 0: round_ -= dt; tight = 0.3; if d != Vector2.ZERO: d = d.rotated(1.25 * side_)
 		elif is_instance_valid(prize): d = _toward(spot(prize), me, dt); fast = true
 		else:
 			if me.distance_to(post) > 0.25 or not coming: post = me; still = 0.0

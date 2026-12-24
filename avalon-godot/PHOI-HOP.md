@@ -737,6 +737,8 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - **Đã tự chọn:** bỏ 70 động tác trùm không dùng (ngồi, rình, dìu, cảnh phim, uống, nhặt), file từ 5,1 MB còn 4,3 MB. Muốn lấy lại thì sửa dòng `CAN` trong `nan/guong.py`.
 - Đạt: `quest rivals foes finds blows ally`, bộ sưu tập bốn phần, `co_tay`. Dò chuyển động: `phu_09` không lỗi; `phu_10` 14 lỗi nhẹ, `soi` 3 lỗi nhẹ, không lỗi nặng.
 - Bản nhẹ `nhan-vat/xa/` của ba thân đã dựng lại.
+- **Đồng đội đứng im khi đánh, đã sửa** (`scripts/ally.gd`): cỡ 1 trên 100 lượt, có người dân đứng chắn sát vách thì Edric hoặc Bram né mãi về phía vách, chân chạy mà không tới được quái. Nay kẹt quá 0,6 giây thì đổi phía né. Thử riêng 720 lượt đánh gần: không còn lượt nào đứng im.
+- **Nhờ Chủ Tọa sửa `scripts/chart.gd:75`:** `quest rivals` in "Trying to assign invalid previously freed instance". Vòng `for l: Loot in story.garden` có khai kiểu nên hỏng khi món đồ đã bị xoá, chưa kịp tới `is_instance_valid`. Bỏ `: Loot` là hết. Tôi không sửa file này.
 - **Chưa đo FPS**, chưa có người chơi thật đánh thử. `TEP.txt` chưa dựng lại.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
