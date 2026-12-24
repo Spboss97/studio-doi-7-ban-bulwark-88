@@ -110,7 +110,7 @@ func _bout() -> void:      # seven seconds he goes at him, four seconds he runs 
 		if spot == Vector2.INF or me.distance_to(spot) < 0.8:
 			for i in 60: var p := f.home + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(2.0, 9.0); if way.room(p) > 0.4 and w.herd.reach[way.cell(p)] != Way.FAR: spot = p; break
 		await _step(_to(spot) if spot != Vector2.INF else Vector2.ZERO); return
-	spot = Vector2.INF; var reach := f.wide + 1.0 + (3.0 if h.kind in ["cung", "gay"] else 0.0)
+	spot = Vector2.INF; var reach := f.wide + Hero.stands(h.kind)
 	if real:      # whoever stands in the way is struck first
 		for b in w.herd.all: if b.mood == "hunt" and b.at.distance_to(me) < b.wide + 1.0 and d > reach: q = b.at; d = 0.0
 	if d < reach and way.straight(me, q, 0.2):

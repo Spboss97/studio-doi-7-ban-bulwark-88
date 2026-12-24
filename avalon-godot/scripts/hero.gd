@@ -13,8 +13,9 @@ const SNEAK := 1.35      # bent low (key Z or Ctrl): slow, hard to see, hardly t
 var low := false; var sits := {}; var home_: Repose; var up_ := 0.0      # sits: the seat he is on; up_: he is just getting up
 const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
-const FORCE := {"thuong": 1.0, "kiem": 0.95, "nang": 1.65, "dao": 0.62, "cung": 0.95, "gay": 0.95, "tay": 0.55}
+const FORCE := {"thuong": 1.16, "kiem": 0.90, "nang": 1.78, "dao": 0.63, "cung": 1.13, "gay": 1.56, "tay": 0.55}      # weighed against each other with tuyen/thu-vu-khi.py
 const ORB := {"lua": "fire", "bang": "ice", "hon": "soul", "thanh": "star", "doc": "glob", "la": "star"}
+static func stands(k: String) -> float: return 4.5 if k == "cung" else 1.7 if k == "gay" else REACH[k] - 0.8      # how far from the skin of his enemy a trial has him stand and strike: as far as the weapon allows, with some to spare; two of the three blows of a staff are near ones
 const NARROW := ["thrust", "stab"]; const HEAVY := ["smash", "slam"]
 var body: Actor; var facing := 0.0; var speed := 0.0; var strike := -1.0; var move := ""; var wading := false; var driven := false; var next := 0; var rest := 0.0; var asked := false; var dash := 0.0; var lean := 0.0; var turned := 0.0
 var busy := false                              # he talks, or looks into his bag, and stands still

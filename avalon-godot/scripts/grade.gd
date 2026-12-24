@@ -9,7 +9,7 @@ const START := HARD; const FILE := "user://do-kho.cfg"
 # life, what a blow costs, how far they see, the rest between two blows (less is harder), how many more may press upon him at once, how many more there are
 const CREATURES := [[0.8, 0.6, 0.85, 1.35, -1, 1.0], [1.0, 1.0, 1.0, 1.0, 0, 1.0], [1.2, 1.2, 1.1, 0.9, 1, 1.1], [1.5, 1.6, 1.2, 0.75, 2, 1.15]]
 # what an elite has on top of that: life, what a blow costs, rest
-const ELITES := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.0], [1.5, 1.6, 0.8], [2.1, 1.6, 0.65]]
+const ELITES := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.0], [1.6, 1.8, 0.77], [2.25, 1.75, 0.62]]
 # life, what a blow costs, the rest between two skills, how often one skill follows hard upon another once he is roused, below which share of his life he is roused
 const BOSSES := [[0.7, 0.6, 1.4, 0.0, 0.0], [0.85, 0.8, 1.15, 0.25, 0.5], [1.0, 1.0, 1.0, 0.45, 0.5], [1.1, 1.1, 0.9, 0.55, 2.0]]
 enum {LIFE, HARM, SEES, REST, PRESS, MANY}      # of CREATURES

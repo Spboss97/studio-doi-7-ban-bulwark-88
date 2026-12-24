@@ -91,6 +91,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
 	if part in ["", "ally"]: await _ally()
+	if part == "suc": await _might()
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
 	if part in ["", "foes"]: await _foes()
@@ -439,6 +440,25 @@ func _ills() -> void:      # his strength, and what clings to him and to the cre
 	h.ills.clear(); var b: Beast = w.herd.add("linh_khien", 1, Vector2(h.global_position.x, h.global_position.z) + Vector2(2, 0)); for k in 30: b.life = b.top; b.suffer(1.0, h.global_position, {el = "lua"})
 	b.life = 0.5; b.ills.put("chay", 3.0, 5.0); await wait(0.6); say(not is_instance_valid(b) or b.mood == "dead", "a creature may burn to death"); await wait(0.3); w.herd.clear_all(); Spells.peace = false
 	for id in Ills.ALL: say(Ills.icon(id).get_width() > 60, "picture of " + id)
+
+## What every weapon really does, without a word of luck: fifteen seconds of blows on one that stands still where a man with this weapon stands, and on three side by side. bare: as if the thing itself gave no attack, so that the kinds can be weighed against each other.
+func _might() -> void:
+	Spells.peace = true; var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("loai="): only = a.substr(5)
+	for id: String in Items.ALL.keys().filter(func(k): return Items.place(k) == "vk" and (only == "" or Gear.kind_of(k) == only)):
+		var out := []
+		for many in [1, 3]:
+			w.herd.clear_all(); h.bag = Bag.fresh(); h.bag.silent = true; h.bag.add(id, false); h.bag.wear(h.bag.things.size() - 1); h.carry(h.bag); h.gifts = Gifts.new(h); h.ills.clear(); h.move = ""; h.strike = -1.0; h.next = 0; h.vigor = 0.0; h.rng.seed = 7
+			var p := Vector2(h.global_position.x, h.global_position.z); var on := Vector2(sin(h.facing), cos(h.facing)); var l: Array[Beast] = []; var away: float = Hero.stands(h.kind); var blows := 0; var was := ""
+			for i in many: var b: Beast = w.herd.add("soi", 1, p + on.rotated((i - (many - 1) / 2.0) * 0.55) * (away + 0.35)); b.top = 1e6; b.life = 1e6; l.append(b)
+			for t in 60 * 15:
+				for i in many: l[i].at = p + on.rotated((i - (many - 1) / 2.0) * 0.55) * (away + l[i].r); l[i].ills.clear()
+				h.global_position = Vector3(p.x, h.global_position.y, p.y); h.facing = atan2(on.x, on.y); if t % 9 == 0: h.hit()
+				await w.get_tree().physics_frame
+				if h.move != was: was = h.move; blows += int(was != "")
+			var sum := 0.0; for b in l: sum += 1e6 - b.life
+			out.append(sum / 15.0)
+		print("SUC ", JSON.stringify({"id": id, "loai": h.kind, "bac": Items.rank(id), "mot": snappedf(out[0], 0.1), "ba": snappedf(out[1], 0.1), "tran": snappedf(out[0] / (1.0 + h.give.cong / 100.0), 0.1), "tran3": snappedf(out[1] / (1.0 + h.give.cong / 100.0), 0.1)}))
+	w.herd.clear_all(); Spells.peace = false
 
 func _gear() -> void:      # every thing is worth what its rank may be, every gift wakes up, melting keeps what he wears
 	for id in Items.ALL:

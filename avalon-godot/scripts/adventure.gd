@@ -35,8 +35,10 @@ func _unnamed() -> void: await get_tree().create_timer(0.8).timeout; Called.open
 ## Whoever only tries out a side boss comes as strong as he would be by that chapter.
 func _ready_for(n: int) -> void:
 	bag.level = 1 + 2 * (n - 1); var fine := clampi(n / 2, 0, 4)
+	var hand := "kiem"; for a in OS.get_cmdline_user_args(): if a.begins_with("tay="): hand = a.substr(4)      # tay=thuong, nang, dao, cung: a trial with another kind of weapon
 	for place in Items.PLACES:
-		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "kiem")
+		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == hand)
+		for r in range(fine - 1, -1, -1): if place == "vk" and of.is_empty(): of = Items.of_rank(r, ["vk"]).filter(func(k): return Gear.kind_of(k) == hand)
 		if of: bag.add(of[n % of.size()], false); bag.wear(bag.things.size() - 1)
 	bag.goods["vp-thuoc_mau"] = 5; hero.carry(bag); hero.hp = hero.top
 

@@ -967,8 +967,8 @@ func _do_choi(_d: String) -> void:
 				if not Hero.dry(p + side * 2.0) or way_blocked(p, p + side * 2.0): side = -side
 				hero.facing = atan2(side.x, side.y); hero.leap()
 		if hero.hp < hero.top * 0.4 and hero.bag.count("vp-thuoc_mau") > 0 and hero.wait.drink <= 0 and hero.strike < 0: hero.drink(); drunk += 1
-		var dir := Vector2.ZERO; var q := Herd.spine(foe, p); var d := q.distance_to(p); var sees := herd.way.straight(p, foe.at, 0.3); var reach_: float = foe.r + 1.0 + (3.5 if hero.kind in ["cung", "gay"] else 0.0)
-		if sees and d < reach_:
+		var dir := Vector2.ZERO; var q := Herd.spine(foe, p); var d := q.distance_to(p); var sees := herd.way.straight(p, foe.at, 0.3); var reach_: float = foe.r + Hero.stands(hero.kind)
+		if sees and d < reach_ or same > 1 and d < reach_ + 0.9:      # or it sits in a nook too narrow for him: in with the blade
 			hero.facing = lerp_angle(hero.facing, atan2(q.x - p.x, q.y - p.y), 0.3)
 			if hunt.filter(func(b): return b.at.distance_to(p) < 3.0).size() >= 3 and hero.wait.bell <= 0: hero.bell()
 			elif t % 9 == 0: hero.hit()
@@ -984,6 +984,7 @@ func _do_choi(_d: String) -> void:
 			if same > 4: same = 0; left_[foe] = t + 1200
 			way_ = dir.rotated(1.3 if turns % 2 else -1.3); if turns % 3 == 0: hero.facing = atan2(dir.x, dir.y); hero.leap()
 		if aside > 0: aside -= 1; dir = way_
+		if "ke" in words() and t % 300 == 0: print("KE ", t / 60, " cai ", p.snapped(Vector2(0.1, 0.1)), " nham ", foe.name, " ", foe.mood, " ", foe.at.snapped(Vector2(0.1, 0.1)), " cach ", snappedf(d, 0.1), " tam ", snappedf(reach_, 0.1), " thay ", sees, " huong ", dir.snapped(Vector2(0.1, 0.1)), " strike ", hero.strike, " move ", hero.move, " cho ", snappedf(herd.way.room(p), 0.01), " mau ", snappedf(foe.life, 1))      # choi MAP ke: tells every five seconds what he is about
 		hero.step(dir, true, dt); await get_tree().physics_frame; t += 1; if hero.hp < was: lost += was - hero.hp
 		was = hero.hp
 	var end := "THUA" if hero.down else "THANG" if herd.all.is_empty() else "HETGIO"
