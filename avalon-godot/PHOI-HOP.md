@@ -877,6 +877,13 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 
 **Chưa thử:** giọng đọc, đất dốc, chạy ngay trong làng chài. Còn thấy: `do_tay` vẫn báo Cai ở `phim_ngoi_day` và `slam`, không thuộc cảnh này.
 
+## 24/12: Vật chương 8, 9 không còn chìm vào vách đá (Quản lý 4)
+
+- `c08-an1`: sọ ma mút dời về (-13, -6,8), trống trận về (9,4, -1,2), hiệp sĩ thứ ba về (14,6, -7,2). Bỏ một tảng `rocks` ở chỗ ma mút, dời một cây thông khỏi trước trống. `grade` từ 88 lên 100, không còn lỗi.
+- `c09-an1`: ổ trứng thứ hai về (10,6, 2,6), đầu tượng vua về (8,4, -3,2). Bỏ một khối `obsidian` ở chỗ ổ trứng. `grade` từ 80 lên 88. Ba lỗi còn lại là các tảng đá xếp sát nhau quanh rương và xương rồng, có từ trước; máy chấm không tính cỡ thu nhỏ 0,55 của chúng, nên để nguyên.
+- Trống trận không nằm trong bảng việc nhưng cũng bị chìm, nên đã tự chọn sửa luôn.
+- `thu-map-an.py c08-an1 c09-an1 --quai`: 13 trên 13 đạt. Đã xem ảnh từng vật trong game.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -905,6 +912,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Ba tòa thành, phần 3: đặt vừa tiệm thật, bỏ tên trùng với thị trấn | xong | commit có dòng này | Gộp cùng nhánh Quản lý 1; hai thân lệch giới, xem mục ngay trên |
 | Năm món đồ thô chương 8, 9: gai băng, đá đen, cột đá, miệng lửa, cây cháy | xong | commit có dòng này | Nặng hơn bản cũ, xem mục ngay trên |
 | Cảnh Mari và Carys dìu Cai dậy (đợt năm, việc 1) | xong động tác và máy chạy cảnh, chờ trộn và chờ đặt vào làng | commit có dòng này | `quest duo` đạt; dùng thân tạm; xem mục ngay trên |
+| Vật chương 8, 9 đứng lên vách đá (đợt năm, việc 2) | xong, chờ trộn | commit có dòng này | năm vật đã dời; xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
