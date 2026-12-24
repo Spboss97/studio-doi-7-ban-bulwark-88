@@ -172,8 +172,7 @@
    "title": "Người bán tạp hóa",
    "sex": "nu",
    "age": 29,
-   "body": "chu_tap_hoa",
-   "like": "lai_buon",
+   "like": "dan_0",
    "shop": "tap_hoa",
    "hello": [
     "Chìa khóa, dây thừng, kim chỉ, tin đồn. Ba thứ đầu tính tiền.",
@@ -468,6 +467,7 @@
    "title": "Thằng bé nhặt xỉ đồng",
    "sex": "nam",
    "age": 9,
+   "body": "tre_trai",
    "like": "pip",
    "hello": [
     "Anh ơi, thương thật à? Cho em sờ một cái! Một ngón thôi!",
@@ -548,7 +548,7 @@
    ]
   },
   "giap": {
-   "name": "Torvald Đập Bẹp",
+   "name": "Sigurd Đập Bẹp",
    "title": "Thợ giáp trong thành",
    "sex": "nam",
    "age": 44,
@@ -964,10 +964,11 @@
    ]
   },
   "khach_1": {
-   "name": "Nia ở lều số ba",
+   "name": "Ebba ở lều số ba",
    "title": "Cô bé tị nạn",
    "sex": "nu",
    "age": 11,
+   "body": "tre_gai",
    "like": "dan_0",
    "hello": [
     "Suỵt, bà em đang ngủ. Bà ngủ ban ngày vì ban đêm bà phải nghe ngóng.",
@@ -1001,8 +1002,7 @@
     "Lớn lên em sẽ làm quan trấn thủ. Em sẽ cho mọi người vào, trừ quạ.",
     "Hình nộm kia em đặt tên rồi. Tên là Ông Rơm. Đừng đánh ông ấy mạnh quá.",
     "Nghe này. Không có gì đâu. Em chỉ thích lúc không có gì."
-   ],
-   "scale": 0.78
+   ]
   }
  },
  "thanh-3": {
@@ -1178,8 +1178,7 @@
    "title": "Người trông đồ gửi lại",
    "sex": "nu",
    "age": 45,
-   "body": "chu_tap_hoa",
-   "like": "lai_buon",
+   "like": "dan_0",
    "shop": "tap_hoa",
    "hello": [
     "Đây là chỗ gửi đồ. Bán cũng có, nhưng chủ yếu là gửi. Anh có gì muốn để lại không?",
@@ -1474,6 +1473,7 @@
    "title": "Cậu bé giữ dây chuông",
    "sex": "nam",
    "age": 12,
+   "body": "tre_trai",
    "like": "pip",
    "hello": [
     "Anh đừng chạm vào sợi dây nhé. Em giữ nó. Đó là việc của em.",
