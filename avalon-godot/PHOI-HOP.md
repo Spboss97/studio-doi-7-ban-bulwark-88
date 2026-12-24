@@ -1122,3 +1122,39 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
 - **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
 - Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.
+
+## 24/12: map chương 1 và 2 của Quản lý 1
+
+Bảy món vật riêng, trong `scripts/vat_c01.gd` và `scripts/vat_c02.gd`:
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c01_roof` | Vì kèo mái hầm sập xuống, một thanh gãy, than còn hồng trong khe nứt, ngói đá vỡ, móng ngựa vẫn đóng trên xà | 19.344 |
+| `c01_press` | Máy ép rượu vít gỗ, thùng ép bị lửa làm bung, rượu khô trên đá | 10.048 |
+| `c01_cider` | Cũng máy ép ấy ở vườn không cháy, đang ép táo | 17.034 |
+| `c01_names` | Giá biển tên của trẻ trong làng, mỗi em một quả táo; một móc trống, dây đứt, dăm gỗ còn mới ở dưới (khớp lời bà Hawen) | 22.728 |
+| `c02_den` | Hang sói mẹ dưới vòm rễ sồi, trong tối có hai đôi mắt nhỏ | 19.860 |
+| `c02_traps` | Giàn bẫy sắt của thợ săn, ai đó đã buộc hàm từng cái bằng dải lụa trắng; cây leo đang phủ lại | 16.736 |
+| `c02_oath` | Hai gạc hươu lớn dựng thành cổng, chín quả sồi đèn, quả thứ chín tắt; dải áo trắng buộc chỗ giao nhau | 22.826 |
+
+Đã đặt trong kho, chỉ thêm vào cuối danh sách. Số tam giác thêm: `c01-an1` 29.392, `c01-an2` 39.762, `c02-an1` 36.596, `c02-an2` 22.826.
+
+- Đạt cả 4 map: phép thử kẹt (0 lỗi, không ô kín mới, lối hẹp nhất 1,0 m), `dao`, `quest foes`. `quest finds` và `quest rests` trượt trên cả 4 map, và trượt y hệt khi bỏ vật mới, vì hai bài viết cho map mặc định.
+- `tuyen/thu-ket.py` không đọc biến môi trường `GODOT`, nên tôi gọi thẳng `-- ket` cho từng map.
+- **Đề nghị cho map chính trên SPBoss:** `c01_roof` ở c01-m04 và c01-m10, `c01_press` ở c01-m08, `c01_names` ở c01-m02; `c02_den` ở c02-m09, `c02_traps` ở c02-m08, `c02_oath` ở c02-m10.
+- Chưa đo FPS trên card đồ hoạ.
+
+## 24/12: làng chài Sóng Ru, ba chỗ còn trống (Quản lý 1)
+
+Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra như `c01_`):
+
+| Vật | Là gì | Tam giác |
+|---|---|---|
+| `c00_gate` cùng `c00_cairn` | Cổng làng bằng hai xương sườn cá voi trên đường ra, biển gỗ khắc "SÓNG RU" với chữ U đã mờ (cảnh 5 của kịch bản); đống đá ở chân cổng | 12.352 + 4.920 |
+| `c00_shrine` | Miếu bằng chiếc thuyền dựng đứng cho người biển giữ lại: nến, thuyền đồ chơi, chín viên sỏi trắng còn chừa chỗ cho viên thứ mười | 20.372 |
+| `c00_wreck` | Xác tàu cổ nửa chìm ở đầu bãi phía tây | 15.980 |
+
+- Thêm 53.624 tam giác vào `maps/mo-dau-song-ru.json`, không dời vật cũ. Phép thử kẹt, `dao` 6 người 3 phút, `quest foes rests` và `test` đều đạt, bằng với map cũ.
+- **Cho phim (Chủ Tọa):** xác tàu nằm ở (-14,0; -5,7), cách chỗ Cai tỉnh dậy khoảng 4 m về phía tây, nên có thể lọt vào khung hình của phim bãi cát.
+- Va chạm của cổng chỉ ở chân trái; chân phải do `c00_cairn` chắn. Đặt cổng ở nơi khác thì phải đặt cả hai.
+- Chưa đo FPS trên card đồ hoạ.
