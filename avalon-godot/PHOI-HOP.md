@@ -1487,3 +1487,14 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 
 **Còn:** Mari ngồi trên cát gối lún 11 cm; chân Mari trượt lúc dìu; lưới của dan_2 cắm xuống đất 25 cm; mép áo choàng của Cai vắt ngang người Mari khi dìu (có từ trước).
 
+
+## 24/12: sửa nốt các lỗi còn lại của đợt soát dính (Quản lý 2)
+
+- **Mari quỳ trên cát** (`ngoi_cat*`, các đoạn `phim_*` có quỳ): gối lún 8 đến 9 cm, nay khoảng 1 đến 3 cm (`phim_do_day` 4 cm). Riêng `ngoi_cat*` vạt váy rủ xuống cát thay vì lơ lửng.
+- **dan_2**: gậy dài quá, cắm xuống đất 25 cm; đã rút ngắn, đầu gậy vừa chạm đất. Có cả bản `xa/`.
+- **npc_07** `work`: vai trái giật 87° một khung hình (lỗi nặng duy nhất của nhóm); đã nắn lại đường khuỷu tay lúc cúi chào.
+- **Lỗi do chính đợt soát trước của tôi gây ra, đã sửa**: tay rời món đồ đang cầm hay chạm ở npc_07 (bóng), npc_09, chu_tap_hoa, gunnar và anselm (bút trên bảng). `go_dinh.py` nay biết đồ rời; `GIU=người:động_tác:L` giữ yên một tay. Còn hở 2 đến 3 cm: pip `attack1`, dan_1 `work`.
+- **Không phải lỗi**: chân Mari trượt ở `diu_di` là do game dời người còn máy soát thì không (`trial.gd` đo riêng); ở `diu_thu` là cố ý. Đã ghi vào danh sách miễn của `thu-chuyen-dong.py`. Áo choàng của Cai vắt ngang người Mari chỉ có trong bản thử tĩnh của tôi; chạy cảnh thật thì áo buông sau lưng.
+- Công cụ mới: `nan/chi_dong_tac.py` và `nan/thay_dong_tac.gd` nặn lại và thay riêng vài động tác, giữ nguyên lưới.
+
+**Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
