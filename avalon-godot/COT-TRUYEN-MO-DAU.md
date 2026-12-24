@@ -48,7 +48,7 @@ Sức mạnh ấy là đồ vay. Chín hồi chuông dệt thành bộ giáp, tr
 
 - **Quên tất cả về mình. [chủ]** Tên, tuổi thơ, cha, em gái, trận Camlann, đêm tu viện cháy, trận lâu đài.
 - **Chỉ còn hai thứ. [mới]** Bàn tay vẫn biết cách cầm thương. Và trong đầu có tiếng một cô bé đếm, đến chín thì ngừng. Anh không biết cô bé là ai, chỉ biết mình phải tìm ra cô.
-- **Tên gọi. [mới]** Ở Sóng Ru, Mari gọi anh là **"anh Mười"**, vì anh tỉnh dậy đúng lúc cô đếm đến mười. Trưởng làng Bram là người đầu tiên gọi anh là Cai. Từ đó anh có một cái tên, nhưng nó như tên của người khác: anh không nhớ gì về người ấy.
+- **Tên gọi. [chủ]** Ở Sóng Ru, Mari hỏi tên. Anh đáp: "Tôi... không nhớ. Hay là cứ gọi tôi là..." và **người chơi nhập tên**. Từ đó cả game hiện tên ấy (`scripts/called.gd`); trong lời thoại viết `{ten}`, chữ "Cai" chỉ dành cho lời kể biết tên thật. Trưởng làng Bram là người đầu tiên gọi anh là Cai, nhưng với anh nó như tên của người khác. Chương 9 anh mới nhớ mình là Cai.
 - **Vì sao không ai kể cho anh biết? [mới]** Suốt mười năm Kỵ Sĩ Quạ đã xóa tên Cai trên mọi tấm bia và sổ sách. Tên bị xóa thì ký ức của người khác về anh cũng mờ đi. Bram nhớ được khuôn mặt và cái tên, ngoài ra không nhớ thêm gì.
 
 Người chơi đã xem trận lâu đài nên biết nhiều hơn Cai. Họ đoán dần, còn Cai chỉ thật sự nhớ ra ở chương 9 (mục 6).
@@ -166,9 +166,9 @@ Lời chủ dự án: *"cảnh khi Mari đỡ Cai bị thương đứng dậy. D
 **Cảnh 1. Nhà bà Nesta.** Học đi lại và nói chuyện.
 
 > NESTA: "Nằm yên. Vết thương này không chảy máu, nó rỉ nước biển."
-> NESTA: "Cậu tên gì?"
+> NESTA: "Con Mari gọi cậu là {ten}. Tên thật đấy à?"
 > CAI im lặng rất lâu: "...Tôi không biết."
-> MARI: "Thế em gọi là anh Mười nhé. Em vừa đếm đến mười thì anh mở mắt."
+> *(Trước đó, trên bãi cát, người chơi đã đặt tên cho anh khi Mari hỏi.)*
 > NESTA nhìn Mari, rồi cúi xuống vá lưới tiếp: "Ăn cháo đi đã. Tên thì từ từ tìm."
 > NESTA: "Vết bỏng hình chìa khóa trong tay cậu thì lành lâu lắm rồi."
 

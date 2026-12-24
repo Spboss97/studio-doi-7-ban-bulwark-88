@@ -14,7 +14,7 @@ func _go() -> void:
 		return f
 	by.call("khach_1"); await _w(3.0); await _shot(d + "-1.png")
 	if a.size() < 5: quit(); return
-	w.story.bag.goods["vp-dong_vang"] = 640
+	w.story.bag.goods["vp-dong_vang"] = 640; Called.now = "Minh"
 	var f: Folk = by.call(a[3]); await _w(2.5); await _shot(d + "-2.png"); w.menu.open(f); await _w(1.2); await _shot(d + "-3.png"); w.menu.close(); w.story.shop.open(f.person, k); await _w(1.0); await _shot(d + "-4.png"); w.story.shop.close(); await _w(0.5)
 	f = by.call(a[4]); for id in Errand.all(): if Errand.all()[id].map == k: w.errand.take(id)
 	await _w(4.5); await _shot(d + "-5.png"); w.errand.journal(); await _w(0.8); await _shot(d + "-6.png"); quit()

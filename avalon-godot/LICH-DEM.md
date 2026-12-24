@@ -23,6 +23,24 @@ Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xo
 | **Quản lý 4** | **1.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **2.** Sáu map mới đã ở `main`: mở `thanh-1..3`, soi như Quản lý 1. **3.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ. **Gác lại:** cảnh Mari và Carys dìu Cai, chờ Quản lý 2 nặn xong Carys (chủ dự án bảo) |
 | **Quản lý 5** | Hai đoạn giới thiệu của mười boss chính: lúc xuất hiện, và lúc đổi từ play 1 sang play 2. Mục "Quản lý 5" ngay dưới |
 
+
+## QUY TẮC TÊN: TIẾNG ANH TRƯỚC (chủ dự án nhắc lại 24/12, áp dụng cho cả năm quản lý)
+
+- Tên map, vùng đất, NPC, trùm, trùm phụ, quái: **đặt tên tiếng Anh trước**, tên Việt chỉ để tìm trong dữ liệu.
+- Sổ tên là `tuyen/ten_rieng.py`. Thêm người, map hay quái mới thì thêm một dòng `Tên cũ=English Name` vào đó rồi chạy `python3 tuyen/ten_rieng.py` (phải ra `TEN OK`). Không cần gọi gì trong code: `scripts/names.gd` tự đổi mọi nhãn, nút, biển; chỉ chữ vẽ bằng `draw_string` mới phải gọi `Names.of(...)`.
+- Lời thoại: viết tiếng Anh trước (`maps/anh/*.json`), tên trong câu tiếng Anh phải giống sổ tên. Phụ đề vẫn tiếng Việt.
+- **Tên nhân vật chính do người chơi nhập** khi Mari hỏi (`scripts/called.gd`). Chữ hiện trên màn hình không viết "Cai"; trong lời thoại viết `{ten}`. Chữ "Cai" chỉ dành cho lời kể biết tên thật (Bram, Elen, ký ức chương 9).
+
+## VIỆC CỦA NĂM QUẢN LÝ (24/12, sau khi Cai, Mari, Carys xong)
+
+| Ai | Việc | Xong khi |
+|---|---|---|
+| Quản lý 1 | Lấy `main`. Nặn các tinh anh còn mượn thân (`ta_linh_khien`, `ta_cung_gai` trước). Xem lại kỹ năng của Kẻ Gác Cổng ở `c10-m10`: cánh cổng của nó có chạm cột không | bài `foes`, `blows`, `thrones-11` đạt, có ảnh |
+| Quản lý 2 | Nặn tiếp `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Sửa áo choàng Cai xuyên tay trái khi gió thổi từ bên phải; gối Mari lún cát | `thu-chuyen-dong.py` 0 lỗi nặng, có ảnh |
+| Quản lý 3 | Đã xong 36 vật (897e5d5, đã vào `main`). Đọc lại toàn bộ câu tiếng Anh trong `maps/anh/`: tên riêng nào khác sổ tên thì ghi danh sách. Viết lời Mari, bà Nesta cho lần quay lại Lullwave sau chương 5 và chương 9 | `thu-nhiem-vu.py` đạt |
+| Quản lý 4 | Kiểm 100 map lần nữa trên `main` mới. Sửa dân làng kẹt ở `c07-m02` (15,05; 8,15) và lối nam `c03-m01` (−14,07; 1,82). Sau đó cảnh Mari và Carys dìu Cai với thân mới | `thu-ket.py` đạt cả 100 map |
+| Quản lý 5 | Màn ra mắt trùm, làm mẫu Kỵ Sĩ Quạ (tên hiện: The Crow Knight) đưa chủ dự án duyệt trước, rồi mới tới các trùm khác và cảnh đổi play 1 sang play 2 | chủ dự án duyệt mẫu |
+
 ## Quản lý 5: video giới thiệu boss (chủ dự án giao 24/12)
 
 **Mới:** có trùm thứ 11, Kẻ Gác Cổng (`trum_gac`, `Foe.make(11, …)`, ngai số 11), đứng cuối map 100. Trong `scripts/entrance.gd` mới có một dòng tạm cho số 11; cảnh vào của trùm này là: cổng cháy đứng một mình giữa đường, ổ khóa sáng lên, rồi hắn bước ra vác cổng lên vai. Đoạn đổi thân: cổng nổ tung thành đôi cánh (động tác `phase`, nổ ở giây 1,3).

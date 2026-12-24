@@ -10,6 +10,37 @@ func say(good: bool, text: String) -> void: print(("ok   " if good else "FAIL ")
 func wait(t: float) -> void:
 	for i in ceili(t * 30.0): await w.get_tree().process_frame
 func press(a: String) -> void: Input.action_press(a); await wait(0.07); Input.action_release(a)
+## Mari asks his name (only on mo-dau-song-ru.json): he does not remember, the world stands still till one is given, she goes on, and it is kept and shown.
+func _named() -> void:
+	var l: Array = w.folk.filter(func(q): return q.id == "mari"); if l.is_empty(): say(false, "nobody asks his name here"); return
+	Called.now = ""; s.bag.called = ""; var f: Folk = l[0]; h.place(f.global_position + Vector3(0, 0, 1.2), PI); await wait(0.3); w.near_one = f; w.talk(); var n := 0
+	while not Called.me and n < 9: n += 1; w.near_one = f; w.talk()
+	var c := Called.me; say(c != null and w.get_tree().paused and c.ok.disabled, "at line %d she has asked and he must be named; the world waits" % (n + 1)); if c == null: return
+	await _seen("ten-1")
+	c.field.text = "   "; c.accept(); say(Called.me == c, "blanks are no name"); c.field.text = "  Lê {Minh}  An  "; c.field.text_changed.emit(c.field.text); say(not c.ok.disabled, "now it can be taken")
+	await _seen("ten-2")
+	c.accept(); await wait(0.2); say(not w.get_tree().paused and s.bag.called == "Lê Minh An" and Called.shown() == "Lê Minh An", "he is called " + Called.shown())
+	say("Lê Minh An" in w.says.text and not "{" in w.says.text and w.speaker.text == f.who, "she answers: " + w.says.text)
+	await _seen("ten-3")
+	s.bag.silent = false; s.bag.save("user://thu-ten.json"); s.bag.silent = true; say(Bag.load_("user://thu-ten.json").called == "Lê Minh An", "saved and read again")
+	say(Called.fit("Cai gục xuống, Caius thì không.") == "Lê Minh An gục xuống, Caius thì không." and Called.tale("Cháu là Cai.") == "Cháu là Cai.", "signs say the given name, the tale the true one"); Called.now = ""
+func part_(_x: String) -> bool: return OS.get_environment("CHUP") != ""
+func _seen(n: String) -> void:
+	if not part_(""): return
+	RenderingServer.render_loop_enabled = true; for i in 4: await w.get_tree().process_frame
+	w.get_viewport().get_texture().get_image().save_png(OS.get_environment("CHUP") + "/%s.png" % n); RenderingServer.render_loop_enabled = false
+
+## Every label that stands on the screen or in the world: no name of a place, a person or a creature is left in the old tongue.
+func _english() -> void:
+	for q in [["E · Làng Tro", "E · Ash Village"], ["Tinh anh · Lang xám · Tro Đỏ", "Elite · Grey Wolf · Red Ash"], ["Chương 1 · màn 1\nSân Giếng Làng Tro", "Chương 1 · màn 1\nAsh Village Well"], ["Lính xương", "Bone Soldier"], ["Anh hùng", "Anh hùng"], ["Thợ rèn", "Blacksmith"], ["Hỏi thợ rèn.", "Hỏi thợ rèn."], ["Hỏi về Kỵ Sĩ Quạ", "Hỏi về the Crow Knight"], ["Kỵ Sĩ Quạ", "The Crow Knight"], ["Ừ. Kỵ Sĩ Quạ đấy.", "Ừ. The Crow Knight đấy."]]:
+		var l := Label.new(); l.text = q[0]; w.add_child(l); say(l.atr(l.text) == q[1], "%s -> %s" % [l.text, l.atr(l.text)]); l.free()
+	var left := {}; var n := 0
+	for f in w.folk + s.foes: n += 1; var t: String = Names.of(f.who if f is Folk else f.tag.text); if viet(t): left[t] = 1
+	for k in Cast.KINDS: for c in Cast.CLANS.size(): n += 1; var t := Names.of("Tinh anh · " + Cast.beast_name(k, c)); if viet(t): left[t] = 1
+	var t0 := Time.get_ticks_usec(); for i in 2000: Names.of("Tìm răng sói, %d lang xám đánh rơi ở Hang Sói Mẹ" % i)
+	say(left.is_empty() and n > 130, "%d people and creatures, still Vietnamese: %s; %.0f µs for a new line" % [n, left.keys(), (Time.get_ticks_usec() - t0) / 2000.0]); await wait(0.1)
+func viet(t: String) -> bool: return RegEx.create_from_string("[À-ÖØ-öø-ýĂăĐđĨĩŨũƠơƯưẠ-ỹ]").search(t) != null
+
 func own(id: String) -> void: h.bag.add(id, false); h.bag.wear(h.bag.things.size() - 1)
 func facing(f: Node3D, off: float) -> void:      # he stands before it and looks at it
 	for k in 16:
@@ -17,13 +48,15 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 		if s.fits(Vector2(p.x, p.z)): h.place(p, atan2(-sin(a), -cos(a))); return
 
 func run(world: Node3D, part := "") -> void:
-	RenderingServer.render_loop_enabled = not part.begins_with("photo")      # nothing is drawn before the moment of the picture
+	RenderingServer.render_loop_enabled = not part.begins_with("photo") and not (part == "ten" and part_(""))      # nothing is drawn before the moment of the picture
 	w = world; s = w.story; h = w.hero; if part.begins_with("mo"): await wait(0.3); await _opening(); print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0)); return
 	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()
 	if part in ["", "cho"]: _cho()
+	if part == "ten": await _named()
+	if part in ["", "names"]: await _english()
 	if part in ["", "map"]: await _map()
 	if part in ["", "air"]: await _air()
 	if part.begins_with("noi"): _noi()

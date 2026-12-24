@@ -6,11 +6,11 @@ extends Entrance
 
 const PIECES := ["giap", "mu", "khien", "gang", "choang", "ung", "phu"]      # one for each toll of the fight
 const TOLL := ["thứ ba", "thứ tư", "thứ năm", "thứ sáu", "thứ bảy", "thứ tám", "thứ chín"]
-const OPEN := [[3.9, "VUA KHÔNG TÊN", "Mười năm. Ngươi đến muộn quá, Người Giữ Cổng.", 4.0], [8.2, "CAI", "Thả Elen ra.", 2.2], [10.8, "VUA KHÔNG TÊN", "Ta chưa từng khóa con bé.", 2.8]]; const BEGINS := 14.4
+const OPEN := [[3.9, "Vua Không Tên", "Mười năm. Ngươi đến muộn quá, Người Giữ Cổng.", 4.0], [8.2, "Người Giữ Cổng", "Thả Elen ra.", 2.2], [10.8, "Vua Không Tên", "Ta chưa từng khóa con bé.", 2.8]]; const BEGINS := 14.4
 ## the last scene: the ninth toll; two fingers (P1); he looks at the spear (P2); he bends down (P3); he breaks him (P4); the blow; black; away
 const P1 := 2.2; const P2 := 4.1; const P3 := 10.4; const P4 := 14.7; const BLOW := P4 + 3.82; const BLACK := BLOW + 5.2; const AWAY := BLACK + 6.4
-const CLOSE_ := [[0.5, "MỘT GIỌNG RẤT XA", "...chín...", 1.6], [P2 + 0.3, "VUA KHÔNG TÊN", "Haha, cây thương của ngươi tốt thật đấy. Nhưng tiếc thay, nó là do ta tạo ra.", 5.8], [P3 + 0.2, "CAI", "Đây là thương của cha ta.", 1.7], [P3 + 2.1, "VUA KHÔNG TÊN", "Cái cán thì phải.", 2.0],
-	[BLOW + 1.0, "VUA KHÔNG TÊN", "Ghế thứ mười vẫn trống. Khi nào nhớ ra mình là ai, hãy quay lại.", 4.6], [BLACK + 0.8, "", "Ba ngày sau", 2.2], [BLACK + 3.4, "MARI", "Mười. Này, anh gì ơi! Dậy đi!", 2.8]]
+const CLOSE_ := [[0.5, "Một giọng rất xa", "...chín...", 1.6], [P2 + 0.3, "Vua Không Tên", "Haha, cây thương của ngươi tốt thật đấy. Nhưng tiếc thay, nó là do ta tạo ra.", 5.8], [P3 + 0.2, "Người Giữ Cổng", "Đây là thương của cha ta.", 1.7], [P3 + 2.1, "Vua Không Tên", "Cái cán thì phải.", 2.0],
+	[BLOW + 1.0, "Vua Không Tên", "Ghế thứ mười vẫn trống. Khi nào nhớ ra mình là ai, hãy quay lại.", 4.6], [BLACK + 0.8, "", "Ba ngày sau", 2.2], [BLACK + 3.4, "Mari", "Mười. Này, anh gì ơi! Dậy đi!", 2.8]]
 const EDGE := Vector3(0, 0, 7.2)      # where he stands for the end: behind Cai the wall has fallen into the sea
 const LOW := 0.55      # he stands so much lower while only his breast and head are seen, that the point reaches his fingers
 
@@ -61,7 +61,7 @@ func _physics_process(dt: float) -> void:
 
 func _say(l: Array) -> void:
 	if told < l.size() and t >= float(l[told][0]):
-		var q: Array = l[told]; told += 1; who.text = q[1]; line.text = q[2]; line.add_theme_font_size_override("font_size", 31 if q[1] else 46); hush_ = maxf(float(q[3]) - 0.25, Voice.say({"CAI": "cai", "MARI": "mari", "MỘT GIỌNG RẤT XA": "elen"}.get(q[1], "quai-trum_10"), q[2]) if q[1] else 0.0)
+		var q: Array = l[told]; told += 1; who.text = q[1]; line.text = q[2]; line.add_theme_font_size_override("font_size", 31 if q[1] else 46); hush_ = maxf(float(q[3]) - 0.25, Voice.say({"Người Giữ Cổng": "cai", "Mari": "mari", "Một giọng rất xa": "elen"}.get(q[1], "quai-trum_10"), q[2]) if q[1] else 0.0)
 func _once(l: Array) -> void: while step_ < l.size() and t >= float(l[step_][0]): step_ += 1; (l[step_ - 1][1] as Callable).call()      # what happens when, each once
 
 # ---------------------------------------------------------------- before the fight

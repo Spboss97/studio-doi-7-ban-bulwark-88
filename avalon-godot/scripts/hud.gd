@@ -28,13 +28,13 @@ func pic(id: String) -> Texture2D:
 	if not pics.has(id): pics[id] = Items.picture(id)
 	return pics[id]
 
-func _text(c: Control, at: Vector2, t: String, size := 16, col := Color.WHITE, wide := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void: c.draw_string(font, at + Vector2(1, 2), t, al, wide, size, Color(0, 0, 0, 0.75 * col.a)); c.draw_string(font, at, t, al, wide, size, col)
+func _text(c: Control, at: Vector2, t: String, size := 16, col := Color.WHITE, wide := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void: t = Names.of(t); c.draw_string(font, at + Vector2(1, 2), t, al, wide, size, Color(0, 0, 0, 0.75 * col.a)); c.draw_string(font, at, t, al, wide, size, col)
 
 func paint(c: Control) -> void:
 	var H := c.size.y; var o := Vector2(26, H - 104); var w := 330.0
 	c.draw_style_box(Frame.of("bang", 32.0, Vector2.ZERO, 0.3), Rect2(o - Vector2(10, 10), Vector2(w + 20, 62))); c.draw_rect(Rect2(o - Vector2(2, 2), Vector2(w + 4, 22)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o, Vector2(w, 18)), Color("2a1212")); var k := clampf(hero.hp / hero.top, 0, 1); var s := clampf(shown / hero.top, 0, 1); c.draw_rect(Rect2(o, Vector2(w * maxf(s, k), 18)), Color("e8c48a")); c.draw_rect(Rect2(o, Vector2(w * k, 18)), Color("b3261e") if k > 0.3 else Color("e0402a")); c.draw_rect(Rect2(o, Vector2(w * k, 7)), Color(1, 1, 1, 0.16)); _text(c, o + Vector2(0, 15), "%d / %d" % [roundi(hero.hp), roundi(hero.top)], 14, Color("fff1dc"), w, HORIZONTAL_ALIGNMENT_CENTER)
 	var b := hero.bag; _vigor(c, o + Vector2(0, 22), w); c.draw_rect(Rect2(o + Vector2(0, 38), Vector2(w, 4)), Color(0, 0, 0, 0.7)); c.draw_rect(Rect2(o + Vector2(0, 38), Vector2(w * float(b.xp) / b.need(), 4)), Color("d8b45a")); var on_ := hero.ills.on.duplicate(); if hero.link: on_["vang"] = {left = 1.0, whole = 99.0}
-	_signs(c, o + Vector2(0, -72), w, on_); _text(c, o + Vector2(0, -15), "Cai · Cấp %d" % b.level, 19, Color("f0dcb4"))
+	_signs(c, o + Vector2(0, -72), w, on_); _text(c, o + Vector2(0, -15), "%s · Cấp %d" % [Called.shown(), b.level], 19, Color("f0dcb4"))
 	if hero.link: _text(c, o + Vector2(0, -15), "Cộng hưởng %d" % hero.link, 15, Color("ffc864"), w, HORIZONTAL_ALIGNMENT_RIGHT)
 	var potion := "vp-thuoc_mau" if b.count("vp-thuoc_mau") > 0 or b.count("vp-thuoc_lon") == 0 else "vp-thuoc_lon"; var p := Vector2(o.x + w + 26, H - 122)
 	var pal: Ally = hero.get_tree().get_first_node_in_group("ban"); var slots := [[b.weapon(), "Space", 0.0, 1.0, ""], ["vp-chuong_tay", "Q", hero.wait.bell, hero.whole.bell, ""], ["tb-ung_gio", "C", hero.wait.dash, hero.whole.dash, ""], [potion, "H", hero.wait.drink, hero.whole.drink, str(b.count("vp-thuoc_mau") + b.count("vp-thuoc_lon"))], ["tb-choang_san", "I", 0.0, 1.0, "!" if b.things.any(func(t): return t.new) else ""]]
@@ -102,9 +102,9 @@ func _pie(c: Control, r: Rect2, k: float, col: Color) -> void:      # the part k
 func tell(text: String, id := "") -> void:      # a line at the side, gone after a while
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", soft); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.size_flags_horizontal = Control.SIZE_SHRINK_END; var h := HBoxContainer.new(); p.add_child(h); h.add_theme_constant_override("separation", 10)
 	if id: var t := TextureRect.new(); t.texture = pic(id); t.custom_minimum_size = Vector2(46, 46); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; h.add_child(t)
-	var l := Label.new(); l.text = text; l.add_theme_font_size_override("font_size", 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text.length() > 34 else TextServer.AUTOWRAP_OFF; if text.length() > 34: l.custom_minimum_size.x = 270
+	var l := Label.new(); text = Called.fit(text); l.text = text; l.add_theme_font_size_override("font_size", 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text.length() > 34 else TextServer.AUTOWRAP_OFF; if text.length() > 34: l.custom_minimum_size.x = 270
 	l.add_theme_color_override("font_color", Items.col(id).lightened(0.15) if id and (Items.ALL.has(id) or Items.GOODS.has(id)) else Color("f0e6d2")); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(l); news.add_child(p)
 	if news.get_child_count() > 6: news.get_child(0).free()
 	var w := p.create_tween(); p.modulate.a = 0; w.tween_property(p, "modulate:a", 1.0, 0.18); w.tween_interval(3.4 + text.length() * 0.03); w.tween_property(p, "modulate:a", 0.0, 0.5); w.tween_callback(p.queue_free)
 
-func shout(text: String, stay := 2.2) -> void: big.text = text; var w := big.create_tween(); w.tween_property(big, "modulate:a", 1.0, 0.3); w.tween_interval(stay); w.tween_property(big, "modulate:a", 0.0, 0.7)
+func shout(text: String, stay := 2.2) -> void: big.text = Called.fit(text); var w := big.create_tween(); w.tween_property(big, "modulate:a", 1.0, 0.3); w.tween_interval(stay); w.tween_property(big, "modulate:a", 0.0, 0.7)
