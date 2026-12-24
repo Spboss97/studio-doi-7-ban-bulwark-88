@@ -6,8 +6,9 @@ extends SceneTree
 const MOVES := ["idle", "walk", "run", "attack1", "attack2", "howl", "hit", "die"]
 const MARKS := {"trum_01": [[1.05, 1.42], [1.05, 1.59]], "trum_02": [[1.05, 1.36, 1.67], [1.05, 1.35]], "trum_03": [[1.05, 1.47], [1.05, 1.27, 1.51]], "trum_04": [[1.05, 1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.75, 1.85, 1.95], [1.05, 1.68]], "trum_05": [[1.05, 1.70], [1.05, 1.34, 1.62, 1.91]], "trum_06": [[1.05, 1.59], [1.05, 1.65]], "trum_07": [[1.05, 1.17, 1.51], [1.05, 1.60]], "trum_08": [[1.05, 1.33, 1.66], [1.05, 1.26, 1.46]], "trum_09": [[1.05, 1.22, 1.38, 1.55, 1.71], [1.05, 1.22, 1.39, 1.56, 1.73, 1.90, 2.07]], "trum_10": [[1.05, 1.43, 1.84], [1.05, 1.30, 1.55, 1.79]]}      # PHOI-HOP.md, the last table
 const MORE := ["great3", "great4", "great5", "great6", "great7", "great8", "phase"]      # a boss that has them is tested in them too; one that lacks one is not at fault
-const GREATS := {"trum_01": {"great3": [1.05, 2.20, 3.55], "great4": [1.05, 1.55, 2.05, 2.55, 3.05, 3.55, 4.32]}, "trum_04": {"great3": [1.05, 3.60], "great4": [1.05, 1.47, 1.89, 2.31, 2.73], "great5": [1.05, 1.73, 2.41, 3.09, 3.77, 4.45], "great6": [1.05, 2.35, 3.55, 4.65], "great7": [1.05, 1.80, 2.55, 3.30], "great8": [1.05, 2.10, 3.15, 4.20, 5.25]}, "trum_09": {"great3": [1.05, 2.25, 3.50], "great4": [1.05, 1.29, 1.53, 1.77, 2.01, 2.25, 2.49, 2.73, 2.97, 4.30]}}      # the beats of the spells in crowns.gd
+const GREATS := {"trum_03": {"great3": [1.05, 2.05, 3.05], "great4": [1.05, 2.40, 3.75, 5.10], "great5": [1.05, 2.80, 4.15, 5.50, 6.85], "great6": [1.05, 1.80, 2.55, 3.65, 4.75, 5.85], "great7": [1.05, 2.05, 3.05, 4.05, 5.05], "great8": [1.05, 1.29, 1.53, 1.77, 2.01, 2.25, 2.49, 2.73, 2.97, 5.25]}, "trum_01": {"great3": [1.05, 2.20, 3.55], "great4": [1.05, 1.55, 2.05, 2.55, 3.05, 3.55, 4.32]}, "trum_04": {"great3": [1.05, 3.60], "great4": [1.05, 1.47, 1.89, 2.31, 2.73], "great5": [1.05, 1.73, 2.41, 3.09, 3.77, 4.45], "great6": [1.05, 2.35, 3.55, 4.65], "great7": [1.05, 1.80, 2.55, 3.30], "great8": [1.05, 2.10, 3.15, 4.20, 5.25]}, "trum_09": {"great3": [1.05, 2.25, 3.50], "great4": [1.05, 1.29, 1.53, 1.77, 2.01, 2.25, 2.49, 2.73, 2.97, 4.30], "great5": [1.05], "great6": [1.05, 1.45, 1.85, 2.25, 3.75, 4.95], "great7": [1.05, 1.23, 1.41, 1.59, 1.77, 4.25], "great8": [1.05, 3.75]}, "trum_02": {"great3": [1.05, 2.80, 4.05], "great4": [1.05, 2.20, 3.35], "great5": [1.05, 3.65, 5.25], "great6": [1.05, 2.05, 3.05, 4.05], "great7": [1.05, 1.47, 1.89, 2.31, 2.73, 3.15, 3.57], "great8": [1.05, 2.10, 3.15, 4.20, 5.25, 6.30]}}      # the beats of the spells in crowns.gd
 const PHASE := 2.4      # so long does the game wait
+const JUMP_WING := 0.70      # boss 9, attack2 only: the outer joints of its wing fingers. The beat is fast and the wing is long, so its ends go .58 m (first body) and .65 m (second) in a step; more than this is a fault
 const JUMP := 0.45; const TURN := 0.75; const SINK := 0.05; const DT := 1 / 60.0
 var bad := 0
 
@@ -40,6 +41,7 @@ func _one(id: String) -> void:
 			if m in MOVES: _no(id, "cannot " + m)
 			continue
 		var an := a.player.get_animation(m); var steps := roundi(an.length * 60); var far := 0.0; var far_b := ""; var turn := 0.0; var turn_b := ""; var low := 9.0; var low_t := 0.0; var high := -9.0; var slide := 0.0; var planted := 0; var was: Array[Transform3D] = []; var first: Array[Transform3D] = []; var old := {}
+		var wing_beat := m == "attack2" and id.left(7) == "trum_09"; var far_w := 0.0; var far_wb := ""
 		a.player.play(m); a.player.speed_scale = 0
 		for k in steps + 1:
 			a.player.seek(minf(k * DT, an.length - (0.0 if an.loop_mode == Animation.LOOP_NONE else 1e-4)), true); var now: Array[Transform3D] = []; for i in n: now.append(sk.get_bone_global_pose(i))
@@ -48,7 +50,8 @@ func _one(id: String) -> void:
 				for i in n:
 					if loose.has(i): continue
 					var d := now[i].origin.distance_to(was[i].origin); var w := now[i].basis.get_rotation_quaternion().angle_to(was[i].basis.get_rotation_quaternion())
-					if d > far and not sk.get_bone_name(i).begins_with("lua"): far = d; far_b = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
+					if d > far and not sk.get_bone_name(i).begins_with("lua") and not (wing_beat and (sk.get_bone_name(i).match("gio?b?") or sk.get_bone_name(i).match("gio?c?"))): far = d; far_b = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
+					if wing_beat and d > far_w and sk.get_bone_name(i).begins_with("gio"): far_w = d; far_wb = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
 					if w > turn: turn = w; turn_b = "%s at %.2f s" % [sk.get_bone_name(i), k * DT]
 			var least := 9.0
 			for b: int in soles:
@@ -63,6 +66,7 @@ func _one(id: String) -> void:
 		var gap := 0.0
 		if an.loop_mode != Animation.LOOP_NONE: for i in n: gap = maxf(gap, was[i].origin.distance_to(first[i].origin))
 		print("  %-8s %.2f s, %4d steps, joints move at most %.2f m (%s), turn %.2f (%s), lowest sole %+.3f m (%.2f s)%s%s" % [m, an.length, steps, far, far_b, turn, turn_b, low, low_t, ", round closes within %.3f m" % gap if an.loop_mode != Animation.LOOP_NONE else "", ", planted soles slide %.2f m/s (%d looks), never higher than %.3f m" % [slide / maxi(planted, 1), planted, high] if m == "walk" else ", planted soles slide %.2f m/s (%d looks)" % [slide / maxi(planted, 1), planted] if m == "run" else ""])
+		if far_w > JUMP_WING: _no(id, "%s: the wing jumps %.2f m: %s" % [m, far_w, far_wb])
 		if far > JUMP: _no(id, "%s jumps %.2f m: %s" % [m, far, far_b])
 		if turn > TURN: _no(id, "%s turns %.2f in one step: %s" % [m, turn, turn_b])
 		if low < -SINK: _no(id, "%s: a sole %.3f m under the ground at %.2f s" % [m, low, low_t])

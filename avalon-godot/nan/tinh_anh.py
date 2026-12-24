@@ -116,6 +116,8 @@ def rag(p, seed=0): g = np.random.default_rng(seed); p.col = p.col * (.75 + .5 *
 
 def done(name, sk, M, C, fit, own, tall, speed, far=.36, **kw):
     """Ghi thân và mười một bộ đồ phe."""
+    U, V_ = ({b for c in C.all.values() for b in c[w]} for w in ('used', 'moved'))      # động tác nào cũng có đủ đường cho mọi xương: chết xong đứng dậy thì mũ, sọ, tàn lửa về chỗ cũ
+    for c in C.all.values(): c['used'] = [b for b in sk.names if b in U]; c['moved'] = [b for b in sk.names if b in V_]
     pad(sk, M); sk.meta['tall'] = tall; sk.meta['speed'] = speed; p = M.whole(); print('ta_%s: mép cao %.2f thấp %.3f' % (name, p.v[:, 1].max(), p.v[:, 1].min()), 'khối nặng nhất', sorted([(len(q.f), i) for i, q in enumerate(M.parts)])[-6:]); clans.finish(OUT + '/ta_' + name, sk, M, C, fit, own, rays=RAYS, ao=shade(p, RAYS, far) ** 1.1, **kw)
 
 

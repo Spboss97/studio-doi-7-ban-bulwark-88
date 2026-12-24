@@ -31,7 +31,7 @@ func _castle() -> void:
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://maps/mo-dau-hac-thanh.json")); var h := {"parts": [], "sea": plan.sea, "sun": [Castle.SUN.x, Castle.SUN.y, Castle.SUN.z], "isle": plan.isle}
 	var cloth := MB.new(12); var F := Castle.FRONT
 	for sg in [-1.0, 1.0]:
-		for q in [[7.6, 16.6, F + 0.35, 2.3, 4.0], [11.6, 21.6, F + 3.75, 2.2, 11.0], [18.2, 10.4, F + 2.1, 1.9, 6.6], [22.2, 10.4, F + 2.1, 1.9, 6.6]]: Castle.banner(cloth, Vector3(sg * q[0], q[1], q[2]), q[3], q[4], Color("6e1420"))
+		for q in [[11.6, 21.6, F + 4.02, 2.2, 11.0], [29.0, 16.0, F + 5.62, 2.2, 9.5]]: Castle.banner(cloth, Vector3(sg * q[0], q[1], q[2]), q[3], q[4], Color("4e0d17"))
 	for q in [["cong", Castle.gatehouse(5)], ["thap", Castle.keep(6)], ["trai", Castle.walls(7, -1.0)], ["phai", Castle.walls(8, 1.0)], ["san", Castle.court(9)], ["vach", Castle.cliff(10, plan.isle, plan.sea)], ["co", cloth]]:
 		var m: MB = q[1]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = m.v; a[Mesh.ARRAY_NORMAL] = m.n; a[Mesh.ARRAY_COLOR] = m.c; a[Mesh.ARRAY_TEX_UV] = m.uv; a[Mesh.ARRAY_TEX_UV2] = m.uv2; a[Mesh.ARRAY_INDEX] = m.ix; h.parts.append(part(q[0], a))
 	save("lau_dai", h)
