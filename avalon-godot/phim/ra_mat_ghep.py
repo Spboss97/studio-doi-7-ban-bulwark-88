@@ -18,7 +18,7 @@ def roar(d=2.4, f=62, v=1.):      # a man's low cry and a great bird's, together
     t = tt(d); u = t / d; g = f * (1 + .55 * np.sin(np.pi * np.minimum(u * 1.3, 1)) - .25 * u) * (1 + .03 * band(noise(d), None, 30) * 8); ph = np.cumsum(g) / SR; x = sum((2 * ((ph * k) % 1) - 1) * a for k, a in ((1, 1), (1.01, .8), (2.02, .6), (3.98, .4))); x = np.tanh(x * 1.4) + band(noise(d), 300, 4200) * .8 * (.6 + .4 * np.sin(2 * np.pi * 31 * t)); y = band(x, 240, 560) + .8 * band(x, 850, 1350) + .5 * band(x, 2200, 3300) + .5 * band(x, 45, 160); return y * np.minimum(u / .06, 1) * np.clip((1 - u) / .5, 0, 1) ** 1.3 * v * .55
 def back(x): return x[::-1]
 put(fire(LEN), 0, .55, .3); put(wind(LEN, 1.), 0, .9, -.2)
-if film[:-1] != '8': score(film)
+if film[:-1] != '8' or film[-1] == 'c': score(film)
 elif film == '8a':
     put(bell(98., 7.), .25, .8, -.2, 1.1); put(strings([D2, D2 * 1.06], 7.2, bright=800), .3, 1.5, 0, .5); caws(.5, 1.2, 7, .5); put(wings(2.6, 34), .5, .8, -.3); caws(1.2, 4.1, 26, .30); put(wings(2.5, 80), 2.0, 1.2, .2); put(whoosh(2.2, 120, 1900, .85), 2.0, .9); put(rise(2.0, 50, 240), 2.2, .9); put(spark(1.1), 3.1, .5)
     put(whoosh(.55, 200, 4200, .9), 4.02, 1.2); h = at(3, .38); put(boom(3.2, 130, 26), h, 1.9, 0, .7); put(crack(1.6), h, 1.1, 0, .6); put(steel(620, 1.6), h + .02, .6, .1, .8); put(crack(1.2, 3000), h + .16, .6, -.4, .6); put(wings(1.1, 60), h + .1, .7); caws(h + .2, h + 1.1, 6, .3)

@@ -136,7 +136,7 @@ def yard(sky_='lanh'):
     y, a, b = YARD['y'], YARD['a'], YARD['b']; y.clear(); a.hide(); b.hide(); y.sky(sky_); return y, a, b
 def perched(y, t, leave=9e9):      # crows on the stones and what they do when they are startled
     g = R(12); i = np.arange(0, len(y.stones), 2); top = np.array([y.stones[k][0] + y.stones[k][1] @ V3(0, y.stones[k][3] + .05, 0) for k in i]); n = len(i); yaw = g.uniform(0, 6.3, n); d = np.c_[np.sin(yaw), np.full(n, .35), np.cos(yaw)]; u = np.maximum(t - leave - g.uniform(0, .35, n), 0)[:, None]; to = unit(V3(0, 9, -3) - top); w = np.minimum(u * 3, 1); return top + to * (3.2 * u + 5. * u * u) + (0, 1, 0) * np.sin(np.minimum(u * 2.5, 1.57)) * .5, unit(d * (1 - w) + to * w), 1.15, t * 26 + yaw * 3, np.where(u[:, 0] > 0, 0., 1.)
-exec(compile(open(os.path.join(HERE, 'ra_mat_%02d.py' % int(film[:-1])), encoding='utf8').read(), 'ra_mat_%s' % film, 'exec'))
+for f_ in ['ra_mat_%02d.py' % int(film[:-1])] + ['ra_mat_nga.py'] * (film[-1] == 'c'): exec(compile(open(os.path.join(HERE, f_), encoding='utf8').read(), f_, 'exec'))      # a: he comes, b: his second life, c: he falls
 
 def go():
     machine(); sc.cycles.max_bounces = 3; sc.cycles.diffuse_bounces = 1; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 28; i, n = map(int, A.get('part', '0/1').split('/')); base = 0; job = []
