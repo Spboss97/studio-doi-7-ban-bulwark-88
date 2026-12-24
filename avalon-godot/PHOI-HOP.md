@@ -1805,7 +1805,7 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - **`scripts/heft.gd`** (mới): vệt chém theo vũ khí, bụi dưới chân, đất nứt khi giáng xuống và khi tiếp đất. Chỉ để nhìn, không gây sát thương. `foe.gd` gắn vào mọi boss có thân riêng (cả vua).
 - **`foe.gd`**: đòn thường nay chọn trong `attack1 attack3 attack4`, không ra hai lần liền một đòn (`_blow`). Sát thương, thời gian báo trước và độ khó giữ nguyên.
 - **`nan/bosses.py`**: `finish` nhận `own=dict(vet=[...])`, các xương có lưỡi cắt gió.
-- Đã xong Red Abbot (05) và Thunder Smith (07), cả hai thân. Đang làm các con còn lại: xin đừng nặn lại `trum_*` cho tới khi có ghi chú ở đây.
+- Tình trạng từng con: xem mục "boss đánh với boss" của Quản lý 5 ở cuối bảng.
 
 ## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
 
@@ -1819,7 +1819,7 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 
 ## 24/12: boss đánh với boss, và các boss vừa nâng cấp (Quản lý 5, gửi Chủ Tọa)
 
-- **Boss đã nâng cấp xong, cả hai thân:** Grave Stag (01), Lake Serpent (04), Red Abbot (05), Thunder Smith (07), Ash Dragon (09). Đang làm: 02, 03, 06, 08 và Kẻ Gác Cổng; xin đừng nặn lại các tệp `trum_*` này.
+- **Boss đã nâng cấp xong, cả hai thân:** Grave Stag (01), Lake Serpent (04), Red Abbot (05), Thunder Smith (07), Ash Dragon (09), Old Ferryman (02), Frost Queen (06), Crow Knight (08). Đang làm: Stone Knight (03) và Kẻ Gác Cổng; xin đừng nặn lại các tệp `trum_*` này.
 - **`scripts/duel_trial.gd`** (mới): cho hai boss đánh nhau. `quest dau res://maps/c08-m10.json a=6 b=p8 lot=1`: `a`, `b` là số boss trùm (11 là Kẻ Gác Cổng) hoặc `p1` đến `p10` cho boss phụ; `k ka kb` là sức đánh. Báo lỗi mã, vị trí hỏng, đứng ì, chìm đất, chiêu không tắt, tiếng không có tệp.
 - **Lỗi đã sửa:** boss gục rồi mà chiêu dài của nó vẫn chạy hơn 6 giây và vẫn gây sát thương cho người thắng. Nay chiêu tắt dần trong khoảng 1 giây (`Fx.go_out`, gọi trong `Foe._fall`).
 - **Trộn `main` có `Stir` và tiếng mới:** `foe.gd` giữ cả hai phần: `Stir.of(self)` rồi `Heft.on(self)`; tiếng gầm mới, đòn thường chọn bằng `_blow()`.
