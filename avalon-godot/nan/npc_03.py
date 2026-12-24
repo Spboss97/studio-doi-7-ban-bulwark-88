@@ -74,7 +74,7 @@ def npc_03():
     class Stilts(Mover):
         def leg(s, p, side, dx=0., z=0., y=0., pitch=0., yaw=.16, knee=None, toe=None):
             g_ = 1 if side == 'L' else -1; t = s.sk.at('tip' + side); p.limb('thigh' + side, 'shin' + side, 'tip' + side, t + A(g_ * dx, y, z) * s.k, knee if knee is not None else (g_ * .22, 0, 1), (0, 0, 1)); return p
-    m = Stilts(h, .20, dict(feet=((.03, .10), (.05, -.08)))); C = Clips(h.sk)
+    m = Stilts(h, .20, dict(feet=((.03, .10), (.05, -.08)))); C = hop(h, dict(cuoi=.3, may=.5))
 
     def pole(p, g_, d):
         """Sào chống ở g_ (mét, trên đất), nghiêng theo d."""

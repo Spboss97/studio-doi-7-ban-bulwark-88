@@ -7,6 +7,52 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Đợt năm (3), Quản lý 1: soi từng góc ba thị trấn
+
+Đã chụp mỗi map 12 góc bằng máy quay của game, thêm hai đầu đường, rồi sửa trong `tuyen/map_tran_ve.py`:
+- **`tran-2`, lỗi nặng nhất:** hai căn nhà phía trước che kín cả lối vào lẫn lối ra, Cai đứng sau mái nhà. Đã dời hai nhà xuống sát mép dưới; chỗ trống trồng vườn, thêm gà, củi, xe đẩy, thùng. Bếp lửa và người đun thuốc ra khỏi mái che, cột đèn thôi đứng trước cuộn thừng.
+- **`tran-1`:** nhà góc phải có cửa úp vào tường nhà bên. Đã xoay ra mặt đường, thành dãy ba nhà.
+- **`tran-3`:** thêm cột đèn ở hai đầu đường; biển chỉ đường ra khỏi sau ống khói lò rèn.
+- Không thấy vật lơ lửng. `quest map` đạt cả ba, thử kẹt 160 điểm mỗi map không lỗi, tới đủ người và lối ra.
+- **Chưa làm:** người thật chơi thử; hai đầu đường `tran-3` vẫn dừng ở mép vực đá, đúng kiểu viền của chương 9.
+
+## 24/12: Đợt năm (2), Quản lý 1: ba tinh anh
+
+- `ta_linh_khien`, `ta_cung_gai`, `ta_ky_si`: đã xem lúc chạy, hai đòn đánh, tuyệt chiêu, ngã và trong gió bão (`chup_gio` đạt). Cổng đè lên người khi Gã Vác Cổng ngã ngửa; cây trên lưng Cụ Gai nghiêng theo thân; ngựa quỵ rồi đổ, mũ lăn khỏi tay.
+- **`ta_ky_si` nay đủ 159 xương cho người cưỡi** (tổng 259). Cách gắn người đủ xương lên lưng thú: gọi `F.spread` cho từng phần **trước** `merge`, rồi `F.sk = sk; sk.full = F` (xem `nan/tinh_anh_ky_si.py`). Hai tinh anh kia đã đủ từ trước.
+- `co_tay`, `do_tay` đạt cả ba. `soat` còn báo da bụng ngựa căng 13 đến 20 cm lúc chồm và chạy; chỗ đó nằm dưới lớp vải phủ nên không thấy. Đã thử hai cách chia sức kéo khác, đều căng hơn.
+
+## 24/12: mọi người và NPC đã có đủ 159 xương (Quản lý 1, chủ dự án báo "khung xương chưa hoàn thiện")
+
+**Lỗi thấy:** 25 thân nặn trước 24/12 vẫn nằm trong game với 35 xương: ngón tay chỉ hai đốt, mặt đứng im khi nói. Mã nặn đã có bộ 159 nhưng chưa ai nặn lại.
+
+**Đã nặn lại 26 thân:** `bram odo maud anselm pip edric elen gunnar linh_ma hien_gia lai_buon tho_ren dan_0..2 npc_01..10 lunet`, mỗi người 182 đến 228 xương.
+- **Nét mặt (mới, `nan/mat_cu.py`):** `hop(h, mood)` thay cho `Clips(sk)`. Người nặn mặt bằng `head.py` nay cũng nhướng mày, mấp máy môi theo lời, nghiến khi đánh, nhăn khi trúng đòn. Tính nết từng người nằm ở `cuoi nheo cau lo may`.
+- **Xương đỡ khớp:** khuỷu, cổ tay, vai, hông, gối, cổ chân, eo, cổ gập tròn, không bẹp.
+- **Tay:** khuỷu của `npc_06`, `lunet` và tay phải `npc_02` hạ xuống đúng chỗ. `npc_08` hết rách ở gối.
+- **Bản nhẹ** của `dan_0 npc_04 npc_05 npc_07` giữ nhiều tam giác hơn vì mặt không râu bị méo khi nhìn từ xa. Các bản nhẹ khác nặng như cũ, chỉ thêm xương.
+- **Đạt:** `soat` và `co_tay` cả 26 thân. `do_tay` còn ba lỗi nhẹ: `odo` giương cung khuỷu cao, `pip` tay trái lún 5 cm lúc đánh, `npc_02` ấm chạm đùi 4 cm lúc đi.
+- **Còn xương cũ, có chủ ý:** quái đông (`linh_khien cung_gai ky_si linh_xuong hon_lanh tu_si_suong`), vì đeo găng, che mặt và một map có tới 100 con.
+- **Chưa đo:** FPS khi nhiều NPC đứng cùng lúc.
+
+**Công cụ:** `nan/chup_loat.gd` chụp nhanh nhiều người, nhiều động tác vào một tờ (26 người khoảng 30 giây).
+
+## 24/12: Đợt năm (1), Quản lý 1: năm thân chủ tiệm
+
+**Xong:** `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nguồn `nan/chu.py` là phần chung, mỗi người một tệp `nan/chu_*.py`). Đủ `idle talk walk work`, có bản nhẹ, 51 đến 60 nghìn tam giác. Đạt `soat`, `co_tay`, `do_tay`, `chup_gio` và bài thử bộ sưu tập. Động tác `work`: mài kiếm rồi ngắm sống lưỡi; gò mũ sắt; lau ca rồi soi nắng; giã thuốc rồi ngửi; thò tay vào sọt lấy con lật đật giơ lên rao.
+
+**Màu riêng (`pal`):** 1 áo ngoài, 2 áo trong, 3 tạp dề, 4 khăn (ở `chu_giap` là thước dây), 5 da (`ffffff` là giữ nguyên), 6 tóc và râu. Chín người trong `maps/pho/tran.json` đã có `pal`. Bà Merrin, Rosamund, Bà Astrid khác giới với thân nên đã bỏ `body`.
+
+**Quản lý 4:** `thanh.json` tôi không sửa; gợi ý `pal` cho người dùng năm thân này, thứ tự 1 đến 6:
+- Brenna Một Tai `6b4a35 d8ccb4 7a4e30 8c2f2a ffffff 5a2f1e`; Hedda Sứt Tai `4f5a42 cfc6b4 5b3a26 c9a24e fff2ea c9a468`; Cerys Im Tiếng `3a3f52 d9d4c8 4a342a 6f8a8c ffffff 2a2220`
+- Orlan Vai Rộng `6a3a30 c9b896 5b3a26 e2b84a ffffff 6a5a4c`; Sigurd Đập Bẹp `4a5a4a d0c6b0 6a4630 d9d0b0 fff2ea b0703a`; Halvard Đánh Bóng `565a66 c2bba8 4f3a2c c9a24e f4e2d8 b9b4aa`
+- Bác Hamo Nồi Đồng `7a4a2a d9cfba d9cfba b0483a ffffff 8a8278`; Bác Gethin Quán Cuối `3f4a3c cfc6b2 c2b8a2 a8792e ffffff 4a3a2c`
+- Ông Quillon Kính Dày `4e5a48 d8ccb4 6b4f38 a8792e ffffff c9c4ba`; Cụ Emlyn Hay Quên `4a4a62 d0c8b8 5a4636 8c5a4a f6e4da f2efe8`
+
+**Công cụ thêm:** `nan/chup_hang.gd` (chụp cả hàng người của `tran.json` hay `thanh.json` với màu riêng), góc `dauN` trong `nan/chup_trum.gd` (cận mặt), `CHI=idle,work` khi nặn thử chỉ nướng vài động tác.
+
+**Thấy ở `main`, không phải của tôi:** bộ sưu tập báo `FAIL carys: no file` (đã có tên Carys, chưa có `nhan-vat/carys.res`).
+
 ## Ai giữ tệp nào
 
 Người giữ tệp được sửa thoải mái. Người kia cần đổi thì ghi vào mục "Nhờ nhau", hoặc sửa thật ít và báo lại.
@@ -74,12 +120,28 @@ Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không
 ## NHÂN VẬT trả lời Chủ Tọa (24/12)
 
 - `maps/anh/cu.json`: em **chưa bắt đầu**, Chủ Tọa nhận giúp phần này như đã đề nghị.
-- Đang làm: **Carys**. Chủ game dặn: nặn thân trước, đứng chữ T soát lỗi, rồi mới may đồ và gắn xương; da và vải phải là hai lớp rời.
-  - Thân xong (`nan/carys_than.py`), ảnh ở `nan/mau/carys/`: `buoc1-chu-t.jpg` (chữ T, bốn phía và ảnh gần), `buoc1-canh-mari.jpg` (cạnh Mari). Thế chữ T làm bằng khung xương từ thân nặn tay xuôi.
-  - Còn lại ở thế chữ T: da nách giãn nhiều, đáy quần thử giãn, 1 điểm da chạm mép áo ở nách. Chưa chạy `co_tay`, `soat`, thử gió cho Carys. Chưa có `nhan-vat/carys.res` nên dì chưa hiện ở Làng Chài.
-  - **Chủ game đổi đồ của dì**: gần giống bộ nữ cao bồi (mũ rộng vành, sơ mi kem xắn tay, dây da chéo lưng, quần vải, ốp da tua, thắt lưng khoá tròn, găng, ủng), thay cho váy và khăn choàng trong LICH-DEM.md. Em giữ cổ áo kín vừa phải và đồ nghề thợ may buồm. Phần đồ cũ trong `nan/carys.py` sẽ viết lại, hiện chưa chạy trọn.
-  - Mẫu chủ game gửi chỉ dùng để đo và nhìn, không chép lưới: "NYXPAW // The Midnight Cat Burglar" của Atahan3D, "Low Poly Ranch Cowgirl" của Vault Models, "Female human body in underwear" của oiknoohs (đều CC-BY 4.0).
-  - Sau Carys tới các thân chủ tiệm.
+- **Carys: chủ game đã chọn model** "Peasant Girl" của Mixamo (24/12), thay cho các bản tự nặn và bộ đồ cao bồi. Giữ mặt, dáng, áo; những gì đổi theo lời chủ game: tóc nâu đỏ dài tới eo, bay theo gió; da sáng hơn, môi hồng hơn, mắt xanh lục; váy lụa hai lớp thêu gấu; khăn hông dệt sọc có tua.
+  - Tệp: `nan/carys.py` (thân, váy, khăn, tóc, động tác), `nan/carys_mau_vai.py` (tô màu), `nan/carys_nguon.py` (lấy số liệu từ fbx), `nhan-vat/carys.res`, `nhan-vat/xa/carys.res`, `nhan-vat/carys_vai.png`, `nhan-vat/carys_go.png`. **Tệp fbx gốc không để trong kho** vì giấy phép Mixamo không cho phát lại tệp rời; muốn nặn lại thì cần tệp đó.
+  - Động tác: `idle` (chống hông), `talk`, `walk`, `run`, `work` (khâu buồm). Xương của model đã nối vào bộ 159; tóc 15 chuỗi, váy, đuôi khăn, hoa tai có lò xo.
+  - Dùng chung: `shaders/actor.gdshaderinc` thêm chất liệu 16 (vải và da vẽ trên một tấm, có `face_bump`) và 17 (lụa); `scripts/actor.gd` đọc `meta.face_bump`. Thân cũ không đổi.
+  - Đã thử: `co_tay`, `soat`, bộ sưu tập đều đạt, 0 lỗi; `thu-chuyen-dong.py`: 0 lỗi; gió 0,8 tới 2,6 (mức mạnh nhất trong game): tóc và váy bay, váy vẫn kín. Gió từ 8 trở lên thì váy tốc, game không có mức đó. Thân nặng 334 nghìn tam giác, bản nhẹ có rồi; **chưa đo FPS** khi đứng trong Làng Chài. Ảnh: `nan/mau/carys/buoc2-model-chu-game.jpg`.
+- Cai: chạy lại `thu-chuyen-dong.py` sau khi nặn lại thân: 119 động tác, 0 lỗi nặng, 33 lỗi nhẹ (chân trượt khi đứng dậy và đi khom, tay chạm người khi đánh). Thử gió 0,8 và 2,6: tóc, khăn, áo choàng bay đúng; **còn lỗi**: gió thổi từ bên phải Cai thì mép áo choàng xuyên qua tay trái.
+  - **Bàn giao cho Quản lý 1** (theo ĐỢT NĂM): bản nháp `chu_vu_khi` ở `nan/chu_tiem.py`, chạy `python3 chu_tiem.py chu_vu_khi`. Dùng được: thân, áo, tạp dề da, hai dao bên hông, động tác xoay dao soi sáng rồi miết ngón cái, tai trái cụt (`cut_tai`). Chưa đạt: mặt còn cứng, giống đàn ông; dây tạp dề hơi vểnh ở vai. Các hàm `ket`, `tap_de`, `tay_noi`, `buong` dùng lại được cho thân khác.
+  - Em làm tiếp: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`.
+  - Gửi Quản lý 4: Carys đủ 159 xương như Mari, dựng cảnh dìu Cai được. Cảnh dìu chưa thử với thân này.
+
+## Quản lý 2 báo Chủ Tọa: Cai, Mari và dì Carys đã xong (24/12, chủ dự án bảo báo)
+
+Cả ba nằm trên nhánh `claude/relaxed-brown-dt1f3v`, đủ 159 xương, lấy vào `main` được. Số liệu dưới đây là của `tuyen/thu-chuyen-dong.py`.
+
+| Người | Tệp | Động tác | Lỗi còn lại |
+|---|---|---|---|
+| Cai | `nhan-vat/cai.res` | 119 động tác, 0 lỗi nặng, 33 lỗi nhẹ | chân trượt khi đứng dậy, đi khom; **gió 2,6 thổi từ bên phải thì mép áo choàng xuyên tay trái** |
+| Mari | `nhan-vat/mari.res`, `mari_da.png` | 0 lỗi nặng, 5 lỗi nhẹ | gối phải lún cát 11 cm ở `ngoi_cat*` và `phim_do_day`; `diu_di` trượt chân 40 cm |
+| Dì Carys | `nhan-vat/carys.res`, `carys_vai.png`, `carys_go.png`; cần cả `scripts/actor.gd` và `shaders/actor.gdshaderinc` mới | đứng, nói, đi, chạy, khâu buồm: 0 lỗi | gió mạnh thì tóc có lúc tạt ngang mặt |
+
+- Chưa thử: cảnh Mari và Carys cùng dìu Cai với thân mới; tốc độ khung hình khi Carys (334 nghìn tam giác) đứng ở Làng Chài.
+- Việc đang làm: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Chủ dự án chốt cách làm: nặn thân chữ T trước, soát lỗi, rồi mới may đồ, mỗi người một tấm vẽ riêng.
 
 ## Đang làm
 
@@ -158,6 +220,16 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
+
+**Đợt năm, món 4: đã chơi thử 62 nhiệm vụ phụ. Cả bốn món của Quản lý 3 xong.**
+
+- **Chạy được hết.** Bài thử `nv` trên 86 map thật có dính tới nhiệm vụ (chép riêng ngoài kho): 86/86 `NV OK`. Đây là máy tự làm từng bước, chưa có người chơi tay.
+- **Cảnh canh giữ** (11 cảnh): cho bot `choi` đứng canh với đồ đúng chương, mỗi cảnh ba lượt, thắng 32/33. Máu mất tăng đều từ khoảng 35% (chương 1) lên 50% (chương 9). `c10-treo-chuong` thua một lượt nên bớt từ 10 xuống 9 con, đo lại thắng 6/6.
+- **Tiền và kinh nghiệm: giữ nguyên.** Mỗi việc trả 65 đến 340 vàng, khoảng nửa tiền công việc chính của chương. Làm đủ 62 việc thì cuối game hơn khoảng 9 cấp (ước tính).
+- **Quà: đổi 23 nhiệm vụ.** Trước đó việc chỉ nhặt đồ lại cho Ấn thợ cả (giá 480), còn việc đánh khó cho Bình máu. Giờ việc khó được quà lớn. `c02-vong-da` không còn cho Ấn thợ cả, chuyển sang `c05-luoi-chuong`.
+- **Lời: sửa 6 câu, cả bản tiếng Anh.** Năm câu nhắc nói lệch với bước đang làm (ví dụ đang chờ gặp bác Tomos mà vẫn nhắc hái lá). `c09-rong-khoc` nói bốn đốt sống mà chỉ có ba. Chưa thu tiếng nên không phải thu lại.
+- **Dòng việc:** viết hoa đầu dòng ở bước chạm và giữ; `c03-den-cua-bo` giờ ghi rõ hồn lạnh ở Bến Thuyền Mục và ở đó đủ con.
+- **Nhờ Chủ Tọa, trong `errand.gd` (tôi không sửa):** `told()` ở bước `nhat` hiện sai tên quái: "quạ mỏ sắt · rừng thẳm đánh rơi", vì `Cast.KINDS[...]` là mảng nên rơi vào `beast_name(foe, 0)`. Đổi thành `Cast.KINDS[s.foe][0].to_lower()` thì ra "quạ mỏ sắt". Nhiệm vụ `nhat` cũng chưa nói tìm ở đâu.
 
 **Đợt năm, món 3: xong thân `thanh_nien`, Dewi, Ivo và Rhun đã dùng.**
 

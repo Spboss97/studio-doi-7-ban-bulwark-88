@@ -80,14 +80,14 @@ def npc_06():
         def leg(s, p, side, dx=0., z=0., y=0., pitch=0., yaw=.16, knee=None, toe=None):
             if side == 'L': return Mover.leg(s, p, side, dx, z, y, pitch, yaw, knee, toe)
             p.limb('thighR', 'shinR', 'tipR', s.sk.at('tipR') + A(-dx, y, z) * s.k, (-.25, 0, 1), (0, 0, 1)); return p
-    m = Peg(h, .10, dict(feet=((.04, .07), (.05, -.03)), shift=.030, hipr=-.03)); C = Clips(h.sk)
+    m = Peg(h, .10, dict(feet=((.04, .07), (.05, -.03)), shift=.030, hipr=-.03)); C = hop(h, dict(cuoi=.18, cau=.2))
 
     def left(p, at_): m.grip(p, 'L', at_, (0, 1, .05), (0, 0, 1), elbow=(.9, -.6, -.45))
     def needle(p, at_, d): m.grip(p, 'R', at_, d, (0, .3, 1), elbow=(-.9, -.6, -.45))
 
     def arms(p, t, mode):
         b = .004 * wave(t, 2 if mode == 'walk' else 1); left(p, (.31, 1.18 + b, .36 + (.03 * wave(t, 1) if mode == 'walk' else 0)))
-        if mode == 'walk': q = -np.cos(TAU * t); b_ = p.glob('armR')[1] / k; needle(p, b_ + A(-.16, -.42, .10 - .16 * q), (-.1, -.3, .9))
+        if mode == 'walk': q = -np.cos(TAU * t); b_ = p.glob('armR')[1] / k; needle(p, b_ + A(-.13, -.42, .12 - .15 * q), (.25, .45, .85))
         elif mode == 'talk': w = wave(t, 1) * .5 + .5; needle(p, (-.36 - .05 * wave(t, 2), 1.16 + .14 * w, .36), (.10 + .4 * wave(t, 2), .85, .45))
         else: needle(p, (-.29, 1.13 + b, .33), (.55, .55, .55))
     common(m, C, arms, None, dict(stride=.46, lift=.060, bob=.024, sway=.046, width=.03, lean=.03), wspeed=.80, secs=5.4)

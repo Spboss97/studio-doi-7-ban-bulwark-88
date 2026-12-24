@@ -1,3 +1,16 @@
+# KIỂM MAP LẦN NỮA (chủ dự án giao 24/12) — mới nhất, đứng trước mọi bảng dưới
+
+**Đủ 100 map chính đã ở `main`** (`maps/cNN-mNN.json`, đúng bản trên máy chủ dự án), cùng toàn bộ đồ họa đã nâng. Không ai phải chép từ SPBoss nữa.
+
+**Quản lý 4: kiểm cả 100 map chính, 20 map ẩn, 6 thị trấn và thành, Làng Chài, Hắc Thành trên bản đồ họa mới.** Làm trước việc LOI-CHUYEN-DONG.
+1. **Bằng máy, đủ mọi map:** `python3 tuyen/thu-ket.py` (kẹt, xuyên vật, đi từ cổng vào tới cổng ra), `quest map`, `quest noi` (map nối nhau), `-- nv` ở map có nhiệm vụ; `quest king` ở mười map `cNN-m10`. Map 100 giờ là Kẻ Gác Cổng, cánh rộng khoảng 7 m: xem có đâm vào cột và tượng không.
+2. **Bằng mắt, mỗi map ít nhất hai hình** (góc chơi ở chỗ bắt đầu, và giữa map): vật lơ lửng hay chìm đất, vật đâm vào nhau, cầu lệch bờ, cây che kín đường, chỗ quá tối hoặc cháy sáng, đất trống trơ, bóng đổ sai, vật thiếu hình.
+3. **Sửa luôn** lỗi thấy được trong tệp map; lỗi ở mã hoặc ở vật thì ghi tên tệp và dòng cho chủ của nó. Sửa xong thử lại map đó. Giữ nguyên thứ tự, tên và số map.
+4. Báo trong `PHOI-HOP.md` một bảng: map, lỗi, đã sửa hay chưa. Gửi chủ dự án một tấm ghép mười hình đẹp nhất và mười lỗi trước/sau.
+- Làm trước những map không nằm trong danh sách của Quản lý 3 ở dưới. Không đo FPS.
+
+**Quản lý 3: đặt vật riêng của từng chương vào map chính** (các quản lý đã nặn xong mà chưa có chỗ đứng). Gom mọi dòng "Đề nghị cho map chính" trong `PHOI-HOP.md`: `c01_roof` ở c01-m04, c01-m10; `c01_press` c01-m08; `c01_names` c01-m02; `c02_den` c02-m09; `c02_traps` c02-m08; `c02_oath` c02-m10; `c03_lamps` c03-m06; `c03_cocoons` c03-m08; `c03_shrine` c03-m05, c03-m10; `c04_tags` c04-m01; `c04_winch` c04-m04; `c04_hand` c04-m10; `c05_bell` c05-m06; `c05_seven` c05-m04; `c05_book` c05-m09; `c06_anchor`, `c06_names`, `c06_buoy` c06-m08; `c06_buoy` c06-m04; `c07_armour` (4 đến 6) c07-m05; `c07_winch` c07-m02; `c07_crest` c07-m01; `c08_mammoth`, `c08_drum` c08-m08; `c08_knight` (2 đến 3) c08-m09; `c09_nest`, `c09_chain` c09-m08; `c09_crown` c09-m10. Không chắn đường, không đứng trong 6 m quanh chỗ trùm, không lên vách. Xong mỗi map: `thu-ket`, và một hình nhìn bằng mắt.
+
 # ĐỢT NĂM: việc mới cho các quản lý (chủ dự án bảo giao 24/12) — bảng này mới nhất, đứng trước mọi bảng dưới
 
 Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xong món nào đẩy món đó lên nhánh mình, ghi vào `PHOI-HOP.md`, rồi làm món kế, không chờ hỏi. Không làm phim, không đo FPS, không đụng máy SPBoss.

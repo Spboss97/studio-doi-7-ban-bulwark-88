@@ -6,6 +6,10 @@ Không dùng ảnh, mô hình hay âm thanh của người khác.
 
 - Godot 4.8: giấy phép MIT, https://godotengine.org
 
+## Model người
+
+- "Peasant Girl", Adobe Mixamo: thân dì Carys (`nhan-vat/carys.res`, `carys_vai.png`, `carys_go.png`), đã đổi màu, tóc, váy và khăn. Mixamo cho dùng trong game, không cho phát lại tệp gốc rời.
+
 ## Thư viện Python chỉ dùng lúc nặn (không đi kèm game)
 
 numpy, scipy, scikit-image (BSD-3), fast-simplification, trimesh, embreex (MIT). Chạy game không cần Python.

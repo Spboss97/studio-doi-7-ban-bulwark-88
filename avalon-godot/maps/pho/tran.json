@@ -46,7 +46,15 @@
     "Ta ngủ úp cái tai lành xuống gối. Đỡ phải nghe.",
     "Mài dao thì đếm hai mươi lượt mỗi bên. Đếm sai thì mài lại từ đầu.",
     "Cây sồi kia sống lâu hơn mọi thanh kiếm ta từng bán."
-   ]
+   ],
+   "pal": {
+    "1": "4a4438",
+    "2": "c9c2b2",
+    "3": "5b3a26",
+    "4": "4d5a63",
+    "5": "f2ddd0",
+    "6": "b9b4aa"
+   }
   },
   "giap": {
    "name": "Gorran Thước Dây",
@@ -94,12 +102,19 @@
     "Bọn trẻ dưới lều không có áo ấm. Tôi cắt da vụn cho chúng, vá lại cũng thành áo.",
     "Mũ sắt phải rộng hơn đầu một ngón. Chỗ ấy để cho nỗi sợ.",
     "Hôm qua có người đặt một bộ giáp không ghi tên. Tôi bảo giáp thì phải biết nó che cho ai."
-   ]
+   ],
+   "pal": {
+    "1": "5d4a3a",
+    "2": "c9b896",
+    "3": "6a4630",
+    "4": "e2b84a",
+    "5": "ffffff",
+    "6": "4b3322"
+   }
   },
   "duoc": {
    "name": "Bà Merrin",
    "title": "Chủ tiệm thuốc",
-   "body": "chu_duoc",
    "like": "dan_2",
    "sex": "nu",
    "age": 71,
@@ -231,7 +246,15 @@
     "Đòn gánh này gãy ba lần, tôi thì chưa gãy lần nào.",
     "Trời sắp mưa bóng mây. Khách trú mưa là khách mua hàng.",
     "Chuông gió này không kêu. Đang mùa chuông im mà, tôi bán đúng thời đấy chứ."
-   ]
+   ],
+   "pal": {
+    "1": "5f6b45",
+    "2": "d9cba8",
+    "3": "ffffff",
+    "4": "b5552e",
+    "5": "ffffff",
+    "6": "6b3f22"
+   }
   },
   "ren": {
    "name": "Dorrick",
@@ -414,7 +437,6 @@
   "khach_3": {
    "name": "Rosamund",
    "title": "Chủ quán Gốc Sồi",
-   "body": "chu_tro",
    "like": "dan_0",
    "sex": "nu",
    "age": 47,
@@ -501,7 +523,15 @@
     "Mười năm bán giáo cho vua. Vua chưa trả đồng nào.",
     "Thử nhé. Không nặng về đầu, không nhẹ về tay. Thế mới gọi là cân.",
     "Hôm trước vớt được thanh kiếm dưới sông. Chuôi còn ấm. Tôi thả lại rồi."
-   ]
+   ],
+   "pal": {
+    "1": "3d4a57",
+    "2": "cfc6b4",
+    "3": "6a4a34",
+    "4": "a8792e",
+    "5": "ffffff",
+    "6": "6a5a4c"
+   }
   },
   "giap": {
    "name": "Hilde Khâu Buồm",
@@ -679,7 +709,15 @@
     "Nước đen thì giữ kín chuyện. Nước trong là hay mách.",
     "Dây này hai trăm sải, thả hết mà chưa chạm đáy. Tôi kéo lên luôn, không thử nữa.",
     "Bán cho cậu cái chuông tàu này nhé? Ờ, không có quả lắc đâu."
-   ]
+   ],
+   "pal": {
+    "1": "3f5a66",
+    "2": "c2bba8",
+    "3": "ffffff",
+    "4": "c9a24e",
+    "5": "f4e2d8",
+    "6": "c4c0b8"
+   }
   },
   "ren": {
    "name": "Brannock",
@@ -904,7 +942,15 @@
     "Có người trả tiền bằng đồng xu không có mặt vua. Cạo rồi. Tôi vẫn nhận, đồng là đồng.",
     "Sương lên tới cửa sổ rồi. Một lát nữa nó gọi đồ uống.",
     "Ngồi đi, ngồi đi. Ghế nào cũng được. Trừ cái ấy."
-   ]
+   ],
+   "pal": {
+    "1": "4a4a66",
+    "2": "d9cfba",
+    "3": "cfc6b2",
+    "4": "6f8a6a",
+    "5": "ffffff",
+    "6": "7a6a58"
+   }
   }
  },
  "tran-3": {
@@ -947,7 +993,15 @@
     "Bán một cây nỏ, tặng một lời khuyên: đừng dùng nỏ.",
     "Có tiếng gì không? Không à? Đấy mới là đáng lo.",
     "Đêm qua trên đỉnh đỏ như mắt người mất ngủ."
-   ]
+   ],
+   "pal": {
+    "1": "6b2f2a",
+    "2": "e0d8c4",
+    "3": "7a5236",
+    "4": "d9c9a0",
+    "5": "fff2ea",
+    "6": "b06a34"
+   }
   },
   "giap": {
    "name": "Torvald",
@@ -995,7 +1049,15 @@
     "Trống trận thì tôi quên rồi. Tiếng thằng thổi sáo thì vẫn nhớ.",
     "Đầu gối bên này là Camlann. Đầu gối bên kia là cầu thang.",
     "Người cùng đội không chào tạm biệt. Bảo ăn cơm chưa là đủ."
-   ]
+   ],
+   "pal": {
+    "1": "46505a",
+    "2": "b9b2a0",
+    "3": "4f3a2c",
+    "4": "c9a24e",
+    "5": "f6e4da",
+    "6": "a8a39a"
+   }
   },
   "duoc": {
    "name": "Grete Bùn Nóng",
@@ -1123,7 +1185,15 @@
     "Bà Ulla cho tôi miếng phô mai để nhai khi sợ. Tôi béo lên bảy cân.",
     "Cái bóng kia là của tôi. Chắc thế.",
     "Nếu núi nổ thì cho tôi nói trước: tôi đã bảo mà."
-   ]
+   ],
+   "pal": {
+    "1": "6a4a5a",
+    "2": "d8d0c0",
+    "3": "ffffff",
+    "4": "4f7a78",
+    "5": "fff0e6",
+    "6": "3a2c24"
+   }
   },
   "ren": {
    "name": "Ông Haldor",
@@ -1299,7 +1369,6 @@
   "khach_3": {
    "name": "Bà Astrid",
    "title": "Chủ quán trọ và nhà tắm",
-   "body": "chu_tro",
    "like": "dan_2",
    "sex": "nu",
    "age": 69,

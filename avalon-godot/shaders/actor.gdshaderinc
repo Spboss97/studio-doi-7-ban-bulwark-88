@@ -17,6 +17,7 @@ instance uniform vec3 weather = vec3(0.0);      // soaked by rain 0..1, wet up t
 uniform float ghost = 0.0;             // how much of the whole body is only light
 uniform float power = 1.0;            // how hard its lights burn
 uniform sampler2D face_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // a painted face, seen from the front; its alpha says where it counts
+uniform sampler2D face_bump : filter_linear_mipmap_anisotropic, repeat_disable;  // for painted clothes (stuff 16): slopes in rgb, shine in alpha
 uniform float face_on = 0.0;
 uniform int hide = 0;                 // groups that are taken off, one bit each: 1 hair, 2 coat, 4 shoulders, 8 bracers, 16 boots, 32 cloak, 64 gloves
 varying vec3 rp; varying float edge; varying flat float kind; varying flat float slot; varying vec3 wn;
@@ -79,6 +80,11 @@ void fragment() {
 		vec3 fl = abs(normalize(cross(dFdx(rp), dFdy(rp)) + 1e-12)); vec2 q = vec2((fl.x > fl.z ? rp.z : rp.x) * 40.0, (fl.y > 0.8 ? rp.z : rp.y) * 46.0); float row = floor(q.y); float top = 0.0, best = -1.0; float id = 0.0;
 		for (int i = 0; i < 2; i++) { float r0 = row + float(i); vec2 c = vec2(fract(q.x + 0.5 * mod(r0, 2.0)) - 0.5, q.y - r0); float lip = 0.95 - 1.9 * abs(c.x) * abs(c.x) * 1.7; float dd = c.y + float(1 - i) * 0.0 + (0.72 - lip) ; if (dd > 0.0 && best < 0.0) { best = dd; id = hash2(vec2(floor(q.x + 0.5 * mod(r0, 2.0)), r0)); top = clamp(1.0 - dd * 0.75, 0.0, 1.0); } }
 		float rimk = 1.0 - smoothstep(0.0, 0.16, best); h = top * 0.0050 * mid; col *= 0.42 + 0.75 * top + 0.35 * (id - 0.5); col = mix(col, col * 1.9 + vec3(0.02, 0.012, 0.004), rimk * mid * 0.6); metal = 0.35; rough = 0.30 + 0.18 * small; spec = 0.6; col *= 1.0 - 0.45 * dirt; col = mix(col, col * 1.5, edge * 0.5);
+	} else if (s == 16) {  // a body whose clothes and skin are painted on one sheet
+		col = srgb(texture(face_map, UV).rgb) * srgb(clamp(COLOR.rgb * 2.0, vec3(0.0), vec3(1.6))); vec4 b = texture(face_bump, UV); vec3 t3 = b.rgb * 2.0 - 1.0; vec3 q1 = dFdx(VERTEX), q2 = dFdy(VERTEX), c1 = cross(q2, n), c2 = cross(n, q1); vec2 s1 = dFdx(UV), s2 = dFdy(UV); vec3 tx = c1 * s1.x + c2 * s2.x, ty = c1 * s1.y + c2 * s2.y; float m = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); n = normalize(tx * m * t3.x - ty * m * t3.y + n * max(t3.z, 0.2));
+		rough = mix(0.92, 0.42, b.a); spec = 0.12 + 0.38 * b.a; h = small * 0.0003 * near;
+	} else if (s == 17) {  // silk: smooth, a soft gleam that runs along the folds, no wool in it
+		float w = sin(UV.x * 5200.0) * near; h = w * 0.00002 + small * 0.00010 * near; col *= 0.93 + 0.12 * big; float sh = pow(1.0 - face, 2.4), li = pow(clamp(1.0 - abs(n.y * 0.6 + n.x * 0.35 - 0.12), 0.0, 1.0), 7.0); col += col * (sh * 0.60 + li * 0.16); rough = 0.47 + 0.08 * small; spec = 0.42;
 	} else {               // flame
 		float w = f3(vec3(rp.x * 9.0, rp.y * 5.0 - TIME * 2.4, rp.z * 9.0)); float up = max(own - 1.0, 0.0); float core = pow(face, 1.4); glow += mix(mix(col * col, col, 0.35 + 0.4 * core), vec3(1.0, 0.92, 0.70), core * core * 0.28 * (1.0 - up)) * (0.70 + 1.7 * core) * power; alpha = smoothstep(0.10, 0.45, core * (1.15 - up) + (w - 0.55) * (0.35 + up)); own = 0.0; col *= 0.1; rough = 1.0;
 	}

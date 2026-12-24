@@ -47,7 +47,7 @@ Nhiệm vụ sau chỉ hiện khi xong nhiệm vụ trước (`after`).
 |---|---|---|---|---|
 | **Người đàn bà hát một nửa** `c02-nua-bai-hat` | c02-m02, Bà Sian đi tìm con | Tìm ba dải vải bên Suối Hổ Phách và buộc lại (chạm) | B | Người mẹ còn nửa bài hát, quên mất tên con |
 | **Bẫy không dành cho hươu** `c02-bay-khong-cho-huou` | c02-m08, Cynan thợ bẫy | Gỡ bốn cái bẫy sắt trên Sườn Đồi Nấm (chạm) | D | Người kinh đô đặt bẫy bắt cô gái áo trắng; gạc hươu cạy bẫy cứu cô |
-| **Cây sáo vỏ sồi** `c02-cay-sao-soi` | c02-m04, Cậu bé Owain | Đưa Owain ba miếng vỏ sồi già (đưa, chạm) | D | Cây sồi từng đếm tới mười, quên số cuối vào năm có trận lớn |
+| **Cây sáo vỏ sồi** `c02-cay-sao-soi` | c02-m04, Cậu bé Owain | Đưa Owain ba miếng vỏ sồi già, rồi ra Đảo Sồi Rỗng nghe cây đếm (đưa, chạm) | D | Cây sồi từng đếm tới mười, quên số cuối vào năm có trận lớn |
 | **Hòn đá không có bóng** `c02-vong-da` | c02-m05, Bà Morfudd giữ vòng đá | Giữ Vòng Đá Cổ cho tới khi bầy quái lui (giữ) | F | Hòn đá thứ mười không đổ bóng, lạnh như tay người đi xa mới về |
 | **Hạt giống của làng mất tên** `c02-lang-mat-ten` | c02-m09, Idris người Làng Cối Xay | Dọn nhện dệt đêm ở Rừng Đom Đóm và kiếm ba củ rừng (hạ, đưa) | C | Người cuối cùng của Làng Cối Xay gieo lại tên làng trong rừng |
 | **Phòng trọ số mười** `tran-1-phong-so-muoi` | Thị Trấn Ngã Ba Sồi, `khach_3` | Lấy lại chìa khóa phòng số mười từ cung thủ gai (nhặt) | E | Có người trả tiền phòng mười năm cho một cậu mang thương gỗ tần bì |
