@@ -9,7 +9,7 @@ var w: Node3D; var h: Hero; var s: Adventure; var way: Way; var rng := RandomNum
 var said := {}; var heard := {}; var loud := 0; var lights := 0; var spells := {}; var moves := {}; var idle := [0, 0]; var seen := [null, null]; var over := 0; var slow := 0.0; var each: Array[float] = []; var film := false; var bars := []; var names := []; var apart := true
 
 class Stand extends Hero:
-	var of: Foe; var by_: Foe; var k := 2.5; var spared := 0.0; var hits := 0; var took := 0.0; var was := Vector3.INF
+	var of: Foe; var by_: Foe; var k := 2.5; var worth_ := 1.0; var spared := 0.0; var hits := 0; var took := 0.0; var was := Vector3.INF
 	func _process(_d: float) -> void: pass
 	func _physics_process(_d: float) -> void: pass
 	func near_to(p: Vector3) -> Vector3: return of.near_to(p)
@@ -17,7 +17,7 @@ class Stand extends Hero:
 	func suffer(n: float, from: Vector3, b := {}) -> void:
 		if of.dead or safe > 0 or spared > 0: return
 		spared = 0.25      # as Cai (Hero.suffer): after a blow nothing hurts for a quarter of a second, or skills of many small blows would weigh far too much
-		var before := of.hp; of.suffer(n * k, from, b); hits += 1; took += maxf(0.0, before - of.hp)
+		var before := of.hp; of.suffer(n * k * worth_, from, b); hits += 1; took += maxf(0.0, before - of.hp)
 	func follow(dt: float) -> void:
 		var d := by_.flat() - of.flat(); var o := d.limit_length(minf(of.wide * 0.6, maxf(0.0, d.length() - 0.4))); global_position = Vector3(of.global_position.x + o.x, Land.floor_at(of.global_position.x, of.global_position.z), of.global_position.z + o.y)
 		var v := Vector3.ZERO if was == Vector3.INF else (of.global_position - was) / dt; v.y = 0; velocity = v.limit_length(6.0); was = of.global_position; down = false
@@ -44,16 +44,17 @@ func run(world: Node3D) -> void:
 	Sound.enter(w); Sound.note = true; Sound.asked = {}; await w.get_tree().process_frame
 	var mid := Vector2(w.plan.boss[0], w.plan.boss[1]); var ids := [arg("a", "8"), arg("b", "p1")]
 	for i in 2: var f := _made(ids[i], mid); two.append(f); s.foes.append(f); w.herd.big.append(f)
-	for i in 2: two[i].global_position = _place(two[i], mid + Vector2(-3.8 if i == 0 else 3.8, 0)); two[i].facing = PI / 2 if i == 0 else -PI / 2
+	var free := "khac" in OS.get_cmdline_user_args(); var far_ := rng.randf_range(2.6, 5.4) if free else 3.8; var lean := rng.randf_range(-1.8, 1.8) if free else 0.0      # khac: no two seeds begin alike, or every fight between the same two would go the same way
+	for i in 2: two[i].global_position = _place(two[i], mid + Vector2(-far_ if i == 0 else far_, lean if i == 0 else -lean)); two[i].facing = PI / 2 if i == 0 else -PI / 2
 	for i in 2:
-		var p := Stand.new(); p.of = two[1 - i]; p.by_ = two[i]; p.k = float(arg("k", "0.8")) * float(arg("ka" if i == 0 else "kb", "1")); p.collision_layer = 0; p.collision_mask = 0; w.add_child(p); stands.append(p); two[i].hero = p; two[i].rng.seed = lot * 10 + i; two[i].set_physics_process(false)
+		var p := Stand.new(); p.of = two[1 - i]; p.by_ = two[i]; p.worth_ = Foe.over(two[i], two[1 - i]) if arg("uy", "1") == "1" else 1.0; p.k = float(arg("k", "0.8")) * float(arg("ka" if i == 0 else "kb", "1")); p.collision_layer = 0; p.collision_mask = 0; w.add_child(p); stands.append(p); two[i].hero = p; two[i].rng.seed = lot * 10 + i; two[i].set_physics_process(false)
 		two[i].body.name = "hinh1"
 	h.safe = 1e9; h.visible = false; h.set_physics_process(false); h.set_process(false); h.busy = true; s.hud.hide_ = true; w.hint.visible = false; Spells.peace = false; if film: _bars(); _light_(); w.far = float(arg("xa", "17"))
 	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)); var limit := int(float(arg("giay", "150")) * 60); var kq := "HETGIO"
 	for p in stands: p.follow(DT)
 	_middle(1.0); for i in 45: await _tick(false)
 	var full := two.map(func(f): return roundi(f.top)); var force := two.map(func(f): return snappedf(f.strength, 0.1))      # life of the first act and what a blow costs, before anything has happened
-	for f in two: f._wake(); f.cool = 1.0 + 0.7 * two.find(f)
+	for f in two: f._wake(); f.cool = rng.randf_range(0.5, 2.6) if free else 1.0 + 0.7 * two.find(f); if free: f.turn_ = rng.randi_range(0, 5)
 	while t < limit and not two.any(func(f): return f.dead): await _tick(true)
 	var won := -1; for i in 2: if two[i].dead: won = 1 - i
 	if won >= 0: kq = two[won].id; two[won]._drop() if two[won] is Rival or two[won] is King else null; two[won].body.play("howl" if two[won].body.player.has_animation("howl") else "idle"); two[won].leapt = []; two[won].body.visible = true
@@ -99,6 +100,7 @@ func _apart() -> void:      # two bodies do not stand in one another; the lighte
 ## Who lives here must not stroll through the fight: [nearest metres, steps within five metres of a boss]. Also for scripts/boss_trial.gd.
 static func onlookers(w_: Node3D, bosses: Array, sum: Dictionary, second: float) -> String:
 	var out := ""; for g: Folk in w_.folk:
+		if not g.roads: continue      # who has his place there cannot step aside
 		var me := Vector2(g.global_position.x, g.global_position.z); var d := 99.0; for b in bosses: if is_instance_valid(b) and b.awake and not b.dead: d = minf(d, b.flat().distance_to(me))
 		var k := g.get_instance_id(); var n: int = sum.get(k, 0) + 1 if d < 5.0 and second > 5.0 else 0; sum[k] = n
 		if d < 5.0 and second > 5.0: sum["buoc"] = sum.get("buoc", 0) + 1
