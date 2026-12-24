@@ -32,6 +32,8 @@ func run(t: Object, w: Node3D) -> void:
 	b.brood = Brood.fresh(); for i in 6: b.brood.eggs.append({"kind": Pet.KINDS[i], "clan": i, "warm": 0.0 if i % 2 else 999.0}); b.brood.pets.append({"kind": Pet.KINDS[i], "clan": i + 5, "lv": [1, 4, 7, 10, 2, 5][i], "xp": 0, "full": 90.0 if i % 2 else 5.0})
 	s.brood.open(); await tour.call("the nest"); for what in ["egg", "pet"]: for i in 6: for sure in [false, true]: s.brood.sel = [what, i]; s.brood.sure = sure; b.brood.keep = 3; b.brood.out = 3; s.brood.fill(); await tour.call("the nest, %s %d" % [what, i])
 	b.brood = Brood.fresh(); s.brood.fill(); await tour.call("the empty nest"); s.brood.close()
+	s.settings.open(); for n in Settings.TABS: s.settings.turn(n); await tour.call("the settings, " + n)
+	s.settings.close()
 	s.hero.busy = false
 	for k in Ally.ALL: for x in Ally.ALL[k].values() if Ally.ALL[k] is Dictionary else Ally.ALL[k]: if x is String and " " in x: see(x, "ally " + k)
 	for f: Folk in w.folk:
@@ -46,7 +48,7 @@ func run(t: Object, w: Node3D) -> void:
 		o.queue_free(); await w.get_tree().process_frame
 	# the window for talk: as large as what is said, and the letters come one after another
 	var sp := Speech.new(); root.add_child(sp); sp.show_("Bram", "Elder", "I swear."); var small := sp.goal; sp.show_("Bram", "Elder", "You have come back. ".repeat(12)); var big := sp.goal; var jump := 0; var was := 0; var turns := 0
-	while sp.typing() and turns < 2000: await w.get_tree().process_frame; turns += 1; var c := sp.words.visible_characters; if c >= 0: jump = maxi(jump, c - was); was = c
+	while sp.typing() and turns < 2000: await w.get_tree().process_frame; turns += 1; var c := sp.words.visible_characters; if c >= 0: jump = maxi(jump, c - was if turns > 1 else 0); was = c      # the first frame still carries the loading of the windows before
 	t.say(small.x < big.x * 0.6 and small.y < big.y - 60 and sp.now_ == big and big.y < 420 and sp.words.position.y + sp.words.size.y < big.y - 90, "a word has a small window %s, a tale a large one %s" % [small, big])
 	t.say(jump <= 2 and turns < 2000 and sp.words.visible_characters == -1, "letters come one by one, never more than %d in a frame, whole after %d frames" % [jump, turns]); sp.queue_free()
 	for k in left: print("FAIL ", left[k], ": ", k.replace("\n", "\\n").left(200))

@@ -226,13 +226,14 @@ func _gain(n: float) -> void: vigor = minf(full, vigor + n)
 func _marks(m: String) -> int: var an := body.player.get_animation(body.clip(m)); return 2 if an.has_marker("strike2") else 1
 
 ## Something has hit him.
+var sore := 0
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if down or busy or driven or safe > 0: return
 	n *= 1.0 - minf(give.thu, 60.0) / 100.0
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0) * (0.8 if ills.has("thep") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
-	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
+	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 900; Sound.at("cai-dau", global_position)      # not at every blow
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")
 	if hp > 0:

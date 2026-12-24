@@ -48,14 +48,14 @@ func _omen() -> void:
 		8: for i in 6: s._crows(p + Vector3(cos(i * 1.05) * 9.0, 4.0 + i % 3, sin(i * 1.05) * 9.0), p + Vector3(0, 1.6, 0), 0.2 + i * 0.22, 9, 1.6)
 		9: s.ground(3, p, 5.0, 0.6, 1.7, {el = el}); s.sparks(8, 6, p + Vector3(0, 5.0, 0), 60, 0.4, 2.0, {el = "lua", radius = 5.0, speed = 1.0, grav = 2.0})
 		10: s.ground(3, p, 6.0, 0.2, 2.2, {el = el}); s.omen(el, lead, true)
-	_cast(s); Sound.at("vung-lon", p, 2.0) if Sound.there("vung-lon") else Sound.at("no", p, -8.0)
+	_cast(s); Sound.at("vung-lon", p, 2.0)
 
 func _arrive() -> void:      # the moment he is there
 	var p := foe.global_position; var s := _spell(); s.impact(el, p, minf(tall * 0.62, 3.4), 0.0, true); s.shape(1, 2, p, Vector4(0.0, 0.5, minf(tall * 1.4, 7.0), 1.0), 0.0, 1.1, {el = el, power = 0.8})
 	if how in ["roi", "troi"]: for i in 6: s._clods(p + Vector3(cos(i * 1.05), 0, sin(i * 1.05)) * foe.wide, 1.4, 0.02)
 	if foe.throne == 7: s.strike_down(p, 0.0, "set", 2.2)
 	if foe.throne == 3: _stone(0.0)
-	_cast(s); Fx.shake = 1.6 if how in ["roi", "troi"] else 0.9; Sound.at("no", p, 2.0)
+	_cast(s); Fx.shake = 1.6 if how in ["roi", "troi"] else 0.9; Sound.at("no-da", p, 2.0)
 func _roar() -> void:
 	foe.body.play("howl"); Fx.shake = 1.1; Sound.at("gam-" + Sound.voice(foe), foe.global_position, 3.0); foe._cry("thay")
 	var s := _spell(); s.shape(1, 2, foe.global_position, Vector4(0.0, 0.8, 7.0, 1.0), 0.45, 1.2, {el = el, power = 0.6}); _cast(s)

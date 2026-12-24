@@ -181,7 +181,8 @@ func _cry(b: Beast, kind: String) -> void:   # it calls those who stand near: al
 
 func _strikes(_move: String, b: Beast) -> void:   # the blow of claws or blade lands; what a skill does is told by the skill itself (Spells)
 	if not b.plain: return
-	b.plain = false; blows += 1; Sound.at("vung-" + Sound.CLAWS.get(b.kind, "tay"), b.global_position); var to := here() - b.at; var a := _aims(b, to.length())
+	b.plain = false; blows += 1; if not b.elite: Sound.at("vung-" + Sound.CLAWS.get(b.kind, "tay"), b.global_position)      # an elite has its own (stir.gd)
+	var to := here() - b.at; var a := _aims(b, to.length())
 	if a is Ally:
 		if b.at.distance_to(a.flat()) < b.wide + 1.35 + b.away * 1.4: a.suffer(b.harm * 0.5, b.global_position)
 		return
@@ -223,7 +224,9 @@ func _physics_process(dt: float) -> void:
 		_move(b, dt, p)
 	if hero.dash <= 0 and not hero.sits: _hold_him(p)
 
+var mind := Callable()      # for tests: somebody else thinks for them (brawl.gd)
 func _think(b: Beast, p: Vector2, dt: float) -> void:
+	if mind.is_valid(): mind.call(b, p, dt); return
 	b.body.alert = 1.4 if b.mood == "hunt" else 1.0; var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
 	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
