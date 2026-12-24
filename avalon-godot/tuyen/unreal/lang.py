@@ -122,10 +122,17 @@ def build():
     q = p[(bu > .6) & (on < .05) & (off > 2)]; [w.one(*(('stump', st_) if i % 3 == 0 else ('log', log) if i % 3 == 1 else ('embers', em)), u, R.rand() * 6, k=R.uniform(.7, 1.2)) for i, u in enumerate(q[:150])]
     return w
 def tint_(c): return D.tint(c, 1)[0]
-def smokes(): return [[*AT[k], 9.5] for k in 'fhkm'] + [[*FORGE, 5.5]] + [[*u, float(h(u))] for u in P(0, [(960, 660), (130, 150), (860, 590), (1290, 440)])]
+def smokes(w):
+    """where it rises: the mouths of the chimneys whose hearth is lit, and some of the ember heaps: [x, y, z, how strong]"""
+    o = []
+    for k in 'fhkmj': q = HOUSES[k][3]; x, y = q['chim'][0] * q['L'] - q['L'] / 2, q['chim'][1] * 3.28; e = AT[k] + rot(turn[k])[:2, :2] @ [x, y]; o.append([*e, float(h(AT[k])) + 8.36 + .75 - abs(q['chim'][1]) * 1.24, 1.])
+    o.append([*(FORGE + rot(.5)[:2, :2] @ [2.9, .55]), float(h(FORGE)) + 5.25, 1.]); e = [t for M, t in w.at.get('embers', []) if np.hypot(*(t[:2] - [10, 5])) < 62]; return o + [[*t, .4] for t in e[::4]]
+def puffs(strong):
+    """thirty soft cards; the material moves, turns and swells them. colour: when each one starts, its own luck, how strong"""
+    b = Body(); n = 30; V = np.tile([[-.5, 0, -.5], [.5, 0, -.5], [.5, 0, .5], [-.5, 0, .5]], (n, 1)); q = np.arange(n)[:, None] * 4; c = np.repeat(np.c_[np.arange(n) / n, R.rand(n), np.full(n, strong), np.ones(n)], 4, 0); b.tris('smoke', V, np.concatenate([q + [0, 1, 2], q + [0, 2, 3]]), c, np.tile([[0., 1.], [1, 1], [1, 0], [0, 0]], (n, 1)), True); return b
 if __name__ == '__main__':
-    out = sys.argv[1] + '/Nguon'; os.makedirs(out, exist_ok=True); w = build(); names = list(w.body); tri = 0
+    out = sys.argv[1] + '/Nguon'; os.makedirs(out, exist_ok=True); w = build(); w.body['smoke_strong'], w.body['smoke_thin'] = puffs(1.), puffs(.4); names = list(w.body); tri = 0
     for i, n in enumerate(names): w.body[n].glb('%s/m_%d.glb' % (out, i), n); tri += w.body[n].count()
     conv = lambda M, t: [float(round(v, 5)) for v in (*(C_ @ M @ C_.T).T.ravel(), *(C_ @ t))]; lamp = [C_ @ (t + M @ np.array([.72, 0, 2.33])) for M, t in w.at['lamp']]
-    json.dump(dict(wide=0, meshes=[dict(name=n, kind='lang') for n in names], places=[dict(mesh=names.index(k), at=[conv(*q) for q in v]) for k, v in w.at.items()], lamps=[l.tolist() for l in lamp], hearth=[(C_ @ np.array([*FORGE, 1.3])).tolist()], smoke=[(C_ @ np.array(s)).tolist() for s in smokes()], cams=[dict(eye=(C_ @ eye(k)[0]).tolist(), fw=(C_ @ eye(k)[1]).tolist(), fov=float(np.degrees(2 * np.arctan(.5 / eye(k)[4])))) for k in range(4)]), open(out + '/map.json', 'w'))
+    json.dump(dict(wide=0, meshes=[dict(name=n, kind='lang') for n in names], places=[dict(mesh=names.index(k), at=[conv(*q) for q in v]) for k, v in w.at.items()], lamps=[l.tolist() for l in lamp], hearth=[(C_ @ np.array([*FORGE, 1.3])).tolist()], smoke=[[*(C_ @ np.array(s[:3])).tolist(), s[3]] for s in smokes(w)], cams=[dict(eye=(C_ @ eye(k)[0]).tolist(), fw=(C_ @ eye(k)[1]).tolist(), fov=float(np.degrees(2 * np.arctan(.5 / eye(k)[4])))) for k in range(4)] + [dict(eye=(C_ @ np.array(e, float)).tolist(), fw=(C_ @ unit(np.array(t, float) - e)).tolist(), fov=f) for e, t, f in (([-9, -8.5, 2.1], [13, 15, 4.6], 72.), ([-33, -4, 12.5], [-14, 14, 10], 62.))]), open(out + '/map.json', 'w'))
     print(len(names), 'meshes', tri, 'triangles', sum(len(v) for v in w.at.values()), 'copies')

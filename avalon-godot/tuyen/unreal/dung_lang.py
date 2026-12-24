@@ -42,15 +42,23 @@ def material(n):
     if n in ('coal', 'glow'): g = custom(m, NOISE + 'return pow(max(V, 0), 2.2) * saturate(1 - A) * %f * (.7 + .6 * f.n(float3(W.xy * .03, T * 1.7)));' % (60 if n == 'glow' else 14), ['V', 'A', 'W', 'T'], 3, -500, 850); link(vc, '', g, 'V'); link(vc, 'A', g, 'A'); link(wp, '', g, 'W'); link(ti, '', g, 'T'); mel.connect_material_property(g, '', P.MP_EMISSIVE_COLOR)
     mel.recompile_material(m); return m
 def smoke_stuff():
-    m = blank('L_smoke'); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty; m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
-    uv, ti, wp = E(unreal.MaterialExpressionTextureCoordinate, -900, 0), E(unreal.MaterialExpressionTime, -900, 200), E(unreal.MaterialExpressionObjectPositionWS, -900, 400); a = custom(m, NOISE + 'float h = 1 - U.y; float x = U.x - .5; float o = dot(O.xy, .013); x += (f.n(float3(h * 2.2 - T * .16, o, T * .05)) - .5) * .55 * h - .14 * h * h; float w = lerp(.05, .30, h); float s = exp(-x * x / (w * w)); float d = f.b(float3(x * 5, h * 5 - T * .30, o)) ; return saturate(s * smoothstep(.22, .62, d) * smoothstep(0, .06, h) * pow(1 - h, 1.3) * .55);', ['U', 'T', 'O'], 1, -500, 100); link(uv, '', a, 'U'); link(ti, '', a, 'T'); link(wp, '', a, 'O'); mel.connect_material_property(a, '', P.MP_OPACITY)
-    c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.42, .40, .38, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
+    m = blank('L_smoke'); m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', True); E = lambda c, x, y: mel.create_material_expression(m, c, x, y); P = unreal.MaterialProperty
+    m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    uv, ti, op, vc, wp, cam = [E(getattr(unreal, 'MaterialExpression' + q), -1100, 150 * k) for k, q in enumerate(('TextureCoordinate', 'Time', 'ObjectPositionWS', 'VertexColor', 'WorldPosition', 'CameraPositionWS'))]
+    AGE = 'float o = dot(O.xy, .0137); float a = frac(V.x + T * lerp(.085, .062, V.z) + frac(o)); '
+    way = custom(m, NOISE + AGE + """float up = V.z * (260 * a + 900 * sqrt(a) * .55 + 420 * a); float2 blow = float2(.92, .38) * V.z * (120 * a + 620 * a * a) * (.75 + .5 * f.n(float3(T * .12, o, 3)));
+        float3 curl = float3(f.n(float3(a * 5 - T * .1, V.y * 9, o)) - .5, f.n(float3(a * 5 - T * .1, V.y * 9 + 30, o)) - .5, 0) * 300 * a * V.z; float3 c = O + float3(blow, up) + curl; float size = V.z * lerp(48, 400, pow(a, .8)) * (.8 + .4 * V.y);
+        float3 to = normalize(C - c), r = normalize(cross(float3(0, 0, 1), to)), u = cross(to, r); float t = V.y * 6.28 + (V.y - .5) * a * 2.2; float2 q = float2(U.x - .5, .5 - U.y); q = float2(q.x * cos(t) - q.y * sin(t), q.x * sin(t) + q.y * cos(t)); return c + (r * q.x + u * q.y) * size - W;""", ['U', 'T', 'O', 'V', 'W', 'C'], 3, -500, 500)
+    see = custom(m, NOISE + AGE + """float2 q = U - .5; float d = length(q) * 2; float n = f.b(float3(U * 3.2 + V.y * 40, a * 2.5)); float s = smoothstep(1, .15, d + (n - .47) * 1.5); return saturate(s * smoothstep(0, .05, a) * pow(1 - a, 1.7) * lerp(.20, .34, V.z));""", ['U', 'T', 'O', 'V'], 1, -500, 100)
+    for a, i in ((uv, 'U'), (ti, 'T'), (op, 'O'), (vc, 'V')): link(a, '', way, i); link(a, '', see, i)
+    link(wp, '', way, 'W'); link(cam, '', way, 'C'); mel.connect_material_property(way, '', P.MP_WORLD_POSITION_OFFSET); fade = E(unreal.MaterialExpressionDepthFade, -200, 100); fade.set_editor_property('fade_distance_default', 60.0); link(see, '', fade, 'Opacity'); mel.connect_material_property(fade, '', P.MP_OPACITY)
+    c = E(unreal.MaterialExpressionConstant3Vector, -300, 0); c.set_editor_property('constant', unreal.LinearColor(.34, .33, .32, 1)); mel.connect_material_property(c, '', P.MP_BASE_COLOR); mel.recompile_material(m); return m
 
 def put_(s, k, x):
     try: s.set_editor_property('override_' + k, True); s.set_editor_property(k, x)
     except Exception as e: say('%s: %s' % (k, e))
 class Later(Exception): pass
-KNOWN = sorted([*KIND, *LEAFY, 'water'], key=len, reverse=True)
+KNOWN = sorted([*KIND, *LEAFY, 'water', 'smoke'], key=len, reverse=True)
 def dress(name, mats):      # every setting once: each change makes Unreal build the mesh anew
     o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/' + name, True)) if isinstance(q, unreal.StaticMesh)), None)
     if o is None: say('no mesh ' + name); return
@@ -61,6 +69,7 @@ def dress(name, mats):      # every setting once: each change makes Unreal build
         else: s.set_editor_property('material_interface', mats[t])
         new.append(s)
     o.set_editor_property('static_materials', new); s = o.get_editor_property('nanite_settings'); leafy = any(x in name for x in ('tuft', 'leaves', 'autumn', 'birch', 'spruce', 'shrub'))
+    if name.startswith('smoke'): s.set_editor_property('enabled', False); o.set_editor_property('nanite_settings', s); return
     if leafy and hasattr(unreal, 'NaniteShapePreservation'): s.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
     if leafy or not s.get_editor_property('enabled'): s.set_editor_property('enabled', True); o.set_editor_property('nanite_settings', s)
 def bring_new(n, mats):      # only what has changed since the last time; saved as it goes, so that a run cut short is not lost
@@ -75,7 +84,7 @@ def bring_new(n, mats):      # only what has changed since the last time; saved 
         for i, name, sign in part: dress(name, mats); lib.save_directory(ROOT + '/Lang/' + name, False, True); had[name] = sign
         json.dump(had, open(book, 'w')); say('%d brought in, %.0f s' % (k + len(part), time.time() - t))
 def build():
-    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); mats = {k: material(k) for k in [*KIND, *LEAFY, 'water']}; say('stuffs made'); bring_new(n, mats); mesh = []
+    levels.new_level(ROOT + '/Oakheart'); say('begin'); n = len(M['meshes']); mats = {k: material(k) for k in [*KIND, *LEAFY, 'water']}; mats['smoke'] = smoke_stuff(); say('stuffs made'); bring_new(n, mats); mesh = []
     for i in range(n):
         o = next((q for q in (lib.load_asset(p) for p in lib.list_assets(ROOT + '/Lang/' + M['meshes'][i]['name'], True)) if isinstance(q, unreal.StaticMesh)), None); mesh.append(o)
         if o is None: say('no mesh %d %s' % (i, M['meshes'][i]['name'])); continue
@@ -94,9 +103,8 @@ def build():
     for k, x in dict(auto_exposure_min_brightness=1.2, auto_exposure_max_brightness=1.8, auto_exposure_bias=.35, local_exposure_shadow_contrast_scale=.75, color_saturation=unreal.Vector4(.86, .86, .86, 1), bloom_intensity=.4, vignette_intensity=.25, ambient_occlusion_intensity=.6).items(): put_(s, k, x)
     v.set_editor_property('settings', s)
     for l, power, wide in [(q, 14, 9) for q in M['lamps']] + [(q, 30, 8) for q in M['hearth']]: a = actors.spawn_actor_from_class(unreal.PointLight, U3(l)); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); c.set_intensity(power); c.set_light_color(unreal.LinearColor(1, .52, .2, 1)); c.set_attenuation_radius(wide * 100); c.set_editor_property('source_radius', 6.0)
-    sm = smoke_stuff(); card = lib.load_asset('/Engine/BasicShapes/Plane')
-    for q in M['smoke']:
-        for turn in (0, 60, 120): a = actors.spawn_actor_from_object(card, U3([q[0], q[1] + 4, q[2]])); a.set_actor_rotation(unreal.Rotator(roll=90, pitch=0, yaw=turn), False); a.set_actor_scale3d(unreal.Vector(5, 8, 1)); a.static_mesh_component.set_material(0, sm); a.static_mesh_component.set_editor_property('cast_shadow', False); a.set_actor_label('smoke')
+    names = [q['name'] for q in M['meshes']]
+    for q in M['smoke']: a = actors.spawn_actor_from_object(mesh[names.index('smoke_strong' if q[3] > .7 else 'smoke_thin')], U3(q)); a.set_actor_label('smoke'); c = a.static_mesh_component; c.set_editor_property('cast_shadow', False); c.set_editor_property('bounds_scale', 60.0); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     for k, q in enumerate(M['cams']): f = q['fw']; a = actors.spawn_actor_from_class(unreal.CameraActor, U3(q['eye'])); a.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(unreal.Vector(f[0], f[2], f[1])), False); a.set_actor_label('Canh_%d' % k); a.camera_component.set_field_of_view(q['fov']); a.camera_component.set_editor_property('constrain_aspect_ratio', False)
     lib.save_directory(ROOT, False, True); levels.save_current_level(); say('SAVED')
 
