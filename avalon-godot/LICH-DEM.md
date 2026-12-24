@@ -7,10 +7,25 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Người | Đã vào main | Còn lại |
 |---|---|---|
 | Quản lý 1 | nhà cửa, lâu đài, `phu_01 phu_02 phu_03`, `linh_khien cung_gai ky_si` | lỗi hình của vua; trùm 8 cả hai thân |
-| Quản lý 2 | đồ vật, `phu_04`, động tác phim | `phu_05 phu_06`, `linh_xuong hon_lanh tu_si_suong`, bộ xương 159 cho Mari và bà Nesta |
-| Quản lý 3 | rà chỗ kẹt trên 120 map | đất, đá, đường, nước, cây cỏ; `phu_07 phu_08`; `doi_do dom_lua qua_sat`; bảng lỗi chuyển động |
-| Quản lý 4 | đủ 12 tinh anh, luật ngón tay | phế tích và đồ u ám, `phu_09 phu_10`, `soi nhen_dem coc_dam` |
+| Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | `linh_xuong hon_lanh tu_si_suong`, bộ xương 159 cho Mari và bà Nesta |
+| Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | `phu_07 phu_08`; `doi_do dom_lua qua_sat` |
+| Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10`, `soi nhen_dem coc_dam` |
 | Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 9 đủ hai thân; ba phim nháp | trùm 5, 6, 7; phim bản hai |
+
+## Lỗi chuyển động nặng: ai sửa thân nào (bảng `nan/LOI-CHUYEN-DONG.md`)
+
+| Người | Thân | Ghi chú |
+|---|---|---|
+| **Quản lý 4** | **`cai` trước hết**, rồi `coc_dam nhen_dem soi phu_09 phu_10` | Cai có 13 lỗi nặng: cổ tay vặn 159 đến 185 độ, khuỷu xòe, tay lún vào người. Đây là thân người chơi nhìn suốt game. Bốn lỗi tay lún vào người: `slash2 sweep swing` |
+| **Quản lý 2** | `gunnar`, rồi `hon_lanh phu_04 phu_05` | Gunnar: tay trái rời cán 11 cm ở `attack1`, `skill` |
+| **Quản lý 1** | `phu_03`, `trum_10` | Vua: khuỷu phải xòe 179 độ ở `vanh` |
+| **Họa sĩ** | `trum_02 trum_07` | nặn lại bằng luật ngón tay mới |
+
+Xem hình trước khi sửa: con số chỉ nói chỗ nghi. Giữ độ dài động tác và mốc `strike`. Sửa xong dò lại: `GODOT=... python3 tuyen/thu-chuyen-dong.py TÊN`.
+
+**Chất liệu trong `thing.gdshaderinc`:** 8 đá đẽo, 9 gỗ cũ (Quản lý 1), 10 đá tảng (Quản lý 3). Ai thêm chất mới thì lấy số 11 trở đi và ghi vào dòng đầu tệp.
+
+**Cây thông và thủy tùng** nay khoảng 17.500 tam giác một cây. Map rừng có nhiều cây, nên Quản lý 4 làm thêm bản nhẹ cho cây đứng xa (khoảng 4.000), trông vẫn vậy ở góc máy chơi.
 
 ## Đợt hai: chia theo chương
 
