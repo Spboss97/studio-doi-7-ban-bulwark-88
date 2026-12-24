@@ -15,7 +15,7 @@ class Human:
         J['hips'] = A(0, hy, 0); J['spine'] = A(0, up(1.06), .0); J['chest'] = A(0, up(1.21), .0); J['neck'] = A(0, up(1.465), -.022 * k); J['head'] = A(0, up(1.546), .006 * k)
         d = A(.643, -.766, 0); d2 = unit(A(.60, -.78, .20))
         J['clavi'] = A(.030 * w, up(1.432), .0); J['arm'] = A(.174 * w, up(1.412), -.012 * k); J['fore'] = J['arm'] + d * .275 * k * arm; J['hand'] = J['fore'] + d2 * .245 * k * arm; s.d, s.d2 = d, d2
-        J['thigh'] = A(.092 * k * (1 + .05 * fem), hy - .035 * k, 0); J['shin'] = A(.098 * k, .50 * L, .006); J['foot'] = A(.102 * k, .088 * k, -.018 * k); J['toe'] = A(.108 * k, .024 * k, .105 * k); s.nk = 1.0
+        J['thigh'] = A(.092 * k * (1 + .05 * fem), hy - .035 * k, 0); J['shin'] = A(.098 * k, .50 * L, .006); J['foot'] = A(.102 * k, .088 * k, -.018 * k); J['toe'] = A(.108 * k, .024 * k, .105 * k); s.nk = 1.0; s.khop(J)
         sk = s.sk = Skel(); b = s.belly; z = k * limb; new = nguoi159.Full(s) if full else None; F = new.fingers() if full else {}      # full: the 159 bones of BO-XUONG-NGUOI.md, the old ones under their old names
         sk.add('root', None, (0, 0, 0)); sk.add('hips', 'root', J['hips'], (0, up(.98), 0), .13 * k); sk.add('spine', 'hips', J['spine'], (0, up(1.14), 0), (.115 + .05 * b) * k); full and sk.add('spine_002', 'spine', (0, up(1.135), 0), J['chest'], .12 * k); sk.add('chest', 'spine_002' if full else 'spine', J['chest'], (0, up(1.36), 0), .125 * k); sk.add('neck', 'chest', J['neck'], J['head'], .05 * k); hd = J['head']; hk = s.hk
         full and sk.add('spine_005', 'neck', (J['neck'] + hd) / 2, hd, .05 * k); sk.add('head', 'spine_005' if full else 'neck', hd, hd + A(0, .15, 0) * hk, .08 * hk); full and sk.add('face', 'head', hd + A(0, .040, .020) * hk); FC = 'face' if full else 'head'; sk.add('jaw', FC, hd + A(0, .062, .012) * hk)
@@ -34,6 +34,8 @@ class Human:
         sk.meta = dict(tall=tall, hips=hy, k=k)
         sk.shield('chest', J['chest'] + A(0, .02, -.01) * k, (0, up(1.34), -.015 * k), .125 * k); sk.shield('hips', J['hips'] + A(0, .04, 0), J['hips'] - A(0, .03, 0), .135 * k)
         for S, g in (('L', 1), ('R', -1)): m = A(g, 1, 1); sk.shield('thigh' + S, J['thigh'] * m, J['shin'] * m, .082 * z); sk.shield('shin' + S, J['shin'] * m, J['foot'] * m, .066 * z)
+
+    def khop(s, J): """Chỗ để một người có thân riêng dời khớp trước khi dựng xương."""
 
     def rows(s, grow=0.):
         k, w, f, b, up = s.k, s.wide * s.k, s.fem, s.belly, s.up; g = grow

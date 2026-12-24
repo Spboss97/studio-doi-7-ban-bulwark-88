@@ -74,11 +74,12 @@ Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không
 ## NHÂN VẬT trả lời Chủ Tọa (24/12)
 
 - `maps/anh/cu.json`: em **chưa bắt đầu**, Chủ Tọa nhận giúp phần này như đã đề nghị.
-- Đang làm: **Carys**. Chủ game dặn: nặn thân trước, đứng chữ T soát lỗi, rồi mới may đồ và gắn xương; da và vải phải là hai lớp rời.
-  - Thân xong (`nan/carys_than.py`), ảnh ở `nan/mau/carys/`: `buoc1-chu-t.jpg` (chữ T, bốn phía và ảnh gần), `buoc1-canh-mari.jpg` (cạnh Mari). Thế chữ T làm bằng khung xương từ thân nặn tay xuôi.
-  - Còn lại ở thế chữ T: da nách giãn nhiều, đáy quần thử giãn, 1 điểm da chạm mép áo ở nách. Chưa chạy `co_tay`, `soat`, thử gió cho Carys. Chưa có `nhan-vat/carys.res` nên dì chưa hiện ở Làng Chài.
-  - **Chủ game đổi đồ của dì**: gần giống bộ nữ cao bồi (mũ rộng vành, sơ mi kem xắn tay, dây da chéo lưng, quần vải, ốp da tua, thắt lưng khoá tròn, găng, ủng), thay cho váy và khăn choàng trong LICH-DEM.md. Em giữ cổ áo kín vừa phải và đồ nghề thợ may buồm. Phần đồ cũ trong `nan/carys.py` sẽ viết lại, hiện chưa chạy trọn.
-  - Mẫu chủ game gửi chỉ dùng để đo và nhìn, không chép lưới: "NYXPAW // The Midnight Cat Burglar" của Atahan3D, "Low Poly Ranch Cowgirl" của Vault Models, "Female human body in underwear" của oiknoohs (đều CC-BY 4.0).
+- **Carys: chủ game đã chọn model** "Peasant Girl" của Mixamo (24/12), thay cho các bản tự nặn và bộ đồ cao bồi. Giữ mặt, dáng, áo; những gì đổi theo lời chủ game: tóc nâu đỏ dài tới eo, bay theo gió; da sáng hơn, môi hồng hơn, mắt xanh lục; váy lụa hai lớp thêu gấu; khăn hông dệt sọc có tua.
+  - Tệp: `nan/carys.py` (thân, váy, khăn, tóc, động tác), `nan/carys_mau_vai.py` (tô màu), `nan/carys_nguon.py` (lấy số liệu từ fbx), `nhan-vat/carys.res`, `nhan-vat/xa/carys.res`, `nhan-vat/carys_vai.png`, `nhan-vat/carys_go.png`. **Tệp fbx gốc không để trong kho** vì giấy phép Mixamo không cho phát lại tệp rời; muốn nặn lại thì cần tệp đó.
+  - Động tác: `idle` (chống hông), `talk`, `walk`, `run`, `work` (khâu buồm). Xương của model đã nối vào bộ 159; tóc 15 chuỗi, váy, đuôi khăn, hoa tai có lò xo.
+  - Dùng chung: `shaders/actor.gdshaderinc` thêm chất liệu 16 (vải và da vẽ trên một tấm, có `face_bump`) và 17 (lụa); `scripts/actor.gd` đọc `meta.face_bump`. Thân cũ không đổi.
+  - Đã thử: `co_tay`, `soat`, bộ sưu tập đều đạt, 0 lỗi; `thu-chuyen-dong.py`: 0 lỗi; gió 0,8 tới 2,6 (mức mạnh nhất trong game): tóc và váy bay, váy vẫn kín. Gió từ 8 trở lên thì váy tốc, game không có mức đó. Thân nặng 334 nghìn tam giác, bản nhẹ có rồi; **chưa đo FPS** khi đứng trong Làng Chài. Ảnh: `nan/mau/carys/buoc2-model-chu-game.jpg`.
+- Cai: chạy lại `thu-chuyen-dong.py` sau khi nặn lại thân: 119 động tác, 0 lỗi nặng, 33 lỗi nhẹ (chân trượt khi đứng dậy và đi khom, tay chạm người khi đánh). Thử gió cho Cai chưa chạy lại.
   - Sau Carys tới các thân chủ tiệm.
 
 ## Đang làm
