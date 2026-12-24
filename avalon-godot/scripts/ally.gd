@@ -44,7 +44,7 @@ func bond() -> int: return level(int(bag.friends.get(who, 0)))
 func whole() -> float: return ALL[who].cool * (1.0 - 0.05 * bond())
 func up() -> bool: return not down
 func _grow() -> void: var t: float = hero.top * ALL[who].life; if absf(t - top) > 0.5: hp = hp / top * t; top = t
-func say(what: String) -> void: var l: Array = SAYS[who][what]; sign_.text = l[randi() % l.size()]; sign_.visible = true; quiet = 3.2
+func say(what: String) -> void: var l: Array = SAYS[who][what]; sign_.text = Called.fit(l[randi() % l.size()]); sign_.visible = true; quiet = 3.2
 func _exit_tree() -> void: if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
 
 # ---------------------------------------------------------------- where he can stand, and how he gets there
