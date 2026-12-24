@@ -394,6 +394,7 @@ func _gear() -> void:      # every thing is worth what its rank may be, every gi
 
 func _vua(which: String) -> void:
 	# --- the Nameless King: every decree reaches a Cai who stands still, leaves alone one who gets out in time, ends when it should; then both his lives
+	if s.foes.is_empty() or not s.foes[0] is King: say(false, "this trial belongs on the Nameless King's map: res://maps/mo-dau-hac-thanh.json"); return
 	var k: King = s.foes[0]; var all_: Array = King.DECREES.keys(); if which.begins_with("ne"): await _dodge(k, which); return
 	if which != "" and which != "tran": all_ = Array(which.split("+"))
 	if which != "tran":

@@ -12,16 +12,18 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Quản lý 2 | đồ vật, `phu_04 phu_05 phu_06`, động tác phim | **nặn lại người và lưới da của Cai, giữ khuôn mặt đã nặn, trước hết** (`nan/mau/cai/PHIEU.md`), rồi map chương 3, 4, 5 |
 | Quản lý 3 | rà chỗ kẹt trên 120 map; đất, đá, đường, nước, cỏ; bảng lỗi chuyển động | map chương 6, 7 |
 | Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
-| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
+| Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân | trùm 7, nặn lại trùm 2; phim để sau cùng |
 
 ## Tình hình 24/12, main 296afbc: đọc bảng này, nó mới hơn bảng trên
 
 | Người | Vừa vào main | Làm tiếp |
 |---|---|---|
 | Quản lý 1 | trùm 8 hai thân, 18 vật phẩm (gộp tới b722868) | `ta_linh_khien ta_cung_gai ta_ky_si`: xem lại lúc chạy và đánh trong bão; map chương 1, 2, làng chài |
-| Quản lý 2 | **Cai mới: đầu liền da, tóc bay, tay mới. Chủ Tọa đã xem, đẹp, đã gộp (c2f0bfb)**, chờ chủ dự án duyệt | 1. Rẽ ngôi còn lộ một vệt da hồng chạy từ trán lên đỉnh: thu hẹp, cho chân tóc mọc sát. 2. Đường may ở vai áo da và khăn sau lưng thủng lỗ chỗ: vá. 3. Xuất lại Cai và `cai_giap` cho phim. 4. Rồi thêm chi tiết map chương 3, 4, 5 |
+| Quản lý 2 | **Cai mới: đầu liền da, tóc bay, tay mới. Chủ Tọa đã xem, đẹp, đã gộp (c2f0bfb)**, chờ chủ dự án duyệt | 1. Rẽ ngôi còn lộ một vệt da hồng chạy từ trán lên đỉnh: thu hẹp, cho chân tóc mọc sát. 2. Đường may ở vai áo da và khăn sau lưng thủng lỗ chỗ: vá. 3. Rồi thêm chi tiết map chương 3, 4, 5 |
 | Quản lý 3 | gộp hết tới 5610c0f; `hinh.res` đã dựng lại | **Xem mục "Quản lý 3: đợt ba" ngay dưới** |
 | Quản lý 4 | 25 vật phẩm; `soi`, `phu_09`, `phu_10`; đồng đội không còn đứng im (gộp tới 7e6789f) | 1. Ngón út tay phải mở ra ở `stab`, `thrust` (mọi thân người). 2. 43 lỗi nặng còn trong `nan/LOI-CHUYEN-DONG.md`, trừ thân `trum_02 trum_07` của họa sĩ. 3. Map chương 8, 9: nhà, đồ vật nhìn gần |
+
+**Phim (chủ dự án, 24/12): hoàn thành toàn bộ game rồi mới dựng phim.** Không ai xuất thân cho phim, không dựng khung nào cho đến khi có lời mới. Cai vẫn đang được Quản lý 2 sửa lỗi; chưa đưa bản mới xuống máy chủ dự án.
 
 ### Quản lý 3: đợt ba (chủ dự án bảo giao, 24/12)
 
