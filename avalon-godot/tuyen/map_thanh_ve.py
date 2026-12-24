@@ -29,6 +29,7 @@ def look(a, b): return round(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])),
 
 def side(a, b, turn, kind="tuong_thanh", size=1.0, ends=TOWER):      # pieces of wall from corner a to corner b, between the towers
     long = math.dist(a, b); n = round((long - 2 * ends) / (WALL * size)); d = ((b[0] - a[0]) / long, (b[1] - a[1]) / long); step = (long - 2 * ends) / n
+    if step > WALL * size + .02: size = round(step / WALL + .005, 3)      # a little larger rather than a slit between two pieces
     return [[kind, round(a[0] + d[0] * (ends + step * (i + .5)), 2), round(a[1] + d[1] * (ends + step * (i + .5)), 2), turn] + ([size] if size != 1 else []) for i in range(n)]
 
 
@@ -127,7 +128,7 @@ def ALL(Map=None, curve=None, blob=None, hall=None, ring=None):
         ["tuong_dai", -1.0, 1.3, 0], ["bao_cong", -6.5, -1.4, 14], ["dai_phun", -6.6, 3.4, 0, .9],
         ["hinh_nom", 4.4, 1.0, -20], ["hinh_nom", 6.4, .2, 0], ["hinh_nom", 8.4, .4, 20], ["hinh_nom", 4.2, 5.4, -30], ["gia_vu_khi", 10.4, 1.6, -80], ["gia_vu_khi", 6.4, 6.6, 0], ["vong_gac", -11.3, -3.1, 30], ["vong_gac", 11.3, -3.1, -30],
         ["tent", -4.4, 10.8, 25], ["round_tent", 2.6, 11.2, -20, .9], ["campfire", -1.2, 9.6, 0], ["clothesline", -.6, 12.2, 0, .8], ["bench", -2.4, 8.2, 20], ["handcart", -11.6, 1.8, 70, .8],
-        ["co_thanh", -2.8, -5.6, 0], ["co_thanh", 5.2, -4.9, 0], ["co_thanh", 10.9, 6.8, 0], ["co_thanh", -10.9, 6.7, 0], ["co_thanh", 1.4, -.9, 0], ["co_thanh", -3.6, 5.4, 0],
+        ["co_thanh", -3.1, -5.0, 0], ["co_thanh", 5.2, -4.9, 0], ["co_thanh", 10.9, 6.8, 0], ["co_thanh", -10.9, 6.7, 0], ["co_thanh", 1.4, -.9, 0], ["co_thanh", -3.6, 5.4, 0],
         ["cot_den_da", -3.8, -.2, 0], ["cot_den_da", 2.0, 3.6, 0], ["cot_den_da", -7.9, 8.1, 0], ["cot_den_da", 9.2, 4.6, 0]],
         [[[-19.5, -13.6, 1.5], [-13.0, -7.1, 1.5], [-6.0, -4.4, 1.5], [0, -3.0, 1.7], [6.0, -3.6, 1.5], [13.0, -7.1, 1.5], [19.5, -13.6, 1.5]], [[-6.0, -4.4, 1.0], [-9.5, -1.6, 1.0], [-9.4, 4.4, 1.1], [-9.2, 8.6, 1.0]], [[-9.4, 5.2, 1.0], [-5.8, 6.8, 1.0], [0.2, 6.8, 1.3], [3.0, 8.4, 1.0], [8.6, 8.4, 1.1], [11.2, 8.8, 1.0]], [[-1.2, -3.0, 1.0], [-3.4, 1.4, 1.0], [-1.6, 4.4, 1.0], [0.2, 6.8, 1.2]], [[5.8, 2.6, 1.9], [7.6, 2.8, 1.9]], [[2.8, -3.2, 1.0], [2.9, -.6, 1.0], [3.0, 3.0, .9]], [[8.4, 3.0, 1.0], [11.4, 4.4, 1.0], [11.9, 2.6, .9]], [[6.0, -3.6, 1.0], [9.8, -1.2, 1.0], [11.4, -.6, .9]], [[1.0, -4.4, 1.4], [1.0, -3.0, 1.4]]],
         [("tiem_vu_khi_go", "vu_khi", 1.2), ("tiem_giap_go", "giap", -1.2), ("tiem_quang_go", "quang", -1.2), ("tiem_trang_suc_go", "trang_suc", -1.2), ("tiem_duoc_go", "duoc", 1.2), ("tiem_luong_go", "luong", 1.2), ("tiem_tap_hoa_go", "tap_hoa", 1.2)],
