@@ -40,19 +40,39 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
 
-## Mari lifts the wounded Cai, leads him to a chair and seats him (scripts/duo.gd): their hands stay together, nobody jumps, he sits on the chair.
+## Mari fails to lift the wounded Cai alone, Carys runs up, they lift him together, lead him to a chair and seat him (scripts/duo.gd): all hands stay where they hold, nobody jumps, no planted foot slides, he sits on the chair.
 func _duo() -> void:
-	var c := Actor.make("cai"); var m := Actor.make("mari"); var d := Duo.new(); w.add_child(c); w.add_child(m); w.add_child(d); var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5}; var state := {"done": false}
-	for q in [c, m]: q.frugal = false
-	var at := func(a: Actor, b: String) -> Vector3: return a.skel.global_transform * a.skel.get_bone_global_pose(a.skel.find_bone(b)).origin
-	d.done.connect(func(): state.done = true); d.lead(c, m, o - Vector2(0.7, 0), 0.75, ch); await wait(0.3); var last := Vector3.INF; var leap := 0.0; var far := 0.0; var t := 0.0
-	while not state.done and t < 60:
-		await w.get_tree().process_frame; var dt := w.get_process_delta_time(); t += dt; var p: Vector3 = at.call(c, "head")
-		if last != Vector3.INF: leap = maxf(leap, p.distance_to(last) / dt)
-		last = p
-		if d.part in ["diu_day", "diu_di"]: far = maxf(far, at.call(c, "handL").distance_to(at.call(m, "handL")))
-	await wait(0.5); var hip: Vector3 = at.call(c, "hips"); say(state.done and far < 0.16 and leap < 2.5 and Vector2(hip.x, hip.z).distance_to(ch.at) < 0.05 and c.held == "dau_ngoi", "led to the chair in %.1f s, hands at most %.2f m apart, head at most %.1f m/s, he sits %.2f m from its middle" % [t, far, leap, Vector2(hip.x, hip.z).distance_to(ch.at)])
-	for q in [d, c, m]: q.queue_free()
+	for spear in [true, false]: await _trio(spear)
+
+func _trio(spear: bool) -> void:
+	var c := Actor.make("cai"); var m := Actor.make("mari"); var a := Duo.aunt(); var d := Duo.new(); for q in [c, m, a, d]: w.add_child(q)
+	if spear: Gear.fit(c, ["vk-thuong_cu"])
+	var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5} if spear else {"at": o + Vector2(-1.6, -1.5), "turn": 0.9}; var state := {"done": false, "said": 0, "parts": []}
+	for q in [c, m, a]: q.frugal = false
+	var at := func(x: Actor, b: String) -> Vector3: return x.skel.global_transform * x.skel.get_bone_global_pose(x.skel.find_bone(b)).origin
+	d.done.connect(func(): state.done = true); d.says.connect(func(_who, _words): state.said += 1); d.began.connect(func(p): state.parts.append(p)); d.lead(c, m, o - Vector2(0.7, 0), 0.75, ch, Callable(), a, o + Vector2(-5.5, -4.0)); await wait(0.3)
+	var last := {}; var leap := {c: 0.0, m: 0.0, a: 0.0}; var far := [0.0, 0.0, 0.0, 0.0]; var slip := 0.0; var near := INF; var tail := 0.0; var t := 0.0; var down := {}
+	while not state.done and t < 80:
+		await w.get_tree().process_frame; var dt := w.get_process_delta_time(); t += dt
+		for x: Actor in [c, m, a]:
+			var p: Vector3 = at.call(x, "head")
+			if last.has(x) and not (x == a and d.part in ["diu_thu", "diu_cho"]): leap[x] = maxf(leap[x], p.distance_to(last[x]) / dt)
+			last[x] = p
+			if d.part == "diu_di" and d.t > 0.6:      # the ball of a planted foot stays where it is; his wounded left foot is dragged
+				for S in "LR" if x != c else "R":
+					var f: Vector3 = x.skel.get_node("Plant").balls.get(S, Vector3.ZERO); var k := "%s%s" % [x.body.meta.tall, S]
+					if down.has(k) and f.y < down[k][1] + 0.004: slip = maxf(slip, Vector2(f.x, f.z).distance_to(down[k][0]))
+					if not down.has(k) or f.y > down[k][1] + 0.004 or f.y < down[k][1] - 0.001: down[k] = [Vector2(f.x, f.z), minf(f.y, down[k][1]) if down.has(k) else f.y]
+		if d.part in ["diu_day", "diu_di"]:
+			far[0] = maxf(far[0], at.call(c, "handL").distance_to(at.call(m, "handL"))); far[1] = maxf(far[1], at.call(c, "spine").distance_to(at.call(m, "handR"))); far[2] = maxf(far[2], at.call(c, "chest").distance_to(at.call(a, "handL")))
+			var hold := Geometry3D.get_closest_point_to_segment(at.call(a, "handR"), at.call(c, "armR"), at.call(c, "foreR")); far[3] = maxf(far[3], hold.distance_to(at.call(a, "handR")))
+		if d.part in ["diu_thu", "diu_cho"]: near = minf(near, Vector2(a.position.x, a.position.z).distance_to(Vector2(m.position.x, m.position.z)))
+		if d.part in ["diu_cho", "diu_di"]: var i := c.skel.find_bone("itemR"); var g := c.skel.global_transform * c.skel.get_bone_global_pose(i); tail = maxf(tail, absf((g * Vector3(0, 0, -1.14)).y - c.position.y))
+	await wait(0.5); var hip: Vector3 = at.call(c, "hips"); var off := Vector2(hip.x, hip.z).distance_to(ch.at)
+	say(state.done and state.parts == ["diu_thu", "diu_cho", "diu_den", "diu_day", "diu_di", "diu_ngoi"] and state.said == 7 and off < 0.05 and c.held == "dau_ngoi", "%s: led to the chair in %.1f s, %s, %d lines said, he sits %.2f m from its middle" % ["with his spear" if spear else "empty-handed, the chair behind them", t, " ".join(state.parts), state.said, off])
+	say(far[0] < 0.16 and far[1] < 0.25 and far[2] < 0.28 and far[3] < 0.16, "hands at most: Mari from his wrist %.2f m, from his spine %.2f; Carys from his chest %.2f, from his arm %.2f" % far)
+	say(leap[c] < 2.5 and leap[m] < 2.5 and leap[a] < 2.5 and near > 0.6 and tail < 0.06 and slip < 0.04, "heads at most %.1f %.1f %.1f m/s, Carys passes Mari at %.2f m, the end of the spear at most %.2f m off the ground, slip %.2f m" % [leap[c], leap[m], leap[a], near, tail, slip])
+	for q in [d, c, m, a]: q.queue_free()
 
 ## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
 func _rests() -> void:
