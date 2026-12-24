@@ -93,6 +93,7 @@ func paint(c: Control, big: bool) -> void:
 	if big:
 		names.append([e, "Lối ra"]); var taken: Array[Rect2] = []
 		for n in names:      # names give way to each other
+			n[1] = Names.of(n[1])
 			var w := font.get_string_size(n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x; var r := Rect2(clampf(n[0].x - w / 2, 4, c.size.x - w - 4), n[0].y + 9, w, 17)
 			for i in 8:
 				if taken.any(func(q): return q.intersects(r)): r.position.y += 17
@@ -103,6 +104,7 @@ func _keep(p: Vector2, mid: Vector2, rim: float, big: bool) -> Vector2: return p
 func _dot(c: Control, p: Vector2, r: float, col: Color) -> void: c.draw_circle(p, r + 1.3, Color(0.08, 0.05, 0.03, 0.85)); c.draw_circle(p, r, col)
 func _sign(c: Control, p: Vector2, col: Color, t: String, big: bool, name_ := "") -> void:
 	var r := 11.0 if big else 8.5; _dot(c, p, r, col); var s := int(r * 1.7); c.draw_string(font, p + Vector2(-r, s * 0.36), t, HORIZONTAL_ALIGNMENT_CENTER, r * 2, s, Color.WHITE)
+	name_ = Names.of(name_)
 	if big and name_: var w := font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; c.draw_string_outline(font, p + Vector2(-w / 2, -16), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0.10, 0.03, 0.02, 0.9)); c.draw_string(font, p + Vector2(-w / 2, -16), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("ffb0a0"))
 func _icon(c: Control, p: Vector2, id: String, big: bool, ring := Color("e8d8b0")) -> void: var r := 14.0 if big else 8.0; c.draw_circle(p, r + 1.5, ring); c.draw_circle(p, r, Color("1c1814")); var t := Items.picture(id); if t: c.draw_texture_rect(t, Rect2(p - Vector2(r, r) * 0.86, Vector2(r, r) * 1.72), false)
 func _self(c: Control, p: Vector2, r: float) -> void:      # his own head, and whither he looks

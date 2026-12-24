@@ -44,6 +44,7 @@ func sm(file: String, set_ := {}) -> ShaderMaterial:
 	return m
 
 func _ready() -> void:
+	Names.begin()
 	var t0 := Time.get_ticks_msec(); rng.seed = 2100
 	for a in [["left", KEY_A, KEY_LEFT], ["right", KEY_D, KEY_RIGHT], ["up", KEY_W, KEY_UP], ["down", KEY_S, KEY_DOWN], ["run", KEY_SHIFT, KEY_SHIFT], ["hit", KEY_SPACE, KEY_J], ["bell", KEY_Q, KEY_K], ["dash", KEY_C, KEY_L], ["talk", KEY_E, KEY_E], ["drink", KEY_H, KEY_X], ["bag", KEY_I, KEY_B], ["dialogic_default_action", KEY_ENTER, KEY_E]]:
 		if InputMap.has_action(a[0]): continue   # the second map of a game, or back from the gallery
@@ -296,12 +297,13 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	if s and not Legend.of(key): story.meet(f.id)      # who tells a hidden tale only looks like one of them
 	if s: Sound.flat("noi"); quiet = maxf(quiet, Voice.say("ke-" + key if Legend.of(key) else f.id, s) + 0.8)
 	else: Voice.hush()
-	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
+	if s: speaker.text = Called.shown() if s.begins_with("Cai: ") else f.who; says.text = Called.tale(s)
+	if s == Called.ASKS: box.visible = false; Called.open(self, story.bag, says.text, [hero.body, f.body], talk)
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
-func aside(line: String, name_ := "Cai", voice := "cai") -> void:      # said in passing, while he goes on
+func aside(line: String, name_ := "", voice := "cai") -> void:      # said in passing, while he goes on
 	if partner: return
-	speaker.text = name_; says.text = line.trim_prefix("Cai: "); box.visible = true; Sound.flat("noi"); aside_ = maxf(2.2 + 0.055 * line.length(), Voice.say(voice, line) + 0.6)
+	speaker.text = name_ if name_ else Called.shown(); says.text = Called.tale(line); box.visible = true; Sound.flat("noi"); aside_ = maxf(2.2 + 0.055 * line.length(), Voice.say(voice, line) + 0.6)
 
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR

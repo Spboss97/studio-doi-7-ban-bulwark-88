@@ -10,7 +10,7 @@ var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new()
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
 	if not playing: rng.seed = 7
-	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
+	bag = Bag.load_() if real else Bag.fresh(); bag.silent = not real; Called.now = bag.called; hero.carry(bag); bag.changed.connect(func(): unsaved = 1.0)
 	if real and not bag.done.has(Memory.key(10)) and Legend.of(world.key).is_empty():      # Elen is not among the people until the Nameless King has fallen: she stands behind his throne
 		for f in world.folk.filter(func(q): return q.id == "elen"): world.folk.erase(f); f.queue_free()
 	Fx.land = Land.picture(); Fx.land_box = Vector4(Land.X0 - Land.STEP / 2, Land.Z0 - Land.STEP / 2, 1.0 / (Land.NX * Land.STEP), 1.0 / (Land.NZ * Land.STEP)); Fx.floor_ = Land.floor_at
@@ -25,7 +25,11 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
 	if alone and not real: _ready_for(r)
 	add_child(trade); trade.begin(self); _grow(plan); if not "hai" in world.words(): world.lawn.clear()
+	if real and bag.called == "" and world.key != "mo-dau-song-ru" and OS.get_environment("CHUP") == "": _unnamed.call_deferred()
 	add_child(shop.begin(self)); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
+
+## Who comes past the fishing village without a name is asked for one here: nobody goes on without.
+func _unnamed() -> void: await get_tree().create_timer(0.8).timeout; Called.open(world, bag, "Anh không nhớ tên mình. Mọi người sẽ gọi anh là gì?", [hero.body])
 
 ## Whoever only tries out a side boss comes as strong as he would be by that chapter.
 func _ready_for(n: int) -> void:

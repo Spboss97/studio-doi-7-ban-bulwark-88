@@ -7,6 +7,7 @@ var cam := Camera3D.new(); var turn := 0.45; var tilt := 0.10; var far := 5.0; v
 var list := ItemList.new(); var row := HFlowContainer.new(); var acts := HBoxContainer.new(); var title := Label.new(); var sub := Label.new(); var ui := CanvasLayer.new(); var stage: Node3D; var queued := -1.0
 
 func _ready() -> void:
+	Names.begin()
 	ids = Cast.PEOPLE.keys() + Cast.KINDS.keys(); for i in 10: ids.append("phu_%02d" % (i + 1))
 	_room(); _panel(); add_child(cam); cam.fov = 28; cam.make_current(); var a := OS.get_cmdline_user_args()
 	if a and has_method("_do_" + a[0]): await get_tree().process_frame; call("_do_" + a[0], a[1] if a.size() > 1 else ""); return

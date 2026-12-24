@@ -2,15 +2,17 @@
  "mari/truyen": [
   "Mười. Này, anh gì ơi! Anh đứng dậy được rồi à?",
   "Lạ thật. Trước giờ em toàn đếm đến chín thôi. Hôm nay em đếm đến mười, thế là anh mở mắt.",
-  "Anh không nhớ tên mình thật sao? Vậy em gọi là anh Mười nhé.",
-  "Em là Mari. Ba chú khỏe nhất làng gỡ mãi mà anh không chịu buông cái gậy kia đấy.",
+  "Em là Mari. Còn anh, anh tên gì ạ?",
+  "Cai: Tôi... không nhớ. Hay là cứ gọi tôi là...",
+  "Anh {ten}. Vâng, em nhớ rồi. Bao giờ nhớ ra tên thật thì anh đổi lại cũng được.",
+  "Ba chú khỏe nhất làng gỡ mãi mà anh không chịu buông cái gậy kia đấy.",
   "Anh vào gặp bà Nesta đi. Bà đang vá lưới, cạnh nhà có cánh cửa xanh ấy."
  ],
  "mari": [
   "Em cũng trôi vào đây đấy. Bà bảo biển cho Sóng Ru hai người rồi, đừng đòi thêm.",
   "Bài em hát á? Em không biết ai dạy. Tự nhiên em thuộc thôi.",
   "Hễ sợ là em đếm. Đếm đến chín thì hết sợ. Anh thử xem.",
-  "Anh đi trên cát mà như người mới có chân. Bước chậm thôi, anh Mười.",
+  "Anh đi trên cát mà như người mới có chân. Bước chậm thôi, anh {ten}.",
   "Con sao biển này gãy một cánh mà vẫn sống. Để nó xuống nước, vài tháng là mọc lại.",
   "Sáng nào em cũng ra đây nhặt đồ biển trả. Hôm thì phao, hôm thì ván. Hôm nay thì anh.",
   "Tối nào cũng nghe tiếng chuông bên kia vịnh. Bà bảo đó là chuông Làng Tro.",
@@ -22,8 +24,8 @@
  ],
  "nesta/truyen": [
   "Đi được rồi thì ngồi xuống đây. Vết thương của cậu không chảy máu, nó rỉ nước biển.",
-  "Cậu tên gì?",
-  "Không biết à. Thôi, ăn cháo đi đã. Tên thì từ từ tìm.",
+  "Con Mari gọi cậu là {ten}. Tên thật đấy à?",
+  "Không biết à. Thôi, ăn cháo đi đã. Tên thật thì từ từ tìm.",
   "Còn vết bỏng hình chìa khóa trong tay cậu thì lành lâu lắm rồi.",
   "Đưa cái gậy đây tôi lau cho. Hừm. Gỗ tần bì Làng Tro. Người ta khắc cho con mỗi tuổi một vạch, vạch cuối này chưa khắc xong.",
   "Ai khắc thì tôi không biết. Chắc là người từng đợi cậu lớn lên. Tới đó mà hỏi, may ra họ biết cậu là ai.",

@@ -8,6 +8,7 @@ const ENDS := [["thuong", "set", "Lôi Thương Giáng"], ["kiem", "thanh", "Tr�
 var all := []; var at := 0; var hero := Hero.new(); var foe: Actor; var shown: Thing; var spell: Spells; var again := 0.0; var info := VBoxContainer.new(); var arena: MeshInstance3D; var side := Node3D.new(); var still := false
 
 func _ready() -> void:
+	Names.begin()
 	for id in Items.ALL: all.append([("vk" if Items.place(id) == "vk" else "tb"), id, Items.name_of(id)])
 	for id in Items.GOODS: all.append(["vp", id, Items.name_of(id)])
 	for e in ENDS: all.append(["end", e, "%s: %s" % [Items.KINDS[e[0]], e[2]]])
@@ -37,7 +38,7 @@ func _panel() -> void:
 	acts.add_child(_button("Xem lại (Space)", false, func(): again = 0.0)); acts.add_child(_button("Xoay", false, func(): spin = not spin)); acts.add_child(_button("Nhân vật và quái (G)", false, func(): get_tree().change_scene_to_file("res://bo-suu-tap.tscn"))); acts.add_child(_button("Về trại (Esc)", false, func(): get_tree().change_scene_to_file("res://main.tscn")))
 
 func _say(t: String, size := 18, col := Color("e8e0d0")) -> void:
-	var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 430; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); info.add_child(l)
+	var l := Label.new(); l.text = Called.fit(t); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 430; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); info.add_child(l)
 
 func _clean() -> void:
 	for q in [foe, shown]: if is_instance_valid(q): q.queue_free()

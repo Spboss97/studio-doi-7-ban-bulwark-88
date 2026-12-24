@@ -5,6 +5,7 @@ static var land := 0
 var list := []; var grid := GridContainer.new(); var head := Label.new(); var tabs := []
 
 func _ready() -> void:
+	Names.begin()
 	var args := Array(OS.get_cmdline_user_args())
 	if args and args[0] == "menu": _picture.call_deferred(args[1], int(args[2]))   # menu FILE LAND: a picture of this screen, then into the first map by the button
 	elif args: get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return   # tests and pictures go straight to a map
