@@ -97,12 +97,14 @@ def server():
     raise SystemExit("ComfyUI does not start, see comfy-am.txt beside the game")
 
 
-def run(flow):
-    try: pid = call("/prompt", {"prompt": flow, "client_id": "am-thanh"})["prompt_id"]
+def run(flow): return fetch(send(flow))
+def send(flow):
+    try: return call("/prompt", {"prompt": flow, "client_id": "am-thanh"})["prompt_id"]
     except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()[:600])
+def fetch(pid):
     end = time.time() + float(os.environ.get("CHO", 400))
     while time.time() < end:
-        time.sleep(0.25); h = call("/history/" + pid).get(pid)
+        time.sleep(0.25 if "CHO" not in os.environ else 2); h = call("/history/" + pid).get(pid)
         if not h: continue
         if h.get("status", {}).get("status_str") == "error": raise RuntimeError(json.dumps(h["status"].get("messages", []))[-500:])
         for o in h.get("outputs", {}).values():

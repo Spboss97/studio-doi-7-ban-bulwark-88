@@ -1,8 +1,8 @@
 """Lets ComfyUI (ACE-Step 1.5) play the twenty old pieces of nhac-co.py over again, with the sound of real instruments. The tune stays: the old playing is laid under it and only partly dissolved.
 
   <python of ComfyUI> tuyen/nhac-ai.py            -> am/nhac-ai-01.ogg ... for all that have none yet
-  ... nhac-ai.py 3 14 [tan=0.7] [giong=5]          -> these again; tan: how far it is dissolved, 0 to 1; giong: another take
-  ... nhac-ai.py do 3                              -> tries several, writes none, prints how near each stays to the tune
+  ... nhac-ai.py 3 14 [tan=0.7,0.5] [giong=5] [ma] -> these again; tan: how far it is dissolved, 0 to 1; giong: another take; ma: the first one also with the notes that the language model makes up
+Each take lies in nhac-thu/ beside am/; the most dissolved one that still is its own tune becomes am/nhac-ai-NN.ogg.
 
 A ComfyUI that is running already is used (PORT=8190 for another door); it is only asked to queue, never stopped.
 like: 1 the same notes at the same time, about 0 any other piece. What is under LEAST is not kept: the old playing stays in the game then."""
@@ -28,7 +28,7 @@ def lay(f):      # the old playing is handed to ComfyUI
 def play(k, name, sec, melt, seed, codes=False):
     q = OLD.get(str(k), {"quarter": 0.58})["quarter"]; bpm = 60 / q
     while bpm < 60: bpm *= 2
-    return am.run({"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ace_step_1.5_turbo_aio.safetensors"}},
+    return am.send({"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "ace_step_1.5_turbo_aio.safetensors"}},
         "2": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {"clip": ["1", 1], "tags": BASE + (TOWN if k in (11, 12, 13, 19) else LAND) + TAGS[k], "lyrics": "[Instrumental]", "seed": seed, "bpm": round(bpm), "duration": float(sec), "timesignature": "3", "language": "en", "keyscale": key(k), "generate_audio_codes": codes, "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
         "3": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["2", 0]}}, "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
         "9": {"class_type": "LoadAudio", "inputs": {"audio": name}}, "5": {"class_type": "VAEEncodeAudio", "inputs": {"audio": ["9", 0], "vae": ["1", 2]}},
@@ -60,20 +60,20 @@ def finish(x, k):      # as quiet as the old playing, no hiss of the beginning, 
     y = am.level(x, -21.0 if k in (11, 12, 13, 19) else -25.0, 0.7); f = min(len(y) // 4, 5 * RATE); y[-f:] *= (np.linspace(1, 0, f) ** 1.3)[:, None]; g = RATE // 20; y[:g] *= np.linspace(0, 1, g)[:, None]; return y.astype(np.float32)
 
 
-def main(a):
-    opt = {k: float(v) for k, v in (q.split("=") for q in a if "=" in q)}; ask = "do" in a; want = [int(q) for q in a if q.isdigit()] or [k for k in range(1, 21) if not (am.OUT / f"nhac-ai-{k:02d}.ogg").exists()]
+def main(a):      # all is queued at once: on a machine that others use too each piece would else have to wait for one of their long jobs
+    opt = {k: v for k, v in (q.split("=") for q in a if "=" in q)}; want = [int(q) for q in a if q.isdigit()] or [k for k in range(1, 21) if not (am.OUT / f"nhac-ai-{k:02d}.ogg").exists()]
     if "PORT" in os.environ: am.PORT = int(os.environ["PORT"])
-    c = am.server(); book = am.OUT / "nhac-ai.json"; keep = json.loads(book.read_text("utf8")) if book.exists() else {}
+    melts = [float(q) for q in opt.get("tan", "0.65,0.8,0.5").split(",")]; seed = int(opt.get("giong", 1)) * 1000; all_ = am.OUT.parent / "nhac-thu"; all_.mkdir(exist_ok=True); c = am.server(); jobs = []; old = {}; best = {}
     try:
-        for k in want:
-            f = am.OUT / f"nhac-co-{k:02d}.ogg"; x = am.decode(f.read_bytes()); there = notes(x); name = lay(f); sec = len(x) / RATE; best = None
-            for melt, codes in [(m, g) for m in (0.5, 0.65, 0.8) for g in (False, True)] if ask else [(m, bool(opt.get("ma", 0))) for m in ([opt["tan"]] if "tan" in opt else [0.8, 0.7, 0.6, 0.5])]:
-                t = time.time(); seed = int(opt.get("giong", 1)) * 1000 + k; y = play(k, name, sec, melt, seed, codes); s = like(there, notes(y)); spec = np.abs(np.fft.rfft(y[:RATE * 60].mean(1))) ** 2; fr = np.fft.rfftfreq(min(len(y), RATE * 60), 1 / RATE)
-                print(f"{k:02d} dissolved {melt:.2f} codes {int(codes)} like {s:.2f}  {len(y) / RATE:5.1f} s  above 4 kHz {100 * spec[fr > 4000].sum() / spec.sum():.1f} %  {time.time() - t:.0f} s", flush=True)
-                if ask: am.write(f"thu-{k:02d}-{int(melt * 100)}-{int(codes)}", finish(y, k), 0.45); continue
-                if s >= LEAST: best = (y, melt, s, seed); break
-            if best: am.write(f"nhac-ai-{k:02d}", finish(best[0], k), 0.45); keep[f"{k:02d}"] = {"tan": best[1], "giong": round(best[2], 2), "seed": best[3]}; book.write_text(json.dumps(keep, indent=0, sort_keys=True), "utf8")
-            elif not ask: print(f"{k:02d} strays from its tune, not kept", flush=True)
+        for k in want: x = am.decode((am.OUT / f"nhac-co-{k:02d}.ogg").read_bytes()); old[k] = (notes(x), lay(am.OUT / f"nhac-co-{k:02d}.ogg"), len(x) / RATE)
+        jobs = [(k, m, False, play(k, old[k][1], old[k][2], m, seed + k)) for m in melts for k in want] + ([(want[0], m, True, play(want[0], old[want[0]][1], old[want[0]][2], m, seed + want[0], True)) for m in melts] if "ma" in a else []); print("queued", len(jobs), " ".join(j[3] for j in jobs), flush=True)
+        for k, m, codes, pid in jobs:
+            try: y = am.fetch(pid)
+            except RuntimeError as e: print(f"{k:02d} {m} {int(codes)} FAIL {e}", flush=True); continue
+            s = like(old[k][0], notes(y)); y = finish(y, k); sp = np.abs(np.fft.rfft(y[:RATE * 60].mean(1))) ** 2; fr = np.fft.rfftfreq(min(len(y), RATE * 60), 1 / RATE); hiss = 100 * sp[fr > 4000].sum() / sp.sum(); print(f"{k:02d} dissolved {m:.2f} codes {int(codes)} like {s:.2f} {len(y) / RATE:5.1f} s above 4 kHz {hiss:.1f} %", flush=True)
+            out = am.OUT; am.OUT = all_; am.write(f"{k:02d}-{int(m * 100)}-{int(codes)}", y, 0.45); am.OUT = out
+            if s >= LEAST and not codes and m > best.get(k, (0,))[0]: best[k] = (m, s); (am.OUT / f"nhac-ai-{k:02d}.ogg").write_bytes((all_ / f"{k:02d}-{int(m * 100)}-0.ogg").read_bytes())
+        print("DONE", len(best), "of", len(want), "keep their tune", {k: (m, round(s, 2)) for k, (m, s) in sorted(best.items())}, flush=True)
     finally:
         if c: c.terminate()
 
