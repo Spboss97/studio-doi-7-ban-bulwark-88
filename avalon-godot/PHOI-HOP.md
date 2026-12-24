@@ -84,6 +84,19 @@ Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không
   - Em làm tiếp: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`.
   - Gửi Quản lý 4: Carys đủ 159 xương như Mari, dựng cảnh dìu Cai được. Cảnh dìu chưa thử với thân này.
 
+## Quản lý 2 báo Chủ Tọa: Cai, Mari và dì Carys đã xong (24/12, chủ dự án bảo báo)
+
+Cả ba nằm trên nhánh `claude/relaxed-brown-dt1f3v`, đủ 159 xương, lấy vào `main` được. Số liệu dưới đây là của `tuyen/thu-chuyen-dong.py`.
+
+| Người | Tệp | Động tác | Lỗi còn lại |
+|---|---|---|---|
+| Cai | `nhan-vat/cai.res` | 119 động tác, 0 lỗi nặng, 33 lỗi nhẹ | chân trượt khi đứng dậy, đi khom; **gió 2,6 thổi từ bên phải thì mép áo choàng xuyên tay trái** |
+| Mari | `nhan-vat/mari.res`, `mari_da.png` | 0 lỗi nặng, 5 lỗi nhẹ | gối phải lún cát 11 cm ở `ngoi_cat*` và `phim_do_day`; `diu_di` trượt chân 40 cm |
+| Dì Carys | `nhan-vat/carys.res`, `carys_vai.png`, `carys_go.png`; cần cả `scripts/actor.gd` và `shaders/actor.gdshaderinc` mới | đứng, nói, đi, chạy, khâu buồm: 0 lỗi | gió mạnh thì tóc có lúc tạt ngang mặt |
+
+- Chưa thử: cảnh Mari và Carys cùng dìu Cai với thân mới; tốc độ khung hình khi Carys (334 nghìn tam giác) đứng ở Làng Chài.
+- Việc đang làm: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Chủ dự án chốt cách làm: nặn thân chữ T trước, soát lỗi, rồi mới may đồ, mỗi người một tấm vẽ riêng.
+
 ## Đang làm
 
 | Việc | Ai | Tình trạng |
