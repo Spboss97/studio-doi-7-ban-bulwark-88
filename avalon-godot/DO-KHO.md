@@ -1,6 +1,6 @@
 # Bốn mức độ khó
 
-Chọn ở màn hình đầu, góc phải trên. Trò chơi nhớ lựa chọn. Đổi mức thì có hiệu lực từ map mở kế tiếp.
+Chọn ở màn hình đầu, góc phải trên. Trò chơi nhớ lựa chọn. Ai chưa chọn thì chơi ở **Trung bình** (`Grade.START`, chủ dự án chốt 24/12). Đổi mức thì có hiệu lực từ map mở kế tiếp.
 
 Mọi con số nằm trong `scripts/grade.gd`. Vòng báo đòn dài như nhau ở cả bốn mức: ai nhìn thấy và tránh thì không trúng.
 
@@ -50,7 +50,7 @@ python3 tuyen/thu-do-kho.py tinh-anh quai trum --lot 2 --ra ket-qua.jsonl
 ```
 
 - Chỉ một nhóm: `tinh-anh`, `quai` hoặc `trum`. Chỉ một mức: `--kho 3`. Trùm với tay giỏi: `--ne 90`. Loại vũ khí khác: `--tay thuong`, `nang`, `dao`, `cung`, `gay`; không ghi thì cầm kiếm.
-- Bài thử tự động luôn chạy ở mức Khó, trừ khi thêm `kho=0..3`; nó không đọc cũng không đụng tới lựa chọn của người chơi.
+- Bài thử tự động luôn chạy ở mức Khó (`Grade.TRIAL`), trừ khi thêm `kho=0..3`; nó không đọc cũng không đụng tới lựa chọn của người chơi.
 - Trong code: `Grade.choice(kiểu_nút)` trả về hàng nút chọn mức, gắn vào màn hình nào cũng được.
 
 # Cân sáu loại vũ khí

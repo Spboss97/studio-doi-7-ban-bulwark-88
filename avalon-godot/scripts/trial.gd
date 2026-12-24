@@ -45,7 +45,7 @@ func _grades() -> void:
 		for f: Foe in [Foe.make(4, Vector2.ZERO, h, herd), Rival.of(4, Vector2.ZERO, h, herd), Foe.make(10, Vector2.ZERO, h, herd)]: w.add_child(f); one += [f.top, f.strength, -f.breath]; f.free()
 		got.append(one)
 	say(range(3).all(func(n): return range(got[0].size()).all(func(i): return got[n + 1][i] > got[n][i])), "each measure is harder than the last: %s" % [got.map(func(l): return l.map(func(x): return snappedf(x, 0.01)))])
-	Grade.file = "user://thu-do-kho.cfg"; Grade.choose(1); Grade.now = -1; var c := ConfigFile.new(); say(c.load(Grade.file) == OK and int(c.get_value("do_kho", "muc")) == 1 and Grade.at() == Grade.START, "the choice is kept; a trial does not heed it"); DirAccess.remove_absolute(ProjectSettings.globalize_path(Grade.file)); Grade.file = Grade.FILE; say(Grade.crowd(true) == Grade.crowd(false) - 1, "on the map of a boss the creatures are one measure lower"); herd.big = kings; Grade.now = was; herd.clear_all()
+	Grade.file = "user://thu-do-kho.cfg"; Grade.choose(1); Grade.now = -1; var c := ConfigFile.new(); say(c.load(Grade.file) == OK and int(c.get_value("do_kho", "muc")) == 1 and Grade.at() == Grade.TRIAL, "the choice is kept; a trial does not heed it"); DirAccess.remove_absolute(ProjectSettings.globalize_path(Grade.file)); Grade.file = Grade.FILE; say(Grade.crowd(true) == Grade.crowd(false) - 1, "on the map of a boss the creatures are one measure lower"); herd.big = kings; Grade.now = was; herd.clear_all()
 
 func part_(_x: String) -> bool: return OS.get_environment("CHUP") != ""
 func _seen(n: String) -> void:

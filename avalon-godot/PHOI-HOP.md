@@ -339,7 +339,7 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - **Tên riêng:** `tuyen/thu-ten-anh.py` (mới) soát 4004 câu với sổ tên. Đã sửa trong `nhiem-vu.json`: Lullaby Shore thành Lullwave (3 câu), Standing Court thành Standing Courtyard, Two Fire Streams thành Twin Fire Streams; Mari trong danh sách tu viện "tám tuổi" thành "mười tuổi". **Còn 3 câu lệch, tôi chưa sửa vì không phải tệp của tôi:** `giao-dien.json` "Fitch the Fool" (sổ: the Jester), "The Gravewarden Stag" (sổ: Hart); `mo-dau.json` "Gatekeeper" cho Người Giữ Cổng (sổ: Keeper of the Gate; Gatekeeper là tên trùm khác).
 - **Đã thử:** `king rivals foes do-kho gear vua-tran pals ve finds names ally pets chu`, `test c05-m03`, `thu-nhiem-vu.py`, `ten_rieng.py`, `chu_anh.py`, `thu-trum.py --kho 3` (21 trùm, 0 lỗi) đều đạt trên bản đã gộp. Bảng bốn mức đo trước lần gộp cuối; sau khi gộp chỉ đo lại kiếm, thương, cung ở mức Khó.
 - **Chưa thử:** người thật chơi; map của các trùm khi có thú nuôi đi cùng.
-- **Đã tự chọn:** mức mặc định là Khó, vì chủ dự án vừa duyệt trùm ở mức đó. Đổi ở `Grade.START`.
+- **Chủ dự án đã chốt:** mức mặc định là Trung bình (`Grade.START`). Bài thử tự động vẫn chạy ở mức Khó (`Grade.TRIAL`), nên số đo cũ vẫn so được. Máy nào đã chọn mức rồi thì giữ mức đó.
 - **Nhờ Chủ Tọa:** 1. đặt `Grade.choice(...)` vào cửa sổ Settings mới để đổi mức giữa trò chơi. 2. Thu giọng cho 61 câu mới và các câu tên vừa sửa. 3. `ca-truc.py` và các bài `choi` cũ giờ chạy ở mức Khó; muốn như trước thì thêm `kho=1`.
 - **Lỗi hiếm còn lại, chưa sửa:** Chũi Nuốt Đèn (c04-m09) đôi lúc trồi lên ngay chỗ Cai đứng; ở c08-m08 và c09-m08 trùm phụ có lúc đứng yên không tới. Trận vẫn xong.
 

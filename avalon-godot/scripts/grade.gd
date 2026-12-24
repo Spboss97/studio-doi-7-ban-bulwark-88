@@ -1,11 +1,11 @@
 class_name Grade
 ## How hard the game is: easy, middling, hard, very hard. Chosen on the first screen (menu.gd), kept in user://do-kho.cfg, and taken up by every creature and every boss when a map is opened.
 ## All its numbers stand here. HARD is the measure the bosses were made for (Rival.WHO, Foe.HARD, King.LIFE), MIDDLING the one of the creatures (maps/quai.json, choi). The warnings on the ground are the same everywhere: whoever sees them gets away.
-## Measured with: python tuyen/thu-do-kho.py. A trial says kho=0..3 behind its map; without that it is played as START, whatever this machine has chosen.
+## Measured with: python tuyen/thu-do-kho.py. A trial says kho=0..3 behind its map; without that it is played as TRIAL, whatever this machine has chosen.
 enum {EASY, MIDDLING, HARD, CRUEL}
 const NAMES := ["Dễ", "Trung bình", "Khó", "Siêu khó"]
 const TELLS := ["Để xem truyện. Quái và trùm yếu hơn, đánh thưa, trùm không nối chiêu.", "Cho người mới. Trùm yếu hơn mức Khó một chút, thỉnh thoảng nối chiêu.", "Mức chuẩn. Trùm nổi giận khi còn nửa máu, quái áp sát đông hơn.", "Cho người đã quen tay. Trùm nổi giận ngay từ đầu, quái đông, trâu và đánh dồn."]
-const START := HARD; const FILE := "user://do-kho.cfg"
+const START := MIDDLING; const TRIAL := HARD; const FILE := "user://do-kho.cfg"
 # life, what a blow costs, how far they see, the rest between two blows (less is harder), how many more may press upon him at once, how many more there are
 const CREATURES := [[0.8, 0.6, 0.85, 1.35, -1, 1.0], [1.0, 1.0, 1.0, 1.0, 0, 1.0], [1.2, 1.2, 1.1, 0.9, 1, 1.1], [1.5, 1.6, 1.2, 0.75, 2, 1.15]]
 # what an elite has on top of that: life, what a blow costs, rest
@@ -26,7 +26,7 @@ static func of(b: Beast, what: int, guard := false) -> float: return creature(wh
 static func boss(what: int) -> float: return BOSSES[at()][what]
 static func _read() -> int:
 	var words := Array(OS.get_cmdline_user_args()); for a: String in words: if a.begins_with("kho="): return clampi(int(a.substr(4)), 0, 3)
-	if words.any(func(a: String): return not a.ends_with(".json") and a != "menu"): return START
+	if not "menu" in words and words.any(func(a: String): return not a.ends_with(".json")): return TRIAL
 	var c := ConfigFile.new(); return clampi(int(c.get_value("do_kho", "muc", START)), 0, 3) if c.load(file) == OK else START
 static func choose(n: int, keep := true) -> void:
 	now = clampi(n, 0, 3); if not keep: return
