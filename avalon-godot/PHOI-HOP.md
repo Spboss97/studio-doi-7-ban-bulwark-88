@@ -1590,3 +1590,12 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
 
 **Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
+
+## 24/12: cổ của 27 người và đồng đội ngồi với Cai (Quản lý 2)
+
+- **Cổ:** 27 thân đời trước có cổ là ống trơn ít mặt, nay nặn lại: gốc cổ loe xuống vai, có cơ hai bên và gáy, đàn ông có trái cổ. Không lồi qua áo khăn. Công cụ `nan/co.gd` và `nan/co.py`, chạy trên `.res` đã đóng nên **đóng lại thân từ `ra/*.bin` thì phải chạy lại** (cả `go_dinh`, `day_toc`, `go_lop`). Chưa làm: npc_03, npc_05, npc_07, odo (khăn che kín cổ) và linh_ma (thân trong suốt, hai lớp da sẽ lộ).
+- **Đồng đội ngồi cùng Cai bên bếp lửa** (`scripts/ally.gd`, động tác `sit_*` riêng cho cả 8 người): ngồi cách Cai chừng 1,2 m, đứng dậy cùng Cai, trúng đòn thì bật dậy. Bài thử mới `quest seats`.
+- `nan/go_lop.py`: đốm áo trong lòi qua áo ngoài, đã gỡ cho 13 người.
+- **Việc của MAP, chưa sửa:** `quest ally` báo 8 lỗi "keeps near him", bản cũ của tôi cũng báo y vậy. Đồng đội theo đúng; chính Cai (máy lái) kẹt ở (15.2, 1.35) gần lối ra map đầu, khe ở đó chỉ rộng 0,32 m mỗi bên trong khi đường đi tính 0,36 m.
+
+**Thử:** `rests co_tay soat tran duo seats gal` và `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` trên 28 thân: 27 lỗi, 3 nặng, đều là vỏ gươm của edric cắm xuống đất lúc ngồi (vỏ gắn liền hông; người thì ngồi đúng, đã soi ảnh). Chưa đo FPS.

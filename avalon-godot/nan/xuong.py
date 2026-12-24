@@ -174,6 +174,7 @@ class Clips(bones.Clips):
     def __init__(s, sk, mood=None): super().__init__(sk); s.mood = mood or {}
 
     def bake(s, name, fn, *a, **k):
+        s.__dict__.setdefault('goc', {})[name] = fn      # ngoi.py hỏi lại thế đứng
         def g(t):
             p = fn(t); f = s.mood.get(name, s.mood.get('*'))
             if f and hasattr(s.sk, 'face'): f(p, t)

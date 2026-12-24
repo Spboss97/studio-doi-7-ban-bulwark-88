@@ -66,6 +66,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "rests"]: await _rests()
 	if part in ["", "duo"]: await _duo()
 	if part in ["", "ills"]: await _ills()
+	if part in ["", "ally", "seats"]: await _ally_sits()
 	if part in ["", "ally"]: await _ally()
 	if part in ["", "gear"]: await _gear()
 	if part in ["", "blows"]: await _blows(f)
@@ -177,6 +178,23 @@ func open_() -> Vector2:      # the open ground nearest to (7.4, 0.9) with room 
 		var free := 0; for r in [1.3, 2.4]: for j in 12: if s.fits(p + Vector2.from_angle(j * TAU / 12) * r): free += 1
 		if free - ring * 0.6 > most: most = free - ring * 0.6; best = p
 	_open = best; return best
+
+func _ally_sits() -> void:      # Cai sits down by the fire, and the friend beside him; both get up again
+	Spells.peace = true; w.herd.clear_all(); var r: Repose = w.repose; r.always = true; if r.fires.is_empty(): say(false, "no fire here"); return
+	for id: String in Ally.ALL:
+		if Ally.AFTER.has(id): s.bag.done[Memory.key(Ally.AFTER[id])] = 1
+		s.meet(id); s.invite(id); var a: Ally = w.ally; var f: Vector2 = r.fires[0]; h.driven = false
+		for i in 32:
+			var p := f + Vector2.from_angle(i * TAU / 32) * 1.9; if w.roads.room(p) > 0.36 and r._nearest(p).get("kind", "") == "fire": h.place(Vector3(p.x, 0, p.y)); break
+		a.home(); await wait(0.4); r.use(); await wait(0.5); if h.sits.is_empty(): say(false, "he himself does not sit"); continue
+		var t := 0.0; while a.part != "sit" and t < 14.0: await w.get_tree().physics_frame; t += 1 / 60.0
+		await wait(1.0); var gap: float = a.flat().distance_to(w.herd.here()); var to := f - a.flat(); var looks := absf(angle_difference(a.facing, atan2(to.x, to.y))); say(a.part == "sit" and a.body.held == "sit_ground" and gap > 0.8 and gap < 4.0 and looks < 0.2, "%s sits by the fire after %.1f s, %.1f m from Cai, %.2f m from its middle" % [id, t, gap, to.length()])
+		h.stand(); t = 0.0; while a.part != "" and t < 5.0: await w.get_tree().physics_frame; t += 1 / 60.0
+		await wait(0.3); say(a.part == "" and a.body.held == "" and w.roads.room(a.flat()) > 0.15, "and gets up with him, in %.1f s" % t)
+		await wait(1.5); a.home(); r.use(); t = 0.0; while a.part != "sit" and t < 14.0: await w.get_tree().physics_frame; t += 1 / 60.0
+		a.safe = 0.0; a.suffer(4.0, h.global_position); await wait(0.1); say(a.part == "" and a.body.held == "", "a blow throws them off that place"); h.stand(); await wait(1.5)
+		if Ally.AFTER.has(id): s.bag.done.erase(Memory.key(Ally.AFTER[id]))
+	s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); Spells.peace = false
 
 func _ally() -> void:
 	Spells.peace = true; w.herd.clear_all(); s.bag.friends.clear(); s.bag.ally = ""; w.bring_ally(); say(w.ally == null and s.invite("bram") != "", "whom he has not met does not come")
