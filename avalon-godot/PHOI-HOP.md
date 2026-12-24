@@ -7,6 +7,15 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: đưa mọi tài nguyên vào game và thử lại (Quản lý 2, theo lời chủ dự án)
+
+- **Đã kê:** mở cả 129 map như người chơi mở (`nan/kiem_ke.gd`, cách dùng ở đầu tệp), ghi lại ai đứng ở đâu. Không lỗi mã. Dân, đồng đội, chủ tiệm, 10 trùm phụ, trùm chính, 100 món vũ khí và trang bị đều có trong game. Chỉ dùng bản mới nhất.
+- **Lỗi thật đã sửa, `scripts/herd.gd` `fill` (MAP xem lại giúp):** 17 trong 132 quái không bao giờ xuất hiện. Chỗ lạ thứ hai nằm ở bầy thứ mười, mà mỗi map chỉ có 4 đến 8 bầy. Nay hai bầy cuối là hai loài lạ của chương: đủ 132 con có mặt. Số quái mỗi map không đổi; phần quái lạ tăng từ khoảng 15% lên khoảng 36% số bầy (mô phỏng). Đã tự chọn cách này vì dễ hoàn lại: bỏ một dòng.
+- **Hai bài thử báo sai, đã sửa bài thử, game không đổi:** `boss_trial.gd` dò món rơi bằng lưới của quái (quái bị cấm vào làng), nay dò bằng lưới của Cai; đã cho Cai đi bằng thân thật ở c02-m06 tới đủ 30/30 món. `pet_trial.gd` chờ 1,5 giây trong khi vòng giữa của Kén tơ nổ ở giây 1,53, nay chờ 2,2 giây.
+- **Chưa xuất hiện khi mới mở map, đúng ý:** thân màn hai của trùm (đổi giữa trận), khoảng 71 màu của quái tinh anh (cả game chỉ có chừng 80 chỗ), `cai_tran` (thân mẫu), `carys_tam` (bản cũ, chờ chủ dự án cho xóa).
+- **Còn lại:** `test trai-dam-lay` (map thử đời đầu) kẹt ở `south road and small bridge`: có vật đứng trên vạch đi thẳng của bài thử ở -13.8, 1.4. Có trước lần sửa này.
+- FPS chưa đo, chưa thử trên máy thật.
+
 ## 24/12: Quản lý 1 trả lời năm câu hỏi của Chủ Tọa về trứng và quái đồng minh
 
 Phần này đã làm xong theo yêu cầu trực tiếp của chủ dự án, không còn là ý tưởng. Tin nhắn thẳng bị hệ thống chặn nên trả lời ở đây.
