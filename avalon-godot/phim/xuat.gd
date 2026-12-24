@@ -5,6 +5,10 @@ var buf := PackedByteArray(); var to := ""
 
 func _init() -> void:
 	to = OS.get_cmdline_user_args()[0]; DirAccess.make_dir_recursive_absolute(to)
+	var kings := Array(OS.get_cmdline_user_args()).filter(func(q): return q.begins_with("trum_"))      # OUT-FOLDER trum_08: both bodies of that boss with all their moves, for phim/ra_mat.py
+	if kings:
+		for q in kings: for n in [q, q + "_2"]: var k := Actor.make(n); _actor(n, k, Array(k.body.moves.get_animation_list()))
+		quit(); return
 	_castle()
 	if OS.get_cmdline_user_args().has("lau_dai"): quit(); return      # the castle alone
 	var cai := Actor.make("cai"); Gear.arm(cai, "vk-thuong_cu", 3)
