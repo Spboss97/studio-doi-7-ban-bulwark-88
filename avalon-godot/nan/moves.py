@@ -167,7 +167,7 @@ class Mover:
             if own: p.held = getattr(p, 'held', {}); p.held[side] = (g0, u0, u, p.glob('item' + side)[1])
         if own: p.face('item' + side, aim((0, 0, 1), (0, -1, 0), u, front))
         elif getattr(p, 'held', None): q = min((np.linalg.norm(np.cross(p.glob('item' + side)[1] - h[3], h[2])) for h in p.held.values())) / s.k; s.sk.short = max(getattr(s.sk, 'short', (0., 0)), (q, s.sk.frame or 0))
-        q = GH.T @ u; q = q * (1 if q @ zt > 0 else -1); p.hold[side] = float((q @ d2) / max(q @ zt, .5))      # all three joints of every finger close on it (nguoi159.py)
+        q = GH.T @ u; z_ = float(q @ zt); p.hold[side] = float((q @ d2) * z_ / max(z_ * z_, .25))      # all three joints of every finger close on it (nguoi159.py). A shaft lying along the palm has no slant to one side: there the number goes through nought, it does not leap from one end to the other
         return s.curl(p, side, curl)
 
     def skirts(s, p, extra=0., sat=0., floor=False):

@@ -454,14 +454,18 @@ const TA := {"soi": [0.60, 0.85], "linh_xuong": [0.60, 0.0], "nhen_dem": [0.60, 
 - **Còn lại, nhẹ:** `ta_ky_si` hơn mức 90 nghìn mặt 2%. Lúc chết: mép áo dưới bụng cụ cây chìm 14 cm, đuôi gậy của sư chạm sâu 16 cm giữa lúc rơi, chân người cưỡi bị ngựa đè chìm 19 cm; đều khuất hoặc thoáng qua. Đuôi `ta_soi` chìm khoảng 20 cm khi chạy và đánh nếu tắt lò xo (có từ trước, chưa sửa). Khi sư ngã, bàn chân dưới áo còn kéo lê.
 - **Chưa thử:** máy có card hình; ảnh trong bản đồ thật (thử một lần nhưng quá giờ, chưa có ảnh). `TEP.txt` chưa làm lại.
 
-## 24/12: Quản lý 4 sửa ngón tay trùm 2 giật (gửi Chủ Tọa)
+## 24/12: Quản lý 4 sửa ngón tay giật khi cầm cán (gửi Chủ Tọa)
 
-- **Nguyên nhân:** ở `attack1`, tay trái chụp mái chèo và cả bàn tay khép trong hai khung hình. `bones.py` có luật giãn nhịp cho cổ tay, chưa có cho ngón.
-- **Đã sửa** trong `nan/bones.py`: ngón xoay quá 0,36 mỗi khung thì giãn ra các khung bên cạnh. Ngón khép chậm thì giữ nguyên.
-- **Đã đo** trên bản nặn thô: `thu_trum.gd` của `trum_02`, `trum_02_2` từ 2 lỗi còn 0 (cú xoay lớn nhất của `attack1` từ 0,97 còn 0,53); `co_tay.gd` không gãy cổ tay ở `trum_02`, `trum_02_2`, `trum_08`, `bram`, `maud`.
-- **Họa sĩ cần làm:** lấy `bones.py` này rồi nặn lại `trum_02`, `trum_02_2`. Tôi không đổi hai tệp `.res` để khỏi đè lên bản đang làm.
-- Vạt áo `trum_08` rách 0,196 m lúc `die`: có sẵn từ trước, giống hệt khi dùng `bones.py` cũ. Chủ của thân này xem giúp.
-- Đã gộp `main` e955c0c. `main` này đã có 8 dòng `TA`, còn thiếu bốn con cuối: `"linh_khien": [0.75, 0.0], "cung_gai": [0.65, 0.0], "tu_si_suong": [0.75, 0.0], "ky_si": [0.65, 1.20]`. Chạy lại bài thử tinh anh với đủ 12 con: OK.
+Bản báo trước của tôi chỉ chữa phần ngọn. Chủ Tọa chỉ đúng chỗ ở `Mover.grip`; tôi kiểm lại và thấy có hai nguyên nhân, nay sửa cả hai.
+
+- **Nguyên nhân 1, `nan/moves.py`:** khi cán nằm dọc lòng bàn tay, độ nghiêng của cán nhảy từ cực này sang cực kia trong một khung. Nay số này đi qua 0 liên tục. Cán nằm ngang lòng bàn tay như thường thì ngón giữ nguyên.
+- **Nguyên nhân 2, `nan/people.py`:** thế nghỉ của đồng đội được chép mà quên chép việc tay đang cầm cán, nên khung đầu của đòn đánh, ngón khép bên ngoài cán. Rõ nhất ở `gunnar`.
+- **Lớp chặn cuối, `nan/bones.py`:** ngón xoay quá 0,36 mỗi khung thì giãn ra các khung bên cạnh.
+- **Đã đo** trên bản nặn thô, ngón xoay nhanh nhất trong 1/60 giây, trước rồi sau: `gunnar` 0,71 → 0,18; `edric` 0,64 → 0,18; `trum_07` 0,64 → 0,18; `trum_02` 0,49 → 0,18; `trum_03` 0,40 → 0,18; `trum_05` 0,37 → 0,18. Số "trước" của `trum_02`, `trum_03` đã gồm bản vá riêng của họa sĩ; số "sau" đo khi **bỏ** hai bản vá đó, nên họa sĩ có thể gỡ, để lại cũng không hại.
+- **Đã thử:** `thu_trum.gd` cho `trum_02`, `trum_03` OK; bộ sưu tập 482 động tác OK; `co_tay.gd` không gãy cổ tay ở trùm 2, 3, 5, 7 và cả bảy đồng đội; `do_tay.gd` không thêm lỗi nào so với trước.
+- **Phải nặn lại thì game mới thấy:** các tệp `.res` tôi chưa đổi. `trum_02`, `trum_03`, `trum_05`, `trum_07` do chủ của thân; bảy đồng đội nặn cùng lúc chuyển sang bộ xương 159.
+- **Lỗi khác, có từ trước, chưa sửa:** `trum_02`, `attack1`: tay trái khép bên cạnh mái chèo chứ không ôm (xem giây 0,20 và 1,05). `trum_08`, `die`: vạt áo rách 0,196 m.
+- Đã gộp `main` 57a1ae1. `TA` trên `main` còn thiếu bốn con cuối: `"linh_khien": [0.75, 0.0], "cung_gai": [0.65, 0.0], "tu_si_suong": [0.75, 0.0], "ky_si": [0.65, 1.20]`. Bài thử tinh anh với đủ 12 con: OK (chạy trước lần gộp này, trên `main` e955c0c).
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -475,7 +479,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Hai quái tinh anh: doi_do, dom_lua | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 5/9 con; nặn lại cả ba con trước |
 | Hoạt ảnh chết của 12 loài quái thường | chưa làm | | `LICH-DEM.md` xếp sau đợt nâng đồ hoạ |
 | Bốn quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | xong, chờ trộn và chờ thêm `TA` | commit có dòng này | đủ 9/9 con; mắt linh_xuong đã sửa; đã gộp `main` 839c1b8 |
-| Ngón tay trùm 2 giật ở `attack1` | xong, chờ trộn; họa sĩ nặn lại `trum_02`, `trum_02_2` | commit có dòng này | luật mới trong `nan/bones.py` |
+| Ngón tay giật khi cầm cán (trùm 2, 3, 5, 7, gunnar, edric) | xong mã nguồn, chờ trộn; chủ của thân nặn lại | commit có dòng này | `nan/moves.py`, `nan/people.py`, `nan/bones.py` |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
