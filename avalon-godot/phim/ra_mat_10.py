@@ -2,7 +2,7 @@
 exec(open(os.path.join(HERE, 'ra_mat_dat.py'), encoding='utf8').read())
 BLACK, GOLD = np.array([.010, .006, .006]), np.array([1., .55, .20])
 def props(s, g):
-    P_ = [box_((0, .10 + .2 * i, -7.4 - i * .7), (9.5 - i * .9, .2, 5.5), 0, i) for i in range(5)] + [box_((0, 1.5, -10.2), (1.9, .9, 1.2), 0, 7), box_((0, 3.2, -10.7), (2.1, 4.4, .28), 0, 8)] + [beam_((sg * (.95 - .30 * abs(i - 0)), 5.2, -10.7), (sg * (1.05 - .30 * i), 6.4 + .5 * i, -10.7), .11, .02, 9 + i, 5) for sg in (-1, 1) for i in range(4)]      # steps and a high seat
+    P_ = [box_((0, .10 + .2 * i, -7.4 - i * .7), (9.5 - i * .9, .2, 5.5), 0, i) for i in range(5)] + [box_((0, 1.5, -10.2), (1.9, .9, 1.2), 0, 7), box_((0, 2.4, -10.7), (2.1, 2.8, .28), 0, 8)] + [beam_((sg * (.95 - .30 * abs(i - 0)), 3.6, -10.7), (sg * (1.05 - .30 * i), 4.5 + .3 * i, -10.7), .11, .02, 9 + i, 5) for sg in (-1, 1) for i in range(4)]      # steps and a high seat
     for k in range(6):
         z = 2.6 - k * 3.3
         for sg in (-1, 1): whole = (k, sg) not in ((1, 1), (3, -1), (4, 1)); H = 8.6 if whole else g.uniform(2.2, 4.6); P_ += [beam_((sg * 6.2, .4, z), (sg * 6.2, H, z), .52, .46, k * 9 + sg + 3, 14), box_((sg * 6.2, .2, z), (1.5, .5, 1.5), 0, k + 9)] + ([box_((sg * 6.2, H + .2, z), (1.5, .5, 1.5), 0, k + 30)] if whole else [beam_((sg * 5., .45, z + .9), (sg * 3.7, .42, z + 2.7), .46, .44, k + 40, 14)] if k > 2 else [])
