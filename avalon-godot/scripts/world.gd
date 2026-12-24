@@ -258,6 +258,7 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	var tale := Legend.of(key)      # a quiet hidden map: who lives there tells a hidden tale (scripts/legend.gd)
 	for q in _dwellers():
+		if not tale and not q[0].begins_with("dan_") and not ResourceLoader.exists("res://nhan-vat/%s.res" % q[0]): continue      # their body is still being made
 		var who: String = q[0]; var vil := who.begins_with("dan_") and not tale; var a := Legend.body(tale, int(plan.land)) if tale else Cast.villager(int(who.right(1)), int(plan.get("wear", plan.get("land", plan.get("chapter", 1))))) if vil else Actor.make(who); var lines: Array = Cast.MAUD if who == "maud" else [Cast.PEOPLE[who][2]]; var beat := []; var small: Array = chat.get(who, [])
 		for b in (q[5] if q.size() > 5 else []): beat.append(Vector2(b[0], b[1]))
 		var f := Folk.make(a, tale.name if tale else Cast.PEOPLE[who][0], lines, Vector2(q[1], q[2]), deg_to_rad(q[3]), Land.floor_at, q[4] if q.size() > 4 else "", beat); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.small = small; f.id = who

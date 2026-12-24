@@ -90,6 +90,7 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 | **Elen** | Gọi anh trai về, dù chỉ gặp một lần | Mỗi hồi chuông mất một năm đời. Cô tự xin ở lại, không ai khóa cô |
 | **Mari**, chừng 18 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
 | **Bà Nesta**, vá lưới, chữa bệnh | Giữ Mari và làng được yên | Lúc vớt lên, Cai không có hơi thở. Bà cũng biết Mari đến từ chiếc thuyền tu viện |
+| **Carys**, 30 tuổi, thợ khâu buồm, con gái ruột bà Nesta, dì nuôi của Mari **[chủ]** | Giữ Mari không bị bỏ lại lần nữa. Cùng Mari dìu Cai dậy khỏi bãi cát | Mang tiếng người phụ nữ đẹp nhất làng, tự giễu chuyện ấy. Chồng mất tích ngoài khơi sáu năm. Không yêu đương với Cai |
 | **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai. Ông mong con đừng nhớ ra, vì nhớ ra thì con sẽ quay lại lâu đài |
 
 Mari và Cai là tình anh em. Không viết thành chuyện yêu đương: Mari là đứa trẻ anh từng cứu.
@@ -145,6 +146,20 @@ Vua chỉ gọi anh là "Người Giữ Cổng". Người đầu tiên gọi tê
 | Cai mở mắt. Mari ngồi bên anh trên cát, lưng ngược nắng **[chủ]** | MARI: "Mười. Này, anh gì ơi! Dậy đi!" |
 | Mari chợt đưa tay che miệng | MARI: "Lạ thật. Trước giờ em toàn đếm đến chín thôi." |
 | Bàn tay Cai vẫn nắm cây thương xám | MARI: "Bà ơi! Anh ấy thở rồi!" |
+
+### Cảnh nối: Đỡ anh dậy (khoảng 20 giây) **[chủ]**
+
+Lời chủ dự án: *"cảnh khi Mari đỡ Cai bị thương đứng dậy. Dì Mari đến và đỡ cùng Mari, vì cô gái trẻ không đủ sức khỏe để làm được điều đó mà không có ai phụ"*. Ngay sau khi Cai mở mắt, trước cảnh nhà bà Nesta.
+
+| Hình | Lời |
+|---|---|
+| Mari quàng tay Cai qua vai, gồng người kéo. Cai nhổm được nửa người, tay vẫn không buông cây thương | MARI: "Đứng lên nào, anh. Em đỡ." |
+| Chân Mari lún xuống cát rồi trượt. Hai người cùng khuỵu xuống | MARI: "Nặng quá... Anh ơi, đừng ngủ lại!" |
+| Mari ngoái về phía làng, gọi to | MARI: "Dì ơi! Dì Carys! Giúp con với!" |
+| Carys bỏ tấm buồm đang khâu, chạy xuống bãi, quỳ bên kia Cai, luồn tay sau lưng anh | CARYS: "Buông tay ra kẻo gãy lưng đấy, con bé này. Sang bên kia đi." |
+| Mỗi người một bên vai Cai | CARYS: "Đếm đi Mari. Con đếm giỏi mà." |
+| Ba người cùng đứng dậy, dấu chân kéo dài trên cát ướt | MARI: "Một... hai... ba!" |
+| Từ sau lưng: hai dì cháu dìu Cai về phía làng, cây thương kéo lê một vệt trên cát | CARYS: "Giỏi lắm. Giờ thì đi, từng bước một. Bà đang chờ." |
 
 ### Sóng Ru: năm cảnh, khoảng 12 đến 15 phút
 
