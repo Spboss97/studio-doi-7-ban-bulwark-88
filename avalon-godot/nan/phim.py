@@ -71,9 +71,9 @@ def cloak(m, p):
 
 
 def right(m, p):
-    """Tay phải nắm cán thương nằm trên cát: khuỷu ở trên cao, cẳng tay từ trên xuống, nên nắm tay không lật khi thân anh ngồi dậy."""
+    """Tay phải nắm cán thương nằm trên cát: khuỷu ngả ra ngoài gần mặt cát, cẳng tay chếch xuống, nên nắm tay không lật khi thân anh ngồi dậy."""
     k = m.k; mi = A(-1, 1, 1); d2 = m.H.d2 * mi; bb = unit(A(.766, .643, 0)); zt = np.cross(bb, m.H.d2); zt = unit(zt if zt[2] > 0 else -zt) * mi; off = m.sk.off('itemR'); w = HOLD * k + A(-.02, .09, -.02) * k; u = SPEAR; m.shoulder(p, 'R', w)
-    for _ in range(5): p.limb('armR', 'foreR', 'handR', w, A(-.75, .75, -.15), (0, 0, -1)); fd = p.glob('foreR')[0] @ d2; n = unit(fd - u * (fd @ u)); b = np.arccos(np.clip(n @ unit(fd), -1, 1)); H = rot(unit(np.cross(n, fd)), .42 * np.tanh(b / .42)) @ aim(zt, d2, u, n); w = HOLD * k - H @ off
+    for _ in range(5): p.limb('armR', 'foreR', 'handR', w, A(-1., .30, .12), (0, 0, -1)); fd = p.glob('foreR')[0] @ d2; n = unit(fd - u * (fd @ u)); b = np.arccos(np.clip(n @ unit(fd), -1, 1)); H = rot(unit(np.cross(n, fd)), .42 * np.tanh(b / .42)) @ aim(zt, d2, u, n); w = HOLD * k - H @ off
     p.face('handR', H); q = H.T @ u; q = q * (1 if q @ zt > 0 else -1); p.hold['R'] = float((q @ d2) / max(q @ zt, .5)); m.curl(p, 'R', 1.25); set_down(p, 'R', aim((0, 0, 1), (0, -1, 0), SPEAR, unit(A(0, 1, 0) - SPEAR * SPEAR[1])), HOLD * k)
 
 
@@ -127,7 +127,7 @@ def alone(m, C, spear):
     KNEEL = A(.34, .05, 0, 0, -.425, .235, .10, .42, 0, .05, .50, 0, 0, .02, -.09, 0, 1.15)
     def rise(t):
         """Quỳ một gối, trán gần cán thương. Ngẩng lên, dồn sức, đứng thẳng dậy."""
-        x = t * 3.4; v = np.array(kf(x, [0, .7, 1.2, 1.75, 2.35, 2.8, 3.4], [KNEEL, KNEEL + A(-.05, 0, 0, 0, 0, 0, 0, -.50, 0, *[0] * 8), KNEEL + A(.14, 0, 0, 0, .02, .05, .05, -.40, 0, *[0] * 8), A(.34, .02, 0, 0, -.22, .30, .10, -.26, 0, .05, .50, 0, 0, .02, -.09, 0, .75), A(.10, -.02, 0, 0, -.05, .26, .03, -.02, .02, .03, .40, 0, 0, .02, -.09, 0, .55), A(.0, -.05, 0, 0, -.012, .16, 0, .0, .05, .02, .30, 0, 0, .02, .10, .05 * 0, .15), A(.0, -.05, 0, .0, -.012, .12, 0, .02, .05, .02, .22, 0, 0, .02, .02, 0, 0)])); h = kf(x, [0, 1.2, 2.35, 3.4], [[1.02], [1.06], [1.22], [1.22]])[0]; p = body(v); g = A(-.24, h, .50); m.grip(p, 'R', g, U, FR, elbow=(-.8, -.4, -.4)); G, o = p.glob('itemR'); set_down(p, 'R', aim((0, 0, 1), (0, -1, 0), unit(U), unit(A(*FR) - unit(U) * unit(U)[2])), (A(-.24, 1.14, .50) + unit(U) * .0) * k)
+        x = t * 3.4; v = np.array(kf(x, [0, .7, 1.2, 1.75, 2.35, 2.8, 3.4], [KNEEL, KNEEL + A(-.05, 0, 0, 0, 0, 0, 0, -.50, 0, *[0] * 8), KNEEL + A(.14, 0, 0, 0, .02, .05, .05, -.40, 0, *[0] * 8), A(.34, .02, 0, 0, -.22, .30, .10, -.26, 0, .05, .50, 0, 0, .02, -.09, 0, .75), A(.10, -.02, 0, 0, -.05, .26, .03, -.02, .02, .03, .40, 0, 0, .02, -.09, 0, .55), A(.0, -.05, 0, 0, -.012, .16, 0, .0, .05, .02, .30, 0, 0, .02, .10, .05 * 0, .15), A(.0, -.05, 0, .0, -.012, .12, 0, .02, .05, .02, .22, 0, 0, .02, .02, 0, 0)])); h = kf(x, [0, 1.2, 1.75, 2.35, 3.4], [[1.00], [1.00], [1.06], [1.20], [1.22]])[0]; p = body(v); g = A(-.29, h, .60); m.grip(p, 'R', g, U, FR, elbow=(-.8, -.4, -.4)); G, o = p.glob('itemR'); set_down(p, 'R', aim((0, 0, 1), (0, -1, 0), unit(U), unit(A(*FR) - unit(U) * unit(U)[2])), A(-.29, 1.14, .60) * k)
         q = p.glob('shinL')[1] / k; w = 1 - smooth(1.75, 2.6, x); hang = p.glob('armL')[1] / k + A(.115, -.46, .06); at = (q + A(.02, .105, .0)) * w + hang * (1 - w); m.hand(p, 'L', at, (.9, -.1, -.6), along=unit(A(-.25, -.25, .9) * w + A(.05, -1, .15) * (1 - w)), palm=unit(A(0, -1, -.1) * w + A(-1, 0, 0) * (1 - w)), curl=.5); return sh(p)
     C.bake('phim_dung_len', rise, 3.4, False)
     TH = unit(A(.10, .10, 1.))

@@ -136,15 +136,22 @@ def coc_dam():
     C = Clips(sk)
 
     def pose(y=0., z=0., pitch=0., head=0., jaw=0., thr=0., F=((0, 0, 0), (0, 0, 0)), H_=((0, 0, 0), (0, 0, 0)), tongue=0., roll=0., tw=0., fp=0., hp=0.):
-        p = Pose(sk); p.move('hips', 0, y, z); p.turn('hips', pitch, tw, roll); p.turn('chest', 0, tw * .5); p.turn('head', head); p.turn('jaw', jaw); p.move('throat', 0, -.045 * thr, .020 * thr); [p.move(b, 0, 0, tongue / 4) for b in tg]
+        p = Pose(sk); p.move('hips', 0, y, z); p.turn('hips', pitch, tw, roll); p.turn('chest', 0, tw * .5); p.turn('head', head); p.turn('jaw', jaw); p.move('throat', 0, -.045 * thr, .020 * thr); [p.move(b, 0, 0, tongue / 4) for b in tg]; p.turn(tg[0], -.36 * smooth(0, 1, tongue))      # lưỡi phóng ngang về phía người, không cắm xuống đất
         for i, (S, g) in enumerate((('L', 1), ('R', -1))): m = A(g, 1, 1); f = J['hand'] * m + A(g * F[i][0], F[i][1], F[i][2]); p.limb('arm' + S, 'fore' + S, 'hand' + S, f, (g, .1, -.8), (0, 0, -1), eul(fp)); f = J['foot'] * m + A(g * H_[i][0], H_[i][1] + .235 * np.sin(max(hp, 0)), H_[i][2]); p.limb('thigh' + S, 'shin' + S, 'foot' + S, f, (g * .9, .55, .9), (0, .3, 1), eul(hp))
         return p
     C.bake('idle', lambda t: pose(.004 * wave(t), 0, .01 * wave(t), -.02 * wave(t), .02, .5 + .5 * wave(t, 3), tw=.03 * wave(t, 1, .2)), 2.6)
 
-    def hop(t, st, hi, du):   # sit, push, fly, land
-        if t < du: a = t / du; z = st / 2 * (1 - 2 * a); y = -.06 * np.sin(PI * min(a * 1.3, 1)) + .10 * smooth(.6, 1, a); return pose(y, 0, -.22 * smooth(.35, 1, a) + .10 * (1 - smooth(0, .3, a)), .12 * smooth(.4, 1, a), .03, .4, ((0, .10 * smooth(.5, .9, a), z + .1 * smooth(.6, 1, a)),) * 2, ((0, 0, z),) * 2, hp=1.0 * smooth(.45, 1, a), fp=.7 * smooth(.6, 1, a))
-        a = (t - du) / (1 - du); z = -st / 2 + st * smooth(.05, .85, a); y = hi * 4 * a * (1 - a) + .10 * (1 - a); return pose(y, 0, -.22 * (1 - a) + .30 * np.sin(PI * a) * a + .10 * smooth(.8, 1, a), .10, .04, .2, ((.02, .10 * (1 - smooth(.5, 1, a)), z * .6 + .1 * (1 - a) + .16 * np.sin(PI * a) * a),) * 2, ((.03, .06 * np.sin(PI * a), z),) * 2, hp=1.0 * (1 - smooth(0, .55, a)), fp=.7 * (1 - smooth(.2, .8, a)))
-    C.bake('walk', lambda t: hop(t, .46, .10, .52), .80); C.bake('run', lambda t: hop(t, .95, .26, .40), .62); sk.meta['speed'] = dict(walk=.46 / .52 / .80, run=.95 / .40 / .62)
+    def hop(t, v, hi, df, dh, early):
+        """Ngồi, đạp, bay, chống tay rồi mới đặt chân. v: đường đi trong một vòng (m). df, dh: phần của vòng mà chân sau, tay còn đứng trên đất: đứng thì lùi đúng bằng đất, không trượt."""
+        def step(a, du, lift, reach_=.30):
+            a = a % 1.; L = v * du
+            if a < du: return L / 2 - v * a, 0., a / du, -1.
+            b = (a - du) / (1 - du); m_ = -v * (1 - du) * reach_; return (2 * b ** 3 - 3 * b * b + 1) * -L / 2 + (b ** 3 - 2 * b * b + b) * m_ + (3 * b * b - 2 * b ** 3) * L / 2 + (b ** 3 - b * b) * m_, lift * np.sin(PI * b) ** .62, 1., b
+        zf, yf, cf, bf = step(t, df, .09 + .25 * hi); zh, yh, ch, bh = step(t + early, dh, .07 + .30 * hi)
+        a = t / df if t < df else 1.; b = (t - df) / (1 - df) if t >= df else 0.; y = -.06 * np.sin(PI * min(a * 1.3, 1)) + .09 * smooth(.6, 1, a) if t < df else hi * 4 * b * (1 - b) + .09 * (1 - b) ** 2
+        hp = 1.0 * smooth(.40, 1, cf) if bf < 0 else 1.0 * (1 - smooth(0, .55, bf)); fp = 0. if bh < 0 else .7 * np.sin(PI * bh) ** 1.5; pitch = -.24 * smooth(.30, 1, a) + .16 * (1 - smooth(0, .35, a)) if t < df else -.24 * (1 - smooth(0, .8, b)) + .16 * smooth(.45, 1, b)
+        dz = .235 * (1 - np.cos(hp)) + .045 * np.sin(hp); return pose(y, 0, pitch, -.7 * pitch, .035, .3 + .1 * wave(t), ((.02 * max(bh, 0) * (1 - max(bh, 0)) * 4, yh, zh + .10),) * 2, ((.03 * np.sin(PI * max(bf, 0)), yf, zf + dz),) * 2, hp=hp, fp=fp)
+    C.bake('walk', lambda t: hop(t, .46 / .52, .10, .50, .38, .10), .80); C.bake('run', lambda t: hop(t, .95 / .40, .26, .30, .15, .09), .62, fps=60); sk.meta['speed'] = dict(walk=.46 / .52 / .80, run=.95 / .40 / .62)
     C.bake('attack1', lambda t: (lambda v: pose(v[0], v[1], v[2], v[3], v[4], v[5], tongue=v[6]))(kf(t, [0, .30, .42, .50, .66, .80, 1], [(0, 0, 0, 0, .02, .5, 0), (-.04, -.08, .06, -.10, .10, 1.4, 0), (.02, .08, -.02, -.34, .62, .2, .9), (.02, .09, 0, -.34, .62, .1, 1.45), (0, .03, 0, -.25, .55, .2, .25), (0, 0, 0, 0, .06, .8, 0), (0, 0, 0, 0, .02, .5, 0)])), .95, False, marks=dict(strike=.46))
     def slam(t): v = kf(t, [0, .25, .46, .60, .70, 1], [(0, 0, 0, 0, .02), (-.10, -.03, .10, .1, .02), (.52, .10, -.45, .15, .30), (.30, .14, .10, .1, .30), (-.09, .12, .06, .1, .10), (0, 0, 0, 0, .02)]); a = pulse(t, .28, .42, .58, .68); return pose(v[0], v[1], v[2], v[3], v[4], .6, ((.10 * a, max(v[0], 0) * .9, v[1] + .10 * a),) * 2, ((.05 * a, max(v[0], 0) * .75, v[1] - .06 * a),) * 2, hp=.6 * a, fp=.5 * a)
     C.bake('attack2', slam, 1.15, False, marks=dict(strike=.78)); C.bake('hit', lambda t: (lambda e: pose(-.05 * e, -.07 * e, -.10 * e, -.15 * e, .30 * e, 1.0 * e, roll=.12 * e))(pulse(t, 0, .2, .4, 1)), .42, False)

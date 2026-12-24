@@ -417,47 +417,56 @@ static func rib(m: MB, pts: Array, w: float, col: Color, broken := false) -> voi
 
 # ---------------------------------------------------------------- old trees
 ## A trunk grown of strands that twist about each other, and roots that go down between the stones.
-static func bole(m: MB, tall: float, R: float, strands: int, twist: float, col: Color) -> void:
-	m.tube([V(0, -0.2, 0), V(0, tall * 0.35, 0), V(0, tall, 0)], [R * 0.95, R * 0.62, 0.03], dim(col, 0.8), MB.BARK, 10, 0.05)
+static func bole(m: MB, tall: float, R: float, strands: int, twist: float, col: Color, light := false) -> void:
+	m.tube([V(0, -0.2, 0), V(0, tall * 0.35, 0), V(0, tall, 0)], [R * 0.95, R * 0.62, 0.03], dim(col, 0.8), MB.BARK, 6 if light else 10, 0.05)
 	for i in strands:
 		var a := TAU * i / strands + m.r(-0.15, 0.15); var path := []; var th := []; var c := []; var far := m.r(1.9, 2.7)
 		for j in 9:
+			if light and j in [3, 5, 7]: continue
 			var t := j / 8.0; var e := a + twist * t; var d := V(cos(e), 0, sin(e))
 			if j == 0: path.append(d * R * far + V(0, -0.10, 0)); th.append(R * 0.12)
 			elif j == 1: path.append(d * R * (far * 0.62) + V(0, 0.04, 0)); th.append(R * 0.26)
 			else: var h := pow((t - 0.125) / 0.875, 1.25); path.append(d * R * lerpf(0.78, 0.03, h) + V(0, 0.10 + h * (tall - 0.10), 0)); th.append(lerpf(R * 0.46, 0.014, h))
 			c.append(dim(col, 0.85 + 0.25 * absf(sin(i * 2.3 + t * 3.0))))
-		m.tube(path, th, c, MB.BARK, 7, 0.10)
+		m.tube(path, th, c, MB.BARK, 4 if light else 7, 0.10)
 
 ## One bough: a stem that sinks and lifts its end, sprays of needles to both sides and hanging under it.
-static func bough(m: MB, l: MB, from: Vector3, d: Vector3, L: float, fall: float, lift: float, low: Color, high: Color, sprays: int, fine: float) -> void:
+## light: for a tree that stands far off. Every number is drawn as before, so both trees have the same outline; every other spray is left out and the rest are broader, of two faces.
+static func bough(m: MB, l: MB, from: Vector3, d: Vector3, L: float, fall: float, lift: float, low: Color, high: Color, sprays: int, fine: float, light := false) -> void:
 	var at := func(t: float) -> Vector3: return from + d * L * t + V(0, -fall * L * t * (1.0 - 0.35 * t) + lift * L * t * t * t, 0)
-	m.tube([at.call(0.0), at.call(0.5), at.call(0.95)], [0.030 * sqrt(L), 0.018 * sqrt(L), 0.005], Color("4c3a2b"), MB.BARK, 5)
+	if light: m.tube([at.call(0.0), at.call(0.9)], [0.030 * sqrt(L), 0.006], Color("4c3a2b"), MB.BARK, 3)
+	else: m.tube([at.call(0.0), at.call(0.5), at.call(0.95)], [0.030 * sqrt(L), 0.018 * sqrt(L), 0.005], Color("4c3a2b"), MB.BARK, 5)
 	var e := d.cross(Vector3.UP).normalized()
 	for i in sprays:
 		var t := (i + 0.6) / sprays; var p: Vector3 = at.call(t); var g: Vector3 = (at.call(minf(t + 0.06, 1.0)) - at.call(maxf(t - 0.06, 0.0))).normalized(); var sg := 1.0 if i % 2 else -1.0; var w := L * 0.42 * sin(PI * (0.22 + 0.70 * t)) * l.r(0.8, 1.2); var col := l.shade(low.lerp(high, clampf(0.15 + 0.75 * t + l.r(-0.15, 0.15), 0, 1)), 0.12); var side := (e * sg + g * 0.75 + V(0, l.r(-0.35, 0.05), 0)).normalized()
-		for q in 2:
-			var h: Vector3 = (side + V(0, -0.45 * q, 0) + g * 0.35 * q).normalized(); var turn := h.cross(V(0, 1, 0)).normalized(); l.leaf(p, h * w * (1.0 - 0.25 * q), turn * w * fine, col.darkened(0.16 * q), 0.15 + 0.45 * t, (V(0, 0.9, 0) + d * 0.45 + h * 0.3).normalized())
+		if light and (i / 2) % 2: continue
+		for q in (1 if light and i % 4 else 2):
+			var h: Vector3 = (side + V(0, -0.45 * q, 0) + g * 0.35 * q).normalized(); var turn := h.cross(V(0, 1, 0)).normalized()
+			if light: _spray(l, p, h * w * (1.04 - 0.25 * q), turn * w * fine * 2.5, col.darkened(0.16 * q), 0.15 + 0.45 * t, (V(0, 0.9, 0) + d * 0.45 + h * 0.3).normalized())
+			else: l.leaf(p, h * w * (1.0 - 0.25 * q), turn * w * fine, col.darkened(0.16 * q), 0.15 + 0.45 * t, (V(0, 0.9, 0) + d * 0.45 + h * 0.3).normalized())
 	var tip: Vector3 = at.call(0.93); l.leaf(tip, (d + V(0, lift - fall * 0.3, 0)).normalized() * L * 0.26, e * L * 0.05, high, 0.6, (V(0, 0.9, 0) + d * 0.5).normalized())
 
-static func pine(m: MB, l: MB, tall: float) -> void:
-	bole(m, tall * 0.97, 0.20, 7, 0.5, Color("54402f")); var tiers := 14
+static func _spray(l: MB, p: Vector3, along: Vector3, side: Vector3, col: Color, loose: float, nn: Vector3) -> void:      # a leaf of two faces
+	col.a = loose; var pale := col.lightened(0.08); pale.a = loose; var k := l.v.size(); l.point(p, nn, col, Vector2(0.5, 0), 0); l.point(p + along * 0.5 + side, nn, col, Vector2(0, 0.5), 0); l.point(p + along * 0.5 - side, nn, col, Vector2(1, 0.5), 0); l.point(p + along, nn, pale, Vector2(0.5, 1), 0); l.ix.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+
+static func pine(m: MB, l: MB, tall: float, light := false) -> void:
+	bole(m, tall * 0.97, 0.20, 7, 0.5, Color("54402f"), light); var tiers := 14
 	for j in tiers:
 		var t := j / float(tiers); var R := 1.42 * pow(1.0 - t, 0.80) + 0.16; var n := int(4 + 5 * (1.0 - t)); var y := lerpf(0.95, tall * 0.96, pow(t, 0.92))
-		for i in n: var a := TAU * (i + 0.5 * (j % 2)) / n + l.r(-0.2, 0.2); bough(m, l, V(0, y + l.r(-0.06, 0.06), 0), V(cos(a), 0, sin(a)), R * l.r(0.82, 1.12), 0.46 - 0.35 * t, 0.26, Color("1b3022"), Color("5b8052"), int(9 + 9 * R), 0.17)
+		for i in n: var a := TAU * (i + 0.5 * (j % 2)) / n + l.r(-0.2, 0.2); bough(m, l, V(0, y + l.r(-0.06, 0.06), 0), V(cos(a), 0, sin(a)), R * l.r(0.82, 1.12), 0.46 - 0.35 * t, 0.26, Color("1b3022"), Color("5b8052"), int(9 + 9 * R), 0.17, light)
 	for i in 5: var a := TAU * i / 5; l.leaf(V(0, tall * 0.94, 0), V(cos(a) * 0.07, 0.30, sin(a) * 0.07), V(-sin(a), 0, cos(a)) * 0.03, Color("5b8052"), 0.6, V(cos(a), 0.6, sin(a)).normalized())
 	for i in 5: var a := i * 2.4; m.tube([V(cos(a) * 0.13, 0.45 + i * 0.09, sin(a) * 0.13), V(cos(a) * 0.36, 0.42 + i * 0.09, sin(a) * 0.36)], [0.022, 0.006], Color("5d4a39"), MB.BARK, 5)      # dead stubs under the green
-	for i in 7: var a := i * 2.4 + 0.5; var t := l.r(0.35, 0.8); var R := 0.75 * (1.42 * pow(1 - t, 0.8)); var p := V(cos(a) * R, lerpf(0.95, tall, t) - R * 0.38, sin(a) * R); m.tube([p, p - V(0, 0.05, 0), p - V(0, 0.13, 0), p - V(0, 0.17, 0)], [0.012, 0.034, 0.028, 0.006], Color("7a5a3c"), MB.BARK, 6, 0.08)
-	foot(m, 0.42, 6, false)
+	for i in 7: var a := i * 2.4 + 0.5; var t := l.r(0.35, 0.8); var R := 0.75 * (1.42 * pow(1 - t, 0.8)); var p := V(cos(a) * R, lerpf(0.95, tall, t) - R * 0.38, sin(a) * R); m.tube([p, p - V(0, 0.05, 0), p - V(0, 0.13, 0), p - V(0, 0.17, 0)], [0.012, 0.034, 0.028, 0.006], Color("7a5a3c"), MB.BARK, 3 if light else 6, 0.08)
+	if not light: foot(m, 0.42, 6, false)
 
-static func yew(m: MB, l: MB, tall: float) -> void:      # the graveyard tree: a red twisted trunk, green so dark it is near black, and berries
-	bole(m, tall * 0.92, 0.25, 8, 2.2, Color("6b4433")); var tiers := 17
+static func yew(m: MB, l: MB, tall: float, light := false) -> void:      # the graveyard tree: a red twisted trunk, green so dark it is near black, and berries
+	bole(m, tall * 0.92, 0.25, 8, 2.2, Color("6b4433"), light); var tiers := 17
 	for j in tiers:
 		var t := j / float(tiers); var R := 0.70 * sin(PI * (0.26 + 0.70 * t)) + 0.14; var n := 8 if t < 0.8 else 5
 		for i in n:
-			var a := TAU * (i + 0.5 * (j % 2)) / n + l.r(-0.2, 0.2); var d := V(cos(a), 0, sin(a)); var y := lerpf(0.55, tall * 0.90, t); bough(m, l, V(0, y, 0) + d * 0.05, d, R * l.r(0.85, 1.12), -0.50, 0.12, Color("142319"), Color("3d6142"), 10, 0.20)
-			if (i * 3 + j) % 5 == 0: var p := V(0, y + R * 0.38, 0) + d * R * 0.88; l.ball(p, V(0.026, 0.028, 0.026), Color(Color("b3262a"), 0.3), MB.SKIN, 6, 4)
-	foot(m, 0.45, 7, false)
+			var a := TAU * (i + 0.5 * (j % 2)) / n + l.r(-0.2, 0.2); var d := V(cos(a), 0, sin(a)); var y := lerpf(0.55, tall * 0.90, t); bough(m, l, V(0, y, 0) + d * 0.05, d, R * l.r(0.85, 1.12), -0.50, 0.12, Color("142319"), Color("3d6142"), 10, 0.20, light)
+			if (i * 3 + j) % 5 == 0: var p := V(0, y + R * 0.38, 0) + d * R * 0.88; l.ball(p, V(0.026, 0.028, 0.026), Color(Color("b3262a"), 0.3), MB.SKIN, 4 if light else 6, 2 if light else 4)
+	if not light: foot(m, 0.45, 7, false)
 
 ## The door in the hollow oak: thick lips of bark grown round a dark that goes in, with mushrooms and a sill worn smooth.
 static func hollow(m: MB, bark: Color) -> void:

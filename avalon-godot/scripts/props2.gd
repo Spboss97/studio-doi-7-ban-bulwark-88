@@ -23,7 +23,7 @@ static func plinth(m: MB, w: float, tall: float, col: Color) -> void: Relics.pli
 static func flag(l: MB, p: Vector3, wide: float, tall: float, col: Color, torn := 0.3, sign := -1) -> void: Relics.banner(l, p, wide, tall, col, torn, sign)   # hangs from p to the right; its loose end moves in the wind
 
 # ---------------------------------------------------------------- trees
-static func grown(kind: String, s: int) -> Array:
+static func grown(kind: String, s: int, light := false) -> Array:
 	var bark := Props.BARKC; var pal := Props.PAL; var out := []
 	match kind:
 		"oak":
@@ -37,8 +37,8 @@ static func grown(kind: String, s: int) -> Array:
 			for i in 34: var q: Vector3 = l.v[l.rng.randi() % leafy] - V(0, 0.06, 0); l.ball(q, Vector3.ONE * 0.085, Color(l.shade(GOLD.lightened(0.15) if silver else Color("a8322a")), 0.3), MB.SKIN, 7, 5)
 		"pine", "yew":
 			var m := MB.new(s); var l := MB.new(s + 7)
-			if kind == "yew": Relics.yew(m, l, 3.3)
-			else: Relics.pine(m, l, m.r(4.3, 5.2))
+			if kind == "yew": Relics.yew(m, l, 3.3, light)
+			else: Relics.pine(m, l, m.r(4.3, 5.2), light)
 			out = [m, l]
 		_:   # ash_tree: burnt, a few embers left in it
 			Props.BARKC = Color("38322e"); out = Props.tree("snag", s); out[1] = MB.new(s); var m: MB = out[0]
@@ -50,6 +50,7 @@ static func make(kind: String, s: int) -> Array:
 	var m := MB.new(s * 13 + 5); var l := MB.new(s * 7 + 3)
 	match kind:
 		"oak", "hollow_oak", "apple_tree", "silver_tree", "pine", "yew", "ash_tree": return grown(kind, [61, 77][s])
+		"pine_far", "yew_far": return grown(kind.trim_suffix("_far"), [61, 77][s], true)      # the same two trees for those that stand far from the eye: a quarter of the faces (world.gd put)
 		"burnt_house": return [house(11 + s, true), l]
 		"house": return [house(14 + s, false), l]
 		"well":
