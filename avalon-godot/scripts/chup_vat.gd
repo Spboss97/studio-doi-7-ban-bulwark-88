@@ -7,6 +7,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); _light(); add_child(cam); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.make_current()
 	if a[0] == "icons": await _icons(a[1], a.slice(2)); get_tree().quit(); return
 	if a[0] == "sheet": _sheet(a[1], a[2]); get_tree().quit(); return
+	if a[0] == "patch": _patch(a[1], a.slice(2)); get_tree().quit(); return
 	if a[0] == "dress": await _dress(a[1], a.slice(2)); get_tree().quit(); return
 	var cols := int(a[1]); var H := float(a[2]); var W := float(a[3]); var n := a.size() - 4; var rows := ceili(float(n) / cols)
 	for i in n:
@@ -39,11 +40,18 @@ func _sheet(dir: String, out: String) -> void:
 	for i in l.size(): var p := Image.load_from_file("%s/%s.webp" % [dir, l[i]]); p.convert(Image.FORMAT_RGBA8); p.resize(C - 4, C - 4, Image.INTERPOLATE_LANCZOS); im.blit_rect(p, Rect2i(0, 0, C - 4, C - 4), Vector2i(i % Items.WIDE * C + 2, i / Items.WIDE * C + 2))
 	var t := PortableCompressedTexture2D.new(); t.keep_compressed_buffer = true; t.create_from_image(im, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, false, 0.88); print("sheet ", im.get_size(), " ", error_string(ResourceSaver.save(t, out)))
 
+## patch DIR id ...: only these pictures anew, on the sheet there is
+func _patch(dir: String, ids: PackedStringArray) -> void:
+	var l := Items.pictured(); var C := Items.CELL; var im: Image = load("res://vat-pham/hinh.res").get_image(); if im.is_compressed(): im.decompress()
+	im.convert(Image.FORMAT_RGBA8); var tall := ceili(float(l.size()) / Items.WIDE) * C; if im.get_height() < tall: im.crop(im.get_width(), tall)
+	for id in ids: var i := l.find(id); var p := Image.load_from_file("%s/%s.webp" % [dir, id]); p.convert(Image.FORMAT_RGBA8); p.resize(C - 4, C - 4, Image.INTERPOLATE_LANCZOS); im.blit_rect(p, Rect2i(0, 0, C - 4, C - 4), Vector2i(i % Items.WIDE * C + 2, i / Items.WIDE * C + 2))
+	var t := PortableCompressedTexture2D.new(); t.keep_compressed_buffer = true; t.create_from_image(im, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, false, 0.92); print("sheet ", im.get_size(), " ", l.size(), " ", error_string(ResourceSaver.save(t, "res://vat-pham/hinh.res")))
+
 ## dress OUT cols spec ... ; spec: weapon+helm+mail+...[/clip/share of the clip/turn/zoom/height]
 func _dress(out: String, specs: PackedStringArray) -> void:
 	var cols := int(specs[0]); specs = specs.slice(1); var n := specs.size(); var rows := ceili(float(n) / cols); var W := 1.35; var H := 2.35; var i := 0
 	for s in specs:
-		var q := s.split("/"); var z := float(q[4]) if q.size() > 4 else 1.0; var p := Node3D.new(); add_child(p); p.position = Vector3((i % cols - (cols - 1) / 2.0) * W, ((rows - 1) / 2.0 - i / cols) * H, 0); p.scale = Vector3.ONE * z; var c := Actor.make("cai"); c.tempo = 1.0; c.position.y = -(float(q[5]) if q.size() > 5 else 1.0); p.add_child(c); c.rotation.y = deg_to_rad(float(q[3]) if q.size() > 3 else 20.0); Gear.fit(c, q[0].split("+", false))
+		var q := s.split("/"); var z := float(q[4]) if q.size() > 4 else 1.0; var p := Node3D.new(); add_child(p); p.position = Vector3((i % cols - (cols - 1) / 2.0) * W, ((rows - 1) / 2.0 - i / cols) * H, 0); p.scale = Vector3.ONE * z; var c := Actor.make("cai"); Gear.own(c, not "kiem_muoi" in s); c.tempo = 1.0; c.position.y = -(float(q[5]) if q.size() > 5 else 1.0); p.add_child(c); c.rotation.y = deg_to_rad(float(q[3]) if q.size() > 3 else 20.0); Gear.fit(c, q[0].split("+", false))
 		if q.size() > 1 and q[1] != "": c.hold(q[1], 0.01); c.set_meta("at", float(q[2]) if q.size() > 2 else 0.3); c.set_meta("clip", q[1])
 		c.set_process(false); i += 1
 	cam.position = Vector3(0, 0, 8); cam.size = rows * H; var tall := int(OS.get_environment("TALL")) if OS.get_environment("TALL") else 1000; get_window().size = Vector2i(int(tall * cols * W / (rows * H)), tall); await get_tree().process_frame

@@ -152,7 +152,7 @@ func _process(dt: float) -> void:
 	clock += dt; hushed = maxf(0.0, hushed - dt); var q := move_toward(quiet, 0.0 if hushed > 0 else 1.0, dt * 2.5)
 	if q != quiet: quiet = q; for b in BUSES: _set_level(b)
 	if world and not is_instance_valid(world): _leave()
-	if world: var c := get_viewport().get_camera_3d(); ear.global_transform = Transform3D(c.global_basis if c else Basis.IDENTITY, world.him() + Vector3(0, 1.4, 0))      # it is Cai who hears, left and right are those of the picture
+	if is_instance_valid(world) and world.is_inside_tree(): var c := get_viewport().get_camera_3d(); ear.global_transform = Transform3D(c.global_basis if c else Basis.IDENTITY, world.him() + Vector3(0, 1.4, 0))      # it is Cai who hears, left and right are those of the picture
 	tick -= dt; if tick <= 0: tick = 0.25; _look()
 	_mix(decks, dt, 0.7); _mix(loops, dt, 0.45)
 	if world and not get_tree().paused: growl -= dt; if growl <= 0: growl = rng.randf_range(4.0, 9.0); _growl()

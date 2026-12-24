@@ -4,7 +4,7 @@ class_name Memory extends CanvasLayer
 const LINES := ["Ta đã bước trên một mảnh sân đá đen.", "Có người đếm. Đến chín thì ngừng.", "Có kẻ gọi ta là Người Giữ Cổng.", "\"Nó là do ta tạo ra.\"", "Trên tháp có một bóng áo trắng.",
 	"Nước khép lại trên đầu ta.", "Ghế ấy vẫn trống.", "Mỗi lần chuông ngân, giáp ta lại sáng.", "Dưới vương miện không có ai."]
 # who else speaks once this chapter is won. Cai does not know who he is until the ninth: he looks his father in the face and asks his name.
-const AFTER := {8: [["Kỵ Sĩ Quạ", "Đừng giơ thương. Lần này ta đến để tháo mũ."], ["Cai", "Ta có quen ông không?"], ["Kỵ Sĩ Quạ", "...Có. Nhưng chưa nhớ ra thì tốt hơn cho cậu."], ["Kỵ Sĩ Quạ", "Làng Tro, ta không ra lệnh đốt. Nhưng ta đã không kịp ngăn."]],
+const AFTER := {8: [["Kỵ Sĩ Quạ", "Đừng giơ kiếm. Lần này ta đến để tháo mũ."], ["Cai", "Ta có quen ông không?"], ["Kỵ Sĩ Quạ", "...Có. Nhưng chưa nhớ ra thì tốt hơn cho cậu."], ["Kỵ Sĩ Quạ", "Làng Tro, ta không ra lệnh đốt. Nhưng ta đã không kịp ngăn."]],
 	9: [["Chín hồi chuông ngân liền nhau", "Ta nhớ rồi. Ta là Cai."], ["Đêm tu viện cháy", "Ta giữ cánh cửa cho lũ trẻ chạy. Ta đã chết ở đó."], ["Cô bé đếm chuông", "Là Elen, em gái ta. Em đổi tuổi mình để gọi ta về."], ["Người tháo mũ trong tuyết", "Là cha ta."], ["Mảnh sân đá đen", "Ta đã đứng trước ngai ấy một lần, và đã thua. Lần này ta biết mình là ai."]]}
 const STAY := 4.2
 var dark := ColorRect.new(); var small := Label.new(); var line := Label.new()

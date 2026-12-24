@@ -49,7 +49,7 @@ func _cai() -> void:
 		if k == "tay": h.bag.off("vk")
 		else: own(arms[k])
 		free_(); await hears("a blow with " + k, ["vung-" + ("gay" if k == "gay" else k)], func(): h.hit(), 0.9); h.next = 0
-	own("vk-thuong_cu"); free_(); await hears("the bell", ["cai-chuong"], func(): h.bell(), 1.2)
+	own("vk-kiem_linh"); free_(); await hears("the bell", ["cai-chuong"], func(): h.bell(), 1.2)
 	free_(); await hears("a dash", ["cai-luot"], func(): h.leap(), 0.6); free_(); h.vigor = 0.0; await hears("no strength left", ["cai-het"], func(): h.leap(), 0.0)
 	free_(); h.hp = 20.0; await hears("a draught", ["cai-uong"], func(): h.drink(), 0.9); free_(); await hears("he is hurt", ["cai-dau"], func(): h.suffer(5.0, Vector3.ZERO), 0.1)
 	free_(); await hears("he falls", ["cai-guc"], func(): h.suffer(9999.0, Vector3.ZERO), 0.1); await hears("he wakes in the camp", ["cai-day"], func(): await wait(3.4), 0.2); free_(); h.busy = false

@@ -126,6 +126,7 @@ func _tell() -> void:      # the chosen thing
 
 func _doll() -> void:
 	if doll == null: doll = Actor.make("cai"); doll.tempo = 1.0; doll.process_mode = Node.PROCESS_MODE_ALWAYS; view.add_child(doll)
+	Gear.own(doll, bag.count(Bag.OWN) > 0)
 	for p in Items.PLACES:
 		var t := bag.at(p); var k := "%s:%d" % [t.get("id", ""), t.get("forge", 0)]; if gear_of.get(p, ":0") == k: continue
 		gear_of[p] = k

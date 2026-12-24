@@ -215,15 +215,22 @@ class Pair:
         if name != 'diu_ngoi' or w > .01: pm.ne = .24 * w
         return pc, pm
 
+    def dai(s, m): return np.linalg.norm(m.sk.off("foreR")) + np.linalg.norm(m.sk.off("handR"))
+
     def aunt(s, name, t):
         """Thế của Carys: tay trái luồn sau lưng Cai, trên tay Mari; tay phải nắm bắp tay phải của anh. Trong khung của chính cô."""
         m, k, kc = s.a, s.a.k, s.c.k; pc = s.both(name, t)[0]; x = t * DEN; first = name == 'diu_den'; last = name == 'diu_ngoi'
-        back = smooth(1.75, 2.75, x) if first else 1 - smooth(.72, .90, t) if last else 1.; hold = smooth(1.05, 1.75, x) if first else 1 - smooth(.42, .58, t) if last else 1.; p = body(m, s.AUNT[name](t, k), back)
+        back = smooth(1.75, 2.75, x) if first else 1 - smooth(.72, .90, t) if last else 1.; hold = smooth(1.05, 1.75, x) if first else 1 - smooth(.42, .58, t) if last else 1.; v = np.array(s.AUNT[name](t, k), float); p = body(m, v, back)
+        # chỗ nắm trên bắp tay anh. Xa quá tầm tay thì nắm cao lên gần vai anh, còn thiếu bao nhiêu thì cả người cô ghé tới
+        e, a = pc.glob('foreR')[1], pc.glob('armR')[1]; dai = s.dai(m); cho = lambda f: e * f + a * (1 - f) + A(-.080, -.030, .095) - SIDE2; f = .66 - .46 * hold * smooth(.86, 1.10, np.linalg.norm(cho(.66) - p.glob('armR')[1]) / dai)
+        for _ in range(3):
+            g = cho(f) - p.glob('armR')[1]; n_ = np.linalg.norm(g); q = n_ - .93 * dai; q = .5 * (q + np.sqrt(q * q + .0004)) * hold
+            v[3:6] += g / n_ * A(1, .6, 1) * q / k; p = body(m, v, back)
         # tay trái
         G, o = pc.glob('chest'); at = o + G @ (A(-.010, .055, -.232) * kc) - SIDE2; ax = unit(G @ A(.95, -.12, .16)); pl = unit(G @ A(-.15, .05, 1.)); hang = p.glob('armL')[1] + A(.10, -.44, .08) * k; w = back; p.turn('claviL', 0, -.12 * w, 0)
         m.hand(p, 'L', (at * w + hang * (1 - w) + A(-.06, -.04, -.16) * 4 * w * (1 - w)) / k, A(.1, -.6, -1.), along=unit(ax * w + A(.05, -1, .15) * (1 - w)), palm=unit(pl * w + A(-1, 0, 0) * (1 - w)), curl=.34)
         # tay phải
-        e, a = pc.glob('foreR')[1], pc.glob('armR')[1]; at = e * .66 + a * .34 + A(-.080, -.030, .095) - SIDE2; hang = p.glob('armR')[1] + A(-.10, -.44, .08) * k; w = hold; al, pl, el, cu = A(.85, .25, .10), A(.25, -.05, -1.), A(-1., -.6, .15), .62; rest = A(-.05, -1, .15), A(1, 0, 0), A(-.6, -.8, -.4), .32
+        at = cho(f); hang = p.glob('armR')[1] + A(-.10, -.44, .08) * k; w = hold; al, pl, el, cu = A(.85, .25, .10), A(.25, -.05, -1.), A(-1., -.6, .15), .62; rest = A(-.05, -1, .15), A(1, 0, 0), A(-.6, -.8, -.4), .32
         if last:      # như Mari: chống tay lên đùi mình, anh ngồi yên rồi mới đứng thẳng
             q = smooth(.40, .56, t); w = 1 - smooth(.80, .94, t); o0 = p.glob('thighR')[1]; o1 = p.glob('shinR')[1]; th = unit(o1 - o0); up_ = A(-.25, 1, .1); up_ = unit(up_ - th * (up_ @ th)); on = o0 + (o1 - o0) * .66 + up_ * .125 * k - th * .06; at = at * (1 - q) + on * q + A(-.10, .0, .16) * 4 * q * (1 - q)
             al = al * (1 - q) + unit(th + A(.35, 0, 0)) * q; pl = pl * (1 - q) - up_ * q; el = el * (1 - q) + A(-1., .1, -.5) * q; cu = .62 * (1 - q) + .22 * q
@@ -294,19 +301,8 @@ def mari_clips(m, C):
 
 
 def carys_clips(m, C):
-    """Gọi trong tệp nặn của Carys sau common(...). Cần xương người và hai tay không."""
+    """carys_diu.py gọi: nướng trên bộ xương có sẵn, không cần model gốc."""
     d = Pair(carys=m); k = m.k; meta = m.sk.meta; meta['duo'] = [float(-x) for x in SIDE2]; meta.setdefault('speed', {})
     def skirted(p): return aside(m.skirts(p, sat=.45 * smooth(.10, .42, -p.t['hips'][1] / k), long=1.), -1)
     for n in d.AUNT: secs = d.BODY[n][2]; C.bake(n, lambda t, n=n, secs=secs: spoken(skirted(d.aunt(n, t)), n, t, secs, TALK2), secs, n in d.LOOPS, fps=60 if n == 'diu_di' else 30)
     run = dict(stride=.66, lift=.17, duty=.42, bob=.030, lean=.20, sway=.012, twist=.16, run=1., heel=.85); v = 3.0; C.bake('diu_chay', lambda t: m.go(t, **run), run['stride'] / run['duty'] * k / v, fps=60); meta['speed'].update(diu_di=STEP / SECS, diu_chay=v)
-
-
-def carys_tam():
-    """Thân tạm cho dì Carys tới khi có carys.res: người đàn bà dan_0 không xách giỏ, ghi ra ra/carys_tam.bin."""
-    import people, os; common_, finish_ = people.common, Human.finish
-    def common(m, C, *a, **q): common_(m, C, lambda p, t, mode: m.swing(p, t) if mode == 'walk' else [m.hand(p, S, p.glob('arm' + S)[1] / m.k + A(g * .10, -.46, .07), curl=.35) for S, g in (('L', 1), ('R', -1))], *a[1:], **q); carys_clips(m, C)
-    def finish(h, path, C=None, *a, **q): b = h.sk.i('basket'); h.M.parts = [z for z in h.M.parts if z.w is None or z.w.shape[1] <= b or z.w[:, b].max() < .5]; return finish_(h, os.path.join(os.path.dirname(path), 'carys_tam.bin'), C, *a, **q)
-    people.common, Human.finish = common, finish; people.dan_0()
-
-
-if __name__ == '__main__': carys_tam()

@@ -37,7 +37,7 @@ func _read() -> void:      # houses and trees of this land
 		houses.append([p, k[1], deg_to_rad(float(q[3]) if q.size() > 3 and (q[3] is float or q[3] is int) else 0.0)])
 
 func _process(dt: float) -> void:
-	corner.visible = not story.hud.hide_ and world.clock.visible and not book.visible
+	corner.visible = not story.hud.hide_ and not Speech.on and world.clock.visible and not book.visible
 	if book.visible: return
 	next -= dt
 	if next < 0.0:      # who is near is looked up ten times a second, he himself moves in every picture
@@ -78,7 +78,7 @@ func paint(c: Control, big: bool) -> void:
 	for f in story.foes: if is_instance_valid(f) and not f.dead: _sign(c, _keep(put(c, _flat(f), big), mid, rim, big), Color("a01c14"), "!", big, f.tag.text.split("\n")[0])
 	var names := []
 	for f in world.folk:
-		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-thuong_cu", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
+		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-kiem_linh", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
 		if f.id == Craft.want(story.chapter) and story.trade.stage() < 2: _sign(c, p, Color("c89020"), "?", big)
 		elif trade: _icon(c, p, trade, big)
 		else: _dot(c, p, 4.5 if big else 3.6, Color("ffe08a"))

@@ -10,7 +10,7 @@
    "shop": "vu_khi",
    "hello": [
     "Đứng bên trái ta mà nói. Bên phải ta không còn tai để nghe.",
-    "Lại là cậu. Cây thương ấy vẫn chưa gãy à?"
+    "Lại là cậu. Thanh kiếm ấy vẫn chưa rút ra được à?"
    ],
    "ask": [
     [
@@ -29,9 +29,9 @@
      "Ta chỉ kể cái ta thấy. Nghĩ gì là việc của cậu."
     ],
     [
-     "Hỏi về cây thương của mình",
-     "Đưa đây xem. Gỗ tần bì, tay thợ quê. Còn cái mũi này thì không phải thép quê.",
-     "Trên cán có mấy vạch khắc. Trẻ con hay khắc thế để đo mình lớn. Vạch cuối còn dở.",
+     "Hỏi về thanh kiếm bên hông",
+     "Đưa đây xem. Vỏ gỗ tần bì, tay thợ quê. Còn thứ nằm bên trong thì không phải thép quê.",
+     "Trên vỏ có mấy vạch khắc. Trẻ con hay khắc thế để đo mình lớn. Vạch cuối còn dở.",
      "Cai: Ta không nhớ ai đã khắc."
     ]
    ],
@@ -168,7 +168,7 @@
    "shop": "luong",
    "hello": [
     "Bánh vừa ra lò! Cầm lấy, cầm lấy, nóng tay thì thổi. Anh ở xa tới hả?",
-    "A, anh cầm thương! Hôm nay có bánh táo, em để phần anh cái cháy ít nhất."
+    "A, anh kiếm rút không ra! Hôm nay có bánh táo, em để phần anh cái cháy ít nhất."
    ],
    "ask": [
     [
@@ -281,8 +281,8 @@
      "Rèn đẹp. Tôi ghét là nó đẹp."
     ],
     [
-     "Hỏi về mũi thương",
-     "Đưa vào lửa. Thấy không. Lửa ngả sang nó.",
+     "Hỏi về thanh kiếm bên hông",
+     "Để nó gần lửa, cả vỏ. Thấy không. Lửa ngả sang nó.",
      "Thép thường thì chịu lửa. Cái này lửa chịu nó. Lên Mỏ Đồng Đỏ mà hỏi người biết nhiều hơn tôi."
     ],
     [
@@ -443,7 +443,7 @@
    "rest": 20,
    "hello": [
     "Vào đi, chùi giày trước đã. Giường sạch, chăn dày, giá không mặc cả.",
-    "Phòng cuối hành lang vẫn để cho cậu đấy. Đừng gác thương lên gối."
+    "Phòng cuối hành lang vẫn để cho cậu đấy. Đừng gác kiếm lên gối."
    ],
    "ask": [
     [
@@ -743,8 +743,8 @@
      "Có người lấy lưng chặn cửa, cho tới khi sắt chịu thua trước. Tôi khoẻ, nhưng tôi không làm nổi. Tôi không khoe chuyện đó."
     ],
     [
-     "Hỏi về cây thương của mình",
-     "Ôi trời, đường thép này! Hoa nước chạy ngược! Tôi trả anh cả cái lò! Cả cái búa nữa!",
+     "Hỏi về thanh kiếm bên hông",
+     "Ôi trời, rút không nhúc nhích! Mà nghe nó ngân bên trong kìa! Tôi trả anh cả cái lò! Cả cái búa nữa!",
      "Cai: Không bán.",
      "Đúng. Đừng bán. Nếu là tôi thì tôi cũng ôm nó mà ngủ."
     ]
@@ -1218,7 +1218,7 @@
      "Tôi hỏi đầu to bao nhiêu. Họ nhìn nhau. Không ai trả lời được! Đầu vua mình mà không ai từng thấy!"
     ],
     [
-     "Hỏi về mũi thương",
+     "Hỏi về thanh kiếm bên hông",
      "Để tai tôi lên xem nào. Đây, tai điếc mà nghe thép thì vẫn được. Nghe chưa? Nó ngâm.",
      "Nó ngâm cùng một điệu với trái núi. Tôi mà là cậu thì tôi đi theo điệu ấy.",
      "Cai: Ta đang đi theo nó đây.",
@@ -1390,7 +1390,7 @@
     [
      "Hỏi về người không cởi giáp",
      "Ông ấy có tới, tuần trước. Đứng ngoài hiên, tuyết ngập tới đầu gối. Ta bảo vào ngâm chân đi, sắt không ấm được đâu.",
-     "Ông ấy hỏi: có ai mang cây thương đi qua chưa, trông có khoẻ không. Chỉ hỏi thế, rồi đi.",
+     "Ông ấy hỏi: có ai đeo thanh kiếm vỏ gỗ đi qua chưa, trông có khoẻ không. Chỉ hỏi thế, rồi đi.",
      "Cai: Bà trả lời sao?",
      "Ta bảo chưa tới. Giờ thì con tới rồi. Con khoẻ không?"
     ],

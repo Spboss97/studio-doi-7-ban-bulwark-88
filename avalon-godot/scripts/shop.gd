@@ -97,7 +97,7 @@ func _detail() -> void:
 	var one: int = (worth(t) if gear else worth_of(pick)) if selling else price(pick)
 	for n: int in [1] if gear else [1, 5, 20]:
 		var can: bool = (gear or bag.count(pick) >= n) if selling else bag.count("vp-dong_vang") >= one * n
-		row.add_child(ui._button("%s%s  ·  %d vàng" % ["Bán" if selling else "Mua", " %d" % n if not gear else "", one * n], (sell if selling else buy).bind(n), n == 1, not can))
+		row.add_child(ui._button("%s%s  ·  %d vàng" % ["Bán" if selling else Names.of("Mua"), " %d" % n if not gear else "", one * n], (sell if selling else buy).bind(n), n == 1, not can))
 	right.add_child(ui._label(word, 18, Color("a8e89a"), 526))
 
 func buy(n := 1) -> bool:
