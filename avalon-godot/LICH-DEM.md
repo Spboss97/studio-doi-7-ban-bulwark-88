@@ -14,6 +14,17 @@ Chủ dự án nhắc lại lần hai: khi vắng mặt, chia đều việc nân
 | Quản lý 4 | đủ 12 tinh anh, luật ngón tay, phế tích và đồ u ám | `phu_09 phu_10` thêm xương và chi tiết; map chương 8, 9. **Không sửa `cai` nữa**, Quản lý 2 đang giữ |
 | Chủ Tọa và họa sĩ | trùm 1, 2, 3, 4, 5, 9 đủ hai thân; ba phim nháp | trùm 6, 7; phim bản hai |
 
+## Tình hình 24/12, main 296afbc: đọc bảng này, nó mới hơn bảng trên
+
+| Người | Vừa vào main | Làm tiếp |
+|---|---|---|
+| Quản lý 1 | vua và `phu_03` hết lỗi chân | trùm 8 cả hai thân; vật phẩm `nan/vat_ren.py` (thêm `vp-dau_toi`, `vp-an_tho`) |
+| Quản lý 2 | chín món chương 3, 4, 5 | **Cai, trước hết.** Tóc mới có springs vì gió đã thổi tóc |
+| Quản lý 3 | map chương 6, 7; ba tinh anh; 21 vật phẩm, đã có hình trong túi | 1. Hai chỗ giãn còn lại: `ta_qua_sat` lúc chết, `ta_doi_do` ở `attack2`. 2. Đặt vào mã các thứ trong `COT-TRUYEN-AN.md` còn thiếu: ba đống lửa ở `c08-an1`, năm hạt giống ở `c09-an1`; tránh vật mới của Quản lý 4. 3. Xem 18 món mọc hoang trên map thật (`-- trade THƯ_MỤC res://maps/TÊN.json`), món nào chìm trong cỏ thì nâng lên |
+| Quản lý 4 | map chương 8, 9; ba tinh anh | vật phẩm `nan/vat_thuoc.py`; rồi `phu_09 phu_10` nếu chưa xong |
+
+**Mới trong game, ai nặn thân cũng cần biết:** gió, mưa, tuyết, nước nay tác động lên mọi thân (`scripts/air.gd`, `Actor._weather`, `scripts/traces.gd`). Gió đẩy mọi springs, nên vải và lông dài cần shields. Xem bằng `nan/chup_gio.gd`. Bản đồ phím M vẽ nhà từ `KINDS` và cây từ `TREES`; món mới có khung chữ nhật từ 3,4 m² trở lên sẽ hiện như mái nhà.
+
 ## Lỗi chuyển động nặng: ai sửa thân nào (bảng `nan/LOI-CHUYEN-DONG.md`)
 
 | Người | Thân | Ghi chú |
