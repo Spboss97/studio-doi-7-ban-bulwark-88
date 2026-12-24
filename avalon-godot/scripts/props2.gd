@@ -369,9 +369,29 @@ static func make(kind: String, s: int) -> Array:
 static func _candle(m: MB, p: Vector3, tall: float) -> void: Relics.candle(m, p, tall)
 
 static func bridge(s: int, long: float, wide: float, col: Color) -> MB: return Mason.bridge(s, long, wide, col)   # of stone, along +z from 0 to long
-static func flower(s: int) -> MB:
-	var m := MB.new(s); var cols := [Color("d9d3e8"), Color("8f9fd6"), Color("e3c46a"), Color("d98fa6")]
-	for i in 5: var a := m.r(0, TAU); var d := V(cos(a), 0, sin(a)) * m.r(0.02, 0.16); var h := m.r(0.2, 0.38); m.blade(d, h, d * 0.3, 0.008, Color("3d5a30"), Color("6f9145"), 2, 1.0); var top := d * 1.3 + V(0, h * 0.97, 0); for j in 6: var b := TAU * j / 6; m.leaf(top, V(cos(b), 0.35, sin(b)) * 0.055, V(-sin(b), 0, cos(b)) * 0.02, cols[s % 4], 1.0, Vector3.UP)
+static func flower(s: int) -> MB:   # 1 bluebells, 2 buttercups, 3 a foxglove, 4 windflowers
+	var m := MB.new(s); var kind := s % 4; var low := Color("3d5a30"); var pale := Color("6f9145")
+	for i in 6:   # leaves at the foot
+		var a := TAU * i / 6 + m.r(-0.4, 0.4); var d := V(cos(a), 0, sin(a)); var g := m.r(0.10, 0.17)
+		if kind == 1: m.blade(d * 0.03, g * 1.2, d * g * 1.1, 0.010, low, pale, 3, 0.6, (Vector3.UP + d * 0.4).normalized())
+		else: m.leaf(d * 0.02 + V(0, 0.008, 0), d * g + V(0, g * m.r(0.2, 0.7), 0), d.cross(Vector3.UP) * g * (0.30 if kind == 3 else 0.20), low.lerp(pale, m.r(0.1, 0.7)), 0.4, (Vector3.UP + d * 0.4).normalized())
+	for i in [4, 5, 3][kind - 1] if kind else 5:
+		var a := m.r(0, TAU); var d := V(cos(a), 0, sin(a)); var foot := d * m.r(0.02, 0.15); var h := m.r(0.20, 0.38); var top := foot * 1.3 + V(0, h * 0.97, 0); m.blade(foot, h, foot * 0.3, 0.007, low, pale, 3, 1.0)
+		match kind:
+			0, 2:
+				var six := 6 if kind == 0 else 5; var c := Color("ddd8ea") if kind == 0 else Color("e6c13e"); var R := 0.062 if kind == 0 else 0.056; var cup := 0.30 if kind == 0 else 0.40; var tilt := Basis(V(-sin(a), 0, cos(a)), -m.r(0.1, 0.5))
+				for j in six: var b := TAU * j / six; m.leaf(top, tilt * V(cos(b), cup, sin(b)) * R, tilt * V(-sin(b), 0, cos(b)) * R * 0.42, c.lerp(Color("b9a5d6"), 0.35 * (j % 2)) if kind == 0 else c.darkened(0.08 * (j % 2)), 1.0, (tilt * V(cos(b) * 0.4, 1, sin(b) * 0.4)).normalized())
+				for j in 4: var b := TAU * j / 4; m.leaf(top + tilt * V(0, 0.006, 0), tilt * V(cos(b) * 0.012, 0.018, sin(b) * 0.012), tilt * V(-sin(b), 0, cos(b)) * 0.006, Color("e9c23c") if kind == 0 else Color("b98a22"), 1.0, Vector3.UP)
+				if kind == 0: for j in 3: var b := TAU * j / 3 + a; m.leaf(foot * 1.15 + V(0, h * 0.62, 0), V(cos(b), 0.35, sin(b)) * 0.05, V(-sin(b), 0, cos(b)) * 0.012, pale, 0.7, Vector3.UP)
+			1:   # the stalk nods, its bells hang to one side
+				for j in 5:   # each larger than life, to be seen from the camera's height
+					var q := top + d * 0.022 * j - V(0, 0.0045 * j * j - 0.004 * j, 0); var c := Color("8f9fe6").lerp(Color("b3a0ec"), j / 5.0); if j: m.leaf(top + d * 0.022 * (j - 1) - V(0, 0.0045 * (j - 1) * (j - 1) - 0.004 * (j - 1), 0), d * 0.024 - V(0, 0.004 * j, 0), V(0, 0.003, 0), pale, 1.0, Vector3.UP)
+					for b_ in 4: var b := TAU * b_ / 4 + j; var e := V(cos(b), 0, sin(b)); m.leaf(q, e * 0.032 - V(0, 0.062 - 0.006 * j, 0), e.cross(Vector3.UP) * 0.020, c, 1.0, (e + V(0, 0.5, 0)).normalized())
+			3:   # bells one above the other, the lowest widest, buds at the top
+				var tall: float = 0.44 + 0.08 * i; m.blade(foot, tall + 0.05, foot * 0.4, 0.010, low, pale, 3, 1.0)
+				for j in 9:
+					var t := j / 8.0; var b := j * 2.1; var e := V(cos(b), 0, sin(b)); var q := foot * (1 + 0.4 * t) + V(0, lerpf(0.17, tall + 0.03, t), 0); var g := lerpf(0.078, 0.026, t); var c := Color("dc86a6").lerp(Color("a8b06a"), smoothstep(0.75, 1.0, t))
+					for sd in [-1.0, 1.0]: m.leaf(q, e * g - V(0, g * 0.75, 0), (e.cross(Vector3.UP) * 0.7 + V(0, 0.5, 0) * sd).normalized() * g * 0.36, c.lightened(0.12) if sd > 0 else c.darkened(0.12), 0.5 + 0.5 * t, (e + V(0, 0.6, 0)).normalized())
 	return m
 static func rubble(s: int, col := Color("8a857c")) -> MB:
 	var m := MB.new(s)
