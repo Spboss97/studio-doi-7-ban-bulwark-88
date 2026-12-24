@@ -119,7 +119,7 @@ def lo(c, r=.020, tall=.070, cork='a07a4c', glow=.05, label=False):
 def nho(h):
     """Ô màu: mọi miếng da vào ô 5, mọi lọn tóc sáng vào ô 6."""
     for q in h.M.parts:
-        if getattr(q, 'mouth', None): continue
+        if getattr(q, 'mouth', None) or getattr(q, 'giu', None): continue
         q.slot[q.stuff == SKIN] = 5
         if (q.stuff == HAIR).any() and q.col[q.stuff == HAIR].mean() > .36: q.slot[q.stuff == HAIR] = 6
 

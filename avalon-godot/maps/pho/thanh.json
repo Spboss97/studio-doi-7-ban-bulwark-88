@@ -510,7 +510,7 @@
    "title": "Quản kho vũ khí",
    "sex": "nu",
    "age": 33,
-   "body": "chu_vu_khi",
+   "body": "chu_vu_khi_hedda",
    "like": "dan_0",
    "shop": "vu_khi",
    "hello": [
@@ -1011,7 +1011,7 @@
    "title": "Người giữ kho gươm",
    "sex": "nu",
    "age": 27,
-   "body": "chu_vu_khi",
+   "body": "chu_vu_khi_cerys",
    "like": "dan_0",
    "shop": "vu_khi",
    "hello": [

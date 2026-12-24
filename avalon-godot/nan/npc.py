@@ -91,7 +91,7 @@ def mat_that(h, name, o, skin, detail=21000):
 
 def face(h, o, skin, detail=8000, line='4a1d1a', grin=0., hollow=1., mat=None):
     """Đầu của head.py, thêm nét miệng mảnh cho lưới thưa vẫn rõ khoé cười. grin > 0: cười hở răng."""
-    if mat: return mat_that(h, mat, o, skin)
+    if mat: return mat_that(h, mat, o, skin, o.get('luoi', 21000))
     was = Clay.ball      # hollow < 1: má bớt hõm (head.py khoét một hốc ở má người già hoặc gầy, dưới nắng xiên thành vết sẫm)
     def ball(s, p, *a, **k): p = tuple(p); return was(s, (p[0] + .016 * (1 - hollow), p[1], p[2] + .014 * (1 - hollow)) if p == (.054, .046, .054) else p, *a, **k)
     try:

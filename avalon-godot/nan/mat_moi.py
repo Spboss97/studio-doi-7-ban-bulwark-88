@@ -62,6 +62,16 @@ SAU_CO = {
     'npc_10': dict(lo=dict(mari=1.), hi=dict(mari=.62), tone='dccfcb', sat=.45, ma=.05, moi=('a8808a', .70), may=('a9adbb', .65)),
     'chu_vu_khi': dict(lo=dict(mari=.70, nesta=.30), hi=dict(mari=.85, nesta=.22), tone='b57b58', sat=.82, ma=.16, moi=('9c564c', .55), may=('3a2618', .65))}
 
+# Năm bà chủ tiệm vũ khí còn lại: chung khuôn mặt với chu_vu_khi, khác nước da, mày, môi và dấu riêng.
+# nev: nốt ruồi (x, y, bán kính, đậm); seo: vết sẹo vẽ (x0, y0, x1, y1, cong, rộng); dom: đốm nâu tuổi già; ke: viền mắt kẻ đen. Mét, hệ đầu, x dương là bên trái của người.
+for n_ in ('nesse', 'isolt', 'signe', 'hedda', 'cerys'): MAT['chu_vu_khi_' + n_] = MAT['chu_vu_khi']
+SAU_CO.update({
+    'chu_vu_khi_nesse': dict(lo=dict(mari=.50, nesta=.50), hi=dict(mari=.50, nesta=.62), tone='c49a80', sat=.70, ma=.12, moi=('a27068', .60), may=('b9b2a8', .62), dom=26, nev=((.031, .022, .0016, .75),)),
+    'chu_vu_khi_isolt': dict(lo=dict(mari=.55, nesta=.45), hi=dict(mari=.70, nesta=.45), tone='a8744e', sat=.82, ma=.10, moi=('7a3026', .70), may=('1e1512', .85), ke=.34, nev=((.0245, .0535, .0013, .9),)),
+    'chu_vu_khi_signe': dict(lo=dict(mari=1.), hi=dict(mari=.80), tone='cf9a7c', sat=.88, ma=.42, moi=('bd6c58', .55), may=('a04e1c', .80), tan=900, nho=.92, seo=((.0375, .1480, .0455, .1215, .0012, .0011),)),
+    'chu_vu_khi_hedda': dict(lo=dict(mari=.85, nesta=.15), hi=dict(mari=.90, nesta=.12), tone='c08a68', sat=.84, ma=.26, moi=('b0705e', .45), may=('b08a50', .75), seo=((-.030, .0800, .026, .0900, -.0020, .0017), (-.0120, .0500, -.0165, .0330, .0006, .0012))),
+    'chu_vu_khi_cerys': dict(lo=dict(mari=1.), hi=dict(mari=.62), tone='dcb8a4', sat=.66, ma=.14, moi=('b8665f', .65), may=('1c1614', .85), nev=((-.0400, .0930, .0012, .9), (-.0330, .0560, .0010, .75)))})
+
 
 def moc(name):
     w, net, k = MAT[name]; D = {n: doi(L(n)['dst']) for n in w}; m = L('mari'); f = lambda v: tre(k)(day(v, net)); base = sum(D[n] * q for n, q in w.items()); mb = doi(m['dst']); y0 = mb[G_, 1]; o = np.argsort(y0); p = m['prof']; y = p[:, 0] + np.interp(p[:, 0], y0[o], (base - mb)[G_, 1][o]); z = p[:, 1] + ndimage.gaussian_filter1d(np.interp(p[:, 0], y0[o], (base - mb)[G_, 2][o]), 3); dst = f(base); q = f(np.c_[y * 0, y, z]); o = np.argsort(q[:, 1]); q = q[o]; q = q[np.r_[True, np.diff(q[:, 1]) > 1e-6]]; yy = np.linspace(q[0, 1], q[-1, 1], 160); np.savez(os.path.join(HERE, 'mau', name + '.npz'), src=m['src'], dst=dst, ok=m['ok'], prof=np.c_[yy, np.interp(yy, q[:, 1], q[:, 2])]); return dst
@@ -91,6 +101,15 @@ def da(name, dst):
     if K.get('nho'):      # nhọ than quệt trên gò má, trán và cằm
         nz = ndimage.gaussian_filter(r.normal(0, 1, (N, N)), 9); nz = nz / nz.std(); fx = xx * BOX[2] - BOX[0]
         t = sum(q * np.exp(-(((fx - a) * np.cos(e) + (Y - b) * np.sin(e)) / rx) ** 2 - ((-(fx - a) * np.sin(e) + (Y - b) * np.cos(e)) / ry) ** 2) for a, b, e, rx, ry, q in ((.046, cy - .004, .5, .017, .0055, 1.), (-.026, .140, -.25, .016, .0060, .9), (-.020, .012, .3, .010, .0045, .8), (.004, dst[1, 1] + .010, 1.2, .007, .0035, .5))); c = c + (hx('3a2d26') - c) * (np.clip(t * (1 + .45 * nz), 0, 1) * K['nho'] * (1 - lip[..., 0]))[..., None]
+    fx = xx * BOX[2] - BOX[0]
+    if K.get('ke'):
+        for i in (468, 473): e = ((fx - dst[i, 0]) / .0165) ** 2 + ((Y - dst[i, 1] - .0002) / .0072) ** 2; c = c * (1 - K['ke'] * np.exp(-((np.sqrt(e) - 1.0) / .16) ** 2)[..., None])
+    for _ in range(K.get('dom', 0)):      # đốm nâu ở thái dương, gò má
+        a, b, s = r.choice([-1, 1]) * r.uniform(.034, .062), r.uniform(.060, .150), r.uniform(.0009, .0024); c = c * (1 - r.uniform(.12, .30) * np.exp(-(((fx - a) / s) ** 2 + ((Y - b) / s / .8) ** 2) ** 1.5)[..., None] * np.array([.7, 1, 1.15]))
+    for a, b, s, q in K.get('nev', ()): c = c * (1 - q * np.exp(-(((fx - a) ** 2 + (Y - b) ** 2) / s ** 2) ** 1.6)[..., None] * np.array([.80, .92, .95]))
+    for a, b, a1, b1, cong, rong in K.get('seo', ()):
+        L_ = np.hypot(a1 - a, b1 - b); ux, uy = (a1 - a) / L_, (b1 - b) / L_; t = ((fx - a) * ux + (Y - b) * uy) / L_; s = -(fx - a) * uy + (Y - b) * ux - cong * 4 * t * (1 - t); w = rong * (.45 + .55 * np.sin(np.pi * np.clip(t, 0, 1))); on_ = sm(-.02, .08, t) * sm(1.02, .92, t)
+        rim = (np.exp(-(s / (w * 2.3)) ** 2) * on_)[..., None]; loi = (np.exp(-(s / w) ** 2) * on_)[..., None]; c = c * (1 - .52 * rim * np.array([.25, 1, 1])); c = c + (hx('e6bca8') * (hx(K['tone']).mean() / .60) - c) * loi * .75
     if name == 'chu_trang_suc':      # viền mắt kẻ đen của người thợ kim hoàn; nốt ruồi trên môi
         for i in (468, 473): e = ((xx * BOX[2] - BOX[0] - dst[i, 0]) / .0165) ** 2 + ((Y - dst[i, 1] - .0002) / .0072) ** 2; c = c * (1 - .55 * np.exp(-((np.sqrt(e) - 1.0) / .16) ** 2)[..., None])
         c = c * (1 - .7 * np.exp(-(((xx * BOX[2] - BOX[0] - .0215) ** 2 + (Y - dst[0, 1] - .0075) ** 2) / .0011 ** 2))[..., None])

@@ -5,7 +5,7 @@ import numpy as np, trimesh
 from scipy import ndimage, sparse
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
-NU = 'dan_0 dan_2 elen maud lunet npc_01 npc_04 npc_05 npc_08 npc_10 chu_vu_khi'.split(); TRE = ('pip',)
+NU = 'dan_0 dan_2 elen maud lunet npc_01 npc_04 npc_05 npc_08 npc_10 chu_vu_khi chu_vu_khi_nesse chu_vu_khi_isolt chu_vu_khi_signe chu_vu_khi_hedda chu_vu_khi_cerys'.split(); TRE = ('pip',)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 

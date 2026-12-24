@@ -1628,4 +1628,22 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - `shaders/actor.gdshaderinc`: tấm da mặt giờ nhân với ô màu da của người đó, để 6 bà chủ tiệm vũ khí giữ màu da riêng.
 
 **Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` ba tòa thành: 0 lỗi. `thu-chuyen-dong` sáu người: 0 nặng, 3 nhẹ (npc_04 `work`, có từ trước). Đã soi ảnh lúc đứng, nói, đi, làm việc. Chưa đo FPS; npc_01 65 nghìn, npc_08 65 nghìn, chu_vu_khi 62 nghìn tam giác, hơi quá mức 60 nghìn (bản nhìn xa vẫn nhẹ).
-- **Còn lại:** 6 bà chủ tiệm vũ khí vẫn chung một gương mặt và lông mày nâu, bà 62 tuổi trông còn trẻ.
+- 6 bà chủ tiệm vũ khí: xem mục dưới.
+
+## 24/12: tóc, trang phục và nét riêng cho 6 bà chủ tiệm vũ khí (Quản lý 2)
+
+- Người chủ chọn: chung một khuôn mặt, khác tóc và trang phục; sau đó xin thêm màu mắt, mày, môi, tàn nhang, sẹo, nốt ruồi. Brenna giữ thân `chu_vu_khi`; năm thân mới, cùng động tác `idle talk walk work`, vẫn cụt tai phải như lời thoại:
+
+| Thân | Người | Tóc, đồ | Nét riêng |
+|---|---|---|---|
+| `chu_vu_khi_nesse` | Hàn Nesse, 62 | búi bạc thấp, khăn choàng len, váy dài, tạp dề vải | nếp nhăn, đốm nâu, mày bạc, mắt xanh xám |
+| `chu_vu_khi_isolt` | Isolt, 49 | búi cao cài trâm, áo dài xanh đêm viền vàng | kẻ mắt, môi đỏ nâu, nốt ruồi trên môi, mắt nâu đậm |
+| `chu_vu_khi_signe` | Signe, 26 | hai bím đỏ, cổ lông, áo săn da | tàn nhang, sẹo ngang mày trái, vệt than, mắt xanh lá |
+| `chu_vu_khi_hedda` | Hedda, 33 | đuôi ngựa vàng, áo chần, tấm choàng quân kho | sẹo ngang sống mũi và trên môi, mắt hổ phách |
+| `chu_vu_khi_cerys` | Cerys, 27 | tóc đen xõa, áo nỉ xám viền bạc, khăn mềm | da nhạt, hai nốt ruồi bên má phải, mắt xanh băng |
+
+- **Bản đồ (MAP):** tôi chỉ đổi `"body"` của năm người trong `maps/pho/tran.json` và `thanh.json`, và bỏ `"pal"` của ba người ở `tran.json` vì màu nay nằm sẵn trong thân. Lời thoại, hàng bán không đụng.
+- **Làm lại:** `nan/mat_moi.py chu_vu_khi_TÊN` (tấm da), `nan/chu_kho.py TÊN` (thân), `pack.gd`, `co.gd`/`co.py`, `go_dinh.py`/`.gd`, `do_dinh.gd`, `go_lop.py` (`SAU=.009` cho nesse và cerys), `day_toc.gd`, `xa.gd`.
+- Đã tự chọn vệt than cho Signe vì lời thoại của người này có nhắc bôi than lên mặt.
+
+**Thử:** `soat gal seats co_tay`, `ally` trên `c01-m03`, `test` cả ba thị trấn và ba tòa thành: 0 lỗi. `thu-chuyen-dong` năm thân mới: 0 nặng, 1 nhẹ (nesse `work`, khăn choàng căng ở nách lúc nâng kiếm). Đã soi ảnh lúc đứng, nói, đi, mài kiếm. Chưa đo FPS, chưa thử trên máy thật; isolt 58, nesse 63, hedda 68, cerys 71, signe 72 nghìn tam giác, bốn người quá mức 60 nghìn.
