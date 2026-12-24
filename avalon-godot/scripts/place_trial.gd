@@ -127,7 +127,11 @@ func _live() -> void:      # the loudspeakers themselves follow him from one pla
 	var got := []
 	for i in 2:
 		var p: Vector2 = trail[pair[i]][0]; h.place(Vector3(p.x, 0, p.y)); for k in 240: await w.get_tree().process_frame
-		var on := {}; for v in Sound.me.loops: if v.p.playing: on[v.name] = v.k
+		var on := {}
+		for k in 6:      # people walk about, so what is wanted may just have changed: it is given two seconds more
+			on = {}; for v in Sound.me.loops: if v.p.playing: on[v.name] = v.k
+			if Sound.me.airs.keys().all(func(n): return absf(on.get(n, 0.0) - Sound.me.airs[n]) <= 0.06): break
+			for i_ in 20: await w.get_tree().process_frame
 		got.append(on); var to: Dictionary = Sound.me.airs; for k in to: if absf(on.get(k, 0.0) - to[k]) > 0.06: fail("loa không theo kịp ở %s: %s là %.2f, cần %.2f" % [xy(p), k, on.get(k, 0.0), to[k]])
 		if on.size() > Sound.LOOPS: fail("quá nhiều tiếng cảnh một lúc")
 	o.xa_nhat = snappedf(pair[2], 0.01); o.hai_noi = [xy(trail[pair[0]][0]), got[0].keys(), xy(trail[pair[1]][0]), got[1].keys()]

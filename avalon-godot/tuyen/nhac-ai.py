@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent; s = importlib.util.spec_from_file_location("am_thanh", HERE / "am-thanh.py"); am = importlib.util.module_from_spec(s); s.loader.exec_module(am)
 OLD = json.loads((HERE / "nhac-co.json").read_text(encoding="utf8")); LEAST = 0.45; RATE = am.RATE
-BASE = "medieval instrumental, early music, acoustic period instruments, high quality live recording, no vocals, no drum kit, "; TOWN = "lively medieval dance, strong rhythm, frame drum and tambourine, bright, energetic, "; LAND = "very slow, soft, sparse, low register, calm ambient background, long notes, stone chapel reverb, no percussion, "
-TAGS = {1: "solo vielle fiddle with lute, plaintive, burnt fields at dawn", 2: "wooden recorder and medieval harp, green forest, warm", 3: "lute and low vielle, misty marsh, slow and thoughtful", 4: "psaltery, recorder and lute", 5: "portative organ, vielle and harp, quiet abbey, solemn",
-    6: "medieval harp and vielle, flowing river at dusk, lonely", 7: "recorder, lute and vielle, old castle, noble", 8: "psaltery and harp, clear cold mountain air, delicate", 9: "vielle and lute, dark embers, low and tense but quiet", 10: "recorder, harp and vielle, shining lake, tender and hopeful",
-    11: "recorder and psaltery, light frame drum, cheerful market day", 12: "lute and harp, Greensleeves, merry dance", 13: "recorder and lute, Scarborough Fair, sea breeze morning", 14: "solo lute and vielle, warm night, crickets, sleepy", 15: "medieval harp and vielle, moonlit lake, dreamy, slow",
-    16: "low recorder and lute, night fog on the river, very quiet", 17: "lute and harp, night watch, lantern light, peaceful", 18: "portative organ and vielle, candle light, snow outside, still", 19: "lute, recorder and harp, tavern at night, merry", 20: "harp, recorder and vielle, lullaby, harbour at night, very soft"}
+BASE = "medieval melody played on piano, warm felt piano, acoustic grand piano, instrumental, high quality studio recording, no vocals, no drum kit, no guitar, no lute, no harp, no strings, "; TOWN = "lively medieval dance, strong rhythm, frame drum and tambourine, bright, energetic, "; LAND = "very slow, soft, sparse, low register, calm ambient background, long notes, stone chapel reverb, no percussion, "
+TAGS = {1: "solo piano, plaintive, burnt fields at dawn", 2: "piano with a soft wooden recorder, green forest, warm", 3: "solo piano, misty marsh, thoughtful", 4: "solo piano, deep mine, patient", 5: "solo piano, quiet abbey, solemn", 
+    6: "solo piano, flowing river at dusk, lonely", 7: "piano with a soft wooden recorder, old castle, noble", 8: "solo piano, clear cold mountain air, delicate", 9: "solo piano, dark embers, low and tense but quiet", 10: "piano with a soft wooden recorder, shining lake, tender and hopeful", 
+    11: "piano and wooden recorder, light frame drum, cheerful market day", 12: "piano, Greensleeves, light frame drum, merry dance", 13: "piano and wooden recorder, Scarborough Fair, sea breeze morning", 14: "solo piano, warm night, sleepy", 15: "solo piano, moonlit lake, dreamy, slow", 
+    16: "piano with a low wooden recorder, night fog on the river, very quiet", 17: "solo piano, night watch, lantern light, peaceful", 18: "solo piano, candle light, snow outside, still", 19: "piano and wooden recorder, light frame drum, tavern at night, merry", 20: "solo piano, lullaby, harbour at night, very soft"}
 
 
 def lay(f):      # the old playing is handed to ComfyUI
@@ -63,7 +63,7 @@ def finish(x, k):      # as quiet as the old playing, no hiss of the beginning, 
 def main(a):      # all is queued at once: on a machine that others use too each piece would else have to wait for one of their long jobs
     opt = {k: v for k, v in (q.split("=") for q in a if "=" in q)}; want = [int(q) for q in a if q.isdigit()] or [k for k in range(1, 21) if not (am.OUT / f"nhac-ai-{k:02d}.ogg").exists()]
     if "PORT" in os.environ: am.PORT = int(os.environ["PORT"])
-    melts = [float(q) for q in opt.get("tan", "0.65,0.8,0.5").split(",")]; seed = int(opt.get("giong", 1)) * 1000; all_ = am.OUT.parent / "nhac-thu"; all_.mkdir(exist_ok=True); c = am.server(); jobs = []; old = {}; best = {}
+    melts = [float(q) for q in opt.get("tan", "0.6,0.7,0.5").split(",")]; seed = int(opt.get("giong", 1)) * 1000; all_ = am.OUT.parent / "nhac-thu"; all_.mkdir(exist_ok=True); c = am.server(); jobs = []; old = {}; best = {}
     try:
         for k in want: x = am.decode((am.OUT / f"nhac-co-{k:02d}.ogg").read_bytes()); old[k] = (notes(x), lay(am.OUT / f"nhac-co-{k:02d}.ogg"), len(x) / RATE)
         jobs = [(k, m, False, play(k, old[k][1], old[k][2], m, seed + k)) for m in melts for k in want] + ([(want[0], m, True, play(want[0], old[want[0]][1], old[want[0]][2], m, seed + want[0], True)) for m in melts] if "ma" in a else []); print("queued", len(jobs), " ".join(j[3] for j in jobs), flush=True)
