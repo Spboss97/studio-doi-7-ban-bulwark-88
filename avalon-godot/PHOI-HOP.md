@@ -1310,7 +1310,7 @@ Chủ dự án duyệt: giữ khung năm mục, đưa các chức năng đã ch�
 - **Video:** cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình. **Audio:** ba thanh Music, Ambience, Sound Effects (lời nói đi theo Sound Effects). **Controls:** ẩn hiện dòng nhắc phím, danh sách phím. **Graphics, Language:** để trống ("Coming soon") theo ý chủ dự án.
 - **Mọi người:** thêm phím mới vẫn ghi vào `Setting.KEYS`. Thêm lựa chọn mới thì thêm vào `Setting.fill()`, đúng mục.
 - **Đã trộn `main` a59ec66 vào nhánh này.** Thử lại: `quest chu`, `quest map` đạt; `thu-am-thanh.py` đủ 8 phần đạt; `chu_anh.py` đạt; phần cài đặt trong `quest pets-tinh` đạt (thêm phép thử: tắt rung, 120 hình, ẩn dòng phím, và nhớ được sau khi đọc lại tệp).
-- **Lỗi có sẵn trên `main`, không do lần gộp này:** `quest pets-tinh` báo 2 lỗi, `Esc lets it be` và `he strokes it: fondness 0`. Chạy riêng `main` a59ec66 cũng ra đúng hai lỗi đó. Ai giữ phần quái đồng minh xem giúp.
+- **Đính chính về `quest pets-tinh`:** hai lỗi `Esc lets it be` và `he strokes it` mà tôi báo trước đây là báo sai, game không hỏng. Tôi đã chạy thiếu `--fixed-fps 30`, nên phép thử kiểm tra khi quãng chờ 0,25 giây chưa hết. Chạy đúng cách thì `main` a59ec66 cũng đạt. Đã sửa `pet_trial.gd` để chờ theo giờ trong game; giờ đạt cả khi có 30, 60 hay không có `--fixed-fps`. `bond.gd` giữ nguyên.
 - **Chưa thử:** đổi toàn màn hình trên máy thật; mở bảng giữa lúc đánh trùm, đang nói chuyện, trong cửa hàng.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
@@ -1390,7 +1390,7 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | `phim_vo` | 5,6 s | buông thương, vòng nhật thực bay lên, bàn tay nắm lại bốn nhịp, rồi đẩy | `vo_mu` 1,70; `vo_vai` 2,15; `vo_nguc` 2,60; `vo_khien` 3,05; `strike` 3,82 |
 | Cửa sổ Settings năm mục (Video, Graphics, Audio, Controls, Language), phím F10 | xong, chờ trộn | commit có dòng này | bốn mục mới tạm để trống theo lời chủ dự án; đã trộn `main` f4b5aa5 |
 | Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | chờ trộn |
-| Gộp hai bảng cài đặt thành một (`setting.gd`), trộn `main` a59ec66 | xong, chờ trộn | bản trộn mới nhất của nhánh | 2 lỗi `pets-tinh` có sẵn trên `main` |
+| Gộp hai bảng cài đặt thành một (`setting.gd`), trộn `main` a59ec66 | xong, chờ trộn | bản trộn mới nhất của nhánh | `pets-tinh` đạt, hai lỗi báo trước đây là báo sai |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.

@@ -81,6 +81,10 @@ func key(k: int) -> void:      # pressed as a frame begins, as a real one is
 	await w.get_tree().process_frame; var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = true; Input.parse_input_event(e); for n in 5: await w.get_tree().process_frame
 	var u := e.duplicate(); u.pressed = false; Input.parse_input_event(u); await w.get_tree().process_frame
 
+## Until he is done with it, so many seconds of the game at most: the same however fast the pictures come.
+func let_go(most: float) -> void:
+	while B.bond.keeps() and most > 0.0: await w.get_tree().process_frame; most -= w.get_process_delta_time()
+
 ## What it wears, what he tells it, and his hand.
 func _bond() -> void:
 	Spells.peace = true; w.herd.clear_all(); s.bag.ally = ""; w.bring_ally(); h.ills.clear(); h.hp = h.top; h.driven = false; h.place(start()); var p := with("soi", 0, 5); await T.wait(0.6); var d := p.data; var bag := s.bag
@@ -113,8 +117,8 @@ func _bond() -> void:
 	h.place(free); p.come(); await T.wait(1.2); d.bond = 0.0; h.speed = 0.0; for n in 6:      # what fell in the fight is picked up first, E is for that then
 		if s.near: s.act(); await T.wait(0.7)
 	T.say(B.bond.near(), "it stands beside him"); await key(KEY_E); await T.wait(0.2); T.say(B.bond.layer.visible and h.busy and B.bond.choices.size() >= 5, "E: he turns to it, %d things to do (beside him %s, %s)" % [B.bond.choices.size(), w.near_one.who if w.near_one else "nobody", s.near]); if not B.bond.layer.visible: return
-	await key(KEY_ESCAPE); await T.wait(0.4); T.say(not h.busy and not B.bond.keeps() and w.is_inside_tree(), "Esc lets it be")
-	B.bond.open(); await key(KEY_1); await T.wait(4.5); T.say(B.bond.strokes == 1 and d.bond == Bond.STROKE and not h.busy and p.visit == Vector2.INF, "he strokes it: fondness %.0f" % d.bond); await B.bond.stroke(); T.say(d.bond == Bond.STROKE, "twice at once counts once")
+	await key(KEY_ESCAPE); await let_go(0.6); T.say(not h.busy and not B.bond.keeps() and w.is_inside_tree(), "Esc lets it be")
+	B.bond.open(); T.say(B.bond.layer.visible, "and he can turn to it again"); await key(KEY_1); await let_go(5.0); T.say(B.bond.strokes == 1 and d.bond == Bond.STROKE and not h.busy and p.visit == Vector2.INF, "he strokes it: fondness %.0f" % d.bond); await B.bond.stroke(); T.say(d.bond == Bond.STROKE, "twice at once counts once")
 	d.full = 20.0; bag.goods["vp-thit"] = 1; await B.bond.feed("vp-thit"); T.say(d.full > 40.0 and bag.count("vp-thit") == 0 and d.bond == Bond.STROKE + Bond.HAND and not h.busy, "it eats from his hand: %.0f, fondness %.0f" % [d.full, d.bond]); var s0 := p.strength(); d.bond = 100.0; T.say(absf(p.strength() / s0 - 1.1 / (1.0 + 0.001 * 14.0)) < 0.01 and Bond.called(d) == "Một lòng", "of one heart it strikes harder")
 	B.let_free(0); T.say(bag.count("yp-lung_vua") == 1, "it goes, its cover stays"); s.bag.brood = Brood.fresh(); B.bring()
 
