@@ -667,6 +667,19 @@ Cả tám người nay đi cùng Cai được. Gặp và nói chuyện ở chư�
 - **Đã tự chọn:** Hiệu Lệnh thêm 15% thay vì 20% như bản ý tưởng, vì dùng luôn trạng thái Hăng máu có sẵn, khỏi thêm hệ số vào `hero.gd`. Chiêu và lọ thuốc của Maud lớn theo máu tối đa của Cai (29% và 10%) để cuối game vẫn có ích. Huýt Sáo không tác dụng lên trùm và trùm phụ. Pip không nhổ cây thuốc mọc hoang (phải bấm E) và chỉ đứng lại chỉ rương khi Cai đang đứng yên. Edric chỉ báo cho trùm thường, chưa báo trùm phụ và Vua Không Tên.
 - **Chưa thử:** người thật chơi (độ mạnh mới đo bằng máy, trên một con quái đứng yên), FPS, các map chính ngoài `c03-m01` vì không có trong kho. `TEP.txt` chưa dựng lại. Lời thoại mới, cần Chủ Tọa đọc duyệt.
 
+## 24/12: 25 hình vật phẩm (Quản lý 4)
+
+Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_thuoc.py [tên không có vp-]` rồi `nan/pack.gd`.
+
+- **Năm thuốc:** `ruou_manh` sừng uống rượu nút vải đỏ; `cao_soi` hũ vỏ sồi mở nắp; `thuoc_gio` bình xoắn có cánh; `thuoc_hoi` bình hồ lô mọc mầm; `thuoc_qua` bình đen có con mắt, đứng trên vuốt quạ.
+- **Mười linh dược:** hũ tro nứt than hồng, giọt nước giữa đôi gạc, bình trong hoa sen, hộp đồng sáu cạnh bám rêu, cây nến, bình bè bọc lưới, chai hoa hồng gai, bình đỏ trong băng, vò đá cháy, quả táo bạc.
+- **Vật nhiệm vụ:** `nv_06` khoen neo còn đoạn thừng, `nv_07` mặt nạ hề, `nv_08` hai thẻ tên và xích, `nv_09` đá núi lửa, `nv_10` cuộn dây đàn với chốt.
+- **Năm món ăn:** thịt nướng, cá trên lá, tô canh, bánh mật ong thiếu một miếng, nồi hầm trên than.
+- Mỗi món từ 2.594 đến 4.100 tam giác, đứng trên mặt đất, gốc ở 0. Tổng 2,1 MB. Đã xem ở ô 68 điểm ảnh: nhận ra được từng món.
+- Đạt: `quest gear trade finds foes ills`.
+- **Phải dựng lại `vat-pham/hinh.res` khi gộp:** đã có `.res` riêng thì game không mượn hình cũ nữa, nên trước khi dựng lại, 25 món này hiện ô trống trong túi. Tôi không dựng, đúng như phiếu dặn.
+- Đã tự chọn: thuốc hồi sinh lực màu xanh bạc hà thay vì đỏ, để khỏi lẫn với bình máu.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -686,6 +699,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
 | Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
 | Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
+| 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | **gộp xong phải dựng lại `vat-pham/hinh.res`**, chưa dựng thì ô túi trống |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
