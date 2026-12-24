@@ -507,13 +507,20 @@ def gunnar():
     D = Deeds(m, C, arms); G1 = A(-.215, 1.235, .235); U1 = A(-.10, .72, -.70)
 
     def both(p, wr, wl, at, u, low=.21, curl=1.25):      # the right fist leads, the left one holds the end of the shaft
-        D.side(p, 'R', wr, lambda: m.grip(p, 'R', at, unit(u), (0, 0, 1) if abs(unit(u)[2]) < .8 else (0, 1, 0), elbow=(-.8, -.4, -.4))); D.side(p, 'L', wl, lambda: m.grip(p, 'L', p.glob('itemR')[1] / k + p.glob('itemR')[0] @ A(0, 0, -low), p.glob('itemR')[0] @ A(0, 0, 1), own=False, elbow=(.8, -.4, -.4)))
+        D.side(p, 'R', wr, lambda: m.grip(p, 'R', at, unit(u), (0, 0, 1) if abs(unit(u)[2]) < .8 else (0, 1, 0), elbow=(-.8, -.4, -.4)))
+
+        def left():      # the shaft is where the right fist has it now, not where it was asked to be
+            I, o = p.glob('itemR'); z = I @ A(0, 0, 1); p.held = dict(R=(o, z, z, o)); m.grip(p, 'L', o / k - z * low, z, own=False, elbow=(.8, -.4, -.4))
+        D.side(p, 'L', wl, left)
+        if 0 < wl < 1:      # it opens on its way to the shaft and closes round it
+            for n in ('fing', 'fing2', 'thumb'):
+                if n + 'L' in p.R: p.R[n + 'L'] = Rotation.from_rotvec(Rotation.from_matrix(p.R[n + 'L']).as_rotvec() * (1 - .72 * np.sin(PI * wl) ** .8)).as_matrix()
     HD = A(.02, .47, .84)      # on his knees he leans on the pick, its head on the ground
     D.fallen(lambda p, w: both(p, w, w, HD, A(0, -1, .10), .16), deep=.44)
     T = [0, .20, .40, .54, .64, .82, 1]; g_ = roads(T, a=[G1, (-.20, 1.42, .16), (-.12, 1.66, .02), (-.02, 1.02, .66), (.0, .94, .64), (-.16, 1.12, .40), G1], u=[U1, (-.05, .75, -.65), (.10, .45, -.88), (.02, .02, 1), (.04, -.22, 1), (-.05, .92, .25), U1])
     D.do('attack1', 1.55, T, [(), (-.02, -.30, 0, -.01, -.05, -.02, 0, -.10, 0, .30, .05, .10, .0, 0, .06, -.08, 0, .05), (-.22, -.55, .04, -.02, -.02, -.06, -.06, -.22, .02, .58, .05, .18, .07, 0, .06, -.08, 0, .05), (.34, .22, 0, .01, -.13, .13, .14, .10, .04, -.20, .05, .32, 0, 0, .06, -.10, 0, .45), (.46, .28, 0, .01, -.15, .14, .18, .12, .02, -.24, .05, .32, 0, 0, .06, -.10, 0, .50), (.12, .0, 0, 0, -.06, .05, .04, 0, 0, 0, .05, .18, .05, 0, .06, -.06, 0, .15), ()], lambda p, t: both(p, hold(t, 0, .18, .80, 1), hold(t, .02, .22, .74, .94), g_(t)['a'], g_(t)['u']), dict(strike=.54 * 1.55))
     # the pick comes down on the ground itself, all of him behind it
-    T = [0, .18, .36, .47, .64, .84, 1]; g2 = roads(T, a=[G1, (-.16, 1.46, .16), (-.08, 1.76, .10), (-.05, .44, .64), (-.05, .45, .64), (-.18, 1.12, .46), G1], u=[U1, (-.03, .80, -.60), (.02, .60, -.80), (.10, -.80, .58), (.10, -.80, .58), (.02, .92, .30), U1])
+    T = [0, .18, .36, .47, .64, .84, 1]; g2 = roads([0, .18, .36, .425, .47, .64, .84, 1], a=[G1, (-.16, 1.46, .16), (-.08, 1.76, .10), (-.12, 1.10, .70), (-.05, .44, .64), (-.05, .45, .64), (-.18, 1.12, .46), G1], u=[U1, (-.03, .80, -.60), (.02, .60, -.80), (.36, .06, .93), (.10, -.80, .58), (.10, -.80, .58), (.02, .92, .30), U1])      # half way down the end of the shaft goes past his side, not through his belly
     P = (.62, .04, 0, .0, -.36, .20, .34, 0, -.42, 0, .07, .36, 0, 0, .08, -.22, 0, .95)
     D.do('skill', 1.8, T, [(), (.06, -.15, 0, 0, -.12, .0, .04, -.05, -.05, .15, .05, .10, 0, 0, .06, -.06, 0, .05), (-.26, -.05, 0, 0, .030, -.02, -.08, 0, -.20, .05, .06, .12, .02, .30, .07, -.08, 0, .55), P, P, (.14, 0, 0, 0, -.09, .06, .05, 0, -.05, 0, .06, .20, .05, 0, .07, -.10, 0, .30), ()], lambda p, t: both(p, hold(t, 0, .16, .82, 1), hold(t, .02, .20, .76, .95), g2(t)['a'], g2(t)['u'], .20), dict(strike=.47 * 1.8), jaw=([0, .30, .42, .56, .70, 1], [0, .05, .42, .36, 0, 0]))
     h.finish(OUT + '/gunnar.bin', C)

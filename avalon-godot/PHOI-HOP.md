@@ -790,3 +790,10 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Mỗi ngón tay có ba khớp riêng. Tên động tác, mốc `strike` giữ nguyên; chỉ `die` dài hơn (trước 1,5 giây).
 - Mã: `nan/ba_quai.py` (đồ mặc, cú ngã), `nan/dau_lau.py` (đầu lâu mới, ai cần thì gọi `so(h)` và `mat(h)`; hàm `skull` cũ giữ nguyên).
 - Đạt: `co_tay`, `soat`, bộ sưu tập, `quest foes finds`, xem ảnh 4 phe mỗi loài. **Còn:** khi nằm, lớp váy phía dưới thân lún quá 5 cm (`hon_lanh` 17 cm, `tu_si_suong` 10 cm), nhìn ngoài không thấy; chìa khóa của `linh_xuong` lún 5,6 cm. Chưa đo FPS.
+
+## 24/12: sửa lỗi chuyển động Gunnar và Mari (Quản lý 2)
+
+- **`gunnar`: 0 lỗi** (trước: 2 nặng, 1 nhẹ). Tay trái xòe ra khi đưa tới cán rồi mới nắm; giữa cú bổ `skill`, cán vòng qua bên hông thay vì xuyên bụng. Mốc `strike` và độ dài giữ nguyên.
+- **`mari`: hết lỗi nặng.** `diu_ngoi`: trước đây cẳng tay trái xuyên qua ngực mình 10 cm; nay cô buông cổ tay Cai, chống tay lên đùi, rồi đứng thẳng. `diu_day`: chân nhấc khỏi đất thay vì lê. Độ dài giữ nguyên nên phim không phải chỉnh. **Phim 3 cần quay lại nếu muốn có động tác mới.**
+- Máy dò còn báo `mari diu_di` trượt 40 cm (nhẹ): báo nhầm, vì `diu_di` là động tác đi mà máy đo như đứng yên. Ai giữ `tuyen/thu-chuyen-dong.py` có thể tính nó như `walk`.
+- Đạt: `co_tay`, `soat`, `quest duo rests`.
