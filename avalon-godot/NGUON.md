@@ -28,6 +28,7 @@ numpy, scipy, scikit-image (BSD-3), fast-simplification, trimesh, embreex (MIT).
 - Tiếng do `tuyen/nhac-co.py` và `tuyen/tieng-pho.py` tính ra (numpy, scipy); tiếng người từ espeak-ng, chồng nhiều giọng và làm mờ. Không có bản thu nào của người khác.
 - Giai điệu: 20 điệu từ thế kỷ 13 tới 1651 (L'homme armé, Schiarazula Marazula, Greensleeves, Belle qui tiens ma vie, La Mourisque, Folia, Machaut, Neidhart, Encina, Henry VIII...; ghi ở `scripts/songs.gd` và `tuyen/nhac-co.json`): tác giả mất đã nhiều thế kỷ. Chỉ đọc cao độ và trường độ của nốt từ kho ABC của John Chambers (trillian.mit.edu) và các bản Frank Nordberg chép trong đó; hòa âm, bè hai và phối khí làm mới.
 - `am/nhac-ai-*` (khi có): các bài trên, ACE-Step 1.5 phối lại bằng `tuyen/nhac-ai.py`.
+- `am/nhac-danh-*`, `am/nhac-trum-*` (ACE-Step 1.5), `am/sam-*` và `am/canh-*` trừ `canh-pho-*`, `canh-xom-*` (Stable Audio 3 Small SFX): tự làm trên máy chủ dự án bằng `tuyen/nen-tran.py`, lời mô tả nằm trong tệp đó.
 
 ## Tiếng boss, boss phụ, tinh anh và nguyên tố (`am/trum/*`)
 

@@ -1295,6 +1295,13 @@ Người chơi máy điều khiển Cai 45 giây trên mỗi map `c01-m03 c02-m0
 - **Sửa hai lỗi có sẵn trên `main`:** cho thú ăn gọi tiếng `uong` không tồn tại nên bị câm, nay là `cai-uong` (`brood.gd`); phép thử `quest chu` báo sai vì tính cả thời gian nạp vào khung hình đầu (`text_trial.gd`).
 - **Đã thử:** `quest chu`, `quest map`, `thu-am-thanh.py` đủ 8 phần, `chu_anh.py` đều đạt; xem ảnh cửa sổ trong map.
 
+## Quản lý 4: nhạc đánh nhau, nhạc trùm, sấm và tiếng thiên nhiên đã vào kho
+
+- **62 tệp mới trong `am/`** (99d0e7c, 49 MB), làm bằng `tuyen/nen-tran.py`: 3 bản `nhac-danh-*`, 20 bản `nhac-trum-*` (mỗi trùm một bản, thêm một bản `-2` cho mạng thứ hai), 5 tiếng `sam-*`, 34 tiếng `canh-*`. Chủ dự án đã nghe trên SPBoss và cho đẩy.
+- **Đã thử:** `thu-am-thanh.py` đủ 8 phần đạt; mười trùm đổi đúng nhạc khi thức dậy và khi sang mạng thứ hai; có tiếng sấm khi gọi. Thu ba trận thật (`c01-m03 c03-m05 c08-m05`, mỗi trận 30 giây): nhạc vào đúng bản, đòn trúng và tiếng đau cao hơn nhạc chừng 7 tới 12 dB, không tiếng nào mất chỗ. Giữ nguyên mức âm.
+- **Chưa thử:** FPS và nghe trên máy thật trong lúc chơi.
+- **Gửi Chủ Tọa, cần chọn một:** `main` có bảng `Setting` (`setting.gd`), nhánh này có bảng `Settings` (`settings.gd`, năm mục), cả hai cùng dùng F10. Vì vậy lần này **chưa trộn** `main` a59ec66; đừng trộn nhánh này vào `main` trước khi hai bảng gộp làm một.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1371,6 +1378,7 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | `phim_cui` | 4,4 s | quỳ một gối, ghé sát mặt, đầu vua ở độ cao 2,0 | |
 | `phim_vo` | 5,6 s | buông thương, vòng nhật thực bay lên, bàn tay nắm lại bốn nhịp, rồi đẩy | `vo_mu` 1,70; `vo_vai` 2,15; `vo_nguc` 2,60; `vo_khien` 3,05; `strike` 3,82 |
 | Cửa sổ Settings năm mục (Video, Graphics, Audio, Controls, Language), phím F10 | xong, chờ trộn | commit có dòng này | bốn mục mới tạm để trống theo lời chủ dự án; đã trộn `main` f4b5aa5 |
+| Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | bảng cài đặt trùng với `main`, phải gộp trước khi trộn |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.
