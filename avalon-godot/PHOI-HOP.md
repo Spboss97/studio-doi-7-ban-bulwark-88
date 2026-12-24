@@ -1055,3 +1055,20 @@ Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
 - Tôi chưa xem chúng mọc trên map chương ở góc máy chơi.
 
 **Gió, mưa, tuyết trên thân của Quản lý 1 (24/12, main fe1ea74):** đã chụp bằng `chup_gio.gd`. Bão tuyết: `trum_08 trum_08_2 trum_10 phu_01`. Mưa dông: `phu_02 phu_03 linh_khien cung_gai ky_si`. Vải và lông bay theo gió, không thấy xuyên người ở thế đứng; chưa xem lúc chạy và đánh trong bão. Mười quặng đã xem ở ô 34 điểm ảnh, phân biệt được. Sau khi gộp: phòng trưng bày và `vua-tran` đạt; `quest king` vẫn chỉ trượt ở "75 finds" như đã báo.
+
+## 24/12: Cai, đầu liền da và tóc bay theo gió (Quản lý 2)
+
+Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than.jpg` (đầu và thân bốn góc), `buoc1-chong-khuon.jpg` (lưới mới chồng lên khuôn mặt đã nặn).
+
+- **Mặt:** một lớp da liền từ mặt, tai, sọ xuống cổ và ngực, bám khuôn `nan/mat-cai/cai-dau.npz` (`nan/khuon.py`, `nan/cai_dau.py`). Lệch so với khuôn ở vùng mặt lành: một nửa số điểm dưới 0,1 mm, 90% dưới 0,35 mm, 99% dưới 2,6 mm; chỗ lệch nhiều nhất là nhãn cầu (vốn là khối riêng) và mép mi. Tai, đường nối sọ và hàm sau của khuôn bị vỡ nên nặn mới. Ảnh mặt: `nhan-vat/cai_da.png`.
+- **Tóc:** 2.400 lọn đã nặn, chải mượt, treo vào chín chuỗi xương ba đốt (`toc1_` đến `toc9_`). Tóc có bộ lò xo riêng (`mane` trong `actor.gd`), ăn theo cùng ngọn gió `Air` với áo choàng; tóc ướt thì bết lại. Gió 1: ngọn tóc đưa khoảng 6 cm; gió 2,3: khoảng 9 cm.
+- **Tay:** nặn lại có gân, đốt, móng, nếp gấp (`fine_hand` trong `human.py`). Khớp đứng nguyên chỗ cũ. **Thân và chân dưới áo quần chưa nặn lại**, vì áo che kín; cổ và ngực trên là da mới.
+- **Khăn:** vòng khăn dưới nâng ra ngoài áo da, trước đây đâm lấm tấm qua áo.
+- **Số đo:** 242.621 tam giác (trước 189.870), 226 xương (trước 199; đủ 159 xương người); bản nhẹ `xa/` 60.647 (trước 47.461). Trong `xa.gd` thêm một dòng riêng cho `cai`.
+- **Động tác:** 119 động tác, tên và độ dài y nguyên; góc xương lệch nhiều nhất 0,36 độ, ở một ngón cái.
+- **Đồ mặc:** dựng lại cả 50 món `tb-` vì thứ tự xương đổi. Mũ trụ kín giấu thêm nhóm tóc mới `locks`, nếu không tóc xuyên qua thép.
+- **Đạt:** `quest`, `gear rests duo foes blows`, bộ sưu tập, `co_tay`, `soat`; `thu-chuyen-dong` 0 lỗi nặng; đội thử tám mũ. `bo_xuong` còn báo ngón út tay phải mở ở `stab`, `thrust`: bản Cai cũ cũng báo y như vậy (động tác, của Quản lý 4).
+- **Chưa đo FPS** trên máy thật. Nếu nặng: giảm `SPARSE` trong `people.py` (ít lọn tóc hơn).
+- **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
+- **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
+- Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.

@@ -60,7 +60,19 @@ def inside(h, m, p, lips_, hd, k):
             x = 0.
             for i, w_ in enumerate(wid): th = (x + w_ / 2) / .0245; x += w_; P = A(s * .0235 * np.sin(th), y_ - g * .0004 * (i == 1), z0 - dz - .0215 * (1 - np.cos(th)) * 1.15); T.append(box((0, 0, 0), (w_ * .97, tall * (1, .93, 1.02, .88, .85)[i], .0046), None, .0017, stuff=BONE, col=hexc('f4ecdc') * (1 - .03 * i)).map(rot((0, 1, 0), s * th), P))
         T = join(T).map(None, hd, k); T.mouth = 'teeth_T' if g > 0 else 'teeth_B'; M.add(T, bone, soft=0)
-    t = orb((0, 0, 0), 1., 16, stuff=SKIN, col=hexc('a5524c')); t.v = t.v * A(.0165, .0050, .017) + A(0, y0 - .0078, z0 - .030); t = t.map(None, hd, k); t.mouth = 'tongue'; M.add(t, 'jaw', soft=0)
+    t = orb((0, 0, 0), 1., 16, stuff=SKIN, col=hexc('a5524c')); tip = z0 - .013; root = min(tip - .034, .018); t.v = t.v * A(.0165, .0050, (tip - root) / 2) + A(0, y0 - .0078, (tip + root) / 2); t = t.map(None, hd, k); t.mouth = 'tongue'; M.add(t, 'jaw', soft=0)      # the root of the tongue reaches back to its last bone however far the mouth stands out
+
+
+def bam(h, m, v, f):
+    """Ép lưới lên khuôn mặt đã nặn (khuon.py), rồi làm trơn hàm sau, gáy và cổ, nơi khuôn không có da lành."""
+    import khuon; k = m.khuon = khuon.Khuon(); v = k.press(v, f, normals, hold=smooth(-.045, -.075, v[:, 1])); q = khuon.BACK(v); x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
+    from scipy import sparse
+    E = np.unique(np.sort(np.concatenate([f[:, :2], f[:, 1:], f[:, [2, 0]]]), 1), axis=0); L = sparse.coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (len(v), len(v))).tocsr(); dg = np.asarray(L.sum(1)).ravel()
+    tai = smooth(.060, .066, x) * smooth(.048, .056, y) * smooth(.128, .120, y) * smooth(-.044, -.036, z) * smooth(.016, .008, z); w = ((1 - smooth(.0, .5, k.w)) * (1 - tai))[:, None]
+    from scipy.sparse.linalg import splu      # vùng khuôn hỏng căng như màng: chỉ giữ mặt lành, tai, đỉnh và sau sọ, chân cổ
+    D = sparse.identity(len(v)) - sparse.diags(1 / dg) @ L; giu = smooth(.02, .5, k.w) * 40 + tai * 40 + smooth(-.05, -.07, y) * 5 + .02 * smooth(.02, -.02, z) * smooth(.075, .10, y) + .0006
+    for _ in range(2): lu = splu(((D.T @ D) * 60 + sparse.diags(giu)).tocsc()); v = np.stack([lu.solve(giu * v[:, a]) for a in range(3)], 1)
+    m.tai = tai; return v
 
 
 def like(h, name, o, skin, detail=42000):
@@ -72,14 +84,16 @@ def like(h, name, o, skin, detail=42000):
         e = hd + m.eye * A(g, 1, 1) * k
         for b in ('eye', 'lid'): sk.pos[sk.i(b + S)] = e.copy()
     skin_ = new[0]; v = (skin_.v - hd) / k; W = np.pad(skin_.w, ((0, 0), (0, len(sk.names) - skin_.w.shape[1]))); v = m.pull(v)
-    py, pz = m.prof.T      # trục giữa đi đúng đường nghiêng của hình
-    tm = trimesh.Trimesh(v, skin_.f, process=False); o_ = np.c_[py * 0 + 1e-4, py, py * 0 + .3]; l, i, _ = tm.ray.intersects_location(o_, np.tile([0., 0, -1], (len(py), 1)), multiple_hits=False); dz = np.zeros(len(py)); dz[i] = pz[i] - l[:, 2]; dz = ndimage.gaussian_filter1d(np.clip(dz, -.009, .010) * smooth(0, .006, py - py[0]) * smooth(0, .010, py[-1] - py), 1.6); y_ = v[:, 1]; wx = np.where(y_ < .034, .017, .0105); v[:, 2] += np.interp(y_, py, dz, 0, 0) * np.exp(-(v[:, 0] / wx) ** 2) * smooth(.03, .06, v[:, 2])
-    from scipy import sparse
-    E_ = np.unique(np.sort(np.concatenate([skin_.f[:, [0, 1]], skin_.f[:, [1, 2]], skin_.f[:, [2, 0]]]), 1), axis=0); L_ = sparse.coo_matrix((np.ones(2 * len(E_)), (np.r_[E_[:, 0], E_[:, 1]], np.r_[E_[:, 1], E_[:, 0]])), (len(v), len(v))).tocsr(); dg = np.asarray(L_.sum(1)); wn = (np.exp(-(v[:, 0] / .013) ** 4 - ((v[:, 1] - .068) / .013) ** 4) * (v[:, 2] > .05))[:, None]
-    for _ in range(40): v += (L_ @ v / dg - v) * wn * .5      # chóp mũi tròn
-    jy = np.interp(v[:, 2], [-.03, .0, .03, .06, .08], [.066, .052, .030, .008, -.004]) - o.get('sag', 0.) * smooth(.0, .03, v[:, 2]); s_ = np.sign(v[:, 0]); x_ = np.abs(v[:, 0]); g_ = smooth(-.045, -.020, v[:, 2]) * smooth(.080, .055, v[:, 2]) * smooth(-.10, -.05, v[:, 1]); u_ = 1 - g_ * (1 - smooth(jy - .020, jy + .016, v[:, 1])); v[:, 0] = s_ * np.where(x_ > .044, .044 + (x_ - .044) * u_, x_)      # góc hàm lên cao về phía dái tai
-    wn = (smooth(-.105, -.090, v[:, 1]) * smooth(.012, -.012, v[:, 1] - .5 * np.maximum(jy, 0)) * smooth(.075, .050, v[:, 2]))[:, None]
-    for _ in range(30): v += (L_ @ v / dg - v) * wn * .5      # cổ trơn
+    if name == 'cai': v = bam(h, m, v, skin_.f)
+    else:
+        py, pz = m.prof.T      # trục giữa đi đúng đường nghiêng của hình
+        tm = trimesh.Trimesh(v, skin_.f, process=False); o_ = np.c_[py * 0 + 1e-4, py, py * 0 + .3]; l, i, _ = tm.ray.intersects_location(o_, np.tile([0., 0, -1], (len(py), 1)), multiple_hits=False); dz = np.zeros(len(py)); dz[i] = pz[i] - l[:, 2]; dz = ndimage.gaussian_filter1d(np.clip(dz, -.009, .010) * smooth(0, .006, py - py[0]) * smooth(0, .010, py[-1] - py), 1.6); y_ = v[:, 1]; wx = np.where(y_ < .034, .017, .0105); v[:, 2] += np.interp(y_, py, dz, 0, 0) * np.exp(-(v[:, 0] / wx) ** 2) * smooth(.03, .06, v[:, 2])
+        from scipy import sparse
+        E_ = np.unique(np.sort(np.concatenate([skin_.f[:, [0, 1]], skin_.f[:, [1, 2]], skin_.f[:, [2, 0]]]), 1), axis=0); L_ = sparse.coo_matrix((np.ones(2 * len(E_)), (np.r_[E_[:, 0], E_[:, 1]], np.r_[E_[:, 1], E_[:, 0]])), (len(v), len(v))).tocsr(); dg = np.asarray(L_.sum(1)); wn = (np.exp(-(v[:, 0] / .013) ** 4 - ((v[:, 1] - .068) / .013) ** 4) * (v[:, 2] > .05))[:, None]
+        for _ in range(40): v += (L_ @ v / dg - v) * wn * .5      # chóp mũi tròn
+        jy = np.interp(v[:, 2], [-.03, .0, .03, .06, .08], [.066, .052, .030, .008, -.004]) - o.get('sag', 0.) * smooth(.0, .03, v[:, 2]); s_ = np.sign(v[:, 0]); x_ = np.abs(v[:, 0]); g_ = smooth(-.045, -.020, v[:, 2]) * smooth(.080, .055, v[:, 2]) * smooth(-.10, -.05, v[:, 1]); u_ = 1 - g_ * (1 - smooth(jy - .020, jy + .016, v[:, 1])); v[:, 0] = s_ * np.where(x_ > .044, .044 + (x_ - .044) * u_, x_)      # góc hàm lên cao về phía dái tai
+        wn = (smooth(-.105, -.090, v[:, 1]) * smooth(.012, -.012, v[:, 1] - .5 * np.maximum(jy, 0)) * smooth(.075, .050, v[:, 2]))[:, None]
+        for _ in range(30): v += (L_ @ v / dg - v) * wn * .5      # cổ trơn
     for g in (1, -1):      # mí ôm sát nhãn cầu
         d = v - m.eye * A(g, 1, 1); r = np.linalg.norm(d, axis=1); w = (r < ER_ + .0011) & (d[:, 2] > -.002); v[w] = m.eye * A(g, 1, 1) + d[w] / r[w, None] * (ER_ + .0011)
     skin_.v = hd + v * k; n_ = normals(v, skin_.f); skin_.n = n_ * np.sign((n_ * skin_.n).sum())

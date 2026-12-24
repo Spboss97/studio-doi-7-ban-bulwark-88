@@ -60,7 +60,7 @@ def mu_sat(h):
     P, o, a = rimline(BROW, 18, .024, r=(1, 1.03, 1)); [h.onhead(ball(e, .0048, 8, stuff=METAL, col=STEEL)) for e in P]; h.onhead(spike((0, .275, -.012), (0, 1, 0), .05, .010, (0, 0, -1), .1, 7, 8, stuff=METAL, col=IRON))
 
 
-@worn('mu', 'hair')
+@worn('mu', 'hair', 'locks')
 def mu_tru(h):
     """A knight's closed helm with a golden cross."""
     c = Clay((-.16, -.13, -.18), (.16, .33, .20), .0034); rows = [(-.085, .098, .116, .004), (.02, .104, .122, .006), (.13, .108, .126, .004), (.185, .104, .122, -.002), (.245, .080, .094, -.006), (.262, .02, .03, -.006)]; X, Y, Z = np.meshgrid(*c.ax, indexing='ij')
@@ -652,7 +652,7 @@ def _worn(name):
     if not _cai: h = cai_shape(); _cai.extend([h, h.M.whole()])
     h, body = _cai; sk = h.sk; f, m = WORN[name]; h.M.parts = []; f(h); n = len(sk.names)
     for q in h.M.parts: q.w = np.pad(q.w, ((0, 0), (0, n - q.w.shape[1])))
-    p = h.M.whole(); bits = m['hide']; off = np.array([bool(g and bits >> (g - 1) & 1) for g in range(10)])[body.group]; rest = Part(body.v, body.f[~off[body.f[:, 0]]], body.n); ao = shade(p, 36, others=rest)      # only what stays on him takes light away
+    p = h.M.whole(); bits = m['hide']; off = np.array([bool(g and bits >> (g - 1) & 1) for g in range(max(BIT.values()).bit_length() + 1)])[body.group]; rest = Part(body.v, body.f[~off[body.f[:, 0]]], body.n); ao = shade(p, 36, others=rest)      # only what stays on him takes light away
     keep = sk.meta, sk.springs, sk.shields; sk.meta, sk.springs, sk.shields = dict(m), [], []; save(OUT + '/tb-' + name + '.bin', sk, p, None, ao ** 1.05); sk.meta, sk.springs, sk.shields = keep; print('tb-' + name, 'points', len(p.v), 'faces', len(p.f), flush=True)
 
 

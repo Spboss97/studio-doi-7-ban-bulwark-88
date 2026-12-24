@@ -134,6 +134,7 @@ class Human:
         W[:, sk.i('hips')] += (1 - top) * (1 - sp); W[:, sk.i('spine')] += (1 - top) * sp; s.M.add(p, w=W)
 
     def hands(s, col=None, skin='d9a27c', glove=False, slot=0, grow=0., tris=3000):
+        if s.__dict__.get('fine_hands') and not glove: return s.fine_hand(skin, slot)
         J, k = s.J, s.k * (.96 + .1 * (s.limb - 1)); h, d = J['hand'], s.d2; b = A(.766, .643, 0); b = unit(b - d * (b @ d)); zt = unit(np.cross(b, d)); zt = zt if zt[2] > 0 else -zt; g = grow; P = lambda a, o, t: h + (d * a + b * o + zt * t) * k; q = [P(-.03, 0, 0), P(.22, .05, .09), P(.1, -.1, -.07)]; c = Clay(np.min(q, 0) - .05, np.max(q, 0) + .05, .0026 * k); T = np.stack([d, b, zt], 1)
         c.cone(P(-.075, 0, 0), P(.0, 0, 0), .029 * k + g, .0255 * k + g, .01, flat=(1, 1, 1)); c.block(P(.045, 0, 0), A(.044, .0145, .036) * k + g, .012 * k, .018, turn=T); c.ball(P(.028, -.010, .022), A(.032, .015, .018) * k + g, .012, turn=T); c.ball(P(.04, -.010, -.022), A(.034, .012, .013) * k + g, .012, turn=T)
         for i, (t, L) in enumerate(((.0285, .94), (.0100, 1.03), (-.0085, .97), (-.0262, .78))):
@@ -143,6 +144,33 @@ class Human:
         q = [P(.018, -.006, .028), P(.046, -.014, .050), P(.072, -.020, .058), P(.094, -.026, .058)]; c.path(q, np.array([.0145, .0125, .0108, .0092]) * k + g, .008); p = c.part(tris, stuff=LEATHER if glove else SKIN, slot=slot)
         if glove: p.col[:] = hexc(col)
         else: sk_ = hexc(skin); kn = np.exp(-(np.linalg.norm(p.v - P(.082, .008, 0), axis=1) / (.03 * k)) ** 2)[:, None]; p.col = sk_ * (.95 + .12 * fbm(p.v, 40)[:, None]) * (1 - kn * .3) + kn * .3 * hexc('b4604a')
+        s.M.add(p, ['foreL', 'handL', 'fingL', 'fing2L', 'thumbL'], eps=.006, soft=4, mirror=True); s.handclay = c
+
+    def fine_hand(s, skin, slot=0, tris=10000):
+        """A man's hand seen from near: joints, sinews, nails and creases. Its joints stand exactly where hands() puts them, so every grip fits."""
+        J, k = s.J, s.k * (.96 + .1 * (s.limb - 1)); h, d = J['hand'], s.d2; b = A(.766, .643, 0); b = unit(b - d * (b @ d)); zt = unit(np.cross(b, d)); zt = zt if zt[2] > 0 else -zt; P = lambda a, o, t: h + (d * a + b * o + zt * t) * k; q = [P(-.03, 0, 0), P(.22, .05, .09), P(.1, -.1, -.07)]; c = Clay(np.min(q, 0) - .05, np.max(q, 0) + .05, .00165 * k); T = np.stack([d, b, zt], 1); L_ = lambda v: (v - h) @ T / k
+        c.cone(P(-.075, 0, 0), P(.0, 0, 0), .0275 * k, .0235 * k, .01, flat=(1, 1, 1)); c.block(P(.042, 0, 0), A(.040, .0125, .034) * k, .012 * k, .016, turn=T); c.ball(P(.028, -.011, .021), A(.033, .014, .017) * k, .010, turn=T); c.ball(P(.040, -.011, -.022), A(.036, .011, .012) * k, .010, turn=T); c.ball(P(.068, -.008, 0), A(.012, .009, .034) * k, .008, turn=T); c.ball(P(-.004, .012, -.018), (.0085 * k,) * 3, .008)
+        tips, joints = [], []
+        for i, (t, L) in enumerate(((.0285, .94), (.0100, 1.03), (-.0085, .97), (-.0262, .78))):
+            q = P(.078, .002, t); ang = .16 + .05 * i; z = .90 if i == 3 else 1.; r = [.0096 * z, .0084 * z, .0077 * z, .0064 * z]
+            c.cone(P(.012, .0125, t * .45), P(.074, .0105, t * .98), .0016 * k, .0024 * k, .006); c.ball(P(.076, .0045, t), A(.0105, .0095, .0092) * k * z, .005, turn=T)      # sinew and knuckle
+            for j, l in enumerate((.040, .027, .021)):
+                u = unit(d * np.cos(ang) - b * np.sin(ang) + zt * (t * .8)); n = unit(b * np.cos(ang) + d * np.sin(ang)); n = unit(n - u * (n @ u)); w = np.cross(u, n); e = q + u * l * L * k; m = (q + e) / 2; c.path([q, m, e], A(r[j], (r[j] + r[j + 1]) * .478, r[j + 1]) * k, .0025 if j else .0045); c.ball(m - n * .0016 * k, A(l * .30, r[j] * .80, r[j] * .86) * k, .004, turn=np.stack([u, n, w], 1))      # the pad below
+                if j: c.ball(q + n * .0008 * k, A(.0072, r[j] * 1.06, r[j] * 1.09) * k, .0035, turn=np.stack([u, n, w], 1)); joints.append((q, u, n, w, r[j]))
+                q = e; ang += .22
+            tips.append((e, u, n, w, r[3] * 1.02))
+        q = [P(.018, -.006, .028), P(.046, -.014, .050), P(.072, -.020, .058), P(.094, -.026, .058)]; c.path(q, A(.0140, .0112, .0106, .0082) * k, .007); c.ball(q[2], (.0113 * k,) * 3, .004); c.ball(P(.036, -.008, .034), A(.024, .010, .013) * k, .010, turn=T)
+        u = unit(q[3] - q[2]); n = unit(b * .45 + zt * .85); n = unit(n - u * (n @ u)); w = np.cross(u, n); c.ball(q[2] * .35 + q[3] * .65 - n * .0012 * k, A(.013, .0082, .0092) * k, .004, turn=np.stack([u, n, w], 1)); tips.append((q[3], u, n, w, .0098)); u = unit(q[2] - q[1]); joints.append((q[2], u, n, np.cross(u, n), .0106))
+        p = c.part(tris, stuff=SKIN, slot=slot); v = p.v; N = p.n.copy(); add = np.zeros(len(v)); nail = np.zeros(len(v)); red = np.zeros(len(v))
+        for e, u, n, w, r in tips:
+            x, y, z = ((v - e) @ np.stack([u, n, w], 1) / k).T; half = r * .74; on = smooth(.0, .0016, y) * (N @ n > .15); f = np.maximum(np.abs(z) / half, np.abs(x + .0015) / .0072); g = (np.minimum(f, 9) ** 1); body = smooth(1.06, .92, g) * on; rim = np.exp(-((g - 1.10) / .10) ** 2) * on * (x < .005); add += body * .00035 - rim * .00055; nail = np.maximum(nail, body); red = np.maximum(red, .6 * smooth(.024, .0, np.linalg.norm(v - e, axis=1) / k))
+        for e, u, n, w, r in joints:
+            x, y, z = ((v - e) @ np.stack([u, n, w], 1) / k).T; near = smooth(r * 1.7, r * 1.2, np.sqrt(y * y + z * z)); add -= near * (y > 0) * .00042 * sum(np.exp(-((x - o) / .00075) ** 2) for o in (-.0030, 0, .0030)) * smooth(r, r * .5, np.abs(z)); add -= near * (y < 0) * .0006 * np.exp(-(x / .0009) ** 2); red = np.maximum(red, near * np.exp(-(x / .006) ** 2) * (y > 0) * .8)
+        a_, o_, t_ = L_(v).T; low = smooth(.0, -.006, o_)      # the three lines of the palm
+        for f in (a_ - .064 + .30 * (t_ + .02), a_ - .050 - .35 * t_, (t_ - .012 - .25 * (a_ - .03)) * (a_ < .056) + .1 * (a_ >= .056)): add -= low * .0007 * np.exp(-(f / .0011) ** 2) * (a_ > .008) * (a_ < .074)
+        vein = np.abs(fbm(v * A(1, 1, 1), 38, 2) - .5); add += smooth(.05, .0, vein) * .0006 * smooth(.004, .010, o_) * smooth(.078, .060, a_); p.v = v + N * (add * k)[:, None]
+        base = hexc(skin); p.col = base * (.95 + .12 * fbm(v, 40)[:, None]); red = (red * .26)[:, None] * (1 - nail[:, None]); p.col = p.col * (1 - red) + red * hexc('b4604a'); lo = (low * .22)[:, None]; p.col = p.col * (1 - lo) + lo * hexc('d08a72'); nl = nail[:, None] * .75; p.col = p.col * (1 - nl) + nl * hexc('dcae9c')
+        fa = p.f; m = np.zeros((len(v), 3)); g = np.cross(p.v[fa[:, 1]] - p.v[fa[:, 0]], p.v[fa[:, 2]] - p.v[fa[:, 0]]); [np.add.at(m, fa[:, j], g) for j in range(3)]; m = unit(m); p.n = np.where(((m * N).sum(1) < 0)[:, None], -m, m)
         s.M.add(p, ['foreL', 'handL', 'fingL', 'fing2L', 'thumbL'], eps=.006, soft=4, mirror=True); s.handclay = c
 
     def pouch(s, p, n, size, col, bind='hips', flap=True, clasp=BRASS):
@@ -184,10 +212,10 @@ class Human:
         """A place on a cape by row and column share, lifted off its outer face, and its normal."""
         R, C = G.shape[:2]; r, c = np.asarray(r) * (R - 1), np.asarray(c) * (C - 1); g = lambda M: np.stack([ndimage.map_coordinates(M[..., i], [r, c], order=1) for i in range(3)], -1); n = unit(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); o = G - G.mean((0, 1)) * [0, 1, 0]; n = -n if (n * o).sum() < 0 else n; q = g(n); return g(G) + unit(q) * lift, unit(q)
 
-    def scarf(s, col, y=1.462, r=.030, tails=1, length=.55, grow=.018, side=-1, wide=.075, slot=0, ends=None, out=0.):
-        """A wound neck cloth and its loose end behind the shoulder."""
+    def scarf(s, col, y=1.462, r=.030, tails=1, length=.55, grow=.018, side=-1, wide=.075, slot=0, ends=None, out=0., over=None):
+        """A wound neck cloth and its loose end behind the shoulder. over: the lowest turn (height, half width, half depth, thickness, middle z, fall in front), when it has to lie on a thick coat."""
         J, k, sk = s.J, s.k, s.sk; g = np.random.default_rng(s.seed); up = s.up
-        for i, (yy, rx, rz, th, zz, tl) in enumerate(((y - .012, .098, .088, 1.05, -.012, -.022), (y + .012, .082, .076, .95, -.014, .012), (y - .034, .116, .100, .9, -.006, -.040))):
+        for i, (yy, rx, rz, th, zz, tl) in enumerate(((y - .012, .098, .088, 1.05, -.012, -.022), (y + .012, .082, .076, .95, -.014, .012), over or (y - .034, .116, .100, .9, -.006, -.040))):
             a = np.arange(44) / 44 * 2 * np.pi; w = .006 * np.sin(a * 3 + i * 2) + .004 * np.sin(a * 5 + i); P = np.stack([np.sin(a) * (rx + w), up(yy) / k + tl * np.cos(a) + .006 * np.sin(a * 2 + i) + 0 * a, zz + np.cos(a) * (rz + w)], 1) * k; rr = r * k * th * (1 + .14 * np.sin(a * 4 + i) + .08 * np.sin(a * 9 + 2 * i)); o = np.stack([np.sin(a), .5 + 0 * a, np.cos(a)], 1)
             t = tube(P, np.stack([rr * .62, rr], 1), 22, ref=o, closed=True, shape=lambda b, i=i: 1 + .11 * np.sin(b * 5 + i) + .06 * np.sin(b * 9), stuff=CLOTH, slot=slot, col=hexc(col)); s.M.add(t, ['chest', 'neck'], eps=.03)
         for q in range(tails):
