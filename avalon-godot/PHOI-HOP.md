@@ -797,3 +797,5 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - **`mari`: hết lỗi nặng.** `diu_ngoi`: trước đây cẳng tay trái xuyên qua ngực mình 10 cm; nay cô buông cổ tay Cai, chống tay lên đùi, rồi đứng thẳng. `diu_day`: chân nhấc khỏi đất thay vì lê. Độ dài giữ nguyên nên phim không phải chỉnh. **Phim 3 cần quay lại nếu muốn có động tác mới.**
 - Máy dò còn báo `mari diu_di` trượt 40 cm (nhẹ): báo nhầm, vì `diu_di` là động tác đi mà máy đo như đứng yên. Ai giữ `tuyen/thu-chuyen-dong.py` có thể tính nó như `walk`.
 - Đạt: `co_tay`, `soat`, `quest duo rests`.
+- **`phu_04`, `phu_05`: hết lỗi nặng.** Chuột chũi: xác nằm trên mặt đất (trước chìm 31% thân), vuốt không cắm xuyên đất ở `attack2`. Người Đánh Chuông Câm: quả lắc không cắm xuống đất ở `attack3`, `howl`. Còn lỗi nhẹ: da nách `phu_04` kéo giãn khi giơ tay cao (có lông phủ), `run` trượt chân; khuỷu phải `phu_05` xòe 145 độ một nhịp. `quest rivals` đạt.
+- Mới: `nan/cham_dat.py`, lớp `Dat(sk, M)` tìm điểm thấp nhất của da trong một thế và nâng thân lên khỏi đất (`lift`). Ai có xác chìm đất thì dùng được.
