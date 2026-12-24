@@ -6,9 +6,13 @@ from human import Human
 from moves import Mover, kf, wave, pulse
 from npc import face
 from people import longhair
+from vu_bo import Way, danced
+from bones import ONLY
+from scipy import ndimage
+from scipy.spatial import cKDTree
 import copy
 
-PALE = dict(ICE=hexc('7fb4d2'), DEEP=hexc('1d4f7c'), SNOW=hexc('d3e8f4'), COLD=hexc('6fd6f6')); DARK = dict(ICE=hexc('2a6c9e'), DEEP=hexc('0a2748'), SNOW=hexc('b9dcf0'), COLD=hexc('4fd8ff'))      # clear ice; and ice as dark as deep water, for the second body
+PALE = dict(ICE=hexc('466c80'), DEEP=hexc('0f2230'), SNOW=hexc('8ba0aa'), COLD=hexc('4f9fbe')); DARK = dict(ICE=hexc('1b4259'), DEEP=hexc('050f18'), SNOW=hexc('668899'), COLD=hexc('3cb4dc')); MUD, GORE = hexc('1a1a19'), hexc('3a0d10')      # clear ice; and ice as dark as deep water, for the second body
 ICE, DEEP, SNOW, COLD = PALE.values()
 NP, NS, NV = 12, 6, 9                 # plates of the bell, splinters that float about her
 def mix(a, b, k): k = np.clip(np.asarray(k, float), 0, 1)[..., None]; return np.asarray(a) * (1 - k) + np.asarray(b) * k
@@ -22,13 +26,41 @@ def shard(p, d, tall, wide, seed=0, glow=.35, sides=6, deep=.75, kids=2):
         j = (i + 1) % sides
         for r in range(len(P)):
             q = [P[r][i], P[r][j], P[r + 1][j], P[r + 1][i]] if r + 1 < len(P) else [P[r][i], P[r][j], tip]; n = unit(np.cross(q[1] - q[0], q[2] - q[0])); n = n if n @ (np.mean(q, 0) * [1, 1, 0]) > 0 else -n; m = len(V); V += q; N += [n] * len(q); C_ += [g.uniform(.80, 1.16)] * len(q); F += [[m, m + b, m + b + 1] for b in range(1, len(q) - 1)]
-    V = np.array(V); t = np.clip(V[:, 2] / tall, 0, 1); q = wind(Part(V, F, np.array(N), uv=V[:, :2], edge=smooth(.3, 1, t), stuff=STONE, col=ICE)); q.col = mix(mix(DEEP, ICE, t * 1.5 + 1 - deep), SNOW, smooth(.50, 1., t)) * np.array(C_)[:, None]; q.glow = glow * .30 * smooth(.45, 1., t); q = q.map(X, p)
+    V = np.array(V); t = np.clip(V[:, 2] / tall, 0, 1); q = wind(Part(V, F, np.array(N), uv=V[:, :2], edge=smooth(.3, 1, t), stuff=STONE, col=ICE)); q.col = mix(mix(DEEP, ICE, t * 1.5 + 1 - deep), SNOW, smooth(.62, 1.05, t) * .85) * np.array(C_)[:, None]; q.glow = glow * .10 * smooth(.45, 1., t); q = q.map(X, p)
     return q if not kids else join([q] + [shard(A(*p) + X @ A(np.cos(b_), np.sin(b_), 0) * wide * .55, d + X @ A(np.cos(b_), np.sin(b_), 0) * g.uniform(.45, .8), tall * g.uniform(.26, .44), wide * g.uniform(.36, .50), seed + 31 * i_, glow, 5, deep, 0) for i_, b_ in enumerate(g.random() * 6 + np.arange(kids) * 2.4)])
+
+
+def crust(p, k, col=None):
+    """Where k is high (0..1 at every point) the ice is overgrown with rime: rough and dull like felt; between it one sees the clear ice. The two do not share points, for a point is of one stuff."""
+    hi = k[p.f].mean(1) > .5; out = []
+    for on in (False, True):
+        f = p.f[hi == on]
+        if not len(f): continue
+        u = np.unique(f); m = np.zeros(len(p.v), int); m[u] = np.arange(len(u)); q = p.copy()
+        for a in ('v', 'n', 'col', 'uv', 'stuff', 'slot', 'glow', 'edge', 'group'):
+            x = getattr(p, a, None)
+            if x is not None and np.ndim(x) and len(x) == len(p.v): setattr(q, a, np.array(x)[u])
+        q.f = m[f]
+        if on: q.stuff[:] = CLOTH; q.edge[:] = 0; n_ = fbm(q.v, 13.); q.col = mix(q.col, (SNOW if col is None else col) * (.42 + .62 * n_)[:, None], .55 + .35 * k[u]); q.glow = q.glow * .25
+        out.append(q)
+    return join(out)
+
+
+def clump(q, seed=4):
+    """Her hair has never been cut and never dries: some strands are short, some long, and many are frozen together below into one lock."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    f = q.f; lb = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), (len(q.v),) * 2), False)[1]; m = int((lb == lb[0]).sum()); R_ = next((r for r in (6, 5, 4, 3) if m % r == 0 and np.allclose(q.v[0], q.v[r - 1], atol=1e-6)), 0); N = len(q.v) // m
+    if not R_ or N * m != len(q.v) or N < 60: return q
+    n = m // R_; segs = n - 1; g = np.random.default_rng(seed); V = q.v[:N * m].reshape(N, n, R_, 3); C = V.mean(2); O = V - C[:, :, None]; W = q.w[:N * m].reshape(N, n, R_, -1)[:, :, 0]; t = np.linspace(0, 1, n); back = smooth(.0, -.06, C[:, -1, 2] - C[:, 0, 2].max() + .02); cut = 1 - np.where(g.random(N) < .62, g.uniform(.0, .16, N), g.uniform(.16, .50, N)); C2, W2 = C.copy(), W.copy()
+    for i in range(N): x = t * cut[i] * segs; a = np.minimum(x.astype(int), segs - 1); u = (x - a)[:, None]; C2[i] = C[i][a] * (1 - u) + C[i][a + 1] * u; W2[i] = W[i][a] * (1 - u) + W[i][a + 1] * u
+    lead = g.permutation(N)[:max(N // 9, 6)]; d, j = cKDTree(C2[lead][:, n // 2]).query(C2[:, n // 2]); pull = np.where(g.random(N) < .72, .80, .25) * smooth(.22, .06, d); s_ = smooth(.30, .85, t)[None, :, None] * pull[:, None, None]; C2 = C2 * (1 - s_) + (C2[lead][j] + (C2 - C2[lead][j]) * .12) * s_
+    ax_ = np.median(C[:, 0], 0); rad = (C2 - ax_) * A(1, 0, 1); rad[..., 2] -= .06; rad /= np.maximum(np.linalg.norm(rad, axis=-1, keepdims=True), 1e-3); C2 = C2 + rad * (.034 * smooth(.25, .60, t))[None, :, None]
+    q.v[:N * m] = (C2[:, :, None] + O).reshape(-1, 3); q.w[:N * m] = np.repeat(W2[:, :, None], R_, 2).reshape(N * m, -1); T = np.tile(np.repeat(t, R_), N); ice = smooth(.45, 1., T) * np.repeat(pull, m); q.col[:N * m] = mix(q.col[:N * m] * np.repeat(g.uniform(.6, 1.15, N), m)[:, None], hexc('a3b2b9'), ice * .65); return q
 
 
 def frost(p, seed=0., light=.8, f=5.):
     """Ice on a grown surface: deep and pale patches, and cracks that hold light."""
-    n = fbm(p.v + seed, f); c = cracks(p.v, 4.2, .035, seed); p.col = mix(mix(DEEP * 1.15, ICE, .35 + 1.1 * n), SNOW, smooth(.62, .85, n)); p.col = mix(p.col, COLD, c * .9); p.glow = c * light * .22; return p
+    n = fbm(p.v + seed, f); c = cracks(p.v, 4.2, .035, seed); p.col = mix(mix(DEEP * 1.15, ICE, .35 + 1.1 * n), SNOW, smooth(.62, .85, n)); p.col = mix(p.col, COLD, c * .9); p.glow = c * light * .14; p.col = p.col * (.55 + .75 * fbm(p.v + 8., 10.))[:, None]; return crust(p, np.clip(.5 + 2.2 * (fbm(p.v + seed + 13., 6.) - .5) + .35 * p.n[:, 1] - c, 0, 1))
 
 
 @boss
@@ -39,11 +71,19 @@ def trum_06(): return queen('trum_06')
 def trum_06_2(): return queen('trum_06_2', True)
 
 
+def oldbell(s=1., seed=0):
+    """A small bell of old bronze: a round shoulder, a waist, a thick lip with a bite out of it; green in the turns, and rime where snow would lie."""
+    pr = [(0, .000), (.016, -.001), (.034, -.010), (.046, -.028), (.050, -.052), (.0505, -.060), (.0535, -.062), (.0535, -.068), (.0510, -.070), (.0535, -.098), (.0600, -.122), (.0635, -.126), (.0635, -.132), (.0610, -.134), (.0720, -.156), (.0840, -.172), (.0860, -.180), (.0820, -.186), (.0740, -.182), (.0600, -.150), (.044, -.09), (0, -.05)]
+    p = lathe(pr, 16, stuff=METAL, col=hexc('57462c'), edge=.3); q = np.arctan2(p.v[:, 0], p.v[:, 2]); g = np.random.default_rng(seed); a0 = g.uniform(-3, 3); bite = np.exp(-((((q - a0 + PI) % TAU) - PI) / .30) ** 2) * smooth(-.145, -.185, p.v[:, 1]); p.v[:, 1] += .030 * bite
+    n = fbm(p.v * 9 + seed, 2.6); p.col = mix(mix(hexc('231e17'), hexc('54452f'), n), hexc('2f4a42'), smooth(.52, .70, fbm(p.v * 9 + seed + 7, 3.4)) * .8); p.col = mix(p.col, hexc('8fa0a6'), smooth(-.045, -.005, p.v[:, 1] + .03 * (n - .5)) * .75)
+    ear = tube(np.stack([np.cos(np.arange(12) / 12 * TAU) * .016, np.sin(np.arange(12) / 12 * TAU) * .018 + .012, 0 * np.arange(12)], 1), .0058, 6, closed=True, stuff=METAL, col=hexc('40352a')); return join([p, ear, tube([[0, -.05, 0], [.008, -.188, .004]], .0055, 6, n=4, stuff=METAL, col=hexc('2f2a24')), _orb((.008, -.194, .004), .019, 10, (1, 1.1, 1), stuff=METAL, col=hexc('2f2a24'))]).map(None, (0, 0, 0), s)
+
+
 def petal(o, d, L, w, bend=.25, seed=0, rows=30, cols=11, glow=.10):
     """A tall blade of ice with a ridge, like a leaf of a flower: it leans out along d and its edges are chipped."""
     g = np.random.default_rng(seed); d = unit(A(*d)); hz = unit(A(d[0], 0, d[2])); sd = unit(np.cross(d, hz) if abs(d @ hz) < .999 else A(1, 0, 0)); nr = unit(np.cross(sd, d)); nr = nr if nr @ hz > 0 else -nr; t = np.linspace(0, 1, rows)[:, None]; u = np.linspace(-1, 1, cols)[None]
     ch = 1 + .16 * np.interp(t, np.linspace(0, 1, 13), g.uniform(-1, 1, 13)) * smooth(.1, .3, t); wd = w * ch * np.where(t < .45, .50 + .50 * smooth(0, .45, t), 1 - smooth(.40, 1.02, t) ** 1.15); G = A(*o) + d * (t * L)[..., None] * 1. + hz * (bend * L * t ** 2.4)[..., None] + sd * (u * wd)[..., None] - nr * ((np.abs(u) * .42) * wd)[..., None]
-    p = sheet(G, .045 * w + .008, None, stuff=STONE, col=ICE); T = np.clip((p.v - A(*o)) @ d / L, 0, 1); U_ = np.abs((p.v - A(*o)) @ sd) / w; n = fbm(p.v + seed, 5.); cc = cracks(p.v, 4.4, .034, seed + 3.); p.col = mix(mix(DEEP, ICE, .05 + .9 * T + .6 * (n - .5)), SNOW, np.maximum(smooth(.72, 1., T), .8 * smooth(.06, .0, U_))); p.col = mix(p.col, COLD, cc); p.glow = cc * glow * 2.2 * (1 - .5 * T) + glow * .5 * smooth(.8, 1., T); return p
+    p = sheet(G, .045 * w + .008, None, stuff=STONE, col=ICE); T = np.clip((p.v - A(*o)) @ d / L, 0, 1); U_ = np.abs((p.v - A(*o)) @ sd) / w; n = fbm(p.v + seed, 5.); cc = cracks(p.v * A(1, .32, 1), 4.0, .022, seed + 3.); p.col = mix(mix(DEEP, ICE, .05 + .9 * T + .6 * (n - .5)), SNOW, np.maximum(smooth(.72, 1., T), .8 * smooth(.06, .0, U_))); p.col = mix(p.col, COLD, cc * .8) * (.55 + .7 * fbm(p.v + 6., 7.))[:, None]; p.glow = cc * glow * 1.6 * (1 - .5 * T); return crust(p, np.clip(.9 * smooth(.16, .0, U_) + .6 * smooth(.62, 1., T) + .8 * (n - .5) + .10 - cc, 0, 1))
 
 
 def queen(name, rage=False):
@@ -52,11 +92,16 @@ def queen(name, rage=False):
     ICE, DEEP, SNOW, COLD = (DARK if rage else PALE).values()
     h = Human(3.45, fem=1., wide=.92, limb=.88, headk=1.12, leg=1.10, bust=.8, arm=1.12, seed=66); k, J, sk, M = h.k, h.J, h.sk, h.M; up = h.up; P = lambda x, y, z: A(x, y, z) * k; U = lambda x, y, z: A(x * k, up(y), z * k); H0, hk = J['head'], h.hk; g = np.random.default_rng(6)
     # ---- the face, pale as a drowned one, the eyes without pupils
-    SK = 'e3edf4'; face(h, dict(jaw=.88, chin=1.0, brow=.85, nose=.95, nosew=.84, bridge=1.0, cheek=1.12, thin=.35, eye=1.12, open=1.0, iris='bff4ff', haircol='e8f4fb', browcol='b9d2e2', browthick=.8, browtilt=.004, lips='4c6f98', mouthw=.95, long=1.04), SK, 17000 if not rage else 14000, hollow=.45)
-    for e in (1, -1): h.onhead(_orb((e * .0325, .1085, .0800), .0100, 10, (1.3, .8, .7), stuff=GLOW, col=PALE['COLD'], glow=.55)); h.onhead(join([shard((e * .040, .070 + .012 * i, .082 - .010 * i), (e * .9, .25 + .3 * i, .1), .030 + .012 * i, .007, i, .5, kids=0) for i in range(3)]))
-    longhair(h, '9fbdd2', 'e2f0f8', length=.95, n=250, wide=.0085, high=.172, curl=.10, seed=8)
+    SK = '8d9ba3'; n0 = len(M.parts); face(h, dict(jaw=.90, chin=1.06, brow=1.10, nose=1.05, nosew=.80, bridge=.9, cheek=1.22, thin=.85, age=.62, eye=1.0, open=.62, iris='cfeaf2', haircol='6f8088', browcol='39464e', browthick=1.25, browtilt=.007, lips='2f3c4c', mouthw=1.0, long=1.08), SK, 17000 if not rage else 14000, hollow=.95)
+    for q in M.parts[n0:]:      # frozen long ago: black round the eyes, dark veins under the skin, frost on the bones of the face
+        v = (q.v - H0) / hk; sk_ = np.asarray(q.stuff) == SKIN; ax = np.abs(v[:, 0]); fr_ = smooth(.0, .05, v[:, 2]); so = smooth(.027, .009, np.hypot(ax - .0325, (v[:, 1] - .106) * 1.15)) * fr_; ve = cracks(v, 26., .055, 4.) * np.maximum(smooth(.035, .065, ax), smooth(.02, -.04, v[:, 1])) * .75; ho = smooth(.020, .006, np.hypot((ax - .046) * .9, (v[:, 1] - .052) * .6)) * fr_
+        c_ = mix(q.col, hexc('10161c'), so * .80); c_ = mix(c_, hexc('26323e'), ho * .55); c_ = mix(c_, hexc('1c2c3e'), ve); c_ = mix(c_, hexc('c2d0d6'), smooth(.56, .74, fbm(v * 3 + 2., 9.)) * np.maximum(smooth(.055, .075, ax), smooth(.150, .175, v[:, 1])) * .7); c_ = mix(c_, hexc('2a3a48'), smooth(-.02, -.11, v[:, 1]) * .55); q.col = np.where(sk_[:, None], c_, q.col)
+    for e in (1, -1): h.onhead(_orb((e * .0325, .1085, .0800), .0100, 10, (1.3, .62, .7), stuff=GLOW, col=hexc('9fe4f6'), glow=.30)); h.onhead(join([shard((e * (.056 + .004 * i), .074 + .017 * i, .060 - .010 * i), (e * .55, .45 + .1 * i, -.55), .034 + .010 * i, .0062, i, .3, kids=0) for i in range(3)]))
+    n0 = len(M.parts); longhair(h, '3f4c54', '9fb0b8', length=.92, n=290, wide=.0062, high=.172, curl=.16, seed=8)
+    for i_, q in enumerate(M.parts[n0:]):
+        if i_ and (np.asarray(q.stuff) == HAIR).all(): clump(q, 4 + i_)
     # ---- the crown: icicles that stand up, tallest over the brow, two broken off. It hangs on a bone of its own and will fall
-    sk.add('mu', 'head', H0 + A(0, .175, -.010) * hk, H0 + A(0, .60, -.02) * hk, .05); pad(sk, M); an = np.arange(56) / 56 * TAU; cr = [tube(np.stack([np.sin(an) * .101, .182 + .016 * np.cos(an) + e_, np.cos(an) * .112 - .010], 1), np.tile([.0075, .0080], (56, 1)), 8, closed=True, ref=(0, 1, 0), stuff=METAL, col=hexc('b4cbd9')) for e_ in (-.009, .009)]
+    sk.add('mu', 'head', H0 + A(0, .175, -.010) * hk, H0 + A(0, .60, -.02) * hk, .05); pad(sk, M); an = np.arange(56) / 56 * TAU; cr = [tube(np.stack([np.sin(an) * .101, .182 + .016 * np.cos(an) + e_, np.cos(an) * .112 - .010], 1), np.tile([.0075, .0080], (56, 1)), 8, closed=True, ref=(0, 1, 0), stuff=METAL, col=hexc('4e5a62')) for e_ in (-.009, .009)]
     big = 1.42 if rage else 1.
     for i in range(15):
         a_ = (i - 7) / 7 * 2.55; tl = (.50 * np.exp(-(a_ / 1.05) ** 2) + .16) * (1. if i % 2 else .62) * (.45 if i in (3, 12) else 1.) * big; d = unit(A(np.sin(a_) * .42 * big, 1, -.16 - .10 * np.cos(a_))); cr.append(shard((np.sin(a_) * .103, .180 + .016 * np.cos(a_), np.cos(a_) * .114 - .010), d, tl, .015 + .012 * tl, i, .55))
@@ -65,28 +110,34 @@ def queen(name, rage=False):
         for e_ in (1, -1): cr += [shard((e_ * .098, .182, -.012 - .03 * j), (e_ * (1.0 - .25 * j), .75 + .3 * j, -.15 - .35 * j), .46 - .10 * j, .026, 90 + j, .6, kids=3) for j in range(2)]
     M.add(join(cr).map(None, H0, hk), 'mu', soft=0)
     for S_, e_ in (('L', 1), ('R', -1)):      # an icicle from each ear
-        o = H0 + A(e_ * .078, .052, -.004) * hk; sk.add('tai' + S_, 'head', o, o - A(0, .10, 0) * hk, .02); pad(sk, M); M.add(join([_orb(o - A(0, .004, 0), .007 * hk, 10, (1, 1, 1), stuff=METAL, col=hexc('b4cbd9')), shard(o - A(0, .010, 0) * hk, (0, -1, 0), .085 * hk, .0085 * hk, 5, .5, 6, .4, 0), _orb(o - A(0, .014, 0) * hk, .008 * hk, 8, (1, .6, 1), stuff=METAL, col=hexc('b4cbd9'))]), 'tai' + S_, soft=0)
+        o = H0 + A(e_ * .078, .052, -.004) * hk; sk.add('tai' + S_, 'head', o, o - A(0, .10, 0) * hk, .02); pad(sk, M); M.add(join([_orb(o - A(0, .004, 0), .007 * hk, 10, (1, 1, 1), stuff=METAL, col=hexc('4e5a62')), shard(o - A(0, .010, 0) * hk, (0, -1, 0), .085 * hk, .0085 * hk, 5, .5, 6, .4, 0), _orb(o - A(0, .014, 0) * hk, .008 * hk, 8, (1, .6, 1), stuff=METAL, col=hexc('4e5a62'))]), 'tai' + S_, soft=0)
     # ---- under the ice: a dress of frozen cloth
-    h.trousers(col='35566e', low=.12, amp=.4); h.boots(.34, '9fc4da', straps=0, grow=.004 * k)
-    h.shirt(.008 * k, .90, .006, .93, col='ffffff', amp=.5, tris=13000, open_neck=1.47); p = M.parts[-1]; p.col = mix(hexc('3f7196'), hexc('86b2cc'), .25 + .5 * fbm(p.v, 4.)) * (A(.42, .62, .82) if rage else 1.); p.w = sk.weigh(p, ['hips', 'spine', 'chest', 'claviL', 'claviR', 'armL', 'armR', 'foreL', 'foreR', 'neck'], .02, soft=26)
-    _, G0 = h.skirt(up(1.04), .035, .17 * k, 12, .020 * k, 'ffffff', grow=.016 * k, rows=34 if not rage else 30, cols=116 if not rage else 96, thick=.012); q = M.parts[-1]; t = np.clip(1 - q.v[:, 1] / up(1.04), 0, 1); q.col = mix(hexc('2f6488'), hexc('a9cfe2'), t * 1.0 + .35 * (fbm(q.v, 3.) - .5)) * (.8 if rage else 1.); q.glow = (.13 if rage else .03) * smooth(.15, .6, t) * (1 - .6 * smooth(.85, 1., t)); q.col = mix(q.col, COLD, .55 * smooth(.2, .7, t)) if rage else q.col
+    h.trousers(col='22303a', low=.12, amp=.4); h.boots(.34, '3d4a52', straps=0, grow=.004 * k)
+    h.shirt(.008 * k, .90, .006, .93, col='ffffff', amp=.5, tris=13000, open_neck=1.47); p = M.parts[-1]; p.col = mix(mix(hexc('1c2f3d'), hexc('48616e'), .15 + .7 * fbm(p.v, 4.)), hexc('7f939c'), smooth(.60, .78, fbm(p.v + 4., 11.)) * .7) * (A(.42, .62, .82) if rage else 1.); p.w = sk.weigh(p, ['hips', 'spine', 'chest', 'claviL', 'claviR', 'armL', 'armR', 'foreL', 'foreR', 'neck'], .02, soft=26)
+    _, G0 = h.skirt(up(1.04), .035, .17 * k, 12, .020 * k, 'ffffff', grow=.016 * k, rows=34 if not rage else 30, cols=116 if not rage else 96, thick=.012); q = M.parts[-1]; t = np.clip(1 - q.v[:, 1] / up(1.04), 0, 1); q.col = mix(mix(hexc('1b3444'), hexc('50697a'), t * .9 + .5 * (fbm(q.v, 3.) - .5)), MUD, smooth(.72, 1., t + .25 * (fbm(q.v + 9., 5.) - .5)) * .8) * (.8 if rage else 1.); q.glow = (.13 if rage else .03) * smooth(.15, .6, t) * (1 - .6 * smooth(.85, 1., t)); q.col = mix(q.col, COLD * .55, .55 * smooth(.2, .7, t)) if rage else q.col
     # ---- breastplate and collar of clear ice; the bell frozen in it
     c0 = h.trunk.like(); c0.d -= .014 * k; c = h.trunk.like(); c.d -= .024 * k; x, y, z = c.grid(); top = up(1.375) - 1.1 * np.abs(np.abs(x) - .085 * k); c.d = np.maximum(c.d, np.float32(np.maximum(y - top, up(1.035) + .35 * np.abs(x) - .05 * k - y))); c.path([U(0, 1.37, .135), U(0, 1.24, .160), U(0, 1.06, .115)], [.010 * k, .018 * k, .010 * k], .03 * k); hewn(c, .010, 5., .008, 3.4, .04, 6.); M.add(frost(c.part(24000 if not rage else 17000, stuff=STONE), 1., 1.4 if rage else .8), ['chest', 'spine', 'hips'], eps=.04, soft=10)
-    BP = U(0, 1.300, .172); be = bell(.55 * k, 0, hexc('c79a50')); be.v -= A(0, (be.v[:, 1].max() + be.v[:, 1].min()) / 2, 0); M.add(join([be.map(None, BP + P(0, 0, .012)), _orb(BP - P(0, 0, .006), .058 * k, 16, (1, 1.15, .45), stuff=GLOW, col=COLD, glow=.45 if rage else .16)] + [shard(BP + P(np.sin(b_) * .046, np.cos(b_) * .054, -.004), (np.sin(b_), np.cos(b_), .45), (.055 + .035 * (i % 2)) * k * (1.35 if rage else 1), .014 * k, i, .4, kids=1) for i, b_ in enumerate(np.arange(11) / 11 * TAU)]), 'chest', soft=0)
-    M.add(join([shard(U(np.sin(b_) * .085, 1.425 - .012 * np.cos(b_), -.02 + np.cos(b_) * .075), (np.sin(b_) * .75, .80 - .25 * np.cos(b_), np.cos(b_) * .55 - .15), (.15 + .13 * smooth(-.2, -1., np.cos(b_))) * k, .021 * k, i, .5) for i, b_ in enumerate(np.linspace(.75, TAU - .75, 17))]), 'chest', soft=0)
-    x_ = np.linspace(-.092, .092, 13); y_ = 1.392 - .042 * np.cos(x_ / .092 * PI / 2); hit = c0.hit(np.stack([x_ * k, [up(v) for v in y_], np.full(13, .6 * k)], 1), A(0, 0, -1)[None], .008 * k)      # a string of icicles under the throat
-    M.add(join([tube(hit, .0042 * k, 7, n=40, stuff=METAL, col=hexc('b4cbd9'))] + [shard(hit[i], (0, -1, .10), (.040 + .035 * np.cos(x_[i] / .092 * PI / 2)) * k, .0062 * k, 200 + i, .4, 6, .4, 0) for i in range(13)]), 'chest', soft=0)
+    BP = U(0, 1.300, .172); be = oldbell(.60 * k, 3); be.v -= A(0, (be.v[:, 1].max() + be.v[:, 1].min()) / 2, 0); M.add(join([be.map(None, BP + P(0, 0, .012)), _orb(BP - P(0, 0, .006), .058 * k, 16, (1, 1.15, .45), stuff=GLOW, col=COLD, glow=.30 if rage else .10)] + [shard(BP + P(np.sin(b_) * .046, np.cos(b_) * .054, -.004), (np.sin(b_), np.cos(b_), .45), (.055 + .035 * (i % 2)) * k * (1.35 if rage else 1), .014 * k, i, .4, kids=1) for i, b_ in enumerate(np.arange(11) / 11 * TAU)]), 'chest', soft=0)
+    M.add(join([shard(U(np.sin(b_) * .085, 1.425 - .022 * np.cos(b_), -.02 + np.cos(b_) * .078), (np.sin(b_) * .75, .80 - .25 * np.cos(b_), np.cos(b_) * .55 - .15), (.15 + .13 * smooth(-.2, -1., np.cos(b_))) * k, .021 * k, i, .5) for i, b_ in enumerate(np.linspace(.75, TAU - .75, 17))]), 'chest', soft=0)
+    an_ = np.linspace(0, TAU, 97); hs = np.linspace(0, 1, 12); jag = .010 * np.interp(an_, np.linspace(0, TAU, 27), np.r_[g.uniform(-1, 1, 26), 0.]) - .016 * np.exp(-((an_ - PI) / PI - np.sign(an_ - PI)) ** 2 / .012); ro_ = np.stack([np.sin(an_), 0 * an_, np.cos(an_)], 1); nk = lambda y: np.array([.050 + .040 * (1 - y) ** 2.2, .054 + .030 * (1 - y) ** 2.2]) * k
+    CG = np.stack([ro_ * np.r_[nk(q_)[0], 1, nk(q_)[1]] * (1 + .035 * np.sin(an_ * 17)[:, None] * (1 - .4 * q_)) + np.stack([0 * an_, np.full(97, up(1.425)) + (.082 * k + jag * k) * q_ + .012 * k * np.cos(an_) * -1, np.full(97, J['neck'][2] + (H0[2] - J['neck'][2]) * q_ + .004 * k)], 1) for q_ in hs])
+    cg = sheet(CG, .007 * k, None, stuff=CLOTH, col=hexc('24343f')); tq = np.clip((cg.v[:, 1] - up(1.425)) / (.085 * k), 0, 1); cg.col = mix(mix(hexc('16242e'), hexc('3f535f'), fbm(cg.v, 7.)), hexc('8a9ca5'), smooth(.62, 1., tq + .5 * (fbm(cg.v, 15.) - .5)) * .8); M.add(cg, ['chest', 'neck'], eps=.03, soft=8)
+    for i_, hr in ((0, .30), (6, .62)): pt = CG[int(hr * 11)] + ro_ * .008 * k; M.add(tube(pt[:-1], .0042 * k, 6, closed=True, stuff=METAL, col=hexc('4e5a62')), ['chest', 'neck'], eps=.03, soft=8)
+    x_ = np.linspace(-.092, .092, 13); y_ = 1.392 - .042 * np.cos(x_ / .092 * PI / 2); hit = c0.hit(np.stack([x_ * k, [up(v) for v in y_], np.full(13, .6 * k)], 1), A(0, 0, -1)[None], .020 * k)      # a string of icicles under the throat
+    M.add(join([tube(hit, .0042 * k, 7, n=40, stuff=METAL, col=hexc('4e5a62'))] + [shard(hit[i], (0, -1, .10), (.040 + .035 * np.cos(x_[i] / .092 * PI / 2)) * k, .0062 * k, 200 + i, .4, 6, .4, 0) for i in range(13)]), 'chest', soft=0)
     if rage:      # the second bell, turned over: nine leaves, the tallest behind her; open to the front, so that her face is seen
         for i in range(NV):
             a_ = np.radians(74 + (360 - 148) * i / (NV - 1)); bk = -np.cos(a_); o = U(np.sin(a_) * .125, 1.405, -.03 + np.cos(a_) * .095); L_ = (.52 + .30 * smooth(-.4, 1., bk) - .07 * (i % 2)) * k; d = A(np.sin(a_) * .80, 1., np.cos(a_) * .72); sk.add('vanh%d' % i, 'chest', o, o + unit(d) * L_, .03); pad(sk, M); M.add(petal(o, d, L_, (.085 + .02 * bk) * k, .26, 300 + i), 'vanh%d' % i, soft=0)
     # ---- shoulders: a burst of splinters on each side, the back ones long
     sp = [];
     for i, (dx, dy, dz, L_, w_) in enumerate(((.55, 1, -.10, .42, .040), (1, .70, 0, .34, .038), (1, .22, .1, .24, .034), (.75, .7, .65, .20, .030), (.45, .9, -.7, .36, .034), (1, .35, -.6, .27, .032), (.2, 1, .25, .20, .026), (.9, .55, .35, .16, .026))): sp.append(shard(J['arm'] + P(-.010, .010, 0) + unit(A(dx, dy, dz)) * .020 * k, (dx, dy, dz), L_ * k * (1. if not rage else 1.18), w_ * k, 20 + i, .55))
-    c = Clay(J['arm'] - .13 * k, J['arm'] + .13 * k, .006 * k); c.ball(J['arm'] + P(.006, .006, 0), A(.078, .070, .076) * k, 0); c.d = np.maximum(c.d, np.float32(J['arm'][1] - .030 * k - c.grid()[1])); hewn(c, .008, 6., .006, 4., .04, 3.); sp.append(frost(c.part(4500, stuff=STONE), 4.)); M.add(join(sp), ['claviL', 'armL'], eps=.03, soft=6, mirror=True)
+    c = Clay(J['arm'] - .13 * k, J['arm'] + .13 * k, .006 * k); c.ball(J['arm'] + P(.006, .006, 0), A(.078, .070, .076) * k, 0); c.d = np.maximum(c.d, np.float32(J['arm'][1] - .030 * k - c.grid()[1])); hewn(c, .020, 9., .014, 5., .05, 3.); g3 = np.random.default_rng(31); sp += [shard(J['arm'] + unit(d_) * A(.066, .058, .064) * k, d_ + A(.2, .35, 0), g3.uniform(.05, .13) * k, g3.uniform(.016, .026) * k, 60 + i, .3, 5, kids=0) for i, d_ in enumerate(np.stack([g3.uniform(.05, 1, 26), g3.uniform(-.25, 1, 26), g3.uniform(-1, 1, 26)], 1))]; sp.append(frost(c.part(4500, stuff=STONE), 4.)); M.add(join(sp), ['claviL', 'armL'], eps=.03, soft=6, mirror=True)
     # ---- arms: ice grown round the forearm, blades that look back over the elbow, claws of ice
     X = frame(h.d2); L = np.linalg.norm(J['hand'] - J['fore']); c = Clay(np.minimum(J['fore'], J['hand']) - .12 * k, np.maximum(J['fore'], J['hand']) + .12 * k, .0055 * k); c.cone(J['fore'] + h.d2 * L * .10, J['fore'] + h.d2 * L * .88, .056 * k, .042 * k, 0); hewn(c, .008, 6., .006, 4., .04, 9.); q = [frost(c.part(5000, stuff=STONE), 7.)]
     for i, (t, w_, L_) in enumerate(((.18, .030, .30), (.40, .026, .24), (.62, .022, .18))): q.append(shard(J['fore'] + h.d2 * L * t + P(.018, .010, -.026), -h.d2 * .75 + A(.45, .35, -.65), L_ * k * (1. if not rage else 1.35), w_ * k, 40 + i, .55))
-    M.add(join(q), 'foreL', soft=0, mirror=True); h.hands(skin=SK, tris=6500)
+    M.add(join(q), 'foreL', soft=0, mirror=True); n0 = len(M.parts); h.hands(skin=SK, tris=6500)
+    for q in M.parts[n0:]:      # frost has eaten the fingers black from the ends
+        dd = np.minimum(*[np.linalg.norm(q.v * A(e_, 1, 1) - sk.at('f_middle_03_L'), axis=1) for e_ in (1, -1)]) / k; ve = cracks(q.v, 16., .06, 5.); q.col = mix(mix(q.col, hexc('20303e'), ve * .6), hexc('12161c'), smooth(.105, .015, dd + .03 * (fbm(q.v, 16.) - .5)) * .92)
     kk = h.k * (.96 + .1 * (h.limb - 1))
     for S_ in 'LR':      # a claw of ice on the last joint of every finger
         for f_, L_ in (('index', .94), ('middle', 1.03), ('ring', .97), ('pinky', .78)):
@@ -94,7 +145,7 @@ def queen(name, rage=False):
     # ---- a mantle of rime over the upper half of the bell, torn below after its bones are set
     CR, CC, YC = 40, 84 if not rage else 76, up(.66); G, wt, TT, UU = h.cape(up(1.415), YC, 2.30, .23 * k, 'ffffff', folds=7, amp=.024 * k, lift=.030 * k, rows=CR, cols=CC, thick=.010, segs=4, stiff=1.3, ways=5, reach=.90); q = M.parts[-1]; nn = CR * CC; hf = 2.30 / 2; gt = np.random.default_rng(3); a_, b_ = gt.random(15), gt.random(41); up_ = lambda t_, u_: (.42 if rage else .26) * k * .8 * (np.interp(u_, np.linspace(-hf, hf, 15), a_) + .35 * np.interp(u_, np.linspace(-hf, hf, 41), b_) - .25) * smooth(.40, 1, t_)
     rim = np.concatenate([np.arange(CC), np.arange(1, CR) * CC + CC - 1, (CR - 1) * CC + np.arange(CC - 1)[::-1], np.arange(1, CR - 1)[::-1] * CC, [0]]); e_ = up_(TT.ravel(), UU.ravel()); q.v[:, 1] += np.r_[e_, e_, e_[rim], e_[rim]]; tq = np.clip(TT.ravel() - e_ / (up(1.415) - YC), 0, 1); W_ = wt(np.r_[tq, tq, tq[rim], tq[rim]], np.r_[UU.ravel(), UU.ravel(), UU.ravel()[rim], UU.ravel()[rim]]); q.w = W_ if W_.shape[1] == len(sk.names) else np.pad(W_, ((0, 0), (0, len(sk.names) - W_.shape[1])))
-    t = np.clip((up(1.415) - q.v[:, 1]) / (up(1.415) - YC), 0, 1); q.col = mix(hexc('2c5f88'), hexc('c4deec'), smooth(.55, 1.05, t + .5 * (fbm(q.v, 5.) - .5)) * .9 + .3 * (fbm(q.v, 3.) - .4)) * (.66 if rage else 1.); q.glow = np.zeros(len(q.v))
+    t = np.clip((up(1.415) - q.v[:, 1]) / (up(1.415) - YC), 0, 1); q.col = mix(hexc('1c2326'), hexc('78858a'), smooth(.55, 1.05, t + .5 * (fbm(q.v, 5.) - .5)) * .9 + .3 * (fbm(q.v, 3.) - .4)) * (.66 if rage else 1.); q.glow = np.zeros(len(q.v))
     ed = G[-1] + np.stack([0 * G[-1][:, 0], up_(np.ones(CC), UU[-1]), 0 * G[-1][:, 0]], 1); W1 = wt(np.clip(1 - up_(np.ones(CC), UU[-1]) / (up(1.415) - YC), 0, 1), UU[-1]); ic = [shard(ed[i] + A(0, .015, 0), (0, -1, 0), (.05 + .05 * ((i * 7) % 5) / 4) * k, .0085 * k, 400 + i, .4, 5, .3, 0) for i in range(1, CC - 1, 2)]; M.add(join(ic), w=np.repeat(np.stack([W1[i] for i in range(1, CC - 1, 2)]), [len(z.v) for z in ic], 0))      # icicles along its hem
     # ---- the bell of ice: twelve plates in two rounds, hung from the hips; they open like a flower
     Y0, Y1 = up(1.005), .13; ang = np.arange(NP) / NP * TAU + TAU / NP / 2
@@ -108,15 +159,16 @@ def queen(name, rage=False):
         for pt, (t0, t1, nv) in enumerate(((0., .53, 26), (.46, 1., 32))):
             u = np.linspace(-1, 1, nu); v = np.linspace(t0, t1, nv); V_, U_ = np.meshgrid(v, u, indexing='ij'); teeth = np.interp(u, np.linspace(-1, 1, 7), teeth_); sp_ = 1 - (.55 * smooth(.45, 1., V_) if rage else 0.) * np.abs(U_) ** .8 * 0; hw = half * (1 - .10 * V_) * (1 - (.34 * smooth(.50, 1., V_) if rage else 0.))
             ridge = (1 - np.abs(U_)) * .034 * k; bnd = np.maximum(smooth(.022, .014, np.abs(V_ - .30)), smooth(.022, .014, np.abs(V_ - .80))) * .013 * k; pan = -.010 * k * smooth(.86, .78, np.abs(U_)) * smooth(.20, .28, np.abs(U_)); yy = Y0 - (Y0 - Y1) * V_ * (1 - deep_ + deep_ * teeth[None]) + (0 if out else .02) * k; r = prof(V_) + ridge + bnd + pan + (.020 if out else 0) * k - (.016 * k * smooth(.56, .46, V_) if pt else 0.); an = a_ + U_ * hw; Gp = np.stack([np.sin(an) * r, yy, np.cos(an) * r * .96], -1)
-            p = sheet(Gp, .018 * k, None, stuff=STONE, col=ICE); T = np.r_[np.tile(V_.ravel(), 2), np.full(len(p.v) - 2 * nu * nv, .5 * (t0 + t1))]; T[2 * nu * nv:] = np.clip((Y0 - p.v[2 * nu * nv:, 1]) / (Y0 - Y1), 0, 1); uu = np.abs(np.r_[np.tile(U_.ravel(), 2), np.ones(len(p.v) - 2 * nu * nv)]); n = fbm(p.v, 4.); p.col = mix(mix(DEEP, ICE, .02 + .85 * T + .7 * (n - .5)), SNOW, smooth(.80, 1.02, T + .12 * (n - .5)) * .9)
-            fern = smooth(.16, .05, np.abs((T * 15 - uu * 1.5 + .3 * n) % 1 - .5) * (1 + 1.5 * uu)) * smooth(1., .5, uu) * (.25 + .55 * n); band = np.maximum(smooth(.026, .016, np.abs(T - .30)), smooth(.026, .016, np.abs(T - .80))); cc = cracks(p.v, 3.0, .030 if not rage else .040, 2.); p.col = mix(p.col, SNOW, np.maximum.reduce([fern * (.65 if not rage else .35), band * .55, smooth(.88, 1., uu) * .75, smooth(.07, 0, uu) * .5])); p.col = mix(p.col, COLD, cc * (.6 if not rage else 1.)); p.glow = cc * (.07 if not rage else .26) + .03 * smooth(.85, 1., T)
-            bits = [p]
+            p = sheet(Gp, .018 * k, None, stuff=STONE, col=ICE); T = np.r_[np.tile(V_.ravel(), 2), np.full(len(p.v) - 2 * nu * nv, .5 * (t0 + t1))]; T[2 * nu * nv:] = np.clip((Y0 - p.v[2 * nu * nv:, 1]) / (Y0 - Y1), 0, 1); uu = np.abs(np.r_[np.tile(U_.ravel(), 2), np.ones(len(p.v) - 2 * nu * nv)]); n = fbm(p.v, 4.); p.col = mix(mix(DEEP, ICE, .02 + .85 * T + .7 * (n - .5)), SNOW, smooth(.86, 1.04, T + .12 * (n - .5)) * .40)
+            fern = smooth(.16, .05, np.abs((T * 15 - uu * 1.5 + .3 * n) % 1 - .5) * (1 + 1.5 * uu)) * smooth(1., .5, uu) * (.25 + .55 * n); band = np.maximum(smooth(.026, .016, np.abs(T - .30)), smooth(.026, .016, np.abs(T - .80))); an_ = np.arctan2(p.v[:, 0], p.v[:, 2]); cc = cracks(np.stack([an_ * .62, p.v[:, 1] * .30, 0 * an_ + i], 1), 3.4, .020 if not rage else .026, 2.) * smooth(.40, .58, fbm(p.v * A(1, .4, 1) + 21., 2.2)); p.col = mix(p.col, SNOW, np.maximum.reduce([fern * (.34 if not rage else .20), band * .40, smooth(.90, 1., uu) * .55, smooth(.05, 0, uu) * .35])); so = smooth(.60, 1.0, T + .55 * (fbm(p.v + 3., 3.4) - .5)); p.col = mix(p.col, MUD, so * .70); p.col = mix(p.col, GORE, smooth(.60, .74, fbm(p.v * A(1, .35, 1) + 11., 3.)) * smooth(.45, .80, T) * .55); p.col = p.col * (.62 + .62 * fbm(p.v + 6., 9.))[:, None]; p.col = mix(p.col, COLD, cc * (.6 if not rage else 1.)); p.glow = cc * (.05 if not rage else .20)
+            rime = .62 * (1 - uu) + .75 * smooth(.80, 1., uu) + .45 * band + .75 * (fbm(p.v * A(1, .55, 1) + 4., 6.) - .5) + .22 * smooth(.55, 1., T) + .16; bits = [crust(p, np.clip(rime - cc * .9, 0, 1))]
             if pt: bits += [shard(A(np.sin(a_ + e_ * half * .5) * prof(.90), Y0 - (Y0 - Y1) * .90, np.cos(a_ + e_ * half * .5) * prof(.90) * .96), (np.sin(a_ + e_ * .3), -.10 + .5 * gg.random(), np.cos(a_ + e_ * .3)), gg.uniform(.10, .19) * k, .026 * k, 90 + i, .5) for e_ in (-1, 1)] + [shard(A(np.sin(a_ + e_ * half) * prof(.80), Y0 - (Y0 - Y1) * .815, np.cos(a_ + e_ * half) * prof(.80) * .96) + o_ * .03 * k, (0, -1, 0), gg.uniform(.05, .10) * k, .010 * k, 130 + i, .4, 6, .3, 0) for e_ in np.linspace(-.8, .8, 7)]
+            for z in bits[1:]: z.col = mix(z.col * .55, MUD, .30); z.glow = z.glow * 0      # (they are of the same dirty ice, not teeth)
             M.add(join(bits), ('canhb%d' if pt else 'canh%d') % i, soft=0)
-        o = sk.at('nho%d' % i); be = bell(.50 * k, 0, hexc('c79a50')); M.add(join([be.map(None, o - A(0, .012 * k, 0)), tube([o - o_ * .036 * k + A(0, .010 * k, 0), o - o_ * .012 * k + A(0, .014 * k, 0), o + A(0, -.004 * k, 0)], .0055 * k, 7, n=7, stuff=METAL, col=hexc('b4cbd9'))]), 'nho%d' % i, soft=0)      # twelve small bells hang from its upper band
+        o = sk.at('nho%d' % i); be = oldbell((.46 + .10 * (i * 5 % 4) / 3) * k, i); M.add(join([be.map(None, o - A(0, .012 * k, 0)), tube([o - o_ * .036 * k + A(0, .010 * k, 0), o - o_ * .012 * k + A(0, .014 * k, 0), o + A(0, -.004 * k, 0)], .0055 * k, 7, n=7, stuff=METAL, col=hexc('4e5a62'))]), 'nho%d' % i, soft=0)      # twelve small bells hang from its upper band
         if np.cos(a_) < .35:      # the mantle rides on the plates
             for b_, t0, t1 in (('canh', .06, .46), ('canhb', .50, .85)): f_ = lambda t: A(np.sin(a_) * (prof(t) - .030 * k), Y0 - (Y0 - Y1) * t, np.cos(a_) * (prof(t) - .030 * k) * .96); sk.shield(b_ + str(i), f_(t0), f_(t1), .080 * k)
-    bn = np.arange(60) / 60 * TAU; M.add(join([tube(np.stack([np.sin(bn) * .172, 0 * bn + .012 * np.cos(bn), np.cos(bn) * .142], 1) * k + A(0, Y0 + .015 * k, 0), np.tile([.012 * k, .026 * k], (60, 1)), 10, ref=(0, 1, 0), closed=True, stuff=METAL, col=hexc('c8dbe6'))] + [shard(A(np.sin(b_) * .172 * k, Y0 + .02 * k, np.cos(b_) * .142 * k), (np.sin(b_), .7, np.cos(b_)), .07 * k, .014 * k, i, .5, kids=1) for i, b_ in enumerate(np.arange(16) / 16 * TAU)]), 'hips', soft=0)
+    bn = np.arange(60) / 60 * TAU; M.add(join([tube(np.stack([np.sin(bn) * .172, 0 * bn + .012 * np.cos(bn), np.cos(bn) * .142], 1) * k + A(0, Y0 + .015 * k, 0), np.tile([.012 * k, .026 * k], (60, 1)), 10, ref=(0, 1, 0), closed=True, stuff=METAL, col=hexc('56626a'))] + [shard(A(np.sin(b_) * .172 * k, Y0 + .02 * k, np.cos(b_) * .142 * k), (np.sin(b_), .7, np.cos(b_)), .07 * k, .014 * k, i, .5, kids=1) for i, b_ in enumerate(np.arange(16) / 16 * TAU)]), 'hips', soft=0)
     # ---- six splinters that never touch the ground
     for i in range(NS): sk.add('manh%d' % i, 'root', A(np.sin(i * TAU / NS), up(1.25), np.cos(i * TAU / NS)), None, .05)
     pad(sk, M)
@@ -124,7 +176,7 @@ def queen(name, rage=False):
     sk.shield('root', (0, -30, -1), (0, -30, 1), 30.10)      # the ground
     for q in sk.springs:
         if q['root'].startswith('cape'): q['r'] = .08 if q['root'][4] in '123' else .15
-        if q['root'].startswith('hair'): q['r'], q['stiff'], q['drag'] = .12, 2.2, .55
+        if q['root'].startswith('hair'): q['r'], q['stiff'], q['drag'] = .15, 2.6, .60
     return motion(h, k, sk, M, ang, name, rage)
 
 
@@ -132,6 +184,14 @@ def pose_(x=0., y=0., z=0., hip=(0, -.02, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.
     """One pose in units of the body. l, la, lp: left wrist, fingers, palm (the right one mirrors it unless given); op: how far the bell opens; orb: radius, height, turn of the splinters and how far they lean out; spin: turns of the whole body.
     Later spells only: alt: every other plate opens more, the rest less; lo: how far the lower halves bend out; wa, wd: the plates open towards one side (0 in front, to the left); cv: the leaves round her head fold back; gr: 1 they are still hidden in her back; bo: 1 the hands are placed as on her standing body and go where her breast goes."""
     m = lambda q: (-q[0], q[1], q[2]); return np.array([x, y, z, *hip, *hr, *head, *L, *R, *l, *la, *lp, *(r or m(l)), *(ra or m(la)), *(rp or m(lp)), op, *orb, curl, spin, jaw, alt, lo, wa, wd, cv, gr, bo], float)
+
+
+def soft(go, s=.055):
+    """The lean that a dance gives the trunk (Dance.push) turns over within one picture when he stops short; with long wings, or a long oar, that is a jerk of a metre. Here it swings over instead."""
+    for c in go.__closure__:
+        D = c.cell_contents
+        if hasattr(D, 'push') and hasattr(D, 'want'): lim = lambda i, q, a, b: ndimage.gaussian_filter1d(np.clip(q * D.push[:, i], a, b), s * D.N, mode='nearest') / q; D.push = np.stack([lim(0, -.022, -.12, .12), lim(1, .030, -.16, .20)], 1)
+    return go
 
 
 def motion(h, k, sk, M, ang, name='trum_06', rage=False):
@@ -152,8 +212,11 @@ def motion(h, k, sk, M, ang, name='trum_06', rage=False):
             d = VD[i]; ax = unit(np.cross(d, (0, 1, 0))); q = v[50] + .030 * np.sin(w_ + i * .8) + .10 * ring * np.sin(13. * t + i); g_ = v[51]; p.R['vanh%d' % i] = rot(ax, -.42 * q + np.arccos(np.clip(d[1], -1, 1)) * g_); p.t['vanh%d' % i] = A(0, -.86 * VL[i] * g_, 0) + A(d[0], 0, d[2]) * .02 * g_
         return p
 
+    seek = [True]
+
     def clear(p):
         """No plate goes into the ground: where the lip would, the lower half bends out, and the upper one with it."""
+        if not seek[0]: return p
         Gh, oh = p.glob('hips'); Q = np.concatenate([((OWN[n] @ G_.T + o_) - oh) @ Gh for n in SK_ for G_, o_ in [p.glob(n)]]) + sk.at('hips'); dn = sk.at('canh0')[1] - Q[:, 1]      # the dress, as it hangs now: the plates lie over it, a knee lifts them
         for i in range(NP):
             d = A(np.sin(ang[i]), 0, np.cos(ang[i])); x = Q @ d; z = np.abs(Q @ A(d[2], 0, -d[0])); ok = (z < .30 * np.maximum(x, .1)) & (x > .1); rr = x[ok] - sk.at('canh%d' % i) @ d; far_ = np.hypot(rr, dn[ok]); th = np.arctan2(rr, dn[ok]) - np.interp(far_, PR[0], PR[1]); th = th[(far_ > .25 * k) & (far_ < PR[0][-1])]
@@ -181,7 +244,7 @@ def motion(h, k, sk, M, ang, name='trum_06', rage=False):
 
     def show(v, t=0.):
         p = m.pose(); m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], v[8], v[9:12]); m.leg(p, 'L', *v[12:16], .18); m.leg(p, 'R', *v[16:20], .18); arms(p, v, t); m.skirts(p)
-        if v[44]: p.R['root'] = rot((0, 1, 0), TAU * v[44])
+        if v[44] and not now.get('way'): p.R['root'] = rot((0, 1, 0), TAU * v[44])
         return p
 
     def feet(t, T, K, v):
@@ -192,15 +255,40 @@ def motion(h, k, sk, M, ang, name='trum_06', rage=False):
         return v
 
     def play_(name, secs, keys, marks=None):
+        if ONLY and name not in ONLY: return
         T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = sorted(marks.values()) if marks else []; new = name.startswith('great')
-        def f(t): now.update(t=t * secs, beats=bt, secs=secs); v = kf(t, T, K); return clear(show(feet(t, T, K, v), t)) if new else show(v, t)
-        C.bake(name, f, secs, False, marks=marks)
+        way = WAY.get(name); n = int(round(secs * 60)); V = np.array([kf(i / n, T, K) for i in range(n + 1)]); cols = [*range(12), *range(20, 44), *range(45, 53)]
+        def row(t): x = np.clip(t, 0, 1) * n; i = min(int(x + 1e-6), n - 1); q = x - i; return V[i] * (1 - q) + V[i + 1] * q
+
+        def f(t): now.update(t=t * secs, beats=bt, secs=secs, way=way); v = row(t); return clear(show(v if way else feet(t, T, K, v), t)) if new or way else show(v, t)
+        go_ = soft(danced(m, f, secs, way, quick=.30)) if way else f; ends = ['mu', 'head', 'f_middle_03_L', 'f_middle_03_R', 'handL', 'handR'] + ['nho%d' % i for i in range(0, NP, 2)] + ['manh%d' % i for i in range(NS)] + ['vanh%d' % i for i in range(len(VD))]; at_ = {}; todo = range(n + 1); fc = seek
+        for _ in range(8 if way else 0):      # what would be quicker than the eye starts earlier and arrives later
+            fc[0] = False      # (the plates need not look for the ground here)
+            for i in todo: sk.turns, sk.asked, sk.elbows, sk.bends, sk.calls, sk.was, sk.now, sk.astray, sk.short, sk.frame = {}, {}, {}, {}, {}, {}, {}, 0., (0., 0), 0; p = go_(i / n); at_[i] = np.array([p.glob(b)[1] for b in ends])
+            fc[0] = True; hot = np.array([np.linalg.norm(at_[i + 1] - at_[i], axis=1).max() for i in range(n)]) > .33
+            if not hot.any(): break
+            w_ = np.clip(ndimage.gaussian_filter1d(ndimage.maximum_filter1d(np.r_[hot, False].astype(float), 9), 2.5), 0, 1)[:, None]; V[:, cols] = V[:, cols] * (1 - w_) + ndimage.gaussian_filter1d(V[:, cols], 2.5, axis=0) * w_; todo = np.flatnonzero(w_[:, 0] > .003)
+        C.bake(name, go_, secs, False, marks=marks); now.update(way=None)
+    # she skates: long glides on one edge, slow turns that grow quick, a leap only where the great bell falls
+    WAY = {
+        'attack1': Way().at(.32, -.05, -.12, .10).at(.74, .06, -.24, -.06).lunge(1.05, .32, 0, back=-.04, wind=.27, stay=.04).at(1.38, -.12, .20, .16).lunge(1.59, .56, 0, back=0, wind=.18, stay=.12).home(2.55),
+        'attack2': Way().at(.40, -.10, -.14, -.28).spin(.50, 1.26, 1, x=.16, z=.28).spin(1.26, 2.0, 1, x=-.10, z=.46).home(2.75),
+        'howl': Way().at(.42, 0, -.12).at(.88, .10, .04, .14).at(1.32, -.10, .08, -.14).at(1.76, 0, .08, 0).home(2.8),
+        'attack3': Way().at(.38, .08, -.14, .20).at(.60, .12, -.22, .24).lunge(1.05, .40, -.08, back=0, a=-.12, wind=.42, stay=.08).at(1.46, -.04, .16, 0).leap(1.62, 2.02, .44, x=0, z=.58).at(2.26, 0, .56).home(3.0),
+        'attack4': Way().at(.34, -.08, -.12, -.25).spin(.44, 1.18, 1, x=.08, z=.42).at(1.68, -.12, -.12, -.20).lunge(2.10, .44, .04, back=0, a=.05, wind=.40, stay=.10).home(3.0),
+        'great3': Way().at(.34, 0, -.12).at(.80, -.04, -.08, -.06).at(1.05, .02, .18, .06).at(1.60, .22, .06, -.22).at(2.0, .28, .20, -.10).at(2.52, .02, -.06, .16).at(2.95, -.26, .16, .10).spin(3.05, 3.82, 1, x=0, z=.24).at(4.10, 0, .34, 0).home(5.2),
+        'great4': Way().at(.36, 0, -.10).at(.74, 0, -.12).leap(.80, 1.05, .18, z=.14).at(1.70, -.16, -.02, -.10).leap(2.36, 2.70, .32, x=.14, z=.20).at(3.40, .06, -.12, .08).leap(3.94, 4.35, .62, x=0, z=.50).at(4.80, 0, .48).home(5.8),
+        'great5': Way().at(.42, -.10, -.12, -.30).spin(.76, 1.68, 1, x=.28, z=.30).spin(1.68, 2.44, 1, x=-.24, z=.44).spin(2.44, 3.12, 1, x=.08, z=.24).spin(3.12, 3.78, 1, x=0, z=.14).leap(3.86, 4.15, .42, x=0, z=.36).at(4.60, 0, .34).home(5.6),
+        'great6': Way().at(.79, 0, -.16).lunge(1.05, .26, 0, back=0, wind=.24).at(1.69, -.22, .06, .20).lunge(1.95, .14, .10, back=0, a=-.12, wind=.32).at(2.59, 0, .28).at(2.85, 0, -.02).at(3.49, .22, .06, -.20).lunge(3.75, .14, -.10, back=0, a=.12, wind=.32).at(4.22, 0, -.10).leap(4.30, 4.65, .40, x=0, z=.50).at(5.0, 0, .48).home(6.0),
+        'great7': Way().at(.38, 0, -.10).at(.78, -.10, -.16, .22).lunge(1.05, .26, .06, back=0, a=-.20, wind=.25).at(1.78, .14, -.04, -.22).lunge(2.05, .24, -.08, back=0, a=.12, wind=.32, stay=.04).spin(2.16, 2.88, 1, x=-.02, z=.10).lunge(3.05, .36, .06, back=.02, a=-.16, wind=.14).at(3.70, 0, -.14, .10).lunge(4.05, .40, 0, back=0, wind=.30, stay=.20).home(5.4),
+        'great8': Way().at(.76, .12, -.08, .16).at(1.05, -.12, .14, -.16).at(1.76, -.14, .0, -.18).at(2.05, .12, .22, .16).at(2.76, .14, .08, .18).at(3.05, -.10, .30, -.14).at(3.76, -.12, .14, -.16).at(4.05, .10, .36, .12).at(4.62, 0, .02, 0).leap(4.70, 5.05, .52, x=0, z=.48).at(5.55, 0, .46).home(6.4),
+    }
     N = pose_()
 
     def idle(t): now.update(t=t * 5., beats=[], secs=5.); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=-.02 + .015 * b, y=.05 * s_, z=.010 * s_, hip=(.008 * s_, -.02 - .004 * b, 0), head=(.05, .14 * wave(t, 1, .35), .03 * s_), l=(.36, .98 + .012 * b, .20), r=(-.36, .98 + .012 * wave(t, 1, -.1), .20), op=.02 + .02 * b, orb=(.62, 1.30, .30 * s_, .10 * b), curl=.24 + .05 * b), t)
     C.bake('idle', idle, 5.0)
 
-    def goer(t, fast): b = wave(t, 2, .05); a = np.cos(TAU * t); return pose_(l=(.36, .97 + .012 * b, .16 - .03 * a) if not fast else (.40, 1.00 + .012 * b, -.06 - .03 * a), r=(-.36, .97 + .012 * b, .16 + .03 * a) if not fast else (-.40, 1.00 + .012 * b, -.06 + .03 * a), la=(.35, -.35, .85) if not fast else (.55, -.55, .35), op=.03 + .015 * b if not fast else .10 + .02 * b, orb=(.62, 1.30, 0, .1) if not fast else (.66, 1.34, .1 * a, .45))
+    def goer(t, fast): b = wave(t, 2, .05); a = np.cos(TAU * t); return pose_(l=(.39, .985 + .012 * b, .185 - .03 * a) if not fast else (.40, 1.00 + .012 * b, -.06 - .03 * a), r=(-.39, .985 + .012 * b, .185 + .03 * a) if not fast else (-.40, 1.00 + .012 * b, -.06 + .03 * a), la=(.35, -.35, .85) if not fast else (.55, -.55, .35), op=.03 + .015 * b if not fast else .10 + .02 * b, orb=(.62, 1.30, 0, .1) if not fast else (.66, 1.34, .1 * a, .45))
     def go(fast, **o): now.update(t=0., beats=[], secs=1.); return lambda t: m.go(t, arms=lambda p, t, r: arms(p, goer(t, fast), t), **o)
     wv, wn, wd = 1.5, 38, 24; C.bake('walk', go(0, stride=wv * wd / 30 / k, duty=wd / wn, lift=.050, lean=.0, bob=.010, sway=.018, heel=.35, twist=.07), wn / 30)
     rv, rn, rd = 4.6, 24, 8; C.bake('run', go(1, stride=rv * rd / 30 / k, duty=rd / rn, lift=.13, lean=.20, bob=.020, sway=.008, twist=.07, run=1., heel=.70), rn / 30); sk.meta['speed'] = dict(walk=wv, run=rv)
@@ -250,7 +338,7 @@ def motion(h, k, sk, M, ang, name='trum_06', rage=False):
         (lambda b=0., **q: G(.0, y=.42, z=-.06, hr=(0, .10, 0), head=(-.10, -.34, 0), l=(.64, 1.42, .02), la=(.9, .35, .1), lp=(-.1, .4, .9), r=(-.36, 1.00, .28), ra=(-.2, 0, 1), rp=(.6, -.8, 0), op=.06, wa=.44, wd=1.5, orb=(.95, 1.40, .8, .6), **q), lambda b=0., **q: G(.12, y=-.36, z=.07, hr=(0, -.10, 0), head=(-.16, .32, 0), l=(-.02, 1.16, .52), la=(-.65, .05, .75), lp=(-.55, -.55, -.6), r=(-.50, 1.02, .06), ra=(-.6, -.3, .6), rp=(.4, -.9, 0), op=.06, wa=.42, wd=-1.5, orb=(.74, 1.12, 1.6, -.4), **q)),
         (lambda b=0., **q: G(.24, l=(.24, 1.08, .56), la=(.05, .1, 1), lp=(-.2, 1, .1), hip=(0, -.12, .06), head=(-.32, 0, 0), op=.04, wa=.36, wd=0., orb=(.80, 1.00, 2.0, -.5), **q), lambda b=0., **q: G(-.16, l=(.34, 1.40, .10), la=(-.05, .95, -.1), lp=(-.2, .25, -.95), hip=(0, -.04, -.06), op=.10, wa=.42, wd=PI, orb=(.78, 1.55, 2.6, .5), curl=.7, **q)),
         (lambda b=0., **q: G(.0, y=-.42, z=.06, hr=(0, -.10, 0), head=(-.10, .34, 0), r=(-.64, 1.42, .02), ra=(-.9, .35, .1), rp=(.1, .4, .9), l=(.36, 1.00, .28), la=(.2, 0, 1), lp=(-.6, -.8, 0), op=.06, wa=.44, wd=-1.5, orb=(.95, 1.40, 3.2, .6), **q), lambda b=0., **q: G(.12, y=.36, z=-.07, hr=(0, .10, 0), head=(-.16, -.32, 0), r=(.02, 1.16, .52), ra=(.65, .05, .75), rp=(.55, -.55, -.6), l=(.50, 1.02, .06), la=(.6, -.3, .6), lp=(-.4, -.9, 0), op=.06, wa=.42, wd=1.5, orb=(.74, 1.12, 4.0, -.4), **q)),
-        (lambda b=0., **q: G(-.20, l=(.40, 1.76, .02), la=(.25, .95, -.1), lp=(-.2, .1, .95), hip=(0, .0, -.05), op=.50, orb=(.98, 1.60, 5.1, .6), cv=.6, **q), lambda b=0., **q: G(.28, l=(.26, .92, .52), **DOWN, hip=(0, -.18, .06), head=(-.38, 0, 0), op=.14, lo=.12, orb=(.66, .80, 5.6, -.5), **q))]
+        (lambda b=0., **q: G(-.20, l=(.40, 1.76, .02), la=(.25, .95, -.1), lp=(-.2, .1, .95), hip=(0, .0, -.05), op=.50, orb=(.98, 1.60, 5.1, .6), cv=.6, **q), lambda b=0., **q: G(.28, l=(.28, .97, .60), **DOWN, hip=(0, -.18, .06), head=(-.38, 0, 0), op=.14, lo=.12, orb=(.66, .80, 5.6, -.5), **q))]
     st = [(0, N), (.40, END(orb=(.70, 1.35, -.2, .2)))]
     for i, b_ in enumerate((1.05, 1.95, 2.85, 3.75, 4.65)): st += [(b_ - .26, W4[i][0]()), (b_ - (.12 if i < 4 else .17), W4[i][0](1.)), (b_, W4[i][1]()), (b_ + .22, W4[i][1](1.))]
     play_('great6', 6.0, st + [(4.98, W4[4][1]()), (5.50, END(orb=(.66, 1.20, TAU - .1, .1))), (6.0, pose_(orb=(.62, 1.30, TAU, 0.)))], mk([1.05, 1.95, 2.85, 3.75, 4.65]))
@@ -270,6 +358,11 @@ def motion(h, k, sk, M, ang, name='trum_06', rage=False):
     for i, b_ in enumerate((1.05, 2.05, 3.05, 4.05)): st += [(b_ - .30, PL(i, 0)), (b_ - .13, PL(i, 0, op=-.03)), (b_, PL(i, 1)), (b_ + .16, PL(i, 1)), (b_ + .42, PL(i, 1, alt=.26 * (-1) ** i, op=.12))]
     play_('great8', 6.4, st + [(4.72, UPP(0., op=.05, orb=(.95, 1.70, 2.2, .4))), (4.92, UPP(0., op=-.02, x=-.18, orb=(.98, 1.74, 2.3, .5))), (5.05, SHUT(.3, op=.20, alt=.46, l=(.50, .88, .40), orb=(.90, .80, 2.6, .9))), (5.22, SHUT(.5, op=.20, alt=.45, l=(.51, .87, .40), orb=(.90, .80, 2.6, .9))), (5.50, SHUT(.2, op=.12, alt=.30, l=(.48, .90, .38), orb=(.84, .90, 2.5, .6))), (5.95, END(orb=(.68, 1.22, 2.2, .1))), (6.4, pose_(orb=(.62, 1.30, TAU / 6 * 2, 0.)))], mk([1.05, 2.05, 3.05, 4.05, 5.05]))
 
+    # her ordinary blows: she comes past on one edge and rakes with the right hand, springs, and the bell falls; and a turn with the plates flung out like blades, a glide back, and both hands driven forward with the ice before them
+    RAKE = lambda q, **o: G(-.04 + .26 * q, **{**dict(y=-.55 + 1.0 * q, z=.06 - .12 * q, hr=(0, -.12 + .24 * q, 0), hip=(0, -.08 - .07 * q, .04 * q), head=(-.08 - .10 * q, .42 - .75 * q, 0), r=(-.60 + .70 * q, 1.56 - .56 * q, .02 + .50 * q), ra=(-.55 + .95 * q, .75 - .95 * q, -.15 + .95 * q), rp=(.1 + .4 * q, .1 - .4 * q, .95), l=(.30 + .26 * q, 1.12 - .10 * q, .36 - .40 * q), la=(.1 + .5 * q, -.2, .9 - .9 * q), lp=(-.5, -.8, 0), curl=.10, op=.04 + .16 * q, wa=.30 * q, wd=1.4, orb=(.60 + .30 * q, 1.35, .3 + 1.0 * q, .6)), **o})
+    play_('attack3', 3.0, [(0, N), (.38, RAKE(.25, r=(-.40, 1.10, .20), ra=(-.5, .1, .8), op=.02)), (.80, RAKE(0.)), (.93, RAKE(.42)), (1.05, RAKE(.88)), (1.18, RAKE(1.1)), (1.48, G(.18, hip=(0, -.14, 0), l=(.28, .98, .40), la=(.0, .1, 1), lp=(-.7, .5, 0), op=.02, orb=(.56, 1.0, 1.4, -.1))), (1.78, UPP(0.)), (1.90, UPP(0., x=-.20, op=.72)), (2.03, SHUT(.3)), (2.16, SHUT(.7, op=.15, lo=.05)), (2.34, SHUT(.5, op=.0)), (2.62, END(orb=(.64, 1.15, 1.0, 0.))), (3.0, N)], mk([1.05, 2.03]))
+    FL = lambda q, **o: G(-.05, **{**dict(z=.05 * q, L=(.0, .02, .02, .35), R=(.0, -.06, .02, .35), l=(.66, 1.26 + .10 * q, .06), la=(.95, .15, .15), lp=(.1, -.8, .6), r=(-.66, 1.26 - .04 * q, .06), ra=(-.95, .10, .15), rp=(-.1, -.8, .6), op=.14 + .48 * q, lo=.10 * q, orb=(.70 + .25 * q, 1.30, -1.6 * q, .8), curl=.06), **o}); DRAW = lambda q=0., **o: G(.02, **{**dict(y=-.42, hr=(0, -.10, 0), hip=(-.02, -.13 - .03 * q, -.05), head=(-.06, .38, 0), l=(-.02, 1.02, .42), la=(-.55, .25, .8), lp=(-.5, -.2, -.8), r=(-.44, 1.00, .12), ra=(.15, .2, .95), rp=(.4, .3, .8), op=.0, orb=(.50, 1.10, -2.2, -.3), curl=.35), **o})
+    play_('attack4', 3.0, [(0, N), (.34, DRAW(0., orb=(.52, 1.20, -.3, 0.), hip=(0, -.08, 0))), (.72, FL(.35)), (1.05, FL(1.)), (1.20, FL(.85)), (1.58, DRAW(0.)), (1.86, DRAW(1.)), (2.10, G(.24, y=.10, l=(.13, 1.22, .56), r=(-.13, 1.18, .56), **{**FRONT, 'la': (.05, .75, .6)}, hip=(0, -.14, .07), head=(-.26, 0, 0), op=.06, wa=.46, wd=0., orb=(.62, 1.20, -3.1, 1.3))), (2.28, G(.26, y=.10, l=(.14, 1.20, .57), r=(-.14, 1.16, .57), **{**FRONT, 'la': (.05, .75, .6)}, hip=(0, -.15, .07), head=(-.26, 0, 0), op=.06, wa=.40, wd=0., orb=(.64, 1.20, -3.0, 1.2))), (2.68, END(orb=(.62, 1.25, -2.4, .1))), (3.0, pose_(orb=(.62, 1.30, -TAU / 6 * 2, 0.)))], mk([1.05, 2.10]))
     # ==== down, and up again
     slerp = lambda R0, R1, q: R0 @ Rotation.from_rotvec(Rotation.from_matrix(R0.T @ R1).as_rotvec() * q).as_matrix()
     def align(a, b): ax = np.cross(a, b); n_ = np.linalg.norm(ax); return rot(ax / n_, np.arctan2(n_, a @ b)) if n_ > 1e-7 else np.eye(3)
@@ -349,4 +442,4 @@ def motion(h, k, sk, M, ang, name='trum_06', rage=False):
     for b, t0, *_ in FALL: free_[b] = fallen(t0, False).glob(b)
     C.bake('die', lambda t: fallen(t * DS), DS, False)
     lights = [dict(bone='hips', off=[0, -.35 * k, 0], col='7fe4ff', range=4.0, power=.6 if not rage else 1.1)]
-    return finish(name, sk, M, C, ('a9d8ee', '2f6f9e', 'eef8ff', '7fe4ff', 'c3d6e4', 'b98a44'), sk.meta['speed'], 4.1, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, feet=['footL', 'footR', 'toeL', 'toeR']))
+    return finish(name, sk, M, C, ('5d8296', '232f35', '93a6b0', '63bcd8', '5a666e', '6b5636'), sk.meta['speed'], 4.1, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, bias=2.5, near=13., vet=[('f_middle_03_L', .55), ('f_middle_03_R', .55)], feet=['footL', 'footR', 'toeL', 'toeR']))
