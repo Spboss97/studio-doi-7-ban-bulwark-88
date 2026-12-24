@@ -20,7 +20,7 @@ func _lay(mid: Vector3) -> void:
 
 func _process(dt: float) -> void:
 	var mid: Vector3 = (ends[0] + ends[1]) / 2; pulled = false
-	if who.acting in ["shoot", "volley"] and who.act_t >= who.mark_of(who.acting, "nock") and who.act_t < who.mark_of(who.acting): pulled = true; mid = global_transform.affine_inverse() * (who.skel.global_transform * who.skel.get_bone_global_pose(item).origin); quiver = 0.30
+	if who.acting in ["shoot", "shoot2", "volley"] and who.act_t >= who.mark_of(who.acting, "nock") and who.act_t < who.mark_of(who.acting): pulled = true; mid = global_transform.affine_inverse() * (who.skel.global_transform * who.skel.get_bone_global_pose(item).origin); quiver = 0.30
 	if pulled and mid.z > ends[0].z - 0.02: pulled = false; mid = (ends[0] + ends[1]) / 2      # the hand is not behind the string yet
 	arrow.visible = pulled
 	if pulled: var n := (Vector3(0, 0.03, 0) - mid).normalized(); var x := n.cross(Vector3.UP).normalized(); arrow.transform = Transform3D(Basis(x, n, x.cross(n)), mid)

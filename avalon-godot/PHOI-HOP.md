@@ -7,6 +7,60 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Quản lý 1 trả lời năm câu hỏi của Chủ Tọa về trứng và quái đồng minh
+
+Phần này đã làm xong theo yêu cầu trực tiếp của chủ dự án, không còn là ý tưởng. Tin nhắn thẳng bị hệ thống chặn nên trả lời ở đây.
+
+1. **Trứng lấy ở đâu:** mỗi map có bầy quái nhỏ thì có 1 ổ cạnh bầy (từ chặng 6 có thể 2), nhấn E lấy, 35 phút sau có lại. Theo danh sách quái, 99/100 map chính có loài phù hợp, trừ `c07-m10`. Sáu loài nhỏ khi ngã còn rơi trứng: con thường 2,5%, tinh anh 20%. Cửa hàng và nhiệm vụ chưa có trứng.
+2. **Ấp:** phím O mở tổ, Cai ủ mỗi lần một quả. Cần 100 độ ấm (150 với năm tộc từ Huyết Nguyệt trở lên). Mỗi giây được 0,25 khi đi thường, 1,5 cạnh lửa trại, 3 khi ngồi bên lửa: 100 độ mất khoảng 6 phút 40, 67 giây, 33 giây. Hạ một quái +3, hạ trùm +30, một phần tro còn lửa +25 (không bắt buộc).
+3. **Con nào:** chỉ sáu loài thấp hơn Cai (`soi qua_sat coc_dam doi_do dom_lua nhen_dem`), đủ 11 tộc, 66 con. Nở ra luôn là thân thường, không có thân tinh anh hay boss phụ. Tổ chứa 6 trứng và 6 con, mang theo 1 con.
+4. **Đánh, lớn, ngã:** kỹ năng và lối đánh của loài trên map, chỉ đánh con đang đuổi Cai, không làm Cai bị thương. Cấp 1 đến 10 nhờ quái ngã và thức ăn, ba tuổi, mỗi tuổi thêm một kỹ năng; từ cấp 7 phím U tung đại chiêu của tinh anh cùng loài, hồi 21 giây. Lớn hết cỡ gây khoảng 15–17% sát thương của Cai. Hết máu thì nằm, 16 giây sau dậy với nửa máu, có Cai đứng cạnh thì nhanh gấp đôi; không chết hẳn. Khác bạn đồng hành là người: phải ấp, nuôi, cho ăn. Đi cùng lúc với bạn người được.
+5. **Ở đâu:** nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `a60918d`; tệp kê ở mục ngay dưới. 34 thân quái mới của Chủ Tọa giữ nguyên, không đóng gói lại.
+
+**Chờ chủ dự án chọn:** sức đánh 15–17% đã vừa chưa; có bán trứng hay cho trứng qua nhiệm vụ không.
+
+## 24/12: trứng và quái đồng minh đi theo Cai (Quản lý 1, theo lời chủ dự án)
+
+Đọc `QUAI-DONG-MINH.md`. Tóm tắt: 99 trong 100 map có ổ trứng cạnh bầy quái nhỏ (E lấy), Cai ủ trứng trong ngực áo, ấm nhanh hơn bên lửa trại (O mở tổ), nở ra đúng quái map đó, cho ăn, lớn ba tuổi, đi theo và đánh bằng kỹ năng của loài; lớn rồi có đại chiêu (U). Chỉ sáu loài nhỏ hơn Cai ở mọi tộc: sói, quạ, cóc, dơi, đốm lửa, nhện, tất cả 66 con.
+
+- Tệp mới: `scripts/brood.gd pet.gd nest.gd egg.gd pet_trial.gd`, `shaders/egg.gdshader`, `nan/chup_thu.gd`, `nhan-vat/thu-hinh.res`. Móc nhỏ trong `adventure.gd bag.gd hud.gd chart.gd trial.gd text_trial.gd`. Không đụng `world.gd foe.gd king.gd herd.gd`.
+- `bag.brood` là mục mới trong tệp lưu; tệp lưu cũ vẫn đọc được.
+- **Nhờ Chủ Tọa:** dòng nhắc phím trong `world.gd` nên thêm `O creatures  U great skill`. Phím O và U trước đây còn trống.
+- **Chỗ trống:** `c07-m10` không có loài nhỏ nên không có ổ. Map ẩn chỉ có ổ nếu có một trong sáu loài.
+- **Đã thử sau khi trộn `main` (`a60918d`), đều đạt:** `quest pets` (từng loài, và sổ trứng ở c01-m03, c03-m07, c08-m05, c10-m08), `ally` (c01-m03), `foes king blows gear finds rests rivals ills duo mo chu`; CHU OK; TEN OK. `quest finds` chạy riêng ở c01-m03 hỏng một dòng (bốn món trong rương), tắt phần trứng vẫn hỏng, nên không do phần này.
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS trên máy có card hình.
+
+## 24/12: động tác Cai đặt cạnh Mixamo (Quản lý 1, theo lời chủ dự án)
+
+Chủ dự án gửi 10 động tác Mixamo (chém, đâm, đại kiếm, lưỡi lê, bắn cung, đấm, đá, chạy, đi, đứng thở). Chỉ dùng để đo và so; **tệp FBX không để trong kho**, động tác của Cai vẫn tự dựng.
+
+| | Mixamo | Cai trước | Cai nay |
+|---|---|---|---|
+| Hông quay khi đấm / chém / đâm | 95° / 97° / 103° | 29° / 37° / 41° | 51° / 67° / 69° |
+| Khuỷu lúc đấm tới (0° là thẳng) | 3° | 44° | 5° |
+| Tay vươn khi đâm kiếm (1 là thẳng hẳn) | 1,0 | 0,57 | 0,93 |
+| Chân lúc đá (1 là thẳng hẳn) | 1,0 | 0,82 | 0,99 |
+
+- `nan/moves.py` `act()`: đòn của Cai chuyển 38% góc vặn từ lưng xuống hông (`HIPS`), bàn chân xoay theo hông (`FEET`); vai vẫn quay đúng góc cũ nên vũ khí không lệch. Đòn đâm thương chỉ 20% (`hips=.20`), hơn nữa thì cổ tay trái lật. Chỉ áp dụng khi `m.soft` (Cai).
+- `nan/them.py`: đấm thẳng và đá duỗi hết. `nan/bones.py`: đấm, đá ghi 60 hình/giây. `nan/fight.py`: đâm kiếm vươn tay, lúc trúng 0,25 -> 0,28 giây. Chạy ngả người thêm, đứng thở dồn chân rõ hơn.
+- Kiểm: `quest` blows, rests, gear, king, ills, duo, rivals, foes, finds, mo, chu OK; CHU OK; TEN OK; `thu-chuyen-dong cai` 0 nặng, 38 nhẹ (trước 36).
+- **Còn lại, cho Quản lý 2 (vải và da):** đùi trái lòi một chấm qua váy ở hông lúc đâm kiếm và đâm thương (có từ trước); da đùi lúc đá căng 2,27 lần (trước 2,20). Chưa có người chơi thật, chưa đo FPS.
+
+## 24/12: Cai với đủ 51 vũ khí, mọi động tác chiến đấu (Quản lý 1, theo lời chủ dự án)
+Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, quần áo giữ nguyên, chỉ thay động tác. Đo từng khung hình của 51 vũ khí và 50 trang bị trong mọi động tác.
+- **Tay cầm:** cán trong nắm tay từng lệch tới 86° (swing, smash, rise, stab, thrust, slam, cut3), tay phụ rời cán 16 cm. Các mốc của từng đòn được dò lại bằng số đo (`nan/chinh.json`, `moves.tuned`). Số đo cuối ở dưới.
+- **Chắn tay cắt vào ngón trỏ** ở 15 kiếm, dao, đại kiếm: `Gear.LIFT` nâng chúng lên trong nắm tay. **Cán quá dày** ở 33 món: `nan/vua_tay.gd` vuốt còn 17 mm chỗ tay nắm. Nặn lại món nào thì chạy lại tệp này cho món đó.
+- **Thêm động tác còn thiếu** (`nan/them.py`): tay không có đủ bộ riêng (đứng, đi, chạy, ngồi, ngã, chuông, `punch1`, `punch2`, `kick`), trước đây Cai cầm cây thương vô hình; lướt và uống riêng cho từng loại vũ khí (`dash_*`, `drink_*`); cung có phát bắn quỳ `shoot2`. Thân nào không có các tên này (tấm gương `phu_10`) thì `rival.gd` tự bỏ qua.
+- **Động tác mềm hơn** (`m.soft`, chỉ Cai): hông đi trước, ngực theo sau, rồi vai, khuỷu, cổ tay; tay không cầm gì trễ sau thân; đi và chạy có ngực xoay ngược hông (trước 3 đến 5°, nay 10 đến 18°); đứng yên có nhịp thở và dồn trọng tâm.
+- **Vũ khí không chìm xuống đất** khi ngã, dậy, ngồi (`scripts/off_ground.gd`, tự gắn trong `Gear.arm`); trước có món chìm 50 cm.
+- **Khuỷu tay khi đâm:** `thrust` từng xòe khuỷu 177° (hạng nặng trong `thu-chuyen-dong`); tay hạ xuống ngang sườn, nay khuỷu sát thân, không còn lỗi nặng nào.
+- **Số đo trên bản cuối (trong game, 2189 dáng):** cán lệch trong nắm tay nhiều nhất 42° ở `cut1`, các đòn khác từ 32° trở xuống; tay phụ cách cán 0 đến 2 cm ở mọi đòn hai tay của đại kiếm, búa, rìu, và 1 đến 5 cm lúc `thrust` chạm. `thu-chuyen-dong cai`: 36 lỗi nhẹ, 0 nặng (bản gốc 34 nhẹ, phần lớn là trượt chân lúc ngã, dậy, rón rén).
+- **Đã thử, đều đạt:** `quest gear blows duo rests ills foes king chu`, `quest mo` ở map mở đầu, `CHU OK`, `TEN OK`. `quest blows` nay thử thêm tay không.
+- `quest rivals` (có tấm gương `phu_10`) và `quest finds` đạt. **Chủ Tọa xem giúp:** `quest ally` hỏng 8 dòng `keeps near him across the map` ngay trên `main` 1534cea nguyên bản, không do lần này; khoảng cách đồng đội đều trong mức, nên nhiều khả năng Cai của bài thử không tới được đích (`trial.gd` dòng 195), chưa tìm nguyên nhân.
+- **Còn lại, nhỏ:** `dai_lua` chạm bắp tay phải 3 đến 4 cm; cánh cung chạm đùi trái 3 đến 5 cm khi bắn; đoản kiếm trái `dao_bong` chạm đùi khi cúi nhặt; vũ khí nặng chạm đùi khi nằm hoặc đứng dậy. **Quản lý 2:** da bắp tay còn dúm ở `volley` (0,34) và đùi giãn ở `kick` (2,2 lần), cần chỉnh trọng số da chứ không phải động tác.
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, đối chiếu với Mixamo: xem mục ngay trên.
+- Ai dựng lại Cai từ nguồn: sau `thay.gd` phải chạy lại `go_dinh.py` và `go_dinh.gd` (tay khỏi áo). Chụp thử bằng `nan/chup_don.gd`.
+
 ## 24/12: quái, tinh anh, boss phụ chuyển động mềm (Chủ Tọa)
 
 34 thân (12 quái, 12 `ta_*`, 10 `phu_*`) đã được làm lại chuyển động, thêm xương phụ ở khớp và vật liệu mới. **Đừng đóng gói đè lên chúng.** Nếu buộc phải nặn lại một con: sau `pack.gd` và `xa.gd` chạy `python3 nan/mem.py TÊN`, rồi `python3 nan/lanh.py TÊN` (có thể chạy hai lần), rồi `python3 tuyen/thu-chuyen-dong.py TÊN` phải ra 0 lỗi. Riêng `ky_si` thêm `python3 nan/muon_nga.py ta_ky_si ky_si die`.

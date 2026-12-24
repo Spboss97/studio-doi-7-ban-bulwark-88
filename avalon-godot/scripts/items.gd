@@ -144,7 +144,7 @@ const RES := [["phu_la", "gac_ngoc"], ["phu_den", "lao_dua_do"], ["phu_gach", "g
 # how much one percent (one point of life) of each is worth beside one percent of attack, and how much a thing of each rank may be worth in all: nothing is better than its rank (trial.gd: gear)
 const WEIGHT := {"cong": 1.0, "thu": 1.5, "mau": 0.3, "nhanh": 1.0, "chi": 0.6, "chuong": 0.5, "luot": 0.4, "dan": 0.4, "hut": 2.5}
 const BUDGET := {"vk": [3.0, 7.0, 11.0, 16.0, 22.0], "khien": [4.5, 7.5, 11.0, 14.5, 18.0], "giap": [4.5, 7.5, 11.0, 14.5, 18.0], "": [3.0, 5.5, 8.5, 12.0, 16.0]}
-const PACE := {"thuong": 1.7, "kiem": 2.3, "nang": 1.4, "dao": 3.6, "cung": 1.4, "gay": 1.5, "tay": 1.9}      # blows a second, from the lengths of the moves
+const PACE := {"thuong": 1.7, "kiem": 2.3, "nang": 1.4, "dao": 3.6, "cung": 1.4, "gay": 1.5, "tay": 2.4}      # blows a second, from the lengths of the moves
 static func worth(id: String, forge := 0, extra := []) -> float:
 	var n := 0.0; var g := gives(id, forge, extra)
 	for k in g: n += WEIGHT[k] * g[k]
