@@ -158,13 +158,14 @@ func _fill(box: String, luck: int) -> Array:      # what is in it when the map d
 	var out := ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao"]; for k in 1 + int(luck > 1) + int(luck > 2): out.append(_roll(luck))
 	out.append(Craft.herb(chapter, rng)); if luck > 1: out.append(Craft.ore(chapter, rng))
 	if luck > 2 and rng.randf() < 0.5: out.append("vp-da_may")
+	if luck > 2 and rng.randf() < 0.12: out.append("vp-an_tho")
 	return out
 
 func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one of the crowd little and not always
 	if f is Rival: _prize(f); return
 	var king: bool = f is Foe; var n: int = 200 if king else 4 + f.clan / 2; var out := []
 	var own_ore := "vp-qu_%02d" % clampi(chapter, 1, 10)
-	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", own_ore, own_ore, own_ore, "vp-da_may", _relic(f.throne), _roll(3)]
+	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", own_ore, own_ore, own_ore, "vp-da_may", "vp-an_tho", _relic(f.throne), _roll(3)]
 	else:
 		if rng.randf() < 0.45: out.append("vp-dong_vang")
 		if rng.randf() < 0.12: out.append(["vp-manh_chuong", "vp-quang_sao"][rng.randi() % 2])
@@ -173,6 +174,7 @@ func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one 
 		if rng.randf() < 0.22: out.append(Craft.herb(chapter, rng))
 		if rng.randf() < (0.16 if f.clan >= 6 else 0.05): out.append(Craft.ore(chapter, rng))
 		if rng.randf() < 0.14: out.append(Craft.food(f, chapter, rng))
+		if rng.randf() < (0.03 if f.clan >= 6 else 0.012): out.append("vp-da_may" if rng.randf() < 0.4 else "vp-dau_toi")
 		if trade.carries() and rng.randf() < 0.35: out.append(trade.carries())
 		if rng.randf() < (0.14 if f.clan >= 6 else 0.08): out.append(_roll(2 if f.clan >= 6 else 1))
 	scatter(out, f.global_position, not king); _xp(n); if not king: hero.gifts.on("kill", f)

@@ -4,20 +4,12 @@ extends RefCounted
 ## The healer brews: herbs, roots and stranger stuff become potions, and draughts that make him stronger for a while.
 
 const TOP := 10
-const CHANCE := [100, 100, 95, 85, 75, 60, 45, 35, 25, 15]      # percent, to reach +1 ... +10
-const PITY := 5                                                   # so much is added after every stroke that failed, until one succeeds
-const CHARM := 15                                                 # and this for a lucky stone laid beside it
-const FEE := [      # what is laid on the anvil for +1 ... +10: the ore of the first chapter for +1, that of the tenth for +10
-	{"vp-manh_chuong": 1, "vp-quang_sao": 1, "vp-qu_01": 1, "vp-dong_vang": 15},
-	{"vp-manh_chuong": 2, "vp-quang_sao": 2, "vp-qu_02": 1, "vp-dong_vang": 40},
-	{"vp-manh_chuong": 2, "vp-quang_sao": 2, "vp-qu_03": 2, "vp-dong_vang": 90},
-	{"vp-manh_chuong": 3, "vp-quang_sao": 3, "vp-qu_04": 2, "vp-dong_vang": 140},
-	{"vp-manh_chuong": 3, "vp-quang_sao": 3, "vp-qu_05": 2, "vp-dong_vang": 200},
-	{"vp-manh_chuong": 4, "vp-quang_sao": 4, "vp-qu_06": 3, "vp-dong_vang": 280},
-	{"vp-manh_chuong": 4, "vp-quang_sao": 4, "vp-qu_07": 3, "vp-dong_vang": 360},
-	{"vp-manh_chuong": 5, "vp-quang_sao": 5, "vp-qu_08": 3, "vp-dong_vang": 450},
-	{"vp-manh_chuong": 5, "vp-quang_sao": 5, "vp-qu_09": 3, "vp-dong_vang": 560},
-	{"vp-manh_chuong": 6, "vp-quang_sao": 6, "vp-qu_10": 3, "vp-dong_vang": 700}]
+const CHANCE := [100, 90, 80, 60, 30, 10, 5, 5, 4, 2]      # percent, to reach +1 ... +10, as the owner of the game wants it
+const PITY := 0.1                                             # after every stroke that failed so much of that chance is added, until one succeeds
+const FEE := [[1, 15], [1, 30], [2, 50], [2, 80], [2, 120], [3, 160], [3, 200], [4, 250], [4, 300], [5, 400]]      # for +1 ... +10: so many shards, star ores and ores of a land, and so much gold
+const ORES := {"vp-qu_01": 0.0, "vp-qu_02": 0.5, "vp-qu_03": 1.0, "vp-qu_04": 1.5, "vp-qu_05": 2.0, "vp-qu_06": 3.0, "vp-qu_07": 4.0, "vp-qu_08": 5.0, "vp-qu_09": 6.0, "vp-qu_10": 8.0}      # any ore will do for any stroke; what each adds to the chance
+const HELPS := {"vp-dau_toi": 2.0, "vp-da_may": 5.0, "vp-an_tho": 10.0}      # one of these may be laid beside it: it is used up, whether the stroke holds or not
+static func fee(f: int, ore_: String) -> Dictionary: return {"vp-manh_chuong": FEE[f][0], "vp-quang_sao": FEE[f][0], ore_: FEE[f][0], "vp-dong_vang": FEE[f][1]}
 const EXTRA_FROM := 7                                             # +7, +8, +9 and +10 each wake one more gift of their own in the thing
 const EXTRA := {"cong": [3, 5], "thu": [1, 2], "mau": [10, 18], "nhanh": [2, 3], "chi": [3, 6], "chuong": [4, 8], "luot": [4, 8], "dan": [3, 6], "hut": [1, 2]}      # least and most
 
@@ -28,7 +20,9 @@ static func adds(id: String, forge: int) -> Dictionary:
 	else: d["thu"] = (1.0 if Items.chapter(id) == 0 else 2.0) * low + 0.4 * high; if high: d["mau"] = 3.0 * high
 	return d
 
-static func chance(t: Dictionary, stone := false) -> int: return 0 if t.forge >= TOP else mini(100, CHANCE[t.forge] + PITY * int(t.get("luck", 0)) + (CHARM if stone else 0))
+static func pity(t: Dictionary) -> float: return 0.0 if t.forge >= TOP else CHANCE[t.forge] * PITY * int(t.get("luck", 0))
+static func chance(t: Dictionary, ore_ := "vp-qu_01", help := "") -> float: return 0.0 if t.forge >= TOP else minf(100.0, CHANCE[t.forge] + pity(t) + ORES.get(ore_, 0.0) + HELPS.get(help, 0.0))
+static func pct(x: float) -> String: return ("%d%%" % roundi(x)) if absf(x - roundf(x)) < 0.04 else ("%.1f%%" % x).replace(".", ",")
 
 static func extra(t: Dictionary, rng: RandomNumberGenerator) -> Array:      # one more gift, of a kind the thing does not have among its extra ones
 	var have: Array = t.get("extra", []).map(func(q): return q[0]); var pool := EXTRA.keys().filter(func(k): return not k in have and (k != "hut" or Items.place(t.id) == "vk")); var k: String = pool[rng.randi() % pool.size()]
@@ -44,6 +38,7 @@ const BREW := {
 	"vp-ruou_manh": {"vp-re_son": 2, "vp-tro_lua": 1, "vp-dong_vang": 25}, "vp-cao_soi": {"vp-vo_soi": 2, "vp-mat_ong": 1, "vp-dong_vang": 25},
 	"vp-thuoc_gio": {"vp-long_gio": 2, "vp-hoa_suong": 1, "vp-dong_vang": 25}, "vp-thuoc_hoi": {"vp-thao_duoc": 2, "vp-mat_ong": 1, "vp-hoa_suong": 1, "vp-dong_vang": 25},
 	"vp-thuoc_qua": {"vp-mat_qua": 1, "vp-nam_dem": 2, "vp-dong_vang": 30},
+	"vp-dau_toi": {"vp-tro_lua": 1, "vp-vo_soi": 1, "vp-dong_vang": 20},
 	"vp-tl_01": {"vp-co_01": 2, "vp-re_son": 1, "vp-tro_lua": 1, "vp-dong_vang": 30},
 	"vp-tl_02": {"vp-co_02": 2, "vp-mat_ong": 1, "vp-vo_soi": 1, "vp-dong_vang": 45},
 	"vp-tl_03": {"vp-co_03": 2, "vp-hoa_suong": 1, "vp-noc_nhen": 1, "vp-dong_vang": 60},

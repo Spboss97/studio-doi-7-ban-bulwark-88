@@ -13,6 +13,7 @@ uniform float frost = 0.0;
 uniform float moss_k = 0.0;
 uniform float stars = 0.0;
 uniform float wet = 0.0;
+instance uniform vec3 weather = vec3(0.0);      // soaked by rain 0..1, wet up to this height from wading, snow that lies on it 0..1
 uniform float ghost = 0.0;             // how much of the whole body is only light
 uniform float power = 1.0;            // how hard its lights burn
 uniform sampler2D face_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;  // a painted face, seen from the front; its alpha says where it counts
@@ -26,6 +27,7 @@ float cells(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0, e = 9.0; f
 
 void vertex() {
 	rp = CUSTOM0.xyz; edge = CUSTOM0.w; float grp = floor(UV2.x / 512.0 + 0.001); float rest_ = UV2.x - grp * 512.0; slot = floor(rest_ / 32.0 + 0.01); kind = rest_ - slot * 32.0; if (hide > 0 && grp > 0.5 && (hide >> (int(grp + 0.5) - 1)) % 2 == 1) VERTEX = vec3(uintBitsToFloat(0x7fc00000u)); wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (g_wind > 0.0 && (abs(kind - 5.0) < 0.4 || abs(kind - 10.0) < 0.4)) { vec2 w = wind_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz + rp.xy * 3.0, TIME * 1.6 + rp.y * 2.0); VERTEX += (vec4(w.x, 0.0, w.y, 0.0) * MODEL_MATRIX).xyz * 0.0045 * (0.4 + 0.6 * sin(TIME * 9.0 + rp.x * 60.0 + rp.y * 45.0)); }      // fur and feathers ruffle
 #ifdef SHEER
 	int s = int(kind + 0.5); if (s == 13) { float up = max(UV2.y - 1.0, 0.0); VERTEX += (vec3(sin(TIME * 5.0 + rp.y * 9.0 + rp.x * 7.0), 0.0, cos(TIME * 4.3 + rp.y * 8.0)) * 0.05) * up; }
 #endif
@@ -82,6 +84,11 @@ void fragment() {
 	if (frost > 0.0 && s != 6) { float up = smoothstep(-0.1, 0.8, wn.y + (small - 0.5) * 1.6); float k = clamp(up * 0.9 + 0.18 + edge * 0.4, 0.0, 1.0) * frost; col = mix(col, vec3(0.58, 0.78, 0.92) * (0.7 + 0.5 * small), k * 0.75); rough = mix(rough, 0.30, k); spec = mix(spec, 0.7, k); metal *= 1.0 - 0.6 * k; glow += vec3(0.10, 0.30, 0.48) * pow(1.0 - face, 3.0) * frost; }
 	if (moss_k > 0.0 && s != 6) { float up = smoothstep(0.15, 0.75, wn.y * 0.8 + (f3(rp * 13.0) - 0.42) * 1.8); float k = up * moss_k; col = mix(col, srgb(vec3(0.33, 0.43, 0.15)) * (0.5 + 1.0 * small), k); rough = mix(rough, 1.0, k); metal *= 1.0 - k; h += k * small * 0.004 * mid; }
 	if (stars > 0.0 && s != 6) { vec3 q = rp * 34.0; float d = hash2(floor(q.xy) + floor(q.z) * 17.0); float tw = 0.5 + 0.5 * sin(TIME * (1.0 + d * 3.0) + d * 40.0); float g = 1.0 - smoothstep(0.05, 0.28, length(fract(q) - 0.5)); glow += mix(vec3(0.45, 0.55, 1.0), vec3(1.0, 0.85, 1.0), d) * step(0.90, d) * g * tw * 6.0 * stars * power; glow += vec3(0.07, 0.04, 0.20) * big * pow(1.0 - face, 1.2) * stars; }
+	if (weather.x + weather.y > 0.0) {      // drenched cloth is darker and gleams
+		float w = max(weather.x * (0.72 + 0.28 * smoothstep(0.30, 0.62, big)), weather.y > 0.0 ? 1.0 - smoothstep(weather.y - 0.05, weather.y + 0.03, rp.y + (small - 0.5) * 0.09) : 0.0); if (s == 6 || s == 9 || s == 12 || s == 13) w = 0.0;
+		float soft = s == 0 || s == 5 || s == 10 ? 1.0 : s == 1 || s == 3 ? 0.7 : 0.25; col *= 1.0 - 0.42 * w * soft; rough = mix(rough, rough * (0.42 + 0.20 * soft), w); spec = mix(spec, max(spec, 0.5), w);
+	}
+	if (weather.z > 0.0 && s != 6 && s != 9 && s != 12 && s != 13) { float up = smoothstep(0.25, 0.80, wn.y + (small - 0.5) * 0.9 + (big - 0.5) * 0.5); float k = up * weather.z * (s == 4 ? 0.35 : 0.9) * smoothstep(0.25, 0.7, ao); col = mix(col, vec3(0.80, 0.86, 0.92), k); rough = mix(rough, 0.9, k); metal *= 1.0 - k; }
 	rough = mix(rough, rough * 0.45, wet); if (own > 0.0) glow += col * own * 5.0 * power;
 	if (mid > 0.0) n = bumped(VERTEX, n, h);
 	float r = pow(1.0 - face, 3.2); glow += srgb(rim_col) * r * rim * ao * (0.35 + 0.65 * smoothstep(-0.5, 0.8, wn.y)) * (0.25 + col) * (s == 10 ? 0.35 : 1.0);

@@ -52,7 +52,7 @@ func place(p: Vector3, turn := 0.0) -> void:
 ## Moves by one step. dir: where to on the ground (length up to 1). Deep water and the edge of the map stop him; a bridge carries him.
 func step(dir: Vector2, run: bool, dt: float) -> void:
 	var dep := Land.depth(global_position.x, global_position.z); var deck := Land.deck(global_position.x, global_position.z); wading = dep > 0.03 and deck < -9
-	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
+	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0) * Air.help(dir); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
 	if dash > 0: dash -= dt; v = Vector2(sin(facing), cos(facing)) * DASH * (0.5 if wading else 1.0) * smoothstep(0.0, 0.10, dash)
 	else: v = v.move_toward(want, 24.0 * dt)
 	shoved = shove; v += shoved; shove *= exp(-5.0 * dt); if shove.length() < 0.2: shove = Vector2.ZERO

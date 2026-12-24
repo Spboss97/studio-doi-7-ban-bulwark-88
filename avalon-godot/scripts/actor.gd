@@ -60,7 +60,7 @@ func _wear(m: MeshInstance3D, mesh: Mesh) -> void: m.mesh = mesh; m.material_ove
 func dress(place: String, id_: String, forge := 1) -> void:
 	if worn.has(place): worn[place].queue_free(); worn.erase(place)
 	if id_ != "":
-		var b := Thing.read(id_); var m := MeshInstance3D.new(); _wear(m, b.mesh); m.material_override = Thing.paint(b, Thing.POWER[clampi(forge, 0, 3)]); m.set_meta("hide", int(b.meta.get("hide", 0))); worn[place] = m
+		var b := Thing.read(id_); var m := MeshInstance3D.new(); _wear(m, b.mesh); m.material_override = Thing.paint(b, Thing.POWER[clampi(forge, 0, 3)]); m.set_meta("hide", int(b.meta.get("hide", 0))); worn[place] = m; m.set_instance_shader_parameter("weather", sent_)
 	var h := 0
 	for q in worn: h |= int(worn[q].get_meta("hide", 0))
 	mat.set_shader_parameter("hide", h)
@@ -232,6 +232,24 @@ func _process(dt: float) -> void:
 	due = minf(due - 1.0, 1.0); live(since); _judge(since); since = 0.0; tick += 1
 	if thrift < 2 or tick % (3 if thrift == 2 else 10) == 0: _small(saved); tree.advance(saved); skel.advance(saved); saved = 0.0
 
+## Wind takes what hangs loose; rain and wading make him dark and heavy, snow lies on him until he shakes it off by walking or fighting.
+var soak := 0.0; var line_ := 0.0; var white := 0.0; var sent_ := Vector3.ZERO; var phase_ := randf() * TAU; var feel := true
+func _weather(dt: float) -> void:
+	if not feel or not is_inside_tree() or thrift > 1: return
+	var p := global_position
+	if springs and springs.active: springs.external_force = Air.at(p, phase_) * (1.0 - 0.45 * soak) if not dead else Vector3.ZERO
+	var k := clampf(Air.wind - 1.5, 0.0, 1.2) if not dead and held == "" else 0.0; var to := global_basis.orthonormalized().inverse() * Vector3(Air.WAY.x, 0, Air.WAY.y) * k * (0.055 if pace > 0.3 else 0.03)      # he leans into a storm
+	skel.rotation.x = lerpf(skel.rotation.x, -to.z, 1.0 - exp(-3.0 * dt)); skel.rotation.z = lerpf(skel.rotation.z, to.x, 1.0 - exp(-3.0 * dt))
+	soak = move_toward(soak, 1.0 if Air.rain > 0.05 else 0.0, dt * (Air.rain / 14.0 if Air.rain > 0.05 else (0.05 if Air.heat > 0 else 0.022)))
+	var busy := pace > 2.5 or acting != ""; var lie := Air.snow * (0.45 if busy else 1.0) * (1.0 - Air.heat); white = move_toward(white, lie, dt / (30.0 if lie > white else 6.0 if busy else 16.0))
+	var deep_ := 0.0
+	if not Land.hs.is_empty() and Land.deck(p.x, p.z) < -9: deep_ = clampf(Land.depth(p.x, p.z), 0.0, 2.0)
+	if p.y > 0.6: deep_ = 0.0      # it flies over the water
+	line_ = deep_ + 0.05 if deep_ > 0.03 and deep_ + 0.05 > line_ else move_toward(line_, 0.0, dt * (0.05 if Air.heat > 0 else 0.022))
+	var w := Vector3(soak, line_ / maxf(size, 0.1), white)
+	if w.distance_squared_to(sent_) > 0.0002 or (w == Vector3.ZERO and sent_ != w):
+		sent_ = w; for m in skel.get_children(): if m is MeshInstance3D: m.set_instance_shader_parameter("weather", w)
+
 func live(dt: float) -> void:
 	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	if bends_: bow_ = move_toward(bow_, 1.0 if low else 0.0, dt / 0.32); tree.set("parameters/go_low/blend_position", minf(gait, 1.0)); tree.set("parameters/bow/blend_amount", smoothstep(0.0, 1.0, bow_))
@@ -244,6 +262,7 @@ func live(dt: float) -> void:
 	if not paced: _small(dt)
 
 func _small(dt: float) -> void:   # what turns around it, lids and eyes
+	_weather(dt)
 	if springs and body.meta.has("nam"):
 		var on := thrift == 0 and not _pinned()
 		if on != springs.active: springs.active = on; springs.reset()

@@ -22,7 +22,7 @@ func begin(s: Adventure) -> Trade:
 
 func _key() -> String: return "song:" + story.key
 func _hang() -> void:
-	var fires: Array = world.plan.things.filter(func(q): return q[0] == "campfire").map(func(q): return Vector2(q[1], q[2])); var home: Array = world.folk.filter(func(f): return f.id in ["tho_ren", "lai_buon"]).map(func(f): return Vector2(f.position.x, f.position.z)); var seats := []
+	var fires: Array = world.plan.things.filter(func(q): return q[0] == "campfire").map(func(q): return Vector2(q[1], q[2])); var home: Array = world.folk.filter(func(f): return f.id in ["tho_ren", "lai_buon", "nesta"]).map(func(f): return Vector2(f.position.x, f.position.z)); var seats := []
 	if home:      # a village: by its fire if it has one, else between its people
 		var mid: Vector2 = home.reduce(func(a, b): return a + b) / home.size(); var near := fires.filter(func(f): return f.distance_to(mid) < 7.0); near.sort_custom(func(a, b): return a.distance_to(mid) < b.distance_to(mid)); seats.append(near[0] if near else mid)
 	for f in fires: if seats.all(func(q): return q.distance_to(f) > APART): seats.append(f)
@@ -33,9 +33,9 @@ func _hang() -> void:
 	if last >= 0: bells[last].bind(true)
 func _room(at: Vector2) -> Vector2:      # the nearest spot where one can stand and from where one gets on
 	var r: Way = world.roads
-	for ring in 14: for k in 16:
+	for apart in [2.6, 1.6, 0.9]: for ring in 14: for k in 16:      # away from people, whose key it would take
 		var p := at + Vector2.from_angle(k * TAU / 16 + ring * 0.2) * (1.1 + ring * 0.3)
-		if story.fits(p) and r.room(p) > 0.5 and world.walked[r.cell(p)] != Way.FAR and Land.deck(p.x, p.y) < -9 and Land.depth(p.x, p.y) < 0.02 and world.folk.all(func(f): return Vector2(f.position.x, f.position.z).distance_to(p) > 0.9) and story.boxes.all(func(b): return Vector2(b.to.x, b.to.z).distance_to(p) > 1.3): return p
+		if story.fits(p) and r.room(p) > 0.5 and world.walked[r.cell(p)] != Way.FAR and Land.deck(p.x, p.y) < -9 and Land.depth(p.x, p.y) < 0.02 and world.folk.all(func(f): return Vector2(f.position.x, f.position.z).distance_to(p) > apart) and story.boxes.all(func(b): return Vector2(b.to.x, b.to.z).distance_to(p) > 1.3): return p
 	return Vector2.INF
 
 func home() -> Vector2: return bells[last].wake if last >= 0 else Vector2(world.plan.start[0], world.plan.start[1])      # where he wakes when he has fallen
@@ -64,21 +64,21 @@ func _process(_dt: float) -> void:
 	if not h.down and not h.busy and world.hint.visible:
 		for f in world.folk:
 			if f.distance() >= best: continue
-			if f.id in ["tho_ren", "lai_buon"] or f.id == Craft.want(story.chapter) and stage() < 2: best = f.distance(); npc = f; who = f.id
+			if f.id in ["tho_ren", "lai_buon", "nesta"] or f.id == Craft.want(story.chapter) and stage() < 2: best = f.distance(); npc = f; who = f.id
 		for b in bells: var d := Vector2(b.global_position.x - h.global_position.x, b.global_position.z - h.global_position.z).length(); if d < minf(best, NEAR): best = d; bell = b; npc = null; who = "bell"
 	tip.visible = who != ""
 	if who: tip.text = label(); var at: Vector2 = world.cam.unproject_position(npc.global_position + Vector3(0, 2.45, 0) if npc else bell.global_position + Vector3(0, 1.9, 0)); tip.position = at - Vector2(tip.size.x / 2, tip.size.y)
 func label() -> String:
 	match who:
 		"tho_ren": return "F · Nâng cấp trang bị"
-		"lai_buon": return "F · Bào chế thuốc"
+		"lai_buon", "nesta": return "F · Bào chế thuốc"
 		"bell": return ("F · Lửa trại: nấu ăn, chế thuốc" if bell.bound else "F · Lửa trại: lưu điểm hồi sinh, nấu ăn") if bell.fire else "Điểm hồi sinh đã lưu" if bell.bound else "F · Lưu điểm hồi sinh"
 		"": return ""
 	var q := wanted(); return "F · Nhận việc" if stage() == 0 else "F · Trao %d %s" % [q[1], Items.name_of(q[0]).to_lower()] if story.bag.count(q[0]) >= q[1] else "%s: %d / %d" % [Items.name_of(q[0]), story.bag.count(q[0]), q[1]]
 func use() -> void:
 	match who:
 		"tho_ren": ui.open("ren")
-		"lai_buon": ui.open("thuoc")
+		"lai_buon", "nesta": ui.open("thuoc")
 		"bell":
 			if bell.fire: ui.open("trai", bells.find(bell))
 			elif not bell.bound: bind(bells.find(bell))
