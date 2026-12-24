@@ -2,7 +2,7 @@ class_name MB
 extends RefCounted
 ## A small sculptor: puts together one mesh out of bevelled boards, turned and bent tubes, chipped stones, sheets of cloth and leaves.
 
-enum { WOOD, STONE, CLOTH, METAL, BARK, SKIN, STRAW, LEATHER }
+enum { WOOD, STONE, CLOTH, METAL, BARK, SKIN, STRAW, LEATHER, ROCK }
 var v := PackedVector3Array()
 var n := PackedVector3Array()
 var c := PackedColorArray()
@@ -109,6 +109,51 @@ func stone(p: Vector3, s: Vector3, col: Color, cuts := 11) -> void:
 			w.append(p + turn * (u * s))
 		var out: Vector3 = (w[0] + w[1] + w[2]) / 3 - p; var side: Vector3 = (w[1] - w[0]).cross(w[2] - w[0])
 		if side.length() > 1e-6: face(w, out, cc, STONE)
+
+## A living rock: broken faces with chipped, lighter edges, laid in beds if beds > 0. fine: how often its ball is halved (3 for the big ones, 1 for a pebble).
+func rock(p: Vector3, s: Vector3, col: Color, cuts := 9, fine := 3, beds := 0.0, turn := Basis.IDENTITY) -> void:
+	var tt := []; var at_ := {}; var pts: Array[Vector3] = []
+	var put := func(q: Vector3) -> int:
+		var key := Vector3i((q * 4096.0).round())
+		if not at_.has(key): at_[key] = pts.size(); pts.append(q)
+		return at_[key]
+	for a: Vector3 in [Vector3(1, 1, 1), Vector3(-1, 1, 1), Vector3(1, -1, 1), Vector3(-1, -1, 1), Vector3(1, 1, -1), Vector3(-1, 1, -1), Vector3(1, -1, -1), Vector3(-1, -1, -1)]: tt.append([put.call(Vector3(a.x, 0, 0)), put.call(Vector3(0, a.y, 0)), put.call(Vector3(0, 0, a.z))])
+	for step in fine + 1:
+		var nx := []
+		for q in tt: var a: int = put.call((pts[q[0]] + pts[q[1]]).normalized()); var b: int = put.call((pts[q[1]] + pts[q[2]]).normalized()); var d: int = put.call((pts[q[2]] + pts[q[0]]).normalized()); nx.append_array([[q[0], a, d], [a, q[1], b], [d, b, q[2]], [a, b, d]])
+		tt = nx
+	var pl := []; var cc := shade(col, 0.1); var k := v.size(); turn = turn * Basis(Vector3.UP, r(0, TAU))
+	for i in cuts:   # planes well apart from each other, so that every one leaves a face to be seen
+		var g := Vector3.UP
+		for t in 12:
+			g = Vector3(r(-1, 1), r(-0.45, 1), r(-1, 1)).normalized()
+			if pl.all(func(o): return o[0].dot(g) < 0.80): break
+		pl.append([g, r(0.52, 0.80)])
+	var tip := Vector3(r(-0.25, 0.25), 1, r(-0.25, 0.25)).normalized(); var o := r(0, 9)
+	for q in pts:
+		var u: Vector3 = q
+		for turn_ in 2: for g in pl: var over: float = u.dot(g[0]) - g[1]; if over > 0: u -= g[0] * over
+		if beds > 0: var y := u.dot(tip) * beds + o; var f := y - floorf(y); u += Vector3(u.x, 0, u.z) * (0.07 * sin(floorf(y) * 7.3) - 0.05 * smoothstep(0.84, 1.0, f))
+		u += q * 0.018 * sin(q.x * 9.0 + o) * sin(q.y * 11.0 + o * 2.0) * sin(q.z * 10.0)
+		pts[at_[Vector3i((q * 4096.0).round())]] = u
+	var sum := PackedVector3Array(); sum.resize(pts.size()); var sharp := PackedFloat32Array(); sharp.resize(pts.size()); sharp.fill(1.0); var fs := []
+	for q in tt:
+		var n_: Vector3 = ((pts[q[1]] - pts[q[0]]) * s).cross((pts[q[2]] - pts[q[0]]) * s)
+		if n_.dot((pts[q[0]] + pts[q[1]] + pts[q[2]]) * s) < 0: n_ = -n_
+		fs.append(n_.normalized()); for i in 3: sum[q[i]] += n_
+	for i in tt.size(): for j in 3: sharp[tt[i][j]] = minf(sharp[tt[i][j]], fs[i].dot(sum[tt[i][j]].normalized()))
+	for i in pts.size():   # where faces meet the edge is worn and pale; low down it is dark
+		var edge := smoothstep(0.985, 0.90, sharp[i]); point(p + turn * (pts[i] * s), turn * sum[i].normalized(), cc.lightened(0.16 * edge), Vector2(edge, pts[i].y), ROCK)
+	for q in tt: tri(k + q[0], k + q[1], k + q[2])
+
+## A sawn or broken end of a trunk: rings, a little sunk towards the heart. out: which way it looks.
+func rings(p: Vector3, out: Vector3, rad: float, col: Color, rough := 0.06, sides := 14) -> void:
+	out = out.normalized(); var x := (Vector3.RIGHT if absf(out.x) < 0.8 else Vector3.UP); x = (x - out * x.dot(out)).normalized(); var y := out.cross(x); var o := r(0, 20); var k := v.size(); var wob := []
+	for s in sides: wob.append(1.0 + r(-rough, rough))
+	for j in 4:
+		var t: float = [0.0, 0.45, 0.86, 1.0][j]
+		for s in sides + 1: var a := TAU * s / sides; point(p + (x * cos(a) + y * sin(a)) * rad * t * lerpf(1.0, wob[s % sides], t) - out * (0.018 * (1.0 - t)), out, col.lerp(col.darkened(0.45), smoothstep(0.80, 1.0, t)), Vector2(o + 0.35 * sin(a), o + rad * t * 1.1), WOOD)
+	for j in 3: for s in sides: var a := k + j * (sides + 1) + s; var b := a + sides + 1; tri(a, a + 1, b); tri(a + 1, b + 1, b)
 
 ## A sheet: f(u, v) gives the place. Seen from both sides.
 func sheet(f: Callable, nu: int, nv: int, col, stuff := CLOTH, size := Vector2(1, 1), out := Vector3.UP) -> void:
