@@ -9,18 +9,19 @@ var w: Node3D; var h: Hero; var s: Adventure; var way: Way; var rng := RandomNum
 var said := {}; var heard := {}; var loud := 0; var lights := 0; var spells := {}; var moves := {}; var idle := [0, 0]; var seen := [null, null]; var over := 0; var slow := 0.0; var each: Array[float] = []; var film := false; var bars := []; var names := []; var apart := true
 
 class Stand extends Hero:
-	var of: Foe; var by_: Foe; var k := 2.5; var hits := 0; var took := 0.0; var was := Vector3.INF
+	var of: Foe; var by_: Foe; var k := 2.5; var spared := 0.0; var hits := 0; var took := 0.0; var was := Vector3.INF
 	func _process(_d: float) -> void: pass
 	func _physics_process(_d: float) -> void: pass
 	func near_to(p: Vector3) -> Vector3: return of.near_to(p)
 	func awaken() -> void: pass
 	func suffer(n: float, from: Vector3, b := {}) -> void:
-		if of.dead or safe > 0: return
+		if of.dead or safe > 0 or spared > 0: return
+		spared = 0.25      # as Cai (Hero.suffer): after a blow nothing hurts for a quarter of a second, or skills of many small blows would weigh far too much
 		var before := of.hp; of.suffer(n * k, from, b); hits += 1; took += maxf(0.0, before - of.hp)
 	func follow(dt: float) -> void:
 		var d := by_.flat() - of.flat(); var o := d.limit_length(minf(of.wide * 0.6, maxf(0.0, d.length() - 0.4))); global_position = Vector3(of.global_position.x + o.x, Land.floor_at(of.global_position.x, of.global_position.z), of.global_position.z + o.y)
 		var v := Vector3.ZERO if was == Vector3.INF else (of.global_position - was) / dt; v.y = 0; velocity = v.limit_length(6.0); was = of.global_position; down = false
-		safe = 1.0 if of.dead or of.turning > 0 or of is Rival and of.under or of is King and of.gone else 0.0; wait.bell = maxf(0.0, wait.bell - dt)
+		safe = 1.0 if of.dead or of.turning > 0 or of is Rival and of.under or of is King and of.gone else 0.0; wait.bell = maxf(0.0, wait.bell - dt); spared = maxf(0.0, spared - dt)
 		if shove.length() > 0.2 and of.leapt.is_empty() and safe <= 0: of._shift(shove * dt * 0.4)      # so heavy a body is not thrown as far as Cai
 		shove *= exp(-5.0 * dt); slow = maxf(0.0, slow - dt); if slow > 0: of.slow = maxf(of.slow, slow)
 
