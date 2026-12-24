@@ -78,7 +78,7 @@ def english():
 class Speaker:
     """audio.cpp's server with the model in it, for as long as it is needed."""
     def __init__(s, part=0):      # part: several may work side by side, each with a server of its own
-        s.PORT = 8097 + part
+        s.part = part; s.PORT = 8097 + part
         home = Path(os.environ.get("GIONG", "E:/AI/giong")); c = home / f"may-chu-{part}.json"
         c.write_text(json.dumps({"host": "127.0.0.1", "port": s.PORT, "backend": "cuda", "device": 0, "threads": 4, "models": [{"id": "giong", "family": "voxcpm2", "path": (home / "model/voxcpm2-bf16.gguf").as_posix(), "task": "tts", "mode": "offline"}]}))
         s.p = subprocess.Popen([str(home / "may/audiocpp_server.exe"), "--config", str(c)], stdout=open(home / f"may-chu-{part}.txt", "w"), stderr=subprocess.STDOUT)
@@ -88,7 +88,13 @@ class Speaker:
             except OSError: time.sleep(.5)
         raise SystemExit("the server does not answer")
     def close(s): s.p.terminate(); s.p.wait(20)
-    def ask(s, text, seed, pattern=None, words=""):
+    def ask(s, text, seed, pattern=None, words=""):      # a server that hangs is started anew, twice at most
+        for turn in range(3):
+            try: return s.ask_(text, seed, pattern)
+            except OSError as e:
+                if turn == 2: raise
+                print("the server hangs, once more:", e, flush=True); s.p.kill(); s.p.wait(20); time.sleep(2); s.__init__(s.part)
+    def ask_(s, text, seed, pattern=None):
         q = {"model": "giong", "input": text, "response_format": "wav", "options": {"seed": seed}}
         if pattern: q |= {"voice_ref": pattern.as_posix()}
         try: d = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{s.PORT}/v1/audio/speech", json.dumps(q).encode(), {"Content-Type": "application/json"}), timeout=180).read()

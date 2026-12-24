@@ -317,6 +317,35 @@ def vo_danh():
     return o + [ball((0, .056, z * .013), .012, stuff=STONE, col=(1, 1, 1), slot=5, glow=.6) for z in (1, -1)]
 
 
+# ---------------------------------------------------------------- his own sword: Tenthbell. Short, all of ash wood that his father carved; the pommel is a small bell. Asleep nobody draws it from its sheath
+PALE = hexc('b8966a')
+def _muoi(lit):
+    m = GOLD if lit else hexc('8d8778'); o = [hilt(.175, .0140, hexc('c9b48c'), m, 'none', wood=PALE, gap=1.9), cross(.074, .0088, .046, -.012, 'ball', m)]
+    o += [lathe([(0, -.158), (.021, -.158), (.0235, -.155), (.0195, -.145), (.0165, -.128), (.0145, -.112), (.0100, -.103), (.0100, -.094)], 20, stuff=METAL, col=m, edge=.5), lathe([(0, -.170), (.0050, -.167), (.0062, -.161), (.0045, -.156), (0, -.155)], 10, stuff=METAL, col=m), ring_(-.086, .0125, .010, m, .0025)]      # the bell and its tongue
+    return o + [lathe([(0, .004), (.010, .003), (.0125, 0), (.0125, -.004)], 14, stuff=METAL, col=m, edge=.4).map(rot((1, 0, 0), g * PI / 2), (0, .046, g * .0120)) for g in (1, -1)] + [gem_((0, .046, g * .0135), (0, 0, g), .0070, (1, 1, 1) if lit else hexc('5a5e66'), .9 if lit else 0.) for g in (1, -1)]
+
+
+@weapon('kiem', .70, .10, element='thanh', light=[(0, .40, 0), 'ffe2a0', .9, 2.6])
+def kiem_muoi():
+    """Tenthbell awake: a short bright blade with ten marks in it."""
+    return _muoi(True) + [blade(.058, .70, lambda t: .0300 * np.interp(t, [0, .08, .6, 1], [.82, 1, .90, .80]), .0095, .24, fuller=.60, n=76, col=hexc('d8dee8'), edgecol=hexc('fff3cf'))] + [rune(.125 + .049 * i, .030, i, .0056) for i in range(10)]
+
+
+def kiem_ngu():
+    """The same asleep: grey, fast in its sheath; one notch in the wood for every year of a child, the last one never finished."""
+    o = _muoi(False); y = np.linspace(.060, .700, 40); t = (y - y[0]) / (y[-1] - y[0]); w = np.interp(t, [0, .05, .8, 1], [.037, .0355, .031, .026]); d = np.interp(t, [0, .8, 1], [.0165, .0145, .0125]); IR = hexc('5e6068')
+    o.append(tube(np.stack([0 * y, y, 0 * y], 1), np.stack([w, d], 1), 16, ref=A(1, 0, 0), shape=lambda a: 1 / (abs(np.cos(a)) ** 2.6 + abs(np.sin(a)) ** 2.6) ** (1 / 2.6), stuff=WOOD, col=PALE))
+    def band(a, b, k, col): q = np.linspace(a, b, 7); u = (q - y[0]) / (y[-1] - y[0]); return tube(np.stack([0 * q, q, 0 * q], 1), np.stack([np.interp(u, t, w) + k * np.array([.3, 1, .8, .8, .8, 1, .3]), np.interp(u, t, d) + k * np.array([.3, 1, .8, .8, .8, 1, .3])], 1), 16, ref=A(1, 0, 0), stuff=METAL, col=col, edge=.3)
+    o += [band(.056, .108, .0034, IR), band(.255, .275, .0028, IR), band(.640, .712, .0036, IR), ball((0, .716, 0), .0085, stuff=METAL, col=IR)]
+    for i in range(20):
+        L = .017 if i < 19 else .007
+        for g in (1, -1): o.append(box((-.004 + (L - .017) / 2, .300 + .0165 * i, g * float(np.interp((.300 + .0165 * i - y[0]) / (y[-1] - y[0]), t, d))), (L, .0032, .0022), bevel=.0006, stuff=WOOD, col=hexc('3a2415')))
+    return o
+
+
+ALL['kiem_ngu'] = (kiem_ngu, dict(kind='do', tip=.7, root=.1, element='', light=None))
+
+
 @weapon('kiem', .86, .10)
 def kiem_linh(): return [hilt(.17, .0135, HIDE_, IRON, 'disc'), cross(.090, .0085, .045, .0, 'ball', IRON), blade(.055, .86, lambda t: .028 - .007 * t, .0085, .18, fuller=.45, col=STEEL)]
 
@@ -612,7 +641,7 @@ def make(name):
     f, m = ALL[name]; m = dict(m); parts = f(); R = rot((0, 1, 0), -PI / 2)      # the edge looks ahead (+z)
     parts = [q.map(R) for q in parts]
     if m['light']: x, y, z = m['light'][0]; m['light'] = [[-z, y, x], m['light'][1], m['light'][2], m['light'][3]]
-    m['pal'] = {'5': m['light'][1] if m['light'] else SLOTS[m['element']]}; thing(('vk-' if m['kind'] != 'ten' else 'vp-') + name, parts, m)
+    m['pal'] = {'5': m['light'][1] if m['light'] else SLOTS[m['element']]}; thing(('vk-' if m['kind'] not in ('ten', 'do') else 'vp-') + name, parts, m)
 
 
 if __name__ == '__main__':

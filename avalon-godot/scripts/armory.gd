@@ -50,7 +50,7 @@ func show_(i: int) -> void:
 	_clean(); at = i; var e: Array = all[i]; var t: String = e[0]; var skill: bool = not t in ["vk", "tb", "vp"]; stage.get_child(0).visible = not skill; arena.visible = skill; again = 0.35; wide = 1.9; hero.visible = t != "vp"; hero.position = Vector3.ZERO; hero.facing = 0.0; hero.turned = 0.0; hero.bag.worn.clear()
 	for q in info.get_children(): q.queue_free()
 	if not skill:
-		var id: String = e[1]; var c := Items.col(id); _say(e[2], 32, c); hero.bag.things = [{"id": "vk-thuong_cu", "forge": 0, "new": false}]
+		var id: String = e[1]; var c := Items.col(id); _say(e[2], 32, c); hero.bag.things = [{"id": "vk-kiem_linh", "forge": 0, "new": false}]
 		if t == "vp": var g: Array = Items.GOODS[id]; _say("Đồ dùng", 17, Color(1, 1, 1, 0.65)); _say(g[2])
 		else:
 			var w := t == "vk"; _say("%s · %s" % [Items.RANKS[Items.rank(id)], Items.PLACE_NAMES[Items.place(id)]] if not w else "%s · %s · %s" % [Items.RANKS[Items.rank(id)], Items.KINDS[Gear.kind_of(id)], Items.NATURES[Items.element(id)]], 17, Color(1, 1, 1, 0.65)); var g := Items.gives(id, 0)
@@ -61,7 +61,7 @@ func show_(i: int) -> void:
 			else: hero.bag.worn = {"vk": 0, Items.place(id): 1}
 		shown = Thing.make(id, 1); side.add_child(shown); var box := shown.look.mesh.get_aabb(); var s := (1.5 if t == "vk" else 0.72 if t == "tb" else 1.1) / maxf(box.size.y, maxf(box.size.x, box.size.z)); shown.scale = Vector3.ONE * s; shown.position = -(box.get_center() * s); side.visible = true
 	else:
-		side.visible = false; hero.bag.things = [{"id": "vk-thuong_cu", "forge": 0, "new": false}]; hero.bag.worn = {"vk": 0}; wide = 3.9
+		side.visible = false; hero.bag.things = [{"id": "vk-kiem_linh", "forge": 0, "new": false}]; hero.bag.worn = {"vk": 0}; wide = 3.9
 		if t == "end": hero.bag.things.append({"id": _best(e[1][0], e[1][1]), "forge": 3, "new": false}); hero.bag.worn = {"vk": 1}
 		if t == "bell" and e[1] > 0: var p: Array = Items.RES[e[1] - 1]; hero.bag.things = [{"id": "vk-" + p[1], "forge": 1, "new": false}, {"id": "tb-" + p[0], "forge": 0, "new": false}]; hero.bag.worn = {"vk": 0, "phu": 1}
 		var who := ""; var clan := 0

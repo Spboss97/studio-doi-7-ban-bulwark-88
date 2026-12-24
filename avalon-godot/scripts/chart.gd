@@ -78,7 +78,7 @@ func paint(c: Control, big: bool) -> void:
 	for f in story.foes: if is_instance_valid(f) and not f.dead: _sign(c, _keep(put(c, _flat(f), big), mid, rim, big), Color("a01c14"), "!", big, f.tag.text.split("\n")[0])
 	var names := []
 	for f in world.folk:
-		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-thuong_cu", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
+		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-kiem_linh", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
 		if f.id == Craft.want(story.chapter) and story.trade.stage() < 2: _sign(c, p, Color("c89020"), "?", big)
 		elif trade: _icon(c, p, trade, big)
 		else: _dot(c, p, 4.5 if big else 3.6, Color("ffe08a"))

@@ -34,6 +34,7 @@ func carry(b: Bag) -> void:
 	shown.clear(); wear(); hp = top
 
 func wear() -> void:      # only what is new is put on
+	Gear.own(body, bag.count(Bag.OWN) > 0)
 	for p in Items.PLACES:
 		var t := bag.at(p); var k := "%s:%d" % [t.get("id", ""), t.get("forge", 0)]
 		if shown.get(p, ":0") == k: continue
@@ -160,6 +161,11 @@ func _works(id: String) -> void:
 			heal(q[1]); for k in q[0]: ills.put(k, q[0][k])
 		_: ills.put(Craft.LASTS[id][0], Craft.LASTS[id][1])
 	told.emit(Items.name_of(id) + ": " + Items.GOODS[id][2], id)
+
+## The tenth bell: the sword nobody could draw leaves its sheath. Once in the game, when the Nameless King stands up again (king.gd).
+func awaken() -> void:
+	if bag.count(Bag.OWN) < 1 or down: return
+	bag.awaken(); Sound.at("cai-chuong", global_position); Sound.flat("than-khi"); cast(Spells.shine(global_position, Color("ffe2a0"), 3.0)); told.emit("Thanh kiếm đã chịu rời vỏ: Kiếm Hồi Thứ Mười", "vk-kiem_muoi")
 
 func eat(id: String) -> void: var q: Array = Craft.MEALS[id]; heal(q[3]); for k in q[4]: ills.put(k, q[4][k])
 func pick_up() -> void: if strike < 0: _do("pick")

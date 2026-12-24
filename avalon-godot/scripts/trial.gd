@@ -50,7 +50,7 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 func run(world: Node3D, part := "") -> void:
 	RenderingServer.render_loop_enabled = not part.begins_with("photo") and not (part == "ten" and part_(""))      # nothing is drawn before the moment of the picture
 	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
-	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
+	say(h.kind == "kiem" and h.body.hung.has("vk") and h.body.hung.has("ngu"), "he begins with a rusty sword in his hand and his own, that nobody can draw, at his hip")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()
 	if part in ["", "cho"]: _cho()
@@ -80,7 +80,7 @@ func _duo() -> void:
 
 func _trio(spear: bool) -> void:
 	var c := Actor.make("cai"); var m := Actor.make("mari"); var a := Duo.aunt(); var d := Duo.new(); for q in [c, m, a, d]: w.add_child(q)
-	if spear: Gear.fit(c, ["vk-thuong_cu"])
+	if spear: Gear.fit(c, ["vk-giao_dan"])
 	var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5} if spear else {"at": o + Vector2(-1.6, -1.5), "turn": 0.9}; var state := {"done": false, "said": 0, "parts": []}
 	for q in [c, m, a]: q.frugal = false
 	var at := func(x: Actor, b: String) -> Vector3: return x.skel.global_transform * x.skel.get_bone_global_pose(x.skel.find_bone(b)).origin
@@ -154,11 +154,11 @@ func _finds() -> void:      # written for the map that the trial opens by itself
 	say(h.bag.things[i].forge == 3 and h.power() > p0 and h.bag.things[i].get("extra", []).is_empty(), "forged three times: %.1f becomes %.1f" % [p0, h.power()])
 	# --- saved and read again
 	h.bag.silent = false; h.bag.save("user://thu.json"); var b := Bag.load_("user://thu.json"); say(b.things.size() == h.bag.things.size() and b.weapon() == h.bag.weapon() and h.bag.goods.keys().all(func(q): return b.count(q) == h.bag.count(q)) and b.worn.size() == h.bag.worn.size(), "%d things saved and read again" % b.things.size()); h.bag.silent = true
-	var file := FileAccess.open("user://thu.json", FileAccess.WRITE); file.store_string("{\"things\":[{\"id\":\"vk-khong_co\"},5],\"worn\":{\"vk\":9},\"level\":\"x\"}"); file.close(); b = Bag.load_("user://thu.json"); say(b.weapon() == "vk-thuong_cu", "a spoilt file gives a new bag"); DirAccess.remove_absolute(ProjectSettings.globalize_path("user://thu.json"))
+	var file := FileAccess.open("user://thu.json", FileAccess.WRITE); file.store_string("{\"things\":[{\"id\":\"vk-khong_co\"},5],\"worn\":{\"vk\":9},\"level\":\"x\"}"); file.close(); b = Bag.load_("user://thu.json"); say(b.weapon() == "vk-kiem_gi", "a spoilt file gives a new bag"); file = FileAccess.open("user://thu.json", FileAccess.WRITE); file.store_string("{\"things\":[{\"id\":\"vk-thuong_cu\",\"forge\":5}],\"worn\":{\"vk\":0}}"); file.close(); b = Bag.load_("user://thu.json"); say(b.weapon() == "vk-kiem_linh" and b.at("vk").forge == 5 and b.count(Bag.OWN) == 1, "an old bag: the old spear is a sword as hot, and his own hangs at his hip"); DirAccess.remove_absolute(ProjectSettings.globalize_path("user://thu.json"))
 	# --- the bag opens and closes, and everything in it can be put on and taken off
 	s.pack.open(); await wait(0.1); say(w.get_tree().paused and s.pack.visible, "the bag opens and the world waits"); for t in h.bag.things.size(): s.pack.choose(t); s.pack._wear(t); await w.get_tree().process_frame
 	for p in Items.PLACES: h.bag.off(p)
-	say(h.body.hung.is_empty() and h.body.worn.is_empty() and h.kind == "tay", "he can take off everything"); s.pack.close(); await wait(0.1); say(not w.get_tree().paused, "the bag closes")
+	say(h.body.hung.keys() == ["ngu"] and h.body.worn.is_empty() and h.kind == "tay", "he can take off everything"); s.pack.close(); await wait(0.1); say(not w.get_tree().paused, "the bag closes")
 	# --- he falls and wakes in the camp
 	h.safe = 0; h.suffer(9999, Vector3.ZERO); say(h.down, "he can fall"); await wait(2.9); var lies := h.body.skel.global_transform * h.body.skel.get_bone_global_pose(h.body.skel.find_bone("hips")).origin; say(lies.y - h.global_position.y < 0.30, "he lies on the ground, his hips %.2f m above it" % (lies.y - h.global_position.y)); await wait(1.1); say(h.rising > 0 and h.body.acting.begins_with("dung_day"), "he gets to his feet at the camp"); await wait(1.6); say(not h.down and h.rising == 0 and h.hp > 100 and Vector2(h.global_position.x - w.plan.start[0], h.global_position.z - w.plan.start[1]).length() < 0.6, "and wakes in the camp")
 
@@ -259,7 +259,7 @@ func _blows(f: Beast) -> void:
 	say(true, "50 weapons tried on a monster")
 	# --- three blows, one after another, for every kind
 	f.top = 9999.0
-	for id in ["vk-thuong_cu", "vk-kiem_linh", "vk-dai_kiem", "vk-dao_san", "vk-cung_san", "vk-gay_den"]:
+	for id in ["vk-giao_dan", "vk-kiem_linh", "vk-dai_kiem", "vk-dao_san", "vk-cung_san", "vk-gay_den"]:
 		own(id); _again(f); facing(f, 1.3); await wait(0.9); var got := []; var c := func(m): got.append(m)
 		h.body.struck.connect(c)
 		for k in 90: h.hit(); await w.get_tree().process_frame; if got.size() >= Gear.BLOWS[h.kind].size() + 1: break
@@ -329,7 +329,7 @@ func _king() -> void:
 		if k % 200 == 100: k0.suffer(k0.top * 0.2, h.global_position)
 	say(great >= 1 and k0.rage >= 1 and hurt >= 1, "%s used %d great spells, answered %d times and hit him %d times" % [k0.tag.text, great, k0.rage, hurt])
 	if k0 is King: k0._drop(); if k0.act == 1: k0.suffer(9999, h.global_position)
-	if k0 is King: await wait(0.2); say(not k0.dead and k0.act == 2, "his first life is spent and he rises again"); await wait(King.RISING + 0.3); k0._drop(); k0.suffer(9999, h.global_position)
+	if k0 is King: await wait(0.2); say(not k0.dead and k0.act == 2, "his first life is spent and he rises again"); await wait(King.RISING + 0.3); say(h.bag.weapon() == "vk-kiem_muoi" and not h.body.hung.has("ngu") and h.bag.count(Bag.OWN) == 0, "the sword nobody could draw is in his hand"); k0._drop(); k0.suffer(9999, h.global_position)
 	else:
 		k0.calm(); k0.awake = true; var one := k0.top; k0.suffer(9999, h.global_position); say(not k0.dead and k0.act == 2 and k0.hp > one, "his second bar: %.0f after %.0f" % [k0.hp, one]); k0.suffer(9999, h.global_position); say(k0.hp == k0.top, "nothing hurts him while he rises"); await wait(2.6)
 		for k in 500:
@@ -415,7 +415,7 @@ func _ills() -> void:      # his strength, and what clings to him and to the cre
 
 func _gear() -> void:      # every thing is worth what its rank may be, every gift wakes up, melting keeps what he wears
 	for id in Items.ALL:
-		var r := Items.rank(id); var top: float = Items.BUDGET.get(Items.place(id), Items.BUDGET[""])[r]; var n := Items.worth(id); if absf(n - top) > 0.9 and not id in ["vk-thuong_cu", "vk-kiem_gi"]: say(false, "%s is worth %.1f, its rank %.1f" % [id, n, top])
+		var r := Items.rank(id); var top: float = Items.BUDGET.get(Items.place(id), Items.BUDGET[""])[r]; var n := Items.worth(id); if absf(n - top) > 0.9 and not id in ["vk-kiem_muoi", "vk-kiem_gi"]: say(false, "%s is worth %.1f, its rank %.1f" % [id, n, top])
 		var must := (r >= 2) if Items.place(id) == "vk" else (r >= 3); if must != Gifts.ALL.has(id): say(false, id + ": gift missing or too many")
 	say(true, "%d things weighed, %d gifts" % [Items.ALL.size(), Gifts.ALL.size()]); print("GIFT ", Gifts.say("vk-sao_bang"), " | ", Gifts.say("tb-gang_bang"), " | ", Gifts.say("tb-giap_vua"))
 	var rng := RandomNumberGenerator.new(); rng.seed = 5
@@ -476,6 +476,7 @@ func _vua(which: String) -> void:
 			if k.turning <= 0 and not k.gone: k.suffer(k.top / 60.0 / 60.0, h.global_position)      # each life lasts a minute and more
 			if k.act == 2 and turned < 0: turned = t; bars.append(k.tag.text)
 			if k.busy <= 0 and k.turn_ != moved: moved = k.turn_; var q := k.flat() + Vector2.from_angle(k.rng.randf() * TAU) * k.rng.randf_range(2.0, 9.0); if s.fits(q): h.place(Vector3(q.x, 0, q.y))      # he runs about
+		say(h.bag.weapon() == "vk-kiem_muoi" and not h.body.hung.has("ngu") and h.bag.count(Bag.OWN) == 0, "the sword nobody could draw is in his hand")
 		say(turned > 0 and k.dead, "first life spent after %.0f s, he rises as %s and falls after %.0f s" % [turned, bars, t]); say(used[0].size() >= 7 and used[1].size() >= 10, "first life: %s; second life: %s" % [used[0], used[1]]); print("  he cost a Cai who never dodged %.0f life, %.0f a second" % [took, took / t])
 
 ## Can one live through it? A Cai who only runs, and never leaps, looks half a second ahead: how often does each decree still catch him?

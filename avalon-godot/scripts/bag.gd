@@ -4,17 +4,25 @@ extends RefCounted
 
 signal changed
 const FILE := "user://tui-do.json"
+const OWN := "vp-kiem_ngu"      # his own sword, asleep in its sheath: always at his hip, until it wakes and is vk-kiem_muoi
+const ONCE := {"vk-thuong_cu": "vk-kiem_linh"}      # what is no longer in the game -> what an old bag gets for it
 var things: Array[Dictionary] = []        # {id, forge, new}
 var worn := {}                            # place -> index in things
 var goods := {}; var level := 1; var xp := 0; var done := {}; var silent := false; var friends := {}; var elixir := ""; var ally := ""; var called := ""      # called: the name the player gave him; friends: whom he has met -> how many fell beside them; ally: who goes with him; done: chests already opened
 
-static func fresh() -> Bag: var b := Bag.new(); b.add("vk-thuong_cu"); b.goods = {"vp-thuoc_mau": 2}; b.things[0].new = false; return b
+static func fresh() -> Bag: var b := Bag.new(); b.add("vk-kiem_gi"); b.goods = {"vp-thuoc_mau": 2, OWN: 1}; b.things[0].new = false; return b
 
 func add(id: String, wear_ := true) -> int:      # an empty place is filled at once, as in the drawn game
 	if Items.GOODS.has(id): goods[id] = int(goods.get(id, 0)) + 1; changed.emit(); return -1
 	things.append({"id": id, "forge": 0, "new": true}); var i := things.size() - 1
 	if wear_ and not worn.has(Items.place(id)): worn[Items.place(id)] = i
 	changed.emit(); return i
+
+func awake() -> bool: return things.any(func(t): return t.id == "vk-kiem_muoi")
+func awaken() -> void:      # the last bell: what slept at his hip lies in his hand, as hot from the forge as the best he had
+	if awake(): return
+	var best := 0; for t in things: if Items.place(t.id) == "vk": best = maxi(best, t.forge)
+	goods[OWN] = 0; things.append({"id": "vk-kiem_muoi", "forge": best, "new": true}); wear(things.size() - 1)
 
 func count(id: String) -> int: return int(goods.get(id, 0))
 func take(id: String, n := 1) -> bool:
@@ -90,11 +98,13 @@ static func load_(file := FILE) -> Bag:      # whatever is wrong in the file is 
 	var b := Bag.new(); var map := {}; var list: Variant = d.get("things", [])
 	if list is Array:
 		for i in list.size():
-			var t: Variant = list[i]; if t is Dictionary and Items.ALL.has(t.get("id", "")): map[i] = b.things.size(); b.things.append({"id": String(t.id), "forge": clampi(int(t.get("forge", 0)), 0, Craft.TOP), "new": bool(t.get("new", false)), "luck": clampi(int(t.get("luck", 0)), 0, 999), "extra": _extra(t.get("extra"))})
+			var t: Variant = list[i]; if t is Dictionary and ONCE.has(t.get("id", "")): t.id = ONCE[t.id]
+			if t is Dictionary and Items.ALL.has(t.get("id", "")): map[i] = b.things.size(); b.things.append({"id": String(t.id), "forge": clampi(int(t.get("forge", 0)), 0, Craft.TOP), "new": bool(t.get("new", false)), "luck": clampi(int(t.get("luck", 0)), 0, 999), "extra": _extra(t.get("extra"))})
 	var w: Variant = d.get("worn", {})
 	if w is Dictionary: for p in w: if map.has(int(w[p])) and Items.place(b.things[map[int(w[p])]].id) == p: b.worn[p] = map[int(w[p])]
 	var g: Variant = d.get("goods", {})
 	if g is Dictionary: for k in g: if Items.GOODS.has(k): b.goods[k] = maxi(0, int(g[k]))
+	b.goods[OWN] = 0 if b.awake() else 1
 	if d.get("done") is Dictionary: b.done = d.done
 	if d.get("friends") is Dictionary: for k in d.friends: if Ally.ALL.has(k): b.friends[k] = maxi(0, int(d.friends[k]))
 	if b.friends.has(d.get("ally", "")): b.ally = d.ally

@@ -44,6 +44,7 @@ const ALL := {
 	"vk-long_qua": ["Bầy Quạ Báo Tin", "crit", 1, ["bolts", "bong", 5, 0.6]],
 	"vk-riu_rong": ["Hơi Thở Rồng", "hit", 3, ["burst", "lua", 2.6, 1.1]],
 	"vk-vo_danh": ["Mười Cái Tên", "hit", 6, ["bolts", "thanh", 10, 0.8]],
+	"vk-kiem_muoi": ["Hồi Chuông Của Em", "hit", 4, ["burst", "thanh", 3.0, 1.4], ["heal", 6]],
 	# legendary, worn
 	"tb-khien_rong": ["Vảy Nóng", "hurt", 4, ["burst", "lua", 1.8, 0.7]],
 	"tb-khien_trang": ["Trăng Che", "hurt", 6, ["buff", "chuong", 2.5]],

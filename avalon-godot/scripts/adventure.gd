@@ -35,7 +35,7 @@ func _unnamed() -> void: await get_tree().create_timer(0.8).timeout; Called.open
 func _ready_for(n: int) -> void:
 	bag.level = 1 + 2 * (n - 1); var fine := clampi(n / 2, 0, 4)
 	for place in Items.PLACES:
-		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "thuong")
+		var of := Items.of_rank(mini(fine, 3), [place]) if place != "vk" else Items.of_rank(fine, ["vk"]).filter(func(k): return Gear.kind_of(k) == "kiem")
 		if of: bag.add(of[n % of.size()], false); bag.wear(bag.things.size() - 1)
 	bag.goods["vp-thuoc_mau"] = 5; hero.carry(bag); hero.hp = hero.top
 

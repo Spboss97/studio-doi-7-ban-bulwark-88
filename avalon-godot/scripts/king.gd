@@ -160,3 +160,4 @@ func _fall() -> void: _drop(); super._fall()
 func _second() -> void:      # his first life is spent: he kneels, and stands up again
 	_drop(); act = 2; rage = 0; hp = 1.0; top = LIFE[1]; turning = RISING; cool = RISING + 0.4; owed = true; next = ""; before = []; used = {}; walk_ = {}; toward = to_him(); tag.text = LIVES[1]; trail.tint("lua", 2.0)
 	Sound.at("doi-" + Sound.voice(self), global_position); _cry("no"); body.play("day" if body.player.has_animation("day") else "howl"); var s := Decree.lay("day", global_position, here(), RISING * 0.62); _send(s, true); s.hurt = strength * 0.5; after(body.mark_of("day") if body.player.has_animation("day") else 1.0, _shape.bind(2)); rises.emit(self)
+	after(RISING * 0.62, hero.awaken)      # and what he once put out burns again
