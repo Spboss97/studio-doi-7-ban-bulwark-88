@@ -221,7 +221,7 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
-**Trùm khó hơn, theo yêu cầu của chủ dự án.** Commit `@@@`, nhánh `claude/practical-dirac-od2a8x`.
+**Trùm khó hơn, theo yêu cầu của chủ dự án.** Commit `71812fb`, nhánh `claude/practical-dirac-od2a8x`.
 
 - **Mọi trùm (trừ Vua Không Tên có bộ riêng):** nổi giận khi sang thanh máu thứ hai (trùm phụ: khi còn nửa máu). Lúc ấy 45% số lần nối ngay một chiêu nữa, không bao giờ ba chiêu liền; và ngắm vào chỗ Cai đang chạy tới. Vòng báo hiện đúng chỗ đó, quay lại là thoát.
 - **Trùm phụ** (`rival.gd`, bảng `WHO`): máu gần gấp đôi, đòn đau hơn, nghỉ ngắn hơn. Bảng trong `TRUM-PHU.md` đã đổi theo.
