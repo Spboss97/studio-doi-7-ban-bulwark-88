@@ -72,7 +72,7 @@ def be_gai(h, mm): d, l, t = MAU['tre_gai']; lc.tress(h, mm, d, l, t, seed=43, d
 
 def hai_bim(h, mm):
     al = lc.whole(h); d, l, t = MAU['tre_gai']
-    for g, n in ((1, 'bimL'), (-1, 'bimR')): lc.plait(h, d, l, t, name=n, long=.95, side=g, seed=5 + g, over=al)
+    for g, n in ((1, 'bimL'), (-1, 'bimR')): lc.plait(h, d, l, t, name=n, long=.95, side=g, seed=5 + g, over=al, dat=getattr(h, 'ao_dat', None))
 
 
 TOC = dict(chu_thanh=thanh, chu_trang_suc=kim_hoan, linh_gac=linh, tre_trai=be_trai, tre_gai=be_gai); SAU = dict(tre_gai=hai_bim)

@@ -1454,3 +1454,17 @@ Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than
 - Thử: `quest map` và thử kẹt của cả ba map đều qua, trên bản chép có nối `Pho`. Chưa thử được lời thoại trong game vì `map_pho.py` và danh sách hỏi chưa có.
 - **`.gitignore` chặn mất `maps/anh/`** (dòng `anh/` vốn dành cho ảnh chụp). Tôi thêm `!maps/anh/`. Quản lý 2, 3, 4: lấy dòng này trước khi đẩy tệp tiếng Anh, không thì git lặng lẽ bỏ qua.
 - **Chủ Tọa xem giúp:** `-- test` đang báo `FAIL south road and small bridge` ở `c03-m01`, Cai kẹt tại (−14,07; 1,82). `main` ở 135ab24 trở đi cũng báo đúng như vậy, và bản của tôi trước khi gộp cũng thế, nên không phải do thị trấn. Tôi không sửa vì map và phép thử là phần của Chủ Tọa.
+
+## 24/12: năm người của phố (`chu_thanh linh_gac chu_trang_suc tre_trai tre_gai`) và soát lỗi dính (Quản lý 2)
+
+**Xong, đã có trong `nhan-vat/` và `nhan-vat/xa/`.** Mỗi người đủ 159 xương, bốn động tác `idle talk walk work`, một tờ vẽ riêng (`TÊN_ve.png` màu, `TÊN_go.png` độ gồ). Cách làm theo lời chủ dự án: nặn thân chữ T, soát, rồi mới mặc quần áo.
+- Mã: `nan/than_t.py` (thân), `mat_moi.py` (mặt), `toc_moi.py` (tóc, râu), `ve_vai.py` (tờ vẽ), `thi_dan.py` (quần áo và động tác). Nặn lại: `RAYS=40 BPY=$(which python3) python3 nan/thi_dan.py TÊN`, rồi `pack.gd`, `xa.gd`.
+- Map đã ghi sẵn `body` nên không phải sửa gì; người mượn thân `dan_* pip edric` tự đổi sang thân mới.
+- Đã tự chọn áo choàng nhung, lông vai và dây ấn cho chủ thành, vì đứng cạnh dân thường phải nhận ra ngay; bé trai chân trần cầm kiếm gỗ, bé gái ôm búp bê, vì cả hai cần một thứ trong tay cho động tác `work`.
+
+**Soát lỗi dính (chủ dự án yêu cầu).** `nan/soat_dinh.py TÊN…` đo mọi động tác: tóc, tay, đồ cầm chìm vào áo; da và quần lòi ra khỏi vải. Hiện chỉ dùng cho năm người này, vì cần tệp `ra/TÊN_manh.npz` do `thi_dan.py` ghi ra.
+- Đã sửa: bím tóc chìm vào vai; khuỷu và bàn tay đâm vào hông, váy; da hông và ống quần lòi ra; đai bị áo nuốt; áo lưới sắt chìm vào ngực lính gác; lông áo choàng đâm qua vải.
+- **Cai:** gió từ bên phải không còn thổi áo choàng cắt ngang tay trái. Thêm vật chắn ở hai tay (`people.py`, `cai.res`). `xa/cai.res` cũng làm lại. Dáng, mặt, động tác giữ nguyên.
+- Còn: mặt trong tay áo tì vào thân áo khi gập tay (cùng một tấm vải, nhìn ngoài không thấy); bàn chân bé gái trượt 12 cm lúc `work`.
+
+**Thử:** `soat co_tay tran`, bộ sưu tập, `test` của ba tòa thành; `thu-chuyen-dong` cho năm người. Chưa thử `cai` lại bằng `thu-chuyen-dong` sau khi thêm vật chắn (động tác không đổi). Chưa đo FPS.

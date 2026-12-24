@@ -72,12 +72,17 @@ def tress(h, mm, dark, light, tip, seed=12, grey=0., doi=False, roi=True):
         q = join(parts).map(None, hd, k); h.M.add(q, w=along(h.sk, q, bone, np.clip((o[1] - q.v[:, 1]) / .20, 0, 1), 'head'))
 
 
-def plait(h, dark, light, tip, name='bim', long=1., side=1, seed=3, over=None, back=False):
+def plait(h, dark, light, tip, name='bim', long=1., side=1, seed=3, over=None, back=False, dat=None):
     """Bím ba lọn từ sau tai trái, vắt qua vai xuống trước ngực, năm khớp đung đưa; dây chão buộc đuôi."""
     k, sk, M, g = h.k, h.sk, h.M, np.random.default_rng(seed); hd = h.J['head']; K = h.hk; q_ = lambda x, y, z: hd + A(x * side, y, z) * K
     P = np.array([q_(.030, .068, -.086), q_(.054, .044, -.078), q_(.066, .012, -.058), q_(.074, -.026, -.030), q_(.082, -.060, .000), q_(.087, -.092, .026), q_(.088, -.118 - .03 * (long - 1), .040)]); P = P if not back else np.array([q_(-.004, .072, -.100), q_(-.004, .040, -.112), q_(0, .000, -.116), q_(.002, -.050, -.118), q_(.004, -.10, -.120), q_(.002, -.15, -.122), q_(0, -.195, -.122)]); L_ = curve(P, 110)
     if over is not None:      # nằm trên áo
         zs = -1. if back else 1.; o = np.c_[L_[:, :2], np.full(110, .5 * zs)]; l, i, _ = over.ray.intersects_location(o, np.tile([0., 0, -zs], (110, 1)), multiple_hits=False); z = np.full(110, -9.); z[i] = l[:, 2] * zs; t = np.linspace(0, 1, 110); z = np.where(t > .34, z + .019 * k, -9); L_[:, 2] = zs * ndimage.gaussian_filter1d(np.maximum(L_[:, 2] * zs, z), 5)
+    if dat is not None:      # đất sét của áo: đẩy cả đường bím ra khỏi vai và ngực, chừa đủ bề dày của bím
+        t = np.linspace(0, 1, 110); need = (.0205 * K * (1.05 - .34 * t ** 1.5) + .006 * k) * smooth(.10, .26, t)
+        for _ in range(60):
+            L_ = L_ + dat.slope(L_) * np.clip(need - dat.at(L_), 0, .010)[:, None] * (t > .10)[:, None]; m_ = ndimage.gaussian_filter1d(L_, 2.5, axis=0, mode='nearest'); m_[:12] = L_[:12]; L_ = m_
+        L_ = L_ + dat.slope(L_) * np.clip(need - dat.at(L_), 0, .02)[:, None]; print(name, 'cách áo ít nhất %.1f mm' % (1000 * (dat.at(L_)[30:] - need[30:]).min()))
     n = 110; t = np.linspace(0, 1, n); T = unit(np.gradient(L_, axis=0)); fv = A(0, .1, -1.) if back else A(.55 * side, .1, .85); f = unit(fv - T * (T @ fv)[:, None]); s = np.cross(T, f); w = .0172 * K * (1.05 - .34 * t ** 1.5) * smooth(-.10, .10, t); turns = 4.8 * long; parts = []
     n = 220; t = np.linspace(0, 1, n); L2 = curve(L_, n); T = unit(np.gradient(L2, axis=0)); f = unit(fv - T * (T @ fv)[:, None]); s = np.cross(T, f); w = np.interp(t, np.linspace(0, 1, 110), w)
     for j in range(3):
