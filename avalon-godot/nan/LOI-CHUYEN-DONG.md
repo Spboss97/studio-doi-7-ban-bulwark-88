@@ -2,7 +2,7 @@
 
 Bài dò tự viết tệp này, đừng sửa bằng tay: `python3 tuyen/thu-chuyen-dong.py`. Chỉ dò lại thân mình vừa sửa: thêm tên, ví dụ `python3 tuyen/thu-chuyen-dong.py soi phu_01`.
 
-Đã dò 75 thân, 770 động tác, 110171 khung hình: **284 lỗi, 37 lỗi nặng**. Số đo đã quy về người cao 1,7 m.
+Đã dò 75 thân, 770 động tác, 110185 khung hình: **264 lỗi, 37 lỗi nặng**. Số đo đã quy về người cao 1,7 m.
 
 Máy chỉ đo được con số. Lỗi "nhẹ" có thể là cố ý (cú vung mạnh, con vật lết chân), nên xem hình rồi hãy sửa.
 
@@ -10,8 +10,8 @@ Máy chỉ đo được con số. Lỗi "nhẹ" có thể là cố ý (cú vung 
 |---|---|---|---|
 | Quản lý 1 | 5 | 1 | 19 |
 | Quản lý 2 | 7 | 6 | 18 |
-| Quản lý 3 | 4 | 0 | 20 |
-| Quản lý 4 | 6 | 10 | 32 |
+| Quản lý 3 | 1 | 0 | 1 |
+| Quản lý 4 | 6 | 10 | 31 |
 | Chủ Tọa và họa sĩ (trùm chính) | 15 | 4 | 96 |
 | Chưa giao: Cai, đồng đội, dân làng | 14 | 16 | 62 |
 
@@ -131,48 +131,14 @@ Không thấy lỗi: `ta_hon_lanh`.
 
 ## Quản lý 3
 
-Không thấy lỗi: `doi_do`, `ta_doi_do`, `ta_dom_lua`, `ta_qua_sat`.
+Không thấy lỗi: `doi_do`, `dom_lua`, `phu_07`, `qua_sat`, `ta_doi_do`, `ta_dom_lua`, `ta_qua_sat`.
 
-
-### `dom_lua`
-
-| Động tác | Giây | Lỗi | Mức |
-|---|---|---|---|
-| die | 1.40 | xác chìm dưới đất (13 phần trăm thân) | nhẹ |
-| die | 1.40 | hết động tác chết mà `handL` còn đang chạy 0.4 m/s rồi dừng khựng | nhẹ |
-
-### `phu_07`
-
-| Động tác | Giây | Lỗi | Mức |
-|---|---|---|---|
-| attack1 | 0.67 | chân đang đứng mà trượt tổng cộng 41 cm (`toeL`) | nhẹ |
-| attack3 | 0.57 | chân đang đứng mà trượt tổng cộng 50 cm (`toeL`) | nhẹ |
-| die | 1.50 | xác chìm dưới đất (15 phần trăm thân) | nhẹ |
 
 ### `phu_08`
 
 | Động tác | Giây | Lỗi | Mức |
 |---|---|---|---|
-| attack1 | 3.17 | cẳng tay hoặc bàn tay lún vào người 4 cm (tay phải) | nhẹ |
-| attack2 | 1.03 | vũ khí xuyên người 6 cm (tay trái) | nhẹ |
-| attack2 | 1.05 | chìm đất 11 cm (`q_head`) | nhẹ |
-| attack3 | 1.90 | cẳng tay hoặc bàn tay lún vào người 4 cm (tay phải) | nhẹ |
-| die | 1.75 | da hoặc vải bị kéo giãn 20 cm giữa `q_spine` và `q_armR` | nhẹ |
-| idle | 1.57 | vũ khí xuyên người 5 cm (tay trái) | nhẹ |
-| idle | 1.73 | cẳng tay hoặc bàn tay lún vào người 3 cm (tay trái) | nhẹ |
-| idle | 2.10 | khuỷu xòe 88° so với chỗ nó tự buông (tay trái) | nhẹ |
-| run | 0.10 | tay quay 28° trong một khung hình (tay trái) | nhẹ |
-| run | 0.33 | vũ khí xuyên người 5 cm (tay trái) | nhẹ |
-| stun | 1.75 | chìm đất 14 cm (`tr6`) | nhẹ |
-| walk | 0.10 | vũ khí xuyên người 4 cm (tay trái) | nhẹ |
-| walk | 0.37 | tay quay 29° trong một khung hình (tay trái) | nhẹ |
-| walk | 0.40 | khuỷu xòe 72° so với chỗ nó tự buông (tay trái) | nhẹ |
-
-### `qua_sat`
-
-| Động tác | Giây | Lỗi | Mức |
-|---|---|---|---|
-| die | 1.27 | xác chìm dưới đất (19 phần trăm thân) | nhẹ |
+| die | 1.75 | da hoặc vải bị kéo giãn 17 cm giữa `q_shinR` và `q_shinR` | nhẹ |
 
 ## Quản lý 4
 
@@ -228,7 +194,6 @@ Không thấy lỗi: `ta_nhen_dem`, `ta_soi`.
 | swing | 0.33 | chân đang đứng mà trượt tổng cộng 55 cm (`footL`) | nhẹ |
 | thrust | 0.15 | chân đang đứng mà trượt tổng cộng 86 cm (`toeL`) | nhẹ |
 | volley | 0.88 | chân đang đứng mà trượt tổng cộng 41 cm (`toeL`) | nhẹ |
-| walk | cả động tác | `sk5b` rung bần bật (10 lần mỗi giây) | nhẹ |
 
 ### `soi`
 
@@ -539,7 +504,7 @@ Không thấy lỗi: `anselm`, `bram`, `dan_0`, `dan_1`, `elen`, `hien_gia`, `la
 | Động tác | Giây | Lỗi | Mức |
 |---|---|---|---|
 | idle | 3.20 | vũ khí xuyên người 4 cm (tay phải) | nhẹ |
-| walk | cả động tác | `sk0b` rung bần bật (12 lần mỗi giây) | nhẹ |
+| walk | cả động tác | `sk5b` rung bần bật (10 lần mỗi giây) | nhẹ |
 | walk | 0.07 | khuỷu xòe 67° so với chỗ nó tự buông (tay phải) | nhẹ |
 
 ### `npc_04`
