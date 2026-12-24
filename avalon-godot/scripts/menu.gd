@@ -13,7 +13,7 @@ func _ready() -> void:
 	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
 	add_child(out); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); out.add_child(row)
 	var left := VBoxContainer.new(); left.custom_minimum_size.x = 300; left.add_theme_constant_override("separation", 5); row.add_child(left)
-	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 122 map"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
+	var t := Label.new(); t.text = "AVALON"; t.add_theme_font_size_override("font_size", 52); t.add_theme_color_override("font_color", GOLD); left.add_child(t); var u := Label.new(); u.text = "10 vùng đất, 128 map"; u.modulate = Color(1, 1, 1, 0.6); u.add_theme_font_size_override("font_size", 18); left.add_child(u); var gap := Control.new(); gap.custom_minimum_size.y = 14; left.add_child(gap)
 	for i in list.size():
 		var b := Button.new(); b.text = "%d.  %s" % [i + 1, list[i].name]; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.toggle_mode = true; b.custom_minimum_size.y = 50; b.add_theme_font_size_override("font_size", 21); _dress(b, Color(1, 1, 1, 0.03)); b.pressed.connect(show_land.bind(i)); left.add_child(b); tabs.append(b)
 	var fill := Control.new(); fill.size_flags_vertical = SIZE_EXPAND_FILL; left.add_child(fill); _loud(left); var q := Button.new(); q.text = "Thoát"; q.add_theme_font_size_override("font_size", 19); q.custom_minimum_size.y = 44; _dress(q, Color(1, 1, 1, 0.03)); q.pressed.connect(func(): get_tree().quit()); left.add_child(q)
@@ -38,7 +38,7 @@ func show_land(i: int) -> void:
 	land = i; head.text = "Chương %d · %s" % [i + 1, list[i].name]
 	for k in tabs.size(): tabs[k].set_pressed_no_signal(k == i)
 	for c in grid.get_children(): c.queue_free()
-	var row: Array = list[i].maps.duplicate(); var extra := Land.end_of(i + 1); if extra: row.insert(0 if i == 0 else row.size(), {"key": extra, "name": Land.ENDS[extra][0], "what": Land.ENDS[extra][1]})
+	var row := Land.row_of(i + 1, list[i].maps)
 	var number := i * 10      # the hundred are counted through, as in Thu-tu-map.html
 	for m: Dictionary in row:
 		var k := -1; if not m.has("what"): number += 1; k = (number - 1) % 10

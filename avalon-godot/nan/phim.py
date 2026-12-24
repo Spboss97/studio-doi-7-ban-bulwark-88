@@ -48,15 +48,17 @@ def laid(d, y, f):
     h = np.sqrt(1 - y * y); a = A(d[0], 0, d[2]); q = a @ f; e = max(-q + np.sqrt(max(q * q - a @ a + h * h, 0)), 0); a = a + f * e; return unit(a) * h + A(0, y, 0)
 
 
-def cloak(m, p):
-    """Áo choàng ở dưới lưng anh: theo lưng xuống tới mặt cát rồi trải về phía chân, vì anh nằm và ngồi lên nó. Không để nó tự đung đưa, vì giữa lưng và cát không có chỗ (meta.nam)."""
+def cloak(m, p, way=1.):
+    """Áo choàng ở dưới lưng anh: theo lưng xuống tới mặt cát rồi trải về phía chân, vì anh nằm và ngồi lên nó. Không để nó tự đung đưa, vì giữa lưng và cát không có chỗ (meta.nam). way: 1 trải về phía chân, -1 trải ra sau lưng (anh ngồi rồi đứng dậy)."""
     k = m.k; sk = m.sk; G = p.glob('chest')[0]; c = 0
     while sk.has('cape%d_1' % c):
         n = [b for b in sk.names if b.startswith('cape%d_' % c)]; side = 1 - c; tip = next((q['tip'] for q in sk.springs if q['root'] == n[0]), None)
         for i, b in enumerate(n):
-            off = sk.off(n[i + 1]) if i + 1 < len(n) else A(*(tip if tip is not None else (0, -.2 * k, 0))); L = np.linalg.norm(off); H, o = p.glob(b); Rp = p.up(b)[0]; sp = .10 if side else 0.; d = unit(G @ A(sp, -1, -.05)); low = .014 * k; f = unit(A(sp * 1.6, 0, 1)); w = smooth(.46, .20, o[1] / k); d =  unit(d * (1 - w) + unit(f * .55 + A(0, -1, 0)) * w)      # gần đất thì gập dần về phía anh ngồi lên
+            off = sk.off(n[i + 1]) if i + 1 < len(n) else A(*(tip if tip is not None else (0, -.2 * k, 0))); L = np.linalg.norm(off); H, o = p.glob(b); Rp = p.up(b)[0]; sp = .10 if side else 0.; d = unit(G @ A(sp, -1, -.05)); low = .014 * k
+            if way < 0: hb = p.glob('hips')[1][2] - .15 * k; v = smooth(hb + .12 * k, hb - .06 * k, o[2]); d = unit(d * (1 - v) + A(sp * .5, -1, -.10) * v)      # qua khỏi hông thì buông thẳng xuống
+            f = unit(A(sp * 1.6, 0, way)); w = smooth(.46, .20, o[1] / k); d =  unit(d * (1 - w) + unit(f * .55 + A(0, -1, 0)) * w)      # gần đất thì gập dần về phía anh ngồi lên
             if o[1] + L * d[1] < low: y = np.clip((low - o[1]) / L, -.98, .98); d = laid(d, y, f)
-            Q = aim_(G @ unit(off), d) @ G; flat = smooth(.35, .05, o[1] / k) * min(i / 2, 1.) * side; p.face(b, rot(d, -1.75 * flat) @ Q)      # hai mép ngả ra cho nằm phẳng; mép phải thu vào trong, tránh bàn tay nắm thương
+            Q = aim_(G @ unit(off), d) @ G; flat = smooth(.35, .05, o[1] / k) * min(i / 2, 1.) * side; p.face(b, rot(d, -1.75 * flat * (way > 0)) @ Q)      # hai mép ngả ra cho nằm phẳng; mép phải thu vào trong, tránh bàn tay nắm thương
         c += 1
     for q in sk.springs:      # khăn: theo lưng, buông xuống, chạm cát thì nằm lại
         if q.get('kind') != 'scarf': continue
@@ -115,7 +117,7 @@ def cai_clips(m, C, spear):
     full('phim_tinh', TINH, True, lambda t: 1., lambda t: .35, lambda t: .10 + .9 * wink(t, .35, .80))
     full('phim_ngoi_day', DAY, False, lambda t: 1., lambda t: .35 + .75 * pulse(t * DAY, .3, .8, 1.5, 1.9) + .75 * pulse(t * DAY, 2.0, 2.5, 3.3, 4.2), lambda t: .10 + .85 * pulse(t * DAY, .7, .95, 1.6, 1.95) + .75 * pulse(t * DAY, 2.1, 2.5, 3.2, 3.8), lambda t: .05 + .14 * pulse(t * DAY, .5, .9, 1.3, 1.9) + .12 * pulse(t * DAY, 3.0, 3.4, 3.8, 4.5))
     full('phim_ngoi', NGOI, True, lambda t: 1., lambda t: .35 + .15 * wave(t), lambda t: .12 + .85 * wink(t, .22, .70), lambda t: .05 + .03 * wave(t))
-    m.sk.meta['nam'] = ['phim_nam', 'phim_mo_mat', 'phim_tinh', 'phim_ngoi_day', 'phim_ngoi']
+    m.sk.meta['nam'] = [n for n in m.sk.meta.get('nam', []) if n[:5] != 'phim_'] + ['phim_nam', 'phim_mo_mat', 'phim_tinh', 'phim_ngoi_day', 'phim_ngoi']
     alone(m, C, spear)
 
 

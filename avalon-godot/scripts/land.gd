@@ -80,11 +80,23 @@ static func _shape(x: float, z: float, far := -9.0, front := 0.0) -> Vector2:
 	return Vector2(h, on)
 
 static var shift := 0
-## The hundred maps keep their numbers. The fishing village comes before the first, the castle after the last: [name, what it is, the chapter whose list shows it, the map it leads to].
-const ENDS := {"mo-dau-song-ru": ["Làng Chài Sóng Ru", "Mở đầu", 1, "c01-m01"], "mo-dau-hac-thanh": ["Hắc Thành Trên Vách Biển", "Hồi kết", 10, ""]}
-static func end_of(chapter: int) -> String:
-	for k in ENDS: if ENDS[k][2] == chapter: return k
+## The hundred maps keep their numbers. The fishing village comes before the first, the castle after the last, three towns and three cities before a chapter: [name, what it is, the chapter whose list shows it, the map it leads to].
+const ENDS := {"mo-dau-song-ru": ["Làng Chài Sóng Ru", "Mở đầu", 1, "c01-m01"],
+	"tran-1": ["Thị Trấn Ngã Ba Sồi", "Thị trấn", 2, "c02-m01"], "thanh-1": ["Thành Đồng Hoen", "Thành", 4, "c04-m01"], "tran-2": ["Thị Trấn Bến Đèn", "Thị trấn", 6, "c06-m01"],
+	"thanh-2": ["Thành Cờ Trắng", "Thành", 7, "c07-m01"], "tran-3": ["Thị Trấn Chân Núi Khói", "Thị trấn", 9, "c09-m01"], "thanh-3": ["Thành Bạc Cuối Đường", "Thành", 10, "c10-m01"],
+	"mo-dau-hac-thanh": ["Hắc Thành Trên Vách Biển", "Hồi kết", 10, ""]}
+static func end_of(chapter: int, last := false) -> String:      # what comes before the first map of this chapter, or after its last
+	for k in ENDS: if ENDS[k][2] == chapter and (ENDS[k][3] == "") == last: return k
 	return ""
+static func next_of(key: String, n: int, s: int) -> String:      # the map this one leads to; n, s: its chapter and its place there
+	if ENDS.has(key): return ENDS[key][3]
+	if s < 10: return "c%02d-m%02d" % [n, s + 1]
+	var k := end_of(n + 1) if n < 10 else end_of(10, true); return k if k or n >= 10 else "c%02d-m01" % (n + 1)
+## The maps of a chapter as the lists show them: the ten, with what comes before and after.
+static func row_of(chapter: int, maps: Array) -> Array:
+	var row := maps.duplicate()
+	for last in [false, true]: var k := end_of(chapter, last); if k: row.insert(row.size() if last else 0, {"key": k, "name": ENDS[k][0], "what": ENDS[k][1]})
+	return row
 static var file := ""   # the map that was chosen in the menu
 static func make() -> void:
 	_n = FastNoiseLite.new(); _n.seed = 21 + shift; _n.frequency = 0.11; _n.fractal_octaves = 2

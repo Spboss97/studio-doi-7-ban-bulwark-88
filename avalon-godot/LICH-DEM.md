@@ -1,13 +1,56 @@
-# ĐỢT NĂM: việc mới cho cả bốn quản lý (chủ dự án bảo giao 24/12) — bảng này mới nhất, đứng trước mọi bảng dưới
+# ĐỢT NĂM: việc mới cho các quản lý (chủ dự án bảo giao 24/12) — bảng này mới nhất, đứng trước mọi bảng dưới
 
 Lấy `main` mới nhất trước khi bắt đầu. Làm từ trên xuống, xong món nào đẩy món đó lên nhánh mình, ghi vào `PHOI-HOP.md`, rồi làm món kế, không chờ hỏi. Không làm phim, không đo FPS, không đụng máy SPBoss.
 
 | Người | Việc, theo thứ tự |
 |---|---|
-| **Quản lý 1** | **1.** Năm thân chủ tiệm: `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nhận từ Quản lý 2). **2.** Tinh anh `ta_linh_khien ta_cung_gai ta_ky_si`: xem lúc chạy, đánh, ngã, cả trong gió bão, rồi sửa. **3.** Khi sáu map mới lên `main`: mở `tran-1..3`, soi từng góc, sửa chỗ trống, vật lơ lửng, cửa bị che |
+| **Quản lý 1** | **1.** Năm thân chủ tiệm: `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nhận từ Quản lý 2). **2.** Tinh anh `ta_linh_khien ta_cung_gai ta_ky_si`: xem lúc chạy, đánh, ngã, cả trong gió bão, rồi sửa. **3.** Sáu map mới đã ở `main`: mở `tran-1..3` (`godot --path . -- play res://maps/tran-1.json`), soi từng góc, sửa chỗ trống, vật lơ lửng, cửa bị che |
 | **Quản lý 2** | **1.** Làm nốt Carys. **2.** Năm thân còn lại: `chu_thanh`, `linh_gac`, `chu_trang_suc`, `tre_trai`, `tre_gai`. Không còn phải làm `maps/anh/cu.json` và năm thân ở dòng trên |
-| **Quản lý 3** | **1.** `maps/anh/cu.json`: tiếng Anh cho mọi lời đã có trong kho (nhận từ Quản lý 2). **2.** Lời cho mười boss phụ `phu_01..10` và trùm gác cổng `trum_gac`. **3.** Thân `thanh_nien` (nam 18 đến 20 tuổi) cho Dewi, Ivo, Rhun, rồi đổi `who`. **4.** Khi `errand.gd` lên `main`: chơi thử 62 nhiệm vụ, sửa lời, số lượng, tiền thưởng chưa hợp |
-| **Quản lý 4** | **1.** Làm nốt cảnh Mari và Carys dìu Cai. **2.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **3.** Khi sáu map mới lên `main`: mở `thanh-1..3`, soi như Quản lý 1. **4.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ |
+| **Quản lý 3** | **1.** `maps/anh/cu.json`: tiếng Anh cho mọi lời đã có trong kho (nhận từ Quản lý 2). **2.** Lời cho mười boss phụ `phu_01..10` và trùm gác cổng `trum_gac`. **3.** Thân `thanh_nien` (nam 18 đến 20 tuổi) cho Dewi, Ivo, Rhun, rồi đổi `who`. **4.** `errand.gd` đã ở `main` (thử tự động: `godot --headless --path . -- nv res://maps/tran-1.json`, thêm `NV_NHU=c01-m02` để giả làm map khác): chơi thử 62 nhiệm vụ, sửa lời, số lượng, tiền thưởng chưa hợp |
+| **Quản lý 4** | **1.** Vật chương 8, 9 đứng lên vách đá: `c08_mammoth`, `c08_knight` ở `c08-an1`; `c09_nest`, `c09_crown` ở `c09-an1`. **2.** Sáu map mới đã ở `main`: mở `thanh-1..3`, soi như Quản lý 1. **3.** Các lỗi nặng còn lại trong `nan/LOI-CHUYEN-DONG.md`, trừ thân của họa sĩ. **Gác lại:** cảnh Mari và Carys dìu Cai, chờ Quản lý 2 nặn xong Carys (chủ dự án bảo) |
+| **Quản lý 5** | Hai đoạn giới thiệu của mười boss chính: lúc xuất hiện, và lúc đổi từ play 1 sang play 2. Mục "Quản lý 5" ngay dưới |
+
+## Quản lý 5: video giới thiệu boss (chủ dự án giao 24/12)
+
+**Mới:** có trùm thứ 11, Kẻ Gác Cổng (`trum_gac`, `Foe.make(11, …)`, ngai số 11), đứng cuối map 100. Trong `scripts/entrance.gd` mới có một dòng tạm cho số 11; cảnh vào của trùm này là: cổng cháy đứng một mình giữa đường, ổ khóa sáng lên, rồi hắn bước ra vác cổng lên vai. Đoạn đổi thân: cổng nổ tung thành đôi cánh (động tác `phase`, nổ ở giây 1,3).
+
+Lời chủ dự án: *"khi bước vào bắt đầu đánh boss, sẽ có video giới thiệu boss. Với sự xuất hiện hoành tráng của boss"*, *"cùng với đó là video thay đổi boss từ play 1 đến play 2"*.
+
+**Dựng thẳng trong game** bằng thân, chiêu và ánh sáng có sẵn, không xuất tệp phim, không Blender: phim dựng rời để sau khi xong game.
+
+**Tệp của bạn, người khác không sửa:** `scripts/entrance.gd` (đoạn xuất hiện), `scripts/turning.gd` (đoạn đổi play 2, tệp mới), `nan/chup_vao.gd` (chụp và thử). Ở `foe.gd`, `king.gd`, `world.gd` chỉ sửa đúng dòng móc nối (`Foe._wake`, `Foe._second`, `King._second`, `film` trong `World._camera`).
+
+**Đã có:** Chủ Tọa viết khung đoạn xuất hiện, chạy được cả mười boss (bài thử `VAO OK`), nhưng **chưa ai xem hình**. Bảng `HOW` cho mỗi boss một kiểu: đi ra từ sương, trồi lên từ đất, rơi từ trời, hạ xuống, hiện ra trong sét hoặc băng, tượng đá sống dậy. Có thanh đen trên dưới, bốn góc máy, tiếng gầm, tên và danh hiệu, Space bỏ qua. Được viết lại nếu thấy có cách hay hơn.
+
+| Boss | Kiểu xuất hiện | Play 2 |
+|---|---|---|
+| 1 Hươu Gác Mộ | bước ra từ sương, cõng nghĩa địa | thân `trum_01_2` |
+| 2 Lão Lái Đò | trồi lên từ vũng nước, hồn lơ lửng | `trum_02_2` |
+| 3 Hiệp Sĩ Đá | tượng đá nứt vỏ rồi cử động | `trum_03_2` |
+| 4 Mãng Xà Hồ Sâu | phá đất trồi lên | `trum_04_2` |
+| 5 Viện Trưởng Đỏ | hạ xuống trong ánh đỏ | `trum_05_2` |
+| 6 Nữ Vương Sương | bão tuyết tan ra thì đứng đó | `trum_06_2` |
+| 7 Thợ Rèn Sấm | ba tia sét, tia cuối trúng chỗ đứng | `trum_07_2` |
+| 8 Kỵ Sĩ Quạ | đàn quạ tụ lại rồi rơi xuống | `trum_08_2` |
+| 9 Rồng Tro | bầu trời đỏ, rơi xuống rung đất | `trum_09_2` |
+| 10 Vua Không Tên | mặt trời tối dần, hiện ra trong lửa đen | `trum_10_2`, đã có đoạn quỳ rồi đứng dậy ở `King._second` |
+
+**Đoạn 1, xuất hiện:** 8 đến 10 giây. Chỗ trống có điềm báo, boss tới theo kiểu riêng, gầm sát mặt, toàn thân với tên lớn, rồi máy trả êm về góc chơi. Chỉ hiện lần đầu gặp; chết rồi quay lại thì đánh ngay.
+
+**Đoạn 2, đổi play 2:** 5 đến 7 giây, khi cạn thanh máu đầu. Máy lại gần, boss khuỵu, hiệu ứng nguyên tố bùng lên, thân cũ đổi sang thân `_2` **ngay lúc chói nhất** để không thấy chỗ nhảy hình, gầm, hiện tên cùng danh hiệu mới, trả máy. Hiện mỗi trận một lần. Không boss nào được giống boss nào.
+
+**Phải đạt**
+- Trong lúc chiếu: Cai không mất máu và không điều khiển được, quái khác đứng yên, đồng đội không chen vào khung, thanh máu và mọi chữ khác ẩn đi. Hết hoặc bấm bỏ qua ở giây nào thì mọi thứ trở lại đúng.
+- Máy quay không chui vào nhà, đá, cây hay vào thân boss; boss nằm trọn khung ở hình có tên. Thử trên ba map khác nhau.
+- Âm thanh: tiếng gầm, tiếng nổ có sẵn trong `Sound`; lời boss qua `Foe._cry`. Bốn boss 1, 3, 4, 9 chưa có lời, chỉ gầm.
+- Cốt truyện: danh hiệu không được lộ Cai là ai trước chương 9. Boss 8 chưa chết ở chương 1.
+- `quest foes`, `quest king`, `quest thrones-N` vẫn đạt.
+
+**Thứ tự làm**
+1. Làm mẫu **một boss, Kỵ Sĩ Quạ**, đủ cả hai đoạn. Chụp 5 hình mỗi đoạn, quay một đoạn ngắn nếu máy cho phép (`--write-movie`), gửi chủ dự án duyệt.
+2. Duyệt rồi thì làm chín boss còn lại, hai hoặc ba con một lần, đẩy lên nhánh mình và ghi vào `PHOI-HOP.md`.
+
+Chạy: `CHUP="THƯ_MỤC CHƯƠNG,CHƯƠNG" xvfb-run -a godot --fixed-fps 12 --path . -s nan/chup_vao.gd -- vao res://maps/c03-m01.json`. Số ở đây là **chương**, không phải số boss: chương 1 đến 10 lần lượt gặp boss 8, 1, 4, 7, 5, 2, 3, 6, 9, 10. Bỏ `xvfb-run`, thêm `--headless` thì chỉ thử, mất chưa tới một phút.
 
 **Thân mới (Quản lý 1, 2, 3).** Tính nết và tuổi từng người ở `maps/pho/tran.json`, `maps/pho/thanh.json`. Đủ xương theo `BO-XUONG-NGUOI.md`, có `idle`, `talk`, `walk`, `work`, có bản nhẹ trong `nhan-vat/xa/`, đạt `co_tay` và `soat`. Một thân dùng cho nhiều người, khác nhau bằng `pal`. Người khác giới với thân thì xóa `body` của người đó để game dùng `like`. Có tệp là game tự dùng. Trẻ con: mặc kín, dáng trẻ con bình thường.
 
@@ -50,12 +93,12 @@ Lời chủ dự án: *"tạo thêm một nhân vật NPC phụ nữa, đó là 
 - **Mặc kín đáo, đúng nghề:** áo vải xanh biển cổ vuông vừa phải, áo chẽn da buộc dây, váy dài hai lớp, khăn choàng len, thắt lưng treo kéo, kim và cuộn chỉ. Không hở hang, không tạo dáng gợi dục, máy quay không soi người.
 - **Động tác:** `idle`, `talk`, `walk`, `work` (đứng khâu buồm). Đạt `co_tay`, `soat`, thử gió. Gửi ảnh cho Chủ Tọa trước khi làm chi tiết đồ mặc.
 
-### Cảnh hai dì cháu dìu Cai dậy (chủ dự án giao 24/12) → Quản lý 4 làm động tác
+### Cảnh hai dì cháu dìu Cai dậy (chủ dự án giao 24/12) → Quản lý 4 làm động tác, SAU KHI Quản lý 2 xong Carys
 
 Lời và từng hình ở `COT-TRUYEN-MO-DAU.md`, mục "Cảnh nối: Đỡ anh dậy". Hiện `nan/diu.py` và `scripts/duo.gd` cho **một mình Mari** đỡ được Cai dậy: đổi thành ba người.
 - `diu_thu`: Mari kéo, trượt chân trên cát, cả hai khuỵu xuống. `diu_day`: mỗi người một bên vai, cùng đứng lên theo nhịp đếm. `diu_di`: ba người đi. `diu_ngoi`: đặt Cai ngồi xuống ghế.
 - Tay phải bám đúng vai và lưng, không xuyên người, không trượt chân. Đo như bài `quest duo`: tay lệch dưới 16 cm.
-- Trong lúc chưa có `carys.res`, dựng tạm bằng thân `dan_0`, khi có thì đổi. Đây là cảnh chạy trong game, không phải phim.
+- Chờ có `carys.res` rồi mới làm, không dựng tạm. Đây là cảnh chạy trong game, không phải phim.
 
 ## Ai làm gì
 

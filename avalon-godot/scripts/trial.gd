@@ -22,6 +22,7 @@ func run(world: Node3D, part := "") -> void:
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()
+	if part in ["", "cho"]: _cho()
 	if part in ["", "map"]: await _map()
 	if part in ["", "air"]: await _air()
 	if part.begins_with("noi"): _noi()
@@ -40,19 +41,39 @@ func run(world: Node3D, part := "") -> void:
 	if part.begins_with("rivals"): await _rivals(part.get_slice("-", 1) if "-" in part else "")
 	print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0))
 
-## Mari lifts the wounded Cai, leads him to a chair and seats him (scripts/duo.gd): their hands stay together, nobody jumps, he sits on the chair.
+## Mari fails to lift the wounded Cai alone, Carys runs up, they lift him together, lead him to a chair and seat him (scripts/duo.gd): all hands stay where they hold, nobody jumps, no planted foot slides, he sits on the chair.
 func _duo() -> void:
-	var c := Actor.make("cai"); var m := Actor.make("mari"); var d := Duo.new(); w.add_child(c); w.add_child(m); w.add_child(d); var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5}; var state := {"done": false}
-	for q in [c, m]: q.frugal = false
-	var at := func(a: Actor, b: String) -> Vector3: return a.skel.global_transform * a.skel.get_bone_global_pose(a.skel.find_bone(b)).origin
-	d.done.connect(func(): state.done = true); d.lead(c, m, o - Vector2(0.7, 0), 0.75, ch); await wait(0.3); var last := Vector3.INF; var leap := 0.0; var far := 0.0; var t := 0.0
-	while not state.done and t < 60:
-		await w.get_tree().process_frame; var dt := w.get_process_delta_time(); t += dt; var p: Vector3 = at.call(c, "head")
-		if last != Vector3.INF: leap = maxf(leap, p.distance_to(last) / dt)
-		last = p
-		if d.part in ["diu_day", "diu_di"]: far = maxf(far, at.call(c, "handL").distance_to(at.call(m, "handL")))
-	await wait(0.5); var hip: Vector3 = at.call(c, "hips"); say(state.done and far < 0.16 and leap < 2.5 and Vector2(hip.x, hip.z).distance_to(ch.at) < 0.05 and c.held == "dau_ngoi", "led to the chair in %.1f s, hands at most %.2f m apart, head at most %.1f m/s, he sits %.2f m from its middle" % [t, far, leap, Vector2(hip.x, hip.z).distance_to(ch.at)])
-	for q in [d, c, m]: q.queue_free()
+	for spear in [true, false]: await _trio(spear)
+
+func _trio(spear: bool) -> void:
+	var c := Actor.make("cai"); var m := Actor.make("mari"); var a := Duo.aunt(); var d := Duo.new(); for q in [c, m, a, d]: w.add_child(q)
+	if spear: Gear.fit(c, ["vk-thuong_cu"])
+	var o := Vector2(h.position.x, h.position.z); var ch := {"at": o + Vector2(1.5, 0.9), "turn": -0.5} if spear else {"at": o + Vector2(-1.6, -1.5), "turn": 0.9}; var state := {"done": false, "said": 0, "parts": []}
+	for q in [c, m, a]: q.frugal = false
+	var at := func(x: Actor, b: String) -> Vector3: return x.skel.global_transform * x.skel.get_bone_global_pose(x.skel.find_bone(b)).origin
+	d.done.connect(func(): state.done = true); d.says.connect(func(_who, _words): state.said += 1); d.began.connect(func(p): state.parts.append(p)); d.lead(c, m, o - Vector2(0.7, 0), 0.75, ch, Callable(), a, o + Vector2(-5.5, -4.0)); await wait(0.3)
+	var last := {}; var leap := {c: 0.0, m: 0.0, a: 0.0}; var far := [0.0, 0.0, 0.0, 0.0]; var slip := 0.0; var near := INF; var tail := 0.0; var t := 0.0; var down := {}
+	while not state.done and t < 80:
+		await w.get_tree().process_frame; var dt := w.get_process_delta_time(); t += dt
+		for x: Actor in [c, m, a]:
+			var p: Vector3 = at.call(x, "head")
+			if last.has(x) and not (x == a and d.part in ["diu_thu", "diu_cho"]): leap[x] = maxf(leap[x], p.distance_to(last[x]) / dt)
+			last[x] = p
+			if d.part == "diu_di" and d.t > 0.6:      # the ball of a planted foot stays where it is; his wounded left foot is dragged
+				for S in "LR" if x != c else "R":
+					var f: Vector3 = x.skel.get_node("Plant").balls.get(S, Vector3.ZERO); var k := "%s%s" % [x.body.meta.tall, S]
+					if down.has(k) and f.y < down[k][1] + 0.004: slip = maxf(slip, Vector2(f.x, f.z).distance_to(down[k][0]))
+					if not down.has(k) or f.y > down[k][1] + 0.004 or f.y < down[k][1] - 0.001: down[k] = [Vector2(f.x, f.z), minf(f.y, down[k][1]) if down.has(k) else f.y]
+		if d.part in ["diu_day", "diu_di"]:
+			far[0] = maxf(far[0], at.call(c, "handL").distance_to(at.call(m, "handL"))); far[1] = maxf(far[1], at.call(c, "spine").distance_to(at.call(m, "handR"))); far[2] = maxf(far[2], at.call(c, "chest").distance_to(at.call(a, "handL")))
+			var hold := Geometry3D.get_closest_point_to_segment(at.call(a, "handR"), at.call(c, "armR"), at.call(c, "foreR")); far[3] = maxf(far[3], hold.distance_to(at.call(a, "handR")))
+		if d.part in ["diu_thu", "diu_cho"]: near = minf(near, Vector2(a.position.x, a.position.z).distance_to(Vector2(m.position.x, m.position.z)))
+		if d.part in ["diu_cho", "diu_di"]: var i := c.skel.find_bone("itemR"); var g := c.skel.global_transform * c.skel.get_bone_global_pose(i); tail = maxf(tail, absf((g * Vector3(0, 0, -1.14)).y - c.position.y))
+	await wait(0.5); var hip: Vector3 = at.call(c, "hips"); var off := Vector2(hip.x, hip.z).distance_to(ch.at)
+	say(state.done and state.parts == ["diu_thu", "diu_cho", "diu_den", "diu_day", "diu_di", "diu_ngoi"] and state.said == 7 and off < 0.05 and c.held == "dau_ngoi", "%s: led to the chair in %.1f s, %s, %d lines said, he sits %.2f m from its middle" % ["with his spear" if spear else "empty-handed, the chair behind them", t, " ".join(state.parts), state.said, off])
+	say(far[0] < 0.16 and far[1] < 0.25 and far[2] < 0.28 and far[3] < 0.16, "hands at most: Mari from his wrist %.2f m, from his spine %.2f; Carys from his chest %.2f, from his arm %.2f" % far)
+	say(leap[c] < 2.5 and leap[m] < 2.5 and leap[a] < 2.5 and near > 0.6 and tail < 0.06 and slip < 0.04, "heads at most %.1f %.1f %.1f m/s, Carys passes Mari at %.2f m, the end of the spear at most %.2f m off the ground, slip %.2f m" % [leap[c], leap[m], leap[a], near, tail, slip])
+	for q in [d, c, m, a]: q.queue_free()
 
 ## He goes bent low past a creature, and sits by the fire, on a bench and on a chair (scripts/repose.gd).
 func _rests() -> void:
@@ -234,9 +255,10 @@ func _foes() -> void:
 func _thrones(which := "") -> void:      # quest thrones-2+7: only those kings
 	# --- every great spell reaches a Cai who stands still, and leaves a way out to one who only walks
 	var at := h.global_position; var n := 0; var step := 0.5; var far := 12
-	for c: int in (range(10) if which == "" else Array(which.split("+")).map(func(q): return int(q) - 1)): for id in Spells.THRONES[c]:
+	for c: int in (range(11) if which == "" else Array(which.split("+")).map(func(q): return int(q) - 1)): for id in Spells.THRONES[c]:
 		var from := at + Vector3(-4.6, 0, 1.2); var q := Spells.king(id, from, at); q.prey = [h]; q.hurt = 0.0; var met := [0]; q.struck.connect(func(_w, _b): met[0] += 1); w.add_child(q); q.set_process(false); var t := 0.0
 		while t < q.span + 0.1: q.scrub(t); t += 1 / 20.0
+		if c == 10: _marks(id, q); 
 		var parts := q.parts.size(); var marks: Array = q.blows.filter(func(b): return b.n > 0); marks.sort_custom(func(x, y): return x.a < y.a); q.free()
 		var free := {Vector2i.ZERO: true}; var now := 0.0; var i := 0; var out := -1.0
 		while i < marks.size():      # where can he be when each blow falls? he walks from cell to cell; what a blow covers is lost
@@ -252,7 +274,13 @@ func _thrones(which := "") -> void:      # quest thrones-2+7: only those kings
 				i += 1
 			if free.is_empty(): out = a; break
 		n += 1; say(met[0] > 0 and out < 0 and parts < 330, "%s (%d): %d blows reach him, %d places left%s, %d parts, %.1f s" % [Spells.KING[id], c + 1, met[0], free.size(), "" if out < 0 else ", NO WAY OUT at %.2f" % out, parts, t])
-	say(n >= (74 if which == "" else 2), "%d great spells" % n)
+	say(n >= (82 if which == "" else 2), "%d great spells" % n)
+
+func _marks(id: String, q: Spells) -> void:      # the blows of the Gatekeeper fall with his key and his gate
+	var k := Crowns3.GATE.find(id); var a := Actor.make("trum_gac"); var an := a.player.get_animation(["attack1", "attack2"][k] if k < 2 else "great%d" % (k + 1)); var off := []
+	for i in Crowns3.MARKS[k].size():
+		var t: float = Crowns3.MARKS[k][i]; var mk := "strike" + (str(i + 1) if i else ""); if not an.has_marker(mk) or absf(an.get_marker_time(mk) - t) > 0.03 or not q.blows.any(func(b): return absf(b.a - t) < 0.03): off.append(t)
+	say(off.is_empty(), "%s: his body strikes with every blow%s" % [id, "" if off.is_empty() else ", not at " + str(off)]); a.free()
 
 func _king() -> void:
 	# --- the crowd falls and leaves something
@@ -275,7 +303,7 @@ func _king() -> void:
 			h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame
 			if k == 200: k0.suffer(k0.top * 0.55, h.global_position)
 		say(k0.act == 2 and k0.greats > 4, "%d great spells in the second act, he knows %d" % [k0.greats - 4, k0.knows()]); k0.suffer(9999, h.global_position)
-	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
+	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10 and k0.throne < 11) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
 	await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
 
 func _rivals(which: String) -> void:
@@ -469,8 +497,30 @@ func _map() -> void:      # M opens and closes the map, and he stands on it wher
 		if at.distance_to(me) > 0.01 or mid.distance_to(c.leaf.size / 2) > 0.5 or not Rect2(Vector2.ZERO, c.great.size).has_point(c.put(c.great, me, true)): bad += 1
 	say(bad == 0, "wherever he goes both maps show him there")
 	var k := InputEventKey.new(); k.keycode = KEY_M; k.physical_keycode = KEY_M; k.pressed = true; Input.parse_input_event(k); await w.get_tree().create_timer(0.2, true).timeout; say(c.book.visible and w.get_tree().paused, "M opens the great map and the world waits")
-	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 132, "%d fields for all lands" % c.all.get_child_count())
+	c.turn(1); await w.get_tree().create_timer(0.1, true).timeout; say(c.all.get_child_count() == 138, "%d fields for all lands" % c.all.get_child_count())
 	Input.parse_input_event(k.duplicate()); await w.get_tree().create_timer(0.2, true).timeout; say(not c.book.visible and not w.get_tree().paused and not h.busy, "M closes it again"); c.mark(); say(s.bag.done.has("qua:" + w.key), "this land counts as visited")
+
+## The shops: every kind on every one of the six places has something to sell, prices hold, buying and selling move gold and things, nothing can be made to grow money.
+func _cho() -> void:
+	var shop: Shop = s.shop; var b := s.bag; var odd := []; var few := 99
+	for id in Items.ALL.keys() + Items.GOODS.keys():
+		if Shop.price(id) > 0 and Shop.worth_of(id) * 2 > Shop.price(id): odd.append(id)
+		if Items.rank(id) == 4 and Items.ALL.has(id) and Shop.price(id) > 0 or id.begins_with("vp-nv_") and Shop.price(id) > 0: odd.append(id)
+	for id in Craft.BREW.keys() + Craft.ELIXIR.keys():      # what is brewed from bought herbs must not sell for more than they cost
+		var cost := 0; var needs := Craft.needs(id); for k in needs: cost += Shop.price(k) * needs[k] if k != "vp-dong_vang" else int(needs[k])
+		if Shop.worth_of(id) > cost: odd.append([id, Shop.worth_of(id), cost])
+	say(odd.is_empty(), "prices hold %s" % [odd])
+	odd = []
+	for m in {"tran-1": 2, "thanh-1": 4, "tran-2": 6, "thanh-2": 7, "tran-3": 9, "thanh-3": 10}:
+		for k in Shop.KINDS:
+			for lv in [1, 9, 20, 40]:
+				var l := Shop.stock(k, m, {"tran-1": 2, "thanh-1": 4, "tran-2": 6, "thanh-2": 7, "tran-3": 9, "thanh-3": 10}[m], lv); few = mini(few, l.size())
+				for id in l: if Shop.price(id) <= 0 or l.count(id) > 1 or not (Items.ALL.has(id) or Items.GOODS.has(id)): odd.append([m, k, id])
+	say(odd.is_empty() and few >= 6, "every shelf is full, at least %d things on it %s" % [few, odd])
+	shop.open({"shop": "giap", "name": "thử"}, "thanh-1"); var g: String = shop.shelf().filter(func(k): return Items.ALL.has(k))[0]; shop.pick = g; b.goods["vp-dong_vang"] = Shop.price(g) - 1; say(not shop.buy(), "too little gold buys nothing"); b.goods["vp-dong_vang"] = 2000
+	var n := b.things.size(); shop.pick = g; say(shop.buy() and b.things.size() == n + 1 and b.count("vp-dong_vang") == 2000 - Shop.price(g) and g not in shop.shelf(), "bought %s for %d; it is gone from the shelf" % [Items.name_of(g), Shop.price(g)])
+	shop.turn(true); shop.pick = g; shop.at = b.things.size() - 1; var gold := b.count("vp-dong_vang"); say(shop.sell() and b.things.size() == n and b.count("vp-dong_vang") == gold + int(Shop.price(g) * Shop.BACK), "sold it again")
+	say(shop.mine().all(func(q): return q[1] < 0 or not b.is_worn(q[1])), "what he wears is not for sale"); b.goods["vp-thit"] = 5; shop.pick = "vp-thit"; shop.at = -1; say(shop.sell(5) and b.count("vp-thit") == 0, "five at a time"); shop.close(); say(not h.busy and not w.get_tree().paused, "he goes out again")
 
 func _trade() -> void:
 	var b := h.bag; for g in Items.GOODS: b.goods[g] = 9999

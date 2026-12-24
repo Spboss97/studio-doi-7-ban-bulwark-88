@@ -9,6 +9,7 @@ const SEEN := {   # how far (metres) the light body may stray from the true one
 	"cai": 0.03,      # his locks do not melt into one another: at 0.0225 half of all his triangles would stay
 	"qua_sat": 0.065,
 	"linh_khien": 0.055,
+	"thanh_nien": 0.008,      # a young face without a beard: at 0.0225 his mouth melts
 	"trum_10": 0.034,
 	"trum_01": 0.036,
 	"trum_01_2": 0.038,
@@ -22,6 +23,8 @@ const SEEN := {   # how far (metres) the light body may stray from the true one
 	"trum_05_2": 0.036,
 	"trum_07": 0.036,
 	"trum_07_2": 0.036,
+	"trum_gac": 0.034,
+	"trum_gac_2": 0.032,
 	"trum_08": 0.070,
 	"trum_08_2": 0.072,
 	"trum_09": 0.041,

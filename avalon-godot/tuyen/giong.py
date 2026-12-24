@@ -20,7 +20,8 @@ MANNER = ["calm", "wary", "friendly", "tired", "proud", "nervous", "blunt", "dre
 SPEECH = ["southern English accent", "northern English accent", "Scottish accent", "Irish accent", "Welsh accent", "West Country accent", "plain British accent"]
 # creatures with a mouth and a man's shape: how they are to sound, then what is done to it: lower (pitch and throat together), under (a second voice far below), cave (the room round it)
 FIENDS = {"linh_khien": ("Undead soldier, deep hoarse monstrous growling voice, rasping throat, slow, menacing, horror", .60, .5, .3), "linh_xuong": ("Skeleton warrior, dry rattling hoarse voice, very low, raspy, sinister, horror", .62, .4, .5), "tu_si_suong": ("Dead monk, hollow deep hoarse voice, slow solemn whisper, dread, horror", .62, .6, .8), "cung_gai": ("Cruel woman hunter turned monster, low hoarse hissing voice, slow, sinister, horror", .70, .5, .4), "ky_si": ("Dead knight inside a closed helmet, very deep hoarse voice, slow, proud, menacing", .60, .7, .5), "hon_lanh": ("Cold ghost woman, breathy hollow hoarse voice, low, eerie, slow, haunting horror", .72, .6, 1.),
-          "trum_02": ("Drowned ferryman, deep gurgling hoarse voice, slow, hungry, horror", .56, .7, .8), "trum_05": ("Mad burning priest, deep hoarse roaring voice, solemn, raging, horror", .56, .8, 1.), "trum_06": ("Ice queen turned monster, low cold hoarse woman's voice, slow, cruel, horror", .66, .8, 1.), "trum_07": ("Giant demon blacksmith king, extremely deep guttural growl, gravelly, slow, furious, horror monster", .50, .8, .6), "trum_08": ("Old warrior turned monster, deep broken hoarse voice, grief and anger, slow", .62, .5, .5), "trum_10": ("Ancient undead king, extremely deep hoarse voice, cold, slow, menacing, gravelly, horror", .52, .8, 1.)}
+          "trum_02": ("Drowned ferryman, deep gurgling hoarse voice, slow, hungry, horror", .56, .7, .8), "trum_05": ("Mad burning priest, deep hoarse roaring voice, solemn, raging, horror", .56, .8, 1.), "trum_06": ("Ice queen turned monster, low cold hoarse woman's voice, slow, cruel, horror", .66, .8, 1.), "trum_07": ("Giant demon blacksmith king, extremely deep guttural growl, gravelly, slow, furious, horror monster", .50, .8, .6), "trum_08": ("Old warrior turned monster, deep broken hoarse voice, grief and anger, slow", .62, .5, .5), "trum_10": ("Ancient undead king, extremely deep hoarse voice, cold, slow, menacing, gravelly, horror", .52, .8, 1.),
+          "phu_01": ("Scarecrow come alive, dry rustling hoarse whisper of a man, slow, sleepless, horror", .66, .4, .3), "phu_06": ("Wooden figurehead woman of a wreck, low creaking hoarse woman's voice, tender and mad, slow, horror", .68, .6, .9), "phu_07": ("Many dead soldiers speaking out of one suit of armour, deep metallic hoarse voice, slow, menacing", .56, 1., .7), "phu_10": ("Young man's dark reflection, low cold hoarse voice, mocking, slow, sinister", .78, .5, .8), "trum_gac": ("Giant gatekeeper with an iron padlock for a head, extremely deep rusty hoarse voice, slow, weary, menacing, horror", .50, .7, .8)}
 PATTERN = ["The road was long, and the night was longer, but somebody had to keep the lamp burning until the morning came.", "I will tell you what I know, and after that you may do as you please. The bell has not rung here for ten years."]
 MUTE = {"anselm", "npc_05"}
 
@@ -40,6 +41,9 @@ def bounds(v):      # how high such a voice may be, in Hz
     return ((150, 275) if v["age"] < 60 else (135, 285)) if v["sex"] == "nu" else ((85, 175) if v["age"] < 60 else (75, 190))
 
 
+def voice_of(npc): return "nv-" + hashlib.md5(npc.encode("utf8")).hexdigest()[:8]      # one voice for one person, in however many quests he comes: Errand.voice in scripts/errand.gd is the same
+
+
 def cast():      # everyone who speaks -> voice, and what each says: who -> [Vietnamese]
     who = dict(FOLK); lines = {}
     def says(w, l):
@@ -48,7 +52,7 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             elif x: lines.setdefault("cai" if x.startswith("Cai: ") else w, []).append(x)
     J = lambda p: json.loads(p.read_text(encoding="utf8"))
     for f in sorted((MAPS / "loi").glob("*.json")):
-        for w, l in J(f).items(): says(w.split("/")[0], l)
+        for w, l in J(f).items(): says("quai-" + w, list(l.values())) if isinstance(l, dict) else says(w.split("/")[0], l)      # a rival's words come in three heaps: mo, gian, nga
     for key, q in J(MAPS / "ke-an.json").items():      # whoever tells a hidden tale is one of their own
         w = "ke-" + key; who[w] = (q.get("sex", "nam" if q["who"] in ("dan_1", "linh_ma", "tho_ren", "bram", "odo", "gunnar", "edric", "hien_gia") else "nu"), q.get("age", 10 if key.startswith("c10") else 60)); says(w, [q["lines"], q["after"], q["quest"]["ask"], q["quest"]["remind"], q["quest"]["thanks"]])
     for f in sorted((MAPS / "pho").glob("*.json")) if (MAPS / "pho").exists() else []:
@@ -56,11 +60,11 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             for i, q in folk.items(): w = f"{key}-{i}"; who[w] = (q.get("sex", "nam"), q.get("age", 40)); says(w, [q.get("hello", []), [a[1:] for a in q.get("ask", [])], q.get("idle", [])])
     for f in sorted((MAPS / "nhiem-vu").glob("*.json")) if (MAPS / "nhiem-vu").exists() else []:
         for i, q in J(f).items():
-            w = f"{q['map']}-{q['who']}" if q["map"].startswith(("tran-", "thanh-")) else "nv-" + i
+            w = f"{q['map']}-{q['who']}" if q["map"].startswith(("tran-", "thanh-")) else voice_of(q["npc"])
             if w not in who: who[w] = (q.get("sex", FOLK.get(q["who"], ("nam", 40))[0]), q.get("age", FOLK.get(q["who"], ("nam", 40))[1]))
             says(w, [q["ask"], q.get("remind", ""), q["thanks"]])
             for n, s in enumerate(q["steps"]):
-                if s.get("lines"): v = f"nv-{i}-{n}"; who[v] = (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1])); says(v, s["lines"])
+                if s.get("lines"): v = voice_of(s["npc"]); who.setdefault(v, (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1]))); says(v, s["lines"])
     for w, q in J(MAPS / "quai-noi.json").items(): says("quai-" + w, [l[0] for l in sum(q.values(), [])])
     return {w: make(w, *who[w]) for w in who if w not in MUTE} | {"quai-" + w: {"tell": f[0], "lower": f[1], "under": f[2], "cave": f[3], "sex": "quai", "age": 0} for w, f in FIENDS.items()}, lines
 

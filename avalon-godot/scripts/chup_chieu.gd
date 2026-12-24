@@ -25,7 +25,7 @@ func _go() -> void:
 			"phu", "vua": pass
 			"mob": s = Spells.mob(n[1], from, to, Color(Spells.CLANS[int(n[2])]) if n.size() > 2 else Color.WHITE)
 			"king":      # his own body, in the move that belongs to the spell
-				from -= Vector3(2.6, 0, 0); s = Spells.king(n[1], from, to); var c := Spells.THRONES.find_custom(func(l): return n[1] in l); var k: int = Spells.THRONES[c].find(n[1]); var id := "trum_%02d" % (c + 1); if k > 3 and ResourceLoader.exists(Actor.DIR + id + "_2.res"): id += "_2"
+				from -= Vector3(2.6, 0, 0); s = Spells.king(n[1], from, to); var c := Spells.THRONES.find_custom(func(l): return n[1] in l); var k: int = Spells.THRONES[c].find(n[1]); var id := "trum_gac" if c == 10 else "trum_%02d" % (c + 1); if k > 3 and ResourceLoader.exists(Actor.DIR + id + "_2.res"): id += "_2"
 				if ResourceLoader.exists(Actor.DIR + id + ".res"):
 					foe.visible = false; var r := Actor.make(id); r.name = "phu"; add_child(r); r.position = from; r.rotation.y = Fx.yaw(to - from); if k > 3: Foe.enraged(r, c + 1)
 					var act := "great%d" % (k + 1) if r.player.has_animation("great%d" % (k + 1)) else "attack%d" % (k % 2 + 1)
