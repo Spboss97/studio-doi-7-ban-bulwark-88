@@ -140,7 +140,18 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
-**Đợt ba, việc 1, 2, 3 xong.**
+**Đợt ba, việc 4, 5, 6, 7 xong. Đang chuyển sang đợt bốn: 62 nhiệm vụ phụ.**
+
+- Việc 4, chương 10, trong `scripts/vat_c10.gd` (chỉ thêm): `c10_mirror` gương vỡ soi bóng hiệp sĩ, `c10_kneeler` giáp quỳ chống kiếm hoặc mất đầu mọc hoa trắng, `c10_lamp` `c10_lamp_low` `c10_lamp_out` đèn đá tắt dần, `c10_stump` gốc táo cổ rỗng ôm cây bạc. `c10-an1` thêm 6 giáp, 4 gương, 6 đèn (khoảng 150.000 tam giác); `c10-an2` thêm gốc táo và chín chuông (khoảng 35.000).
+- Đã tự chọn đặt 4 giáp ở hàng giữa và 2 giáp cạnh gương, thay vì 6 giáp một hàng, vì hàng sáu làm mất chỗ của tinh anh thứ hai. **Chỗ xếp tinh anh trong `Herd.fill` khá mong manh: đặt sau cùng, hết chỗ thì thay bằng hồn lạnh.** Đề nghị Chủ Tọa cho tinh anh vào trước.
+- Việc 5, nhiệm vụ ẩn nhìn thấy được: `scripts/legend_things.gd` mới, ba đống lửa `c08-an1` (tro nguội rồi cháy lại), năm hốc đất `c09-an1` (hạt rồi mầm xanh), chín chuông `c10-an2` (đồng xỉn, chạm vào thì sáng và đung đưa). Trong `maps/ke-an.json` chỉ cần ghi `"prop": "fire"|"seed"|"bell"`.
+- Sửa kèm: đứng đúng chỗ nhiệm vụ thì phím E dành cho nó, không hái nhầm cây hay bắt chuyện nhầm người; cây thuốc không mọc sát người kể chuyện. Trước đó bài `ke` của `c05-an2` hỏng trên cả `main`.
+- Việc 6, nấm: chất liệu số 11 trong `thing.gdshaderinc` (`MB.CAP`): thớ từ đỉnh ra mép, mép cuộn, sẫm ở phần cụp. Ánh sáng riêng chỉ lên khi trời tối.
+- Việc 7, cây mọc hoang: chụp cả 11 loại thường và 10 loại hiếm giữa cỏ dày của `c01-m05`, `c03-m06`, `c05-m04`, `c08-m05`. Hai nguyên nhân làm món đồ như chìm: cỏ che, và vòng sáng dưới đất vẽ đè lên chân nó. Nay cỏ rẽ ra quanh gốc (`World.part`), vòng sáng nằm dưới chân, món to thêm 13%. Xem lại: `-- trade THƯ_MỤC hai res://maps/TÊN.json`.
+- Thử: gallery 4/4, `quest foes`, `quest finds`, `thu-ket` 6 map, `ke` 10 map chuyện, trận `choi c10-an1` thắng (trận này đánh trước khi dời 2 giáp). Chưa thử: 100 map chính, tốc độ khung hình trên máy thật.
+- Còn báo ở `main`, không phải do đợt này: `grade` nói trống, voi ma mút, hiệp sĩ của `c08-an1` và tổ, vương miện của `c09-an1` đứng lên vách đá.
+
+**Đợt ba, việc 1, 2, 3 xong (`b982daf`).**
 
 - Việc 1, bản nhẹ: `ta_qua_sat` 44.700 xuống 20.907 tam giác, `ta_doi_do` 45.254 xuống 21.966. Máy tự rút không bớt được lông rời, nên `nan/xa.gd` có thêm bảng `PLUMED` và hàm `_thin`: mỗi lông vũ còn 4 tam giác, mỗi lọn lông còn 3, phần còn lại máy rút như cũ. Đã chụp cạnh nhau ở máy ảnh chơi: không thấy khác. Nhìn sát 8 m thì dơi hơi mượt lông hơn. Chưa đo FPS, đúng lệnh.
 - Việc 2, hai chỗ giãn: hết, `nan/soat.py` đạt cả hai. Quạ: mỗi lông trên thân đi theo một khớp. Dơi: màng cánh có đỉnh cần năm khớp mà máy chỉ giữ bốn.
