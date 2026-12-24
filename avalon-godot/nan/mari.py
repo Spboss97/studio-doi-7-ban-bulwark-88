@@ -60,7 +60,7 @@ def mari(hand=os.environ.get('VAY') == 'tay'):
     if os.environ.get('DAU'):      # chỉ xem nửa người trên
         xuong.them(h); m = Mover(h, 0., {}); C = xuong.Clips(sk); xuong.thu(C, m); finish(h, 'mari_dau', C); return
     # ---- váy
-    h.trousers(col=SK, low=.10, grow=.0015, amp=.0, loose=0., tris=3200, stuff=SKIN); h.boots(.13, SAND, straps=0, grow=.004)
+    h.legs_bare(SK); h.boots(.13, SAND, straps=0, grow=.004)
     a = np.linspace(PI, PI + TAU, 121); r0, _ = h.ring(h.trunk, up(1.01), 96, lift=.016); an = np.arctan2(r0[:, 0], r0[:, 2]) % TAU; o_ = np.argsort(an); R0 = np.interp(a % TAU, np.r_[an[o_] - TAU, an[o_], an[o_] + TAU], np.tile(np.hypot(r0[o_, 0], r0[o_, 2]), 3)); Qa = a % TAU
 
     def pleats(y0, y1, rows, n, flare, amp, lift, seed, hem=None):
@@ -86,7 +86,7 @@ def mari(hand=os.environ.get('VAY') == 'tay'):
     for i, w_ in enumerate((-.75, -.35, .02, 1.45, 1.80)):      # sò xâu trên khăn
         j_ = int(np.argmax(n[:, 0] * np.sin(w_) + n[:, 2] * np.cos(w_))); put(h, scallop(.62 + .12 * (i % 2)), 'hips', frame(n[j_] * [1, 0, 1]) @ rot((0, 0, 1), PI), p[j_] + n[j_] * .010 + A(0, .012, 0))
     # ---- tay: tay áo xắn, vòng dây, cẳng tay trần
-    cuffroll(h, .10, .0530, LINEN, .013, .030); forearms(h, h.tone, n=900, r=(.0375, .0265)); q = last(h)[0]; c = q.v * A(1, 1, 1); c[:, 0] = np.abs(c[:, 0]); q.f = q.f[(((c - J['fore']) @ h.d2) > .06 * np.linalg.norm(J['hand'] - J['fore']))[q.f].all(1)]; h.hands(skin="%02x%02x%02x" % tuple(int(q * 255) for q in h.tone), tris=2900)
+    cuffroll(h, .10, .0530, LINEN, .013, .030); h.forearm(h.tone); q = last(h)[0]; c = q.v * A(1, 1, 1); c[:, 0] = np.abs(c[:, 0]); q.f = q.f[(((c - J['fore']) @ h.d2) > .06 * np.linalg.norm(J['hand'] - J['fore']))[q.f].all(1)]; h.hands(skin="%02x%02x%02x" % tuple(int(q * 255) for q in h.tone), tris=2900)
     for t_, c in ((.86, CORAL), (.90, ROPE)): cuffroll(h, t_, .0300, c, .0028, .0034, bump=0.)
     # ---- giỏ cá bên hông trái, quai da chéo ngực
     o = A(.225 * k, up(.900), -.005); sk.add('gio', 'hips', o + A(-.02, .10, 0)); sk.springs.append(dict(root='gio', end='gio', tip=[.02, -.15, 0], stiff=2.4, drag=.5, grav=.4, r=.02, kind='lamp')); q = weave([(-.085, .040, .062), (-.060, .050, .076), (-.030, .056, .084), (0, .058, .087), (.030, .054, .082), (.055, .046, .072)], 30, .0085, 14, 'b88f55', sides=5, rim=.0075); q += [fish(1.0).map(rot((1, 0, 0), -.45) @ rot((0, 1, 0), .6), (-.005, -.045, .030)), fish(.9, 'c98a78').map(rot((1, 0, 0), .35) @ rot((0, 1, 0), 2.2), (.008, -.040, -.022)), fish(.8, '7f9fb5').map(rot((0, 0, 1), .30), (-.012, -.050, .0))]; put(h, q, 'gio', rot((0, 0, 1), -.06), o, k)

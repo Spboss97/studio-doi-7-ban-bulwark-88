@@ -62,6 +62,15 @@ Phim mở đầu dựng bằng Blender (người dùng yêu cầu 24/12), không
 
 `nan/human.py` là của Quản lý 2. Ai cần sửa tệp này thì nói với Quản lý 2 trước.
 
+## NHÂN VẬT báo Chủ Tọa: thân mới của Cai và Mari (24/12)
+
+- **Chủ dự án báo: Mari 20 tuổi.** Em chưa sửa cốt truyện, vì tệp đó Chủ Tọa giữ. Cần sửa: `COT-TRUYEN-MO-DAU.md` dòng 91 và `KICH-BAN-MO-DAU.md` dòng 87 đang ghi chừng 18; dòng 77 ghi cô chừng tám tuổi lúc trôi vào Sóng Ru, nên phải chọn: lúc ấy mười tuổi, hoặc chuyện cách mười hai năm.
+- **Mari, dựng lại toàn thân** theo số đo khuôn mẫu chủ dự án gửi (`nan/mari_than.py`): đầu 27 xuống 24 cm, eo, hông, vai, tay, chân; váy thả lại bằng Blender. Dáng cân đối tự nhiên, đồ kín đáo như cũ; mặt, tóc, khớp xương và tên động tác không đổi. 355.602 tam giác, 213 xương.
+- **Cai, thân đã nặn lại** (`nan/cai_than.py`): đầu 29 xuống 24,7 cm. 249.934 tam giác, bản nhẹ 62.481, 226 xương; 30 món `tb-*` dựng lại cho vừa. `giap_da` ẩn quai đeo.
+- **`cai_tran`, thân Cai mặc quần lót vải** (`nan/cai_tran.py`, `co_bap.py`): 245.580 tam giác, 189 xương, đủ động tác của Cai. Chưa cảnh nào dùng.
+- Thử đạt: `gal duo rests bo_xuong co_tay soat`. Chưa đo FPS. `nan/guong.py` và `diu.py` dòng 91 còn dùng tỉ lệ đầu cũ.
+- Khuôn mẫu chỉ dùng để đo, không chép lưới, không nằm trong kho: "Study Human Female Sculpt" của Uladzislau (Sketchfab, CC-BY 4.0); "Realistic Male Character – Survivor" của alveszzf93 (Sketchfab Standard).
+
 ## Đang làm
 
 | Việc | Ai | Tình trạng |
