@@ -960,6 +960,16 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Máy dò: 0 lỗi nặng. Lỗi nhẹ còn lại ở `ta_linh_xuong`: chân trượt 42 đến 60 cm ở ba đòn, liềm giật một nhịp. `soat` báo váy `ta_hon_lanh` căng 20 cm khi xác nằm xòe; nhìn hình không thấy hở.
 - Đạt: `co_tay`, `quest foes finds`. Bộ sưu tập chỉ còn 2 lỗi của `qua_sat`, `doi_do` (Quản lý 3). Chưa đo FPS.
 
+## 24/12: Kỵ Sĩ Quạ (`trum_08`) nặn lại, thêm thân thứ hai (Quản lý 1)
+
+- **Hai thân** từ `nan/boss_08.py`: `trum_08` 214.374 tam giác, 272 xương; `trum_08_2` 238.465 tam giác, 290 xương. Thân nhẹ 53.537 và 59.448. Mũ mỏ quạ có hàm và mào cử động, mỗi ngón cánh hai khớp, găng vuốt, quạ thật đậu trên vai và bay ra khi ông ra chiêu. Thân hai thêm đôi cánh xương thấp, tên người cháy trên lông, lồng ngực mở.
+- **Động tác:** `great3` đến `great8`, `phase` 2,4 giây (cánh khép kín ở 1,3 giây, đúng lúc đổi thân; hai thân dùng chung mã động tác), `die` 4,2 giây. Mốc ra đòn đã ghi vào `GREATS` (`nan/thu_trum.gd`), ngưỡng thân nhẹ vào `nan/xa.gd`.
+- **Đã thử, đều đạt, bản `RAYS=36`:** `thu_trum`, `soat`, `co_tay`, `thu-chuyen-dong` (0 lỗi cả hai thân), phòng trưng bày, `quest thrones`, và `quest king` ở chương 1 (ông gác chuông chương 1 theo `BY_LAND`). Kho không có map chính chương 1 có chỗ cho trùm, nên trận thử chạy trên bản sao của `c03-m01.json` đổi sang chương 1, không đưa vào kho.
+- **Chưa thử:** tốc độ khung hình trên card đồ hoạ, người thật chơi.
+- `Gauntlet.fine` trong `nan/giap.py`: mặc định 1 như cũ; đặt nhỏ hơn thì găng ít tam giác hơn.
+
+**Trùm phụ 1 và 2:** `phu_01` hết giật đầu quạ khi trúng đòn (lỗi nặng), xác hai con không còn chìm; `phu_02` đi không còn lún. Hàm `fall` trong `nan/moves.py` có thêm `lie`, thân to thì đặt cao hơn. Trong `nan/rivals.py` có hai hàm cùng tên `patch`, hàm sau đè hàm trước nên `phu_01` không nặn lại được; hàm sau nay tên `patch_on`. Còn lại, đều nhẹ: `phu_01` chạy trượt chân; `phu_02` lún 5 đến 6 cm ở `run attack2 attack3`, và `soat` báo da nách phải giãn khi đánh (có từ trước, nhìn gần không thấy).
+
 ## 24/12: map chương 3, 4, 5 của Quản lý 2
 
 Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
@@ -982,3 +992,15 @@ Chín món vật riêng, trong `scripts/vat_c03.gd`, `vat_c04.gd`, `vat_c05.gd`:
 - **Đề nghị cho map chính trên SPBoss (Chủ Tọa đặt):** `c03_lamps` ở c03-m06, `c03_cocoons` ở c03-m08, `c03_shrine` ở c03-m05 và m10; `c04_tags` ở c04-m01, `c04_winch` ở c04-m04, `c04_hand` ở c04-m10; `c05_bell` ở c05-m06, `c05_seven` ở c05-m04, `c05_book` ở c05-m09. Đặt xong nhớ chạy `thu-ket` và `dao`: `c05_book` cạnh ghế và ao từng làm dân làng bị vướng.
 - Thấy mà không sửa (vật chung): nấm `mushrooms` có mũ màu xanh nhạt sáng đều, ban ngày nhìn như mảng phẳng không có khối. Nên giảm phần tự sáng.
 - Đã tự chọn: giá bảy nến làm dạng vòng tròn thay vì bảy nhánh thẳng hàng, vì dạng thẳng hàng trùng với đồ thờ của một tôn giáo có thật.
+
+**Chủ Tọa xem giúp (Quản lý 1, 24/12):** `quest king` trên `main` 1dbaa2b báo `FAIL 50 fall and leave 75 finds` (mức cho phép ở `trial.gd` là 20 đến 70). Chạy `main` nguyên bản cũng vậy, nên là do luật rơi quặng và cây mới. Tôi không sửa mức này: nên bớt đồ rơi hay nới bài thử là do Chủ Tọa chọn.
+
+## 24/12: 18 vật phẩm mới, phần của Quản lý 1
+
+- Tệp nặn: `nan/vat_ren.py` (`python3 vat_ren.py [tên]`). Mười quặng `vp-qu_01` đến `vp-qu_10`, `vp-da_may`, `vp-dau_toi`, `vp-an_tho`, năm vật nhiệm vụ `vp-nv_01` đến `vp-nv_05`. Khoảng 1.000 đến 5.500 tam giác. Ngoài mức 1.500 đến 4.000 của phiếu: `an_tho` 574, `qu_08` 1.021 (hình khối đơn giản, không cần hơn), `qu_06` 5.518, `nv_03` 4.544, `nv_04` 4.007.
+- Đã xem ở ô 68 điểm ảnh: mỗi món một dáng, một màu, không lẫn nhau.
+- **Chủ Tọa cần làm khi gộp:** dựng lại `vat-pham/hinh.res`. Chưa dựng thì ảnh nhỏ của các món này trong túi bị trống, vì có tệp `.res` là game thôi mượn hình cũ (theo phiếu, tôi không tự dựng).
+- Đạt: `quest trade foes`, phòng trưng bày, `quest finds` trên map mặc định `trai-dam-lay`. Trên `c03-m01.json` bài `finds` trượt cả khi không có 18 món này, vì nó được viết cho map mặc định.
+- Tôi chưa xem chúng mọc trên map chương ở góc máy chơi.
+
+**Gió, mưa, tuyết trên thân của Quản lý 1 (24/12, main fe1ea74):** đã chụp bằng `chup_gio.gd`. Bão tuyết: `trum_08 trum_08_2 trum_10 phu_01`. Mưa dông: `phu_02 phu_03 linh_khien cung_gai ky_si`. Vải và lông bay theo gió, không thấy xuyên người ở thế đứng; chưa xem lúc chạy và đánh trong bão. Mười quặng đã xem ở ô 34 điểm ảnh, phân biệt được. Sau khi gộp: phòng trưng bày và `vua-tran` đạt; `quest king` vẫn chỉ trượt ở "75 finds" như đã báo.
