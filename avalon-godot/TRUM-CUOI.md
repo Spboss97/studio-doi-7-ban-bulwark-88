@@ -22,7 +22,7 @@ Hai thanh máu, hai độ khó, mười lăm chiêu. Mỗi chiêu một động 
 ## Cách đọc bảng
 
 - **Mốc đòn**: giây mà đòn chạm, tính từ lúc bắt đầu động tác, ở tốc độ 1,0.
-- **Mất máu**: đo với Cai 120 máu, không giáp, đứng yên từ đầu đến cuối chiêu.
+- **Mất máu**: đo với Cai 120 máu, không giáp, đứng yên từ đầu đến cuối chiêu. Số đo cũ, trước khi cân lại 24/12; giờ đòn của ông nặng gấp 1,48 lần (`HARD` hàng thứ mười trong `foe.gd`).
 
 ## Tám chiêu có từ mạng thứ nhất
 

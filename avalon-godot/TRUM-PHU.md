@@ -12,16 +12,16 @@ Ba điều giữ cho cả mười con:
 
 | Chương | Trùm phụ | Độ khó | Máu | Đòn | Báo trước | Nghỉ giữa hai chiêu | Kiểu khó |
 |---|---|---|---|---|---|---|---|
-| 1 | Bù Nhìn Không Ngủ | ★ | 700 | 14 | 1,25 giây | 1,7 giây | tập nhìn vòng báo |
-| 2 | Sồi Rỗng Đếm Chín | ★ ★ | 720 | 15 | 1,20 giây | 1,6 giây | tập đếm nhịp |
-| 3 | Cua Cõng Mộ | ★ ★ | 560 | 14 | 1,15 giây | 1,7 giây | phải đánh từ phía sau |
-| 4 | Chũi Nuốt Đèn | ★ ★ ★ | 1000 | 19 | 1,05 giây | 1,4 giây | biến mất dưới đất |
-| 5 | Người Đánh Chuông Câm | ★ ★ ★ | 920 | 18 | 1,05 giây | 1,35 giây | chuông đấu chuông |
-| 6 | Nàng Mũi Tàu | ★ ★ ★ | 1200 | 21 | 1,00 giây | 1,35 giây | bị kéo lại gần |
-| 7 | Giáp Trăm Chủ | ★ ★ ★ ★ | 1150 | 21 | 0,95 giây | 1,25 giây | càng mất tay càng nhanh |
-| 8 | Ma Mút Cõng Trống | ★ ★ ★ ★ | 1650 | 24 | 0,95 giây | 1,15 giây | nhịp trống và húc dài |
-| 9 | Rết Than | ★ ★ ★ ★ ★ | 1800 | 27 | 0,90 giây | 1,15 giây | đất cháy lại lâu |
-| 10 | Cai Trong Gương | ★ ★ ★ ★ ★ | 1250 | 26 | 0,75 giây | 1,0 giây | chính mình |
+| 1 | Bù Nhìn Không Ngủ | ★ | 950 | 22 | 1,25 giây | 1,3 giây | tập nhìn vòng báo |
+| 2 | Sồi Rỗng Đếm Chín | ★ ★ | 830 | 16 | 1,20 giây | 1,35 giây | tập đếm nhịp |
+| 3 | Cua Cõng Mộ | ★ ★ | 560 | 21 | 1,15 giây | 1,7 giây | phải đánh từ phía sau |
+| 4 | Chũi Nuốt Đèn | ★ ★ ★ | 1000 | 30 | 1,05 giây | 1,3 giây | biến mất dưới đất |
+| 5 | Người Đánh Chuông Câm | ★ ★ ★ | 1040 | 23 | 1,05 giây | 1,35 giây | chuông đấu chuông |
+| 6 | Nàng Mũi Tàu | ★ ★ ★ | 1200 | 28 | 1,00 giây | 1,35 giây | bị kéo lại gần |
+| 7 | Giáp Trăm Chủ | ★ ★ ★ ★ | 1150 | 23 | 0,95 giây | 1,25 giây | càng mất tay càng nhanh |
+| 8 | Ma Mút Cõng Trống | ★ ★ ★ ★ | 1750 | 29 | 0,95 giây | 1,15 giây | nhịp trống và húc dài |
+| 9 | Rết Than | ★ ★ ★ ★ ★ | 1800 | 26 | 0,90 giây | 1,15 giây | đất cháy lại lâu |
+| 10 | Cai Trong Gương | ★ ★ ★ ★ ★ | 1250 | 28 | 0,75 giây | 1,0 giây | chính mình |
 
 **Từ 24/12, trùm phụ khó hơn (chủ dự án yêu cầu).** Máu gần gấp đôi, đòn đau hơn, nghỉ ngắn hơn. Còn nửa máu thì nó "nổi giận": gần nửa số lần nó nối ngay một chiêu nữa (không bao giờ ba chiêu liền), và nó ngắm vào chỗ người chơi đang chạy tới. Vòng báo hiện đúng chỗ đó, nên ai quay lại là thoát.
 

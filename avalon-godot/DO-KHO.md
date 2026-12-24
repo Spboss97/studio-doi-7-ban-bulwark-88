@@ -30,16 +30,36 @@ Mọi con số nằm trong `scripts/grade.gd`. Vòng báo đòn dài như nhau �
 
 ## Kết quả đo
 
-Bot tay vừa, tránh được một nửa số chiêu. Đồ thường đúng chương, 3 bình máu, một mạng. Gộp trận cầm kiếm và cầm thương.
+Bot tay vừa, tránh được một nửa số chiêu. Đồ thường đúng chương, 3 bình máu, một mạng. Gộp trận cầm kiếm và cầm thương; riêng trùm ở mức Khó gộp cả sáu loại vũ khí. Hai hàng trùm đo lại sau lần cân thứ hai, trên bản đã gộp `main`; quái và tinh anh đo trước đó.
 
 | | Dễ | Trung bình | Khó | Siêu khó |
 |---|---|---|---|---|
 | Quái thường, dọn sạch một map | 100% (40/40) | 100% (40/40) | 74% (59/80) | 35% (14/40) |
 | Tinh anh | 100% (48/48) | 98% (47/48) | 94% (45/48) | 73% (35/48) |
-| Trùm phụ | 100% (20/20) | 100% (20/20) | 95% (38/40) | 50% (10/20) |
-| Trùm chương và Vua Không Tên | 100% (22/22) | 100% (22/22) | 61% (27/44) | 0% (0/22) |
+| Trùm phụ | 100% (20/20) | 100% (20/20) | 72% (130/180) | 30% (6/20) |
+| Trùm chương và Vua Không Tên | 100% (22/22) | 100% (22/22) | 48% (95/197) | 0% (0/22) |
 
 Ở Siêu khó, bot tay vừa gần như không qua nổi trùm chương. Nhưng khi mặc đủ đồ tốt nhất của chương và mang 6 bình máu, nó thắng cả 21 trùm (mỗi trùm một trận). Vậy mức này đòi chuẩn bị đồ, không phải đòi may.
+
+### Từng trùm ở mức Khó
+
+"Trước" là trước lần cân thứ hai.
+
+| Chương | Trùm chương, trước | Trùm chương, giờ | Trùm phụ, trước | Trùm phụ, giờ |
+|---|---|---|---|---|
+| 1 | 9/12, 30 giây | 12/18, 29 giây | 12/12, 21 giây | 14/18, 30 giây |
+| 2 | 5/12, 37 giây | 8/18, 36 giây | 12/12, 24 giây | 14/18, 27 giây |
+| 3 | 5/12, 27 giây | 11/18, 27 giây | 11/12, 34 giây | 12/18, 36 giây |
+| 4 | 6/12, 32 giây | 11/18, 33 giây | 11/12, 35 giây | 13/18, 32 giây |
+| 5 | 7/12, 30 giây | 11/18, 30 giây | 11/12, 28 giây | 12/18, 27 giây |
+| 6 | 5/12, 31 giây | 10/18, 31 giây | 10/12, 28 giây | 13/18, 29 giây |
+| 7 | 7/12, 29 giây | 10/18, 29 giây | 11/12, 28 giây | 12/18, 28 giây |
+| 8 | 6/12, 28 giây | 7/18, 27 giây | 10/12, 28 giây | 15/18, 29 giây |
+| 9 | 6/12, 32 giây | 5/18, 31 giây | 6/12, 28 giây | 12/18, 26 giây |
+| 10 | 7/12, 26 giây | 6/18, 27 giây | 10/12, 28 giây | 13/18, 27 giây |
+| Vua Không Tên | 6/12, 38 giây | 4/17, 36 giây | | |
+
+Mỗi trùm 18 trận nên lệch một hai trận là may rủi.
 
 Bot không dùng đồng đội, nấu ăn hay luật riêng của từng trùm.
 
@@ -69,6 +89,7 @@ Số cần cân là `FORCE` trong `scripts/hero.gd` (mỗi đòn mạnh bao nhi�
 Mỗi loại đánh 20 map quái và 21 trùm; "trước" đánh một lượt (41 trận), "sau" đánh hai lượt (82 trận). Trùm và quái cũng đổi giữa hai lần đo, nên chỉ so các loại với nhau trong cùng một cột.
 
 - Bảng đo trước khi gộp động tác vũ khí mới từ `main`. Lúc đó cung là 1,13; động tác mới bắn nhanh hơn nên giảm còn 1,03 để sức mỗi giây giữ nguyên. Đo lại sau khi gộp, một lượt: kiếm 33/41 (80%), thương 31/41 (76%), cung 26/41 (63%).
+- Riêng 21 trùm sau lần cân thứ hai, mỗi loại 62 đến 63 trận: nặng 70%, kiếm 62%, trượng 61%, cung 60%, song dao 54%, thương 51%.
 - Trước khi cân, kiếm thắng gấp rưỡi trượng và cung. Giờ loại thấp nhất là 68%, cao nhất 80%.
 - Cung thấp nhất là do bot đứng yên mà bắn. Người chơi biết vừa lùi vừa bắn sẽ được hơn, nên không nâng thêm.
 - Bot cầm thương đứng xa hơn bot cầm kiếm 0,55 m, đúng lợi thế của cây thương.
