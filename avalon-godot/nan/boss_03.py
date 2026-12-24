@@ -7,43 +7,159 @@ from boss_09 import ember, lit
 import copy
 from human import Human
 from moves import Mover
-PALE = '77756e'; WARM = '7d705d'; DARK_ = '5d5c5a'; MOSS = '5f7338'; AMBER = 'ffab4a'
+from vu_bo import Way, danced
+from scipy.spatial import HalfspaceIntersection, ConvexHull
+PALE = '666a6c'; WARM = '686359'; DARK_ = '4d4c4b'; MOSS = '3f4a26'; AMBER = 'ffab4a'
 LB, LS, HS = 1.16, .26, .60      # the blade from the fist to its point; the fist above the middle of the shield; half the height of the shield (units of a man of 1.78 m)
 
 
 def blocks(u, y, tall, long, seed=0):
     """Laid stone: how deep in a joint a point lies (0..1), and a number 0..1 for its block."""
-    r = np.floor(y / tall); x = u / long + .5 * (r % 2) + .17 * np.sin(r * 3.1 + seed); c = np.floor(x); a = np.minimum(y / tall - r, 1 - (y / tall - r)) * tall; b = np.minimum(x - c, 1 - (x - c)) * long; h = np.sin(r * 12.9 + c * 78.2 + seed) * 43758.5; return smooth(.020, .006, np.minimum(a, b)), h - np.floor(h)
+    j, h, *_ = laid(u, y, tall, long, seed); return j, h
 
 
-def rock(c, tris, col=PALE, seed=0., amp=.010, f=5., moss=.7, crack=.012, cf=1.6, joint=None, mosscol=MOSS):
-    """Clay turned to old cut stone. joint(p): the (u, y, tall, long) of its masonry. Edges are worn pale, corners hold dirt."""
-    if joint: c.bend(lambda p: blocks(*joint(p), seed)[0] * .016 + (blocks(*joint(p), seed)[1] - .5) * .012, .05)
-    hewn(c, amp, f, crack, cf, .035, seed); p = c.part(tris, stuff=BONE); d = c.d; soft = ndimage.gaussian_filter(np.clip(d, -.12, .12), 3.); o = c.like(); o.d = soft - np.clip(d, -.12, .12); bow = o.at(p.v) / c.res; weather(p, col, .60, seed, cf, .045, moss, mosscol)
-    if joint: j, h = blocks(*joint(p.v), seed); p.col *= ((.80 + .40 * h) * (1 - .45 * j))[:, None]
-    p.col = np.clip(p.col * (1 + np.clip(bow * .9, -.45, .55))[:, None], 0, 1); return p
+def laid(u, y, tall, long, seed=0):
+    """The same, and where on its block the point lies (-1..1 both ways) and the block's second number."""
+    r = np.floor(y / tall); x = u / long + .5 * (r % 2) + .17 * np.sin(r * 3.1 + seed); c = np.floor(x); a = np.minimum(y / tall - r, 1 - (y / tall - r)) * tall; b = np.minimum(x - c, 1 - (x - c)) * long; h = np.sin(r * 12.9 + c * 78.2 + seed) * 43758.5; h2 = np.sin(r * 39.3 + c * 11.7 + seed) * 24634.6; return smooth(.017, .005, np.minimum(a, b)), h - np.floor(h), 2 * (x - c) - 1, 2 * (y / tall - r) - 1, h2 - np.floor(h2)
 
 
-def flowers(P, N, seed=0, size=.030):
-    """Small white flowers, the ones that somebody laid at the smallest statue and that went on growing."""
-    g = np.random.default_rng(seed); out = []
-    for q, n in zip(P, N):
-        R = frame(unit(n + g.normal(size=3) * .3)); s = size * g.uniform(.7, 1.2); a = np.arange(10) / 10 * TAU + g.random(); r = np.where(np.arange(10) % 2, .42, 1.) * s; v = np.r_[[[0, 0, .016]], np.stack([np.cos(a) * r, np.sin(a) * r, 0 * a + .024], 1)]; i = np.arange(10); f = np.stack([0 * i, 1 + i, 1 + (i + 1) % 10], 1); c = hexc(g.choice(['f0ead8', 'e8dcf0', 'f6f0e4'])); o = join([wind(Part(v + A(0, 0, e * .001), f, np.tile(A(0, 0, e), (11, 1)), stuff=CLOTH, col=c)) for e in (1., -1.)]); y = _orb((0, 0, .028), s * .26, 6, (1, 1, .6), stuff=CLOTH, col=hexc('e8b23c')); out.append(join([o, y]).map(R, q))
+def planes(c, size=.085, deep=.012, seed=0., tilt=.16, band=.045):
+    """Cut with a broad chisel: the skin of the clay becomes many flat faces that meet in hard edges."""
+    i = np.nonzero(np.abs(c.d) < band); P = np.stack([c.ax[a][i[a]] for a in range(3)], -1); d = c.d[i]; g = np.random.default_rng(int(seed * 7) + 11); on = np.nonzero(np.abs(d) < c.res * .7)[0]
+    if len(on) < 40: return c
+    o = c.like(); o.d = ndimage.gaussian_filter(np.clip(c.d, -.10, .10), 2.2); cell = np.floor((P[on] + g.random(3)) / size).astype(int); pick = g.permutation(len(on)); q = on[pick[np.unique(cell[pick], axis=0, return_index=True)[1]]]; S = P[q]; N = unit(o.slope(S) + g.normal(size=S.shape) * tilt); off = g.uniform(-.2, 1., len(S)) * deep; _, j = cKDTree(S).query(P, k=min(5, len(S))); me = o.slope(P); cut = np.full(len(P), -9.)
+    for a in range(j.shape[1]): n = N[j[:, a]]; cut = np.where((n * me).sum(1) > .55, np.maximum(cut, ((P - S[j[:, a]]) * n).sum(1) + off[j[:, a]]), cut)
+    c.d[i] = np.float32(np.clip(cut, d - deep * .5, d + deep * 2.2)); return c
+
+
+def crisp(p, deg=34.):
+    """Stone has edges: every corner of a face takes its light only from those neighbours that lie almost in one plane with it."""
+    key = np.unique(np.round(p.v / 2e-4).astype(int), axis=0, return_inverse=True)[1].ravel(); a, b, c = p.v[p.f[:, 0]], p.v[p.f[:, 1]], p.v[p.f[:, 2]]; fn = np.cross(b - a, c - a); fn = fn * (1 if (fn * p.n[p.f[:, 0]]).sum() > 0 else -1); fu = unit(fn + 1e-15); cor = key[p.f].ravel(); of = np.repeat(np.arange(len(p.f)), 3); o = np.argsort(cor, kind='stable'); cs, fs = cor[o], of[o]; st = np.searchsorted(cs, np.arange(cs.max() + 2)); n = np.zeros((len(cor), 3)); most = int(np.diff(st).max()); k = np.cos(np.radians(deg)); at = np.arange(len(cs)) - st[cs]
+    for s_ in range(-most + 1, most):
+        t = np.arange(len(cs)) + s_; ok = (at + s_ >= 0) & (t < len(cs)); t = np.where(ok, t, 0); ok &= cs[t] == cs; ok &= (fu[fs] * fu[fs[t]]).sum(1) > k; n[o] += fn[fs[t]] * ok[:, None]
+    n = unit(n + 1e-15); q = np.c_[p.f.ravel(), np.round(n * 24).astype(int)]; _, first, back = np.unique(q, axis=0, return_index=True, return_inverse=True); r = p.copy(); src = p.f.ravel()[first]
+    for a_ in ('v', 'col', 'uv', 'stuff', 'slot', 'glow', 'edge', 'group'): setattr(r, a_, getattr(p, a_)[src])
+    r.n = n[first]; r.f = back.reshape(-1, 3); return r
+
+
+LICH, OCHRE_, WET, DUST = hexc('8f9480'), hexc('7d6438'), hexc('1f1e1c'), hexc('8d8676')
+def aged(p, col, seed=0., moss=.5, mosscol=MOSS, bow=None, dark=.6, cf=3., w=.05):
+    """What a hundred winters do to a wall: rain runs down it black, lichen grows in rings, dust lies on what looks up, edges are knocked pale and corners keep the dirt."""
+    v, n = p.v, p.n; f = lambda q, s_=0.: noise(v * q + seed + s_, 1.); b = fbm(v + seed, 2.4, 3); s = f(15.); t = f(47., 3.); c = hexc(col) * (.52 + .62 * b + .16 * (s - .5) + .30 * (t - .5))[:, None]; c = c * (1 + A(.05, .0, -.07) * ((f(1.7, 9.) - .5) * 2)[:, None])
+    if bow is not None: e = np.clip(bow, 0, 1); c = c * (1 - .72 * np.clip(-bow * 1.25, 0, 1))[:, None]; e = e * smooth(.25, .60, f(9., 5.)); c = c * (1 - .55 * e)[:, None] + hexc('b5ad9a') * .55 * e[:, None]
+    k = cracks(v, cf, w * .55, seed); c = c * (1 - dark * k)[:, None]
+    r = smooth(.55, .80, noise(v * [7.5, .55, 7.5] + seed, 1.)) * smooth(.75, .30, n[:, 1]) * .62; c = c * (1 - r)[:, None] + WET * r[:, None]
+    q = f(6.2, 21.); l = smooth(.66, .72, q) * (1 - .55 * smooth(.76, .84, q)) * smooth(.30, .55, t + .1) * .60; c = c * (1 - l)[:, None] + (LICH * (.7 + .5 * s)[:, None]) * l[:, None]; q = f(8.7, 33.); l = smooth(.74, .80, q) * smooth(.35, .6, t) * .55; c = c * (1 - l)[:, None] + OCHRE_ * l[:, None]
+    d = smooth(.45, .95, n[:, 1]) * (.30 + .5 * b); c = c * (1 - d)[:, None] + DUST * .80 * d[:, None]
+    if moss: m = (smooth(.45, .85, n[:, 1] * .70 + (fbm(v + seed + 5, 3.4, 3) - .44) * 2.1) * moss * .85)[:, None]; c = c * (1 - m) + hexc(mosscol) * (.40 + .75 * s)[:, None] * m
+    p.col = np.clip(c, 0, 1.2); return p
+
+
+def rock(c, tris, col=PALE, seed=0., amp=.010, f=5., moss=.7, crack=.012, cf=1.6, joint=None, mosscol=MOSS, size=.125, burn=0.):
+    """Clay turned to old cut stone: broad chisel faces, blocks that no longer lie quite even, knocked corners, cracks. joint(p): the (u, y, tall, long) of its masonry. burn: how much of the fire of his heart shows in the cracks."""
+    planes(c, size if not joint else size * 1.25, amp * 1.15, seed, .13 if not joint else .07)
+    if joint:
+        def lay(p): j, h, a, b, h2 = laid(*joint(p), seed); worn = smooth(.55, .75, noise(p + seed, 13.)) * smooth(.55, 1., np.maximum(np.abs(a), np.abs(b))); return j * .021 + (h - .5) * .024 + a * (h2 - .5) * .012 + b * (h - .5) * -.010 + worn * .007
+        c.bend(lay, .05)
+    chip = ndimage.gaussian_filter(np.clip(c.d, -.10, .10), 2.4) - np.clip(c.d, -.10, .10); o = c.like(); o.d = chip; c.bend(lambda p: np.maximum(o.at(p), 0) * 1.3 * smooth(.54, .64, noise(p + seed, 10.)) + (noise(p + seed, 24.) - .5) * amp * .16 + (np.floor(noise(p + seed, f) * 5) / 5 - .4) * amp * .20 + cracks(p, cf, .026, seed) * crack * 1.25, .04)
+    p = crisp(lump(c.part(tris, stuff=CLOTH), 160)); d = c.d; soft = ndimage.gaussian_filter(np.clip(d, -.12, .12), 2.6); o = c.like(); o.d = soft - np.clip(d, -.12, .12); bow = o.at(p.v) / c.res; aged(p, col, seed, moss, mosscol, bow * 1.1, .75, cf, .05)
+    if joint: j, h = blocks(*joint(p.v), seed); p.col *= ((.74 + .46 * h) * (1 - .62 * j))[:, None]
+    if burn: seams(p, burn, seed, cf, .021, j ** 3 * smooth(.54, .72, noise(p.v + seed, 1.9)) if joint else None)
+    p.col = np.clip(p.col, 0, 1); return p
+
+
+def finer(v, f, cell):
+    """Splits triangles at their longest side until none is longer than cell; both neighbours split a side at the same place, so nothing gapes."""
+    T = v[f]
+    for _ in range(14):
+        L = np.stack([np.linalg.norm(T[:, (i + 1) % 3] - T[:, i], axis=1) for i in range(3)], 1); i = L.argmax(1); big = L.max(1) > cell
+        if not big.any(): break
+        r = np.arange(len(T)); a, b, c = T[r, i], T[r, (i + 1) % 3], T[r, (i + 2) % 3]; m = (a + b) / 2; T = np.concatenate([T[~big], np.stack([a, m, c], 1)[big], np.stack([m, b, c], 1)[big]])
+    return T
+
+
+def hewn_(H, m, cell, col, seed, moss=.4, edge=.011, tone=None, hide=None):
+    """What is left inside the planes H (n, d: n.x <= d, seen from m): a body with flat faces and hard edges, coloured like old stone: pale along the arris, dirty in the pits."""
+    H = np.asarray(H, float); P = HalfspaceIntersection(np.c_[H[:, :3], -H[:, 3]], np.zeros(3)).intersections; P = P[np.isfinite(P).all(1)]; hu = ConvexHull(P, qhull_options='QJ Pp'); T = finer(P, hu.simplices, cell); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(n, axis=1); ok = ar > 1e-9; T, n = T[ok], n[ok] / ar[ok][:, None]; c = T.mean(1); n = n * np.sign((n * c).sum(1))[:, None]
+    if hide is not None: ok = n @ hide < .97; T, n = T[ok], n[ok]      # the side that lies in the wall is never seen
+    v = T.reshape(-1, 3); nn = np.repeat(n, 3, 0); _, i1, back = np.unique(np.round(np.c_[v * 2e4, nn * 200]).astype(int), axis=0, return_index=True, return_inverse=True); v, nn = v[i1], nn[i1]; sl = np.sort(H[:, 3][None] - v @ H[:, :3].T, axis=1)[:, 1]; p = Part(v + m, back.reshape(-1, 3), nn, stuff=CLOTH); g = np.random.default_rng(abs(int(seed)) + 90); q = p.v
+    w = np.stack([noise(q + i * 7. + seed, 34.) - .5 for i in range(3)], 1) * .34 + np.stack([noise(q + i * 5. + seed, 11.) - .5 for i in range(3)], 1) * .22; aged(p, col, seed % 13 + .37, moss, bow=np.clip(smooth(edge, 0, sl) * 1.15 * (.35 + noise(q + seed, 15.)), 0, 1), dark=.7, cf=3.4, w=.045); pit = smooth(.62, .74, noise(q + seed, 27.)) * smooth(0, edge, sl); p.col = np.clip(p.col * (1 - .32 * pit)[:, None] * (g.uniform(.70, 1.16) if tone is None else tone), 0, 1); p.n = unit(p.n + w); return wind(p)
+
+
+def ashlar(C, seed=0, bevel=.008, chip=.25, cell=.040, col=PALE, moss=.4, cuts=(), rough=.025, inner=False, **kw):
+    """A cut stone with the eight corners C (order: x, y, z from low to high): six dressed faces that are never quite square, every arris broken a little, here and there a corner knocked off. cuts: more planes (n, point), what lies beyond them is gone."""
+    C = np.asarray(C, float).reshape(2, 2, 2, 3); m = C.reshape(-1, 3).mean(0); g = np.random.default_rng(abs(int(seed)) + 17); Q = C.reshape(-1, 3) - m; N = []; H = []
+    for ax in range(3):
+        for e in (0, 1): q = np.take(C, e, ax).reshape(4, 3) - m; n = np.cross(q[3] - q[0], q[2] - q[1]); n = unit(n * np.sign(n @ q.mean(0))); n = unit(n + g.normal(size=3) * rough); N.append(n); H.append([*n, (q @ n).mean()])
+    for i in range(6):
+        for j in range(i + 1, 6):
+            if i // 2 == j // 2: continue
+            n = unit(N[i] + N[j] + g.normal(size=3) * .12); h_ = (Q @ n).max(); H.append([*n, max(h_ - bevel * g.uniform(.35, 1.) * (g.uniform(1.8, 3.2) if g.random() < chip * .5 else 1), h_ * .62)])
+    for a in (0, 1):
+        for b in (2, 3):
+            for c in (4, 5): n = unit(N[a] + N[b] + N[c] + g.normal(size=3) * .30); h_ = (Q @ n).max(); H.append([*n, max(h_ - bevel * g.uniform(.8, 1.7) * (g.uniform(2.2, 4.5) if g.random() < chip else 1), h_ * .58)])
+    for n, q in cuts:
+        d = unit(A(*n)) @ (A(*q) - m)
+        if d <= .012: return None
+        n = unit(unit(A(*n)) + g.normal(size=3) * .10); H.append([*n, max(d, .012)])
+    return hewn_(H, m, cell, col, seed, moss, hide=N[4] if inner and not len(cuts) else None, **kw)
+
+
+def cobble(m, r, seed=0, n=15, R=None, cell=.040, col=WARM, moss=.2, flat=None):
+    """A stone with many cut faces round an egg of radii r. flat: planes (n, distance from m) that it does not pass."""
+    g = np.random.default_rng(seed + 5); i = np.arange(n) + .5; ph = np.arccos(1 - 2 * i / n); th = PI * (1 + 5 ** .5) * i + g.random() * 6; N = unit(np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1) + g.normal(size=(n, 3)) * .13); R = np.eye(3) if R is None else R; H = [[*(R @ a), np.linalg.norm(a * r) * g.uniform(.90, 1.)] for a in N] + [[*unit(A(*a)), d] for a, d in (flat or [])]; return hewn_(H, A(*m), cell, col, seed, moss)
+
+
+def mason(rad, o, beds, long, deep, seed=0, R=None, gone=None, slots=(), joint=.0035, cuts=None, off=.006, stagger=.5, **kw):
+    """Courses of cut stones round an axis (y of R, through o). rad(angle, height, course): how far out the face lies, nan: nothing there. beds: pairs of heights. slots: windows (angle, low, high, half width). gone(p): is this stone missing? cuts(p): planes that break it."""
+    R = np.eye(3) if R is None else R; g = np.random.default_rng(seed + 3); out = []; X = lambda a, y, r: o + R @ A(np.sin(a) * r, y, np.cos(a) * r)
+    for i, (y0, y1) in enumerate(beds):
+        ym = (y0 + y1) / 2; rm = np.nanmedian([rad(a, ym, i) for a in np.arange(24) / 24 * TAU]); L_ = long[i] if np.ndim(long) else long; n = max(int(round(TAU * rm / L_)), 4); cu = [(((j + stagger * (i % 2) + g.uniform(-.14, .14)) / n * TAU) % TAU, joint / rm) for j in range(n)]
+        for a, lo, hi, w in slots:
+            if lo < ym < hi: a = a % TAU; cu = [q for q in cu if abs((q[0] - a + PI) % TAU - PI) > .30 * TAU / n] + [(a, w / rm)]
+        cu.sort(); m_ = len(cu)
+        for j in range(m_):
+            a0, a1 = cu[j][0] + cu[j][1], cu[(j + 1) % m_][0] - cu[(j + 1) % m_][1] + (TAU if j == m_ - 1 else 0); up_ = g.uniform(-.4, 1.) * off; rr = [[rad(a, y, i) for a in (a0, (a0 + a1) / 2, a1)] for y in (y0 + (y1 - y0) * .15, y1 - (y1 - y0) * .15)]; rr = np.array(rr); mid = X((a0 + a1) / 2, ym, np.nanmean(rr) - deep / 2 if np.isfinite(rr).any() else 0)
+            if not np.isfinite(rr).all() or (gone and gone(mid, i, j)): continue
+            bul = np.maximum(rr[:, 1] - (rr[:, 0] + rr[:, 2]) / 2 * np.cos((a1 - a0) / 2), 0) * .5; C = [[[X(a, y, r_) for r_ in (max(rr[u, q] - deep, .012), rr[u, q] + up_ + bul[u])] for u, y in ((0, y0 + joint), (1, y1 - joint))] for q, a in ((0, a0), (2, a1))]
+            p = ashlar(C, seed + i * 37 + j, cuts=cuts(mid, i, j) if cuts else (), inner=True, **kw)
+            if p is not None: out.append(p)
+    return join(out)
+
+
+def rays(c, o, far=1.2, n=150):
+    """For mason: how far out the clay c reaches from the axis through o."""
+    t = np.linspace(far, .02, n)
+    def rad(a, y, i=0): d = c.at(np.stack([o[0] + np.sin(a) * t, np.full(n, o[1] + y), o[2] + np.cos(a) * t], 1)); j = np.flatnonzero(d < 0); return float(t[j[0]]) if len(j) else np.nan
+    return rad
+
+
+def ivy(p, n=5, long=.5, seed=0, thick=.006, up_=1., leaves=.5):
+    """Dead ivy: thin wood that has crept over a part and holds on to it, with a few dry leaves."""
+    g = np.random.default_rng(seed + 400); T = cKDTree(p.v); out = []; low = np.nonzero(p.v[:, 1] < np.quantile(p.v[:, 1], .35))[0]
+    for i in range(n):
+        q = p.v[g.choice(low)]; d = unit(A(g.normal() * .8, up_, g.normal() * .8)); L = []; st = .030; dd = d
+        for m in range(int(long * g.uniform(.5, 1.) / st)):
+            _, j = T.query(q); nn = p.n[j]; q = p.v[j] + nn * thick * .5; L.append(q.copy()); dd = unit(dd * .75 + d * .25 + g.normal(size=3) * .38); dd = unit(dd - nn * (dd @ nn)); q = q + dd * st
+            if m % 2 and g.random() < leaves: R = frame(unit(nn + g.normal(size=3) * .45), unit(dd + g.normal(size=3) * .8)); s_ = thick * g.uniform(3.0, 5.2); lf = sheet(np.array([[[-.1, 0, 0], [.1, 0, 0]], [[-.62, .5, .10], [.55, .45, .10]], [[-.40, 1.0, .05], [.42, 1.0, .02]], [[-.05, 1.5, -.12], [.05, 1.5, -.12]]]) * s_, .0016, np.tile(A(0, 0, 1.), (4, 2, 1)), stuff=LEATHER, col=hexc(g.choice(['3d3a20', '4a3820', '2f331d', '55401f'])) * g.uniform(.7, 1.1)); out.append(lf.map(R, L[-1] + nn * thick))
+        if len(L) > 3: L = np.array(L); L[1:-1] = (L[:-2] + 2 * L[1:-1] + L[2:]) / 4; t = np.linspace(0, 1, len(L)); w = tube(L, thick * (1 - .72 * t), 5, stuff=WOOD, col=hexc('3a2c20')); out.append(w)
     return join(out)
 
 
 def seams(p, k, seed=0., f=2.6, wide=.020, more=None):
-    """The fire of his heart runs through the stone: a net of cracks, bright in the middle; k: how much of it."""
-    c = cracks(p.v + seed * 1.7, f, wide, seed) * smooth(.42, .60, noise(p.v + seed, 1.5)); c = c if more is None else np.maximum(c, more); p = lit(p, c * k, .38 + .45 * noise(p.v, 4.), p.col.copy()); p.glow *= .62; return p
+    """The fire of his heart runs through the stone: it stands in the cracks, bright in the middle; k: how much of it."""
+    c = cracks(p.v, f, wide, seed) * smooth(.40, .62, noise(p.v + seed, 1.5)); c = c if more is None else np.maximum(c, more); c = np.clip(c * k, 0, 1); near = .55 * smooth(.35, .75, noise(p.v + seed, 1.5)) * smooth(0, .05, cracks(p.v, f, wide * 5, seed)); h = .24 + .55 * noise(p.v, 4.); p.col = p.col * (1 - near)[:, None]; p.col = p.col * (1 - c[:, None]) + ember(h) * A(1., .82, .35) * c[:, None]; p.glow = c ** 2.4 * np.interp(h, [0, .3, .8], [.30, .22, .10]); return p
 
 
-def flame(seed=0, n=7, tall=.30, wide=.10):
-    """A fire that stands on a tower: tongues, pale at the root and dark red at the tips."""
-    g = np.random.default_rng(seed); out = []
+def blaze(seed=0, n=26, tall=.34, wide=.11):
+    """A fire on a bed of coals: many thin tongues that lean and curl, pale only at the root, sooty at the tips. In three parts, so that they can waver one against the other."""
+    g = np.random.default_rng(seed + 7); out = [[], [], []]
     for i in range(n):
-        a = i / n * TAU + g.uniform(-.3, .3); r = wide * (.62 if i else 0.); H = tall * (g.uniform(.55, .85) if i else 1.); b = wide * g.uniform(.34, .48); t = np.linspace(0, 1, 9); tw = g.uniform(-.8, .8)
-        c = np.stack([np.cos(a + tw * t) * r * (1 - .35 * t) + .02 * np.sin(t * 5 + i), H * t, np.sin(a + tw * t) * r * (1 - .35 * t) + .02 * np.cos(t * 4 + i)], 1); q = tube(c, np.maximum(b * np.sin(PI * (t * .80 + .20)) ** .9 * (1 - t * .55), .002), 8, n=14, stuff=BONE); h_ = np.clip(.10 + q.v[:, 1] / tall * 1.05, 0, 1); dk = smooth(.40, .62, noise(q.v * [1, .45, 1] + i, 16.)); q.col = ember(h_) * (1 - .72 * dk)[:, None]; q.glow = np.interp(h_, [0, .3, 1.], [.20, .15, .09]) * (1 - .8 * dk); out.append(q)
-    return join(out)
+        a = i * 2.39996 + g.uniform(-.2, .2); r = wide * np.sqrt((i + .4) / n) * .92; H = tall * (1. - .62 * (r / wide)) * g.uniform(.55, 1.12); b = wide * g.uniform(.050, .105) * (1.15 - .4 * r / wide); t = np.linspace(0, 1, 13); ph = g.uniform(0, TAU); cu = g.uniform(.05, .16) * wide * 1.6; lean = g.uniform(-.25, .25)
+        c = np.stack([np.cos(a + lean * t) * r * (1 - .72 * t ** 1.3) + cu * np.sin(t * 6.5 + ph) * t, H * t, np.sin(a + lean * t) * r * (1 - .72 * t ** 1.3) + cu * np.cos(t * 5.7 + ph) * t], 1); w = np.maximum(b * np.interp(t, [0, .12, .30, .55, .80, 1], [.45, .85, 1., .62, .24, .02]), .0012); q = tube(c, np.stack([w, w * .42], 1), 7, ref=(np.cos(a), 0, np.sin(a)), stuff=BONE); u = np.clip(q.v[:, 1] / H, 0, 1); hot = np.clip(.10 + .82 * u + .5 * (r / wide) * .4 + (noise(q.v * [1, .5, 1] + i, 24.) - .5) * .35, 0, 1); hh = np.clip(u + .35 * (r / wide - .4) * .4 + .45 * (noise(q.v * [1, .4, 1] + i, 26.) - .5), 0, 1); q.col = np.stack([np.interp(hh, [0, .22, .52, .76, 1.], c_) for c_ in zip(*[hexc(h_) for h_ in ('ffb040', 'f06c12', '9c2a05', '32100a', '100a09')])], 1); q.glow = np.interp(hh, [0, .22, .52, .76], [.28, .18, .06, 0.]); out[i % 3].append(q)
+    coal = []
+    for i in range(15): a = i * 2.39996; r = wide * 1.02 * np.sqrt((i + .5) / 15); o = A(np.cos(a) * r, .006 + .012 * g.random(), np.sin(a) * r); q = crystal(o - A(0, .025, 0), unit(g.normal(size=3) + A(0, 1.2, 0)), wide * g.uniform(.34, .52), wide * g.uniform(.14, .22), 5, i, stuff=CLOTH); k_ = smooth(.50, .62, noise(q.v, 34.)); q.col = hexc('151110') * (1 - k_[:, None]) + ember(.30 + 0 * k_) * k_[:, None]; q.glow = k_ * .16; coal.append(q)
+    return [join(q) for q in out], join(coal)
 
 
 def leaf(k, e, seed=0):
@@ -72,9 +188,14 @@ def trum_03_2(): return knight('trum_03_2', True)
 
 def knight(name, rage=False):
     """rage: the vow is broken. The gate he kept shut stands open: its two halves spread behind him like wings, the arch is torn into two horns, fire stands in the towers and runs through his stones."""
-    RK = globals()['rock']; FT = 2.0 if rage else 1.95
+    RK = globals()['rock']; FT = 2.5
     def rock(c, tris, *a, **q):
-        p = RK(c, int(tris * FT), *a, **q); return seams(p, .9, float(tris % 97) * .13) if rage and tris > 1500 else p
+        return RK(c, int(tris * FT), *a, **{**q, 'burn': .95 if rage and tris > 1500 else 0.})
+    def bed(p, seed=0., k_=1.):      # what lies between the stones: black mortar, or fire
+        n_ = fbm(p.v + seed, 5.); p.col = hexc('1b1917') * (.5 + n_)[:, None]; p.stuff[:] = CLOTH
+        if rage: h_ = smooth(.47, .60, n_) * k_ * (.35 + .65 * smooth(.40, .62, noise(p.v + 5., 26.))); p.col = p.col * (1 - h_[:, None]) + ember(.35 + .5 * noise(p.v, 6.)) * A(1., .72, .22) * h_[:, None]; p.glow = h_ * .15
+        return p
+    lava = lambda p, seed=0.: seams(p, .95, seed, 2.3, .013) if rage and p is not None else p
     h = Human(3.30, wide=1.30, limb=1.30, headk=1.34, leg=.98, seed=31, arm=1.06); k, J, sk, M = h.k, h.J, h.sk, h.M; up = h.up; P = lambda x, y, z: A(x, y, z) * k; U = lambda x, y, z: A(x * k, up(y), z * k); g = np.random.default_rng(3); z = k * h.limb; res = .0050 * k
     # ---- what is left of the man between the stones: dark mail
     h.trousers(col='34353a', low=.12, amp=.5, grow=-.010 * k); h.shirt(.010 * k, .96, .004, .92, col='34353a', amp=.6, tris=5000); hush(sk, M.parts[0], [], 4)
@@ -84,60 +205,92 @@ def knight(name, rage=False):
     c.path([U(0, 1.45, .13), U(0, 1.30, .175), U(0, 1.15, .13)], [.012 * k, .016 * k, .012 * k], .03 * k)      # a keel down the breast
     c.bend(lambda p: .014 * np.exp(-((np.abs(np.linalg.norm((p - U(0, 1.60, .1)) * [1, 1, 0], axis=1) - .34 * k)) / .012) ** 2) * (p[:, 2] > 0)); c.ball(HEART + P(0, 0, .050), A(.062, .072, .075) * k * (1.32 if rage else 1), .006, '-')
     for a in np.arange(7) / 7 * TAU + .3: L_ = g.uniform(.07, .13) * (1.5 if rage else 1); q = [HEART + P(np.cos(a) * r_ + .012 * np.sin(r_ * 90 + a), np.sin(a) * r_, .02) for r_ in (.03, L_ * .7, L_)]; [c.put(lambda X, Y, Z, u=u, v=v: np.sqrt(np.maximum((X - u[0] - (v[0] - u[0]) * (t_ := np.clip(((X - u[0]) * (v[0] - u[0]) + (Y - u[1]) * (v[1] - u[1])) / ((v[:2] - u[:2]) @ (v[:2] - u[:2])), 0, 1))) ** 2 + (Y - u[1] - (v[1] - u[1]) * t_) ** 2, 0)) - .010 * (1.2 - t_ * .5) + 9. * (Z < .05), np.minimum(u, v) - .2, np.maximum(u, v) + .2, 0, '-') for u, v in zip(q, q[1:])]
-    M.add(rock(c, 16000, PALE, 1., amp=.009, crack=.010, moss=.75, joint=lambda v: (np.arctan2(v[:, 0], v[:, 2] + .02) * .20 * k + 3., v[:, 1] - up(1.135) + .083 * k + 1.007 - 1.007 % (.092 * k), .092 * k, .17 * k)), 'chest', soft=0)
+    c.d = np.maximum(c.d, np.float32((np.abs(c.grid()[0]) - (.212 + .10 * np.maximum(c.grid()[1] / k - up(1.22) / k, 0)) * k) * .95)); core = c.like(); core.d = c.d + .020 * k;      # his flanks are hewn flat: there the elbows pass
+    M.add(bed(lump(core.part(5200, stuff=CLOTH), 300)), 'chest', soft=0); ax_ = U(0, 1.135, 0); HR = (.066 if not rage else .086) * k
+    def broken(q, i, j):      # the stones round the heart are split off
+        w_ = q - HEART; w_[2] = 0; l_ = np.linalg.norm(w_); return [(-w_ / max(l_, 1e-6), HEART + w_ / max(l_, 1e-6) * HR)] if q[2] > .04 * k and l_ < .20 * k else ()
+    M.add(lava(mason(rays(c, ax_), ax_, [(y_ * k, (y_ + .0665) * k) for y_ in np.arange(5) * .0675 + .001], .135 * k, .060 * k, 101, cuts=broken, moss=.45, off=.010 * k, bevel=.006 * k), 1.), 'chest', soft=0)
     M.add(_orb(HEART + P(0, 0, .004), (.060 if rage else .046) * k, 18, (1, 1.15, .6), stuff=GLOW, col=hexc(AMBER), glow=1.), 'chest', soft=0); a = np.arange(24) / 24 * TAU; ring = lambda r, zz_: np.stack([np.cos(a) * r, np.sin(a) * r * 1.12, 0 * a + zz_], 1) * k + HEART
     M.add(join([tube(ring(.052, .040), .006 * k, 6, closed=True, stuff=METAL, slot=3)] + [tube([HEART + P(np.cos(b) * .037, np.sin(b) * .041, .040), HEART + P(np.cos(b) * .052, np.sin(b) * .058, .040)], .0032 * k, 5, stuff=METAL, slot=3) for b in np.arange(12) / 12 * TAU] + [tube([HEART + P(0, 0, .050), HEART + P(*q, .046)], .0036 * k, 5, stuff=METAL, slot=3) for q in ((.030, .012), (-.006, .044))]), 'chest', soft=0)      # a clock hand and its hours
     for i, (y0, y1, gr, b) in enumerate(((1.075, 1.150, .040, 'spine'), (1.015, 1.090, .046, 'spine'), (.940, 1.030, .054, 'hips'))):
-        c = h.trunk.like(); c.d -= gr * k; y = c.grid()[1]; c.d = np.maximum(c.d, np.float32(np.maximum(up(y0) - y, y - up(y1)))); c.d = np.maximum(c.d, -(c.d + 9)); M.add(rock(c, 3000, PALE, 4. + i, amp=.010, moss=.3), b, soft=0)
+        c = h.trunk.like(); c.d -= gr * k; y = c.grid()[1]; c.d = np.maximum(c.d, np.float32(np.maximum(up(y0) - y, y - up(y1)))); o_ = U(0, y0, 0); full_ = h.trunk.like(); full_.d -= gr * k; full_.d = np.maximum(full_.d, np.float32((np.abs(full_.grid()[0]) - .214 * k) * .95)); core = c.like(); core.d = c.d + .016 * k; M.add(bed(core.part(900, stuff=CLOTH), i + 3.), b, soft=0); M.add(lava(mason(rays(full_, o_), o_, [(.003 * k, up(y1) - up(y0) - .012 * k)], .125 * k, .045 * k, 140 + i * 9 + i % 2, moss=.2, off=.008 * k, bevel=.006 * k), 4. + i), b, soft=0)
     # ---- helm: a tower keep of a helmet, its crest broken off, two lights behind the slit
-    he = Clay((-.17, -.10, -.19), (.17, .38, .20), .0048); he.cone((0, .010, .010), (0, .190, .002), .098, .106, 0, flat=(.96, 1, 1.10)); he.ball((0, .190, .0), (.106, .070, .116), .02); he.d = np.maximum(he.d, np.float32(-.060 - he.grid()[1])); he.path([(0, .235, .100), (0, .285, .05), (0, .300, -.02)], [.014, .017, .016], .012); he.path([(0, .285, -.055), (0, .250, -.105), (0, .160, -.130)], [.016, .015, .012], .012); he.block((0, .124, .13), (.072, .0085, .075), .003, .002, '-'); he.block((0, .050, .13), (.0055, .040, .06), .002, .002, '-'); [he.cone((e * x_, y_, .05), (e * x_, y_, .20), .0050, .0050, .001, '-') for e in (1, -1) for x_ in (.028, .052) for y_ in (.015, .045, .075)]
-    he.bend(lambda p: -.008 * np.exp(-((p[:, 1] - .146) / .009) ** 6) - .008 * np.exp(-((p[:, 1] - .101) / .009) ** 6) * (p[:, 2] > 0) - .008 * np.exp(-((np.abs(p[:, 0]) - .012) / .009) ** 4) * (p[:, 2] > 0) * (p[:, 1] < .10)); he.block((-.095, .235, .07), (.050, .040, .055), .004, .004, '-', rot((1, .4, .8), .6)); p = rock(he, 8000, '625d55', 2., amp=.007, f=11., crack=.006, cf=5., moss=.40); h.onhead(p)
-    w = np.linspace(.25, 1.75, 17); q = np.stack([0 * w, .180 + .108 * np.sin(w * PI / 2 + .35), .115 * np.cos(w * PI / 2 + .35)], 1).repeat(9, 0) + g.normal(size=(153, 3)) * [.007, .004, .006]; o = unit(q - A(0, .15, 0)); h.onhead(locks(q, o * .8 + A(0, .1, -.55) + g.normal(size=(153, 3)) * .12, .125 * g.uniform(.45, 1.1, 153), .0085, .5, 4, 4, (0, -.8, -.6), .5, .05, 9, slot=2, col=(1.05, .95, .9), tipcol=(.55, .5, .45), vary=.3, stuff=HAIR))      # what is left of a red crest
-    p = p; h.onhead(_strip([(-.070, .124), (.070, .124)], .074, .020)); [h.onhead(_orb((e * .034, .124, .090), .0098, 12, (1.5, .75, .6), stuff=GLOW, col=hexc(AMBER), glow=1.)) for e in (1, -1)]
-    c = Clay(U(-.17, 1.40, -.18), U(.17, 1.56, .16), .0065 * k); c.cone(U(0, 1.425, -.02), U(0, 1.475, -.015), .125 * k, .098 * k, 0); c.d = np.maximum(c.d, np.float32(c.grid()[1] - up(1.505))); M.add(rock(c, 2600, PALE, 8., amp=.010, moss=.5), 'chest', soft=0)      # the collar
+    PL = np.array([(0, .134), (.072, .100), (.108, .030), (.108, -.052), (.060, -.114), (-.060, -.114), (-.108, -.052), (-.108, .030), (-.072, .100)]); at = lambda i_, y_, f_=1., o_=0.: A(PL[i_ % 9][0] * f_ + unit(PL[i_ % 9])[0] * o_, y_, PL[i_ % 9][1] * f_ + unit(PL[i_ % 9])[1] * o_)
+    def pane(i_, y0, y1, f0=1., f1=1., o_=0., th=.016, u0=0., u1=1., y0b=None, y1b=None, **q_):      # one plate of the helm between two of its nine corners, from u0 to u1
+        L = lambda u, y_, f_, o__: at(i_, y_, f_, o__) * (1 - u) + at(i_ + 1, y_, f_, o__) * u; g_ = .0011 / max(np.linalg.norm(PL[(i_ + 1) % 9] - PL[i_]), .01); a_, b_ = u0 + g_, u1 - g_; return ashlar([[[L(u, y_, f_, o_ - th), L(u, y_, f_, o_)] for y_, f_ in ((lo_, f0), (hi_, f1))] for u, lo_, hi_ in ((a_, y0, y1), (b_, y0 if y0b is None else y0b, y1 if y1b is None else y1b))], q_.pop('seed', i_ * 13 + int(y0 * 900)), bevel=q_.pop('bevel', .0028), inner=True, cell=.017, col=q_.pop('col', '5e5d59'), moss=.10, rough=.008, edge=.0050, chip=.30, **q_)
+    he = []; low = {8: (-.060, -.098), 0: (-.098, -.060), 1: (-.060, -.040), 7: (-.040, -.060)}
+    for i_ in (8, 0):      # his face: a keel, two bands, and between them bars with the breaths between
+        a_, b_ = low[i_]; he += [pane(i_, .088, .1115), pane(i_, a_, .020, y0b=b_)]; he += [pane(i_, .0205, .0875, u0=u, u1=u + .150, th=.012, seed=300 + i_ + int(u * 50), bevel=.0018) for u in np.arange(5) * .205 + .0125]
+    he += [pane(i_, low[i_][0], .1115, y0b=low[i_][1]) for i_ in (1, 7)] + [pane(i_, -.040, .1115) for i_ in (2, 6)] + [pane(i_, -.045, .1115) for i_ in (3, 4, 5)]
+    he += [pane(i_, .1115 if i_ in (3, 4, 5) else .1365, .188) for i_ in range(9)] + [pane(i_, .189, .245, 1., .74) for i_ in range(9)] + [pane(i_, .246, .278, .73, .34) for i_ in range(9)] + [ashlar([[[A(x_, y_, z_) for z_ in (-.046, .050)] for y_ in (.262, .287)] for x_ in (-.040, .040)], 77, bevel=.004, cell=.014, col='5e5d59', moss=.3, edge=.005)]
+    he += [pane(i_, .1375, .1590, o_=.0085, th=.013, seed=400 + i_, col='4c4b48') for i_ in (6, 7, 8, 0, 1, 2)]      # the brow stands out over the slit
+    he += [pane(i_, .012, .1100, u0=(.42 if i_ == 1 else .0), u1=(1. if i_ == 1 else .58), o_=.0075, th=.012, y0b=(-.060 if i_ == 1 else .040), y1b=(.1100 if i_ == 1 else .080), seed=420 + i_, col='4c4b48') for i_ in (1, 7)] + [pane(i_, -.052, .1100, o_=.0075, th=.012, u0=(0. if i_ == 2 else .35), u1=(.65 if i_ == 2 else 1.), seed=430 + i_, col='4c4b48') for i_ in (2, 6)]      # cheek plates, hung over the walls
+    kz = lambda y_: .134 + (.004 if y_ < .13 else .010); he.append(ashlar([[[A(x_, y_, kz(y_) - .018), A(x_ * .45, y_, kz(y_) + .010)] for y_ in (-.104, .166)] for x_ in (-.0125, .0125)], 78, bevel=.0025, cell=.0125, col='4c4b48', moss=0., edge=.005, rough=.004))      # the bar over nose and mouth: with the slit it makes his cross
+    HH = [pane, he]; co_ = Clay((-.14, -.10, -.14), (.14, .30, .14), .007); co_.cone((0, -.03, -.012), (0, .19, -.012), .076, .078, 0); q = co_.part(700, stuff=CLOTH); q.col = q.col * 0 + hexc('0b0a09'); h.onhead(q); p = join([q for q in he if q is not None]); h.onhead(p)
+    riv = [at(i_, y_, 1., o_) * (1 - u) + at(i_ + 1, y_, 1., o_) * u for i_ in (6, 7, 8, 0, 1, 2) for u in (.2, .5, .8) for y_, o_ in ((.1482, .0088),)] + [at(i_, y_) * (1 - u) + at(i_ + 1, y_) * u for i_ in (8, 0) for u in (.18, .5, .82) for y_ in (.100, -.030 + 0 * u)] + [A(0, y_, .1455) for y_ in (.08, .03, -.03, -.08)]; h.onhead(join([_orb(q_, .0046, 7, (1, 1, .8), stuff=METAL, slot=3, col=(.62, .55, .5)) for q_ in riv]))
+    w = np.linspace(.25, 1.75, 17); q = np.stack([0 * w, .180 + .108 * np.sin(w * PI / 2 + .35), .115 * np.cos(w * PI / 2 + .35)], 1).repeat(9, 0) + g.normal(size=(153, 3)) * [.007, .004, .006]; o = unit(q - A(0, .15, 0)); h.onhead(locks(q, o * .8 + A(0, .1, -.55) + g.normal(size=(153, 3)) * .12, .125 * g.uniform(.45, 1.1, 153), .0085, .5, 4, 4, (0, -.8, -.6), .5, .05, 9, slot=2, col=(.62, .55, .52), tipcol=(.28, .25, .24), vary=.35, stuff=HAIR))      # what is left of a red crest
+    h.onhead(_strip([(-.074, .124), (.074, .124)], .084, .022)); [h.onhead(_orb((e * .036, .124, .097), .0098, 12, (1.5, .75, .6), stuff=GLOW, col=hexc(AMBER), glow=1.)) for e in (1, -1)]
+    o_ = U(0, 1.455, -.018); M.add(lava(mason(lambda a, y, i: (.128 - .10 * (y / k)) * k * (1 + .06 * np.cos(a)), o_, [(.0, .050 * k)], .080 * k, .045 * k, 160, moss=.5, bevel=.006 * k, off=.008 * k), 8.), 'chest', soft=0)      # the collar
     # ---- arms and legs: every plate goes with one bone
     lim = lambda a_, b_: Clay(np.minimum(a_, b_) - .16 * k, np.maximum(a_, b_) + .16 * k, res * .85); S, E, H_ = J['arm'], J['fore'], J['hand']; d, d2 = h.d, h.d2; off_ = lambda c_, q, n: np.float32((np.stack(np.meshgrid(*c_.ax, indexing='ij'), -1) - q) @ n)
-    c = lim(S, E); c.cone(S + d * .03 * k, S + d * .215 * k, .070 * z, .060 * z, 0); c.d = np.maximum(c.d, off_(c, S + d * .235 * k, d)); c.cone(S + d * .095 * k, S + d * .10 * k, .074 * z, .070 * z, .01); M.add(rock(c, 2600, PALE, 11., moss=.4), 'armL', soft=0, mirror=True)
-    c = lim(E, E); c.ball(E, A(.060, .060, .064) * z, 0); c.cone(E, E + P(.045, -.01, -.070), .034 * z, .012 * z, .03 * k); M.add(rock(c, 1700, WARM, 12., moss=.2), 'foreL', soft=0, mirror=True)
-    c = lim(E, H_); c.cone(E + d2 * .045 * k, H_ - d2 * .020 * k, .062 * z, .052 * z, 0); c.cone(H_ - d2 * .050 * k, H_ - d2 * .012 * k, .054 * z, .064 * z, .01); c.d = np.maximum(c.d, np.maximum(off_(c, H_ - d2 * .004 * k, d2), -off_(c, E + d2 * .02 * k, d2))); M.add(rock(c, 3000, PALE, 13., moss=.3), 'foreL', soft=0, mirror=True)
-    h.hands('8d887c', glove=True, grow=.0055 * k)
-    for q in M.parts[-2:]: q.stuff[:] = BONE; weather(q, '8a8578', .6, 5., 4.)
+    fr_of = lambda a_, b_: np.stack([unit(np.cross(unit(b_ - a_), A(0, 0, 1))), unit(b_ - a_), unit(np.cross(unit(np.cross(unit(b_ - a_), A(0, 0, 1))), unit(b_ - a_)))], 1)
+    def wall(a_, b_, beds, prof, n_, bone, seed, deep=.028, squash=1., flat=None, **q_):      # courses of stones round a limb from a_ to b_; prof: its radius along it
+        L_ = np.linalg.norm(b_ - a_); R_ = fr_of(a_, b_); xs = np.linspace(0, 1, len(prof)); rad = lambda a, y, i: np.interp(y / L_, xs, prof) * z / np.hypot(np.sin(a), np.cos(a) / squash); core = tube([a_ + (b_ - a_) * (beds[0][0] + .01), a_ + (b_ - a_) * (beds[-1][1] - .01)], np.interp([beds[0][0], beds[-1][1]], xs, prof) * z * .86, 12, n=5); M.add(bed(core, seed), bone, soft=0, mirror=True); p = mason(rad, a_, [(u * L_, v * L_) for u, v in beds], TAU * np.mean(prof) * z / n_, deep * z, seed, R=R_, bevel=.0055 * k, off=.006 * k, cuts=(lambda q, i, j: [(flat[0], flat[1])]) if flat else None, **q_); M.add(lava(p, seed % 9), bone, soft=0, mirror=True)
+    wall(S, E, ((.10, .42), (.43, .72), (.73, .90)), (.072, .070, .066, .062), 6, 'armL', 200)
+    nU = A(.766, .643, 0); M.add(lava(cobble(E + nU * .010 * z, A(.043, .045, .050) * z, 210, 17, flat=[(-nU, .032 * z)]), 2.), 'foreL', soft=0, mirror=True); M.add(cobble(E + P(.004, -.010, -.028), A(.021, .024, .026) * z, 211, 11), 'foreL', soft=0, mirror=True)
+    wall(E, H_, ((.20, .47), (.48, .74), (.75, .97)), (.049, .050, .051, .052, .061), 6, 'foreL', 220, flat=(-nU, E - nU * .050 * z))
+    # gauntlets: old leather, a plate of stone on every joint, four knuckles like the stones of a road, a broad cuff
+    h.hands('2e2823', glove=True, grow=.0045 * k, tris=6000); bn = A(.766, .643, 0); bn = unit(bn - d2 * (bn @ d2)); side_ = unit(np.cross(bn, d2)); side_ = side_ if side_[2] > 0 else -side_
+    def plate(bone, a_, b_, r_, w_=1.06, lift=.62, thick=.85, sd=0.):      # a small stone on the back of one joint
+        t_ = b_ - a_; L_ = np.linalg.norm(t_); t_ = t_ / L_; o_ = bn - t_ * (bn @ t_); o_ = unit(o_); X_ = np.stack([np.cross(t_, o_), t_, o_], 1); q = box((0, 0, 0), (r_ * 2 * w_, L_ * .92, r_ * thick), None, r_ * .30, stuff=CLOTH); q.v[:, 2] += r_ * .22 * (1 - (q.v[:, 0] / (r_ * w_)) ** 2); q = q.map(X_, (a_ + b_) / 2 + o_ * r_ * lift); aged(q, PALE, 70. + sd, .1, bow=(np.abs(q.v - q.v.mean(0)).max(1) > 0) * .35); M.add(q, bone, soft=0, mirror=True)
+    for i_, fn_ in enumerate(('f_index', 'f_middle', 'f_ring', 'f_pinky')):
+        for j_ in (1, 2, 3):
+            b_ = '%s_%02d_L' % (fn_, j_); b_ = {'f_middle_01_L': 'fingL', 'f_middle_02_L': 'fing2L'}.get(b_, b_); a1, a2, r1, _r = sk.cap[b_]; plate(b_, a1, a2, r1 + .0045 * k, sd=i_ + j_ * .3)
+            if j_ == 1: c = Clay(a1 - .03 * k, a1 + .03 * k, .0026 * k); c.block(a1 + bn * .012 * k, A(.0105, .013, .010) * k, .003 * k, 0, '+', np.stack([side_, d2, bn], 0)); q = crisp(c.part(260, stuff=CLOTH)); aged(q, WARM, 80. + i_, .0); M.add(q, 'handL', soft=0, mirror=True)
+    for j_ in (1, 2, 3): b_ = 'thumb_%02d_L' % j_; b_ = {'thumb_01_L': 'thumbL'}.get(b_, b_); a1, a2, r1, _r = sk.cap[b_]; plate(b_, a1, a2, r1 + .0045 * k, sd=9 + j_)
+    c = Clay(H_ - .12 * k, H_ + .14 * k, .0032 * k); c.block(H_ + d2 * .040 * k + bn * .022 * k, A(.040, .036, .0085) * k, .004 * k, 0, '+', np.stack([side_, d2, bn], 0)); c.block(H_ + d2 * .006 * k + bn * .026 * k, A(.030, .016, .010) * k, .003 * k, 0, '+', np.stack([side_, d2, bn], 0)); M.add(rock(c, 900, PALE, 18., amp=.005, crack=.004, cf=5., moss=.2, size=.05), 'handL', soft=0, mirror=True)
     T, N, F, O = J['thigh'], J['shin'], J['foot'], J['toe']
-    c = lim(T, N); c.cone(T * .88 + N * .12 + P(.012, 0, .004), T * .14 + N * .86 + P(0, 0, .006), .102 * z, .084 * z, 0); c.ball(T * .80 + N * .20 + P(.050, 0, .012), A(.050, .085, .080) * z, .03 * k); c.d = np.maximum(c.d, np.float32(np.maximum(N[1] + .025 * k - c.grid()[1], c.grid()[1] - T[1] + .015 * k))); M.add(rock(c, 3400, PALE, 14., moss=.4), 'thighL', soft=0, mirror=True)
-    c = lim(N, N); c.ball(N + P(0, .0, .012), A(.074, .070, .074) * z, 0); c.cone(N + P(0, .0, .06), N + P(0, .012, .125), .030 * z, .010 * z, .03 * k); c.cone(N + P(.05, 0, 0), N + P(.105, .008, -.01), .036 * z, .014 * z, .02 * k); M.add(rock(c, 2000, WARM, 15., moss=.35), 'shinL', soft=0, mirror=True)
-    c = lim(N, F); c.path([N + P(0, -.05, .004), N * .62 + F * .38 + P(.002, 0, -.010), F + P(0, .030, .0)], [.074 * z, .078 * z, .062 * z], .02 * k); c.cone(F + P(0, .055, 0), F + P(0, .020, 0), .062 * z, .076 * z, .012 * k); c.d = np.maximum(c.d, np.float32(np.maximum(F[1] + .004 * k - c.grid()[1], c.grid()[1] - N[1] + .035 * k))); M.add(rock(c, 3400, PALE, 16., moss=.75), 'shinL', soft=0, mirror=True)
+    wall(T + P(.012, 0, .004), N + P(0, 0, .006), ((.10, .34), (.35, .60), (.61, .84)), (.112, .110, .100, .090, .084), 7, 'thighL', 230, deep=.034, moss=.3)
+    M.add(lava(cobble(N + P(0, .0, .014), A(.076, .070, .078) * z, 240, 18), 3.), 'shinL', soft=0, mirror=True); M.add(cobble(N + P(0, .008, .075), A(.036, .040, .040) * z, 241, 11), 'shinL', soft=0, mirror=True)
+    wall(N, F, ((.17, .42), (.43, .68), (.69, .93)), (.070, .078, .080, .072, .070), 6, 'shinL', 250, deep=.032, moss=.6)
     c = Clay((F[0] - .14 * k, -.02, -.16 * k), (F[0] + .14 * k, .22 * k, .28 * k), res * .8); c.block((F[0] + .004 * k, .048 * k, .045 * k), (.068 * k, .050 * k, .125 * k), .035 * k, 0); c.ball((F[0] + .006 * k, .040 * k, .150 * k), (.070 * k, .046 * k, .075 * k), .03 * k); c.cone(F + P(0, -.01, 0), F + P(.002, -.04, .10), .058 * z, .040 * z, .03 * k); c.d = np.maximum(c.d, np.float32(.004 - c.grid()[1])); [c.block((F[0], .10 * k, q * k), (.12 * k, .09 * k, .0035 * k), .001, .002, '-', rot((1, 0, 0), -.35)) for q in (.055, .095)]; p = rock(c, 3400, PALE, 17., moss=.95); p.v[:, 1] = np.maximum(p.v[:, 1], .003); M.add(p, w=None, bind=['footL', 'toeL'], eps=.02, mirror=True)
     # ---- the towers on his shoulders; the right one is a ruin
     def tower(e, ruin):
-        o = A(e * .315 * k, up(1.455), -.030 * k); r = .142 * k; c = Clay(o - P(.23, .17, .23), o + P(.23, .27, .23), res); c.cone(o + P(0, -.030, 0), o + P(0, .13, 0), r * .97, r * .94, 0); y = c.grid()[1]; x, zz = c.grid()[0] - o[0], c.grid()[2] - o[2]; c.d = np.maximum(c.d, np.float32(y - o[1] - .20 * k)); rr = np.sqrt(x ** 2 + zz ** 2); top = np.maximum(rr - r * 1.20, np.abs(y - o[1] - .160 * k) - .055 * k); c.d = np.minimum(c.d, np.float32(np.maximum(top, -9))); c.d = np.minimum(c.d, np.float32(np.maximum(np.maximum(rr - r * 1.10, np.abs(y - o[1] - .095 * k) - .014 * k), -9)))
-        w_ = (np.arctan2(x, zz) / TAU * 7 + .25) % 1; c.d = np.maximum(c.d, np.float32(-np.maximum(np.maximum(rr - r * .92, o[1] + .150 * k - y), -9))); c.d = np.maximum(c.d, np.float32(np.minimum(y - o[1] - .168 * k, (.5 - np.abs(w_ - .5) - .29) * TAU * r / 7)))
-        if ruin: n_ = unit(A(-.75, .85, .35)); q = (np.stack(np.broadcast_arrays(x, y - o[1], zz), -1) @ n_); c.d = np.maximum(c.d, np.float32(q - .125 * k - .05 * (noise(np.stack(np.broadcast_arrays(x, y, zz), -1), 5.) - .5)))
-        for b in (.15, 2.2, -1.9): D = A(np.sin(b), 0, np.cos(b)); c.block(o + P(0, .020, 0) + D * r * .95, (.012 * k, .048 * k, .05 * k), .003, .002, '-', frame(D))
-        p = rock(c, 11000 if not ruin else 9500, PALE, 20. + e, amp=.012, moss=1.0, joint=lambda v: ((np.arctan2(v[:, 0] - o[0], v[:, 2] - o[2]) + PI) * r, v[:, 1] - o[1] + 1., .052 * k, .105 * k)); q = [p]
-        for b in (.15, 2.2, -1.9): D = A(np.sin(b), 0, np.cos(b)); q.append(box(o + P(0, .020, 0) + D * r * .80, (.026 * k, .090 * k, .006), frame(D), .001, stuff=GLOW, col=hexc('ff9838'), glow=.75))
-        if rage: q.append(flame(int(5 + e), 9, .44 if not ruin else .34, .125).map(None, (0, 0, 0), k).map(None, o + P(0, .125 if not ruin else .06, 0)))
+        o = A(e * .315 * k, up(1.455), -.030 * k); r = .142 * k; nb = unit(A(-.75, .85, .35)); PR = (.62, .84, .95, .97, .97, 1.10, 1.16, 1.18); BD = [(-.150, -.108), (-.107, -.058), (-.057, -.006), (-.005, .046), (.047, .094), (.095, .122), (.123, .163), (.164, .222)]
+        rad = lambda a, y, i: r * (PR[i] if i > 1 else np.interp(y / k, (-.155, -.055), (.52, .95))); c = Clay(o - P(.20, .19, .20), o + P(.20, .16, .20), .009 * k); c.cone(o + P(0, -.120, 0), o + P(0, .02, 0), r * .50, r * .84, 0); c.cone(o, o + P(0, .11, 0), r * .84, r * .84, 0); c.d = np.maximum(c.d, np.float32(c.grid()[1] - o[1] - .124 * k))
+        if ruin: G3 = np.stack(np.broadcast_arrays(*c.grid()), -1) - o; c.d = np.maximum(c.d, np.float32(G3 @ nb - .100 * k))
+        gone = lambda q_, i, j: (i == 7 and j % 2 == 1) or (ruin and (q_ - o) @ nb > .150 * k) or (ruin and i == 7 and j % 3 == 0); cuts = (lambda q_, i, j: [(nb + A(.1, 0, .2) * ((j * 7) % 5 - 2) * .12, o + nb * (.128 + .012 * ((j * 5 + i) % 4)) * k)] if (q_ - o) @ nb > .060 * k else ()) if ruin else None
+        WN = (.15, 2.2, -1.9); p = lava(mason(rad, o, [(a_ * k, b_ * k) for a_, b_ in BD], [.095 * k] * 5 + [.075 * k, .085 * k, TAU * 1.16 * r / 14], .042 * k, 300 + 100 * ruin, gone=gone, cuts=cuts, slots=[(b, -.057 * k, .094 * k, .0125 * k) for b in WN], bevel=.0055 * k, off=.007 * k, moss=.7), 5. + e); q = [bed(c.part(1600, stuff=CLOTH), 7. + e, .8), p]
+        for b in (.15, 2.2, -1.9): D = A(np.sin(b), 0, np.cos(b)); q.append(box(o + P(0, .018, 0) + D * r * .865, (.026 * k, .146 * k, .006), frame(D), .001, stuff=GLOW, col=hexc('ff9838'), glow=.75))      # light stands in the slits
+        top_ = o + P(0, .128 if not ruin else .070, 0)
+        if rage: p.col *= (1 - .72 * smooth(.02, .16, (p.v[:, 1] - o[1]) / k) * smooth(.30, .62, noise(p.v, 4.)))[:, None]; fl, coal = blaze(int(5 + e), 46, .46 if not ruin else .36, .112); q.append(coal.map(None, (0, 0, 0), k).map(None, top_)); FIRES[e] = [f_.map(None, (0, 0, 0), k).map(None, top_) for f_ in fl]; TOP[e] = top_
+        q.append(ivy(p, 6, .62, int(31 + e), .0052 * k))
         return o, r, join(q)
-    pad(sk, M)
+    FIRES, TOP = {}, {}; pad(sk, M)
     for S_, e in (('L', 1), ('R', -1)): sk.add('thap' + S_, 'clavi' + S_, J['arm'] * A(e, 1, 1), J['arm'] * A(e, 1.1, 1), .1)
     pad(sk, M); TW = {}
     for S_, e in (('L', 1), ('R', -1)): o, r, p = tower(e, e < 0); M.add(p, 'thap' + S_, soft=0); TW[S_] = (o, r, p)
+    for S_, e in (('L', 1), ('R', -1)):
+        for i, q in enumerate(FIRES.get(e, [])): n_ = 'lua%s%d' % (S_, i); sk.add(n_, 'thap' + S_, TOP[e], TOP[e] + P(0, .2, 0), .03); pad(sk, M); M.add(q, n_, soft=0)
     def lights_on(at, b, hs, sd):
         for i, (q, H) in enumerate(zip(at, hs)): M.add(candle(H, .021, fire='ffb050', glow=1.).map(rot((0, 1, 0), i * 2. + sd), q), b, soft=0)
     oL, oR = TW['L'][0], TW['R'][0]; lights_on([oL + P(np.sin(b) * .070, .148, np.cos(b) * .070) for b in (.3, 1.7, 3.3, 4.9)], 'thapL', (.20, .09, .15, .05), 1.); qR = oR + P(.045, 0, .060); vR = TW['R'][2].v; qR[1] = vR[np.linalg.norm((vR - qR)[:, [0, 2]], axis=1) < .045, 1].max() - .020; lights_on([qR], 'thapR', (.13,), 2.)
     # ---- the arch behind his head, with nine wedge stones, and the bell without a tongue
     AZ = -.235; pts = np.array([(.205, 1.13), (.215, 1.40), (.215, 1.62), (.190, 1.78), (.130, 1.93), (0, 2.06)]); lft = curve([(q[0], q[1], 0) for q in pts], 40); line = np.r_[lft, (lft * [-1, 1, 1])[::-1][1:]]; c = Clay(U(-.34, 1.03, AZ - .12), U(.34, 2.24, AZ + .12), res); L3 = np.stack([line[:, 0] * k, up(line[:, 1]), 0 * line[:, 0] + AZ * k], 1); s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L3, axis=0), axis=1))]
-    X, Y, Z_ = c.grid(); XY = np.stack(np.meshgrid(c.ax[0], c.ax[1], indexing='ij'), -1).reshape(-1, 2); fine = np.stack([np.interp(np.linspace(0, s_[-1], 700), s_, L3[:, i]) for i in (0, 1)], 1); tr = cKDTree(fine); dd, ii = tr.query(XY); dd = dd.reshape(len(c.ax[0]), -1); c.d = np.float32(np.maximum(dd[..., None] - .052 * k, np.abs(Z_ - AZ * k) - .060 * k)); c.d = np.maximum(c.d, np.float32(up(1.12) + .05 * np.sin(X * 23) - Y)); None if rage else c.block(U(0, 2.085, AZ), P(.060, .090, .078), .012, .004, '+'); [c.block(U(e * .215, 1.60, AZ), P(.078, .022, .080), .01, .004) for e in (1, -1)]; [c.block(U(e * .195, y_, -.17), P(.040, .034, .085), .01, .01) for e in (1, -1) for y_ in (1.20, 1.40)]
-    c.d = np.maximum(c.d, np.float32(-(np.stack(np.broadcast_arrays(X, Y, Z_), -1) - U(-.17, 1.955, AZ)) @ unit(A(1, -.55, .3)) - .035 * k + .06 * (noise(np.stack(np.broadcast_arrays(X, Y, Z_), -1), 4.) - .5) - 9. * (Y < up(1.80)) - 9. * (X > -.06 * k)))      # a bite is out of it
-    along_ = lambda v: (np.abs(v[:, 2] - AZ * k) * 0 + .5 * .3, tr.query(v[:, :2])[1] / 699 * s_[-1] + .02, .115 * k, 1e3); 
+    X, Y, Z_ = c.grid(); BITE = unit(A(1, -.55, .3)); lay_ = lambda u: np.array([np.interp(u, s_, L3[:, i]) for i in range(3)])
+    def rib(u0, u1, seed, wd=.054, dz=.062, cuts=()):      # one wedge stone of the arch, between two places along it
+        e_ = [(lay_(u), unit(np.cross(unit(lay_(min(u + .02, s_[-1])) - lay_(max(u - .02, 0))), A(0, 0, 1)))) for u in (u0 + .0022 * k, u1 - .0022 * k)]; return ashlar([[[q_ + n_ * a_ * wd * k + A(0, 0, z_ * dz * k) for z_ in (-1, 1)] for q_, n_ in e_] for a_ in (-1, 1)], seed, bevel=.0050 * k, moss=1., cuts=cuts, chip=.30)
+    def bite(q): return [(-BITE, U(-.17, 1.955, AZ) - BITE * .035 * k)] if q[0] < -.05 * k and q[1] > up(1.80) else ()
+    nR = 26; us = s_[-1] * (np.arange(nR + 1) + .0) / nR; ga = np.random.default_rng(12); us[1:-1] += ga.uniform(-.012, .012, nR - 1) * k; ribs = [(rib(us[i], us[i + 1], 500 + i, .054 * ga.uniform(.93, 1.06), .062 * ga.uniform(.92, 1.08), bite(lay_((us[i] + us[i + 1]) / 2))), lay_((us[i] + us[i + 1]) / 2)) for i in range(nR)]
+    brick_ = lambda c_, h_, sd: ashlar([[[c_ + P(a_ * h_[0], b_ * h_[1], c__ * h_[2]) for c__ in (-1, 1)] for b_ in (-1, 1)] for a_ in (-1, 1)], sd, bevel=.007 * k, moss=.6, chip=.35); more = [(brick_(U(e * .215, 1.60, AZ), (.076, .020, .078), 540 + e), U(e * .215, 1.60, AZ)) for e in (1, -1)] + [(brick_(U(e * .195, y_, -.17), (.038, .032, .083), 545 + e + int(y_ * 10)), U(e * .195, y_, -.17)) for e in (1, -1) for y_ in (1.20, 1.40)] + ([] if rage else [(brick_(U(0, 2.085, AZ), (.050, .062, .076), 560), U(0, 2.072, AZ))])
+    ribs = [q for q in ribs + more if q[0] is not None]; core_ = lambda e=0: bed(tube(L3[4:-4] if not e else L3[(L3[:, 0] * e > .045 * k)], .040 * k, 8), 9.)
     TURN_ = .10; HUB = {e: U(e * .215, 1.15, AZ) for e in (1, -1)}; horn = lambda v, e: (v - HUB[e]) @ rot((0, 0, 1), -e * TURN_).T + HUB[e]
     if rage:      # torn apart at the top: two horns that lean away from each other, each on its own bone
-        full = c.d.copy(); nz = noise(np.stack(np.broadcast_arrays(X, Y, Z_), -1), 5.) - .5
         for S_, e in (('L', 1), ('R', -1)): sk.add('vom' + S_, 'chest', HUB[e], horn(U(e * .05, 2.0, AZ), e), .1)
         pad(sk, M)
         for S_, e in (('L', 1), ('R', -1)):
-            c.d = np.maximum(full, np.float32((.030 * k + .16 * k * nz - e * X + .30 * (Y - up(1.93)) * e * 0) * .7)); q = rock(c, 8500, PALE, 30. + e, amp=.014, moss=.6, joint=along_); near = .0 * smooth(.17, .02, (e * q.v[:, 0]) / k) * smooth(1.80, 1.98, (q.v[:, 1] - up(0)) / (up(1) - up(0))); q.col = q.col * (1 - .6 * near)[:, None] + 0.; q.glow = np.maximum(q.glow, .22 * near * noise(q.v, 6.)); q.v = horn(q.v, e); q.n = unit(q.n @ rot((0, 0, 1), -e * TURN_).T); M.add(q, 'vom' + S_, soft=0)
-        c.d = full
-    p = RK(c, 12000 if not rage else 3000, PALE, 30., amp=.014, moss=1.0, joint=along_) if rage else rock(c, 12000, PALE, 30., amp=.014, moss=1.0, joint=along_)
+            q = lava(join([core_(e)] + [a_ for a_, b_ in ribs if b_[0] * e > .050 * k]), 30. + e); q.v = horn(q.v, e); q.n = unit(q.n @ rot((0, 0, 1), -e * TURN_).T); M.add(q, 'vom' + S_, soft=0)
+    p = join([a_ for a_, b_ in ribs] + ([] if rage else [core_()]))
     None if rage else M.add(p, 'chest', soft=0); tops = lambda x_: U(x_, 1.2, AZ) * A(1, 0, 1) + A(0, p.v[(np.abs(p.v[:, 0] - x_ * k) < .030) & (np.abs(p.v[:, 2] - AZ * k) < .05), 1].max() - .055 * (x_ > 0) - .012, 0); 
     if rage: [lights_on([horn(tops(e * x_), e)], 'vom' + S_, (H,), 4. + x_) for S_, e, x_, H in (('L', 1, .14, .16), ('L', 1, .205, .08), ('R', -1, .19, .13), ('R', -1, .212, .08))]
     else: lights_on([tops(0) + P(-.022, 0, 0), tops(0) + P(.026, 0, .02), tops(.14), tops(.205)], 'chest', (.16, .08, .11, .07), 4.)
@@ -155,10 +308,11 @@ def knight(name, rage=False):
     # ---- cloth: the colours of his order, almost gone
     torn = lambda q: .16 * np.interp((q % TAU) / TAU, np.linspace(0, 1, 46), np.random.default_rng(5).random(46)) + .10 * np.interp((q % TAU) / TAU, np.linspace(0, 1, 15), np.random.default_rng(6).random(15))
     for a0, a1, y1, sd in ((-.32, .32, .34, 0), (PI - .55, PI + .55, .30, 1)):
-        h.skirt(up(1.00), up(y1), .10 * k, 5, .014 * k, 'ffffff', grow=.052 * k, rows=26, cols=34, slot=2, thick=.012, a0=a0, a1=a1, edgefn=torn); q = M.parts[-1]; q.col = q.col * (.62 + .6 * fbm(q.v, 2.2)[:, None]); lo = smooth(.75 * k, .25 * k, q.v[:, 1])[:, None]; q.col = q.col * (1 - .5 * lo) + hexc('8a7d66') * .5 * lo
+        h.skirt(up(1.00), up(y1), .10 * k, 5, .014 * k, 'ffffff', grow=.052 * k, rows=26, cols=34, slot=2, thick=.012, a0=a0, a1=a1, edgefn=torn); q = M.parts[-1]; q.col = q.col * (.30 + .55 * fbm(q.v, 2.2)[:, None]) * (1 - .55 * smooth(.50, .72, noise(q.v * [6, .8, 6], 2.)))[:, None]; lo = smooth(.80 * k, .20 * k, q.v[:, 1] + .25 * noise(q.v, 5.))[:, None]; q.col = q.col * (1 - .7 * lo) + hexc('3b3428') * .7 * lo; an_ = np.arctan2(q.v[:, 0], q.v[:, 2] * (1 if a0 < 1 else -1)); y_ = (q.v[:, 1] - .62 * k) / k; em = np.maximum(smooth(.020, .012, np.abs(np.hypot(an_ * .30, y_) - .085)), smooth(.018, .010, np.minimum(np.abs(an_ * .30), np.abs(y_ - .02)) + 9 * (np.hypot(an_ * .30, y_) > .085))) * smooth(.35, .55, noise(q.v, 13.)); q.col = q.col * (1 - .75 * em[:, None]) + hexc('9a8a5c') * .75 * em[:, None]
     bl_, pb, nb = h.band(h.trunk, up(.985), .034 * k, .014 * k, '3f2c20', 'hips', lift=.062 * k); h.buckle(pb[0], nb[0], .030 * k, IRON, 'hips')
-    for S_, e, L in (('L', 1, .62), ('R', -1, .48)):
-        o = TW[S_][0]; D = A(e * np.sin(.95), 0, np.cos(.95)); sd_ = A(D[2], 0, -D[0]); q0 = o + P(0, .085, 0) + D * .172 * k; ribbon(sk, M, 'co' + S_, 'thap' + S_, [q0 + P(0, -L / 4 * i, 0) + D * .010 * k * min(i, 1) for i in range(5)], .060 * k, .010, side=sd_, slot=2, col=(.95, .9, .86), n=20, cols=9, tatter=.22, wave_=.02, seed=int(9 + e), spring=dict(stiff=7., drag=.6, grav=4.)); q = M.parts[-1]; q.col = q.col * (.65 + .55 * fbm(q.v, 2.6)[:, None]); M.add(tube([q0 + P(0, .004, 0) - sd_ * .072 * k, q0 + P(0, .004, 0) + sd_ * .072 * k], .010 * k, 7, **iron), 'thap' + S_, soft=0); [M.add(tube([q0 + sd_ * j_ * k, o + P(0, .080, 0) + sd_ * j_ * k + D * .09 * k], .009 * k, 6, **iron), 'thap' + S_, soft=0) for j_ in (-.05, .05)]
+    for S_, e, L in (('L', 1, .42), ('R', -1, .46)):
+        an_ = .95 if e == 1 else 2.35; o = TW[S_][0]; D = A(e * np.sin(an_), 0, np.cos(an_)); sd_ = A(D[2], 0, -D[0]); q0 = o + P(0, .085, 0) + D * .172 * k;      # behind the shoulder, where the sword arm does not go through the cloth
+        ribbon(sk, M, 'co' + S_, 'thap' + S_, [q0 + P(0, -L / 4 * i, 0) + D * .010 * k * min(i, 1) for i in range(5)], .060 * k, .010, side=sd_, slot=2, col=(.95, .9, .86), n=20, cols=9, tatter=.22, wave_=.02, seed=int(9 + e), spring=dict(stiff=7., drag=.6, grav=4.)); q = M.parts[-1]; q.col = q.col * (.30 + .55 * fbm(q.v, 2.6)[:, None]) * (1 - .5 * smooth(.5, .7, noise(q.v * [6, .8, 6], 2.5)))[:, None]; M.add(tube([q0 + P(0, .004, 0) - sd_ * .072 * k, q0 + P(0, .004, 0) + sd_ * .072 * k], .010 * k, 7, **iron), 'thap' + S_, soft=0); [M.add(tube([q0 + sd_ * j_ * k, o + P(0, .080, 0) + sd_ * j_ * k + D * .09 * k], .009 * k, 6, **iron), 'thap' + S_, soft=0) for j_ in (-.05, .05)]
     HANG = [cb[0], 'coL1', 'coR1']; fires = []
     for S_, e in (('L', 1), ('R', -1)): o = TW[S_][0]; ring_ = tube(np.stack([np.cos(a) * .030, np.sin(a) * .036 - .03, 0 * a], 1) * k, .007 * k, 6, closed=True, col=(.8, .76, .7), **iron); HANG.append(hung(sk, M, 'xich' + S_, 'thap' + S_, o + P(e * .125, .03, -.105), .20 * k, ring_, 2, lambda a_, b_: links([a_, b_], .046, .0095, col=(.72, .68, .62)), dict(stiff=11., drag=.55, grav=5.))[0])
     # ---- the sword: steel under a crust of plaster that breaks off
@@ -166,19 +320,19 @@ def knight(name, rage=False):
     if rage: st.v[:, 0] *= 1.22; mid = smooth(.020, .004, np.abs(st.v[:, 0]) / k)
     vein_ = [slab(np.array([(-.012, .11), (-.015, .60), (-.009, .92), (0, 1.04), (.009, .92), (.015, .60), (.012, .11)]) * k, .036 * k, .004 * k, stuff=BONE)] if rage else []
     for q in vein_: h_ = np.clip(q.v[:, 1] / (1.04 * k), 0, 1); q.col = ember(.12 + .75 * h_); q.glow = .30 - .08 * h_
-    sw = [st] + ([crust] if not rage else vein_) + [tube(np.array([[-.21, .078, 0], [-.10, .062, 0], [0, .058, 0], [.10, .062, 0], [.21, .078, 0]]) * k, np.array([[.026, .030], [.022, .026], [.028, .034], [.022, .026], [.026, .030]]) * k, 8, n=17, stuff=BONE, col=hexc('8f8a7d')), tube(np.array([[0, -.20, 0], [0, .05, 0]]) * k, .019 * k, 9, n=8, stuff=LEATHER, col=hexc('4a2f22'))] + [tube(np.stack([np.cos(a[::2]) * .0205, 0 * a[::2] + y_, np.sin(a[::2]) * .0205], 1) * k, .0052 * k, 5, closed=True, stuff=LEATHER, col=hexc('2f1e16')) for y_ in np.linspace(-.17, .03, 9)] + [lathe([(0, -.270), (.026, -.262), (.040, -.235), (.034, -.208), (.018, -.198)], 12, stuff=BONE, col=hexc('9a9486')).map(None, (0, 0, 0), k), slab([(-.030, 0), (0, .045), (.030, 0), (0, -.045)], .080, .006, stuff=GLOW, col=hexc(AMBER), glow=.5).map(None, (0, 0, 0), k * .8).map(None, P(0, .060, 0))]; weather(sw[2], '928d80', .6, 51., 4.); pad(sk, M); h.held(join(sw), 'R')
+    sw = [st] + ([crust] if not rage else vein_) + [tube(np.array([[-.21, .078, 0], [-.10, .062, 0], [0, .058, 0], [.10, .062, 0], [.21, .078, 0]]) * k, np.array([[.026, .030], [.022, .026], [.028, .034], [.022, .026], [.026, .030]]) * k, 8, n=17, stuff=CLOTH, col=hexc('57544d')), tube(np.array([[0, -.20, 0], [0, .05, 0]]) * k, .019 * k, 9, n=8, stuff=LEATHER, col=hexc('4a2f22'))] + [tube(np.stack([np.cos(a[::2]) * .0205, 0 * a[::2] + y_, np.sin(a[::2]) * .0205], 1) * k, .0052 * k, 5, closed=True, stuff=LEATHER, col=hexc('2f1e16')) for y_ in np.linspace(-.17, .03, 9)] + [lathe([(0, -.270), (.026, -.262), (.040, -.235), (.034, -.208), (.018, -.198)], 12, stuff=CLOTH, col=hexc('5b5850')).map(None, (0, 0, 0), k), slab([(-.030, 0), (0, .045), (.030, 0), (0, -.045)], .080, .006, stuff=GLOW, col=hexc(AMBER), glow=.5).map(None, (0, 0, 0), k * .8).map(None, P(0, .060, 0))]; weather(sw[2], '5a574f', .6, 51., 4.); pad(sk, M); h.held(join(sw), 'R')
     # ---- the mason's shield: a piece of the fallen wall in a frame of dressed stone, with the key of the gate walled in
     W2 = .30; c = Clay(P(-.40, -.70, -.16), P(.40, .72, .14), res * .92); x, y, zz = c.grid(); bow_ = -.55 * x ** 2 / k; half = np.interp(c.ax[1] / k, [-.60, -.42, .3, .60], [.20, .285, .30, .285])[None, :, None] * k; q = np.maximum(np.abs(x) - half, np.maximum(-HS * k - y, y - HS * k - .03 * np.sin(x * 9))); c.d = np.float32(np.maximum(q, np.abs(zz - bow_) - .034 * k)); fr_ = np.maximum(np.maximum(q, -(q + .046 * k)), np.abs(zz - bow_ - .012 * k) - .040 * k); c.d = np.minimum(c.d, np.float32(fr_)); bite = np.stack(np.broadcast_arrays(x - .27 * k, y - .56 * k, zz * .3), -1); c.d = np.maximum(c.d, np.float32(-(np.linalg.norm(bite * [1, .8, 1], axis=-1) - (.20 if rage else .13) * k - .06 * (noise(bite, 6.) - .5))))
     c.ball(P(0, .10, .036), P(.105, .125, .028), .02 * k); inner = lambda v: smooth(.040 * k, .052 * k, np.minimum(np.interp(v[:, 1] / k, [-.60, -.42, .3, .60], [.20, .285, .30, .285]) * k - np.abs(v[:, 0]), HS * k - np.abs(v[:, 1])))
-    ro = lambda v: np.linalg.norm((v - P(0, .10, 0)) / P(.100, .120, 1) * [1, 1, 0], axis=1); br = lambda v: blocks(v[:, 0] + 3., v[:, 1] + 3., .058 * k, .125 * k, 2.); c.bend(lambda v: inner(v) * (ro(v) > 1.03) * (br(v)[0] * .020 + (br(v)[1] - .5) * .026), .05); p = rock(c, 17000, '7f7b70', 60., amp=.011, moss=.5); i_ = (inner(p.v) * (ro(p.v) > 1.03))[:, None]; j, hh = br(p.v); brick = np.array([hexc('9a4f35'), hexc('a8603f'), hexc('83402e'), hexc('b0795a')])[(hh * 3.99).astype(int)] * (.72 + .5 * fbm(p.v, 5.)[:, None]); brick = brick * (1 - j[:, None]) + hexc('b8b09c') * .75 * j[:, None]; pl = smooth(.52, .60, fbm(p.v + 9, 2.3, 3))[:, None]; brick = brick * (1 - pl) + hexc('b3aa96') * (.75 + .3 * fbm(p.v, 8.)[:, None]) * pl; p.col = p.col * (1 - i_) + brick * i_
+    ro = lambda v: np.linalg.norm((v - P(0, .10, 0)) / P(.100, .120, 1) * [1, 1, 0], axis=1); br = lambda v: blocks(v[:, 0] + 3., v[:, 1] + 3., .058 * k, .125 * k, 2.); c.bend(lambda v: inner(v) * (ro(v) > 1.03) * (br(v)[0] * .020 + (br(v)[1] - .5) * .026), .05); p = rock(c, 17000, '7f7b70', 60., amp=.011, moss=.5); i_ = (inner(p.v) * (ro(p.v) > 1.03))[:, None]; j, hh = br(p.v); brick = np.array([hexc('5c3527'), hexc('6b4433'), hexc('45291f'), hexc('74584a')])[(hh * 3.99).astype(int)] * (.72 + .5 * fbm(p.v, 5.)[:, None]); brick = brick * (1 - j[:, None]) + hexc('5f5a4e') * j[:, None]; pl = smooth(.52, .60, fbm(p.v + 9, 2.3, 3))[:, None]; brick = brick * (1 - pl) + hexc('837c6d') * (.62 + .45 * fbm(p.v, 8.)[:, None]) * pl; run = smooth(.52, .78, noise(p.v * [7., .5, 7.] / k * 1.8, 1.))[:, None] * .65; brick = brick * (1 - run) + hexc('211d1a') * run; low_ = smooth(-.20, -.58, p.v[:, 1] / k + .10 * noise(p.v, 6.))[:, None] * .75; brick = brick * (1 - low_) + hexc('2c2a1f') * low_; p.col = p.col * (1 - i_) + brick * i_
     if rage: p = lit(p, np.maximum(p.glow * 3.3, i_[:, 0] * j * smooth(.40, .62, noise(p.v + 3, 2.2)) * .9), .42 + .4 * noise(p.v, 4.), p.col.copy()); p.glow *= .6
     key = [tube(np.stack([np.cos(a) * .040, .165 + np.sin(a) * .040, 0 * a + .075], 1) * k, .0105 * k, 7, closed=True, **iron), tube(np.array([[0, .125, .075], [0, .005, .075]]) * k, .0105 * k, 7, **iron), box(P(.026, .018, .075), P(.040, .018, .014), None, .003, **iron), box(P(.022, .048, .075), P(.032, .014, .014), None, .003, **iron)]; key = join(key); key.col *= A(1.35, 1.15, .75)
     back = [tube(np.array([[-.10, LS, -.050], [-.07, LS, -.105], [.07, LS, -.105], [.10, LS, -.050]]) * k, .016 * k, 8, n=14, stuff=LEATHER, col=hexc('3a261b')), box(P(0, LS, -.045), P(.30, .06, .02), None, .004, stuff=WOOD, col=hexc('5b4330')), box(P(0, -.2, -.045), P(.36, .06, .02), None, .004, stuff=WOOD, col=hexc('5b4330'))]; sd = join([p, key] + back); gl = h.grip.copy(); M.add(sd.map(None, gl - P(0, LS, -.105)), 'itemL', soft=0)
-    # ---- flowers where the moss is thick
+    # ---- ivy that grew on him while he stood
     for q in list(M.parts):
-        if (q.stuff == BONE).mean() < .8 or len(q.v) < 700: continue
-        w = q.w.argmax(1); nm = sk.names[np.bincount(w).argmax()]; n_ = dict(footL=12, footR=9, thapL=10, thapR=16, chest=8, itemL=4).get(nm, 0); ok = np.nonzero((q.n[:, 1] > .55) & (q.stuff == BONE) & (q.v[:, 1] > .05))[0]
-        if n_ and len(ok) > 40: ii = g.choice(ok, n_, replace=False); M.add(flowers(q.v[ii], q.n[ii], int(q.v[0, 0] * 99) % 97, .046), w=np.repeat(q.w[ii], len(flowers(q.v[:1], q.n[:1], 0).v), 0))
+        if (q.stuff == CLOTH).mean() < .8 or len(q.v) < 4000 or q.w.max(1).mean() < .99: continue
+        nm = sk.names[np.bincount(q.w.argmax(1)).argmax()]; n_, l_ = dict(chest=(5, .7), itemL=(4, .7), thighL=(3, .5), shinR=(3, .5)).get(nm, (0, 0))
+        if n_: M.add(ivy(q, n_, l_, len(q.v) % 97, .0048 * k), nm, soft=0)
     sk.shield('root', (0, -30, -1), (0, -30, 1), 30.02)      # the ground: what hangs lies on it when he has fallen
     for q in sk.springs:
         for n_, r_ in (('chuong', .16), ('xich', .06), ('co', .11)):
@@ -186,7 +340,7 @@ def knight(name, rage=False):
     return motion(h, k, sk, M, HANG, name, rage)
 
 
-def pose_(x=.0, y=.0, z=.0, hip=(0, -.03, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.05, .07, 0, 0), R=(.06, -.09, 0, 0), at=(-.38, .91, .17), u=(-.26, -.44, .86), fr=(0, .6, .7), lh=(.47, .88, .24), sh=(.72, -.05, 0), gate=0., sink=.03):
+def pose_(x=.0, y=.0, z=.0, hip=(0, -.03, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.05, .07, 0, 0), R=(.06, -.09, 0, 0), at=(-.45, .95, .33), u=(-.20, -.60, .775), fr=(0, .6, .7), lh=(.47, .88, .24), sh=(.72, -.05, 0), gate=0., sink=.03):
     """One pose, lengths in units of the body. at, u: the sword fist and where the blade points; lh, sh: the shield fist, and how the shield is turned (yaw to his left, pitch, roll); gate: how far the portcullis is drawn up; sink: how deep the point may enter the ground."""
     return np.array([x, y, z, *hip, *hr, *head, *L, *R, *at, *u, *fr, *lh, *sh, gate, sink], float)
 
@@ -194,11 +348,18 @@ def pose_(x=.0, y=.0, z=.0, hip=(0, -.03, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.
 def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
     m = Mover(h, .06); C = Clips(sk); CORN = [A(x, -HS - LS, z) for x in (-.21, .21) for z in (.05, .16)]; back_ = h.d * A(-1, 1, 1)
 
+    def ribs(p, X):
+        """How deep points lie in the wall round his trunk: it is thicker than the man in it, and so is the stone on his arm."""
+        X = np.asarray(X); out = np.zeros(X.shape[:-1])
+        for b in ('hips', 'spine', 'chest'): a, e, r1, r2 = sk.cap[b]; R, o = p.glob(b); L = (X - o) @ R + sk.at(b); d = e - a; t = np.clip((L - a) @ d / max(d @ d, 1e-9), 0, 1); out = np.maximum(out, r1 + (r2 - r1) * t + .165 * k - np.linalg.norm((L - a - d * t[..., None]) * (1, 1, 1.3), axis=-1))
+        return out
+    m.trunk_in = ribs
+
     def arms(p, v):
         at, u, fr = v[20:23].copy(), unit(v[23:26]), v[26:29]; low = at[1] + u[1] * LB
         if low < -v[36]: y_ = np.clip((-v[36] - at[1]) / LB, -1, 1); w = unit(A(u[0], 0, u[2])) * np.sqrt(1 - y_ ** 2); u = A(w[0], y_, w[2])      # the point rests on the ground, or a little in it
-        m.grip(p, 'R', at, u, fr, elbow=(-.85, -.30, -.55)); q = v[29:32].copy(); G = eul(v[33], v[32], v[34]); q[1] += max(-.02 - min((q + G @ c)[1] for c in CORN), 0); m.grip(p, 'L', q, G @ A(-1, 0, 0), elbow=(.90, -.25, -.55), own=False); p.face('itemL', G)
-        for S, e in (('L', 1), ('R', -1)): up_ = smooth(-.35, .85, (p.glob('arm' + S)[0] @ (h.d * A(e, 1, 1)))[1]); p.turn('thap' + S, -.34 * up_, 0, -e * .10 * up_)      # a raised arm pushes its tower back
+        hi_ = smooth(1.12, 1.50, at[1]); m.grip(p, 'R', at, u, fr, elbow=A(-.62, -1., -.45) * (1 - hi_) + A(-.85, -.30, -.55) * hi_); q = v[29:32].copy(); G = eul(v[33], v[32], v[34]); q[1] += max(-.02 - min((q + G @ c)[1] for c in CORN), 0); m.grip(p, 'L', q, G @ A(-1, 0, 0), elbow=(.90, -.25, -.55), own=False); p.face('itemL', G)
+        for S, e in (('L', 1), ('R', -1)): up_ = smooth(-.35, .85, (p.glob('arm' + S)[0] @ (h.d * A(e, 1, 1)))[1]); p.turn('thap' + S, -.60 * up_, 0, -e * .02 * up_)      # a raised arm pushes its tower back
         p.move('cong', 0, v[35] * k, 0)
         for S in p.hold: p.hold[S] *= float(smooth(1.0, .15, abs(p.hold[S])))      # where the hilt lies along the palm its slant changes sign from one frame to the next (Mover.grip): there the fingers close evenly
         return p
@@ -214,24 +375,42 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
         t, L = now['t'], now['limp']; w_ = TAU * t / now['secs'] * max(round(now['secs'] / 3.), 1); back = hit = 0.; B = now['beats']
         for i, b_ in enumerate(B): gap = b_ - (B[i - 1] if i else 0.); am = min(1., gap / 1.0) * (gap > .4); w0 = min(.6, gap * .6); back = max(back, am * pulse(t, b_ - w0 - .25, b_ - w0 * .6, b_ - w0 * .5, b_ + .02)); hit = max(hit, am * pulse(t, b_ - w0 * .5, b_ + .04, b_ + .18, b_ + .8))
         for S, e in (('L', 1), ('R', -1)):
-            p.turn('canh1' + S, 0, e * (.20 * back - .30 * hit + .035 * np.sin(w_)) + e * .25 * L, e * (.12 * back - .06 * hit + .03 * np.sin(w_ + .7)) - e * .35 * L); p.turn('canh2' + S, 0, e * (.16 * back - .28 * hit + .05 * np.sin(w_ - .8)), 0); p.turn('vom' + S, 0, 0, -e * (.05 * back - .04 * hit))
+            p.turn('canh1' + S, 0, e * (.18 * back - .16 * hit + .035 * np.sin(w_)) + e * .25 * L, e * (.12 * back - .06 * hit + .03 * np.sin(w_ + .7)) - e * .35 * L); p.turn('canh2' + S, 0, e * (.12 * back - .08 * hit + .05 * np.sin(w_ - .8)), 0); p.turn('vom' + S, 0, 0, -e * (.05 * back - .04 * hit))
         return p
 
     def show(v): p = body(v); arms(p, v); m.skirts(p); wings(p); return upright(p, HANG)
 
     def play_(name, secs, keys, marks=None):
-        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = sorted(marks.values()) if marks else []
-        def f(t): now.update(t=t * secs, beats=bt, secs=secs, limp=0.); return show(kf(t, T, K))
-        C.bake(name, f, secs, False, marks=marks)
+        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = sorted(marks.values()) if marks else []; way = WAY.get(name)
+        def f(t):
+            now.update(t=t * secs, beats=bt, secs=secs, limp=0.); v = kf(t, T, K).copy(); ts = t * secs
+            for i, b_ in enumerate(bt):      # so much stone does not stop at once: at every blow the knees give and the back goes on, then he heaves himself up again
+                g_ = min(1., (min(b_ - (bt[i - 1] if i else 0.), (bt[i + 1] if i + 1 < len(bt) else secs) - b_)) / .8) * (.3 if name == 'great8' and i < 9 else 1.); q = g_ * pulse(ts, b_ - .02, b_ + .07, b_ + .11, b_ + .46); v[4] -= .040 * q; v[0] += .05 * q; v[9] += .06 * q
+            return show(v)
+        C.bake(name, danced(m, f, secs, way, quick=.34), secs, False, marks=marks)
     N = pose_()
+    # where he goes while he strikes, in body lengths: heavy steps, a foot at a time, and now and then the whole castle leaves the ground
+    WAY = {
+        'attack1': Way().at(.34, -.08, -.08, -.22).at(.70, -.10, -.16, -.32).lunge(1.05, .38, 0, back=-.10, a=.08, wind=.32).at(1.30, .02, .36, .10).leap(1.34, 1.46, .06, x=0, z=.50).home(2.4),
+        'attack2': Way().at(.36, .10, -.04, .18).at(.80, .06, -.18, .10).leap(.84, 1.04, .15, x=0, z=.32).at(1.38, 0, .28, 0).lunge(1.51, .44, 0, back=-.06, wind=.12).home(2.4),
+        'attack3': Way().at(.34, .08, -.10, .30).at(.80, .10, -.18, .42).lunge(1.05, .40, .02, back=-.08, a=-.16, wind=.24).spin(1.14, 1.80, 1, x=0, z=.58).home(2.7),
+        'attack4': Way().at(.36, -.10, -.06, -.30).at(.80, -.14, -.12, -.46).lunge(1.05, .24, .02, back=-.06, a=.22, wind=.24).at(1.34, .06, .16, .12).leap(1.64, 2.02, .32, x=0, z=.60).home(3.0),
+        'howl': Way().at(.42, 0, -.10).at(.90, .08, .0, .24).at(1.34, -.08, .05, -.24).at(1.76, 0, .08, 0).home(2.6),
+        'great3': Way().at(.42, -.06, -.12, -.16).lunge(1.05, .24, -.10, back=.10, a=-.08, wind=.34).at(1.62, .04, .06, .28).leap(1.82, 2.04, .15, x=.14, z=.32).at(2.56, -.02, .02, -.22).leap(2.74, 3.03, .26, x=0, z=.56).home(4.3),
+        'great4': Way().at(.42, -.06, -.08, -.18).at(.80, -.14, -.14, -.26).lunge(1.05, .22, .04, back=-.04, a=.04, wind=.24).at(1.58, .18, .14, .30).at(2.12, .26, .02, .44).lunge(2.40, .30, -.08, back=-.04, a=-.16, wind=.24).at(2.92, -.14, .20, -.30).spin(3.06, 3.75, 1, x=0, z=.40).at(4.24, .02, .18, .14).at(4.62, 0, -.04, 0).leap(4.80, 5.08, .30, z=.58).home(6.3),
+        'great5': Way().at(.34, -.10, 0, -.20).at(.64, .08, .0, .20).lunge(1.05, .28, 0, back=.04, wind=.30).at(1.62, .18, .12, .28).at(2.20, -.14, .04, -.28).lunge(2.80, .30, -.10, back=.08, a=-.10, wind=.40).at(3.34, -.22, .10, -.30).at(3.72, .02, -.04, .16).leap(3.92, 4.14, .15, x=.12, z=.32).at(4.68, .22, .10, .30).at(5.06, .06, -.02, 0).lunge(5.50, .32, .10, back=.06, a=.10, wind=.34).at(6.06, 0, .08, -.15).at(6.44, 0, -.06, 0).leap(6.56, 6.83, .32, z=.58).home(8.0),
+        'great6': Way().at(.44, -.06, -.10, -.14).at(.82, 0, -.18, 0).lunge(1.05, .14, 0, back=-.06, wind=.20).at(1.52, .05, .06, .12).lunge(1.80, .30, 0, back=-.06, wind=.22).at(2.26, -.05, .20, -.12).lunge(2.55, .46, 0, back=-.06, wind=.22).at(3.14, -.08, .12, -.20).lunge(3.65, .34, 0, back=.0, wind=.32).spin(4.02, 4.74, 1, x=.10, z=.28).at(5.28, 0, 0, -.14).leap(5.56, 5.83, .30, x=0, z=.56).home(7.0),
+        'great7': Way().at(.74, .08, -.08, .16).at(1.05, -.06, .10, -.10).at(1.28, -.06, .11).at(1.74, -.08, .08, -.18).at(2.05, .07, .24, .12).at(2.28, .07, .25).at(2.74, .08, .20, .18).at(3.05, -.07, .38, -.10).at(3.28, -.07, .39).at(3.74, -.08, .30, -.16).at(4.05, .05, .46, .10).at(4.26, .05, .46).at(4.62, 0, .08, 0).leap(4.74, 5.03, .34, z=.58).home(6.2),
+        'great8': (lambda w: [w.at(1.05 + .24 * i, -.12 + .030 * i, -.04 + .09 * np.sin(PI * i / 8), -.36 + .09 * i) for i in range(9)][-1].at(3.60, .04, .14, .08).at(4.20, 0, -.06, 0).lunge(5.25, .38, 0, back=.12, wind=.60).hold(5.60).home(6.6))(Way().at(.42, -.08, -.02, -.24).at(.84, -.13, -.06, -.42)),
+    }
 
-    def idle(t): now.update(t=t * 4.6, beats=[], secs=4.6); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.030 * b, y=.045 * s_, z=.008 * s_, hip=(.008 * s_, -.03 - .004 * b, 0), head=(-.02 * b, .20 * wave(t, 1, .35), 0), at=(-.38, .91 + .008 * b, .17), u=(-.26, -.44 - .02 * b, .86), lh=(.47, .88 + .002 * b, .24), gate=.012 * max(b, 0)))
+    def idle(t): now.update(t=t * 4.6, beats=[], secs=4.6); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.045 * b, y=.075 * s_, z=.022 * s_, hip=(.022 * s_, -.032 - .008 * b, 0), hr=(0, -.02 * s_, -.012 * s_), head=(-.03 * b, .22 * wave(t, 1, .35), 0), at=(-.45 - .004 * s_, .95 + .008 * b, .33), u=(-.20, -.60 - .008 * b, .775), lh=(.47, .88 + .002 * b, .24), gate=.012 * max(b, 0)))
     C.bake('idle', idle, 4.6)
 
     def goer(t, mode):
         a = -np.cos(TAU * t); b = wave(t, 2, .05)
-        if mode == 'walk': return pose_(at=(-.40, .93 + .016 * b, .20 + .05 * a), u=(-.16, -.46, .88), lh=(.47, 1.02 + .014 * b, .16 - .04 * a), sh=(.95, -.04, .03 * a), gate=.02 + .02 * b)
-        return pose_(at=(-.42, 1.00 + .03 * b, .22 + .04 * a), u=(-.22, -.10, .97), lh=(.42, 1.20 + .02 * b, .47), sh=(.40, -.10, .05 * a), gate=.05 + .04 * b)
+        if mode == 'walk': return pose_(at=(-.475, .98 + .010 * b, .335 + .014 * a), u=(-.18, -.62, .75), lh=(.47, 1.02 + .014 * b, .16 - .04 * a), sh=(.95, -.04, .03 * a), gate=.02 + .02 * b)
+        return pose_(at=(-.47, .97 + .03 * b, .24 + .05 * a), u=(-.22, -.12, .97), lh=(.42, 1.20 + .02 * b, .47), sh=(.40, -.10, .05 * a), gate=.05 + .04 * b)
 
     def go(mode, **o):
         def f(t): now.update(t=t * 1.2, beats=[], secs=1.2); return upright(wings(m.go(t, arms=lambda p, t, r: arms(p, goer(t, mode)), **o)), HANG)
@@ -247,10 +426,10 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
         (.94, pose_(-.02, -.10, 0, (0, -.06, .02), (0, -.05, 0), (-.05, .08, 0), WL, WR, at=(-.23, 1.62, .54), u=(-.02, .72, .70), fr=(0, -.5, .86), lh=(.50, .98, .20), sh=(.85, 0, 0), gate=.58)),
         (1.05, pose_(.36, .12, .02, (.02, -.16, .10), (.06, .06, 0), (-.22, -.05, 0), WL, (.09, -.20, 0, .35), at=(-.05, .92, .60), u=(.02, -.81, .59), fr=(0, .67, .74), lh=(.52, 1.00, .22), sh=(.85, 0, 0), gate=.60, sink=.07)),
         (1.16, pose_(.40, .12, .02, (.02, -.18, .10), (.06, .06, 0), (-.26, -.05, 0), WL, (.09, -.20, 0, .35), at=(-.05, .88, .58), u=(.02, -.81, .59), fr=(0, .67, .74), lh=(.52, 1.06, .26), sh=(.80, 0, 0), gate=.61, sink=.08)),
-        (1.32, pose_(.02, .04, .03, (.02, -.08, .06), (0, .02, 0), (-.18, .0, 0), WL, (.09, -.20, 0, .2), at=(-.10, 1.02, .56), u=(.02, -.90, .44), fr=(0, .44, .90), lh=(.46, 1.30, .42), sh=(.40, -.10, 0), gate=.64, sink=.10)),      # left standing in the ground, the sword holds him while the shield goes up
-        (1.47, pose_(.34, -.06, 0, (0, -.21, .08), (.06, 0, 0), (-.15, 0, 0), WL, (.09, -.20, 0, .35), at=(-.10, .94, .54), u=(.02, -.90, .44), fr=(0, .44, .90), lh=(.46, .84, .46), sh=(.35, .04, 0), gate=0., sink=.13)),
-        (1.60, pose_(.36, -.06, 0, (0, -.22, .08), (.06, 0, 0), (-.12, 0, 0), WL, (.09, -.20, 0, .35), at=(-.10, .93, .54), u=(.02, -.90, .44), fr=(0, .44, .90), lh=(.46, .84, .46), sh=(.35, .04, 0), gate=.03, sink=.13)),
-        (2.00, pose_(.10, -.04, 0, (0, -.09, .03), (0, 0, 0), (-.05, 0, 0), (.06, .12, 0, 0), (.07, -.14, 0, .1), at=(-.28, 1.00, .38), u=(-.10, -.72, .66), lh=(.47, .90, .34), sh=(.55, 0, 0))), (2.4, N)], dict(strike=1.05, strike2=1.47))
+        (1.32, pose_(-.06, .22, .03, (.02, -.06, .02), (0, .06, 0), (-.18, -.10, 0), WL, WR, at=(-.40, 1.10, .34), u=(-.30, -.40, .86), lh=(.46, 1.34, .42), sh=(.38, -.14, 0), gate=.64)),      # torn out, and already the wall is over them
+        (1.47, pose_(.34, -.22, 0, (0, -.20, .08), (.06, -.04, 0), (-.15, .12, 0), WL, WR, at=(-.55, .92, .20), u=(-.55, -.30, .78), lh=(.40, .82, .56), sh=(.20, .05, 0), gate=0.)),
+        (1.60, pose_(.36, -.20, 0, (0, -.21, .08), (.06, -.04, 0), (-.12, .12, 0), WL, WR, at=(-.55, .91, .20), u=(-.55, -.30, .78), lh=(.40, .81, .56), sh=(.20, .05, 0), gate=.03)),
+        (2.00, pose_(.10, -.04, 0, (0, -.09, .03), (0, 0, 0), (-.05, 0, 0), (.06, .12, 0, 0), (.07, -.14, 0, .1), at=(-.46, .95, .36), u=(-.26, -.68, .68), lh=(.47, .90, .34), sh=(.55, 0, 0))), (2.4, N)], dict(strike=1.05, strike2=1.47))
     # ---- spell 2, Da Tang Quan: the shield is rammed into the ground, a foot answers it, and then both arms fall to both sides
     W2, W3 = (.10, .14, 0, 0), (.12, -.14, 0, 0)
     play_('attack2', 2.4, [(0, N),
@@ -260,24 +439,24 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
         (1.05, pose_(.40, -.04, 0, (.0, -.20, .09), (.06, 0, 0), (-.25, .0, 0), W2, W3, at=(-.52, .98, .20), u=(-.62, -.25, .74), lh=(.10, .82, .62), sh=(-.02, .05, 0), gate=.0)),
         (1.15, pose_(.22, -.16, -.06, (.045, -.12, .05), (0, -.06, 0), (-.20, .10, 0), W2, (.12, -.02, .17, .1), at=(-.54, 1.10, .20), u=(-.62, .10, .78), lh=(.10, .84, .60), sh=(-.02, .03, 0), gate=.05)),      # leans on it, the right foot comes up
         (1.27, pose_(.32, -.10, .03, (-.02, -.18, .06), (.05, -.04, 0), (-.25, .06, 0), W2, (.12, .02, 0, 0), at=(-.54, 1.00, .22), u=(-.62, -.10, .78), lh=(.10, .82, .60), sh=(-.02, .04, 0), gate=.0)),
-        (1.39, pose_(-.14, 0, 0, (0, -.04, .02), (0, 0, 0), (-.10, 0, 0), W2, (.12, .02, 0, 0), at=(-.52, 1.52, .30), u=(-.45, .85, .30), fr=(0, -.3, 1), lh=(.40, 1.34, .46), sh=(.35, -.12, -.10), gate=.12)),
+        (1.39, pose_(-.14, 0, 0, (0, -.04, .02), (0, 0, 0), (-.10, 0, 0), W2, (.12, .02, 0, 0), at=(-.56, 1.48, .36), u=(-.45, .85, .30), fr=(0, -.3, 1), lh=(.40, 1.34, .46), sh=(.35, -.12, -.10), gate=.12)),
         (1.51, pose_(.38, 0, 0, (0, -.22, .07), (.05, 0, 0), (-.25, 0, 0), W2, (.12, .02, 0, 0), at=(-.52, .84, .34), u=(-.66, -.62, .42), fr=(-.5, .7, .4), lh=(.54, .84, .34), sh=(.80, .04, -.03), gate=.0, sink=.06)),
         (1.64, pose_(.40, 0, 0, (0, -.23, .07), (.05, 0, 0), (-.22, 0, 0), W2, (.12, .02, 0, 0), at=(-.52, .82, .34), u=(-.66, -.62, .42), fr=(-.5, .7, .4), lh=(.54, .84, .34), sh=(.80, .04, -.03), gate=.02, sink=.07)),
         (2.02, pose_(.10, 0, 0, (0, -.10, .02), (0, 0, 0), (-.05, 0, 0), (.07, .10, 0, 0), (.08, -.05, .035, .1), at=(-.44, .94, .26), u=(-.40, -.66, .62), lh=(.46, .90, .30), sh=(.58, 0, 0))), (2.4, N)], dict(strike=1.05, strike2=1.27, strike3=1.51))
     roar = lambda y, gt: pose_(-.32, y, 0, (0, -.02, .0), (0, 0, 0), (-.34, y * 1.4, 0), (.09, .10, 0, 0), (.11, -.12, 0, 0), at=(-.42, 1.66, .34), u=(-.30, .92, .10), fr=(0, -.2, 1), lh=(.56, 1.12, .24), sh=(.75, -.10, 0), gate=gt)
     play_('howl', 2.6, [(0, N), (.42, pose_(.30, 0, 0, (0, -.16, .02), head=(.20, 0, 0), at=(-.38, .96, .26), lh=(.38, .92, .34), sh=(.25, .05, 0))), (.90, roar(.16, .42)), (1.12, roar(-.02, .30)), (1.34, roar(-.18, .44)), (1.56, roar(.0, .32)), (1.76, roar(.12, .42)), (2.02, pose_(.18, 0, 0, (0, -.12, .02), at=(-.42, .98, .28), u=(-.30, -.45, .80), lh=(.44, .88, .32), sh=(.45, .0, 0), gate=0.)), (2.6, N)])
-    play_('hit', .6, [(0, N), (.14, pose_(-.16, .24, .06, (0, -.04, -.05), (-.04, .08, 0), (.20, -.22, .08), (.05, .07, 0, 0), (.07, -.16, 0, .2), at=(-.42, .98, .10), u=(-.30, -.45, .80), lh=(.42, .94, .20), sh=(.60, -.10, .06), gate=.08)), (.6, N)])
+    play_('hit', .6, [(0, N), (.14, pose_(-.16, .24, .06, (0, -.04, -.05), (-.04, .08, 0), (.20, -.22, .08), (.05, .07, 0, 0), (.07, -.16, 0, .2), at=(-.44, .98, .18), u=(-.24, -.55, .78), lh=(.42, .94, .20), sh=(.60, -.10, .06), gate=.08)), (.6, N)])
 
     # ==== the six later spells (crowns.gd, crowns2.gd): the first blow falls at 1.05 s. He keeps his chin up, so that the visor is seen from above
     mk = lambda q: {'strike' + (str(i + 1) if i else ''): t for i, t in enumerate(q)}; W1, WR1 = (.07, .20, 0, 0), (.09, -.20, 0, 0); SK = .025
-    UP = lambda **q: pose_(**{**dict(x=-.22, y=-.20, z=-.03, hip=(-.02, .0, -.05), hr=(0, -.10, 0), head=(-.16, .16, 0), L=W1, R=WR1, at=(-.32, 1.80, .26), u=(-.08, .82, -.56), fr=(0, .60, .80), lh=(.52, 1.00, .22), sh=(.85, 0, 0), gate=.50), **q})      # sword and gate at their highest
+    UP = lambda **q: pose_(**{**dict(x=-.26, y=-.32, z=-.05, hip=(-.02, .0, -.05), hr=(0, -.10, 0), head=(-.16, .16, 0), L=W1, R=WR1, at=(-.32, 1.80, .26), u=(-.08, .82, -.56), fr=(0, .60, .80), lh=(.52, 1.00, .22), sh=(.85, 0, 0), gate=.50), **q})      # sword and gate at their highest
     OV = lambda **q: UP(**{**dict(x=-.02, y=-.10, z=0, hip=(0, -.06, .02), hr=(0, -.05, 0), head=(-.25, .06, 0), at=(-.23, 1.62, .54), u=(-.02, .72, .70), fr=(0, -.5, .86), gate=.52), **q})      # on the way down
-    CUT = lambda **q: pose_(**{**dict(x=.27, y=.10, z=.02, hip=(.02, -.18, .10), hr=(.06, .06, 0), head=(-.42, -.05, 0), L=W1, R=(.09, -.20, 0, .35), at=(-.07, .90, .60), u=(.02, -.81, .59), fr=(0, .67, .74), lh=(.54, .98, .20), sh=(.90, 0, 0), gate=.0, sink=SK), **q})      # and both down
-    PIN = lambda y=0., **q: pose_(**{**dict(x=-.12, y=-.10, hip=(0, .0, -.02), head=(-.12, .08, 0), L=W1, R=WR1, at=(-.24, 1.62 + y, .40), u=(-.03, -.97, .22), fr=(0, .22, .97), lh=(.50, .98, .24), sh=(.75, 0, 0), gate=.30), **q})      # the sword held up by its hilt, the point down
-    PLANT = lambda **q: pose_(**{**dict(x=.20, y=.05, hip=(0, -.15, .06), hr=(.04, 0, 0), head=(-.36, 0, 0), L=W1, R=(.09, -.20, 0, .25), at=(-.16, 1.06, .50), u=(.0, -.95, .30), fr=(0, .30, .95), lh=(.52, .94, .24), sh=(.80, 0, 0), gate=.0, sink=SK), **q})      # driven into the ground
-    WALL = lambda **q: pose_(**{**dict(x=-.24, y=.10, z=.02, hip=(.01, .0, -.05), head=(-.10, -.05, 0), L=(.10, .14, 0, 0), R=(.12, -.14, 0, 0), at=(-.54, 1.10, .14), u=(-.62, -.10, .78), lh=(.40, 1.34, .44), sh=(.35, -.16, 0), gate=.26), **q})      # the wall lifted beside his head, never before it
-    RAM = lambda **q: pose_(**{**dict(x=.28, y=-.14, hip=(0, -.20, .08), hr=(.05, 0, 0), head=(-.42, .12, 0), L=(.10, .14, 0, 0), R=(.12, -.14, 0, .2), at=(-.54, .98, .20), u=(-.62, -.25, .74), lh=(.36, .80, .54), sh=(.30, .04, 0), gate=.0), **q})      # and rammed down
-    END = lambda **q: pose_(**{**dict(x=.10, y=-.04, hip=(0, -.09, .03), head=(-.05, 0, 0), L=(.06, .12, 0, 0), R=(.07, -.14, 0, .1), at=(-.32, 1.00, .34), u=(-.14, -.66, .72), lh=(.47, .92, .30), sh=(.60, 0, 0)), **q})
+    CUT = lambda **q: pose_(**{**dict(x=.30, y=.18, z=.03, hip=(.02, -.18, .10), hr=(.06, .06, 0), head=(-.42, -.05, 0), L=W1, R=(.09, -.20, 0, .35), at=(-.07, .90, .60), u=(.02, -.81, .59), fr=(0, .67, .74), lh=(.54, .98, .20), sh=(.90, 0, 0), gate=.0, sink=SK), **q})      # and both down
+    PIN = lambda y=0., **q: pose_(**{**dict(x=-.16, y=-.24, z=-.05, hip=(0, .0, -.02), head=(-.12, .08, 0), L=W1, R=WR1, at=(-.24, 1.62 + y, .40), u=(-.03, -.97, .22), fr=(0, .22, .97), lh=(.50, .98, .24), sh=(.75, 0, 0), gate=.30), **q})      # the sword held up by its hilt, the point down
+    PLANT = lambda **q: pose_(**{**dict(x=.26, y=.14, z=.04, hip=(0, -.15, .06), hr=(.04, 0, 0), head=(-.36, 0, 0), L=W1, R=(.09, -.20, 0, .25), at=(-.16, 1.06, .50), u=(.0, -.95, .30), fr=(0, .30, .95), lh=(.52, .94, .24), sh=(.80, 0, 0), gate=.0, sink=SK), **q})      # driven into the ground
+    WALL = lambda **q: pose_(**{**dict(x=-.24, y=.30, z=.05, hip=(.01, .0, -.05), head=(-.10, -.05, 0), L=(.10, .14, 0, 0), R=(.12, -.14, 0, 0), at=(-.54, 1.10, .14), u=(-.62, -.10, .78), lh=(.40, 1.34, .44), sh=(.35, -.16, 0), gate=.26), **q})      # the wall lifted beside his head, never before it
+    RAM = lambda **q: pose_(**{**dict(x=.30, y=-.26, z=-.04, hip=(0, -.20, .08), hr=(.05, 0, 0), head=(-.42, .12, 0), L=(.10, .14, 0, 0), R=(.12, -.14, 0, .2), at=(-.54, .98, .20), u=(-.62, -.25, .74), lh=(.36, .80, .54), sh=(.30, .04, 0), gate=.0), **q})      # and rammed down
+    END = lambda **q: pose_(**{**dict(x=.10, y=-.04, hip=(0, -.09, .03), head=(-.05, 0, 0), L=(.06, .12, 0, 0), R=(.07, -.14, 0, .1), at=(-.46, .97, .36), u=(-.26, -.66, .70), lh=(.47, .92, .30), sh=(.60, 0, 0)), **q})
     GET = lambda **q: pose_(**{**dict(x=.10, y=-.15, z=-.02, hip=(-.02, -.09, -.01), hr=(0, -.05, 0), head=(-.05, .10, 0), L=(.06, .14, 0, 0), R=(.08, -.16, 0, .1), at=(-.42, 1.06, .20), u=(-.30, -.30, .90), lh=(.47, .96, .30), sh=(.62, 0, 0), gate=.08), **q})
     # 3, pillars: the stones answer him: the sword into the ground, the wall into the ground, then both
     play_('great3', 4.3, [(0, N), (.35, GET()), (.74, PIN()), (.88, PIN(.03)), (1.05, PLANT()), (1.25, PLANT(x=.23, hip=(0, -.17, .06))),
@@ -285,9 +464,9 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
         (2.62, UP(at=(-.38, 1.60, .28), u=(-.25, .60, .30), lh=(.52, 1.12, .30))), (2.84, UP(lh=(.50, 1.28, .30), sh=(.70, -.14, 0))), (2.92, OV(lh=(.50, 1.26, .32), sh=(.68, -.12, 0))), (3.05, CUT(hip=(.02, -.22, .10), lh=(.50, .80, .36), sh=(.55, .04, 0))), (3.28, CUT(x=.30, hip=(.02, -.24, .10), lh=(.50, .79, .36), sh=(.55, .04, 0))), (3.80, END()), (4.3, N)], mk([1.05, 2.05, 3.05]))
     # 4, watch: four times the gate goes up and falls shut, and he looks and points on to where it stands open next
     SWP = lambda y, a, dn=-.10, **q: pose_(**{**dict(x=.12, y=y, z=.05 * np.sign(y), hip=(.05 * y, -.13, .03), hr=(0, .22 * y, 0), head=(-.22, -.45 * y, 0), L=(.09, .18, 0, 0), R=(.11, -.18, 0, .15), at=(-.22 + .22 * y, 1.10, .46), u=(np.sin(a), dn, np.cos(a)), fr=(0, 1, .1), lh=(.54, .98, .20), sh=(.85, 0, 0), gate=.0), **q})
-    play_('great4', 6.3, [(0, N), (.38, SWP(-.45, -1.0, .10, gate=.15)), (.80, SWP(-.70, -1.75, .25, at=(-.48, 1.22, .12), x=-.05, gate=.50)), (.92, SWP(-.62, -1.5, .20, at=(-.46, 1.20, .22), gate=.52)), (1.05, SWP(.10, -.05)), (1.22, SWP(.50, .75)), (1.50, SWP(.48, .80, .0)),
-        (2.05, SWP(.62, 1.25, .30, at=(.02, 1.26, .40), x=-.02, gate=.50)), (2.26, SWP(.60, 1.20, .30, at=(.0, 1.28, .42), gate=.52)), (2.40, SWP(-.10, .0)), (2.58, SWP(-.50, -.95, at=(-.42, 1.08, .34))), (2.84, SWP(-.50, -1.05, .05, at=(-.42, 1.08, .32))),
-        (3.40, SWP(-.68, -1.70, .30, at=(-.48, 1.24, .12), x=-.05, gate=.50)), (3.62, SWP(-.62, -1.5, .25, at=(-.46, 1.22, .22), gate=.52)), (3.75, SWP(.10, -.05)), (3.92, SWP(.50, .75)), (4.18, SWP(.46, .78, .05)),
+    play_('great4', 6.3, [(0, N), (.38, SWP(-.45, -1.0, .10, gate=.15)), (.66, SWP(-.55, -1.35, .25, at=(-.48, 1.22, .20), x=-.05, gate=.50)), (.80, SWP(-.45, -1.1, .20, at=(-.46, 1.20, .22), gate=.52)), (.92, .5 * SWP(-.45, -1.1, .20, at=(-.46, 1.20, .22), gate=.52) + .5 * SWP(.06, -.10, at=(-.32, 1.08, .46))), (1.05, SWP(.10, -.05, at=(-.32, 1.08, .46))), (1.22, SWP(.50, .75)), (1.50, SWP(.48, .80, .0)),
+        (2.05, SWP(.62, 1.25, .30, at=(.02, 1.26, .40), x=-.02, gate=.50)), (2.20, SWP(.60, 1.20, .30, at=(.0, 1.28, .42), gate=.52)), (2.40, SWP(-.10, .0)), (2.58, SWP(-.50, -.95, at=(-.42, 1.08, .34))), (2.84, SWP(-.50, -1.05, .05, at=(-.42, 1.08, .32))),
+        (3.40, SWP(-.68, -1.70, .30, at=(-.48, 1.24, .12), x=-.05, gate=.50)), (3.55, SWP(-.62, -1.5, .25, at=(-.46, 1.22, .22), gate=.52)), (3.75, SWP(.10, -.05)), (3.92, SWP(.50, .75)), (4.18, SWP(.46, .78, .05)),
         (4.62, UP(y=.0, gate=.45)), (4.92, UP()), (4.98, OV()), (5.10, CUT(hip=(.02, -.22, .10))), (5.36, CUT(x=.30, hip=(.02, -.24, .10))), (5.85, END()), (6.3, N)], mk([1.05, 2.40, 3.75, 5.10]))
     # 5, order: he names the stones with the point of his sword, one after the other; then he breaks the ground in the same order
     PT = lambda a, y=.0, **q: pose_(**{**dict(x=.0, y=.25 * a, hip=(0, -.06, 0), head=(-.10, .22 * a, 0), L=W1, R=WR1, at=(-.30 + .10 * a, 1.30 + y, .48), u=(np.sin(a), -.06, np.cos(a)), fr=(0, 1, .06), lh=(.50, .92, .24), sh=(.80, 0, 0), gate=.10), **q})
@@ -295,7 +474,7 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
     for i, b_ in enumerate((2.80, 4.15, 5.50, 6.85)):
         if i % 2 == 0: st += [(b_ - .36, PIN(.02, gate=.40)), (b_ - .17, PIN(.05, gate=.42)), (b_, PLANT()), (b_ + .22, PLANT(x=.23, hip=(0, -.17, .06))), (b_ + .62, PT((-.45, .0)[i // 2], .06))]
         elif i == 1: st += [(b_ - .40, WALL()), (b_ - .16, WALL(lh=(.40, 1.38, .44))), (b_, RAM()), (b_ + .22, RAM(x=.31, hip=(0, -.22, .08))), (b_ + .62, PT(.40, .06))]
-        else: st += [(b_ - .40, UP(y=-.1)), (b_ - .18, UP()), (b_ - .11, OV()), (b_, CUT(hip=(.02, -.23, .10), lh=(.50, .80, .36), sh=(.55, .04, 0))), (b_ + .26, CUT(x=.30, hip=(.02, -.25, .10), lh=(.50, .79, .36), sh=(.55, .04, 0)))]
+        else: st += [(b_ - .42, UP(y=-.1, x=-.20)), (b_ - .23, UP(x=-.20)), (b_ - .13, OV()), (b_, CUT(x=.26, hip=(.02, -.23, .10), lh=(.50, .80, .36), sh=(.55, .04, 0))), (b_ + .26, CUT(x=.30, hip=(.02, -.25, .10), lh=(.50, .79, .36), sh=(.55, .04, 0)))]
     play_('great5', 8.0, st + [(7.55, END()), (8.0, N)], mk([1.05, 2.80, 4.15, 5.50, 6.85]))
     # 6, walls: he spreads his arms and shuts them, three times and each time narrower; then three blows, before him, behind, before
     OPN = lambda w, **q: pose_(**{**dict(x=-.14, hip=(0, -.02, -.03), head=(-.14, 0, 0), L=(.10, .10, 0, 0), R=(.12, -.10, 0, 0), at=(-.52 - .10 * w, 1.20 + .10 * w, .20), u=(-.90, .10, .35), fr=(.3, 0, .9), lh=(.60 + .06 * w, 1.16 + .06 * w, .10), sh=(1.25, -.08, 0), gate=.30 * w), **q})
@@ -304,7 +483,7 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
     for i, b_ in enumerate((1.05, 1.80, 2.55)): st += [(b_, SHT(.4 + .3 * i)), (b_ + .16, SHT(.4 + .3 * i, x=.21, hip=(0, -.17, .05)))] + ([(b_ + .52, OPN(.75 - .25 * i)), (b_ + .62, OPN(.78 - .25 * i))] if i < 2 else [])
     for i, b_ in enumerate((3.65, 4.75, 5.85)):
         if i == 1: st += [(b_ - .42, WALL(y=.35)), (b_ - .16, WALL(y=.40, lh=(.42, 1.40, .40))), (b_, RAM()), (b_ + .24, RAM(x=.31, hip=(0, -.22, .08)))]
-        else: st += [(b_ - .46, UP(y=-.1)), (b_ - .18, UP()), (b_ - .11, OV()), (b_, CUT(hip=(.02, -.18 - .03 * i, .10))), (b_ + .24, CUT(x=.30, hip=(.02, -.20 - .03 * i, .10)))]
+        else: st += [(b_ - .46, UP(y=-.1, x=-.20)), (b_ - .23, UP(x=-.20)), (b_ - .13, OV()), (b_, CUT(x=.26, hip=(.02, -.18 - .03 * i, .10))), (b_ + .24, CUT(x=.30, hip=(.02, -.20 - .03 * i, .10)))]
     play_('great6', 7.0, st + [(6.55, END()), (7.0, N)], mk([1.05, 1.80, 2.55, 3.65, 4.75, 5.85]))
     # 7, ruin: he stamps until the castle comes down, one foot and the other, arms wide; last he brings the sword down himself
     def ST(e, up_, **q):      # e 1: the left foot
@@ -318,6 +497,16 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
     st = [(0, N), (.40, HND(-.6, at=(-.44, 1.10, .22))), (.86, HND(-1.1, at=(-.47, 1.20, .16)))] + [q for i, b_ in enumerate(B9) for q in ((b_, HND(i)), (b_ + .13, HND(i + .22)))]
     KNL = lambda **q: pose_(**{**dict(x=.24, hip=(.01, -.40, .02), hr=(.05, 0, 0), head=(-.38, .0, 0), L=(.05, .28, 0, 0), R=(.05, -.38, 0, 1.15), at=(-.12, .80, .50), u=(.02, -.72, .69), fr=(0, .69, .72), lh=(.52, .84, .14), sh=(1.10, .03, .02), gate=0., sink=SK), **q})
     play_('great8', 6.6, st + [(3.55, PT(.0, .10)), (4.15, PIN(-.06, head=(-.05, 0, 0), x=.02, gate=.20)), (4.75, PIN(.04, gate=.46)), (5.08, PIN(.09, gate=.50, x=-.18)), (5.25, KNL()), (5.55, KNL(x=.27, hip=(.01, -.42, .02))), (6.10, END(hip=(0, -.12, .02), R=(.07, -.22, 0, .3))), (6.6, N)], mk(B9 + [5.25]))
+
+    # ---- two more plain attacks: the wall thrown into their faces and the sword behind it, once round; and the point dragged along the ground, up, a shoulder, and down from the air
+    BSH = lambda **q: pose_(**{**dict(x=.30, y=-.40, z=-.04, hip=(.02, -.15, .10), hr=(.04, -.12, 0), head=(-.30, .30, 0), L=(.08, .26, 0, 0), R=(.11, -.20, 0, .3), at=(-.54, 1.06, .06), u=(-.66, -.10, .74), lh=(.24, 1.08, .74), sh=(.08, -.03, 0), gate=.10), **q})
+    play_('attack3', 2.7, [(0, N), (.34, GET(y=.18, lh=(.48, 1.00, .22), sh=(.80, 0, 0))), (.78, pose_(-.10, .52, .05, (.0, -.13, -.07), (0, .14, 0), (-.05, -.40, 0), (.10, .06, 0, 0), (.10, -.18, 0, .1), at=(-.46, 1.02, .30), u=(-.40, -.20, .88), lh=(.60, 1.10, .06), sh=(1.0, -.08, .06), gate=.34)), (.88, pose_(-.08, .56, .05, (.0, -.14, -.07), (0, .14, 0), (-.05, -.42, 0), (.10, .06, 0, 0), (.10, -.18, 0, .1), at=(-.46, 1.02, .30), u=(-.40, -.20, .88), lh=(.60, 1.12, .05), sh=(1.0, -.08, .06), gate=.36)),
+        (1.05, BSH()), (1.17, BSH(x=.24, y=-.46, at=(-.54, 1.10, .0), u=(-.80, .02, .50))), (1.42, SWP(-.72, -1.70, .16, at=(-.50, 1.16, .10), x=.05, hip=(-.02, -.12, .0), lh=(.46, 1.02, .30), sh=(.50, 0, 0), gate=.30)), (1.66, SWP(-.66, -1.62, .06, at=(-.50, 1.14, .14), x=.08, hip=(-.02, -.14, .0), lh=(.50, 1.00, .26), sh=(.65, 0, 0), gate=.44)), (1.80, SWP(.14, -.02, -.16, x=.22, hip=(.02, -.17, .05))), (1.96, SWP(.56, .85, -.12, x=.22, hip=(.03, -.19, .05))), (2.14, SWP(.54, .92, .0, x=.16)), (2.42, END()), (2.7, N)], mk([1.05, 1.80]))
+    LOWC = lambda **q: pose_(**{**dict(x=.16, y=-.56, z=-.06, hip=(-.04, -.20, -.03), hr=(0, -.18, 0), head=(-.16, .46, 0), L=(.08, .22, 0, 0), R=(.12, -.20, 0, .1), at=(-.56, .98, .02), u=(-.66, -.62, .10), fr=(-.3, 0, 1), lh=(.44, 1.02, .34), sh=(.45, -.04, 0), gate=.10, sink=SK), **q})
+    RIS = lambda q_=0., **q: pose_(**{**dict(x=-.04 - .10 * q_, y=.30 + .22 * q_, z=.05, hip=(.03, -.08 + .04 * q_, .05), hr=(0, .12, 0), head=(-.20, -.24, 0), L=(.09, .18, 0, 0), R=(.10, -.22, 0, .35), at=(-.14, 1.30 + .24 * q_, .56 - .06 * q_), u=(.10 + .50 * q_, .40 + .50 * q_, .85 - .60 * q_), fr=(-.6, .5, .3), lh=(.54, .98, .14), sh=(.95, 0, 0), gate=.40), **q})
+    play_('attack4', 3.0, [(0, N), (.36, LOWC(y=-.34, at=(-.52, .96, .12), u=(-.50, -.60, .55))), (.80, LOWC()), (.88, LOWC(x=.18, hip=(-.04, -.22, -.03))), (1.05, RIS(0.)), (1.17, RIS(1.)),
+        (1.40, pose_(.26, .30, .04, (.02, -.17, .06), (.03, .10, 0), (-.30, -.22, 0), (.08, .20, 0, 0), (.10, -.20, 0, .2), at=(-.42, 1.36, .26), u=(-.36, .70, .50), fr=(0, -.3, 1), lh=(.34, 1.10, .62), sh=(.35, -.04, 0), gate=.10)),      # the shoulder with the tower on it goes first
+        (1.62, pose_(.20, .10, .0, (.0, -.22, .02), (.03, .04, 0), (-.30, -.05, 0), (.08, .18, 0, 0), (.10, -.18, 0, .2), at=(-.42, 1.44, .22), u=(-.28, .84, .30), fr=(0, -.3, 1), lh=(.40, 1.06, .52), sh=(.42, -.02, 0), gate=.20)), (1.86, UP(gate=.55)), (1.94, OV()), (2.04, CUT(hip=(.02, -.24, .10), lh=(.50, .82, .36), sh=(.55, .04, 0))), (2.28, CUT(x=.32, hip=(.02, -.25, .10), lh=(.50, .81, .36), sh=(.55, .04, 0))), (2.66, END()), (3.0, N)], mk([1.05, 2.04]))
 
     # ==== down, and up again
     slerp = lambda R0, R1, q: R0 @ Rotation.from_rotvec(Rotation.from_matrix(R0.T @ R1).as_rotvec() * q).as_matrix()
@@ -371,7 +560,7 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
     TP, KP = [q / 2.4 for q, _ in PK], [v for _, v in PK]
 
     def phase(t): now.update(t=t * 2.4, beats=[1.42], secs=2.4, limp=smooth(.1, .9, t * 2.4) * (1 - smooth(1.26, 1.50, t * 2.4))); return lay(show(kf(t, TP, KP)))
-    C.bake('phase', phase, 2.4, False)
+    C.bake('phase', danced(m, phase, 2.4, quick=.34), 2.4, False)
 
     # die: struck, he leans on his sword; the knee gives, then the back, then the head. Then the stones let go of him: towers, wall, sword, and the gate last
     LOW = KN.copy(); LOW[0] += .16; LOW[4] -= .010; LOW[9] += .12; HED = LOW.copy(); HED[9] += .32; HED[0] += .06
@@ -392,4 +581,4 @@ def motion(h, k, sk, M, HANG, name='trum_03', rage=False):
     for b, t0, *_ in FALL: free_[b] = fallen(t0, False).glob(b)
     C.bake('die', lambda t: lay(upright(fallen(t * 4.3), HANG)), 4.3, False)
     lights = [dict(bone='chest', off=[.070 * k, .10 * k, .30 * k], col='ff9030' if rage else 'ffa040', range=4.6 if rage else 3.6, power=1.1 if rage else .9)] + ([dict(bone='thapL', off=[.12 * k, .55 * k, -.03 * k], col='ff7a20', range=4., power=.8)] if rage else [])
-    return finish(name, sk, M, C, ('77756e', '64282a', '85817b', '64282a', 'ffab4a', 'd2c9b4'), sk.meta['speed'], 4.0, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, feet=['footL', 'footR', 'toeL', 'toeR']))
+    return finish(name, sk, M, C, ('77756e', '64282a', '85817b', '64282a', 'ffab4a', 'd2c9b4'), sk.meta['speed'], 4.0, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, bias=2.5, near=13., vet=['itemR'], feet=['footL', 'footR', 'toeL', 'toeR']))
