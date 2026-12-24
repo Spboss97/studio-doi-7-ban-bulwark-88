@@ -3,9 +3,10 @@ extends Node3D
 ## The hidden tales: in each of the ten quiet hidden maps someone tells one, and asks for something in return (maps/ke-an.json; the ten make one story, COT-TRUYEN-AN.md).
 ## A tale: who (whose body), name, pal or ghost (pale as frost) and scale (how it is changed), wonder (what the map does, scripts/wonder.gd), lines ("Cai: ..." is said by him), after (small talk), quest.
 ## A quest: kind cham (n places to touch on the map "at"), thu_tu (the same, one after the other as they light up), lang (thu_tu, then stand still), ha (fell its n strongest); ask, remind, thanks, goal.
+## prop: what stands at each of those places, whether he was asked or not (scripts/legend_things.gd): "fire", "seed", "bell". It stays as he left it.
 ## How far he is stays in Bag.done: "ke:KEY" 1 asked, 2 done, 3 thanked; "ke:KEY:i" 1 for each place touched. The places are found by rule, so a map may be redrawn.
 
-const LIST := "res://maps/ke-an.json"; const REACH := 1.5; const STILL := 3.6
+const Things := preload("res://scripts/legend_things.gd"); const LIST := "res://maps/ke-an.json"; const REACH := 1.5; const STILL := 3.6
 static var book := {}
 class Spot extends Node3D:      # the light on the ground and the thin pillar over what is to be touched
 	var glows: Array[ShaderMaterial] = []
@@ -16,7 +17,7 @@ class Spot extends Node3D:      # the light on the ground and the thin pillar ov
 			else: m.set_shader_parameter("form", 1); m.set_shader_parameter("what", 2); m.set_shader_parameter("dim", Vector4(r * 0.34, r * 0.42, 2.6, 1.0)); m.set_shader_parameter("power", 0.38)
 			m.set_shader_parameter("c1", c.lightened(0.15)); m.set_shader_parameter("c2", c.darkened(0.45)); m.set_shader_parameter("k", 0.8); n.material_override = m; n.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 5, 4)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); glows.append(m)
 
-var world: Node3D; var bag: Bag; var tale := {}; var key := ""; var teller: Folk; var wonder: Wonder; var marks := []; var hunts := {}; var near := -1; var ask := Label.new(); var still := -1.0; var was := Vector2.INF; var turn := 0; var from := 0      # marks: {of, i, at, node, glow, light, done}
+var world: Node3D; var bag: Bag; var tale := {}; var key := ""; var teller: Folk; var wonder: Wonder; var marks := []; var hunts := {}; var near := -1; var ask := Label.new(); var still := -1.0; var was := Vector2.INF; var turn := 0; var from := 0; var places := {}; var props := []; var held := 0.0      # marks: {of, i, at, node, glow, light, done}; places: key -> where; props: {of, i, kind, node, looks, bell, on, swing}
 
 static func all() -> Dictionary:
 	if book.is_empty(): book = JSON.parse_string(FileAccess.get_file_as_string(LIST))
@@ -39,6 +40,8 @@ func begin(w: Node3D, ui: CanvasLayer) -> void:
 	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffe9a8")); ask.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if tale and world.folk:
 		teller = world.folk[0]; teller.id = "ke"; wonder = Wonder.make(world, tale.wonder, Vector2(teller.position.x, teller.position.z)); add_child(wonder); _script(); if at_(bag, key) > 0 or "no" in OS.get_cmdline_user_args(): wonder.bloom(true)
+	for a in OS.get_cmdline_user_args(): if a.begins_with("ke="): for k in all(): bag.done[mark(k)] = int(a.substr(3))      # for pictures: 1 asked, 2 done
+	for k in all(): if all()[k].quest.at == key and all()[k].quest.has("prop"): _stand(k)
 	for k in all(): if all()[k].quest.at == key and at_(bag, k) == 1: _lay(k)
 	world.herd.fell.connect(_fell)
 	if world.words() and world.words()[0] == "ke": _check.call_deferred()
@@ -74,7 +77,7 @@ func _lay(k: String) -> void:      # lays down what is to be done on this map
 	var q: Dictionary = all()[k].quest
 	if k != key: get_tree().create_timer(2.5).timeout.connect(_goal.bind(k))
 	if q.kind == "ha": hunts[k] = 0; return
-	var spots := _spots(k, int(q.n), q.get("by", []))
+	var spots: Array = places[k] if k in places else _spots(k, int(q.n), q.get("by", []))
 	for i in spots.size():
 		var p: Vector2 = spots[i]; var at := Vector3(p.x, Land.floor_at(p.x, p.y), p.y); var g := Spot.new(Color("ffd36a"), 0.55); g.position = at; add_child(g); var t: Thing = null
 		if q.item: t = Thing.make(q.item, 1); g.add_child(t); t.position.y = 0.35; var b := t.look.mesh.get_aabb().size; t.scale = Vector3.ONE * clampf(0.5 / maxf(b.x, maxf(b.y, b.z)), 0.3, 2.6)
@@ -82,16 +85,40 @@ func _lay(k: String) -> void:      # lays down what is to be done on this map
 		marks.append({"of": k, "i": i, "at": p, "node": g, "thing": t, "light": l, "k": 0.0, "done": q.kind == "cham" and bag.done.has("%s:%d" % [mark(k), i])})
 	turn = 0; still = -1.0
 
+func _stand(k: String) -> void:      # the things he will touch; they are there from the first
+	var q: Dictionary = all()[k].quest; places[k] = _spots(k, int(q.n), q.get("by", []), 0.62 if q.prop == "fire" else 0.5); var mt: ShaderMaterial = world.sm("thing", {"mossy": 0.35 if q.prop == "bell" else 0.0, "grounded": 0.7})
+	for i in places[k].size():
+		var p: Vector2 = places[k][i]; var n := Node3D.new(); n.position = Vector3(p.x, Land.floor_at(p.x, p.y), p.y); n.rotation.y = i * 2.4 if q.prop != "bell" else i * 0.7 - 1.4; n.scale = Vector3.ONE * (1.25 if q.prop == "bell" else 1.0); add_child(n); var looks := []; var bells := []
+		for state in 2:
+			var one := Node3D.new(); n.add_child(one); looks.append(one); one.visible = state == 0; var made := Things.make(q.prop, state, i)
+			for j in made.size(): var b := MeshInstance3D.new(); b.mesh = made[j].mesh(mt); one.add_child(b); if j == 1: b.position = Things.PIVOT; bells.append(b)
+		props.append({"of": k, "i": i, "kind": q.prop, "node": n, "looks": looks, "bells": bells, "on": false, "swing": 0.0})
+
+## He stands right on a place he is to touch: E is for that, whoever and whatever else is near.
+func on_it() -> bool:
+	if held > 0.0: return true      # the same press of the key must not also begin a talk
+	var h: Vector2 = world.herd.here() if world else Vector2.INF; return marks.any(func(m): return not m.done and (all()[m.of].quest.kind == "cham" or m.i == turn) and h.distance_to(m.at) < 0.8)
+func _is_on(t: Dictionary) -> bool: return at_(bag, t.of) >= 2 or marks.any(func(m): return m.of == t.of and m.i == t.i and m.done)
+func _turn_on(t: Dictionary) -> void:
+	t.on = not t.on; t.looks[0].visible = not t.on; t.looks[1].visible = t.on; t.swing = 1.0 if t.on else 0.4; if not t.on or t.has("lit"): return
+	t.lit = true; var p: Vector3 = t.node.position
+	if t.kind == "seed": world.lamp(p + Vector3(0, 0.6, 0.1), Color("9fe88a"), 0.7, 2.2, false)
+	if t.kind != "fire": return
+	world.lamp(p + Vector3(0, 0.85, 0), Color("ff8a35"), 3.6, 7.5, false)
+	for i in 3:
+		var f := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(0.80, 0.95) * (1.0 - 0.18 * i); f.mesh = m; f.material_override = world.sm("flame", {"seed": i * 3.7 + p.x, "power": 2.0}); f.position = p + Vector3((i - 1) * 0.09, 0.46, 0.05 * i); f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(f)
+	world.puffs(p + Vector3(0, 1.3, 0), 12, 3.2, 0.8, 0.65, Color(0.45, 0.45, 0.45, 0.13)); world.puffs(p + Vector3(0, 0.5, 0), 18, 1.6, 0.042, 1.3, Color(1.0, 0.55, 0.15), true, Vector3(0.2, 0.1, 0.2), 0.3, 0.8, false)
+
 ## Where they are: free ground he can walk to, far from each other, from the mouths, from chests and people; by: beside things of these kinds.
-func _spots(k: String, n: int, by: Array) -> Array:
+func _spots(k: String, n: int, by: Array, wide := 0.0) -> Array:      # wide: so much level ground, for what stands there
 	var way: Way = world.herd.way; var far := _far(); var r := RandomNumberGenerator.new(); r.seed = hash(k + "ke"); var out := []; var e := Land.EDGE; var some := []; var plan: Dictionary = world.plan
-	var shun: Array = world.hidden.doors.map(func(d): return [d.front, 2.6]) + world.story.laid.map(func(q): return [Vector2(q[1], q[2]), 1.9]) + world.story.secrets.map(func(c): return [Vector2(c.to.x, c.to.z), 2.1]) + world.folk.map(func(f): return [Vector2(f.position.x, f.position.z), 3.1])
+	var shun: Array = world.hidden.doors.map(func(d): return [d.front, 2.6]) + world.story.laid.map(func(q): return [Vector2(q[1], q[2]), 1.9]) + world.story.secrets.map(func(c): return [Vector2(c.to.x, c.to.z), 2.1]) + world.folk.map(func(f): return [Vector2(f.position.x, f.position.z), 3.1]) + (plan.things.filter(func(q): return q[0] == "campfire").map(func(q): return [Vector2(q[1], q[2]), 6.0]) if wide > 0.55 else []) + world.story.beds.map(func(q): return [q, 1.75])      # not beside what grows wild: E would gather that
 	var beside: Array = plan.things.filter(func(q): return q[0] in by).map(func(q): return Vector2(q[1], q[2]))
 	for ease in [1.0, 0.75, 0.5]:
 		some.clear()
 		for i in 1800:
 			var p := e.position + Vector2(r.randf(), r.randf()) * e.size; if beside: p = beside[i % beside.size()] + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.5, 1.9)
-			var c := way.cell(p); if way.room(p) < 0.42 or far[c] == Way.FAR or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or shun.any(func(q): return p.distance_to(q[0]) < q[1] * ease): continue
+			var c := way.cell(p); if way.room(p) < maxf(0.42, wide * ease) or wide > 0.0 and not _level(p, wide, 0.09 / ease) or far[c] == Way.FAR or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or shun.any(func(q): return p.distance_to(q[0]) < q[1] * ease): continue
 			some.append(p)
 		out.clear(); var gap := INF
 		while some and out.size() < n:      # always the one that is farthest from those there are
@@ -107,12 +134,13 @@ func _spots(k: String, n: int, by: Array) -> Array:
 	if by: out.sort_custom(func(a, b): return hash(str(a) + k) < hash(str(b) + k))      # those that light up one after the other are not in a row
 	return out
 
+func _level(p: Vector2, wide: float, most: float) -> bool: var y := Land.h(p.x, p.y); return range(8).all(func(i): var q := p + Vector2.from_angle(i * TAU / 8.0) * wide; return absf(Land.h(q.x, q.y) - y) < most)
 func _far() -> PackedInt32Array: return world.roads.spread(Vector2(world.plan.start[0], world.plan.start[1]), 0.36)      # where he can get to
 
 func _left(k: String) -> int: return marks.filter(func(m): return m.of == k and not m.done).size()
 
 func touch(m: Dictionary) -> void:
-	var q: Dictionary = all()[m.of].quest; var hud: Hud = world.story.hud; world.hero.pick_up()
+	var q: Dictionary = all()[m.of].quest; var hud: Hud = world.story.hud; held = 0.3; world.hero.pick_up()
 	if q.kind != "cham" and m.i != turn: _again("Nhầm nhịp rồi, nghe lại từ đầu"); return
 	m.done = true; world.hero.cast(Spells.shine(m.node.position, Color("ffd36a"), 0.7)); if m.thing: m.thing.visible = false
 	if q.kind == "cham": bag.done["%s:%d" % [mark(m.of), m.i]] = 1; _keep()
@@ -136,6 +164,7 @@ func _won(k: String) -> void:
 
 func _process(dt: float) -> void:
 	if world == null: return
+	held -= dt
 	if teller and teller.lines and teller.at >= teller.lines.size() and at_(bag, key) in [0, 2] and (not teller.telling or not teller.talking): _told()
 	var h: Vector2 = world.herd.here(); near = -1; var best := REACH; var free: bool = world.near_one == null and world.partner == null and world.story.near == null and not world.hero.down
 	for i in marks.size():
@@ -143,6 +172,9 @@ func _process(dt: float) -> void:
 		m.light.light_energy = m.k * 1.5; for g in m.node.glows: g.set_shader_parameter("fade", m.k); g.set_shader_parameter("t", Time.get_ticks_msec() / 1000.0)
 		if m.thing: m.thing.rotation.y += dt
 		if not m.done and h.distance_to(m.at) < best: best = h.distance_to(m.at); near = i
+	for t in props:
+		if _is_on(t) != t.on: _turn_on(t)
+		t.swing = move_toward(t.swing, 0.0, dt * 0.30); for b in t.bells: b.rotation.z = sin(Time.get_ticks_msec() * 0.0062) * 0.42 * t.swing * t.swing + sin(Time.get_ticks_msec() * 0.0011 + t.i * 2.0) * 0.035
 	if not free: near = -1
 	elif near >= 0: world.hidden.near = -1; world.hidden.ask.visible = false      # the key E is for this one, not for the way out beside it
 	if still >= 0.0:      # the tenth beat: he must not stir
@@ -184,7 +216,7 @@ func _do(k: String, bad: Array) -> void:
 			await _wait(1.0); turn = 0; for m in mine: m.done = false
 		for go in 2 if q.kind == "lang" else 1:
 			for m in mine:
-				if not await _to(m.at, 0.5) or near < 0 or marks[near] != m: bad.append("%s: place %d at %s cannot be touched: %s" % [k, m.i, m.at, [near, world.herd.here(), world.near_one, world.story.near, world.hidden.near, marks.map(func(x): return x.at)]]); return
+				if not await _to(m.at, 0.5) or near < 0 or marks[near] != m: bad.append("%s: place %d at %s cannot be touched: %s" % [k, m.i, m.at, [near, world.herd.here(), world.near_one, world.story.near, world.hidden.near, marks.map(func(x): return x.at), "talking" if world.partner else "", turn]]); return
 				await _press(); if not m.done: bad.append("%s: E at place %d did nothing" % [k, m.i]); return
 			if q.kind == "lang" and go == 0: await _wait(1.6); await _to(mine[0].at, 0.5); await _wait(0.2); if turn != 0 or at_(bag, k) != 1: bad.append("he stirred and it did not begin again")
 		if q.kind == "lang": await _wait(STILL + 0.4)
@@ -202,4 +234,5 @@ func _check() -> void:
 			else: bag.done[mark(key)] = 2; _script()
 			var lay := get_tree().get_nodes_in_group("loot").size(); await _hear(bad, q.thanks.size()); var gifts := get_tree().get_nodes_in_group("loot").size() - lay; if gifts < 5: bad.append("%d gifts" % gifts)
 	elif here.is_empty(): bad.append("no tale has to do with this map")
+	if "cho" in OS.get_cmdline_user_args(): print("CHO ", props.map(func(t): return [t.kind, snappedf(t.node.position.x, 0.1), snappedf(t.node.position.z, 0.1)]))
 	print("KE %s: %s, %d places, %d points of light" % ["OK" if bad.is_empty() else "BAD %s" % [bad], tale.title if tale else str(here), marks.size(), wonder.n if wonder else 0]); get_tree().quit(int(not bad.is_empty()))
