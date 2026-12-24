@@ -3,6 +3,7 @@ The ten maps cNN-m10, the ten a side boss haunts (Rival.HOMES) and the Black Cas
 With --that: a middling Cai of that chapter with one life; how often does he win, and in how many seconds?
 --ne 90: he sees 90 of 100 blows early enough and steps out of their way (50 if not said). --binh 6: with six flasks, not three.
 --diem manh | deu: he has spent the points of his level, on strength and life, or evenly on all five (scripts/merit.gd); not said: none.
+--trum 120: the boss has 120 of 100 of his life and his strength.
 With --ket (all maps that have a file, or those named): creatures whose leap was cut off, and Cai pressed into a slope or a bank."""
 import json, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,7 +27,7 @@ if ket:
 
 def run(q, *more):
     k, lot = q
-    try: r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "--fixed-fps", "60", "--", "quest", "san-that" if that else "san", f"res://maps/{k}.json", f"lot={lot}", f"ne={opt('--ne', 50) / 100}", f"binh={opt('--binh', 3)}", *([f"diem={v[v.index('--diem') + 1]}"] if "--diem" in v else []), *more], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=170); out = r.stdout + r.stderr
+    try: r = subprocess.run([GODOT, "--headless", "--path", str(ROOT), "--fixed-fps", "60", "--", "quest", "san-that" if that else "san", f"res://maps/{k}.json", f"lot={lot}", f"ne={opt('--ne', 50) / 100}", f"binh={opt('--binh', 3)}", *([f"diem={v[v.index('--diem') + 1]}"] if "--diem" in v else []), f"trum={opt('--trum', 100) / 100}", *more], capture_output=True, text=True, encoding="utf8", errors="replace", timeout=170); out = r.stdout + r.stderr
     except subprocess.TimeoutExpired as e: out = (e.stdout or b"").decode("utf8", "replace") + "\nFAIL no answer in 170 s"
     m = re.search(r"^TRAN (.*)$", out, re.M); return k, lot, json.loads(m[1]) if m else {}, re.findall(r"^(?:FAIL|SCRIPT ERROR:?) (.*)$", out, re.M) + ([] if m else ["no result"])
 
