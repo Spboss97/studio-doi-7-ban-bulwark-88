@@ -487,5 +487,28 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 - `hero.rise(at)`: về trại thì nằm rồi đứng dậy. Trong khoảng 1,7 giây ấy Cai chưa đi, chưa đánh được và không mất máu (đã tự chọn vì dễ bỏ: xoá biến `rising`).
 - Đo trên khung xương: hông nằm cao 14 cm so với đất, gối và cổ chân không xuống dưới mặt đất. `soat`, `co_tay`, phòng trưng bày, kho đồ và tám bài `quest` (rests, duo, foes, blows, gear, king, finds, ally) đều đạt.
 - Chưa thử: ngã trên dốc và trong nước nông. Cằm và áo choàng vẫn coi đất là phẳng.
-- Ghế trong cảnh Mari dìu Cai: đã tự chọn ghế gỗ dựng thử, cao như ghế trong `Joinery.SEATS`; **chưa đặt** vào làng chài thật. Quản lý 1 cứ chọn chỗ.
+- Ghế trong cảnh Mari dìu Cai: đã tự chọn `Props.chair` (mặt ghế cao 0,44 m; `wood_chair` trong `Joinery.SEATS` cao 0,45 m), dựng trong cảnh thử, **chưa đặt** vào làng chài thật. Quản lý 1 cứ chọn chỗ.
 - Việc kế tiếp của tôi: phần đồ hoạ trong `LICH-DEM.md` (`props.gd`, `shore.gd`, `loot.gd`), rồi `phu_04` đến `phu_06`.
+
+## 24/12: đồ vật trên map nặn lại (NHÂN VẬT, Quản lý 2)
+
+Mã mới ở `scripts/wares.gd`; các hàm cũ trong `props.gd` giữ nguyên tên và cách gọi, chỉ gọi sang đó. Kích thước chiếm chỗ, vật cản, chỗ đèn và độ cao mặt ghế không đổi.
+
+| Món | Tam giác trước | Tam giác sau (ba dáng) |
+|---|---|---|
+| `anvil` | 356 | 1.506 đến 1.634: đe trống, móng ngựa còn đỏ, lưỡi kiếm đang nắn |
+| `trough` | 220 | 850 đến 1.500: máng ván, thân cây khoét, máng đá |
+| `fire` | 12.252 | khoảng 4.000 đến 4.800: nồi ba chân, xiên cá, ấm treo |
+| `bench` | 780 | 630 đến 1.300: nửa thân cây, ghế ván, tấm gỗ dày trên đá |
+| `chair` | 504 | 930 đến 1.450: lưng thang, lưng khoét tim, mặt cói |
+| `goods` | 3.508 | 6.600 đến 8.500 |
+| `barrels` | 1.208 | 4.400 đến 5.800 |
+| `lantern` | 1.332 | 1.550 đến 1.600 |
+| `sign_` | 164 | 1.800 đến 2.700 |
+| `boat` | 1.256 | khoảng 4.800 |
+| `bridge` | 2.200 | khoảng 7.500: ván gãy, đinh, ván vá, rêu sát nước |
+
+- `world.gd` (tệp của MAP) sửa một dòng: các món trong `Wares.THREE` dựng ba dáng mỗi map thay vì hai.
+- `shore.gd`, rương và đồ rơi: đã xem, đang đẹp nên để nguyên (đã tự chọn, dễ làm thêm sau). `shore.gd` phần lớn mới có hai dáng.
+- Đạt: `quest sit` trên bốn map, `rests`, `finds`, `foes`, `duo`. Đã xem ảnh trong game ở `c03-m01`. Chưa đo FPS; chưa xem trên map tuyết và map cháy.
+- Có lớp mới (`Wares`): ai chạy Godot bằng lệnh thì chạy `--import` một lần trước.
