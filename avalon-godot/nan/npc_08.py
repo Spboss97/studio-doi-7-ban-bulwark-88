@@ -34,7 +34,7 @@ def npc_08():
     for s_ in (1, -1): b_ = np.linspace(.20, .66, 7) * s_; o = np.stack([np.sin(b_), 0 * b_, np.cos(b_)], 1); q = cl.hit(o * .24 + A(0, .170, -.01), -o, .0215); h.onhead(tube(q, np.tile([.0022, .0036], (7, 1)), 5, ref=o, stuff=LEATHER, col=C_('1c1512')))
     browband(h, .166, .006, .006, .003, .014, '5a4030', 30)
     # quần da, ủng lông; áo da dày, váy da hai lớp, thắt lưng rộng màu băng
-    h.trousers(col='4d443d', low=.24, tris=4200, loose=.012); h.boots(.42, '574639', straps=2, buckle=IRON, grow=.030); m_ = J['shin'] * .75 + J['foot'] * .25; a = circ(26); M_ = lambda y, r: np.stack([m_[0] + np.sin(a) * r * k, np.full(26, y * k), m_[2] - .006 + np.cos(a) * r * k], 1); LOCK[:] = [3, 3]; [h.furband(np.concatenate([M_(y, r)] * 2)[:27], 34, .085 * k, .021, c_, ['shinL', 'footL'], seed=int(y * 100), mirror=True, tipcol=FROST, droop=.9) for y, r, c_ in ((.42, .088, FUR2), (.32, .086, FUR))]; LOCK[:] = [5, 4]
+    h.trousers(col='4d443d', low=.24, tris=4200, loose=.008); h.boots(.42, '574639', straps=2, buckle=IRON, grow=.030); m_ = J['shin'] * .75 + J['foot'] * .25; a = circ(26); M_ = lambda y, r: np.stack([m_[0] + np.sin(a) * r * k, np.full(26, y * k), m_[2] - .006 + np.cos(a) * r * k], 1); LOCK[:] = [3, 3]; [h.furband(np.concatenate([M_(y, r)] * 2)[:27], 34, .085 * k, .021, c_, ['shinL', 'footL'], seed=int(y * 100), mirror=True, tipcol=FROST, droop=.9) for y, r, c_ in ((.42, .088, FUR2), (.32, .086, FUR))]; LOCK[:] = [5, 4]
     with fine(.62): co = h.shirt(.040, .93, .030, .92, col=HIDE, amp=1.2, tris=7600, stuff=LEATHER, open_neck=1.47)
     smear(last(h)[0], '8b7a68', .5, 9.); s, G = h.skirt(up(1.03), up(.40), .15, 7, .018, HIDE, grow=.050, rows=12, cols=48, trim=ICE, trimw=.12, thick=.008, stuff=LEATHER); smear(s, '8b7a68', .5, 8.); smear(s, FROST, .55, 12., .45, .7, by=lambda v: smooth(up(.65), up(.42), v[:, 1]))
     s2, G2 = h.skirt(up(1.04), up(.72), .12, 6, .012, ICE, grow=.066, rows=7, cols=42, trim='c7ccc9', trimw=.10, thick=.006); smear(s2, '3f5a6c', .5, 10.); b, p, n = h.band(co.core, up(1.045), .066, .010, '3f3029', ['hips', 'spine'], lift=.026); h.buckle(p[0], n[0], .040, IRON * 1.3, 'hips', round_=True)
@@ -63,7 +63,7 @@ def npc_08():
     # chiếc mũ sắt treo ở hông trái
     HP = J['hips'] + A(.315, -.075, .050) * k; HR = rot((0, 0, 1), .30) @ rot((0, 1, 0), 1.2); h.sk.add('helm', 'hips', HP); put(h, helmet(), 'helm', HR, HP); M.add(tube([HP + A(-.09, .16, 0), HP + A(-.03, .135, 0)], .006, 5, stuff=LEATHER, col=C_('3a2a20')), 'hips')
 
-    m = Mover(h, .10, dict(feet=((.045, .05), (.055, -.05)), shift=.014, hipr=.012, nod=.08)); C = Clips(h.sk)
+    m = Mover(h, .10, dict(feet=((.045, .05), (.055, -.05)), shift=.014, hipr=.012, nod=.08)); C = hop(h, dict(cuoi=.2, nheo=.25))
 
     def arms(p, t, mode):
         if mode == 'walk': m.swing(p, t, 0, .75, 'R'); b = p.glob('armL')[1] / k; m.hand(p, 'L', b + A(.20, -.40, .10 + .05 * np.cos(TAU * t)), (.8, -.1, -.9), curl=.5); return

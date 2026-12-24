@@ -56,7 +56,7 @@ def npc_05():
     ROD = .40; h.held(join([tube([[0, -.10, 0], [0, .2, 0], [0, ROD - .02, 0]], [.0085, .0070, .0055], 7, n=5, stuff=WOOD, col=hexc('6b4a30')), lathe([(0, .02), (.008, .015), (.017, -.012), (.013, -.010), (0, .008)], 9, stuff=METAL, col=hexc('b98d45')).map(None, (.028, ROD - .02, 0)), tube(curve([[0, ROD - .06, 0], [.014, ROD - .02, 0], [.028, ROD + .008, 0], [.028, ROD, 0]], 7), .003, 4, stuff=METAL, col=hexc('b98d45')), tube([[0, ROD - .03, 0], [0, ROD, 0]], .0026, 4, stuff=BONE, col=hexc(WAX)), flame(.95).map(None, (0, ROD - .002, 0))]))
     h.sk.meta['lights'] = [dict(bone='tray', off=[0, .16, .16], col='ffb765', range=2.4, power=.16)]
 
-    m = Mover(h, -.02, dict(feet=((-.02, .02), (-.015, -.02)), shift=.004, hipr=.005, nod=.10)); C = Clips(h.sk)
+    m = Mover(h, -.02, dict(feet=((-.02, .02), (-.015, -.02)), shift=.004, hipr=.005, nod=.10)); C = hop(h, dict(cuoi=.1, lo=.35))
 
     def tray(p, c, lit=(1, 1, 1, 1, 1), t=0.):
         """Khay ở c, lòng bàn tay trái đỡ dưới đáy."""

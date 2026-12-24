@@ -10,6 +10,11 @@ const SEEN := {   # how far (metres) the light body may stray from the true one
 	"qua_sat": 0.065,
 	"linh_khien": 0.055,
 	"thanh_nien": 0.008,      # a young face without a beard: at 0.0225 his mouth melts
+	"dan_0": 0.012,
+	"npc_04": 0.012,
+	"npc_05": 0.012,
+	"npc_07": 0.012,
+	"npc_10": 0.018,
 	"trum_10": 0.034,
 	"trum_01": 0.036,
 	"trum_01_2": 0.038,
