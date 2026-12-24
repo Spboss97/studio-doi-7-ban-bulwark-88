@@ -22,7 +22,7 @@ func run(world: Node3D, part: String) -> void:
 	if part == "san-ket": await _presses(lot); return
 	seed(lot); rng.seed = lot; s.rng.seed = lot; start = Vector2(w.plan.start[0], w.plan.start[1]); var out := Vector2(w.plan.exit[0], w.plan.exit[1])
 	if s.foes.is_empty(): print("FAIL no boss on this map"); w.get_tree().quit(1); return
-	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
+	f = s.foes[0]; s._ready_for(clampi(int(w.plan.get("land", 1)), 1, 10)); h.bag.goods["vp-thuoc_mau"] = flasks; h.bag.merit = _points(); h.wear(); h.hp = h.top; h.set_physics_process(false); Spells.peace = false; h.place(Vector3(start.x, 0, start.y)); await w.get_tree().physics_frame
 	w.creatures(-1, true); var made: int = w.herd.made; for b in w.herd.all: if b.at.distance_to(f.home) < b.r + f.wide: say("a creature is set out inside him", "%s at %s" % [b.name, xy(b.at)])
 	if "bay" in OS.get_cmdline_user_args():      # the trial of this trial: he stands in the middle of a thing, and that must be found out
 		for c in w.solids.get_children(): if c is CollisionShape3D and way.room(Vector2(c.position.x, c.position.z)) < -0.5: f.home = Vector2(c.position.x, c.position.z); f.global_position = Vector3(f.home.x, 0, f.home.y); break
@@ -52,7 +52,13 @@ func run(world: Node3D, part: String) -> void:
 		var n := 0; while flat().distance_to(out) > 0.9 and n < 60 * 60: n += 1; await _step(_to(out))
 		if n >= 60 * 60: say("no way on after the fight", "at %s" % xy(flat()))
 		if skills.size() < (2 if f is Rival else 3): say("he shows too little", str(skills))
-	print("TRAN ", JSON.stringify({"map": w.key, "ai": f.id, "ten": f.tag.text, "that": real, "kq": kq, "con": made, "con_lai": foes_left, "den": snappedf(came * DT, 0.1), "giay": snappedf(took, 0.1), "mau": roundi(maxf(f.hp, 0)), "tren": roundi(f.top), "thanh": f.act, "chieu": skills.size(), "binh": drunk, "cai": [roundi(h.hp), roundi(h.top)], "buong": let_go, "loi": bad})); w.get_tree().quit(int(not bad.is_empty()))
+	print("TRAN ", JSON.stringify({"map": w.key, "ai": f.id, "ten": f.tag.text, "that": real, "kq": kq, "con": made, "con_lai": foes_left, "den": snappedf(came * DT, 0.1), "giay": snappedf(took, 0.1), "mau": roundi(maxf(f.hp, 0)), "tren": roundi(f.top), "thanh": f.act, "chieu": skills.size(), "binh": drunk, "diem": h.bag.merit, "cai": [roundi(h.hp), roundi(h.top)], "buong": let_go, "loi": bad})); w.get_tree().quit(int(not bad.is_empty()))
+
+## diem=manh: all his points into strength and life; diem=deu: a like share in all five; without it he has not spent any.
+func _points() -> Array:
+	var l := Merit.none(); var n := Merit.left(h.bag); var how := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("diem="): how = a.substr(5)
+	if how: for i in n: l[i % (2 if how == "manh" else 5)] += 1
+	return l
 
 func _presses(lot: int) -> void:
 	seed(lot); rng.seed = lot; w.creatures(30, false); await w.get_tree().physics_frame; h.set_physics_process(false); Spells.peace = true; var up := 0; var hangs := 0

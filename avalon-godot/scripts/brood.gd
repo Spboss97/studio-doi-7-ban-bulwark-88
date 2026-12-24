@@ -252,7 +252,7 @@ func _open_shell(e: Dictionary, p: Dictionary) -> void:
 func feed(i: int, food: String) -> String:
 	var p: Dictionary = book().pets[i]; if p.full > 92.0: return "Nó no rồi."
 	if not story.bag.take(food): return ""
-	var likes: bool = FOODS[p.kind][0] == food; p.full = minf(100.0, p.full + (40.0 if likes else 25.0)); Sound.flat("uong"); grow(p, 12 if likes else 6); if is_instance_valid(pet) and is_same(pet.data, p): pet.life = minf(pet.top, pet.life + pet.top * 0.4); if pet.down: pet.lying = minf(pet.lying, 0.1)
+	var likes: bool = FOODS[p.kind][0] == food; p.full = minf(100.0, p.full + (40.0 if likes else 25.0)); Sound.flat("cai-uong"); grow(p, 12 if likes else 6); if is_instance_valid(pet) and is_same(pet.data, p): pet.life = minf(pet.top, pet.life + pet.top * 0.4); if pet.down: pet.lying = minf(pet.lying, 0.1)
 	return ""
 func embers(i: int, bed := false) -> String:      # a pinch of live embers in the nest
 	var e: Dictionary = (book().beds if bed else book().eggs)[i]; if e.warm >= need(int(e.clan)): return "Trứng đã đủ ấm."

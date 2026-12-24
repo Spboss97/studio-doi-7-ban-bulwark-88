@@ -1225,6 +1225,106 @@ Các map còn lại không thấy vật lơ lửng, chìm, cầu lệch, thiếu
 - **Quản lý 2:** nếu nặn lại `carys.py` thì chạy lại `nan/carys_diu.py` rồi `nan/thay.gd` (cách dùng ghi ở đầu tệp), không thì mất sáu động tác này.
 - **Chưa thử:** ngay trong làng chài, trên đất dốc, giọng đọc. Lúc dì quỳ, cây thương nằm trên cát sát mép váy, có lúc chạm qua.
 
+## Quản lý 4: âm thanh từng khu, chuyển động trên mọi map, nhạc nền và tiếng phố (24/12)
+
+**1. Đi thử đủ 128 map** (`python3 tuyen/thu-khu.py`; thả Cai đi khắp map, đo tiếng nghe được, chân, áo choàng, gió, tốc độ, lướt, lội nước).
+
+| Đo cùng một thước | Trước | Sau |
+|---|---|---|
+| Map có lỗi | 125/128 | 0/128 |
+| Map chỉ có một kiểu tiếng từ đầu tới cuối | 57 | 0 |
+| Map mà hai nơi khác nhau nhất nghe vẫn giống nhau | 53 | 0 |
+| Chân hở khỏi đất dốc | tới hơn 0,16 m | khoảng 0,1 m trở xuống |
+
+- `scripts/sound.gd`: mỗi map tự chia khu theo vật đang đứng ở đó (`PLACES`: rừng, mộ, nhà cháy, lò rèn, chợ, giếng, thư viện, băng, sân trùm...). Đi khoảng 10 m là tiếng nền đổi, trong hang và trong nhà có tiếng vang.
+- `hero.gd`, `ally.gd`: chân bám mặt dốc.
+
+**2. Nhạc nền: 20 bài không lời** (`scripts/songs.gd`). Mỗi vùng có bài riêng cho ban ngày và ban đêm; hết một bài thì nghỉ đúng 2 phút, chỉ còn tiếng thiên nhiên, rồi mới tới bài sau. Vùng hoang: êm, vừa phải. Phố và thành: nhanh hơn, có trống. Đánh nhau, trùm và ký ức vẫn dùng nhạc riêng rồi trả lại bài đang dở. Màn hình đầu có nút **Music**, bấm vào bài nào nghe bài đó.
+- Giai điệu: 20 điệu cổ được chơi lại nhiều, từ thế kỷ 13 tới 1651 (L'homme armé, Schiarazula Marazula, Greensleeves, Scarborough Fair, Belle qui tiens ma vie, La Mourisque...). Mỗi bài lặp vài vòng, mỗi vòng thêm một nhạc cụ, hòa âm đổi theo nhịp. Theo lời chủ dự án: bài đàn (lute, harp, psaltery) và bài **piano** xen kẽ ở mỗi nơi. `tuyen/nhac-co.py` tự tính ra tiếng, không lấy bản thu của ai.
+- `tuyen/nhac-ai.py` đưa 20 bài cho ACE-Step trong ComfyUI phối lại. Có `am/nhac-ai-NN.ogg` thì game dùng tệp đó, chưa có thì dùng `am/nhac-co-NN.ogg`.
+
+**3. Tiếng phố và làng** (`tuyen/tieng-pho.py`, cũng tự tính): tiếng nhiều người nói không rõ lời, tiếng ồn trắng êm, bước chân, xe; chuông 6, 12, 18 và 0 giờ; búa, vó ngựa, tiếng rao ở xa. Ngày và đêm khác nhau, càng gần đám đông càng rõ, mưa thì vắng.
+
+**4. Màn hình đầu:** nút Quit trên `main` bị đẩy ra khỏi mép dưới; đã thu gọn cột trái.
+
+**Đã thử:** `khu` 128 map, `am`, `quest map`, `quest boss`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Cần làm trên máy chủ dự án:** `python tuyen/am-thanh.py canh` để tạo các tiếng nền khác (gió, chim, nước...). Kho này công khai và giấy phép của các tiếng đó không cho đăng lại, nên chúng không nằm trong git. 33 tệp nhạc và tiếng phố thì có sẵn trong `am/`.
+**Việc của tôi còn lại trong `LICH-DEM.md`:** Mari và Carys dìu Cai, vết nứt đỏ ở c01-m07 và c01-m08, phép thử c07-m07: chưa làm, sau việc nhạc này.
+
+## Quản lý 4: tiếng chuyển động và tiếng chiêu của boss, boss phụ, tinh anh
+
+Trước đây 11 boss chính, 10 boss phụ và 12 tinh anh không có tệp tiếng nào (`gam-`, `doi-`, `chet-`, `gom-`, `no-` đều trống). Nay có 696 tệp trong `am/trum/` (8,5 MB), do `tuyen/tieng-trum.py` tính ra (numpy, scipy), không dùng bản thu nào.
+
+- **Chuyển động** (`scripts/stir.gd`, lớp `Stir`): nghe thẳng vào xương. Bàn chân chạm đất thì có `buoc-`, vũ khí, tay, đuôi, cánh vung nhanh thì có `vung-`, giáp, xích, vải, vảy thì có `dong-`; chuột chũi đào đất có `truot-`. Động tác mới thêm sau này tự có tiếng, không phải khai báo. Mỗi con có chất liệu riêng.
+- **Giọng**: gầm, kêu ngắn, đau, chết, sang mạng hai. Tiếng gầm lớn cách nhau ít nhất 9 giây, giữa đó là tiếng kêu ngắn.
+- **Chiêu**: 173 chiêu có tiếng riêng (`chieu-TÊN`), phát lúc chiêu trúng, chồng lên tiếng nguyên tố (`gom-`, `no-`). Thêm chiêu mới thì thêm một dòng vào bảng `C` hoặc `M` trong `tuyen/tieng-trum.py`; bài thử `am quai` báo chiêu nào còn thiếu.
+- `Sound` tìm trong `am/` trước, rồi mới tới `am/trum/`: tệp do ComfyUI làm sau này tự được ưu tiên.
+- `actor.gd`: boss và tinh anh ra ngoài khung hình, còn trong 40 m, đổi dáng ba khung một lần (trước là mười), để tiếng bước vẫn đúng nhịp.
+
+**Đã thử:** `thu-am-thanh.py` (thêm phần `than0` tới `than3`: cả 33 thân đi, chạy, làm từng động tác), 21 trận `quest san` đều thắng, nhiều nhất 22 tiếng cùng lúc (giới hạn 24), `quest map`, `quest boss`, `quest foes`, `quest chu`, `chu_anh.py` đều đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+**Thấy khi thử, không do phần này:** ở c02-m06 đồ rơi có lúc nằm chỗ không ai tới được (`a find nobody gets to`), bản cũ cũng bị; c09-m10 gặp một lần trong bốn trận.
+**Quái thường:** xem mục ngay dưới.
+
+## Quản lý 4: tiếng của 12 loài quái thường, tiếng vung vũ khí
+
+Thêm 147 tệp vào `am/trum/` (1,3 MB), cũng do `tuyen/tieng-trum.py` tính ra (bảng `B` và `SW`), không dùng bản thu nào.
+
+- **Mỗi loài** có 3 tiếng kêu, 3 tiếng đau, 2 tiếng chết và tiếng bước riêng (`hon_lanh`, `dom_lua` lướt đi nên không có bước; `qua_sat`, `doi_do` là tiếng cánh).
+- **Bước chân** dùng lại `Stir`: chỉ 3 con đang đi, trong 9 m quanh Cai, được nghe cùng lúc (`Stir.FEW`, `Stir.EAR`), để bầy đông không ồn và không tốn máy.
+- **Tiếng vung vũ khí** `vung-tay kiem thuong nang dao gay cung`: dùng chung cho quái, Cai và đồng đội; trước đây cũng không có tệp nào.
+- Sửa kèm: tinh anh đánh thường bị hai tiếng vung chồng nhau, nay chỉ còn tiếng riêng của nó.
+
+**Đã thử:** `thu-am-thanh.py` cả 8 phần đạt (thêm phần `bay`: 12 loài đi, chạy, đứng, đánh; chín con sói chỉ nghe ba); một trận bị 12 quái vây, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); `quest foes map ally chu`, `chu_anh.py` đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
+Đã gộp `main` a60918d (chuyển động mới) vào nhánh này và thử lại: 33 thân và 12 loài vẫn đúng nhịp, `quest chu foes map boss` đạt.
+**Tiếng của Cai và đồ vật:** xem mục ngay dưới.
+
+## Quản lý 4: tiếng của Cai và đồ vật
+
+Thêm 58 tệp vào `am/trum/` (0,5 MB), do `tuyen/tieng-trum.py` tính ra (bảng `STEP`, `CAI`, `THINGS`), không dùng bản thu nào.
+
+- **Bước chân của Cai** trên cỏ, đất, đá, gỗ, tuyết, nước, mỗi nền bốn tiếng khác nhau.
+- **Cai:** đau, gục, đứng dậy, lướt, hụt hơi, uống thuốc, tiếng chuông.
+- **Đồ vật và màn hình:** nhặt đồ, vàng, đồ hiếm, mặc, rèn, rương, rương khóa, đập thùng, lên cấp, bí mật, ký ức, nút bấm, túi, lật trang.
+- **Ba tiếng game gọi mà chưa ai làm:** `than-khi` (kiếm thứ mười thức tỉnh), `vung-lon`, `dau-thep`.
+- **Sửa lỗi cũ:** `entrance.gd` và `prologue.gd` gọi tên `no`, không tệp nào có tên đó nên boss đáp xuống và cú đánh văng Cai ở đoạn mở đầu đều im; nay là `no-da` và `no-bong`.
+- `thu-am-thanh.py` nay soát mọi tên tiếng viết trong `scripts/` và báo loại nào còn chưa có tệp.
+
+**Đã thử:** `thu-am-thanh.py` cả 8 phần, `quest chu map boss`, `chu_anh.py` đều đạt; game đọc được mọi tệp mới. **Chưa thử:** nghe bằng tai trong game, FPS; đoạn mở đầu và lúc boss đáp xuống chưa xem lại bằng mắt sau khi đổi tên tiếng.
+**Vẫn chưa có tệp:** sấm (`sam-`), tiếng nền thiên nhiên (`canh-`, trừ phố và làng), nhạc trận, nhạc trùm và nhạc màn hình đầu (`nhac-`): chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
+
+## Quản lý 4: thử tiếng quái và Cai ngay trong map
+
+Người chơi máy điều khiển Cai 45 giây trên mỗi map `c01-m03 c02-m04 c03-m05 c06-m04 c07-m05 c08-m05`, quái đặt như khi chơi thật; thu lại âm thanh game phát ra (`--write-movie`) và đo từng tiếng.
+
+- **Gặp đủ 12 loài**, loài nào cũng có tiếng kêu, đau, chết; bước chân có ở 10 loài biết đi hoặc bay. Bước của Cai đổi đúng theo cỏ, đất, đá, gỗ, tuyết, nước.
+- **Độ rõ:** đòn trúng, đau, chết cao hơn nhạc và tiếng nền chừng 17 tới 22 dB, bước của Cai chừng 11 dB, bước của quái ở gần 4 tới 8 dB; tinh anh đi ở xa trên 15 m chìm dưới nhạc.
+- **Không tiếng nào bị mất chỗ**, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); mức chặn chống rè chỉ chạm khoảng 1 % thời gian.
+- **Đã sửa:** Cai kêu đau dồn dập (có lúc cách nhau 0,27 giây), nay cách ít nhất 0,9 giây (`hero.gd`).
+- **Ghi nhận, không phải lỗi:** quái hầu như chỉ dùng chiêu; đòn thường (`vung-tay`, `vung-nang`) chỉ xảy ra khi đã có hai con khác đang ra chiêu.
+- **Còn thiếu:** câu nói của quái (`am/loi/quai-*`) chưa có tệp giọng trong kho, nên hiện chữ mà không có tiếng.
+- **Chưa thử:** nghe bằng tai người, FPS trên máy thật.
+
+## Quản lý 4: hạ tiếng hiệu ứng, mục Settings > Audio
+
+- **Hiệu ứng nhỏ lại** theo yêu cầu chủ dự án: đòn trúng, nổ, đau, chết nhỏ hơn chừng 8 dB, bước chân chừng 3 dB. Nguyên nhân cũ: tiếng phát sát Cai bị khuếch đại tới trần +3 dB; nay mỗi tiếng ở gần chỉ được to thêm 6 dB so với mức của nó (`_say` và `KINDS` trong `sound.gd`). Đo lại ba map: không còn chạm mức chặn chống rè.
+- **Settings > Audio** (`scripts/settings.gd`): ba thanh `Music`, `Ambience`, `Sound Effects`, có nút bớt và thêm từng 5 %, nghe đổi ngay và được lưu. Mở bằng phím `O` trong map hoặc nút `Settings` ở màn hình đầu (thay bốn thanh kéo nhỏ ở đó). Lời thoại đi theo thanh `Sound Effects`.
+- **Đang làm:** tiếng nền thiên nhiên, sấm, nhạc đánh nhau bằng `tuyen/nen-tran.py`; chưa có tệp trong kho.
+
+## Quản lý 4: cửa sổ Settings có năm mục, mở bằng F10
+
+- **Năm mục ở cột trái:** `Video`, `Graphics`, `Audio`, `Controls`, `Language`, vẫn kiểu khung cũ. Chỉ `Audio` có nội dung (ba thanh như trước). Chủ dự án dặn bốn mục kia **tạm để trống**, hiện `Coming soon`. Ai làm tiếp: `leaves["Video"]` trong `scripts/settings.gd` là chỗ đặt nội dung.
+- **Phím đổi từ O sang F10**, vì `main` đã dùng O cho cửa sổ tổ (`Nest`). Dòng nhắc phím đã sửa; Esc vẫn về bảng chọn map.
+- **Đã trộn `main`** f4b5aa5 (trứng và thú đi cùng).
+- **Sửa hai lỗi có sẵn trên `main`:** cho thú ăn gọi tiếng `uong` không tồn tại nên bị câm, nay là `cai-uong` (`brood.gd`); phép thử `quest chu` báo sai vì tính cả thời gian nạp vào khung hình đầu (`text_trial.gd`).
+- **Đã thử:** `quest chu`, `quest map`, `thu-am-thanh.py` đủ 8 phần, `chu_anh.py` đều đạt; xem ảnh cửa sổ trong map.
+
+## Quản lý 4: nhạc đánh nhau, nhạc trùm, sấm và tiếng thiên nhiên đã vào kho
+
+- **62 tệp mới trong `am/`** (99d0e7c, 49 MB), làm bằng `tuyen/nen-tran.py`: 3 bản `nhac-danh-*`, 20 bản `nhac-trum-*` (mỗi trùm một bản, thêm một bản `-2` cho mạng thứ hai), 5 tiếng `sam-*`, 34 tiếng `canh-*`. Chủ dự án đã nghe trên SPBoss và cho đẩy.
+- **Đã thử:** `thu-am-thanh.py` đủ 8 phần đạt; mười trùm đổi đúng nhạc khi thức dậy và khi sang mạng thứ hai; có tiếng sấm khi gọi. Thu ba trận thật (`c01-m03 c03-m05 c08-m05`, mỗi trận 30 giây): nhạc vào đúng bản, đòn trúng và tiếng đau cao hơn nhạc chừng 7 tới 12 dB, không tiếng nào mất chỗ. Giữ nguyên mức âm.
+- **Chưa thử:** FPS và nghe trên máy thật trong lúc chơi.
+- **Gửi Chủ Tọa, cần chọn một:** `main` có bảng `Setting` (`setting.gd`), nhánh này có bảng `Settings` (`settings.gd`, năm mục), cả hai cùng dùng F10. Vì vậy lần này **chưa trộn** `main` a59ec66; đừng trộn nhánh này vào `main` trước khi hai bảng gộp làm một.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1259,6 +1359,13 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Vật chương 8, 9 đứng lên vách đá (đợt năm, việc 2) | xong, chờ trộn | commit có dòng này | năm vật đã dời; xem mục ngay trên |
 | Soi ba tòa thành (đợt năm) | xong, chờ trộn | commit có dòng này | sửa khe tường và cột cờ; 36 người đều nói chuyện được |
 | Lỗi chuyển động nặng (đợt năm) | hết phần được giao | commit có dòng này | còn một lỗi ở thân của họa sĩ |
+| Âm thanh từng khu, chuyển động trên 128 map | xong, chờ trộn | b2dd7c7 | 125 map lỗi nay còn 0 |
+| 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; đủ 20 bản AI phối lại (`am/nhac-ai-*`) | e86e91e | chủ dự án đã nghe thử bài 1 và chọn dùng bản AI; giữ `nhac-co-` làm bản dự phòng |
+| Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
+| Tiếng 12 loài quái thường, bước chân của chúng, tiếng vung vũ khí | xong, chờ trộn | commit có dòng này | 147 tệp; xem mục ngay trên; chưa đo FPS |
+| Tiếng của Cai (bước chân, giọng, chuông), đồ vật, nút bấm; hai chỗ gọi tên tiếng sai | xong, chờ trộn | commit có dòng này | 58 tệp; xem mục ngay trên; chưa đo FPS |
+| Thử tiếng quái và Cai trong sáu map; giãn tiếng đau của Cai | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
+| Hạ tiếng hiệu ứng; mục Settings > Audio (Music, Ambience, Sound Effects) | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -1293,6 +1400,8 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | `phim_nghieng` | 6,4 s | nghiêng đầu nhìn thương, cười khẽ, nhìn lại Cai | |
 | `phim_cui` | 4,4 s | quỳ một gối, ghé sát mặt, đầu vua ở độ cao 2,0 | |
 | `phim_vo` | 5,6 s | buông thương, vòng nhật thực bay lên, bàn tay nắm lại bốn nhịp, rồi đẩy | `vo_mu` 1,70; `vo_vai` 2,15; `vo_nguc` 2,60; `vo_khien` 3,05; `strike` 3,82 |
+| Cửa sổ Settings năm mục (Video, Graphics, Audio, Controls, Language), phím F10 | xong, chờ trộn | commit có dòng này | bốn mục mới tạm để trống theo lời chủ dự án; đã trộn `main` f4b5aa5 |
+| Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | bảng cài đặt trùng với `main`, phải gộp trước khi trộn |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.

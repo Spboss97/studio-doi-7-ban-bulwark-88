@@ -86,6 +86,9 @@ func _let_go(s: String) -> void:
 	if s in MOVE: rate = body.mark_of(a) / W
 	for q in ["strike", "strike2", "strike3", "strike4"]: if an.has_marker(q): b.append(an.get_marker_time(q) / rate)
 	busy = an.length / rate - 0.25; cool = busy + REST[wild()] * rng.randf_range(0.8, 1.2); toward = to_him(); body.play(a, rate); var d := gap()
+	if s in ["throne", "eclipse", "chuong", "goi", "quy"]: _roar(-3.0)
+	else: _shout()
+	
 	if CHAIN.has(s) and next == "" and rng.randf() < (0.55 if act == 2 else 0.25 if hp < top * 0.5 else 0.0): next = CHAIN[s].filter(func(n): return int(DECREES[n][3]) <= act).pick_random() if act == 1 else CHAIN[s][rng.randi() % CHAIN[s].size()]; cool = busy + 0.12
 	match s:
 		"throne", "eclipse": spell = Spells.king(s, global_position, here()); _send(spell, true)

@@ -12,4 +12,4 @@ func _go() -> void:
 	B.bring(); await _w(0.6); var me: Vector2 = w.herd.here(); B.pet.at = me + Vector2(1.5, 0.5); await _w(0.8)
 	await _shot("a-map.png"); B.bond.open(); await _w(1.5); await _shot("b-menu.png"); B.bond.close(); await _w(0.4); w.far = 5.5; B.bond.stroke(); for n in 40: await process_frame; if w.hero.move == "pick": break
 	await _w(0.5); await _shot("c-vuot.png"); await _w(3.0)
-	B.open(); B.slot = "co"; B.fill(); await _w(0.6); await _shot("d-do.png"); B.close(); await _w(0.3); w.setting.open(); await _w(0.3); await _shot("e-setting.png"); quit()
+	B.open(); B.slot = "co"; B.fill(); await _w(0.6); await _shot("d-do.png"); B.close(); await _w(0.3); s.settings.open(); await _w(0.3); await _shot("e-setting.png"); quit()

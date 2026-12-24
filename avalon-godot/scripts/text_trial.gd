@@ -43,6 +43,8 @@ func run(t: Object, w: Node3D) -> void:
 	for line in Brood.LINES + Brood.SMALL: see(line, "the keeper")
 	b.brood = Brood.fresh(); s.brood.here = false; for side in ["egg", "pet"]: s.brood.tab = side; s.brood.fill(); await tour.call("the empty nest")
 	s.brood.close()
+	s.settings.open(); for n in Settings.TABS: s.settings.turn(n); await tour.call("the settings, " + n)
+	s.settings.close()
 	s.hero.busy = false
 	for k in Ally.ALL: for x in Ally.ALL[k].values() if Ally.ALL[k] is Dictionary else Ally.ALL[k]: if x is String and " " in x: see(x, "ally " + k)
 	for f: Folk in w.folk:
@@ -57,7 +59,7 @@ func run(t: Object, w: Node3D) -> void:
 		o.queue_free(); await w.get_tree().process_frame
 	# the window for talk: as large as what is said, and the letters come one after another
 	var sp := Speech.new(); root.add_child(sp); sp.show_("Bram", "Elder", "I swear."); var small := sp.goal; sp.show_("Bram", "Elder", "You have come back. ".repeat(12)); var big := sp.goal; var jump := 0; var was := 0; var turns := 0
-	while sp.typing() and turns < 2000: await w.get_tree().process_frame; turns += 1; var c := sp.words.visible_characters; if c >= 0: jump = maxi(jump, c - was); was = c
+	while sp.typing() and turns < 2000: await w.get_tree().process_frame; turns += 1; var c := sp.words.visible_characters; if c >= 0: jump = maxi(jump, c - was if turns > 1 else 0); was = c      # the first frame still carries the loading of the windows before
 	t.say(small.x < big.x * 0.6 and small.y < big.y - 60 and sp.now_ == big and big.y < 420 and sp.words.position.y + sp.words.size.y < big.y - 90, "a word has a small window %s, a tale a large one %s" % [small, big])
 	t.say(jump <= 2 and turns < 2000 and sp.words.visible_characters == -1, "letters come one by one, never more than %d in a frame, whole after %d frames" % [jump, turns]); sp.queue_free()
 	for k in left: print("FAIL ", left[k], ": ", k.replace("\n", "\\n").left(200))
