@@ -831,14 +831,17 @@ func _do_sky(dir: String) -> void:   # sky DIR map.json [weathers]: the map thro
 func _do_menu(_d: String) -> void: print("into: ", plan.name, ", places for creatures ", get_tree().get_nodes_in_group("cho_quai").size(), ", people ", get_tree().get_nodes_in_group("cho_nguoi").size()); get_tree().quit()   # the menu test ends here
 
 func _do_fps(_d: String) -> void:   # frames a second at four places; also the slowest hundredth of the frames, and what the processor needs beside the picture
+	var parts: Parts = Parts.new().begin(self) if "phan" in OS.get_cmdline_user_args() else null      # phan: where on the main thread the time goes
 	var quick := "nhanh" in OS.get_cmdline_user_args(); await get_tree().create_timer(2.0 if quick else 3.0).timeout   # the first seconds build the shaders; nhanh: two places, two seconds each
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true)
 	for q in [["trai", -11.6, 0.9, 0], ["cau", -5.3, 0.0, 1], ["bai-dat", 8.5, 0.6, 2], ["ho", 2.0, -5.2, 0]].slice(2 if quick else 0) + story.foes.filter(func(f): return is_instance_valid(f)).map(func(f): var o := beside(f.flat(), f.wide + 2.0); return ["trum-phu" if f is Rival else "trum", o.x, o.y, 1]):
 		hero.safe = 99.0
 		heaven.set_now(heaven.hour, heaven.list[q[3] % heaven.list.size()]); hero.place(Vector3(q[1], 0, q[2])); aim = hero.global_position; await get_tree().create_timer(1.0 if quick else 1.5).timeout
 		var all := PackedFloat64Array(); var gpu := 0.0; var game := 0.0; var phys := 0.0; var t0 := Time.get_ticks_usec(); var t := t0
+		if parts: parts.sum = {}
 		while t - t0 < (2000000 if quick else 4000000): await get_tree().process_frame; var n := Time.get_ticks_usec(); all.append((n - t) / 1000.0); t = n; gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp); game += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000
 		var k := all.size(); all.sort(); print("fps %-8s %-10s %6.1f  slowest hundredth %6.1f  picture %5.2f ms  game %5.2f ms  steps %5.2f ms  near him %d" % [q[0], heaven.kind, k * 1e6 / (t - t0), 1000.0 / all[int(k * 0.99)], gpu / k, game / k, phys / k, herd.all.filter(func(o): return o.body.seen.is_on_screen()).size()])
+		if parts: print("    ", parts.told(k))
 	get_tree().quit()
 
 func _do_smooth(_d: String) -> void:   # run with --fixed-fps 120: whoever walks must go equally far from each picture to the next
