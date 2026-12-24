@@ -26,10 +26,10 @@ Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như m
 | Người | Việc | Tệp của mình, người khác không sửa |
 |---|---|---|
 | **Chủ Tọa** | bộ máy cửa hàng, bảng tương tác, bộ máy nhiệm vụ, nối map, ánh sáng, thời tiết, bản đồ M, gộp và thử | `shop.gd menu_talk.gd errand.gd trade_ui.gd bag_ui.gd world.gd land.gd map_an.py` |
-| **Quản lý 1** | nhà phố và **ba thị trấn** | `scripts/pho.gd`, `tuyen/map_tran_ve.py` |
-| **Quản lý 4** | tường thành và **ba tòa thành** | `scripts/thanh.gd`, `tuyen/map_thanh_ve.py` |
-| **Quản lý 2** | sau Cai: thân các chủ tiệm và người thành | `nan/` và `nhan-vat/` của các thân dưới đây |
-| **Quản lý 3** | lời thoại, danh sách hỏi đáp của NPC mới, **nhiệm vụ phụ cả 10 chương** | `maps/pho/nguoi.json`, `maps/nhiem-vu/c01.json` … `c10.json`, `COT-TRUYEN-PHU.md` |
+| **Quản lý 1** | nhà phố, **ba thị trấn**, lời của 30 người ở đó | `scripts/pho.gd`, `tuyen/map_tran_ve.py`, `maps/pho/tran.json` |
+| **Quản lý 4** | tường thành, **ba tòa thành**, lời của 36 người ở đó | `scripts/thanh.gd`, `tuyen/map_thanh_ve.py`, `maps/pho/thanh.json` |
+| **Quản lý 2** | sau Cai: thân các chủ tiệm và người thành; bản tiếng Anh của mọi lời đã có | `nan/` và `nhan-vat/` của các thân dưới đây, `maps/anh/cu.json` |
+| **Quản lý 3** | **62 nhiệm vụ phụ cả 10 chương** | `maps/nhiem-vu/c01.json` … `c10.json`, `COT-TRUYEN-PHU.md` |
 
 ### Quản lý 1: `scripts/pho.gd` và ba thị trấn
 - Lớp `Pho`, theo đúng khuôn của `Haven`: `const KINDS := {tên: [chất liệu, chân, lệch, đèn, 0]}` và `static func make(kind, i) -> Array`. Mỗi loại ba dáng (`i` = 0, 1, 2).
@@ -44,8 +44,8 @@ Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như m
 - Thân mới, mỗi thân đủ xương người như `BO-XUONG-NGUOI.md`, có động tác đứng, nói, làm việc: `chu_vu_khi` (nữ, cụt một tai, tạp dề da), `chu_giap` (to lớn, đeo thước dây), `chu_duoc` (già, đeo kính), `chu_trang_suc` (nhỏ bé, nhiều nhẫn), `chu_tro` (chủ quán trọ), `chu_tap_hoa` (đội mũ rộng, gánh hàng), `linh_gac` (lính gác thành), `chu_thanh` (người cai quản thành).
 - Chưa có thân mới thì game mượn `dan_0 dan_1 dan_2 lai_buon tho_ren`, nên không ai phải chờ.
 
-### Quản lý 3: lời và nhiệm vụ
-**1. Người thành phố**, `maps/pho/nguoi.json`: `{"tran-1": {"MÃ": {...}}, …}`. Thị trấn 10 người, tòa thành 12 người.
+### Quản lý 1 và Quản lý 4: người trong thị trấn và tòa thành
+Mỗi người viết cho map mình vẽ: `maps/pho/tran.json`, `maps/pho/thanh.json`: `{"tran-1": {"MÃ": {...}}, …}`. Thị trấn 10 người, tòa thành 12 người.
 
 ```json
 "vu_khi": {"name": "Hàn Nesse", "title": "Chủ tiệm vũ khí", "body": "chu_vu_khi", "like": "dan_0", "shop": "vu_khi",
@@ -56,7 +56,8 @@ Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như m
 - `like`: thân mượn khi chưa có `body`. `shop`: một trong bảy loại, hoặc `ren`, `thuoc`; không bán gì thì bỏ. `"rest": 20`: cho nghỉ trọ, giá 20 vàng.
 - `ask`: mỗi người **3 đến 5 mục hỏi**, mục đầu luôn hỏi về nơi này. Đây là danh sách tương tác hiện trên màn hình; các mục Mua bán, Rèn, Bào chế, Nghỉ trọ, Nhiệm vụ, Tạm biệt thì game tự thêm.
 
-**2. Nhiệm vụ phụ**, `maps/nhiem-vu/cNN.json`: **mỗi chương 5 nhiệm vụ**, rải trên ít nhất 4 map khác nhau của chương; mỗi thị trấn, tòa thành thêm 2 (ghi vào tệp của chương `land`). Tất cả 62.
+### Quản lý 3: nhiệm vụ phụ, `maps/nhiem-vu/cNN.json`
+**Số lượng**: **mỗi chương 5 nhiệm vụ**, rải trên ít nhất 4 map khác nhau của chương; mỗi thị trấn, tòa thành thêm 2 (ghi vào tệp của chương `land`). Tất cả 62.
 
 ```json
 "c01-tieng-gieng": {"name": "Tiếng gọi dưới giếng", "map": "c01-m04", "who": "dan_2", "npc": "Bà Orla", "pal": {},
@@ -65,12 +66,28 @@ Trong sáu map này không có quái. Mỗi map rộng chừng 38 × 26 m như m
   "thanks": ["2 đến 4 câu, hé một mẩu của cốt truyện"], "gold": 60, "xp": 40, "give": ["vp-da_may", "vp-thuoc_lon"], "after": ""}
 ```
 - `kind` của một bước: `cham` (chạm n chỗ trên map), `ha` (hạ n con: thêm `"foe": "soi"`; bỏ `map` thì tính trên cả chương), `nhat` (n món rơi từ quái: thêm `"thing": "vp-…"`), `dua` (đưa n món đang có: `"thing"`), `gap` (gặp và nghe một người ở map khác: thêm `"who", "npc", "lines"`), `giu` (đứng giữ một chỗ, hạ hết n con kéo tới). Một nhiệm vụ 1 đến 3 bước, làm lần lượt. Đừng để quá một phần ba là `ha`.
-- `who`: thân của người giao. Ở thị trấn, tòa thành thì `who` là `MÃ` trong `nguoi.json`. `after`: nhiệm vụ phải xong trước. Người giao đứng ở đâu thì game tự tìm chỗ trống.
+- `who`: thân của người giao. Ở thị trấn, tòa thành thì `who` là `MÃ` trong `tran.json`, `thanh.json`. `after`: nhiệm vụ phải xong trước. Người giao đứng ở đâu thì game tự tìm chỗ trống.
 - **Mỗi nhiệm vụ phải thuộc về cốt truyện chính** (`COT-TRUYEN-MO-DAU.md`, `COT-TRUYEN-AN.md`): đêm cháy làng, những cái tên bị cạo, lũ trẻ tu viện, chín hồi chuông, Kỵ Sĩ Quạ, ghế thứ mười. **Trước chương 9 không ai được nói Cai là ai, không nhắc em gái, không nhắc tên Elen là người thân.** Không trùng 10 nhiệm vụ ẩn và 10 việc nhờ `npc_01` … `npc_10` đã có.
 - `COT-TRUYEN-PHU.md`: bảng 62 nhiệm vụ và chúng nối với nhau ra sao.
 
+## Lời thoại tiếng Anh, có giọng đọc, cho từng NPC
+
+Lời chủ dự án: *"tạo âm thanh lời thoại tiếng anh cho từng NPC một"*, *"rất nhiều âm thanh lời thoại tiếng anh phải viết ra và đọc nó"*. Trên màn hình vẫn là chữ tiếng Việt, tai nghe tiếng Anh.
+
+**Ai viết câu tiếng Việt nào thì viết luôn câu tiếng Anh của nó**, vào `maps/anh/`: `tran.json` (Quản lý 1), `thanh.json` (Quản lý 4), `nhiem-vu.json` (Quản lý 3), `cu.json` (Quản lý 2: mọi lời đã có: `maps/loi/*.json`, `maps/ke-an.json`, `Cast.PEOPLE`, `Cast.MAUD`, `Craft.WANTS`, `Memory`, lời đồng đội, lời trùm).
+
+```json
+{"Qua cầu cẩn thận, con ạ.": "Careful on the bridge, child."}
+```
+- Khóa là **đúng nguyên văn** câu tiếng Việt, giữ cả tiền tố `Cai: ` và phần trong ngoặc. Câu tiếng Anh không có tiền tố.
+- Viết như người Anh kể chuyện cổ: ngắn, mộc, mỗi người một cách nói. Không dịch từng chữ. Không ngoặc, không dấu sao, số viết bằng chữ.
+- Người câm (Anselm, sơ Odile): giá trị để rỗng `""`, họ không có giọng.
+- **Giọng từng người phải khác nhau: nam khác nữ, già khác trẻ** (lời chủ dự án). Mỗi người trong `tran.json`, `thanh.json` và mỗi người giao việc trong `nhiem-vu` ghi `"sex": "nam"` hoặc `"nu"`, và `"age": 62`. Đừng để cả thị trấn cùng tuổi: có trẻ con (8–13), thanh niên, trung niên, người già (65 trở lên). Giọng cụ thể do `tuyen/giong.py` tự cấp, không hai người nào trùng.
+
+Chủ Tọa đọc: `tuyen/giong.py` chạy mô hình Kokoro 82M (giấy phép Apache 2.0) thành `am/loi/*.ogg` và nối vào game. Không ai khác phải dựng âm thanh.
+
 ## Cách ráp
-`python3 tuyen/map_pho.py` (Chủ Tọa viết) đọc hai tệp vẽ và viết ra sáu map. Người trong map ghi `["nguoi:MÃ", x, z, hướng, "work"]`. Để ráp được ngay, **mã người theo tiệm** dùng chung cho cả ba bên: `TỆP` + loại tiệm, ví dụ `tran-1` có `nguoi:vu_khi`, `nguoi:giap`, `nguoi:duoc`, `nguoi:luong`, `nguoi:tap_hoa`, `nguoi:ren`, `nguoi:thuoc`; tòa thành thêm `nguoi:trang_suc`, `nguoi:quang`, `nguoi:chu_thanh`, `nguoi:gac`; số còn lại là `nguoi:khach_1`, `nguoi:khach_2`, `nguoi:khach_3`. Quản lý 3 dùng đúng các mã này thay cho mã tự đặt.
+`python3 tuyen/map_pho.py` (Chủ Tọa viết) đọc hai tệp vẽ và viết ra sáu map. Người trong map ghi `["nguoi:MÃ", x, z, hướng, "work"]`. Để ráp được ngay, **mã người theo tiệm** dùng chung cho cả ba bên: `TỆP` + loại tiệm, ví dụ `tran-1` có `nguoi:vu_khi`, `nguoi:giap`, `nguoi:duoc`, `nguoi:luong`, `nguoi:tap_hoa`, `nguoi:ren`, `nguoi:thuoc`; tòa thành thêm `nguoi:trang_suc`, `nguoi:quang`, `nguoi:chu_thanh`, `nguoi:gac`; số còn lại là `nguoi:khach_1`, `nguoi:khach_2`, `nguoi:khach_3`. Ai viết lời hay viết nhiệm vụ đều dùng đúng các mã này.
 
 Nộp từng phần khi xong từng phần, ghi vào `PHOI-HOP.md`. Thử: `quest map`, và mở map lên xem bằng mắt.
 

@@ -277,7 +277,8 @@ func talk() -> void:   # begins to talk to who stands near, or goes on
 	if f == null: return
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
 	if s and not Legend.of(key): story.meet(f.id)      # who tells a hidden tale only looks like one of them
-	if s: Sound.flat("noi")
+	if s: Sound.flat("noi"); quiet = maxf(quiet, Voice.say("ke-" + key if Legend.of(key) else f.id, s) + 0.8)
+	else: Voice.hush()
 	if s: speaker.text = "Cai" if s.begins_with("Cai: ") else f.who; says.text = s.trim_prefix("Cai: ")
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
@@ -286,7 +287,7 @@ func _company(dt: float) -> void:
 	for f in folk: if f.distance() < best: best = f.distance(); near_one = f
 	if near_one and partner == null and story.near and Vector2(story.near.global_position.x - hero.global_position.x, story.near.global_position.z - hero.global_position.z).length() < best: near_one = null      # what lies nearer comes first
 	quiet -= dt
-	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
+	if partner and (partner.distance() > 3.6 or not partner.telling and quiet < 0): partner.hush(); Voice.hush(); partner = null; hero.busy = false; box.visible = false; hero.body.look_to(null)
 	close = lerpf(close, 1.0 if partner else 0.0, 1.0 - exp(-3.5 * dt)); ask.visible = near_one != null and partner == null and layer[5].visible and hint.visible
 	if ask.visible: ask.text = "E · " + near_one.who; var at := cam.unproject_position(near_one.global_position + Vector3(0, 2.15, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
 	elif not partner and hint.visible and story.near: var l := story.near; ask.visible = true; ask.text = story.label(); var at := cam.unproject_position(l.global_position + Vector3(0, 1.0, 0)); ask.position = at - Vector2(ask.size.x / 2, ask.size.y)
