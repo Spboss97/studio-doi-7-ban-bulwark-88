@@ -252,7 +252,7 @@ def common(m, C, arms, talk, walk=dict(), run=None, idle=None, secs=4.2, wspeed=
         """He stands as a man does (m.soft): breath lifts the chest first and the shoulders a moment later, his weight goes from one leg to the other, the head keeps level."""
         z = lambda n, ph=0.: wave(t, n, ph) - wave(0., n, ph)      # all begins where the blows begin
         p = m.pose(); b = z(2, -.05) * breath; b2 = z(2, -.10) * breath; w = z(1) + .18 * z(3, .2); l = z(1, -.06); a = st.get('feet', ((.012, .02), (.012, -.03)))
-        m.trunk(p, -.020 * b + st.get('bend', 0), st.get('turn', 0) + .009 + .034 * l, -.005 - .030 * w, (.016 * w + .005 + st.get('shift', .012), -.010 - .003 * (z(2, .25) + 2) * float(smooth(0, .15, t) * (1 - smooth(.85, 1, t))), st.get('hipz', 0) + .005 * z(1, .2)), .006 * z(1, .1), st.get('hipy', 0) - .020 * w, .022 * w + st.get('hipr', .02), (st.get('nod', 0) + .020 * b2, .067 + .05 * z(1, .3) - .02 * l + st.get('looky', 0), .012 * w + st.get('tilt', 0)))
+        m.trunk(p, -.028 * b + st.get('bend', 0), st.get('turn', 0) + .009 + .058 * l, -.005 - .044 * w, (.026 * w + .005 + st.get('shift', .012), -.010 - .003 * (z(2, .25) + 2) * float(smooth(0, .15, t) * (1 - smooth(.85, 1, t))), st.get('hipz', 0) + .005 * z(1, .2)), .006 * z(1, .1), st.get('hipy', 0) - .034 * w, .033 * w + st.get('hipr', .02), (st.get('nod', 0) + .020 * b2, .067 + .05 * z(1, .3) - .02 * l + st.get('looky', 0), .012 * w + st.get('tilt', 0)))
         m.leg(p, 'L', a[0][0], a[0][1], yaw=.22); m.leg(p, 'R', a[1][0], a[1][1], yaw=.30); m.drag = (.10 * (l - z(1, -.16)), .06 * b2); arms(p, t, 'idle'); m.drag = (0., 0.); return m.skirts(p)
 
     def idle_(t):
@@ -294,7 +294,10 @@ def steps(times, rows, secs, near_=.085):
     return at
 
 
-def act(m, C, name, secs, times, rows, hands, marks=None, loop=False, jaw=None):
+HIPS, FEET = .38, .45      # Cai's blows (m.soft): so much of the turn the hips take over from the back, the shoulders come round as far as before; so much of the hips' turn the feet follow. Measured beside Mixamo's fighters (24/12): their hips turn 95 to 103 degrees in a punch, a cut or a stab, his had turned 29 to 41
+
+
+def act(m, C, name, secs, times, rows, hands, marks=None, loop=False, jaw=None, hips=None):
     """A keyed move. rows per time: (trunk bend, turn, lean, hip x, y, z, hip bend, hip turn, head bend, head turn, Lx, Lz, Ly, Lpitch, Rx, Rz, Ry, Rpitch)."""
     at = steps(times, rows, secs) if name != 'dash' and not loop else None; T_ = np.asarray(rows, float)
 
@@ -303,15 +306,16 @@ def act(m, C, name, secs, times, rows, hands, marks=None, loop=False, jaw=None):
         if m.soft:
             for c, e in ((slice(3, 8), -.050), (slice(0, 3), -.022), (slice(8, 10), .0)): v[c] = m.way(t, times, T_[:, c], e)
         return v
-    m.secs = secs
+    m.secs = secs; hipped = m.soft and name != 'dash' and np.abs(T_[0, :10] - T_[-1, :10]).max() < .02
 
     def fn(t):
-        m.secs = secs; v = body(t); p = m.pose()
+        m.secs = secs; v = body(t); p = m.pose(); yaw = 0.
+        if hipped: d = (HIPS if hips is None else hips) * (v[1] - T_[0, 1]); v[1] -= d; v[7] += d; yaw = FEET * (v[7] - T_[0, 7])
         if m.soft: b = body(max(t - .075 / secs, 0.)); m.drag = (v[1] + v[7] - b[1] - b[7], v[0] + v[6] - b[0] - b[6])
         for S, c in (('L', 10), ('R', 14)):
             q = at(t, S) if at else None
             if q: v[c:c + 3] = q
-        m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3); hands(p, t); m.drag = (0., 0.)
+        m.trunk(p, v[0], v[1], v[2], v[3:6], v[6], v[7], 0, (v[8], v[9], 0)); m.leg(p, 'L', v[10], v[11], v[12], v[13], .2 + yaw); m.leg(p, 'R', v[14], v[15], v[16], v[17], .3 - yaw); hands(p, t); m.drag = (0., 0.)
         if jaw: p.turn('jaw', kf(t, *jaw))
         return m.skirts(p)
     C.bake(name, fn, secs, loop, marks=marks)

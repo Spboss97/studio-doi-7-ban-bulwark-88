@@ -93,7 +93,7 @@ def fights(m, C):
     was = m.o; walks = dict(m.sk.meta['speed'])
     for st, arms in (('kiem', kiem), ('nang', nang), ('dao', dao), ('cung', cung), ('tay', tay)):
         m.tug = dict(cung=.15, dao=.35).get(st, 1.); m.o = styles[st]; N = Named(C, '_' + st); lean = dict(kiem=.07, nang=.05, dao=.14, cung=.05, tay=.05)[st]
-        common(m, N, arms, None, dict(stride=.70, lift=.09, lean=lean), dict(speed=4.7, stride=.92, lean=dict(nang=.20).get(st, .27)), wspeed=1.55); flinch(m, N, arms); low_and_sit(m, N, resting(arms, st), LAID.get(st)); N.bake('pick', lambda t, arms=arms, st=st: pick(t, arms, 'R' if st == 'cung' else 'L'), .85, False, marks=dict(strike=.42)); guc.bake(m, C, arms, st)
+        common(m, N, arms, None, dict(stride=.70, lift=.09, lean=lean), dict(speed=4.7, stride=.92, lean=dict(nang=.26).get(st, .35)), wspeed=1.55); flinch(m, N, arms); low_and_sit(m, N, resting(arms, st), LAID.get(st)); N.bake('pick', lambda t, arms=arms, st=st: pick(t, arms, 'R' if st == 'cung' else 'L'), .85, False, marks=dict(strike=.42)); guc.bake(m, C, arms, st)
     m.o = was; m.tug = 1.; m.sk.meta['speed'] = walks
 
     def spear(p, t, mode): m.grip(p, 'R', (-.335, 1.16, .20), (-.02, 1, .035), elbow=(-.7, -.6, -.6))
@@ -119,7 +119,7 @@ def fights(m, C):
     blow('slash2', .58, T1, [N0, row(.08, .66, -.03, (.03, -.06, 0), 0, .28, (0, -.52), (.04, .20, 0, 0), (.05, -.14, 0, .1)), row(.14, -.05, 0, (0, -.10, .12), .05, .0, (0, .05), (.04, .36, 0, 0), (.05, -.20, 0, .35)), row(.08, -.72, .03, (-.02, -.09, .12), .02, -.3, (0, .6), (.04, .38, 0, 0), (.05, -.20, 0, .3)), row(.06, -.45, 0, (0, -.04, .05), 0, -.2, (0, .35), (.04, .24, 0, 0), (.05, -.16, 0, .1)), N0],
          [g0, (.20, 1.26, .26), (-.10, 1.20, .60), (-.56, 1.18, .24), (-.40, 1.08, .24), g0], [d0, (.88, .36, -.10), (.30, .06, .95), (-.90, .12, .38), (-.6, .45, .65), d0], [f0, (0, .1, 1), (-1, .05, .1), (-.4, -.05, -.9), (-.5, -.6, .3), f0], shield, dict(strike=.23), elbow=(-.7, -.25, -.9))
     blow('stab', .62, [0, .26, .42, .54, .78, 1], [N0, row(.02, -.85, 0, (-.02, -.07, -.10), 0, -.40, (0, .82), (.03, .14, 0, 0), (.06, -.22, 0, 0)), row(.24, .30, 0, (0, -.15, .20), .10, .25, (-.1, -.3), (.05, .54, 0, 0), (.05, -.28, 0, .6)), row(.26, .40, 0, (0, -.16, .24), .10, .30, (-.1, -.4), (.05, .58, 0, 0), (.05, -.28, 0, .7)), row(.10, .0, 0, (0, -.07, .09), 0, 0, (0, 0), (.04, .32, 0, 0), (.05, -.18, 0, .25)), N0],
-         [g0, (-.32, 1.02, .06), (-.17, 1.06, .50), (-.16, 1.08, .55), (-.20, 1.05, .36), g0], [d0, (.05, .35, .95), (.0, .06, 1), (.0, .06, 1), (.02, .45, .9), d0], [f0, (.2, -1, .1), (.6, -1, 0), (.6, -1, 0), (.2, -.8, .5), f0], shield, dict(strike=.25))
+         [g0, (-.33, 1.06, .16), (-.12, 1.20, .72), (-.11, 1.21, .80), (-.18, 1.08, .42), g0], [d0, (.05, .35, .95), (.0, .06, 1), (.0, .06, 1), (.02, .45, .9), d0], [f0, (.2, -1, .1), (.6, -1, 0), (.6, -1, 0), (.2, -.8, .5), f0], shield, dict(strike=.28))
 
     p = m.pose(); m.trunk(p, .05, -.22, 0, (0, -.012, 0), 0, -.16, 0, (0, .16, 0)); guard(p); G, a_ = p.glob('foreL'); b_ = p.glob('handL')[1]; f_ = unit(b_ - a_); n_ = np.cross((0, 1, 0), f_); n_ = unit(n_ if n_[0] > 0 else -n_); y_ = np.cross(f_, n_); y_ = unit((y_ if y_[1] > 0 else -y_) * .55 + A(0, 1, 0)); y_ = unit(y_ - n_ * (y_ @ n_)); B = G.T @ np.stack([np.cross(y_, n_), y_, n_], 1)
     m.sk.meta['shield'] = [*B.T.ravel().round(4).tolist(), *(G.T @ ((b_ - a_) * .52 + n_ * .060)).round(4).tolist()]      # upright before him while he stands on guard

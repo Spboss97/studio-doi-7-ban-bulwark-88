@@ -7,6 +7,22 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: động tác Cai đặt cạnh Mixamo (Quản lý 1, theo lời chủ dự án)
+
+Chủ dự án gửi 10 động tác Mixamo (chém, đâm, đại kiếm, lưỡi lê, bắn cung, đấm, đá, chạy, đi, đứng thở). Chỉ dùng để đo và so; **tệp FBX không để trong kho**, động tác của Cai vẫn tự dựng.
+
+| | Mixamo | Cai trước | Cai nay |
+|---|---|---|---|
+| Hông quay khi đấm / chém / đâm | 95° / 97° / 103° | 29° / 37° / 41° | 51° / 67° / 69° |
+| Khuỷu lúc đấm tới (0° là thẳng) | 3° | 44° | 5° |
+| Tay vươn khi đâm kiếm (1 là thẳng hẳn) | 1,0 | 0,57 | 0,93 |
+| Chân lúc đá (1 là thẳng hẳn) | 1,0 | 0,82 | 0,99 |
+
+- `nan/moves.py` `act()`: đòn của Cai chuyển 38% góc vặn từ lưng xuống hông (`HIPS`), bàn chân xoay theo hông (`FEET`); vai vẫn quay đúng góc cũ nên vũ khí không lệch. Đòn đâm thương chỉ 20% (`hips=.20`), hơn nữa thì cổ tay trái lật. Chỉ áp dụng khi `m.soft` (Cai).
+- `nan/them.py`: đấm thẳng và đá duỗi hết. `nan/bones.py`: đấm, đá ghi 60 hình/giây. `nan/fight.py`: đâm kiếm vươn tay, lúc trúng 0,25 -> 0,28 giây. Chạy ngả người thêm, đứng thở dồn chân rõ hơn.
+- Kiểm: `quest` blows, rests, gear, king, ills, duo, rivals, foes, finds, mo, chu OK; CHU OK; TEN OK; `thu-chuyen-dong cai` 0 nặng, 38 nhẹ (trước 36).
+- **Còn lại, cho Quản lý 2 (vải và da):** đùi trái lòi một chấm qua váy ở hông lúc đâm kiếm và đâm thương (có từ trước); da đùi lúc đá căng 2,27 lần (trước 2,20). Chưa có người chơi thật, chưa đo FPS.
+
 ## 24/12: Cai với đủ 51 vũ khí, mọi động tác chiến đấu (Quản lý 1, theo lời chủ dự án)
 Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, quần áo giữ nguyên, chỉ thay động tác. Đo từng khung hình của 51 vũ khí và 50 trang bị trong mọi động tác.
 - **Tay cầm:** cán trong nắm tay từng lệch tới 86° (swing, smash, rise, stab, thrust, slam, cut3), tay phụ rời cán 16 cm. Các mốc của từng đòn được dò lại bằng số đo (`nan/chinh.json`, `moves.tuned`). Số đo cuối ở dưới.
@@ -19,7 +35,7 @@ Nền là `cai.res` mới nhất của Quản lý 2 (`a355da9`); mặt, thân, q
 - **Đã thử, đều đạt:** `quest gear blows duo rests ills foes king chu`, `quest mo` ở map mở đầu, `CHU OK`, `TEN OK`. `quest blows` nay thử thêm tay không.
 - `quest rivals` (có tấm gương `phu_10`) và `quest finds` đạt. **Chủ Tọa xem giúp:** `quest ally` hỏng 8 dòng `keeps near him across the map` ngay trên `main` 1534cea nguyên bản, không do lần này; khoảng cách đồng đội đều trong mức, nên nhiều khả năng Cai của bài thử không tới được đích (`trial.gd` dòng 195), chưa tìm nguyên nhân.
 - **Còn lại, nhỏ:** `dai_lua` chạm bắp tay phải 3 đến 4 cm; cánh cung chạm đùi trái 3 đến 5 cm khi bắn; đoản kiếm trái `dao_bong` chạm đùi khi cúi nhặt; vũ khí nặng chạm đùi khi nằm hoặc đứng dậy. **Quản lý 2:** da bắp tay còn dúm ở `volley` (0,34) và đùi giãn ở `kick` (2,2 lần), cần chỉnh trọng số da chứ không phải động tác.
-- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, chưa đối chiếu được với Mixamo (trang đã mở mạng nhưng thư viện động tác đòi đăng nhập Adobe; cần tệp FBX do chủ dự án tải).
+- **Chưa làm:** chưa có người chơi thật, chưa đo FPS, đối chiếu với Mixamo: xem mục ngay trên.
 - Ai dựng lại Cai từ nguồn: sau `thay.gd` phải chạy lại `go_dinh.py` và `go_dinh.gd` (tay khỏi áo). Chụp thử bằng `nan/chup_don.gd`.
 
 ## 24/12: Kẻ Gác Cổng không còn quệt cánh vào cột (Quản lý 1)
