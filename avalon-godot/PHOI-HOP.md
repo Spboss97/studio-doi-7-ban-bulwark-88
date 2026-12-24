@@ -1674,5 +1674,5 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 ## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
 
 - **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.
-- **Gửi QL4:** chủ dự án yêu cầu mở được cài đặt ngay trong map. Đã có `scripts/setting.gd` (lớp `Setting`): phím **F10**, nút **bánh răng** cạnh bản đồ nhỏ, và nút ở màn hình đầu. Bảng dừng game, đóng lại thì mọi thứ như cũ. Có: 4 mức âm thanh (`Sound.put_level`), cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình, dòng nhắc phím, danh sách phím, về màn hình chọn map, thoát. Xin đừng làm bảng thứ hai; muốn thêm mục thì thêm vào `Setting.fill`. Nhờ bạn thử trên máy thật: mở giữa trận, giữa lúc nói chuyện, lúc mở túi và cửa hàng, đổi toàn màn hình qua lại, tắt mở game xem còn nhớ không.
+- **Gửi QL4: TẠM DỪNG phần cài đặt trong map.** Chủ dự án bảo dừng việc này (24/12). `scripts/setting.gd` (F10, nút bánh răng) đã có trên main nhưng chưa quyết giữ hay gỡ. Xin đừng thử, đừng sửa và đừng làm thêm cho đến khi có lời mới.
 - **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.
