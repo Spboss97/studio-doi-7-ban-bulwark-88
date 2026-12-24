@@ -649,6 +649,17 @@ Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo đượ
 - `nan/xa.gd`: thêm ngưỡng `linh_khien` 5,5 cm để lưới nhẹ còn 10 nghìn. `nan/chup_trum.gd`: chụp được cả thân không ghi chiều cao.
 
 **Phần đồ họa Quản lý 1 được giao (nhà, ba boss phụ, ba quái) đã xong.** Tinh anh `linh_khien cung_gai ky_si` do Quản lý 4 nhận.
+
+**Vua Không Tên, sửa nốt lỗi hình (Quản lý 1, 24/12)**, cả hai thân `trum_10` và `trum_10_2`:
+
+- **Giáp hông:** trước bị vạt áo nuốt mỗi khi chân nâng. Nay mỗi tấm bám theo mảng áo ngay dưới nó (`ride()` trong `nan/boss_10.py`). Đo từng khung hình 26 động tác thân một và 25 động tác thân hai: không khung nào áo nhô qua giáp. Hoa văn dây leo trên giáp trước bị chìm, nay nổi đủ.
+- **Vương miện ở `attack2`:** trước tính vị trí theo đầu nên lún vào ngón hoặc trôi khỏi tay. Nay lơ lửng ngay trên vuốt tay trái, xoay chậm một vòng, theo đúng bàn tay (`aloft()`). Chỗ gần tay nhất 4,4 cm. Độ dài và bốn mốc `strike` giữ nguyên.
+- **Kiếm:** mép lưỡi thân một có gờ mài liền, hết nét trắng đứt đoạn; gai quanh mắt lửa nằm trên mặt thép.
+- **Vòng than răng cưa là lỗi máy chụp:** `nan/chup_trum.gd` luôn chụp lưới nhẹ. Nay ở gần thì chụp lưới đầy đủ như trong game. Ai từng thấy trùm "vỡ cạnh" trong ảnh chụp gần thì chụp lại.
+- **Bản nặn của vua từng bị hỏng sau lần trộn 24/12:** `moves.py` gọi `easy(..., note=)`. Vua có bộ giải tay riêng, nên `boss_10.py` tự tắt `reach shoulder clear onto yields share`. Không sửa `moves.py`.
+- **Cho phim Blender (Chủ Tọa):** tên xương và tên động tác giữ nguyên, sáu động tác `phim_` chỉ đổi giáp hông, mũi chân và xương cầm đồ tay trái (`itemL`, ở `phim_bat`, tới 19°). Cần xuất lại: `cd nan && python bosses.py trum_10 && python blend.py trum_10`.
+- **Đạt:** `thu_trum`, `co_tay`, `soat` cả hai thân, phòng trưng bày, `quest vua-tran` (hai mạng, 61 giây và 128 giây). **Chưa làm:** đo FPS card đồ họa, chơi thật, xuất lại file Blender.
+
 | Quái tinh anh dáng người: linh_khien, cung_gai, tu_si_suong, ky_si | đang làm, bộ xương chung đã có | | linh_khien đã nặn gần xong |
 
 ## 23/12: Cai gục ngã và chống vũ khí đứng dậy (NHÂN VẬT, Quản lý 2)
