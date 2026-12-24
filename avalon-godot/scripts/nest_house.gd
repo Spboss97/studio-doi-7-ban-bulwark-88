@@ -37,7 +37,7 @@ class Home_ extends Loot:
 	func is_box() -> bool: return false
 	func gear() -> bool: return false
 	func _ready() -> void:
-		wild = true; id = Brood.pic_of("thu", data); body = Cast.beast(data.kind, int(data.clan)); add_child(body); body.steady(); body.skin.lod_bias = Beast.FINE[data.kind]; _size(); facing = randf() * TAU; body.rotation.y = facing; idle = randf_range(0.5, 5.0)
+		wild = true; id = Brood.pic_of("thu", data); body = Cast.beast(data.kind, int(data.clan)); add_child(body); Tack.dress(body, data.get("worn", {})); body.steady(); body.skin.lod_bias = Beast.FINE[data.kind]; _size(); facing = randf() * TAU; body.rotation.y = facing; idle = randf_range(0.5, 5.0)
 		at = _spot(); if at == Vector2.INF: at = house.flat() + Vector2(0, 1.5)
 		_stand()
 	func _size() -> void: lv = data.lv; var s := body.size / (body.get_meta("s", 1.0) as float) * Pet.share(lv, data.kind); body.set_meta("s", Pet.share(lv, data.kind)); body.size = s; body.skel.scale = Vector3.ONE * s; r = Beast.KIN[data.kind][0] * s; walk = body.speed_of("walk") * 0.8

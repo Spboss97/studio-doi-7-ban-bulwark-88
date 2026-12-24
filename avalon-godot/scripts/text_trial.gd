@@ -36,6 +36,8 @@ func run(t: Object, w: Node3D) -> void:
 		s.brood.here = here; b.brood.keep = 3; b.brood.out = 2
 		for q in [["egg", 6], ["bed", 2], ["pet", 6]] + ([["shelf", 6]] if here else []):
 			for i in q[1]: for sure in ([false, true] if here else [false]): s.brood.tab = "pet" if q[0] == "pet" else "egg"; s.brood.sel = [q[0], i]; s.brood.sure = sure; b.brood.gift = i % 2 == 1; s.brood.fill(); await tour.call("the nest, %s %d" % [q[0], i])
+	s.brood.tab = "pet"; s.brood.sel = ["pet", 0]; for k in Tack.PLACES: for some in [false, true]: b.goods["yp-%s_da" % k if k != "bua" else "yp-bua_go"] = int(some); s.brood.slot = k; s.brood.fill(); await tour.call("what it wears, " + k)
+	s.brood.slot = ""
 	for line in Brood.LINES + Brood.SMALL: see(line, "the keeper")
 	b.brood = Brood.fresh(); s.brood.here = false; for side in ["egg", "pet"]: s.brood.tab = side; s.brood.fill(); await tour.call("the empty nest")
 	s.brood.close()

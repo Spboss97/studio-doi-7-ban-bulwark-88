@@ -8,6 +8,7 @@ const TOP := 50; const WHOLE := 15; const LEASH := 9.0; const FAR := 14.0; const
 var data := {}; var world: Node3D; var hero: Hero; var roads: Way; var herd: Herd; var legs := Herd.new()
 var foe: Node3D; var down := false; var lying := 0.0; var safe := 0.0; var look_in := 0.0; var wait_ := 0.0; var coming := false; var lost := 0.0; var leaps := 0; var calm := 30.0; var side_ := 1.0; var round_ := 0.0
 var far := PackedInt32Array(); var fresh := PackedInt32Array(); var job := -1; var asked := 0.0; var heard := {}; var dealt := 0.0; var used := {}; var hurts := 0; var full_size := 1.0; var great := false; var held := Vector2.INF; var slack := 0.0
+const ORDERS := {"theo": "Đi theo", "cho": "Đứng chờ", "danh": "Tấn công"}; var order := "theo"; var post := Vector2.INF; var visit := Vector2.INF      # what Cai told it (Y, or E beside it); post: where it waits; visit: where it comes to be stroked
 
 static func ripe(lv: int) -> float: return (clampi(lv, 1, WHOLE) - 1) / float(WHOLE - 1)      # 0 just hatched, 1 as big and as strong as it gets by itself; after that only its points make it stronger
 static func share(lv: int, k := "") -> float: return lerpf(0.42, 0.85, ripe(lv)) * (0.85 if k == "dom_lua" else 1.0)      # its size, seen from the grown ones on the maps; a wisp hangs in the air, so its flame would else stand higher than Cai's head
@@ -25,7 +26,7 @@ static func raise(d: Dictionary, w: Node3D, p: Vector2, turn := 0.0) -> Pet:
 	var b := Pet.new(); b.data = d; b.kind = d.kind; b.clan = int(d.clan); b.world = w; b.hero = w.hero; b.roads = w.roads; b.herd = w.herd; b.name = "thu_%s_%02d" % [b.kind, b.clan]; b.add_to_group("thu")
 	b.sync_to_physics = false; b.collision_layer = 0; b.collision_mask = 0; b.legs.live = false; b.legs.way = w.roads; b.legs.hero = w.hero; b.legs.world = w
 	b.body = Cast.beast(b.kind, b.clan); b.full_size = b.body.size; b.fly = KIN[b.kind][2]; b.away = KIN[b.kind][3]; b.body.skin.lod_bias = FINE[b.kind]; if b.body.kit: b.body.kit.lod_bias = FINE[b.kind]
-	b.add_child(b.body); b.body.steady(); b.body.struck.connect(b._plain); b.grow(true); b.life = b.top; b.put(p, turn); return b
+	b.add_child(b.body); Tack.dress(b.body, b.gear()); b.body.steady(); b.body.struck.connect(b._plain); b.grow(true); b.life = b.top; b.put(p, turn); return b
 
 ## Its size, its strength and what it knows, by its level.
 func grow(at_once := false) -> void:
@@ -34,9 +35,11 @@ func grow(at_once := false) -> void:
 	else: create_tween().tween_property(body.skel, "scale", Vector3.ONE * s, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	r = KIN[kind][0] * s; long = KIN[kind][1] * s; wide = r + long * 0.55; tall = float(body.body.meta.get("tall", 1.4)) * s; walk = body.speed_of("walk"); run = clampf(body.speed_of("run") * 0.75, 1.9, 4.3) * (1.0 + 0.4 * worth(data, 3)); skills = Spells.skills_of(kind, clan).slice(0, age(lv)); _bears()
 	if bar: bar.position.y = tall + 0.3
-func _bears() -> void: var t: float = maxf(20.0, hero.top * bears(int(data.lv)) * (1.0 + worth(data, 1))); life = life / top * t; top = t
+func _bears() -> void: var t: float = maxf(20.0, hero.top * bears(int(data.lv)) * (1.0 + worth(data, 1)) * (1.0 + Tack.sum(gear(), "mau"))); life = life / top * t; top = t
 func called() -> String: return Cast.beast_name(kind, clan)
-func strength() -> float: return hero.power() * force(int(data.lv)) * EVEN[kind] * (1.0 + worth(data, 0)) * (0.6 if hungry() else 1.0)
+func gear() -> Dictionary: return data.get("worn", {})
+func strength() -> float: return hero.power() * force(int(data.lv)) * EVEN[kind] * (1.0 + worth(data, 0)) * (0.6 if hungry() else 1.0) * (1.0 + Tack.sum(gear(), "cong")) * (1.0 + 0.10 * float(data.get("bond", 0.0)) / 100.0)      # one that is fond of him strikes up to a tenth harder
+func tell_(o: String) -> void: order = o; post = at if o == "cho" else Vector2.INF; foe = null; look_in = 0.0; lost = 0.0
 func hungry() -> bool: return float(data.full) < 20.0
 func flat() -> Vector2: return at
 func up() -> bool: return not down
@@ -89,7 +92,8 @@ static func broad(f: Node3D) -> float: return f.r if f is Beast else float(f.wid
 static func spot(f: Node3D) -> Vector2: return f.at if f is Beast else Vector2(f.global_position.x, f.global_position.z)
 func _foes() -> Array:
 	if Spells.peace or hero.down: return []
-	var h := herd.here(); return herd.all.filter(func(b): return b.mood == "hunt" and b.at.distance_to(h) < LEASH) + herd.big.filter(func(o): return o.awake and not o.dead and o.is_in_group("prey") and o.flat().distance_to(h) < LEASH + 2.0)
+	var h := herd.here(); if order == "cho" and at.distance_to(h) > LEASH: return herd.all.filter(func(b): return b.mood == "hunt" and b.at.distance_to(at) < 3.0)
+	return herd.all.filter(func(b): return (b.mood == "hunt" or order == "danh" and b.mood in ["rest", "stroll"] and b.at.distance_to(h) < 7.5) and b.at.distance_to(h) < LEASH) + herd.big.filter(func(o): return o.awake and not o.dead and o.is_in_group("prey") and o.flat().distance_to(h) < LEASH + 2.0)
 func _choose() -> void:
 	var h := herd.here(); var best := INF; var his: Node3D = world.ally.foe if is_instance_valid(world.ally) else null; foe = null
 	for f in _foes(): var p := spot(f); var worth := 0.6 * p.distance_to(h) + 0.5 * p.distance_to(at) + (1.2 if f == his else 0.0) - (0.8 if f == foe else 0.0); if worth < best: best = worth; foe = f
@@ -97,9 +101,14 @@ func _choose() -> void:
 func _physics_process(dt: float) -> void:
 	safe = maxf(0.0, safe - dt); wait_ = maxf(0.0, wait_ - dt); rest -= dt; slow -= dt; _bears(); _feel(); want = Vector2.ZERO
 	if down: _lie(dt); return
-	var h := herd.here(); var gap := at.distance_to(h); if gap > FAR and not hero.down and leapt.is_empty(): leap_to_him(); return
+	var h := herd.here(); var gap := at.distance_to(h); if order == "cho" and gap > 30.0: tell_("theo")      # he is far away: it comes after him
+	if gap > FAR and order != "cho" and not hero.down and leapt.is_empty(): leap_to_him(); return
+	if visit != Vector2.INF:      # he wants to stroke it
+		foe = null; var to := visit - at; want = Vector2.ZERO if to.length() < 0.10 else (to.normalized() * minf(walk * 1.3, to.length() * 5.0) if roads.straight(at, visit, 0.1, true) else _toward(visit, dt) * walk); face_to = atan2(h.x - at.x, h.y - at.y) if to.length() < 0.35 else atan2(to.x, to.y)
+		if to.length() > 0.10 or absf(angle_difference(facing, face_to)) > 0.05: legs._move(self, dt, h)
+		return
 	if leapt.is_empty():
-		look_in -= dt; if look_in <= 0 or not is_instance_valid(foe) or foe is Beast and foe.mood != "hunt" or foe is Foe and foe.dead: look_in = 0.4; _choose()
+		look_in -= dt; if look_in <= 0 or not is_instance_valid(foe) or foe is Beast and foe.mood != "hunt" and (order != "danh" or foe.mood == "dead") or foe is Foe and foe.dead: look_in = 0.4; _choose()
 		body.alert = 1.4 if foe else 1.0
 		if foe: _fight(dt)
 		else: _follow(gap, h, dt)
@@ -108,6 +117,9 @@ func _physics_process(dt: float) -> void:
 func _follow(gap: float, h: Vector2, dt: float) -> void:
 	life = minf(top, life + top * 0.03 * dt); calm -= dt
 	if calm <= 0: calm = randf_range(45.0, 110.0); if not hero.busy: Sound.at("keu-" + kind, global_position, -10.0); if hero.speed < 0.3 and body.player.has_animation("howl") and randf() < 0.4: body.play("howl")
+	if order == "cho":
+		if at.distance_to(post) > 0.4: var g := _toward(post, dt); want = g * walk; if g != Vector2.ZERO: face_to = atan2(g.x, g.y)
+		return
 	var goal := h; var aside := hero.facing + PI + 0.75; var post := h + Vector2(sin(aside), cos(aside)) * (1.3 + r)
 	if gap < 5.0 and hero.speed > 0.4 and roads.room(post, fly) > r + 0.05 and roads.straight(h, post, r, fly): goal = post
 	coming = gap > (1.75 + r if coming else 2.6 + r)
@@ -155,7 +167,8 @@ func let_go(at_: Node3D, all_ := []) -> void:
 	spell.struck.connect(func(_f: Node3D, b: Dictionary): _did(s, spell_n(b)); if s in ["drain", "hunger"]: life = minf(top, life + top * 0.05))
 	for q in spell.parts: if q.get("m") and q.m.shader == Fx.pool.get("fx_ground") and int(q.m.get_shader_parameter("what")) in [0, 1, 2]: q.m.set_shader_parameter("c1", tint.lerp(Color("bfe8d8"), 0.5)); q.m.set_shader_parameter("c2", tint.darkened(0.6)); q.m.set_shader_parameter("power", 0.30)
 	hero.get_parent().add_child(spell); var a := "howl" if (s == "howl" or great) and body.player.has_animation("howl") else "attack1" if turn_ % 2 else "attack2"; body.play(a, clampf(body.mark_of(a) / Spells.T, 0.35, 1.8)); face_to = atan2(to.x - at.x, to.z - at.y); leapt = Spells.leap_of(s, global_position, to, spell, wide + broad(at_) + 0.15); great = false
-func cool() -> float: return COOL * (1.0 - 0.85 * worth(data, 3))
+func cool() -> float: return cool_of(data)
+static func cool_of(d: Dictionary) -> float: return COOL * (1.0 - 0.85 * worth(d, 3)) * (1.0 - Tack.sum(d.get("worn", {}), "hoi"))
 func spell_n(b: Dictionary) -> float: return strength() * float(b.n)
 
 ## U: the great skill of its kind, when it is grown. Returns why not, "" when it does it.
@@ -179,7 +192,7 @@ func _feel() -> void:
 	heard = now
 func suffer(n: float, from: Vector3, b := {}) -> void:
 	if down or safe > 0: return
-	n *= 0.35 * (1.0 - worth(data, 2)); life -= n; hurts += 1; safe = 0.25; body.flash = 0.7; if from.is_finite(): body.jolt(from, 0.7)
+	n *= 0.35 * (1.0 - worth(data, 2)) * (1.0 - Tack.sum(gear(), "thu")); life -= n; hurts += 1; safe = 0.25; body.flash = 0.7; if from.is_finite(): body.jolt(from, 0.7)
 	Number.show_(get_parent(), global_position + Vector3(0, tall + 0.1, 0), n, false); if b.get("slow", false): slow = 1.2
 	if from.is_finite() and leapt.is_empty(): push += (at - Vector2(from.x, from.z)).normalized() * minf(8.0 * float(b.get("push", 0.2)), 3.0)
 	if bar == null: _bar(); bar.position.y = tall + 0.3; bar.material_override.set_shader_parameter("col", Color("6fc24a"))
@@ -187,7 +200,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	elif not gathers() and body.acting == "": Sound.at("dau-" + kind, global_position, -4.0); body.play("hit")
 func _sink() -> void: life = 0.0; down = true; lying = LIES; forget(); leapt = []; body.visible = true; plain = false; foe = null; v = Vector2.ZERO; body.pace = 0.0; Sound.at("chet-" + kind, global_position, -4.0); body.die(false)
 func _lie(dt: float) -> void:
-	lying -= dt * (2.0 if at.distance_to(herd.here()) < 2.0 and _foes().is_empty() else 1.0); life = top * 0.5 * clampf(1.0 - lying / LIES, 0.0, 1.0)      # with Cai beside it, it comes to itself sooner
+	lying -= dt * (1.5 if float(data.get("bond", 0.0)) >= 99.0 else 1.0) * (2.0 if at.distance_to(herd.here()) < 2.0 and _foes().is_empty() else 1.0); life = top * 0.5 * clampf(1.0 - lying / LIES, 0.0, 1.0)      # with Cai beside it, it comes to itself sooner
 	if lying <= 0: wake()
 func wake() -> void: if down: down = false; life = maxf(life, top * 0.5); safe = 1.5; rest = 1.0; body.rise(); hero.cast(Spells.shine(global_position, Color(Spells.CLANS[clan]), 0.6))
 

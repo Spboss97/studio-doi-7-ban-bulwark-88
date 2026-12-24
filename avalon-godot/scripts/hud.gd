@@ -80,6 +80,7 @@ func _pet(c: Control, o: Vector2, a: Pet) -> void:
 	var w := 210.0; var k := clampf(a.life / a.top, 0, 1); _text(c, o, Cast.KINDS[a.kind][0], 17, Color(Spells.CLANS[a.clan]).lightened(0.35)); _text(c, o, Names.of("Cấp %d" % a.data.lv) + (" +" if Pet.left(a.data) > 0 else ""), 14, Color("ffd890"), w, HORIZONTAL_ALIGNMENT_RIGHT)
 	c.draw_rect(Rect2(o + Vector2(-2, 6), Vector2(w + 4, 17)), Color(0, 0, 0, 0.75)); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w, 9)), Color("1c2414")); c.draw_rect(Rect2(o + Vector2(0, 8), Vector2(w * k, 9)), Color("8a8f7a") if a.down else Color("4a9e8a") if k > 0.3 else Color("d8702e")); c.draw_rect(Rect2(o + Vector2(0, 19), Vector2(w * float(a.data.full) / 100.0, 2.5)), Color("d8b45a") if not a.hungry() else Color("e0402a"))
 	if a.down: _text(c, o + Vector2(0, 17), "đang nằm nghỉ", 12, Color.WHITE, w, HORIZONTAL_ALIGNMENT_CENTER)
+	elif a.order != "theo": _text(c, o + Vector2(0, 17), Pet.ORDERS[a.order], 12, Color("ffe6a0"), w, HORIZONTAL_ALIGNMENT_CENTER)
 
 ## His strength: the bell and the dash take of it. It turns red for a moment when it is not enough.
 func _vigor(c: Control, o: Vector2, w: float) -> void:

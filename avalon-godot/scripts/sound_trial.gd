@@ -69,7 +69,7 @@ func _creatures() -> void:
 		await hears("creature " + k, ["keu-" + k, "dau-" + k, "chet-" + k, "trung-" + Sound.HIDE[k]], func():
 			var b: Beast = w.herd.add(k, 0, Vector2(7.4, 0.9)); b.sees = 1.0; b.wait = 999.0; await wait(0.05); b.alarm(); b.suffer(1.0, h.global_position); h.landed(b, 1.0); b.suffer(9999.0, h.global_position), 0.1)
 	await hears("a hard blow", ["trung-nang"], func(): var b: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); h.landed(b, 99.0), 0.0); w.herd.clear_all(); await wait(0.2)
-	var b2: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); b2.wait = 999.0; h.place(Vector3(7.4, 0, 2.6), PI); free_(); await hears("a real blow of the spear", ["vung-thuong", "trung-thit"], func(): h.hit(), 0.8)
+	var b2: Beast = w.herd.add("soi", 0, Vector2(7.4, 0.9)); b2.wait = 999.0; h.place(Vector3(7.4, 0, 2.6), PI); free_(); h.bag.add("vk-giao_dan"); h.bag.wear(h.bag.things.size() - 1); h.wear(); await hears("a real blow of the spear", ["vung-thuong", "trung-thit"], func(): h.hit(), 0.8)
 	b2.life = 9999.0; b2.top = 9999.0; Spells.peace = false; h.safe = 99.0; await hears("a fight begins", ["nhac-danh-*"], func(): b2.mood = "hunt", 1.0); Spells.peace = true; w.herd.clear_all(); await wait(6.5); say(Sound.me.tune.begins_with("nhac-nen"), "after the fight the song of the land comes back: " + Sound.me.tune); h.safe = 0.0
 
 func _kings() -> void:

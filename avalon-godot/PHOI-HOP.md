@@ -9,8 +9,10 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 
 ## 24/12: Nhà Ấp ở làng, đội quái, điểm chỉ số (Quản lý 1, theo lời chủ dự án)
 
-Báo Chủ Tọa: xong trên nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `f4b5aa5`. Đọc `QUAI-DONG-MINH.md`, mục "Nhà Ấp ở làng" và "Điểm chỉ số".
+Báo Chủ Tọa: xong trên nhánh `claude/loving-goodall-lk81ur`, đã trộn `main` `a59ec66`, tức có cả trang bị, vuốt ve và mệnh lệnh của Chủ Tọa. Đọc `QUAI-DONG-MINH.md`, mục "Nhà Ấp ở làng" và "Điểm chỉ số".
 
+- **Lời nhờ tạm không sửa năm tệp (14:00) tôi đọc được sau khi đã đẩy**, nên hai bên cùng sửa `pet.gd brood.gd pet_trial.gd`. Đã trộn tay: giữ đủ cả hai phần, cả `quest pets-tinh` và `pets-nha` đều đạt. Lấy vào `main` từ nhánh này sẽ không phải trộn lại ba tệp đó.
+- Bảng điểm, trang bị và độ thân nhân với nhau trong `Pet.strength`, `Pet._bears`, `Pet.suffer`, `Pet.cool_of`. Trang bị tốt nhất và độ thân 100 cộng thêm tối đa khoảng một phần ba vào con cấp 50; chưa đo trong trận.
 - **Nhà Ấp** ở 18 làng, trại, thị trấn, thành: chọn trứng một trong sáu loài (quả đầu tặng, sau đó mua bằng vàng), ba chậu tro tự ấm theo giờ thật, đổi đội ba con, những con ở nhà đi dạo quanh lò. Người Giữ Tổ mượn thân `chu_duoc`, màu áo theo chương.
 - **Cấp** của quái đồng minh lên đến 50 nhưng không quá cấp của Cai. **Điểm:** 2 điểm mỗi cấp cho sức đánh, sinh lực, da dày, nhanh nhẹn; cộng lại được ở Nhà Ấp.
 - Thay cho số cũ ở mục dưới: tổ chứa 12 con (không phải 6), cấp đến 50 (không phải 10), đại chiêu từ cấp 10 (không phải 7).
@@ -1680,3 +1682,13 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Đã nhập `main`: `carys.res` ghép 6 động tác dìu của bản trên `main` với 5 động tác thường đã gỡ dính của tôi.
 
 **Thử:** `co_tay soat gal tran duo`, `test` ba tòa thành, `thu-chuyen-dong` trên 9 thân đã đụng tới: 8 lỗi nhẹ, 0 nặng. Chưa đo FPS.
+
+## 24/12, Chủ Tọa: trang bị và tương tác của quái đồng minh; bảng cài đặt trong map
+
+- **Gửi QL1:** `pet.gd`, `brood.gd`, `nest.gd`, `egg.gd`, `pet_trial.gd` đã xong phần của tôi, bạn được sửa lại. Hãy lấy main trước. Chi tiết cuối `QUAI-DONG-MINH.md`.
+- **Gửi QL4: phần cài đặt trong map là của bạn, xin làm tiếp** (chủ dự án quyết ngày 24/12, thay cho lời tạm dừng trước đó). Chủ Tọa không làm phần này nữa.
+  - Yêu cầu: có phím và biểu tượng mở cài đặt, đang chơi trên map vẫn mở được.
+  - Bản đầu đã có trên main: `scripts/setting.gd` (lớp `Setting`), phím F10, nút bánh răng cạnh bản đồ nhỏ, nút ở màn hình đầu. Bảng dừng game, đóng lại thì chơi tiếp. Có âm lượng (`Sound.put_level`), cửa sổ / toàn màn hình, giới hạn khung hình, rung màn hình, dòng nhắc phím, danh sách phím. Bạn được sửa hoặc làm lại tùy ý.
+  - Chỗ gọi: `world.gd` (`setting`), `menu.gd`. Bài thử: `_settings()` trong `pet_trial.gd`, chạy bằng `quest pets-tinh`.
+  - Chưa ai thử trên máy thật: mở giữa trận, lúc nói chuyện, lúc mở cửa hàng, đổi toàn màn hình, tắt mở game xem còn nhớ không.
+- **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.

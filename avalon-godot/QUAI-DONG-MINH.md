@@ -74,3 +74,12 @@ godot --headless --fixed-fps 30 --path . res://main.tscn -- quest pets res://map
 `pets-kho` chỉ thử sổ, ổ, ấp, nuôi, cửa sổ. `pets-nha` thử Nhà Ấp, đội, điểm, giới hạn cấp (chạy trên map làng, ví dụ `res://maps/c01-m01.json`). `pets-soi`, `pets-qua_sat`… thử một loài đi theo và đánh.
 
 Khi sửa thân của một trong sáu loài hoặc vỏ trứng thì chụp lại hình nhỏ: `xvfb-run -a godot --path . --resolution 64x64 -s nan/chup_thu.gd` (ghi `nhan-vat/thu-hinh.res`, không đụng `vat-pham/hinh.res`).
+
+## Trang bị, tương tác và mệnh lệnh (Chủ Tọa, 24/12)
+
+- **Trang bị** (`scripts/tack.gd`, lớp `Tack`): 3 ô vòng cổ / giáp lưng / bùa đeo, 12 món `yp-*`, bậc 0–3. Số cộng thêm: sức đánh, máu, đỡ đòn, hồi đại chiêu, no lâu. Món đang mặc nằm trong sổ của nó: `data.worn`. `Tack.dress(actor, worn)` mặc lên thân.
+- Lưới do `nan/do_thu.gd` nặn theo thân từng loài. Ai sửa thân hoặc xương của 6 loài thì chạy lại: `godot --headless --path . -s nan/do_thu.gd -- soi qua_sat coc_dam doi_do dom_lua nhen_dem`; ảnh nhỏ: `nan/chup_do_thu.gd`.
+- Có từ đâu: vòng da trong tổ khi nở con đầu tiên; thợ giáp, thợ kim hoàn, tạp hóa; tinh anh rơi (12%). Thả nó đi thì đồ về túi.
+- **Tương tác** (`scripts/bond.gd`, lớp `Bond`): đứng cạnh nhấn E: vuốt ve, cho ăn tận tay, mệnh lệnh, đồ nó mang. Độ thân `data.bond` 0–100: Còn lạ, Quen hơi, Thân thiết, Một lòng; 100 thì đánh mạnh hơn 10%.
+- **Mệnh lệnh** (phím Y đổi vòng): đi theo (không đánh thức ai), đứng chờ (quá 30 m tự chạy theo), tấn công (lao vào quái trong 7,5 m quanh Cai).
+- Thử: `quest pets-tinh`. Ảnh: `nan/chup_thu.gd`.

@@ -13,12 +13,12 @@ const BED := 1.0 / 6.0      # how warm a basin keeps an egg: ten minutes for one
 const FOODS := {"soi": ["vp-thit", "vp-ca"], "qua_sat": ["vp-thit", "vp-cu_rung"], "coc_dam": ["vp-ca", "vp-cu_rung"], "doi_do": ["vp-mat_ong", "vp-thit"], "dom_lua": ["vp-tro_lua", "vp-re_son"], "nhen_dem": ["vp-noc_nhen", "vp-thit"]}      # the first is what it likes best
 const AGES := ["", "Mới nở", "Đang lớn", "Trưởng thành"]
 const TELLS := {"soi": "Lao vào con mồi, cắn rồi nhảy chồm.", "qua_sat": "Bay vòng rồi bổ xuống, cào bằng vuốt.", "coc_dam": "Phun nọc và bùn làm quái chậm lại.", "doi_do": "Bám sườn, hút máu để tự hồi.", "dom_lua": "Đứng xa bắn cầu lửa ra nhiều phía.", "nhen_dem": "Giăng tơ giữ chân, chích nọc."}
-var story: Node3D; var world: Node3D; var pet: Pet; var nests: Array[Nest] = []; var root := PanelContainer.new(); var rows := VBoxContainer.new(); var sel := ["egg", 0]; var tab := "egg"; var sure := false; var house: NestHouse; var keeper: Folk; var here := false; var cai := 0; var view := SubViewport.new(); var stand := Node3D.new(); var shown := ""; var t := 0.0; var since := 0.0; var laid := false; var told := {}; var rng := RandomNumberGenerator.new()
+var story: Node3D; var world: Node3D; var pet: Pet; var nests: Array[Nest] = []; var root := PanelContainer.new(); var rows := VBoxContainer.new(); var sel := ["egg", 0]; var tab := "egg"; var sure := false; var house: NestHouse; var keeper: Folk; var here := false; var cai := 0; var view := SubViewport.new(); var stand := Node3D.new(); var shown := ""; var t := 0.0; var since := 0.0; var laid := false; var told := {}; var bond := Bond.new(); var slot := ""; var rng := RandomNumberGenerator.new()
 
 static func fresh() -> Dictionary: return {"eggs": [], "beds": [null, null, null], "pets": [], "out": -1, "keep": 0, "gift": false}
 static func need(clan: int) -> float: return 150.0 if clan >= 6 else 100.0      # the strong clans take longer
 static func up_to(lv: int) -> int: return 18 + 9 * (lv - 1)      # as many of the fallen as Cai himself needs
-static func born(kind: String, clan: int) -> Dictionary: return {"kind": kind, "clan": clan, "lv": 1, "xp": 0, "full": 70.0, "team": false, "st": [0, 0, 0, 0]}
+static func born(kind: String, clan: int) -> Dictionary: return {"kind": kind, "clan": clan, "lv": 1, "xp": 0, "full": 70.0, "team": false, "st": [0, 0, 0, 0], "worn": {}, "bond": 0.0}
 static func _of(q: Variant) -> bool: return q is Dictionary and q.get("kind", "") in Pet.KINDS and (q.get("clan") is float or q.get("clan") is int) and int(q.clan) >= 0 and int(q.clan) < 11
 static func _num(q: Variant, or_ := 0.0) -> float: return float(q) if q is float or q is int else or_
 static func clean(d: Variant, most := Pet.TOP) -> Dictionary:      # as it was saved; whatever is wrong in it is left out. most: how high Cai stands
@@ -30,7 +30,7 @@ static func clean(d: Variant, most := Pet.TOP) -> Dictionary:      # as it was s
 	b.keep = clampi(int(_num(d.get("keep"))), 0, maxi(0, b.eggs.size() - 1)); b.gift = d.get("gift") is bool and d.gift; return b
 static func _egg(q: Dictionary) -> Dictionary: return {"kind": String(q.kind), "clan": int(q.clan), "warm": clampf(_num(q.get("warm")), 0.0, need(int(q.clan)))}
 static func _pet(q: Dictionary, most: int, others: Array) -> Dictionary:
-	var lv := clampi(int(_num(q.get("lv"), 1.0)), 1, clampi(most, 1, Pet.TOP)); var p := {"kind": String(q.kind), "clan": int(q.clan), "lv": lv, "xp": clampi(int(_num(q.get("xp"))), 0, up_to(lv)), "full": clampf(_num(q.get("full"), 50.0), 0.0, 100.0), "team": false, "st": [0, 0, 0, 0]}
+	var lv := clampi(int(_num(q.get("lv"), 1.0)), 1, clampi(most, 1, Pet.TOP)); var p := {"kind": String(q.kind), "clan": int(q.clan), "lv": lv, "xp": clampi(int(_num(q.get("xp"))), 0, up_to(lv)), "full": clampf(_num(q.get("full"), 50.0), 0.0, 100.0), "team": false, "st": [0, 0, 0, 0], "worn": Tack.fit(q.get("worn")), "bond": clampf(_num(q.get("bond")), 0.0, 100.0)}
 	p.team = (not q.has("team") or q.team is bool and q.team) and team(others) < TEAM; var st: Variant = q.get("st"); if st is Array and st.size() == 4: p.st = st.map(func(x): return clampi(int(_num(x)), 0, lv)); if Pet.left(p) < 0: p.st = [0, 0, 0, 0]
 	return p
 static func team(l: Array) -> int: return l.filter(func(p): return p.team).size()
@@ -50,7 +50,7 @@ func begin(s: Node3D) -> Brood:
 	story = s; world = s.world; name = "to_ap"; rng.randomize(); var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.5); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	root.add_theme_stylebox_override("panel", Frame.of("khung", 215.0, Vector2(46, 40))); add_child(root); root.add_child(rows); rows.add_theme_constant_override("separation", 10)
 	view.size = Vector2i(560, 712); view.own_world_3d = true; view.transparent_bg = true; view.msaa_3d = Viewport.MSAA_4X; view.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(view); _studio()
-	world.herd.fell.connect(_fell); _start.call_deferred(); return self
+	world.herd.fell.connect(_fell); add_child(bond.begin(self)); _start.call_deferred(); return self
 
 func _studio() -> void:      # the small place in which the chosen one stands
 	var e := WorldEnvironment.new(); var v := Environment.new(); v.background_mode = Environment.BG_CLEAR_COLOR; v.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; v.ambient_light_color = Color("9fb0c8"); v.ambient_light_energy = 0.8; v.tonemap_mode = Environment.TONE_MAPPER_AGX; v.tonemap_exposure = 1.35; e.environment = v; view.add_child(e)
@@ -182,7 +182,7 @@ func _process(dt: float) -> void:
 	var d := since; since = 0.0; var b := book(); tend()
 	if cai != story.bag.level: cai = story.bag.level; for p in b.pets: grow(p, 0)      # who waited for him goes on growing
 	if b.eggs: heat(warmth() * d)
-	if is_instance_valid(pet): var was: float = pet.data.full; pet.data.full = maxf(0.0, was - EMPTY * d); if was >= 20.0 and pet.data.full < 20.0: story.hud.tell("%s đói rồi. Nhấn O để cho ăn." % Cast.KINDS[pet.kind][0], pic_of("thu", pet.data))
+	if is_instance_valid(pet): var was: float = pet.data.full; pet.data.full = maxf(0.0, was - EMPTY * d * (1.0 - Tack.sum(pet.gear(), "no"))); if was >= 20.0 and pet.data.full < 20.0: story.hud.tell("%s đói rồi. Nhấn O để cho ăn." % Cast.KINDS[pet.kind][0], pic_of("thu", pet.data))
 func heat(n: float) -> void:      # the egg he keeps warm
 	var b := book(); if b.eggs.is_empty(): return
 	var e: Dictionary = b.eggs[clampi(b.keep, 0, b.eggs.size() - 1)]; var whole := need(int(e.clan)); if e.warm >= whole: return
@@ -191,6 +191,7 @@ func heat(n: float) -> void:      # the egg he keeps warm
 func _fell(f: Beast) -> void:
 	heat(3.0); feed_growth(20 if f.elite else 5)
 	if f.kind in Pet.KINDS and rng.randf() < (DROP_TA if f.elite else DROP) and Hero.dry(f.at) and world.free_at(f.at, 0.22): lay(f.kind, f.clan, f.at, rng.randf() * TAU, "", true)
+	if f.elite and (is_instance_valid(pet) or book().pets) and rng.randf() < 0.12 and Hero.dry(f.at): story.scatter([Tack.roll(rng, story.chapter)], Vector3(f.at.x, Land.floor_at(f.at.x, f.at.y), f.at.y))      # what the great ones wore, for his own
 func boss_fell(_f: Node3D) -> void: heat(30.0); feed_growth(60)
 func feed_growth(n: int) -> void:      # the one beside him learns by it, the others of the three a little
 	if is_instance_valid(pet) and not pet.hungry(): grow(pet.data, n)
@@ -246,6 +247,7 @@ func _open_shell(e: Dictionary, p: Dictionary) -> void:
 	if b.out < 0 or b.out >= b.pets.size() or not is_same(b.pets[b.out], p): return
 	bring(false, q, face_); pet.grow(true); pet.rest = 2.0; pet.safe = 2.0; var full: Vector3 = pet.body.skel.scale; pet.body.skel.scale = full * 0.3; var g := pet.create_tween(); g.tween_property(pet.body.skel, "scale", full, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sound.at("keu-" + pet.kind, pet.global_position, -4.0); pet.body.play("howl" if pet.body.player.has_animation("howl") else "attack2", 0.9); story.hud.shout("%s đã nở" % Cast.KINDS[p.kind][0], 1.8); story.hud.tell("Nó nhận ra hơi ấm của Cai và sẽ đi theo.", pic_of("thu", p))
+	if not story.bag.done.has("thu-dau"): story.bag.done["thu-dau"] = 1; story.bag.add("yp-co_da"); story.hud.tell("Có một chiếc vòng cổ trong tổ. Nhấn O để đeo cho nó.", "yp-co_da")
 
 func feed(i: int, food: String) -> String:
 	var p: Dictionary = book().pets[i]; if p.full > 92.0: return "Nó no rồi."
@@ -257,7 +259,8 @@ func embers(i: int, bed := false) -> String:      # a pinch of live embers in th
 	if not story.bag.take("vp-tro_lua"): return "Cần tro còn lửa."
 	e.warm = minf(need(int(e.clan)), e.warm + 25.0); return ""
 func let_free(i: int) -> void:
-	var b := book(); b.pets.remove_at(i); if b.out == i: b.out = -1; bring(true)
+	var b := book(); for k in b.pets[i].get("worn", {}).values(): story.bag.add(k)      # it goes, what it wore stays
+	b.pets.remove_at(i); if b.out == i: b.out = -1; bring(true)
 	elif b.out > i: b.out -= 1
 	if house: house.look()
 	story.unsaved = 1.0
@@ -265,7 +268,7 @@ func let_free(i: int) -> void:
 # ---------------------------------------------------------------- the window (O) and its great skill (U)
 func open() -> void:
 	if story.hero.down or story.hero.busy or world.film != null: return
-	Sound.flat("nut"); visible = true; story.hero.busy = true; get_tree().paused = true; sure = false; here = near_house(); tend(); var b := book()
+	Sound.flat("nut"); visible = true; story.hero.busy = true; get_tree().paused = true; sure = false; slot = ""; here = near_house(); tend(); var b := book()
 	if b.out >= 0: tab = "pet"; sel = ["pet", b.out]
 	elif b.eggs: tab = "egg"; sel = ["egg", b.keep]
 	elif here: tab = "egg"; sel = ["shelf", 0]
@@ -275,15 +278,16 @@ func close() -> void: Sound.flat("nut"); visible = false; story.hero.busy = fals
 func _input(e: InputEvent) -> void: if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_O, KEY_ESCAPE]: close(); get_viewport().set_input_as_handled()
 func _unhandled_input(e: InputEvent) -> void:
 	if visible or get_tree().paused or not (e is InputEventKey and e.pressed and not e.echo): return
+	if e.keycode == KEY_Y: bond.next_order()
 	if e.keycode == KEY_O: open(); if visible: get_viewport().set_input_as_handled()
 	elif e.keycode == KEY_U and is_instance_valid(pet): var why := pet.use(); if why: story.hud.tell(why, pic_of("thu", pet.data))
 
 func _show_nobody() -> void: shown = ""; for q in stand.get_children(): stand.remove_child(q); q.queue_free()
 func _show(what: String, q: Dictionary) -> void:
-	var k := pic_of(what, q) + str(q.get("lv", 0)); if k == shown: return
+	var k := pic_of(what, q) + str(q.get("lv", 0)) + str(q.get("worn", {})); if k == shown: return
 	_show_nobody(); shown = k; var c: Camera3D = view.get_node("mat"); view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if DisplayServer.get_name() != "headless" else SubViewport.UPDATE_DISABLED
 	if what == "trung": var e := Egg.make(q.kind, int(q.clan), q.warm / need(int(q.clan))); stand.add_child(Egg.nest(q.kind, int(q.clan))); stand.add_child(e); e.position.y = 0.05; c.look_at_from_position(Vector3(0, 1.25, 2.95), Vector3(0, 0.12, 0)); return
-	var a := Cast.beast(q.kind, int(q.clan)); var s := a.size; stand.add_child(a); a.process_mode = Node.PROCESS_MODE_ALWAYS; var tall := float(a.body.meta.get("tall", 1.4)) * s; var up: float = {"qua_sat": 0.5, "doi_do": 0.55, "dom_lua": 0.25}.get(q.kind, 0.0); var off := maxf(tall * 2.5, float({"soi": 2.0, "qua_sat": 2.3, "coc_dam": 1.6, "doi_do": 1.9, "dom_lua": 1.2, "nhen_dem": 2.0}[q.kind]) * 2.75); c.look_at_from_position(Vector3(0, tall * 0.5 + up + off * 0.16, off), Vector3(0, tall * 0.47 + up, 0))
+	var a := Cast.beast(q.kind, int(q.clan)); var s := a.size; stand.add_child(a); Tack.dress(a, q.get("worn", {})); a.process_mode = Node.PROCESS_MODE_ALWAYS; var tall := float(a.body.meta.get("tall", 1.4)) * s; var up: float = {"qua_sat": 0.5, "doi_do": 0.55, "dom_lua": 0.25}.get(q.kind, 0.0); var off := maxf(tall * 2.5, float({"soi": 2.0, "qua_sat": 2.3, "coc_dam": 1.6, "doi_do": 1.9, "dom_lua": 1.2, "nhen_dem": 2.0}[q.kind]) * 2.75); c.look_at_from_position(Vector3(0, tall * 0.5 + up + off * 0.16, off), Vector3(0, tall * 0.47 + up, 0))
 
 func _bar(share: float, col: Color, wide: float, text := "") -> Control:
 	var P: BagUi = story.pack; var b := Panel.new(); b.custom_minimum_size = Vector2(wide, 20); var s := StyleBoxFlat.new(); s.bg_color = Color(0, 0, 0, 0.6); s.set_corner_radius_all(3); b.add_theme_stylebox_override("panel", s); var f := ColorRect.new(); f.color = col; f.position = Vector2(2, 2); f.size = Vector2((wide - 4) * clampf(share, 0, 1), 16); b.add_child(f)
@@ -292,7 +296,7 @@ func _bar(share: float, col: Color, wide: float, text := "") -> Control:
 func _cell(what: String, i: int, q: Variant) -> Button:
 	var P: BagUi = story.pack; var on: bool = sel[0] == what and sel[1] == i; var b := Button.new(); b.custom_minimum_size = Vector2(88, 88); b.focus_mode = Control.FOCUS_NONE; var rank := -1 if q == null else 3 if int(q.clan) >= 6 else 1; for st in [["normal", "o_chon" if on else ""], ["hover", "o_chon" if on else "o_re"], ["pressed", "o_chon"], ["disabled", ""]]: b.add_theme_stylebox_override(st[0], Frame.cell(rank, st[1], 88))
 	if q == null: b.disabled = true; return b
-	var r := TextureRect.new(); r.texture = picture(pic_of("thu" if what == "pet" else "trung", q)); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.position = Vector2(10, 8); r.size = Vector2(68, 68); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(r); b.tooltip_text = Cast.beast_name(q.kind, int(q.clan)); b.pressed.connect(func(): Sound.flat("nut"); sel = [what, i]; sure = false; fill())
+	var r := TextureRect.new(); r.texture = picture(pic_of("thu" if what == "pet" else "trung", q)); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.position = Vector2(10, 8); r.size = Vector2(68, 68); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(r); b.tooltip_text = Cast.beast_name(q.kind, int(q.clan)); b.pressed.connect(func(): Sound.flat("nut"); sel = [what, i]; sure = false; slot = ""; fill())
 	if what != "shelf":
 		var share_: float = q.full / 100.0 if what == "pet" else q.warm / need(int(q.clan)); for k in 2: var c := ColorRect.new(); c.color = Color(0, 0, 0, 0.7) if k == 0 else Color("ff9a3c") if what != "pet" else Color("8fc04a") if share_ >= 0.2 else Color("d8502e"); c.position = Vector2(12, 75); c.size = Vector2(64.0 * (1.0 if k == 0 else share_), 5); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c)
 	if what == "pet":
@@ -306,7 +310,7 @@ func _shelf(v: VBoxContainer, title: String, tip: String, cells: Array) -> void:
 func fill(why := "") -> void:
 	for q in rows.get_children(): rows.remove_child(q); q.queue_free()
 	var P: BagUi = story.pack; var b := book(); var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 12); rows.add_child(top); var ti := Frame.title(P._label("Nhà Ấp" if here else "Tổ ấp và quái đồng minh"), 30); ti.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(ti)
-	for q in [["egg", "Trứng"], ["pet", "Quái đồng minh"]]: top.add_child(P._button(q[1], func(): tab = q[0]; sel = [tab, 0]; sure = false; fill(), tab == q[0]))
+	for q in [["egg", "Trứng"], ["pet", "Quái đồng minh"]]: top.add_child(P._button(q[1], func(): tab = q[0]; sel = [tab, 0]; sure = false; slot = ""; fill(), tab == q[0]))
 	top.add_child(P._button("Đóng  (O)", close)); _right()
 	var two := HBoxContainer.new(); two.add_theme_constant_override("separation", 26); rows.add_child(two); var left := VBoxContainer.new(); left.custom_minimum_size.x = 376; left.add_theme_constant_override("separation", 7); two.add_child(left)
 	if tab == "egg":
@@ -317,7 +321,8 @@ func fill(why := "") -> void:
 		var go := range(b.pets.size()).filter(func(i): return b.pets[i].team); var home := range(b.pets.size()).filter(func(i): return not b.pets[i].team)
 		_shelf(left, "%s  %d/%d" % [Names.of("Đội đi theo"), go.size(), TEAM], "◆ con đang đi cùng Cai", range(TEAM).map(func(i): return _cell("pet", go[i] if i < go.size() else 99, b.pets[go[i]] if i < go.size() else null)))
 		_shelf(left, "%s  %d/%d" % [Names.of("Ở Nhà Ấp"), home.size(), PETS - go.size()], "Đổi đội ở Nhà Ấp trong làng" if not here else "Chọn một con để đổi đội", range(maxi(8, home.size())).map(func(i): return _cell("pet", home[i] if i < home.size() else 99, b.pets[home[i]] if i < home.size() else null)))
-	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", Frame.of("o_lom", 32.0, Vector2(12, 10))); box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; two.add_child(box); var pic := TextureRect.new(); pic.texture = view.get_texture(); pic.custom_minimum_size = Vector2(330, 420); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; box.add_child(pic)
+	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", Frame.of("o_lom", 32.0, Vector2(12, 10))); var mid_ := VBoxContainer.new(); mid_.add_theme_constant_override("separation", 10); two.add_child(mid_); mid_.add_child(box); if sel[0] == "pet" and b.pets: mid_.add_child(_places(b.pets[sel[1]]))
+	var pic := TextureRect.new(); pic.texture = view.get_texture(); pic.custom_minimum_size = Vector2(330, 420); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; box.add_child(pic)
 	var info := VBoxContainer.new(); info.custom_minimum_size = Vector2(430, 560); info.add_theme_constant_override("separation", 7); two.add_child(info); var i := int(sel[1])
 	match sel[0]:
 		"egg" when i < b.eggs.size(): _tell_egg(info, i, b.eggs[i], false)
@@ -357,10 +362,37 @@ func _tell_egg(v: VBoxContainer, i: int, e: Dictionary, bed: bool) -> void:
 		if not sure: sure = true; fill(); return
 		sure = false; _lift(i); story.unsaved = 1.0; fill()))
 
+## What it wears, and what he has for it.
+func wear(i: int, place: String, id: String) -> void:      # id "": taken off
+	var p: Dictionary = book().pets[i]; if id and not story.bag.take(id): return
+	if not p.has("worn"): p.worn = {}
+	if p.worn.has(place): story.bag.add(p.worn[place]); p.worn.erase(place)
+	if id: p.worn[place] = id
+	Sound.flat("mac"); story.unsaved = 1.0; if is_instance_valid(pet) and is_same(pet.data, p): Tack.dress(pet.body, p.worn); pet._bears()
+	if house: for o in house.stay: if is_same(o.data, p): Tack.dress(o.body, p.worn)
+func _places(p: Dictionary) -> Control:
+	var P: BagUi = story.pack; var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 14)
+	for k: String in Tack.PLACES:
+		var id: String = p.get("worn", {}).get(k, ""); var b := Button.new(); b.custom_minimum_size = Vector2(84, 84); b.focus_mode = Control.FOCUS_NONE; b.tooltip_text = Names.of(Tack.PLACE_NAMES[k]) + ("\n%s\n%s" % [Items.name_of(id), Tack.tell(id)] if id else ""); b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		for st in [["normal", "o_chon" if slot == k else ""], ["hover", "o_chon" if slot == k else "o_re"], ["pressed", "o_chon"]]: b.add_theme_stylebox_override(st[0], Frame.cell(Items.rank(id) if id else -1, st[1], 84))
+		if id: P._icon(b, id, 84)
+		else: var l := P._label(Tack.PLACE_NAMES[k], 13, Color(1, 1, 1, 0.45), 66); l.position = Vector2(9, 24); l.size = Vector2(66, 36); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(l)
+		b.pressed.connect(func(): Sound.flat("nut"); slot = "" if slot == k else k; fill()); h.add_child(b)
+	return h
+func _tell_gear(v: VBoxContainer, i: int, p: Dictionary) -> void:
+	var P: BagUi = story.pack; var on: String = p.get("worn", {}).get(slot, ""); v.add_child(P._label(Tack.PLACE_NAMES[slot], 24, Color("f0dcb4")))
+	var l := ([on] if on else []) + Tack.ALL.keys().filter(func(k): return Tack.place(k) == slot and k != on and story.bag.count(k) > 0)
+	for id: String in l:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h); h.add_child(P._framed(id, 64)); var c := VBoxContainer.new(); c.custom_minimum_size.x = 238; c.add_theme_constant_override("separation", 0); h.add_child(c); c.add_child(P._label(Items.name_of(id), 17, Items.col(id).lightened(0.15), 238)); c.add_child(P._label(Tack.tell(id), 14, Color("bfe0b0"), 238))
+		var b := P._button("Tháo ra" if id == on else "Đeo", func(): wear(i, slot, "" if id == on else id); fill(), id != on); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b)
+	if l.is_empty(): v.add_child(P._label("Chưa có món nào. Thợ giáp bán vòng cổ và giáp lưng, thợ kim hoàn bán bùa. Tinh anh ngã xuống đôi khi cũng để lại.", 17, Color("e8e0d0"), 420))
+	v.add_child(P._button("Xong", func(): slot = ""; fill()))
+
 const WORTH := ["+%d%% sát thương", "+%d%% máu", "-%d%% sát thương phải chịu", "-%d%% thời gian chờ"]
 func _tell_pet(v: VBoxContainer, i: int, p: Dictionary) -> void:
-	_show("thu", p); var P: BagUi = story.pack; var out: bool = book().out == i; var st := Pet.age(p.lv); var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); v.add_child(top); top.add_child(P._label(Cast.KINDS[p.kind][0], 24, Color("f0dcb4"))); var c := P._label(Cast.CLANS[int(p.clan)], 17, Color(Spells.CLANS[int(p.clan)]).lightened(0.2)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(c)
-	var held: bool = p.lv >= cap() and p.lv < Pet.TOP; v.add_child(P._label("%s · Cấp %d" % [AGES[st], p.lv], 18, Color("d8b45a"))); v.add_child(_bar(1.0 if p.lv >= Pet.TOP else float(p.xp) / up_to(p.lv), Color("b8903a"), 420, "Đã lớn hết cỡ" if p.lv >= Pet.TOP else "Lớn lên %d / %d" % [p.xp, up_to(p.lv)]))
+	_show("thu", p); if slot: _tell_gear(v, i, p); return
+	var P: BagUi = story.pack; var out: bool = book().out == i; var st := Pet.age(p.lv); var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); v.add_child(top); top.add_child(P._label(Cast.KINDS[p.kind][0], 24, Color("f0dcb4"))); var c := P._label(Cast.CLANS[int(p.clan)], 17, Color(Spells.CLANS[int(p.clan)]).lightened(0.2)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(c)
+	var held: bool = p.lv >= cap() and p.lv < Pet.TOP; v.add_child(P._label("%s · Cấp %d · %s" % [Names.of(AGES[st]), p.lv, Names.of(Bond.called(p))], 18, Color("d8b45a"))); v.add_child(_bar(1.0 if p.lv >= Pet.TOP else float(p.xp) / up_to(p.lv), Color("b8903a"), 420, "Đã lớn hết cỡ" if p.lv >= Pet.TOP else "Lớn lên %d / %d" % [p.xp, up_to(p.lv)]))
 	if held: v.add_child(P._label("Nó không lên quá cấp của Cai (cấp %d)." % story.bag.level, 15, Color("ffb070"), 420))
 	v.add_child(_bar(p.full / 100.0, Color("6f9e3a") if p.full >= 20 else Color("b8402a"), 420, "No bụng %d%%" % roundi(p.full) if p.full >= 20 else "Đói: đánh yếu, không lớn thêm"))
 	var n := Pet.left(p); var head := HBoxContainer.new(); v.add_child(head); var hl := P._label("Điểm chưa cộng: %d" % n, 18, Color("8fe0a0") if n > 0 else Color(1, 1, 1, 0.5)); hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(hl); if here and n < 2 * (int(p.lv) - 1): var b0 := P._button("Cộng lại từ đầu", func(): unlearn(i); fill()); b0.add_theme_font_size_override("font_size", 14); head.add_child(b0)
@@ -368,7 +400,7 @@ func _tell_pet(v: VBoxContainer, i: int, p: Dictionary) -> void:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h); var a := P._label(Pet.STATS[k], 17, Color("f0dcb4")); a.custom_minimum_size.x = 96; h.add_child(a); var b := P._label(str(int(p.st[k])), 18, Color.WHITE); b.custom_minimum_size.x = 30; h.add_child(b); var w := P._label(WORTH[k] % roundi(100.0 * Pet.worth(p, k)), 15, Color("9fd0ff")); w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(w)
 		for more in [1, 5]: var u := P._button("+%d" % more, func(): fill(spend(i, k, more)), n > 0 and p.st[k] < p.lv, n <= 0 or p.st[k] >= p.lv); u.add_theme_font_size_override("font_size", 14); h.add_child(u)
 	var l := Spells.skills_of(p.kind, int(p.clan)); var sk := []; for k in 3: sk.append(Names.of(Spells.MOB[l[k]]) if k < st else Names.of("%s (cấp %d)" % [Spells.MOB[l[k]], [1, 5, 10][k]]))
-	v.add_child(P._label("• " + " • ".join(sk), 15, Color("9fd0ff"), 420)); v.add_child(P._label("U · %s. Hồi chiêu %d giây." % [Spells.MOB[Spells.ELITE[p.kind]], roundi(Pet.COOL * (1.0 - 0.85 * Pet.worth(p, 3)))] if st == 3 else "U · %s (cấp 10)" % Spells.MOB[Spells.ELITE[p.kind]], 15, Color("ffcf70") if st == 3 else Color(1, 1, 1, 0.4)))
+	v.add_child(P._label("• " + " • ".join(sk), 15, Color("9fd0ff"), 420)); v.add_child(P._label("U · %s. Hồi chiêu %d giây." % [Spells.MOB[Spells.ELITE[p.kind]], roundi(Pet.cool_of(p))] if st == 3 else "U · %s (cấp 10)" % Spells.MOB[Spells.ELITE[p.kind]], 15, Color("ffcf70") if st == 3 else Color(1, 1, 1, 0.4)))
 	var f := HBoxContainer.new(); f.add_theme_constant_override("separation", 8); v.add_child(f); f.add_child(P._label("Cho ăn:", 17))
 	for id: String in FOODS[p.kind]: var m: int = story.bag.count(id); var b := P._button("%s (%d)" % [Items.name_of(id), m], func(): fill(feed(i, id)), id == FOODS[p.kind][0], m == 0); b.add_theme_font_size_override("font_size", 15); f.add_child(b)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h); if p.team: h.add_child(P._button("Nghỉ ngơi" if out else "Cho đi cùng", func(): fill(send(-1 if out else i)), not out))

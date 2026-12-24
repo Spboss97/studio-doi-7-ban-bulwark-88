@@ -16,7 +16,7 @@ def run(part):
 
 
 with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(3) as ex:
-    f = Path(d) / "ten.txt"; f.write_text("\n".join(names), encoding="utf8"); outs = list(ex.map(run, ["cai", "quai", "vua"]))
+    f = Path(d) / "ten.txt"; f.write_bytes("\n".join(names).encode("utf8")); outs = list(ex.map(run, ["cai", "quai", "vua"]))
 bad = 0; asked = set()
 for out in outs:
     lines = out.splitlines(); wrong = sorted({l for l in lines if re.search(r"SCRIPT ERROR|Parse Error", l)}); bad += "AM OK" not in out or bool(wrong)

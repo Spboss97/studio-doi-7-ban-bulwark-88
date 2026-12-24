@@ -6,13 +6,14 @@ var T: Trial; var w: Node3D; var s: Adventure; var h: Hero; var B: Brood
 
 func ticks(n: int) -> void: for i in n: await w.get_tree().physics_frame
 func start() -> Vector3: return Vector3(w.plan.start[0], 0, w.plan.start[1])
-func with(kind: String, clan: int, lv: int) -> Pet: s.bag.brood = Brood.fresh(); var d := Brood.born(kind, clan); d.lv = lv; d.full = 100.0; d.team = true; s.bag.level = 50; s.bag.brood.pets.append(d); s.bag.brood.out = 0; B.bring(); return B.pet
+func with(kind: String, clan: int, lv: int) -> Pet: s.bag.brood = Brood.fresh(); var d := Brood.born(kind, clan); d.lv = lv; d.full = 100.0; d.team = true; s.bag.level = 50; s.bag.changed.emit(); s.bag.brood.pets.append(d); s.bag.brood.out = 0; B.bring(); return B.pet
 
 func run(t: Trial, only := "") -> void:
 	T = t; w = t.w; s = t.s; h = t.h; B = s.brood
 	if only in ["", "kho"]: await _book()
 	if only in ["", "nha"] and Brood.village(w): await _house()
-	if only not in ["kho", "nha"]: for k: String in Pet.KINDS: if only in ["", k]: await _with_him(k)
+	if only in ["", "tinh"]: await _bond(); await _settings()
+	if only not in ["kho", "nha", "tinh"]: for k: String in Pet.KINDS: if only in ["", k]: await _with_him(k)
 
 func _book() -> void:
 	# --- every one of them, grown, is smaller than Cai
@@ -66,7 +67,7 @@ func _house() -> void:
 	T.say(B.hatch(0, true) == "" and b.pets.size() == 4 and not b.pets[3].team and b.beds[0] == null, "a fourth hatches and stays"); B.close(); await T.wait(Brood.SHAKES + 0.6); T.say(B.house.stay.any(func(o): return is_same(o.data, b.pets[3])), "it is seen at the house")
 	T.say(B.join(3) != "" and B.send(3) != "", "there is no room for it among the three"); T.say(B.send(0) == "" and is_instance_valid(B.pet) and B.join(0) == "" and B.pet == null and b.out == -1 and B.join(3) == "" and B.send(3) == "" and B.pet.kind == Pet.KINDS[3], "he changes one for another"); await T.wait(0.2); T.say(B.house.stay.size() == 3 and not B.house.stay.any(func(o): return is_same(o.data, b.pets[3])), "who goes with him is not at the house too")
 	var clash := 0; h.place(start()); for n in 900: await w.get_tree().physics_frame; for o in B.house.stay: clash += int(w.roads.room(o.at) < o.r - 0.12)
-	T.say(clash == 0, "those at home walk into nothing"); var o0: Loot = B.house.stay[0]; o0.idle = 99.0; o0.aim = Vector2.INF; var side: Vector2 = (o0.at - p).normalized().orthogonal(); h.place(Vector3(o0.at.x + side.x * 0.75, 0, o0.at.y + side.y * 0.75), atan2(-side.x, -side.y)); await T.wait(0.1); T.say(s.near is NestHouse.Home_, "he can speak to one: " + (s.label() if s.near else "-")); var to_: Loot = s.near; s.act(); T.say(B.visible and B.tab == "pet" and is_same(b.pets[B.sel[1]], to_.data), "and its page opens"); B.close()
+	T.say(clash == 0, "those at home walk into nothing"); var o0: Loot = B.house.stay[0]; o0.idle = 99.0; o0.aim = Vector2.INF; o0.at = before; o0._stand(); var side: Vector2 = (o0.at - p).normalized().orthogonal(); h.place(Vector3(o0.at.x + side.x * 0.75, 0, o0.at.y + side.y * 0.75), atan2(-side.x, -side.y)); await T.wait(0.1); T.say(s.near is NestHouse.Home_, "he can speak to one: " + (s.label() if s.near else "-")); var to_: Loot = s.near; s.act(); T.say(B.visible and B.tab == "pet" and is_same(b.pets[B.sel[1]], to_.data), "and its page opens"); B.close()
 	# --- none higher than Cai
 	var d3: Dictionary = b.pets[3]; for k in 60: d3.full = 100.0; B.grow(d3, 200)
 	T.say(d3.lv == 5 and d3.xp == Brood.up_to(5), "Cai is of level 5, so it stops at %d" % d3.lv); s.bag.level = 6; await T.wait(1.2); T.say(d3.lv == 6 and d3.xp == 0, "and goes on when he does: %d" % d3.lv)
@@ -110,3 +111,51 @@ func _with_him(k: String) -> void:
 	p = with(k, clan, 1); h.place(start()); p.come(); b = T.lone("linh_xuong", 2); b.top = 99999.0; b.life = b.top; T.facing(b, 3.5); Spells.peace = false; t = 0.0
 	while t < 14.0: await w.get_tree().physics_frame; t += 1 / 60.0; b.stun = 999.0; b.mood = "hunt"; h.hp = h.top
 	T.say(p.dealt > 0 and p.dealt / t < full * 0.09, "just hatched, %.2f m high, it already helps: %.1f a second" % [p.tall, p.dealt / t]); Spells.peace = true; w.herd.clear_all(); s.bag.brood = Brood.fresh(); B.bring()
+
+func _on(a: Actor) -> int: return a.worn.keys().filter(func(q): return str(q).begins_with("yp_")).size()
+func key(k: int) -> void:      # pressed as a frame begins, as a real one is
+	await w.get_tree().process_frame; var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = true; Input.parse_input_event(e); for n in 5: await w.get_tree().process_frame
+	var u := e.duplicate(); u.pressed = false; Input.parse_input_event(u); await w.get_tree().process_frame
+
+## What it wears, what he tells it, and his hand.
+func _bond() -> void:
+	Spells.peace = true; w.herd.clear_all(); s.bag.ally = ""; w.bring_ally(); h.ills.clear(); h.hp = h.top; h.driven = false; h.place(start()); var p := with("soi", 0, 5); await T.wait(0.6); var d := p.data; var bag := s.bag
+	# --- gear
+	for id: String in Tack.ALL: bag.goods.erase(id)
+	var hits := p.strength(); var bears := p.top; bag.add("yp-co_gai"); bag.add("yp-co_da"); bag.add("yp-lung_vua"); B.wear(0, "co", "yp-co_da"); T.say(d.worn == {"co": "yp-co_da"} and bag.count("yp-co_da") == 0, "a collar is put on it")
+	B.wear(0, "co", "yp-co_gai"); T.say(d.worn.co == "yp-co_gai" and bag.count("yp-co_da") == 1 and absf(p.strength() / hits - 1.0 - Tack.sum(d.worn, "cong")) < 0.001 and p.strength() > hits, "another in its place: strikes %.1f instead of %.1f" % [p.strength(), hits])
+	B.wear(0, "lung", "yp-lung_vua"); T.say(p.top > bears and _on(p.body) == 2, "a cover: bears %.0f instead of %.0f; both are seen on it" % [p.top, bears]); p.safe = 0.0; p.life = p.top; p.suffer(20.0, h.global_position); T.say(p.top - p.life < 7.0 - 0.1, "it wards off: %.2f of a blow of 20" % (p.top - p.life))
+	B.wear(0, "bua", "yp-bua_go"); T.say(not d.worn.has("bua"), "what he has not it cannot wear"); B.open(); for q in ["co", "lung", "bua", ""]: B.slot = q; B.fill(); await w.get_tree().process_frame
+	B.close(); B.wear(0, "co", ""); T.say(not d.worn.has("co") and bag.count("yp-co_gai") == 1, "and taken off again"); B.grow(d, Brood.up_to(d.lv)); T.say(_on(p.body) == 1, "it keeps it on when it grows")
+	var c := Brood.clean({"pets": [{"kind": "soi", "clan": 1, "worn": {"co": "yp-lung_vai", "lung": "yp-lung_da", "x": 3}, "bond": 700}], "eggs": []}); T.say(c.pets[0].worn == {"lung": "yp-lung_da"} and c.pets[0].bond == 100.0, "nonsense in the book is put right")
+	var file := "user://thu-tack.json"; d.bond = 31.0; bag.silent = false; bag.save(file); bag.silent = true; var l := Bag.load_(file); T.say(l.brood.pets[0].worn == d.worn and l.brood.pets[0].bond == 31.0, "kept and read again")
+	for k: String in Pet.KINDS:
+		var a := Cast.beast(k, 3); w.add_child(a); var seen := 0
+		for id: String in Tack.ALL: Tack.dress(a, {Tack.place(id): id}); seen += int(_on(a) == 1 and Items.picture(id) != null and Items.GOODS.has(id))
+		T.say(seen == 12, "%s wears %d of 12" % [k, seen]); a.free()
+	T.say(Shop.price("yp-co_da") == Tack.PRICE[0] and Shop.stock("giap", "tran-2", 6, 12).has("yp-lung_vai") and Shop.stock("trang_suc", "tran-2", 6, 12).has("yp-bua_go"), "the smith and the jeweller have some")
+	# --- orders
+	p.tell_("theo"); await key(KEY_Y); T.say(p.order == "cho", "Y: it waits"); var where := p.at; h.place(start() + Vector3(0, 0, 0)); h.driven = true
+	var to := Vector2(w.plan.exit[0], w.plan.exit[1]); var ways: PackedInt32Array = w.roads.spread(to, 0.36)
+	for n in 420: var me: Vector2 = w.herd.here(); h.step((w.roads.lead(me, ways, 0.36) - me).normalized(), true, 1 / 60.0); await w.get_tree().physics_frame; if me.distance_to(where) > 15.0: break
+	T.say(p.at.distance_to(where) < 1.0 and w.herd.here().distance_to(where) > 12.0, "he goes %.0f m, it stays (%.1f)" % [w.herd.here().distance_to(where), p.at.distance_to(where)]); await key(KEY_Y); T.say(p.order == "danh", "Y: it attacks"); await key(KEY_Y); T.say(p.order == "theo", "Y: it follows"); for n in 500: h.step(Vector2.ZERO, false, 1 / 60.0); await w.get_tree().physics_frame; if p.at.distance_to(w.herd.here()) < 4.0: break
+	T.say(p.at.distance_to(w.herd.here()) < 4.0, "and comes"); h.driven = false; h.place(start()); p.come(); await T.wait(0.3); var b := T.lone("linh_xuong", 2); T.facing(b, 4.5); b.sees = 0.0; b.hears = 0.0; b.top = 9999.0; b.life = b.top; b.mood = "rest"; for n in 120: b.stun = 99.0; await w.get_tree().physics_frame
+	var was := b.life; p.tell_("danh"); Spells.peace = false; for n in 300: b.stun = 99.0; await w.get_tree().physics_frame
+	T.say(was == b.top and b.life < b.top, "told to attack it goes for one that is at rest: %.0f" % (b.top - b.life)); Spells.peace = true; w.herd.clear_all(); p.tell_("theo"); p.foe = null
+	# --- his hand
+	var free := start(); for n in 40:      # a place where nobody else is
+		if w.folk.all(func(f): return Vector2(f.global_position.x - free.x, f.global_position.z - free.z).length() > 5.0): break
+		var q: Vector2 = w.roads.lead(Vector2(free.x, free.z), ways, 0.36); free = Vector3(q.x, 0, q.y)
+	h.place(free); p.come(); await T.wait(1.2); d.bond = 0.0; h.speed = 0.0; for n in 6:      # what fell in the fight is picked up first, E is for that then
+		if s.near: s.act(); await T.wait(0.7)
+	T.say(B.bond.near(), "it stands beside him"); await key(KEY_E); await T.wait(0.2); T.say(B.bond.layer.visible and h.busy and B.bond.choices.size() >= 5, "E: he turns to it, %d things to do (beside him %s, %s)" % [B.bond.choices.size(), w.near_one.who if w.near_one else "nobody", s.near]); if not B.bond.layer.visible: return
+	await key(KEY_ESCAPE); await T.wait(0.4); T.say(not h.busy and not B.bond.keeps() and w.is_inside_tree(), "Esc lets it be")
+	B.bond.open(); await key(KEY_1); await T.wait(4.5); T.say(B.bond.strokes == 1 and d.bond == Bond.STROKE and not h.busy and p.visit == Vector2.INF, "he strokes it: fondness %.0f" % d.bond); await B.bond.stroke(); T.say(d.bond == Bond.STROKE, "twice at once counts once")
+	d.full = 20.0; bag.goods["vp-thit"] = 1; await B.bond.feed("vp-thit"); T.say(d.full > 40.0 and bag.count("vp-thit") == 0 and d.bond == Bond.STROKE + Bond.HAND and not h.busy, "it eats from his hand: %.0f, fondness %.0f" % [d.full, d.bond]); var s0 := p.strength(); d.bond = 100.0; T.say(absf(p.strength() / s0 - 1.1 / (1.0 + 0.001 * 14.0)) < 0.01 and Bond.called(d) == "Một lòng", "of one heart it strikes harder")
+	B.let_free(0); T.say(bag.count("yp-lung_vua") == 1, "it goes, its cover stays"); s.bag.brood = Brood.fresh(); B.bring()
+
+## The settings, in the middle of the map.
+func _settings() -> void:
+	var g: Setting = w.setting; await key(KEY_F10); T.say(g.is_open() and w.get_tree().paused, "F10: the settings, and the game stands still"); var was: float = Sound.level["Nhac"]; var sl: HSlider = g.rows.find_child("Nhac", true, false); sl.value = 0.35; T.say(absf(Sound.level["Nhac"] - 0.35) < 0.001, "the music is turned down"); Sound.put_level("Nhac", was)
+	await key(KEY_ESCAPE); T.say(not g.is_open() and not w.get_tree().paused and w.is_inside_tree(), "Esc shuts them and leaves him on the map"); g.cog.pressed.emit(); T.say(g.is_open(), "the cogwheel opens them too"); await key(KEY_F10); T.say(not g.is_open(), "F10 shuts them")
+	s.pack.open(); await key(KEY_F10); T.say(g.is_open(), "over the bag too"); await key(KEY_F10); T.say(not g.is_open() and w.get_tree().paused == s.pack.visible, "and the bag is as it was"); s.pack.close(); T.say(not w.get_tree().paused, "the game goes on")
