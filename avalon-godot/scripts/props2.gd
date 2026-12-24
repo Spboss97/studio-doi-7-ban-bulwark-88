@@ -324,5 +324,5 @@ static func flower(s: int) -> MB:
 	return m
 static func rubble(s: int, col := Color("8a857c")) -> MB:
 	var m := MB.new(s)
-	for i in 4: m.stone(V(m.r(-0.18, 0.18), 0.02, m.r(-0.18, 0.18)), Vector3.ONE * m.r(0.04, 0.10), col, 6)
+	for i in 5: var g := m.r(0.035, 0.105); m.rock(V(m.r(-0.18, 0.18), g * 0.25, m.r(-0.18, 0.18)), V(g, g * m.r(0.6, 0.95), g * m.r(0.7, 1.1)), col, 6, 1)
 	return m

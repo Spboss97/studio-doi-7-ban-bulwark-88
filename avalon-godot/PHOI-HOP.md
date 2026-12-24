@@ -140,6 +140,22 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt đồ hoạ, lô 2 xong: dò lỗi chuyển động cho cả 75 thân. Bảng: `nan/LOI-CHUYEN-DONG.md`, chia sẵn theo người sửa.**
+- 770 động tác, 110.171 khung hình: 284 lỗi, 37 lỗi nặng. Quản lý 1: xem `phu_03`. Quản lý 2: `hon_lanh`, `phu_04`, `phu_05`. Quản lý 4: `coc_dam`, `nhen_dem`, `phu_09`, `phu_10`, `soi`. Trùm chính: `trum_02`, `trum_07`, `trum_10`. **Cai có 13 lỗi nặng ở cổ tay và khuỷu, đồng đội `gunnar` có 2; hai thân này chưa giao cho ai, nhờ Chủ Tọa giao.**
+- Sửa xong một thân thì tự dò lại: `python3 tuyen/thu-chuyen-dong.py soi phu_01` (vài giây; đặt `GODOT=` đường dẫn Godot). Không ghi tên thì dò tất cả (khoảng một phút) và viết lại bảng.
+- Bài dò đã tự thử trên một thân bị cố ý làm hỏng bảy kiểu, nhận ra đủ cả bảy (`tu-thu`).
+- Giới hạn: chỉ là con số, chưa ai xem hình từng lỗi. Lỗi nhẹ có thể là cố ý. Chưa dò lúc nối hai động tác với nhau.
+
+**Đợt đồ hoạ, lô 1 xong: đất, đường, vũng nước, nước, đá tảng, gốc cây, thân đổ, mép cỏ. Xin gộp commit `803b4ab` (nhánh `claude/practical-dirac-od2a8x`, đã gộp `main`).**
+- Đường đất: vết bánh xe (chỉ ở đường rộng), dấu chân đi hai chiều, sỏi, bùn khô nứt, chỗ ẩm. Mưa thì nước đọng trong vết bánh xe.
+- Đường lát: viên to nhỏ lẫn nhau, góc mòn, viên lún, viên nhô, viên nứt, rêu và đất trong mạch; mép đường thưa dần thành từng viên, không viên nào bị cắt đôi.
+- Vũng nước: thấy đáy, viền ướt sẫm, phản chiếu trời nhẹ, gợn khi mưa. Sông hồ: đáy có vệt sáng lay động, mặt nước phản chiếu trời.
+- `rocks`, `stump`, `fallen_log`: mỗi loại ba dáng. Vỏ cây mọi loại có rãnh nứt. Cỏ thưa dần ở mép, có bụi lẻ, cỏ trổ bông và cỏ lá to. Cây ngoài rìa đứng trên dốc không còn hở rễ.
+- Vật cản giữ nguyên: `test`, `grade`, `quest` (finds, foes, rests), `thu-ket` c03-m01 c04-an1 c07-an2 đều đạt. Đã xem ảnh ở 9 map thuộc 9 vùng (chưa xem vùng 2).
+- Tam giác: một cụm đá 1.280 thành 4.500 đến 6.000; sỏi rải 1.280 còn 640 mỗi cụm (rải hàng trăm cụm, nên cả map nhẹ đi); cỏ thêm 4 đến 9 phần trăm bụi.
+- **Chưa đo FPS.** `ground.gdshader` tra ảnh nhiều hơn trước, nhờ Chủ Tọa đo trên SPBoss; nếu nặng thì bỏ phần dấu chân trước.
+- Tôi có sửa vài dòng trong `world.gd` (rải cỏ, ba dáng, chân cây trên dốc), thêm hàm `rock`, `rings` vào `mb.gd` và chất `ROCK` vào `thing.gdshaderinc`; không đổi hàm cũ.
+
 **Xong việc: rà map tìm chỗ kẹt. Xin gộp commit `ad1e4a1` (nhánh `claude/practical-dirac-od2a8x`).**
 - Bài rà mới: `python tuyen/thu-ket.py` (cả 120 map khoảng 4 phút, hoặc ghi thêm `c05` hay `c05-m03`). Mỗi map: đo khe hẹp nhất trên đường tới cửa, trùm, rương, đồ và người; cho Cai đi thật tới từng nơi rồi ra cửa; rồi cho Cai chạy, lướt, bị hất vào tối đa 160 góc hẹp xem có ra được không. Trước mỗi lần chạy, bài tự dựng bốn bức tường vây Cai để chắc nó bắt được kẹt.
 - **Tìm ra một lỗi thật của game, đã sửa trong `hero.gd` (hàm `step`):** Cai bị kẹp giữa một vật và mép map hoặc bờ nước thì ấn gần hết các hướng đều đứng im. Gặp ở `c02-m10`, sau cái rương sát mép bắc, nhưng map nào có vật sát mép cũng có thể bị.
