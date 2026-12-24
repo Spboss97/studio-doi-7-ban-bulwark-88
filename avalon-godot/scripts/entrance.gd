@@ -5,7 +5,7 @@ extends Node
 
 const HOW := {      # by the number of his throne: how he comes, and what is written under his name. di: he walks up; troi: he rises out of the ground; roi: he falls from the sky; hien: he is there when the burst clears; tuong: he was the stone that stood there all along
 	1: ["di", "Kẻ cõng nghĩa địa của ngày mai"], 2: ["troi", "Kẻ thu khuôn mặt làm tiền đò"], 3: ["tuong", "Người cuối cùng còn đứng gác"], 4: ["troi", "Thứ nằm dưới đáy hồ"], 5: ["ha", "Người đếm những đứa trẻ"],
-	6: ["hien", "Mùa đông không chịu tan"], 7: ["hien", "Nhịp búa của trời giông"], 8: ["roi", "Kẻ săn những cái tên"], 9: ["roi", "Ngọn lửa cuối cùng của phương Bắc"], 10: ["hien", "Người đã dập tắt mặt trời"]}
+	6: ["hien", "Mùa đông không chịu tan"], 7: ["hien", "Nhịp búa của trời giông"], 8: ["roi", "Kẻ săn những cái tên"], 9: ["roi", "Ngọn lửa cuối cùng của phương Bắc"], 10: ["hien", "Người đã dập tắt mặt trời"], 11: ["di", "Không ai đi qua mà còn đứng thẳng"]}
 const COMES := 2.2; const ROARS := 4.1; const NAMED := 5.7; const LEAVES := 8.3; const ENDS := 9.2
 
 var foe: Foe; var world: Node3D; var story: Adventure; var t := 0.0; var how := ""; var el := ""; var said := 0; var was := Transform3D(); var peace := false; var front := Vector3.BACK; var tall := 4.0; var over := false; var hint_ := true; var calm_look := {}

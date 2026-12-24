@@ -1,8 +1,10 @@
 extends SceneTree
-## Pictures of a town or a city in the game: the square, a talk, the shop, the quests. CHUP="x DIR res://maps/tran-1.json CODE_WITH_SHOP CODE_WITH_QUEST" xvfb-run -a godot --path . -s nan/chup_pho.gd
+## Pictures of a town or a city in the game: the square, a talk, the shop, the quests. CHUP="x DIR res://maps/tran-1.json CODE_WITH_SHOP CODE_WITH_QUEST" xvfb-run -a godot --fixed-fps 4 --path . -s nan/chup_pho.gd
 func _initialize() -> void: _go.call_deferred()
-func _w(s: float) -> void: await create_timer(s, true).timeout
-func _shot(f: String) -> void: await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(f); print("shot ", f)
+func _w(s: float) -> void: root.disable_3d = true; await create_timer(s, true).timeout      # drawing is slow without a card: only when a picture is taken
+func _shot(f: String) -> void:
+	root.disable_3d = false; for i in 3: await process_frame
+	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(f); print("shot ", f)
 func _go() -> void:
 	root.size = Vector2i(1600, 900); var a := OS.get_environment("CHUP").split(" "); Land.file = a[2]; var k := a[2].get_file().get_basename(); var w: Node3D = load("res://main.tscn").instantiate(); root.add_child(w); current_scene = w; await _w(4.0)
 	var d := a[1] + "/" + k; var way: Way = w.roads

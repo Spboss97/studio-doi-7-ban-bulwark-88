@@ -255,9 +255,10 @@ func _foes() -> void:
 func _thrones(which := "") -> void:      # quest thrones-2+7: only those kings
 	# --- every great spell reaches a Cai who stands still, and leaves a way out to one who only walks
 	var at := h.global_position; var n := 0; var step := 0.5; var far := 12
-	for c: int in (range(10) if which == "" else Array(which.split("+")).map(func(q): return int(q) - 1)): for id in Spells.THRONES[c]:
+	for c: int in (range(11) if which == "" else Array(which.split("+")).map(func(q): return int(q) - 1)): for id in Spells.THRONES[c]:
 		var from := at + Vector3(-4.6, 0, 1.2); var q := Spells.king(id, from, at); q.prey = [h]; q.hurt = 0.0; var met := [0]; q.struck.connect(func(_w, _b): met[0] += 1); w.add_child(q); q.set_process(false); var t := 0.0
 		while t < q.span + 0.1: q.scrub(t); t += 1 / 20.0
+		if c == 10: _marks(id, q); 
 		var parts := q.parts.size(); var marks: Array = q.blows.filter(func(b): return b.n > 0); marks.sort_custom(func(x, y): return x.a < y.a); q.free()
 		var free := {Vector2i.ZERO: true}; var now := 0.0; var i := 0; var out := -1.0
 		while i < marks.size():      # where can he be when each blow falls? he walks from cell to cell; what a blow covers is lost
@@ -273,7 +274,13 @@ func _thrones(which := "") -> void:      # quest thrones-2+7: only those kings
 				i += 1
 			if free.is_empty(): out = a; break
 		n += 1; say(met[0] > 0 and out < 0 and parts < 330, "%s (%d): %d blows reach him, %d places left%s, %d parts, %.1f s" % [Spells.KING[id], c + 1, met[0], free.size(), "" if out < 0 else ", NO WAY OUT at %.2f" % out, parts, t])
-	say(n >= (74 if which == "" else 2), "%d great spells" % n)
+	say(n >= (82 if which == "" else 2), "%d great spells" % n)
+
+func _marks(id: String, q: Spells) -> void:      # the blows of the Gatekeeper fall with his key and his gate
+	var k := Crowns3.GATE.find(id); var a := Actor.make("trum_gac"); var an := a.player.get_animation(["attack1", "attack2"][k] if k < 2 else "great%d" % (k + 1)); var off := []
+	for i in Crowns3.MARKS[k].size():
+		var t: float = Crowns3.MARKS[k][i]; var mk := "strike" + (str(i + 1) if i else ""); if not an.has_marker(mk) or absf(an.get_marker_time(mk) - t) > 0.03 or not q.blows.any(func(b): return absf(b.a - t) < 0.03): off.append(t)
+	say(off.is_empty(), "%s: his body strikes with every blow%s" % [id, "" if off.is_empty() else ", not at " + str(off)]); a.free()
 
 func _king() -> void:
 	# --- the crowd falls and leaves something
@@ -296,7 +303,7 @@ func _king() -> void:
 			h.hp = h.top; h.safe = 0; h.down = false; await w.get_tree().process_frame
 			if k == 200: k0.suffer(k0.top * 0.55, h.global_position)
 		say(k0.act == 2 and k0.greats > 4, "%d great spells in the second act, he knows %d" % [k0.greats - 4, k0.knows()]); k0.suffer(9999, h.global_position)
-	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
+	var shards := s.get_children().filter(func(q): return q is Memory).size(); s._recall(s.chapter); say(shards == int(s.chapter < 10 and k0.throne < 11) and s.get_children().filter(func(q): return q is Memory).size() == shards and h.bag.done.has(Memory.key(s.chapter)), "%d shard of memory comes back, and only once" % shards)
 	await wait(1.0); var relics := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.gear() and Items.rank(l.id) == 4); say(k0.dead and relics.size() >= 1, "he falls and leaves a relic: " + ", ".join(relics.map(func(l): return Items.name_of(l.id))))
 
 func _rivals(which: String) -> void:
