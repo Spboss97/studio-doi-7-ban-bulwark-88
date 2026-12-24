@@ -77,15 +77,17 @@ def san(path):
     import trimesh
     stuff = np.round(u[:, 0]).astype(int) % 32; la = lambda p: np.array([q.startswith(p) for q in nm]); g = lambda p: (W * la(p)[B]).sum(1); used = np.zeros(len(V), bool); used[ix] = 1; T0 = trimesh.Trimesh(V, ix, process=False); lo = T0.ray.intersects_first(V + n * .0015, n) < 0; toc = stuff == sd.HAIR
     than = lo & used & ~toc & (g(sd.TAY) < .05) & (g(sd.CAM) < .05) & (g(sd.CANH) < .05) & (g(sd.TREN) < .3) & (g(BAY) < .3) & (g(sd.CHAN[-2:]) < .5); r = np.random.default_rng(3); mt = np.flatnonzero(than); mt = mt if len(mt) <= 9000 else np.sort(r.choice(mt, 9000, replace=False)); tay = {S: Tay(S, nm, cha, V, B, W, used & lo, rest) for S in 'LR'}; K = cKDTree(V[mt])
+    chinh_ = B[np.arange(len(V)), W.argmax(1)]
     if len(mt) < 200: return None
+    ngoai = {i for i in range(len(nm)) if nm[i] != 'root' and cha[i] >= 0 and 'hips' not in [nm[j] for j in _len(i, cha)]}; vat = np.flatnonzero(used & np.isin(chinh_, list(ngoai)))      # đồ đi theo xương riêng: bóng, mũ đặt trên đất
     goc = {S: chim(V[t.i], K, V[mt], n[mt])[0] > .002 for S, t in tay.items()}; ten_clip = [c[0] for c in h['clips']]
-    return h, V, n, B, W, M, nm, cha, rest, ten, mt, tay, goc, ten_clip
+    return h, V, n, B, W, M, nm, cha, rest, ten, mt, tay, goc, ten_clip, vat
 
 
 def lam(viec):
     path, c = viec; o_ = san(path)
     if o_ is None: return c, None, 0, 0
-    h, V, n, B, W, M, nm, cha, rest, ten, mt, tay, goc, ten_clip = o_
+    h, V, n, B, W, M, nm, cha, rest, ten, mt, tay, goc, ten_clip, vat = o_
     for _ in (0,):
         fr = [i for i, q in enumerate(ten_clip) if q == c]; at = np.array([h['clips'][i][1] for i in fr]); vong = h['clips'][fr[0]][2]; F = len(fr); D = {S: np.zeros((F, 3)) for S in 'LR'}; E = {S: np.zeros((F, 3)) for S in 'LR'}; L = {S: np.zeros((F, 3)) for S in 'LR'}; k_ = []; han = .03 if c.startswith(('diu', 'dau')) else .14
         if ten == 'cai' and not c.startswith(KHONG) and not c.endswith('_tay'): han = 0.      # vũ khí của Cai là đồ rời: chỗ nắm không được dời, chỉ khuỷu xoay
@@ -98,6 +100,14 @@ def lam(viec):
                 if q[o][4] is not None and len(q[o][4]) > 20 and len(x) and (cKDTree(q[o][4]).query(x)[0] < .02).sum() > 14 and not (q[S][4] is not None and len(tay[S].do) > 20): hai = S
             chap = np.linalg.norm(q['L'][3] - q['R'][3]) < .13; k_.append((P, N, cKDTree(P), q, giu, chap, hai))
         LIM = np.radians(62 if c.split('_')[0] in ('idle', 'walk', 'talk', 'rest', 'listen') else 82); ng = nm.index('chest'); dat = lambda S, f, q: tay[S].khung(M[fr[f]][ng][:, :3], *q[S][1:4], LIM)
+        khoa = set()      # bàn tay đang chạm một món đồ rời, hay món ở tay kia mà không phải nắm chung: giữ nguyên chỗ
+        for S, t in tay.items():
+            o = 'R' if S == 'L' else 'L'; dem = 0
+            for f in range(0, F, 2):
+                x = k_[f][3][S][0][tay[S].la_tay]; m = M[fr[f]]; do = [sd.dang(m, V[vat], n[vat], B[vat], W[vat])[0]] if len(vat) else []; do += [k_[f][3][o][4]] if k_[f][3][o][4] is not None and len(k_[f][3][o][4]) > 20 and k_[f][6] is None else []
+                dem += any(cKDTree(z).query(x)[0].min() < .009 for z in do)
+            if dem > 0: khoa.add(S)
+        khoa |= {q.split(':')[2] for q in os.environ.get('GIU', '').split(',') if q.split(":")[:2] == [ten, c]}      # GIU=người:động_tác:L : tay ấy không được dời
         def do_sau(dem=False):
             x_ = 0
             for f, (P, N, T, q, giu, chap, hai) in enumerate(k_):
@@ -107,8 +117,8 @@ def lam(viec):
         if truoc < 8: return c, None, truoc, truoc
         cu = (0., 0.)
         for f, (P, N, T, q, giu, chap, hai) in enumerate(k_):
-            if hai is None: cu = (0., 0.); continue
-            dat(hai, f, q); o = 'R' if hai == 'L' else 'L'; X, sh, el, wr, _ = q[hai]; tr = q[o][3] - wr; xa = np.linalg.norm(tr); tr = tr / max(xa, 1e-6); s, hu = chim(X, T, P, N); s[goc[hai]] = 0; w_ = np.linalg.norm(el - sh) + np.linalg.norm(wr - el)
+            if hai is None or khoa: cu = (0., 0.); continue
+            dat(hai, f, q); o = 'R' if hai == 'L' else 'L'; X, sh, el, wr, _ = q[hai]; tr = q[o][3] - wr; xa = np.linalg.norm(tr); cot = np.linalg.svd(q[o][4] - q[o][4].mean(0), full_matrices=False)[2][0]; tr = cot * (1 if cot @ tr >= 0 else -1); xa = abs(tr @ (q[o][3] - wr)); s, hu = chim(X, T, P, N); s[goc[hai]] = 0; w_ = np.linalg.norm(el - sh) + np.linalg.norm(wr - el)
             if (s > .02).sum() < 25 and cu == (0., 0.): continue
             hd = (hu * s[:, None]).sum(0); hd[1] = 0; hd = unit(hd) if np.linalg.norm(hd) > 1e-3 else np.array([0, 0, 1.]); hon = (1e9, 0., 0.)
             for tru in np.arange(0, max(xa - .09, .01), .05):
@@ -136,7 +146,7 @@ def lam(viec):
                             if vg > 2 and (hai or not giu[S]): dd[S] = dd[S] + hd * z * .5      # khuỷu ngả hết cỡ mà vẫn chìm: đưa cả tay ra
                     if chap or hai: x = dd['L'] if np.linalg.norm(dd['L']) > np.linalg.norm(dd['R']) else dd['R']; dd = dict(L=x, R=x)
                     for S in 'LR':
-                        tran = .18 if hai else .02 if giu[S] and not chap else han; D[S][f] += dd[S]; z = np.linalg.norm(D[S][f]); D[S][f] *= min(1, tran / max(z, 1e-9)); z = np.linalg.norm(E[S][f]); E[S][f] *= min(1, .32 / max(z, 1e-9))
+                        tran = 0. if S in khoa else .18 if hai else .02 if giu[S] and not chap else han; D[S][f] += dd[S]; z = np.linalg.norm(D[S][f]); D[S][f] *= min(1, tran / max(z, 1e-9)); z = np.linalg.norm(E[S][f]); E[S][f] *= min(1, .32 / max(z, 1e-9))
                     if all(np.linalg.norm(x) < 1e-4 for x in dd.values()) and vg: break
             md = 'wrap' if vong else 'nearest'
             for Z in (D, E, L):
@@ -174,6 +184,7 @@ if __name__ == '__main__':
         dem = {}
         for c in h['clips']: dem[c[0]] = dem.get(c[0], 0) + 1
         viec += [(-k, q, c) for c, k in dem.items() if c not in BO.get(q, ())]
+    if os.environ.get('CHI'): viec = [v for v in viec if v[2].startswith(tuple(os.environ['CHI'].split(',')))]
     viec.sort(key=lambda v: (v[1], v[0])); kq = {q: ({}, [0, 0]) for q in names}
     with ProcessPoolExecutor(4) as X:
         for (_, q, _), (c, o, a, b) in zip(viec, X.map(lam, [(f'{d}/{q}.bin', c) for _, q, c in viec])):

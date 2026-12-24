@@ -2,7 +2,7 @@ class_name Duo extends Node3D
 ## Mari tries to lift the wounded Cai alone, slips, and calls; Carys, her aunt, comes running; they count to three, lift him together, lead him to a chair and seat him (nan/diu.py).
 ## All three bodies are placed by this node, so their hands stay on each other.
 ## var d := Duo.new(); parent.add_child(d); d.says.connect(...); d.lead(cai, mari, Vector2(x, z), facing, {"at": seat, "turn": its front}, ground, carys, from); await d.done
-## cai, mari and carys are Actors that nobody else moves. He starts sitting on the ground: at is where his feet are, facing as he looks. He may hold his spear, or nothing.
+## cai, mari and carys are Actors that nobody else moves. He starts sitting on the ground: at is where his feet are, facing as he looks. His own sword hangs at his hip (Gear.own), his hands are empty.
 ## carys: may be left out, then she is made here (d.carys). from: where she comes running from; left out: 7 m behind them.
 signal done
 signal began(part: String)      # "diu_thu", "diu_cho", "diu_den", "diu_day", "diu_di", "diu_ngoi"
@@ -24,11 +24,7 @@ var way := []; var way_long := 0.0; var gone := 0.0; var pace_ := 0.0; var runs 
 
 static func forward(a: float) -> Vector2: return Vector2(sin(a), cos(a))
 
-## Carys as soon as her body can do it, till then a village woman in her place.
-static func aunt() -> Actor:
-	for n in ["carys", "carys_tam"]:
-		if ResourceLoader.exists("res://nhan-vat/%s.res" % n): var a := Actor.make(n); if a.player.has_animation("diu_day"): return a; a.free()
-	return null
+static func aunt() -> Actor: return Actor.make("carys")
 
 func lead(cai_: Actor, mari_: Actor, at: Vector2, facing: float, chair: Dictionary, ground_ := Callable(), carys_: Actor = null, from := Vector2.INF) -> void:
 	cai = cai_; mari = mari_; carys = carys_; seat = chair; ground = ground_

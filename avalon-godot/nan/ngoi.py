@@ -13,6 +13,15 @@ def rest(m, p, S, w=1., out=0., up=.132, fwd=.55, curl=.34, tilt=0.):
     g = 1 if S == 'L' else -1; Q, a = p.glob('shin' + S); R, b = p.glob('thigh' + S); on = (a * fwd + b * (1 - fwd) + A(g * out, up, 0) * m.k) / m.k; hang = p.glob('arm' + S)[1] / m.k + A(g * .115, -.455, .06); m.hand(p, S, hang * (1 - w) + on * w + A(g * .04, .02, .05) * 4 * w * (1 - w), (g * .8, -.2, -.8), along=unit(A(-g * .30, -.9 + (.75 + tilt) * w, .1 + .85 * w)), palm=unit(A(-g * (1 - w), -w, -.1)), curl=.34 * (1 - w) + curl * w)
 
 
+def trai_vay(m, p, w):
+    """Vạt váy của người quỳ rủ hẳn xuống cát quanh mình, không lơ lửng thành đĩa."""
+    m.skirts(p, sat=w, long=2.); dn = A(0, -1, 0); l = (m.J['shin'][1] - .1 * m.k) * 1.12
+    for i in range(6):
+        H, o = p.glob('sk%db' % i); y = H @ dn; low = max((-.075 * m.k - o[1]) / l, -.98); f = unit(A(y[0], 0, y[2])); to = unit(y * (1 - w) + (f * np.sqrt(1 - low * low) + A(0, low, 0)) * w)
+        if y[1] > low: p.R['sk%db' % i] = p.glob('sk%da' % i)[0].T @ aim_(y, to) @ H
+    return p
+
+
 def both_ways(m, C, name, pose, secs, a=1.3, b=1.15, **kw):
     """name_xuong, name, name_len: ngồi xuống, ngồi, đứng lên."""
     C.bake(name + '_xuong', lambda t: pose(0., t), a, False); C.bake(name, lambda t: pose(t, 1.), secs); C.bake(name + '_len', lambda t: pose(0., 1. - t), b, False)
@@ -42,10 +51,10 @@ def mari_clips(m, C, mood):
     C.mood.update({n: mood['yen'] for n in ('ngoi_cat', 'ngoi_cat_xuong', 'ngoi_cat_len', 'ngoi', 'ngoi_xuong', 'ngoi_len')}); C.mood['che_mieng'] = mood['che']
     def cat(t, w):      # quỳ ngồi trên gót giữa cát, tay để trên đùi, nhìn ra biển
         p = m.pose(); hy = m.J['hips'][1] / k; b = wave(t); g = smooth(0, 1, w); f = pulse(w, .05, .45, .55, 1.); e = smooth(0, .42, w); e2 = smooth(.22, .62, w)
-        m.trunk(p, .20 * f + .05 * g + .012 * b, 0, 0, (.012 * (1 - g), -(hy - .235) * smooth(.05, 1, w) - .010 * (1 - g), -.14 * g), .10 * f - .02 * g, 0, 0, (.10 * f - .04 * g - .02 * b, .24 * wave(t, 1) * g, .04 * g))
-        for S, x, z, q in (('L', .0, -.03, e2), ('R', .0, -.03, e)): m.leg(p, S, x * q, (.03 if S == 'L' else -.03) * (1 - q) + (-.36) * q, .05 * np.sin(PI * q), 1.45 * q, yaw=.2 * (1 - q) + .05 * q, knee=(.12 if S == 'L' else -.12, -.55 * g, 1))
-        for S in 'LR': rest(m, p, S, smooth(.35, 1., w), -.03, .228, .60, .14, .16)
-        return m.skirts(p, sat=g, long=2.)
+        m.trunk(p, .20 * f + .05 * g + .012 * b, 0, 0, (.012 * (1 - g), -(hy - .268) * smooth(.05, 1, w) - .010 * (1 - g), -.176 * g), .10 * f - .02 * g, 0, 0, (.10 * f - .04 * g - .02 * b, .24 * wave(t, 1) * g, .04 * g))
+        for S, x, z, q in (('L', .0, -.03, e2), ('R', .0, -.03, e)): m.leg(p, S, x * q, (.03 if S == 'L' else -.03) * (1 - q) + (-.36) * q, .05 * np.sin(PI * q), 1.45 * q, yaw=.2 * (1 - q) + .05 * q, knee=(.12 if S == 'L' else -.12, .12 * g, 1))
+        for S in 'LR': rest(m, p, S, smooth(.35, 1., w), -.03, .172, .50, .14, .16)
+        return trai_vay(m, p, g)
     both_ways(m, C, 'ngoi_cat', cat, 5.4, 1.5, 1.35)
     def ghe(t, w):
         p = down(m, w, bend=.05, look=(.03, .20 * wave(t, 1), .03), t=t)

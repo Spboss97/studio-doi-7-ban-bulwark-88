@@ -4,7 +4,7 @@ class_name Cast
 
 # id -> name, who that is, a line they say
 const PEOPLE := {
-	"cai": ["Cai", "Chuông sư mang thương", "Ta không nhớ mình là ai. Chỉ nhớ có tiếng một cô bé đếm chuông, đến chín thì ngừng."],
+	"cai": ["Cai", "Chuông sư mang kiếm", "Ta không nhớ mình là ai. Chỉ nhớ có tiếng một cô bé đếm chuông, đến chín thì ngừng."],
 	"bram": ["Trưởng làng Bram", "Hồi 1 · Làng Tro", "Cai... cháu về rồi. Cháu không nhớ ta sao? Ta cũng chỉ còn nhớ được cái tên ấy thôi. Đây từng là Làng Tro. Bè lũ Quạ đốt làng đúng đêm quả chuông làng im bặt. Lửa cháy đỏ tới tận bờ biển."],
 	"odo": ["Thợ săn Odo", "Hồi 2 · Rừng Hươu Trắng", "Khẽ thôi, người lạ. Rừng Hươu Trắng nghe thấy từng bước chân của cậu."],
 	"maud": ["Bà góa Maud", "Hồi 3 · Đầm Sương", "Qua cầu cẩn thận, con ạ. Đầm Sương đã nuốt những đôi ủng tốt hơn đôi của con nhiều."],
@@ -30,7 +30,7 @@ const PEOPLE := {
 	"carys": ["Carys", "Mở đầu · Làng chài Sóng Ru", "Anh là người con Mari nhặt được đấy à? Nó kể suốt từ sáng, tôi khâu lệch cả một đường buồm."],
 	"nesta": ["Bà Nesta", "Mở đầu · Làng chài Sóng Ru", "Nằm yên. Vết thương này không chảy máu, nó rỉ nước biển."],
 	"lai_buon": ["Lái buôn", "Chợ của mọi trại", "Thuốc, bùa, dây thừng, cái gì cũng có. Xem đi, chưa mua cũng được."],
-	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa mũi thương đây. Lửa còn đỏ thì còn mài được."],
+	"tho_ren": ["Thợ rèn", "Lò rèn của mọi trại", "Đưa lưỡi kiếm đây. Lửa còn đỏ thì còn mài được."],
 	"dan_0": ["Người đàn bà trong làng", "Dân làng · áo đổi theo 10 hồi", "Đêm nào mấy ngọn đèn cũng gọi tên tôi, nhưng tôi không đi theo."],
 	"dan_1": ["Người nông dân", "Dân làng · áo đổi theo 10 hồi", "Thuyền của tôi chìm rồi, cả lưới cũng mất."],
 	"dan_2": ["Bà cụ trong làng", "Dân làng · áo đổi theo 10 hồi", "Khi nào nước trong lại, ta sẽ ra đây đánh cá."]}

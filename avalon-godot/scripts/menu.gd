@@ -8,7 +8,7 @@ func _ready() -> void:
 	Names.begin()
 	var args := Array(OS.get_cmdline_user_args())
 	if args and args[0] == "menu": _picture.call_deferred(args[1], int(args[2]))   # menu FILE LAND: a picture of this screen, then into the first map by the button
-	elif args: get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return   # tests and pictures go straight to a map
+	elif args and not "chu" in args: get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return   # tests and pictures go straight to a map
 	list = JSON.parse_string(FileAccess.get_file_as_string("res://maps/danh-sach.json")); set_anchors_preset(PRESET_FULL_RECT)
 	var bg := ColorRect.new(); bg.color = DARK; bg.set_anchors_preset(PRESET_FULL_RECT); add_child(bg)
 	var out := MarginContainer.new(); out.set_anchors_preset(PRESET_FULL_RECT); for s in ["left", "right", "top", "bottom"]: out.add_theme_constant_override("margin_" + s, 36)
@@ -26,7 +26,7 @@ func _ready() -> void:
 func _loud(to: Control) -> void:      # how loud the music, the blows and the land are
 	Sound.load_levels()
 	for bus in Sound.BUSES:
-		var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 12); to.add_child(r); var l := Label.new(); l.text = Sound.BUSES[bus]; l.custom_minimum_size.x = 62; l.add_theme_font_size_override("font_size", 17); l.modulate = Color(1, 1, 1, 0.75); r.add_child(l)
+		var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 12); to.add_child(r); var l := Label.new(); l.text = Sound.BUSES[bus]; l.custom_minimum_size.x = 84; l.add_theme_font_size_override("font_size", 17); l.modulate = Color(1, 1, 1, 0.75); r.add_child(l)
 		var s := HSlider.new(); s.name = bus; s.max_value = 1.0; s.step = 0.05; s.value = Sound.level[bus]; s.size_flags_horizontal = SIZE_EXPAND_FILL; s.size_flags_vertical = SIZE_SHRINK_CENTER; s.custom_minimum_size.y = 24; r.add_child(s)
 		var n := Label.new(); n.text = "%d" % roundi(s.value * 100); n.custom_minimum_size.x = 34; n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.add_theme_font_size_override("font_size", 15); n.modulate = Color(1, 1, 1, 0.55); r.add_child(n)
 		s.value_changed.connect(func(x: float): Sound.put_level(bus, x); n.text = "%d" % roundi(x * 100)); if bus == "Tieng": s.drag_ended.connect(func(_c): Sound.flat("nhat"))

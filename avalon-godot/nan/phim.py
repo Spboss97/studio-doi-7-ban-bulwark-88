@@ -154,8 +154,8 @@ def dir_her(d): return eul(0, -YAW, 0) @ np.asarray(d, float)
 
 def kneel(m, bend, y=.0, z=0., turn=0., lean=0., head=(0, 0, 0), t=0.):
     """Quỳ hai gối trên cát. y: nhổm khỏi gót chừng nào."""
-    k = m.k; hy = m.J['hips'][1] / k; p = m.pose(); m.trunk(p, bend, turn, lean, (0, -(hy - .235) + y + .05 * (1 - smooth(.0, .12, y)), -.14 + z), .10 + .3 * y, 0, 0, head)
-    for S, g in (('L', 1), ('R', -1)): m.leg(p, S, .015, -.36, .0, 1.45, yaw=.05, knee=(g * .16, -.12, 1))
+    k = m.k; hy = m.J['hips'][1] / k; p = m.pose(); m.trunk(p, bend, turn, lean, (0, -(hy - .235) + y + .05 * (1 - smooth(.0, .12, y)), -.17 + z), .10 + .3 * y, 0, 0, head)
+    for S, g in (('L', 1), ('R', -1)): m.leg(p, S, .015, -.36, .0, 1.45, yaw=.05, knee=(g * .16, .06, 1))
     return p
 
 
@@ -194,7 +194,7 @@ def mari_clips(m, C, fc):
     def day(name, w0):      # đỡ anh ngồi dậy: tay phải luồn sau lưng, tay trái giữ ngực
         def f(t):
             q = seen(name, t); x = t * DAY; w = smooth(1.5, 2.3, x) if w0 is None else 1.; h = smooth(.2, .7, x) if w0 is None else 1.; H, o = q.glob('chest'); o = to_her(o) / k; b = wv(t); up = smooth(2.0, 3.4, x) if w0 is None else 1.; dip = pulse(x, 1.5, 2.1, 2.5, 3.3) * (w0 is None)
-            hd = to_her(q.glob('head')[1]) / k; p = kneel(m, .44 + (.12 * pulse(x, .3, .9, 2.2, 3.2) * (w0 is None) + .20 * dip) - .06 * up + .01 * b, y=.05 * h + .13 * up, z=.04 + .05 * h + .17 * up + .09 * dip, turn=.10 * up, head=(.12 - .04 * up, .30 * (1 - up) - .02 * up, .04)); a = shoulder(q); put(p, 'R', blend(a, back(q), w, A(-.10, .08, -.06)), .22); put(p, 'L', blend(rest(p, 'L'), blend(chest(q), upper(q), up, A(-.02, .0, -.05)), h)); return done(p)
+            hd = to_her(q.glob('head')[1]) / k; p = kneel(m, .44 + (.12 * pulse(x, .3, .9, 2.2, 3.2) * (w0 is None) + .20 * dip) - .06 * up + .01 * b, y=.05 * h + .13 * up + .07 * dip, z=.04 + .05 * h + .17 * up + .05 * dip, turn=.10 * up, head=(.12 - .04 * up, .30 * (1 - up) - .02 * up, .04)); a = shoulder(q); put(p, 'R', blend(a, back(q), w, A(-.10, .08, -.06)), .22); put(p, 'L', blend(rest(p, 'L'), blend(chest(q), upper(q), up, A(-.02, .0, -.05)), h)); return done(p)
         return f
     M = C.mood; wide = lambda s: dict(worry=.7 * s, up=.6 * s, wide=.8 * s, o=.5 * s)
     M['phim_quy'] = lambda p, t: fc(p, worry=.45, up=.15); M['phim_goi'] = lambda p, t: fc(p, worry=.8, up=.35, tension=.3); M['phim_che_mieng'] = lambda p, t: fc(p, **wide(pulse(t * 4.2, .1, .3, 2.6, 3.8))); M['phim_goi_ba'] = lambda p, t: fc(p, up=.5, wide=.35, smile=.45 * smooth(.1, .4, t)); M['phim_do_day'] = lambda p, t: fc(p, worry=.75, up=.2, tension=.4, squint=.15); M['phim_do'] = lambda p, t: fc(p, worry=.5, up=.15, smile=.12)

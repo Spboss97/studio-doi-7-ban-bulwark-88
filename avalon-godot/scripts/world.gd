@@ -9,7 +9,7 @@ var sun := DirectionalLight3D.new(); var env := Environment.new(); var plain := 
 var ground_mat: ShaderMaterial; var taken := []; var lamps := []; var rng := RandomNumberGenerator.new(); var solids := StaticBody3D.new(); var hint := Label.new()
 var heaven := Heaven.new(); var clock := Label.new(); var pm := ProceduralSkyMaterial.new()
 var things := {}; var plan := {}; var B := {}; var fires := []; var smokes := []; var herd := Herd.new(); var tally := Label.new(); var tall_ := 0.0
-var folk: Array[Folk] = []; var partner: Folk; var quiet := 0.0; var key := ""; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := PanelContainer.new(); var says := Label.new(); var speaker := Label.new()
+var folk: Array[Folk] = []; var partner: Folk; var quiet := 0.0; var key := ""; var near_one: Folk; var close := 0.0; var ask := Label.new(); var box := Speech.new(); var says := box.words; var speaker := box.name_
 var menu := MenuTalk.new(); var errand := Errand.new(); var aside_ := 0.0      # who has more to say than one line; what people ask for (scripts/menu_talk.gd, errand.gd); how long a word of his own still stands there
 var legend := Legend.new()                     # the tales told on the quiet hidden maps, and what is asked for (scripts/legend.gd)
 var repose := Repose.new()                     # fires, benches and chairs he can sit by (scripts/repose.gd)
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống máu   1–8: thuốc   E: nhặt, nói   F: rèn, bào chế, nhận việc, lưu điểm hồi sinh   M: bản đồ   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F3: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD walk    Shift run    Space strike    Q bell    C dash    Z sneak    V sit    H drink    1–8 potions    E take, talk    F forge, camp, save    M map    I bag    N quests    P companions    R their skill    Esc maps"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
 	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
@@ -283,27 +283,29 @@ func add_folk(p: Dictionary, at: Vector2, turn: float, does := "") -> Folk:
 	var f := Folk.make(a, p.name, [], at, turn, Land.floor_at, does); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.id = p.id; f.person = p; taken.append([at, 0.45]); return f
 
 func _talk_ui(ui: CanvasLayer) -> void:
-	for l in [ask, speaker, says]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	ask.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffe0a8")); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ui.add_child(ask); ask.visible = false
-	box.add_theme_stylebox_override("panel", Frame.of("bang", 32.0, Vector2(34, 20))); Frame.title(speaker, 24)
-	var v := VBoxContainer.new(); box.add_child(v); says.add_theme_font_size_override("font_size", 24); says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; says.custom_minimum_size = Vector2(900, 66); v.add_child(speaker); v.add_child(says)
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -200; box.visible = false; ui.add_child(box)
+	box.visible = false; box.bag = story.bag if story else null; ui.add_child(box)
 
-func talk() -> void:   # begins to talk to who stands near, or goes on
+func _trade(f: Folk) -> String:      # what he is, under his name; not where he lives, that the sign says
+	var p: Array = Cast.PEOPLE.get(f.id, []); var t: String = Called.fit(p[1]) if p.size() > 1 else ""; return t.get_slice(" · ", 1) if " · " in t else t
+
+func talk(quick := true) -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
 	if f == null: return
 	if f.person: menu.open(f); return
+	if partner and box.visible and box.typing() and not quick: box.finish(); return      # first the whole of what he says
 	var s := f.talk(); partner = f if s else null; hero.busy = s != "" and f.telling; quiet = 3.0 + 0.055 * s.length(); box.visible = s != ""; hero.body.look_to(f.body if s else null)
 	if s and not Legend.of(key): story.meet(f.id)      # who tells a hidden tale only looks like one of them
 	if s: Sound.flat("noi"); quiet = maxf(quiet, Voice.say("ke-" + key if Legend.of(key) else f.id, s) + 0.8)
 	else: Voice.hush()
-	if s: speaker.text = Called.shown() if s.begins_with("Cai: ") else f.who; says.text = Called.tale(s)
+	if s: var his := s.begins_with("Cai: "); box.show_(Called.shown() if his else f.who, "" if his else _trade(f), Called.tale(s), hero.body if his else f.body)
 	if s == Called.ASKS: box.visible = false; Called.open(self, story.bag, says.text, [hero.body, f.body], talk)
 	if s and hero.sits.is_empty(): hero.facing = atan2(f.global_position.x - hero.global_position.x, f.global_position.z - hero.global_position.z)
 
 func aside(line: String, name_ := "", voice := "cai") -> void:      # said in passing, while he goes on
 	if partner: return
-	speaker.text = name_ if name_ else Called.shown(); says.text = Called.tale(line); box.visible = true; Sound.flat("noi"); aside_ = maxf(2.2 + 0.055 * line.length(), Voice.say(voice, line) + 0.6)
+	box.show_(name_ if name_ else Called.shown(), "", Called.tale(line), hero.body if voice == "cai" else null, true); Sound.flat("noi"); aside_ = maxf(2.2 + 0.055 * line.length(), Voice.say(voice, line) + 0.6)
 
 func _company(dt: float) -> void:
 	near_one = null; var best := Folk.NEAR
@@ -320,8 +322,8 @@ func _company(dt: float) -> void:
 		ask.visible = true; ask.text = "Giữ E · Đỡ %s dậy%s" % [ally.called(), "  %d%%" % roundi(ally.help * 50.0) if ally.help > 0 else ""]; var at := cam.unproject_position(ally.global_position); ask.position = at + Vector2(-ask.size.x / 2, 14); ask.add_theme_color_override("font_color", Color("bfe8a0")); return
 	if ask.visible: ask.add_theme_color_override("font_color", Items.col(story.near.id) if near_one == null and story.near and story.near.gear() else Color("ffe0a8"))
 	if Input.is_action_just_pressed("talk") and not hero.down:
-		if partner or near_one: talk()
-		elif not story.act(): repose.use() if hero.sits or repose.near else talk()
+		if partner or near_one: talk(false)
+		elif not story.act(): repose.use() if hero.sits or repose.near else talk(false)
 	if Input.is_action_just_pressed("bag"): story.bag_()
 
 # ---------------------------------------------------------------- plants
@@ -473,7 +475,7 @@ func _camera(k: float) -> void:
 
 func _process(dt: float) -> void:
 	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
-	var t := Time.get_ticks_msec() / 1000.0; clock.text = heaven.words() + ("" if pace < 0 else "\n%d FPS, %s" % [Engine.get_frames_per_second(), PACES[pace][0]]); tally.position.y = tall_ + (0 if pace < 0 else 28); RenderingServer.global_shader_parameter_set("g_time", t)
+	var t := Time.get_ticks_msec() / 1000.0; clock.modulate.a = 0.0 if Speech.on else 1.0; hint.modulate.a = clock.modulate.a; clock.text = heaven.words() + ("" if pace < 0 else "\n%d FPS, %s" % [Engine.get_frames_per_second(), PACES[pace][0]]); tally.position.y = tall_ + (0 if pace < 0 else 28); RenderingServer.global_shader_parameter_set("g_time", t)
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_company(dt); _camera(1 - exp(-7.0 * dt))
 
@@ -743,7 +745,7 @@ func _do_khung(dir: String) -> void:      # every window, without the land behin
 	for id in ["vk-kiem_bang", "tb-giap_vay", "tb-mu_qua", "tb-khien_trang", "tb-choang_sao"]: b.add(id, false); b.wear(b.things.size() - 1)
 	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; hero.wear(); await _wait(0.2); var u := story.trade.ui; u.ore = "vp-qu_06"
 	story.pack.open(); await snap(dir + "/tui.png", 5); story.pack.tab = 5; story.pack.good = "vp-tl_03"; story.pack.fill(); await snap(dir + "/tui-vat.png", 4); story.pack.close(); u.open("ren"); u.ore = "vp-qu_06"; u.help = "vp-da_may"; u.fill(); await snap(dir + "/ren.png", 4); u.close(); u.brew_ = "vp-tl_03"; u.open("thuoc"); await snap(dir + "/thuoc.png", 4); u.close(); u.brew_ = "vp-mon_ham"; u.open("trai", 0); await snap(dir + "/trai.png", 4); u.close()
-	b.friends["bram"] = 9; story.party.open(); await snap(dir + "/ban.png", 4); story.party.close(); box.visible = true; speaker.text = "Bà Nesta"; says.text = "Cháu lại đây sưởi một lát. Gió đêm nay lạnh hơn mọi đêm."; await snap(dir + "/noi.png", 4); get_tree().quit()
+	b.friends["bram"] = 9; story.party.open(); await snap(dir + "/ban.png", 4); story.party.close(); box.show_("Bà Nesta", "", "Cháu lại đây sưởi một lát. Gió đêm nay lạnh hơn mọi đêm."); await snap(dir + "/noi.png", 4); get_tree().quit()
 
 func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, and what grows here
 	hint.visible = false; var b := story.bag

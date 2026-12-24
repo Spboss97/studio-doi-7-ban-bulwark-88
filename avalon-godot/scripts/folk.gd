@@ -54,11 +54,16 @@ func _roam(dt: float, me: Vector2) -> Vector2:   # where he wants to go now, wit
 		if far[roads.cell(me)] == Way.FAR and roads.lead(me, far, ROOM) == me: aim = Vector2.INF; wait = 0.2; return Vector2.ZERO      # no way there: somewhere else
 	if aim == Vector2.INF:
 		if wait < 0: _choose(me)
-		return Vector2.ZERO
+		return roads.out(me) if roads.room(me) < ROOM else Vector2.ZERO      # so close to a wall that no way begins here: first away from it
 	afraid = herd != null and herd.all.any(func(b): return b.mood == "hunt" and b.at.distance_squared_to(me) < 16.0)
 	if afraid: return Vector2.ZERO      # he keeps still until they are gone
 	if me.distance_to(aim) < 0.4: aim = Vector2.INF; wait = randf_range(3.0, 9.0); home = facing; trips += 1; lost = 0.0; return Vector2.ZERO
-	var q := roads.lead(me, far, ROOM); if q == me: q = aim if roads.straight(me, aim, 0.3) else me
+	var q := roads.lead(me, far, ROOM)
+	if q == me:
+		if roads.straight(me, aim, 0.3): q = aim
+		else:      # the way does not begin here: a step away from the wall; and if that does not help he goes somewhere else instead of standing there for ever
+			q = me + roads.out(me) * 0.3; lost += dt * 3.0
+			if lost > 4.0: lost = 0.0; aim = Vector2.INF; wait = 0.0; given_up += 1; return Vector2.ZERO
 	var d := (q - me).normalized(); var side := Vector2.ZERO
 	for o in others + (herd.all if herd else []):   # round whoever is in front, always to the right; so two who meet do not dance
 		if o == self: continue
@@ -104,6 +109,9 @@ func _make_room() -> void:   # nobody stands in another: whoever is free to go g
 	if herd: for b in herd.all:
 		if absf(b.at.x - me.x) > 2.6 or absf(b.at.y - me.y) > 2.6: continue
 		var d := me - Herd.spine(b, me); var l := d.length(); var full := b.r + 0.36; if l < full: s += (d / l if l > 0.01 else Vector2.RIGHT) * (full - l) * 0.6
+	if herd: for o in herd.big:
+		if o.dead: continue
+		var d: Vector2 = me - o.flat(); var l := d.length(); var full: float = o.wide + 0.36; if l < full: s += (d / l if l > 0.01 else Vector2.RIGHT) * (full - l) * 0.6
 	if s == Vector2.ZERO: return
 	s = s.limit_length(0.05)
 	for q: Vector2 in [me + s, me + s.rotated(1.2), me + s.rotated(-1.2)]: if _goes(q, me): global_position = Vector3(q.x, floor_.call(q.x, q.y), q.y); return

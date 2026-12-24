@@ -1,18 +1,18 @@
 class_name Prologue
 extends Entrance
 ## The game begins here: Cai before the black castle, in the best there is, against the Nameless King (COT-TRUYEN-MO-DAU.md, 5). The first two tolls ring while they speak. In the fight a toll rings for every tenth of his life
-## and wakes one piece of the armour; with the ninth, or when Cai falls, the king takes the point of the spear between two fingers, breaks what he wears, and throws him into the sea. He wakes in Sóng Ru.
+## and wakes one piece of the armour; with the ninth, or when Cai falls, the king takes the blade of his sword between two fingers, puts it out, pushes it into its sheath for good, breaks what he wears, and throws him into the sea. He wakes in Sóng Ru.
 ## What he wears here never touches his own bag. King._ready() begins it when `on` is set (the button in the menu) or "mo-dau" is said after "--". Space skips what is only shown.
 
 const PIECES := ["giap", "mu", "khien", "gang", "choang", "ung", "phu"]      # one for each toll of the fight
 const TOLL := ["thứ ba", "thứ tư", "thứ năm", "thứ sáu", "thứ bảy", "thứ tám", "thứ chín"]
 const OPEN := [[3.9, "Vua Không Tên", "Mười năm. Ngươi đến muộn quá, Người Giữ Cổng.", 4.0], [8.2, "Người Giữ Cổng", "Thả Elen ra.", 2.2], [10.8, "Vua Không Tên", "Ta chưa từng khóa con bé.", 2.8]]; const BEGINS := 14.4
-## the last scene: the ninth toll; two fingers (P1); he looks at the spear (P2); he bends down (P3); he breaks him (P4); the blow; black; away
+## the last scene: the ninth toll; two fingers (P1); he looks at the sword (P2); he bends down (P3); he breaks him (P4); the blow; black; away
 const P1 := 2.2; const P2 := 4.1; const P3 := 10.4; const P4 := 14.7; const BLOW := P4 + 3.82; const BLACK := BLOW + 5.2; const AWAY := BLACK + 6.4
-const CLOSE_ := [[0.5, "Một giọng rất xa", "...chín...", 1.6], [P2 + 0.3, "Vua Không Tên", "Haha, cây thương của ngươi tốt thật đấy. Nhưng tiếc thay, nó là do ta tạo ra.", 5.8], [P3 + 0.2, "Người Giữ Cổng", "Đây là thương của cha ta.", 1.7], [P3 + 2.1, "Vua Không Tên", "Cái cán thì phải.", 2.0],
+const CLOSE_ := [[0.5, "Một giọng rất xa", "...chín...", 1.6], [P2 + 0.3, "Vua Không Tên", "Haha, thanh kiếm của ngươi tốt thật đấy. Nhưng tiếc thay, nó là do ta tạo ra.", 5.8], [P3 + 0.2, "Người Giữ Cổng", "Đây là kiếm của cha ta.", 1.7], [P3 + 2.1, "Vua Không Tên", "Cái vỏ thì phải.", 2.0],
 	[BLOW + 1.0, "Vua Không Tên", "Ghế thứ mười vẫn trống. Khi nào nhớ ra mình là ai, hãy quay lại.", 4.6], [BLACK + 0.8, "", "Ba ngày sau", 2.2], [BLACK + 3.4, "Mari", "Mười. Này, anh gì ơi! Dậy đi!", 2.8]]
 const EDGE := Vector3(0, 0, 7.2)      # where he stands for the end: behind Cai the wall has fallen into the sea
-const LOW := 0.55      # he stands so much lower while only his breast and head are seen, that the point reaches his fingers
+const LOW := 0.98      # he stands so much lower while only his breast and head are seen, that the point reaches his fingers
 
 const LIFE := 7.0; const FORCE := 2.4      # tonight he is so much stronger than when Cai comes back for him
 
@@ -32,13 +32,13 @@ func _ready() -> void:
 	for l in story.garden: l.queue_free()      # no herbs between these stones tonight
 	story.garden.clear(); _armour(); Spells.peace = true; _film(true); var h: Hero = story.hero; h.place(Vector3(world.plan.start[0], 0, world.plan.start[1]), PI); h.body.play("phim_dung_len"); _still(foe.home, 0.0)
 
-## A bag for this one night: all that shines, and the old spear while its point still burns.
+## A bag for this one night: all that shines, and his own sword while its blade still burns.
 func _armour() -> void:
-	var b := Bag.new(); b.silent = true; b.done = {"vao:%02d" % foe.throne: 1}; story.bag = b; story.hero.carry(b); story.full_gear(10); b.level = 30; b.add("vk-thuong_cu", false); b.things[-1].forge = Craft.TOP; b.wear(b.things.size() - 1); b.goods["vp-thuoc_mau"] = 6
+	var b := Bag.new(); b.silent = true; b.done = {"vao:%02d" % foe.throne: 1}; story.bag = b; story.hero.carry(b); story.full_gear(10); b.level = 30; b.add("vk-kiem_muoi", false); b.things[-1].forge = Craft.TOP; b.wear(b.things.size() - 1); b.goods["vp-thuoc_mau"] = 6
 	for t in b.things: t.new = false
 	story.hero.carry(b); story.hero.vigor = 99.0; world.bring_ally()
 	for p in PIECES: if b.worn.has(p): pieces.append([p, b.at(p).id]); Gear.put(story.hero.body, b.at(p).id, 1)
-	Gear.arm(story.hero.body, "vk-thuong_cu", 3); spear = story.hero.body.hung.vk.get_child(0); tints = spear.mat.get_shader_parameter("pal")
+	Gear.arm(story.hero.body, "vk-kiem_muoi", 3); spear = story.hero.body.hung.vk.get_child(0); tints = spear.mat.get_shader_parameter("pal")
 
 func _film(yes: bool) -> void:      # the game holds its breath, or goes on
 	var h: Hero = story.hero; world.film = self if yes else null; h.busy = yes; h.safe = 99.0 if yes else 1.0; h.driven = yes; story.hud.hide_ = yes; world.hint.visible = not yes; (world.hint.get_parent() as CanvasLayer).visible = not yes; foe.set_physics_process(not yes); foe.tag.visible = not yes
@@ -89,15 +89,15 @@ func _end() -> void:
 	part = "ket"; t = 0.0; told = 0; step_ = 0; (foe as King)._drop(); Spells.peace = true; _film(true); var h: Hero = story.hero
 	for q in get_tree().get_nodes_in_group("evil"): q.queue_free()
 	if h.down: h.down = false; h.body.rise()
-	h.hp = maxf(h.hp, 1.0); h.stand(true); h.strike = -1.0; h.move = ""; h.dash = 0.0; h.body.stop(); foe.body.stop(); Sound.flat("cai-chuong", 4.0); _still(Vector2(EDGE.x, EDGE.z), LOW); _stand(2.0)
+	h.hp = maxf(h.hp, 1.0); h.stand(true); h.strike = -1.0; h.move = ""; h.dash = 0.0; h.body.stop(); foe.body.stop(); Sound.flat("cai-chuong", 4.0); _still(Vector2(EDGE.x, EDGE.z), LOW); _stand(1.5)
 
 func _close(dt: float) -> void:
 	var h: Hero = story.hero; var k := foe.body
-	_once([[P1, func(): k.play("phim_bat"); held = true; _dim(0.3); Fx.shake = 0.7; Sound.at("dau-thep", foe.global_position) if Sound.there("dau-thep") else Sound.flat("vo")], [P2, func(): k.play("phim_nghieng")], [P2 + 4.3, func(): drained = true],
-		[P3, func(): _still(Vector2(EDGE.x, EDGE.z), 0.0); _stand(3.05); k.play("phim_cui"); h.body.play_from("slam", 0.70, 0.008)],
+	_once([[P1, func(): k.play("phim_bat"); held = true; h.body.play_from("slam", 0.70, 0.008); _dim(0.3); Fx.shake = 0.7; Sound.at("dau-thep", foe.global_position) if Sound.there("dau-thep") else Sound.flat("vo")], [P2, func(): k.play("phim_nghieng")], [P2 + 4.3, func(): drained = true],
+		[P3, func(): _still(Vector2(EDGE.x, EDGE.z), 0.0); _sheathe(); _stand(3.05); k.play("phim_cui"); h.body.stop()],
 		[P4, func(): held = false; _loose(); _stand(4.3); h.body.stop(); k.play("phim_vo"); var s := Spells.new(); s._set_up(foe.global_position, h.global_position); s.gather(1.0, 2.8, "bong", foe.global_position + Vector3(0.4, 2.5, 1.2), 3.0); foe.get_parent().add_child(s)],
 		[P4 + 1.70, _break.bind(["mu"])], [P4 + 2.15, _break.bind(["gang", "choang"])], [P4 + 2.60, _break.bind(["giap"])], [P4 + 3.05, _break.bind(["khien", "ung", "phu"])], [BLOW, _blow], [BLACK + 0.1, func(): Sound.hush(1.5)], [BLACK + 3.3, func(): Sound.flat("cai-chuong", -14.0)], [AWAY, finish]])
-	if drained and spear: var x := clampf((t - P2 - 4.3) / 1.6, 0.0, 1.0); spear.mat.set_shader_parameter("power", lerpf(Thing.POWER[3], 0.12, x)); _dim(0.0); _grey(x)
+	if drained and is_instance_valid(spear): var x := clampf((t - P2 - 4.3) / 1.6, 0.0, 1.0); spear.mat.set_shader_parameter("power", lerpf(Thing.POWER[3], 0.12, x)); _dim(0.0); _grey(x)
 	if t > BLOW and t < BLACK: var x := t - BLOW; x = x * 0.55 if x < 0.9 else 0.495 + (x - 0.9) * 0.62; flung = Vector3(0, 0.1 + 3.0 * x - 4.9 * x * x, 4.3 + 9.0 * x); h.global_position = EDGE + flung; h.reset_physics_interpolation()
 
 func _dim(k: float) -> void: if spear.lamp: spear.lamp.light_energy *= k
@@ -110,7 +110,11 @@ func _process(_dt: float) -> void:      # after all bodies have moved: the point
 	spear.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; spear.top_level = true; spear.global_transform = Transform3D(Basis(Quaternion(fist.y.normalized(), d)) * fist, g - d * (spear.tip() - 0.10))
 func _fingers() -> Vector3: return _bone("tro2L").lerp(_bone("giua2L"), 0.5)
 func _bone(n: String) -> Vector3: var sk := foe.body.skel; return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin
-func _loose() -> void: spear.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT; spear.top_level = false; spear.transform = Transform3D(Gear.FIST, Vector3.ZERO)
+func _sheathe() -> void:      # it goes into the sheath with a click, and there it stays: nobody draws it any more
+	held = false; _loose(); Gear.off(story.hero.body, "vk"); Gear.own(story.hero.body, true); Sound.flat("khoa"); Fx.shake = 0.35
+func _loose() -> void:
+	if not is_instance_valid(spear): return
+	spear.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT; spear.top_level = false; spear.transform = Transform3D(Gear.FIST, Vector3.ZERO)
 
 ## A piece of the armour bursts from him and flies off over the sea.
 func _break(l: Array) -> void:

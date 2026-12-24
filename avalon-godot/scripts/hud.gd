@@ -22,7 +22,7 @@ func _first(id: String) -> void:      # the first time something befalls him, it
 func _process(dt: float) -> void:
 	lack = maxf(0.0, lack - dt); strength = lerpf(strength, hero.vigor, 1.0 - exp(-10.0 * dt))
 	for k in ready_: ready_[k] = maxf(0.0, ready_[k] - dt)
-	shown = lerpf(shown, hero.hp, 1.0 - exp(-8.0 * dt)); face.queue_redraw(); visible = not hide_
+	shown = lerpf(shown, hero.hp, 1.0 - exp(-8.0 * dt)); face.queue_redraw(); visible = not hide_ and not Speech.on
 
 func pic(id: String) -> Texture2D:
 	if not pics.has(id): pics[id] = Items.picture(id)
