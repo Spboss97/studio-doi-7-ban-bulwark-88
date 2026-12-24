@@ -814,3 +814,15 @@ Tay phải Cai nắm cán thương suốt cả cảnh, cây thương nằm yên 
 - Đạt: `co_tay`, `soat`, `quest duo rests`.
 - **`phu_04`, `phu_05`: hết lỗi nặng.** Chuột chũi: xác nằm trên mặt đất (trước chìm 31% thân), vuốt không cắm xuyên đất ở `attack2`. Người Đánh Chuông Câm: quả lắc không cắm xuống đất ở `attack3`, `howl`. Còn lỗi nhẹ: da nách `phu_04` kéo giãn khi giơ tay cao (có lông phủ), `run` trượt chân; khuỷu phải `phu_05` xòe 145 độ một nhịp. `quest rivals` đạt.
 - Mới: `nan/cham_dat.py`, lớp `Dat(sk, M)` tìm điểm thấp nhất của da trong một thế và nâng thân lên khỏi đất (`lift`). Ai có xác chìm đất thì dùng được.
+
+## 24/12: ba tinh anh của Quản lý 2
+
+| Thân | Tam giác | Bản xa | Xương | Đổi gì |
+|---|---|---|---|---|
+| `ta_linh_xuong` | 87.905 | 21.975 | 140 | Đầu lâu đúng giải phẫu, đốm lửa trong hốc mắt thay bóng đèn; ngón tay có khớp; `howl` xoay trên mũi chân |
+| `ta_hon_lanh` | 88.633 | 22.124 | 173 | Đầu lâu mới, một mắt sáng một mắt mờ; có cổ xương (trước đầu lơ lửng); cổ áo và dải liệm; nếp vải |
+| `ta_tu_si_suong` | 60.261 | 15.060 | 210 | Mặt nạ sơn mài đen nứt hàn vàng, mắt chảy lệ sáng; mũ trùm có nếp và mũi khâu; riềm đồng; nếp vải |
+
+- Cách ngã giữ như cũ, vì mỗi con đã có cách riêng. Tên động tác, độ dài, mốc `strike` không đổi.
+- Máy dò: 0 lỗi nặng. Lỗi nhẹ còn lại ở `ta_linh_xuong`: chân trượt 42 đến 60 cm ở ba đòn, liềm giật một nhịp. `soat` báo váy `ta_hon_lanh` căng 20 cm khi xác nằm xòe; nhìn hình không thấy hở.
+- Đạt: `co_tay`, `quest foes finds`. Bộ sưu tập chỉ còn 2 lỗi của `qua_sat`, `doi_do` (Quản lý 3). Chưa đo FPS.
