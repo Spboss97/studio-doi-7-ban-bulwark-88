@@ -20,7 +20,11 @@ Lời chủ dự án: *"test toàn bộ lỗi di chuyển của tất cả npc, 
 - **Thợ rèn:** trong sân mới dùng lò của `smithy.gd`; nơi khác dùng `workplace.gd`. `smithy.settle` đã bỏ, không còn hai lò chồng nhau.
 - **Chủ Tọa quyết:** muốn tự thiết kế sân ở map nào thì đặt sẵn `anvil` gần chỗ dân ở, mã sẽ không dựng sân mới mà chỉ rào quanh chỗ đó.
 - **Bài thử mới:** `nan/soi_buoc.gd` (chân trượt, trôi ngang, xoay tròn, xuyên người; cách dùng ở đầu tệp), `nan/thu_thanh.gd` (sân: tới được không, quái có vào không), `nan/chup_san.gd` (ảnh).
-@@KQ@@
+- **Kết quả, máy thử không màn hình, 130 map, mỗi map hai lượt (vắng Cai, có Cai chạy qua):** 614 lượt dân đi tổng 8,6 km. Trượt chân dưới 1 % quãng đường (trước 6,6 %). 4 lượt còn lỗi nhẹ: lê chân 14 đến 18 cm một lần (c04-m04, c06-m03, c09-m08), trôi ngang cộng dồn 0,55 đến 0,63 m (c06-m03, c07-m09). Không ai xoay tròn, không ai đứng kẹt.
+- **Đồng đội (8 người, chỉ thử ở c05-m03):** không vượt ngưỡng lê chân 20 cm, trượt 2 đến 11 %. Khi chạy, odo, elen, pip, edric có lúc cả hai chân hở đất 7 đến 10 cm; đó là nhịp bay của bước chạy, chưa sửa.
+- **Sân:** 100 trên 100 map có quái đạt: tới được thợ rèn và thương nhân, lối ra không bị chặn, quái đuổi Cai 12 giây không vào được. `trai-dam-lay` (map thử cũ) và map ẩn, phố, thành không dựng sân.
+- **Thử lại:** `quest` ally (2 map), duo, trade, finds, seats, foes, king, blows, bao, chu, pets, san, vua; `yen` 12 map, `works` 12 map, `dao` 2 map, `quai=32` 1 map: đều đạt.
+- **Chưa thử:** máy thật, tốc độ khung hình; việc dựng sân thêm vào thời gian mở map, chưa đo riêng.
 
 ## 24/12: góc rèn cho mọi thợ rèn (Quản lý 2, theo lời chủ dự án)
 
