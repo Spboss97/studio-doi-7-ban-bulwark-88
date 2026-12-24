@@ -27,7 +27,7 @@ def sculpt(o):
     try: c, q, e = _sculpt(o)
     finally: clay.ROUGH = r
     ear(c)
-    c.cone((0, .030, -.012), (0, -.118, -.018), .0535, .0560, .022); c.cone((0, .010, .0000), (0, -.118, -.004), .0420, .0440, .020)                 # cổ đàn ông
+    c.cone((0, .030, -.012), (0, -.118, -.020), .0550, .0630, .022); c.cone((0, .010, .0000), (0, -.118, -.006), .0440, .0500, .020)                 # cổ đàn ông
     c.cone((.057, .050, -.022), (.013, -.120, .034), .0125, .0085, .016, sym=True); c.ball((0, -.040, .0425), (.0085, .0125, .0070), .012); c.cone((0, -.050, .040), (0, -.105, .034), .008, .008, .014)      # gân cổ, yết hầu, khí quản
     c.cone((.022, .020, -.052), (.040, -.118, -.050), .022, .030, .025, sym=True); return c, q, e
 
@@ -64,6 +64,8 @@ def hair(h, thick=1., dark='2b1810', mid='54301e', light='84492c'):
     e = Q[:, [0, -1]].copy(); Q = ndimage.gaussian_filter1d(Q, 1.1, axis=1, mode='nearest'); Q[:, 0] = e[:, 0]; Q[:, -1] = .5 * Q[:, -1] + .5 * e[:, 1]      # chải mượt, bỏ chỗ gãy khúc
     for _ in range(2):      # không sợi nào lặn vào da
         d = cl.at(Q); t = np.linspace(0, 1, Q.shape[1]); lift = .0016 + .0022 * t * smooth(0, .1, t); Q = Q + cl.slope(Q) * np.clip(lift - d, 0, .02)[..., None]
+    r_ = Q[:, 0]; side = np.sign(Q[:, 3, 0] - r_[:, 0]); top = (np.abs(r_[:, 0]) < .020) & (r_[:, 1] > .14) & (side * r_[:, 0] > 0); u_ = np.linspace(0, 1, Q.shape[1])      # chân tóc mọc sát đường rẽ ngôi
+    Q[..., 0] -= (side * .0042 * top * smooth(.020, .008, np.abs(r_[:, 0])))[:, None] * (1 - u_) ** 2
     root = Q[:, 0].copy(); O = A(0, .115, -.012); ang = np.arctan2(Q[..., 0], -(Q[..., 2] + .012)); Y = (.128, .078, .028, -.022); cen = np.linspace(-2.05, 2.05, NCH); names = []
     for a in cen:
         near = np.exp(-((ang - a) / .26) ** 2); L_ = []
@@ -94,7 +96,7 @@ def whole(h, thick=1.):
     """Đầu đầy đủ của Cai. Gọi thay cho h.head() và messy()."""
     n = len(h.M.parts); lang = __import__('lang_chai'); lang.sink(h, .018); m = head(h); h.khuon, h.mat = m.khuon, m.eye; h.face_skin = s = h.M.parts[n]; h.tone = m.tone; clay_of(h); lang.nape(h, m.tone); root = hair(h, thick)
     from scipy.spatial import cKDTree
-    v = (s.v - h.J['head']) / h.hk; d = cKDTree(root).query(v)[0]; w = smooth(.016, .003, d) * smooth(.052, .078, v[:, 1]) * (1 - np.pad(m.tai, (0, len(v) - len(m.tai)))); s.col = mix(s.col, hexc('3a2318'), .85 * w[:, None]); fuzz(h); return m      # chân tóc sẫm trên da đầu
+    v = (s.v - h.J['head']) / h.hk; d = cKDTree(root).query(v)[0]; w = smooth(.018, .006, d) * smooth(.052, .078, v[:, 1]) * (1 - np.pad(m.tai, (0, len(v) - len(m.tai)))); s.col = mix(s.col, hexc('3a2318'), .95 * w[:, None]); fuzz(h); return m      # chân tóc sẫm trên da đầu
 
 
 if __name__ == '__main__':

@@ -1158,3 +1158,5 @@ Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra
 - **Cho phim (Chủ Tọa):** xác tàu nằm ở (-14,0; -5,7), cách chỗ Cai tỉnh dậy khoảng 4 m về phía tây, nên có thể lọt vào khung hình của phim bãi cát.
 - Va chạm của cổng chỉ ở chân trái; chân phải do `c00_cairn` chắn. Đặt cổng ở nơi khác thì phải đặt cả hai.
 - Chưa đo FPS trên card đồ hoạ.
+
+- Trả lời ba điều Chủ Tọa nhắn: tóc đã theo gió `Air` (`stiff` 0,75, có chắn ở sọ và cổ, chưa có chắn riêng ở vai), đã chạy `chup_gio.gd -- cai dong`; ảnh bản đồ `hinh/cai-dau.png` đã chụp lại; ảnh bước 1 ở `nan/mau/cai/buoc1-dau-than.jpg`.
