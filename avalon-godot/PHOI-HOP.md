@@ -490,3 +490,23 @@ Tệp `.blend` nằm trong `blender/`; tôi không đẩy chúng lên kho vì n�
 Đã tự chọn: vua ngồi ngai vỡ thay vì ngồi thẳng lên bậc, vì ông cao 3,55 m mà bậc chỉ cao 0,16. Ngồi ghế nay dùng `sit_seat` của Quản lý 2, `seated.gd` đã bỏ.
 
 **Có sẵn trên `main` 180abee, không do lần gộp này, chưa ai sửa:** `quest finds maps/c03-m01.json` hỏng 3 mục (rương chỉ văng ra 1 món thay vì đủ bốn); `quest king maps/c10-an1.json` báo OK nhưng có lỗi `Out of bounds` ở `trial.gd:198` vì danh sách quái rỗng. Chưa thử lại trên `main` ec2e923.
+
+## 24/12: Quản lý 1, đợt nâng đồ họa nhà cửa, lô 1
+
+**Tệp mới:** `scripts/mason.gd` (đá, mái, cửa, lò rèn, nhà, cầu đá) và `scripts/booth.gd` (lều, quầy hàng, nhà sàn). Các hàm cũ trong `props.gd`, `props2.gd` giữ nguyên tên và tham số, nay gọi sang hai tệp này. Tên vật, chân đế và khối chặn không đổi.
+**Shader:** thêm hai chất liệu vào `thing.gdshaderinc`: 8 đá đẽo, 9 gỗ già. Tám chất liệu cũ không đổi.
+
+| Vật | Tam giác trước | Sau | Có gì mới |
+|---|---|---|---|
+| `forge` | 24 400 | 43 000 | gạch lệch hàng, vòm đá, muội quanh miệng lò và đầu ống khói, tro vụn, dụng cụ treo bên hông |
+| `house` | 10 500 | 33 000 (mái gỗ), 48 000 (mái rạ) | khung gỗ có chốt, tường vôi ố, cửa đai sắt, cửa sổ ô chì, ống khói; hai kiểu mái |
+| `burnt_house` | 5 800 | 38 000 | vách cháy dở, cột gãy, tro than, ống khói còn đứng |
+| `chapel` | 13 700 | 36 000 | đầu hồi xếp đá, cửa và cửa sổ vòm nhọn có kính |
+| `bell_tower` / `tower` / `white_tower` | 10 900 / 8 500 / 9 900 | 21 000 / 17 300 / 14 500 | đá đẽo sứt góc, cửa vòm, khe bắn tên (trước đây cửa của `tower` bị vùi trong đá) |
+| `abbey_wall` / `castle_wall` / `crypt` | 2 900 / 3 800 / 3 500 | 11 800 / 6 500 / 13 600 | vữa trong lõi, đỉnh tường vỡ, khung cửa sổ, rêu và cỏ dưới chân |
+| `tent` / `round_tent` | 1 200 / 4 400 | 10 700 / khoảng 28 000 | đường may, miếng vá, dây và cọc; dải hoa văn, cửa chạm, thảm |
+| `stall` / `stilt_hut` | 4 000 / 15 900 | 20 700 / 41 000 | hàng hóa nhận ra được từng món, cân, bảng giá; lan can, thang, mái rạ |
+
+Các vật này mỗi map chỉ có một đến bốn cái. **Chưa đo được FPS.** Khi đo, xem trước `c03-m01` (đủ lò rèn, quầy, hai lều, nhà sàn).
+
+**Đã thử:** `test` trên c01-an2, c03-m01, c05-an2, c10-an1; `quest foes`, `quest rivals`, `dao` trên c03-m01, đều đạt. `quest finds` trên c03-m01 vẫn hỏng 3 mục như đã ghi ở trên, có từ trước. **Chưa thử:** các nhà không có trong map nào (`chapel`, `tower`…) mới xem trên map tạm, chưa đi thử quanh chúng.
