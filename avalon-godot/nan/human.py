@@ -68,7 +68,10 @@ class Human:
             n = noise(rr + 40); f = 1 - np.abs(2 * n - 1); n2 = fbm(p + ph, 14, 2) - .5; el = np.exp(-((tt - 1) / .22) ** 2) + .6 * np.exp(-((tt - 1.75) / .22) ** 2) + .35 * np.exp(-((tt - .12) / .2) ** 2); wa = np.exp(-((p[:, 1] - up(1.05)) / .055) ** 2) + .5 * np.exp(-((p[:, 1] - up(1.33)) / .07) ** 2) + .25; m = arm * (.25 + el) + (1 - arm) * wa; return -(f ** 3 - .25) * .0105 * amp * m - n2 * .007 * amp
         c.bend(crease); core.bend(crease); c.core = core
         if loose > .012: c.d = np.maximum(c.d, -(s.cuffhole(c, cuff, grow, loose)))
-        y = c.ax[1][None, :, None]; c.d = np.maximum(c.d, np.float32(up(low) - y)); c.d = np.maximum(c.d, np.float32(np.where(np.abs(c.ax[0][:, None, None]) < .12 * k, y - up(open_neck), -1)))
+        y = c.ax[1][None, :, None]; c.d = np.maximum(c.d, np.float32(up(low) - y)); 
+        c.day_du = c.like()
+        if isinstance(open_neck, tuple): rx, rz, z0 = (e * k for e in open_neck); r_ = np.hypot(c.ax[0][:, None, None] / rx, (c.ax[2][None, None, :] - z0) / rz); c.d = np.maximum(c.d, np.float32(np.where(y > up(1.25), np.maximum((1 - r_) * min(rx, rz), y - up(1.492)), -1)))      # cổ tròn: khoét một ống quanh cổ
+        else: c.d = np.maximum(c.d, np.float32(np.where(np.abs(c.ax[0][:, None, None]) < .12 * k, y - up(open_neck), -1)))
         p = c.part(tris, stuff=stuff, slot=slot); p.col[:] = hexc(col); s.M.add(p, s.TR + (['claviL', 'claviR', 'armL', 'armR', 'foreL', 'foreR'] if arms else ['claviL', 'claviR']) + ['neck'], eps=.02, soft=8); return c
 
     def cuffhole(s, c, cuff, grow, loose):
@@ -183,7 +186,7 @@ class Human:
     def furband(s, pts, n, length, wide, col, bind, seed=0, mirror=False, droop=.55, out=None, w=None, spreadk=.022, bendto=(0, -1, 0), thick=.45, tipcol=None):
         g = np.random.default_rng(seed); P = np.asarray(pts, float); i = g.random(n) * (len(P) - 1.001); a = i.astype(int); f = (i - a)[:, None]; r = P[a] * (1 - f) + P[a + 1] * f; c = P.mean(0); o = unit(r - c) if out is None else (np.asarray(out)[a] if np.ndim(out) == 2 else np.tile(out, (n, 1))); r = r + g.normal(size=(n, 3)) * spreadk * .35; d = unit(o + g.normal(size=(n, 3)) * .45 + A(0, .1, 0)); q = locks(r, d, length * g.uniform(.7, 1.15, n), wide, thick, 4, 5, bendto, droop, .05, seed, col=hexc(col), vary=.18, norm=o, stuff=HAIR, tipcol=None if tipcol is None else hexc(tipcol)); s.M.add(q, bind, w=w(q) if w else None, mirror=mirror, soft=0); return q
 
-    def cape(s, y0, y1, wide=2.2, flare=.16, col='d8d0c0', folds=7, amp=.022, back=.0, lift=.022, inner=None, rows=30, cols=54, thick=.006, segs=4, a=None, tatter=0., stuff=CLOTH, slot=0, stiff=.55, base=None, bottom=None, bind='chest', ways=3, reach=.62):
+    def cape(s, y0, y1, wide=2.2, flare=.16, col='d8d0c0', folds=7, amp=.022, back=.0, lift=.022, inner=None, rows=30, cols=54, thick=.006, segs=4, a=None, tatter=0., stuff=CLOTH, slot=0, stiff=.55, base=None, bottom=None, bind='chest', ways=3, reach=.62, day=0.):
         """A cloak from the shoulders down the back on three swinging chains, or more (ways). Returns its grid of points and its weights."""
         J, k, sk = s.J, s.k, s.sk; c = base if base is not None else s.trunk; half = wide / 2; t = np.linspace(0, 1, rows); u = np.linspace(-half, half, cols); T, U = np.meshgrid(t, u, indexing='ij'); ang = np.pi + U; ph = s.seed; ys = s.up(1.40) * 1.; top = np.zeros((cols, 3))
         for i, q in enumerate(u):
@@ -194,7 +197,7 @@ class Human:
         for _ in range(4): sh[1:-1] = (sh[:-2] + 2 * sh[1:-1] + sh[2:]) / 4
         e = np.stack([np.sin(ang[0]), 0 * u, np.cos(ang[0])], 1); G = np.zeros((rows, cols, 3)); f = np.sin(u * folds * 1.6 + ph + .7 * np.sin(u * 3)) + .4 * np.sin(u * folds * 3.7 + 2 * ph); L = y0 - y1; t1 = (y0 - s.up(1.36)) / L
         for j in range(rows):
-            q = t[j]; base_ = top * (1 - min(q / t1, 1)) + sh * min(q / t1, 1); d = max(q - t1, 0) / (1 - t1); p = base_ + e * (flare * d ** .85 + .02 * smooth(0, .15, d))[None] if np.ndim(d) else base_ + e * (flare * d ** .85 + .02 * smooth(0, .15, d)); p = p + e * (amp * f * d ** .6)[:, None]; bot = y1 + (0 if bottom is None else bottom(u)); p[:, 1] = np.where(q <= t1, base_[:, 1], sh[:, 1] + (bot - sh[:, 1]) * d); G[j] = p
+            q = t[j]; base_ = top * (1 - min(q / t1, 1)) + sh * min(q / t1, 1); d = max(q - t1, 0) / (1 - t1); p = base_ + e * (flare * d ** .85 + (.02 + day) * smooth(0, .15, d))[None] if np.ndim(d) else base_ + e * (flare * d ** .85 + (.02 + day) * smooth(0, .15, d)); p = p + e * (amp * f * d ** .6)[:, None]; bot = y1 + (0 if bottom is None else bottom(u)); p[:, 1] = np.where(q <= t1, base_[:, 1], sh[:, 1] + (bot - sh[:, 1]) * d); G[j] = p
         if tatter: g = np.random.default_rng(3); n = np.interp(u, np.linspace(-half, half, 15), g.random(15)) + .35 * np.interp(u, np.linspace(-half, half, 41), g.random(41)); G[:, :, 1] += (tatter * n)[None] * smooth(.45, 1, t)[:, None]
         hy = G[..., 1]; ch = []
         for i, q in enumerate(np.linspace(-half * reach, half * reach, ways)):
