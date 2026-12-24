@@ -751,6 +751,17 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - Còn lại: khăn của `phu_10` vẫn chạm ngực trong vài khung lúc đánh giữa bão; góc áo có lúc quạt ra bên hông.
 - Đạt: `quest rivals foes blows`. **Chưa đo FPS** (thêm tám khối đỡ), chưa thử trong trận thật có bão. `TEP.txt` chưa dựng lại.
 
+## 24/12: ngón út, và lỗi chuyển động nặng (Quản lý 4)
+
+- **Ngón út tay phải hết mở.** Gốc ở `fist()` trong `nan/nguoi159.py`: cán chéo nhiều thì ngón út chạm cán ngay đốt gốc và dừng ở đó. Nay ngón út được lún tối đa 5 mm khi cán chéo, bảng `nan/tay_nam.json` giải lại. Các ngón khác và ngón cái giữ nguyên từng số.
+- **Thân đã sửa:** `phu_10` (nặn lại); `phu_05`, `phu_06` chỉ thay đường của ngón tay, mọi xương khác giữ nguyên. Ở `phu_06` thay cả bàn tay phải, vì luật nắm tay chung đã đổi sau lần nặn cũ.
+- **`cai` chưa sửa**, vì Quản lý 2 đang giữ: lần nặn sau là tự hết, không phải làm gì thêm. Nhớ chép cả `tay_nam.json` nếu nặn ở thư mục riêng.
+- **"43 lỗi nặng" là số cũ.** Dò lại hôm nay: 82 thân, 203 lỗi, **2 lỗi nặng**, đều của họa sĩ (`trum_02 phase`, `trum_07 attack1`). Của tôi: 0. Bảng `nan/LOI-CHUYEN-DONG.md` đã làm mới.
+- **Ai thêm khối đỡ vải (`sk.shield`):** đặt trước các khối cũ. `nan/do_tay.gd` lấy khối cuối của mỗi xương làm thân người; tôi để sau nên `phu_10` bị báo nhầm 16 lỗi nặng, nay đã xếp lại. `phu_10` đo gió lại sau khi xếp: vẫn không khung nào áo nằm trước bụng.
+- Nhờ Quản lý 2 xem: cán vũ khí của `phu_06` to hơn vòng nắm, ngón tay lún vào cán (có từ trước).
+- `co_tay` báo `ta_coc_dam`: báo nhầm, cóc chống bàn tay xuống đất như chân trước.
+- Đạt: `quest rivals foes blows`.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -773,6 +784,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | đã vào main, `hinh.res` đã dựng |
 | Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
 | Gió trên `soi`, `phu_09`, `phu_10`; áo choàng `phu_10` không còn lòi ra trước | xong, chờ trộn | commit có dòng này | chưa đo FPS; `cai` cùng lỗi, nhờ Quản lý 2 |
+| Ngón út tay phải; dò lại lỗi chuyển động nặng (của tôi còn 0) | xong, chờ trộn | commit có dòng này | `cai` chờ Quản lý 2 nặn lại |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.

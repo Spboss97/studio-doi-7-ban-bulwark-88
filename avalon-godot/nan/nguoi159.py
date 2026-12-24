@@ -55,8 +55,9 @@ REACH = dict(nose=.0085, lip=.0062, chin=.0110, ear=.0110, brow=.0070, lid=.0048
 
 def fist(sl):
     """Giải một nắm tay: góc ba đốt của bốn ngón và phép quay ba đốt ngón cái, trong hệ bàn tay (dọc ngón, mu tay, ngang), khi cán lệch sl đơn vị dọc ngón cho mỗi đơn vị ngang."""
-    Rs = .0130; out = []
+    out = []
     for i, (t, L) in enumerate(((.0285, .94), (.0100, 1.03), (-.0085, .97), (-.0262, .78))):
+        Rs = .0130 - (.005 * np.clip((-sl - .16) / .32, 0, 1) if i == 3 else 0)      # ngón út ngắn, cán chéo thì nó chỉ gác lên trên: thịt lún xuống mấy milimét để nó vòng qua được
         C = np.array([.082 + sl * t * 1.3, -.024]); q = np.array([.078, .002]); ang = .16 + .05 * i; th = []
         for j, l in enumerate((.040, .027, .021)):
             l = l * L; R = Rs + .0092 - .0011 * j; u = lambda x: np.array([np.cos(x), -np.sin(x)]); near = np.linalg.norm(q - C) < R * 1.08
@@ -65,7 +66,7 @@ def fist(sl):
             while x < top and gap(x) > 0: x += .02
             th.append(min(x, top) - ang); q = q + u(x) * l; ang = x + .22
         out.append(th)
-    # ngón cái: từ phía kia của cán khép lại
+    Rs = .0130      # ngón cái: từ phía kia của cán khép lại
     T = np.array([(.018, -.006, .028), (.046, -.014, .050), (.072, -.020, .058), (.094, -.026, .058)]); D = np.diff(T, axis=0); ax = unit(np.array([-sl, 0, -1.])); c = np.array([.082, -.024, 0]); goal = np.array([.082 + sl * .044 + .002, -.024 - Rs - .0095, .044])
     def walk(x):
         R = I3; q = T[0]; P = [q]
