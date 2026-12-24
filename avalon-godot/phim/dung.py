@@ -175,7 +175,7 @@ def f(t, c, b, a, k):      # nine lights over the sea, each to its own land
 @shot('2.8', 7.2, 2)
 def f(t, c, b, a, k):      # over the edge: he grows small, the king stands against the dead sun
     c.heaven(1., 42., 1.); fog(near=12, far=150, most=.7, low=-15, thick=10.); SPEAR['k'] = 0; n_ = bare(); s = t; y = -1.2 - 1.05 * s - .10 * s * s; o = V3(.2, y, 21. + 1.1 * s); n_.world(n_.mixp(n_.pose('hit', .2), n_.pose('idle', t), .45), o, math.pi, tilt=qrot(qax((1, 0, 0), 1.05 + .13 * s))); n_.spin('claviL', qrot(qax((0, 0, 1), .5))); n_.spin('claviR', qrot(qax((0, 0, 1), -.35))); n_.spin('thighL', qrot(qax((1, 0, 0), -.45))); n_.spin('shinL', qrot(qax((1, 0, 0), .7))); n_.wind(t, (0, 1, -.1), 1.0, 2.4); n_.lay(); k.world(k.pose('idle', t), (0, .95, 13.3), 0); k.wind(t, WINDC, .22); k.lay()
-    p = o + V3(mix(-1.3, -.8, ease(s / 7)), -2.0 - .12 * s, 2.7) + shake(t, .02, 2); lens(p, mix(V3(0, 2.6, 13.3), n_.bone('chest') + V3(0, -.1, 0), .86), 19, roll=.05 * math.sin(t * .5)); c.air(t, .4, (.4, 2.6, .3)); r = np.random.default_rng(15); n = 130; q = r.uniform([-5, -9, -5], [5, 9, 5], (n, 3)); q[:, 1] = -9 + (q[:, 1] + 9 + t * 5) % 18; c.beam.lay(o + q, .008, GOLD, r.uniform(2, 14, n), p, vel=(0, .16, 0)); c.light(0, o + V3(1.2, -1.2, 1.5), (.35, .5, 1.), 120, .8); c.light(1, (0, 3.5, 11.6), RED, 300, .4); c.key.data.energy = 200; post(bloom=.13, rays=.7, black=ease((t - 6.7) / .5) * .5)
+    p = o + V3(mix(-1.3, -.8, ease(s / 7)), -2.0 - .12 * s, 2.7) + shake(t, .02, 2); lens(p, mix(V3(0, 2.6, 13.3), n_.bone('chest') + V3(0, -.1, 0), .86), 19, roll=.05 * math.sin(t * .5)); c.air(t, .4, (.4, 2.6, .3)); r = np.random.default_rng(15); n = 130; q = r.uniform([-5, -9, -5], [5, 9, 5], (n, 3)); q[:, 1] = -9 + (q[:, 1] + 9 + t * 5) % 18; c.beam.lay(o + q, .008, GOLD, r.uniform(2, 14, n), p, vel=(0, .16, 0)); c.light(0, o + V3(1.2, -1.2, 1.5), (.42, .58, 1.), 210, .8); c.light(1, (0, 3.5, 11.6), RED, 300, .4); c.key.data.energy = 200; post(bloom=.10, rays=.22, black=ease((t - 6.7) / .5) * .5)
 @shot('2.9', 3.8)
 def f(t, c, b, a, k):      # the water closes
     c.heaven(1., 24., 1.); fog(near=12, far=150, most=.75, low=-15, thick=9.); p = V3(2.2, -13.1, 39.5) + shake(t, .03); lens(p, (0, -13.9 + .8 * ease(t), 32), 27); c.air(t, 0, fires=False); c.sun.data.energy = 5; r = np.random.default_rng(16); n = 520; s = max(t - .25, 0); an = r.uniform(0, 6.28, n); v = np.stack([np.cos(an) * r.uniform(.2, 2.6, n), r.uniform(2.5, 9.5, n), np.sin(an) * r.uniform(.2, 2.6, n)], 1); q = V3(0, -15, 32) + v * s + V3(0, -4.9, 0) * s * s
@@ -257,18 +257,18 @@ class Beach:
 LID = .75
 def beach():
     if 's' not in S_: S_['s'] = Beach()
-    s = S_['s']; SPEAR['k'] = 0.; s.spark.off(); s.mist.off(); s.cai.hide(); s.mari.hide(); s.air(0); return (s,)
+    s = S_['s']; SPEAR['k'] = 0.; s.spark.off(); s.mist.off(); s.cai.hide(); s.mari.hide(); s.air(0); sc.cycles.sample_clamp_direct = 1.6; return (s,)      # else the sun on the wet sand burns a white hole in the picture
 @shot('3.1', 9.5)
 def f(t, s):      # black; a bell far away; "...eight... nine..."; the lids part; she bends over him against the sun
     s.air(t); a, m, hd = s.people(t, 1., min(max(t - 5.6, 0) + .9, 4.9)); m.lay(); p = hd + V3(-.16, .20, .12) + shake(t, .006, .7); F = m.bone('head'); lens(p, mix(V3(.10, 6, -5.5), F + V3(-.02, .06, 0), .55 + .45 * ease((t - 6.3) / 1.0)), 24, dof=np.linalg.norm(F - p), stop=2.0, roll=.12); o = max(ease((t - 5.4) / .5) * .30 * (1 - ease((t - 6.0) / .2)), ease((t - 6.4) / .8) * 1.4); post(bloom=.16 + .25 * (1 - ease((t - 6.3) / 2)), rays=.5, lid=1 - min(o, 1.4) if o < 1 else 0, black=1 if t < 5.3 else 0, exp=mix(2.2, 1.05, ease((t - 6.2) / 2.2)))
 @shot('3.2', 6.0)
 def f(t, s):      # the two of them, the sea and the morning
-    s.air(t); a, m, hd = s.people(t, 1., min(1.6 + t * .5, 4.9)); a.lay(); m.lay(); u = ease(t / 6.); p = V3(mix(-2.6, -1.9, u), mix(.62, .85, u), mix(2.9, 2.4, u)) + shake(t, .008); lens(p, (.15, .42, mix(.1, -.3, u)), 30, dof=np.linalg.norm(hd - p), stop=2.8); post(bloom=.13, rays=.5)
+    s.air(t); a, m, hd = s.people(t, 1., min(1.6 + t * .5, 4.9)); a.lay(); m.lay(); u = ease(t / 6.); p = V3(mix(-2.6, -1.9, u), mix(.62, .85, u), mix(2.9, 2.4, u)) + shake(t, .008); lens(p, (.15, .42, mix(.1, -.3, u)), 30, dof=np.linalg.norm(hd - p), stop=2.8); post(bloom=.09, rays=.22)
 @shot('3.3', 5.0)
 def f(t, s):      # his hand has not let go of the spear
-    s.air(t + 6); a, m, hd = s.people(t + 6, 1., 4.0 + .5 * math.sin(t)); a.lay(); m.lay(); g = a.bone('itemR'); u = ease(t / 5.); p = g + V3(mix(-.75, -.6, u), mix(.22, .30, u), mix(.75, .35, u)) + shake(t, .005); lens(p, g + V3(.05, .02, -.05), mix(40, 34, u), dof=np.linalg.norm(g - p), stop=2.); post(bloom=.13, rays=.3)
+    s.air(t + 6); a, m, hd = s.people(t + 6, 1., 4.0 + .5 * math.sin(t)); a.lay(); m.lay(); g = a.bone('itemR'); u = ease(t / 5.); p = g + V3(mix(-.75, -.6, u), mix(.22, .30, u), mix(.75, .35, u)) + shake(t, .005); lens(p, g + V3(.05, .02, -.05), mix(40, 34, u), dof=np.linalg.norm(g - p), stop=2.); post(bloom=.09, rays=.2)
 @shot('3.4', 6.5)
 def f(t, s):      # the whole bay
-    s.air(t + 11); a, m, hd = s.people(t + 11, 1., 2.0 + t * .3); a.lay(); m.lay(); u = ease(t / 6.5); p = V3(mix(-1.6, -3.6, u), mix(1.1, 3.6, u), mix(3.6, 8.5, u)) + shake(t, .01); lens(p, (.2, mix(.6, 1.2, u), -6), 26); post(bloom=.13, rays=.55, black=ease((t - 5.4) / 1.1))
+    s.air(t + 11); a, m, hd = s.people(t + 11, 1., 2.0 + t * .3); a.lay(); m.lay(); u = ease(t / 6.5); p = V3(mix(-1.6, -3.6, u), mix(1.1, 3.6, u), mix(3.6, 8.5, u)) + shake(t, .01); lens(p, (.2, mix(.6, 1.2, u), -6), 26); post(bloom=.10, rays=.28, black=ease((t - 5.4) / 1.1))
 FIRST = {'3': beach}
 if __name__ == '__main__': main()
