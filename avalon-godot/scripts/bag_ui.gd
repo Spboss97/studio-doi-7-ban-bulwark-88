@@ -5,7 +5,7 @@ extends CanvasLayer
 signal closed
 const GOLD := Color("d8a858"); const INK := Color(0.065, 0.07, 0.08, 0.97)
 const TABS := [["Tất cả", []], ["Vũ khí", ["vk"]], ["Khiên", ["khien"]], ["Giáp mũ", ["mu", "giap", "gang", "ung", "choang"]], ["Hộ phù", ["phu"]], ["Vật phẩm", ["-"]]]
-var bag: Bag; var hero: Hero; var root := Panel.new(); var grid := GridContainer.new(); var slots := {}; var tabs := HBoxContainer.new(); var tab := 0; var pick := -1; var good := ""; var info := VBoxContainer.new(); var goods := HBoxContainer.new(); var stats := GridContainer.new(); var doll: Actor; var view := SubViewport.new(); var turn := 0.35; var gear_of := {}; var note := Label.new(); var drag := false; var title := Label.new()
+var bag: Bag; var hero: Hero; var root := Panel.new(); var grid := GridContainer.new(); var slots := {}; var tabs := HBoxContainer.new(); var tab := 0; var pick := -1; var good := ""; var info := VBoxContainer.new(); var goods := HBoxContainer.new(); var stats := GridContainer.new(); var doll: Actor; var view := SubViewport.new(); var turn := 0.35; var gear_of := {}; var drag := false; var title := Label.new()
 
 func _init() -> void: layer = 5; visible = false; process_mode = Node.PROCESS_MODE_ALWAYS
 
