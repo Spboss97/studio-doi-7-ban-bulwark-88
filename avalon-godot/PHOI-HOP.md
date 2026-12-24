@@ -140,6 +140,23 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
+**Đợt hai, lô 6 xong: map chương 6 và 7** (bốn map trong kho). Mỗi chương ba món riêng, ở `scripts/vat_c06.gd` và `scripts/vat_c07.gd`.
+
+| Món | Là gì | Tam giác | Đặt ở |
+|---|---|---|---|
+| `c06_anchor` | mỏ neo của con tàu bị bỏ lại, treo thuyền đồ chơi của lũ trẻ và một ngọn đèn lạnh | 10.544 | `c06-an1`, `c06-an2` |
+| `c06_names` | giàn biển tên tàu, tên đã bị bào mất, nến bên dưới | 7.964 | `c06-an1` |
+| `c06_buoy` | phao chuông nổi trên nước, có đèn | 3.356 | `c06-an1`, `c06-an2` |
+| `c07_winch` | tời cầu treo còn quấn xích, sau lưng là cửa song sắt gãy | 18.180 | `c07-an1` |
+| `c07_crest` | phù điêu trên cổng thành: vương miện, chuông, nguyệt quế; rơi vỡ đôi | 21.838 | `c07-an1`, `c07-an2` |
+| `c07_armour` | bộ giáp trên giá, không ai về mặc; ba dáng | khoảng 7.000 | `c07-an1` (3) |
+
+- Thêm vào mỗi map: `c06-an1` khoảng 22 nghìn tam giác, `c06-an2` 14 nghìn, `c07-an1` 61 nghìn, `c07-an2` 22 nghìn. Chỉ thêm vật, không dời vật cũ.
+- Đạt: `thu-ket.py` c06, c07, c10; `thu-map-an.py` cho mười map chương 6 đến 10 (có `--quai` ở `c06-an1`, `c07-an1`); `quest finds`, `quest foes`. Chưa đo FPS.
+- Sửa một chỗ trong `world.gd` (tệp chung): vật riêng `cXX_` có ba dáng thay vì hai.
+- **Đề nghị cho map chính trên SPBoss** (tôi chưa thử ở đó): `c06-m08` Nghĩa Địa Tàu thêm cả ba món; `c06-m04` Hải Đăng thêm `c06_buoy`; `c07-m05` Kho Vũ Khí Đổ thêm 4 đến 6 `c07_armour`; `c07-m02` Cầu Hào Nước thêm `c07_winch` ở đầu cầu; `c07-m01` thêm `c07_crest`.
+- Lưu ý: vật mới chỉ nằm trong tệp map. Chạy lại `tuyen/map_an.py` sẽ mất chúng, giống các món `c10_`.
+
 **Đợt đồ hoạ, lô 5 xong: cây cỏ. Phần map của tôi trong đợt một đã đủ.** Đã xem trước và sau ở góc máy chơi: `c02-an2`, `c03-an1`, `c07-an2`.
 
 | Món | Tam giác trước → sau | Đổi gì |
