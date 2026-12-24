@@ -217,10 +217,18 @@ func told(id: String) -> String:      # what is to be done now, in a few words
 	match s.kind:
 		"cham": return "%s %s%s" % [s.what, n, _where(s.map)]
 		"ha": return "Hạ %s %s%s" % [s.what, n, _where(s.map) if s.has("map") else ""]
-		"nhat": return "Tìm %s %s, %s đánh rơi" % [s.what, n, Cast.KINDS[s.foe] if Cast.KINDS[s.foe] is String else Cast.beast_name(s.foe, 0).to_lower()]
+		"nhat": return "Tìm %s %s, %s đánh rơi%s" % [s.what, n, String(Cast.KINDS[s.foe][0]).to_lower(), _where(haunt(s.foe, q.map))]
 		"dua": return "Mang %d %s cho %s%s (có %d)" % [int(s.n), s.what, asker(id), _where(q.map), bag.count(s.thing)]
 		"gap": return "Gặp %s%s" % [s.npc, _where(s.map)]
 	return "%s %s%s" % [s.what, n, _where(s.map)]
+## Where creatures of this kind live: here, when some stand here; else the map nearest to who asked, first in his chapter, then in the ones beside it.
+func haunt(foe: String, map: String) -> String:
+	if world and world.herd and world.herd.all.any(func(b): return b.kind == foe): return key
+	var at: String = Land.ENDS[map][3] if Land.ENDS.has(map) and Land.ENDS[map][3] else map; var land := int(at.substr(1, 2)); var stage := int(at.substr(5)) if "-m" in at else 1; var best := map; var least := 999
+	for c in range(1, 11): for m in range(1, 11):
+		var d := absi(c - land) * 20 + absi(m - stage) + (5 if c < land else 0)
+		if d < least and Herd.families(c, m, 4).any(func(f): return f[0] == foe): least = d; best = "c%02d-m%02d" % [c, m]
+	return best
 func _where(map: String) -> String: return " (ở đây)" if map == key else " · " + map_name(map)
 
 func refresh() -> void:
