@@ -5,7 +5,7 @@ extends Node3D
 
 const REACH := 1.15                            # what is counted (coins, ore) comes to him from here
 const XP := 14
-var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
+var world: Node3D; var hero: Hero; var hud := Hud.new(); var pack := BagUi.new(); var party := Party.new(); var trade := Trade.new(); var chart := Chart.new(); var bag: Bag; var foes: Array[Foe] = []; var boxes: Array[Loot] = []; var near: Loot; var rng := RandomNumberGenerator.new(); var unsaved := -1.0; var met := {}; var gone := 0.0; var chapter := 1; var key := ""; var way: Way; var laid := []
 
 func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> void:      # real: a person plays, so his bag is read and kept
 	world = w; hero = h; hero.add_to_group("cai"); rng.randomize(); chapter = int(plan.get("chapter", 1)); key = str(plan.get("name", "")) + ":"; Spells.peace = not playing
@@ -24,6 +24,7 @@ func begin(w: Node3D, h: Hero, plan: Dictionary, playing: bool, real: bool) -> v
 	world.herd.reach = way.spread(Vector2(plan.exit[0], plan.exit[1]), 0.36)
 	var r := clampi(int(alone), 1, 10) if alone else int(Rival.HOMES.get(world.key, 0)); if r > 0: rival(r, _den(plan, 7.0 if alone else 0.0))
 	if alone and not real: _ready_for(r)
+	add_child(trade); trade.begin(self); _grow(plan); add_child(chart); chart.begin(self); bag.done["den"] = maxi(chapter, int(bag.done.get("den", 1)))
 
 ## Whoever only tries out a side boss comes as strong as he would be by that chapter.
 func _ready_for(n: int) -> void:
@@ -152,20 +153,29 @@ func _lay(q: Array, name_: String) -> void:
 		world.solid(b.to, turn, Vector2(0.86, 0.56)); if bag.done.has(name_): b.holds = []; b.open()
 
 func _fill(box: String, luck: int) -> Array:      # what is in it when the map does not say
-	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", _roll(0)][rng.randi() % 7]]
+	if box in ["vp-thung", "vp-chum"]: return [["vp-dong_vang", "vp-thao_duoc", "vp-nam_dem", "vp-dong_vang", "vp-thuoc_mau", "vp-manh_chuong", _roll(0), Craft.herb(chapter, rng), Craft.herb(chapter, rng), Craft.herb(chapter, rng)][rng.randi() % 10]]
 	if world.plan.has("hidden"): return _riches(5 if box == "vp-ruong_vang" else 4, 1 if box == "vp-ruong_go" else 2)
 	var out := ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao"]; for k in 1 + int(luck > 1) + int(luck > 2): out.append(_roll(luck))
+	out.append(Craft.herb(chapter, rng)); if luck > 1: out.append(Craft.ore(chapter, rng))
+	if luck > 2 and rng.randf() < 0.5: out.append("vp-da_may")
+	if luck > 2 and rng.randf() < 0.12: out.append("vp-an_tho")
 	return out
 
 func _spoils(f: Node3D) -> void:      # what the fallen leave: a king much, one of the crowd little and not always
 	if f is Rival: _prize(f); return
 	var king: bool = f is Foe; var n: int = 200 if king else 4 + f.clan / 2; var out := []
-	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", _relic(f.throne), _roll(3)]
+	var own_ore := "vp-qu_%02d" % clampi(chapter, 1, 10)
+	if king: out = ["vp-tui_vang", "vp-tui_vang", "vp-manh_chuong", "vp-manh_chuong", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_lon", "vp-chia_khoa", own_ore, own_ore, own_ore, "vp-da_may", "vp-an_tho", _relic(f.throne), _roll(3)]
 	else:
 		if rng.randf() < 0.45: out.append("vp-dong_vang")
 		if rng.randf() < 0.12: out.append(["vp-manh_chuong", "vp-quang_sao"][rng.randi() % 2])
 		if rng.randf() < 0.12: out.append(["vp-thao_duoc", "vp-nam_dem", "vp-thuoc_mau", "vp-thuoc_giai", "vp-thuoc_xanh", "vp-da_kinh", "vp-cuon_giay"][rng.randi() % 7])
 		if rng.randf() < 0.03: out.append("vp-chia_khoa")
+		if rng.randf() < 0.22: out.append(Craft.herb(chapter, rng))
+		if rng.randf() < (0.16 if f.clan >= 6 else 0.05): out.append(Craft.ore(chapter, rng))
+		if rng.randf() < 0.14: out.append(Craft.food(f, chapter, rng))
+		if rng.randf() < (0.03 if f.clan >= 6 else 0.012): out.append("vp-da_may" if rng.randf() < 0.4 else "vp-dau_toi")
+		if trade.carries() and rng.randf() < 0.35: out.append(trade.carries())
 		if rng.randf() < (0.14 if f.clan >= 6 else 0.08): out.append(_roll(2 if f.clan >= 6 else 1))
 	scatter(out, f.global_position, not king); _xp(n); if not king: hero.gifts.on("kill", f)
 	if king: _recall(chapter)
@@ -176,8 +186,8 @@ func _recall(n: int) -> void:      # the bell of this chapter rings again: one s
 	bag.done[k] = 1; unsaved = 1.0; if n <= Memory.LINES.size(): var m := Memory.new(); add_child(m); m.tell(n)
 
 func _prize(f: Rival) -> void:      # a rival: the first time what he kept, later only gold and ore and something by chance
-	var first: bool = not bag.done.has(f.name); var out := ["vp-tui_vang", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_mau"]
-	if first: bag.done[String(f.name)] = 1; unsaved = 1.0; out += [Rival.SPOILS[f.who - 1], "vp-manh_chuong", "vp-tui_vang", "vp-chia_khoa"]
+	var first: bool = not bag.done.has(f.name); var out := ["vp-tui_vang", "vp-quang_sao", "vp-quang_sao", "vp-thuoc_mau", "vp-qu_%02d" % clampi(chapter, 1, 10), Craft.ore(chapter, rng), Craft.herb(chapter, rng)]
+	if first: bag.done[String(f.name)] = 1; unsaved = 1.0; out += [Rival.SPOILS[f.who - 1], "vp-manh_chuong", "vp-tui_vang", "vp-chia_khoa", Craft.ore(chapter, rng), "vp-da_may"]
 	else: out.append(_roll(1 + int(f.who > 3) + int(f.who > 7)))
 	scatter(out, f.global_position); _xp((90 + 12 * f.who) if first else 45 + 6 * f.who); hud.shout("%s đã yên nghỉ" % f.tag.text, 2.4)
 
@@ -210,7 +220,28 @@ func act() -> bool:      # what E does here when nobody is there to talk to
 	if l.is_box():
 		if not l.secret and l.id in ["vp-ruong_sat", "vp-ruong_vang"] and not bag.take("vp-chia_khoa"): hud.tell("Rương khóa. Cần một chìa khóa.", "vp-chia_khoa"); Sound.at("khoa", l.to); return true
 		hero.pick_up(); _open(l); return true
-	hero.pick_up(); _take(l); return true
+	hero.pick_up(); (_gather(l) if l.wild else _take(l)); return true
+
+## What grows wild on the map: the herbs of this land, a few of each, off the way and near what grows already. Whatever he gathers is there again after ten minutes.
+const AGAIN := 600.0
+var garden: Array[Loot] = []
+func _grow(plan: Dictionary) -> void:
+	var r := RandomNumberGenerator.new(); r.seed = hash(key + "hai"); var a := Vector2(plan.start[0], plan.start[1]); var b := Vector2(plan.exit[0], plan.exit[1]); var used := boxes.map(func(q): return Vector2(q.to.x, q.to.z)); var n := 0; var near_: Array = plan.things.filter(func(q): return Craft.GREEN.any(func(k): return String(q[0]).contains(k))).map(func(q): return Vector2(q[1], q[2]))
+	for f in foes: used.append(f.home)
+	for t in trade.bells: used.append(t.wake)
+	for f in world.folk: used.append(Vector2(f.position.x, f.position.z))
+	for id in Craft.garden(chapter, int(plan.get("stage", 1)), r):
+		for k in 500:
+			var p := Vector2(way.x0 + r.randf() * way.nx * Way.CELL, way.z0 + r.randf() * way.nz * Way.CELL); if near_ and k < 300: p = near_[r.randi() % near_.size()] + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.7, 1.6)
+			if way.room(p) < 0.3 or world.walked[way.cell(p)] == Way.FAR or p.distance_to(a) < 2.5 or p.distance_to(b) < 2.0 or Land.deck(p.x, p.y) > -9 or Land.depth(p.x, p.y) > 0.02 or not Hero.dry(p) or used.any(func(q): return q.distance_to(p) < 1.8): continue
+			used.append(p); var name_ := key + "hai%d" % n
+			if Time.get_unix_time_from_system() - float(bag.done.get(name_, 0)) > AGAIN: var l := Loot.growing(id, Vector3(p.x, 0, p.y), r.randf() * TAU, name_); add_child(l); garden.append(l)
+			break
+		n += 1
+func _gather(l: Loot) -> void:
+	garden.erase(l); l.take(hero); bag.done[l.key] = int(Time.get_unix_time_from_system()); unsaved = 1.0; var id := l.id; var n := 1 if id.begins_with("vp-co_") or id.begins_with("vp-qu_") else 1 + rng.randi() % 3
+	for i in n - 1: bag.add(id)
+	get_tree().create_timer(0.24).timeout.connect(func(): _have(id))
 
 func _take(l: Loot) -> void:
 	l.take(hero); if l.key: bag.done[l.key] = 1; unsaved = 1.0
@@ -226,12 +257,9 @@ func _have(id: String) -> void:
 	match id:      # some of it works at once
 		"vp-dong_vang": var n := rng.randi_range(3, 8); bag.goods[id] = bag.count(id) + n; hud.tell("%d đồng vàng" % n, id); bag.changed.emit()
 		"vp-tui_vang": var n := rng.randi_range(25, 45); bag.goods["vp-dong_vang"] = bag.count("vp-dong_vang") + n; hud.tell("Túi vàng: %d đồng" % n, id); bag.changed.emit()
-		"vp-nam_dem": hero.heal(10); hud.tell("Nấm đêm: hồi 10 máu", id)
-		"vp-thuoc_giai": hero.slow = 0; hero.ills.cure(); hero.heal(20); hud.tell("Thuốc giải: hết hiệu ứng xấu, hồi 20 máu", id)
-		"vp-thuoc_xanh": hero.wait.bell = 0.0; hero.wait.dash = 0.0; hero.vigor = hero.full; hero.ills.put("nhanh"); hud.tell("Bình sương: đầy năng lượng, chạy nhanh", id)
 		"vp-da_kinh": hud.tell("Đá kinh nghiệm: +60", id); _xp(60)
 		"vp-cuon_giay": hud.tell(Items.LETTERS[rng.randi() % Items.LETTERS.size()], id)
-		_: bag.add(id); hud.tell("Nhặt được: %s (%d)" % [Items.name_of(id), bag.count(id)] if bag.count(id) else "Đủ ba bó thảo dược: sắc được một bình máu", id)
+		_: bag.add(id); hud.tell(("%s: %d / %d" % [Items.name_of(id), bag.count(id), trade.wanted()[1]]) if id == (trade.wanted() + [""])[0] else "Nhặt được: %s (%d)" % [Items.name_of(id), bag.count(id)], id)
 
 func _process(dt: float) -> void:
 	Fx.shake = maxf(0.0, Fx.shake - dt * 1.9); near = null; var best := Loot.NEAR; var me := hero.global_position
@@ -241,8 +269,8 @@ func _process(dt: float) -> void:
 	for l: Loot in get_tree().get_nodes_in_group("loot"):
 		if l.taken or l.clock < l.flying + 0.1: continue
 		var d := Vector2(l.global_position.x - me.x, l.global_position.z - me.z).length()
-		if l.gear() and d < best: best = d; near = l
-		elif not l.gear() and d < REACH: _take(l)
+		if (l.gear() or l.wild) and d < best: best = d; near = l
+		elif not l.gear() and not l.wild and d < REACH: _take(l)
 	for b in boxes: if is_instance_valid(b) and not b.breaks() and not b.opened: var d := b.global_position.distance_to(me); if d < best: best = d; near = b
 	for f in foes:
 		if not f.awake or f.dead: continue
@@ -253,10 +281,10 @@ func _process(dt: float) -> void:
 
 func label() -> String:
 	if near == null: return ""
-	return ("E · Mở " + near.title().to_lower() + (" (cần chìa khóa)" if not near.secret and near.id in ["vp-ruong_sat", "vp-ruong_vang"] and bag.count("vp-chia_khoa") == 0 else "")) if near.is_box() else "E · Nhặt " + near.title()
+	return ("E · Mở " + near.title().to_lower() + (" (cần chìa khóa)" if not near.secret and near.id in ["vp-ruong_sat", "vp-ruong_vang"] and bag.count("vp-chia_khoa") == 0 else "")) if near.is_box() else (("E · Đào " if near.id.begins_with("vp-qu_") else "E · Hái ") + near.title().to_lower() if near.wild else "E · Nhặt " + near.title())
 
 func _home() -> void:
-	var s: Array = world.plan.start; hero.rise(Vector3(s[0], 0, s[1])); if is_instance_valid(world.ally): world.ally.home()
+	var s := trade.home(); hero.rise(Vector3(s.x, 0, s.y)); hero.safe = maxf(hero.safe, 3.0); if is_instance_valid(world.ally): world.ally.home()
 	hero.cast(Spells.shine(hero.global_position, Color("bfe8ff"), 1.0))
 	for f in foes: if not f.dead: f.calm(); f.global_position = Vector3(f.home.x, Land.floor_at(f.home.x, f.home.y), f.home.y)
 	for b in world.herd.all: b.mood = "home"; b.wait = 5.0; b.life = b.top

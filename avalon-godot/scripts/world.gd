@@ -59,8 +59,8 @@ func _ready() -> void:
 	_light(); _land(); _bridges(); _things(); _folk(); _plants(); _air()
 	_who_casts(); hero.build(); layer[5].add_child(hero); hero.place(Vector3(plan.start[0], 0, plan.start[1]), 0.45)
 	cam.fov = 32; cam.near = 0.5; cam.far = 120.0 if castle.is_empty() else 560.0; add_child(cam); cam.make_current(); aim = hero.global_position; _camera(1.0)
-	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống   E: nhặt, nói   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
-	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven)
+	var ui := CanvasLayer.new(); add_child(ui); hint.text = "WASD: đi   Shift: chạy   Space: đánh   Q: chuông   C: lướt   Z: khom, đi lén   V: ngồi   H: uống máu   1–8: thuốc   E: nhặt, nói   F: rèn, bào chế, nhận việc, lưu điểm hồi sinh   M: bản đồ   I: túi   P: đồng đội   R: đồng đội ra chiêu   T: tua giờ   F8: thời tiết   F3: FPS   G: bộ sưu tập   1–7: lớp   Esc: map"; hint.position = Vector2(24, 874); hint.add_theme_font_size_override("font_size", 15); hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hint.modulate = Color(1, 1, 1, 0.75); ui.add_child(hint); _talk_ui(ui)
+	heaven.begin(self, plan, file, pm); heaven.still = not args.is_empty() and not args[0] in ["fps", "day"]; add_child(heaven); add_child(Traces.new().begin(float(B.get("snow", 0.0)) > 0))
 	clock.add_theme_font_size_override("font_size", 22); clock.add_theme_color_override("font_color", Color("f0e6cc")); clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); clock.add_theme_constant_override("outline_size", 6); clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(clock); clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_marks(); _title(ui); _herd(ui)
 	smooth(DisplayServer.screen_get_refresh_rate() > 75.0); Sound.enter(self)
@@ -180,7 +180,7 @@ func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
 	var bodies := func(kind: String) -> Array:   # two shapes of a kind (three of those that have them) are built, then turned and sized
-		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] else 2); count[kind] = i + 1; var key := kind + str(i)
+		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] or own_(kind) != null else 2); count[kind] = i + 1; var key := kind + str(i)
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else []); if kind in ["pine", "yew"]: b = _make(kind + "_far", i); far_of[made[key][0]] = [b[0].mesh(stuff[known(kind)[0]]), b[1].mesh(leaves)]
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]
@@ -245,6 +245,12 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 			var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.2, 5.0 + k * 0.02); var free: bool = clear.call(a, 0.9) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 2.0
 			for o in out: free = free and a.distance_to(Vector2(o[1], o[2])) > 1.8
 			if free: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work"]); break
+	if not plan.has("hidden"):      # wherever there are people, there is a smith to strike and a healer to brew
+		for who in ["tho_ren", "lai_buon"]:
+			if out.any(func(q): return q[0] == who): continue
+			for k in 600:
+				var a := hub + Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(1.8, 4.5 + k * 0.02)
+				if clear.call(a, 0.75) and a.distance_to(Vector2(plan.start[0], plan.start[1])) > 1.8: out.append([who, a.x, a.y, rad_to_deg(atan2(plan.start[0] - a.x, plan.start[1] - a.y)), "work" if who == "tho_ren" else ""]); break
 	return out
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
@@ -439,14 +445,19 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and at_exit and at_exit.visible and e.keycode in [KEY_ENTER, KEY_E]: Land.file = after; get_tree().change_scene_to_file("res://main.tscn")
 	if e is InputEventKey and e.pressed and e.keycode == KEY_T: heaven.skip += 1.0
 	if e is InputEventKey and e.pressed and e.keycode == KEY_F9: creatures(50 if many < 50 else 75 if many < 75 else 100 if many < 100 else 0)
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: _pace()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: _pace()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F: story.trade.use()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M: story.chart.open()
 	if e is InputEventKey and e.pressed and e.keycode == KEY_F8: heaven.turn_next(3.0)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_Z, KEY_CTRL]: hero.bend(not hero.low)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_V: repose.use()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P: story.party.open()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R and is_instance_valid(ally): var why := ally.use(); if why: story.hud.tell(why, Ally.ALL[ally.who].pic)
 	if e is InputEventKey and e.pressed and e.keycode == KEY_G: get_tree().change_scene_to_file("res://bo-suu-tap.tscn")
-	if e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_7: show_layers(e.keycode - KEY_0)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode <= KEY_8:
+		if e.keycode == KEY_8: (hero.sip_of(hero.bag.flask()) if hero.bag.flask() else story.hud.tell("Chưa có linh dược nào"))
+		elif e.ctrl_pressed: show_layers(e.keycode - KEY_0)      # for whoever builds the map
+		else: hero.sip_of(Craft.BELT[e.keycode - KEY_1])
 
 # ---------------------------------------------------------------- creatures
 var many := 0
@@ -683,6 +694,32 @@ func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 	get_tree().quit()
 
 func _wait(s: float) -> void: await get_tree().create_timer(s).timeout
+
+func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, and what grows here
+	hint.visible = false; var b := story.bag; for g in Items.GOODS: b.goods[g] = 3 + hash(g) % 9
+	b.goods["vp-dong_vang"] = 2400; b.done["den"] = 6; b.add("vk-kiem_bang", false); b.wear(b.things.size() - 1); b.add("tb-giap_vay", false); b.wear(b.things.size() - 1); b.add("tb-mu_qua", false)
+	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; story.trade.ui.ore = "vp-qu_06"
+	hero.wear(); await _wait(0.3); story.trade.ui.open("ren"); await snap(dir + "/ren.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-tl_03"; story.trade.ui.open("thuoc"); await snap(dir + "/thuoc.png", 6); story.trade.ui.close(); story.trade.ui.brew_ = "vp-mon_ham"
+	get_viewport().disable_3d = true
+	if story.trade.bells: story.trade.ui.open("trai", 0); await snap(dir + "/trai.png", 6); story.trade.ui.close(); get_viewport().disable_3d = false; hint.visible = true; hero.place(story.trade.bells[0].global_position + Vector3(0.9, 0, 0.5), -2.0); far = 7; aim = hero.global_position + Vector3(0, 0.8, 0); await snap(dir + "/chuong.png", 12)
+	if story.garden: var l: Loot = story.garden[0]; hero.place(l.to + Vector3(0.9, 0, 0.3), -1.8); far = 6; aim = hero.global_position + Vector3(0, 0.7, 0); await snap(dir + "/hai.png", 12)
+	get_tree().quit()
+
+func _do_trace(dir: String) -> void:      # what feet leave behind, where he wades and on the ground
+	hint.visible = false; var wet_ := Vector2.INF; var dry := Vector2(plan.start[0], plan.start[1]); get_viewport().disable_3d = true
+	for r in range(4, 120): for k in 12:
+		var p := dry + Vector2(sin(k * TAU / 12), cos(k * TAU / 12)) * r * 0.25
+		if wet_ == Vector2.INF and Land.EDGE.has_point(p) and Land.depth(p.x, p.y) > 0.15 and Land.depth(p.x, p.y + 1.4) > 0.06 and Land.depth(p.x, p.y) < 0.33 and Land.deck(p.x, p.y) < -9 and Hero.dry(p): wet_ = p
+	Air.damp = 1.0; far = 6.5
+	for q in [["can", dry], ["loi", wet_]]:
+		if q[1] == Vector2.INF: continue
+		hero.place(Vector3(q[1].x, 0, q[1].y), PI); await _wait(0.4)
+		for i in 7: Traces.me.step(hero.global_position + Vector3(0.10 * (1 if i % 2 else -1), 0, 0.2 + (6 - i) * 0.42), PI, 1.0, 3.0, true); await _wait(0.12)
+		print("made ", Traces.me.made); aim = hero.global_position + Vector3(0, 0.1, 1.2); get_viewport().disable_3d = false; await snap(dir + "/%s.png" % q[0], 2); get_viewport().disable_3d = true
+	get_tree().quit()
+
+func _do_map(dir: String) -> void:      # the small map, the great one, all lands
+	hint.visible = false; get_viewport().disable_3d = true; await _wait(0.4); story.chart.open(); await snap(dir + "/lon.png", 4); story.chart.turn(1); await snap(dir + "/tat-ca.png", 4); story.chart.close(); get_viewport().disable_3d = false; await snap(dir + "/nho.png", 2); get_tree().quit()
 
 func _do_bag(dir: String) -> void:   # the bag, with many things in it
 	hint.visible = false; var b := story.bag; var i := 0

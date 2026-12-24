@@ -340,7 +340,7 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 func _move(b: Beast, dt: float, _p: Vector2) -> void:
 	if b.leapt and b.leaping(self): _turn(b, dt); b.body.rotation.y = b.facing; return
 	if b.back > 0: b.back -= dt; b.want = b.back_to * 2.2; b.v = b.want   # two long ones lie across each other: this one draws itself out lengthwise, the way that is always open
-	else: b.v = b.v.move_toward(b.want * (0.55 if b.slow > 0 else 1.0), 14.0 * dt); _turn(b, dt)
+	else: b.v = b.v.move_toward(b.want * (0.55 if b.slow > 0 else 1.0) * Air.help(b.want), 14.0 * dt); _turn(b, dt)
 	b.body.rotation.y = b.facing
 	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO: b.body.pace = 0.0; b.push = Vector2.ZERO; return
 	var old := b.at; var q := _clear(b, old + (b.v + b.push) * dt + b.fix); b.push *= exp(-11.0 * dt); b.fix = Vector2.ZERO

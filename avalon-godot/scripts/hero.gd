@@ -39,9 +39,9 @@ func wear() -> void:      # only what is new is put on
 		if shown.get(p, ":0") == k: continue
 		shown[p] = k
 		if t.is_empty(): Gear.off(body, p)
-		elif p == "vk": Gear.arm(body, t.id, t.forge)
-		else: Gear.put(body, t.id, t.forge)
-	kind = Gear.kind_of(bag.weapon()); el = Items.element(bag.weapon()); give = bag.stats(); link = bag.resonance(); next = 0; for s in streaks: s.tint(el, 0.8 + 0.15 * int(bag.at("vk").get("forge", 0)))
+		elif p == "vk": Gear.arm(body, t.id, Items.glow(t.forge))
+		else: Gear.put(body, t.id, Items.glow(t.forge))
+	kind = Gear.kind_of(bag.weapon()); el = Items.element(bag.weapon()); give = bag.stats(); link = bag.resonance(); next = 0; for s in streaks: s.tint(el, 0.8 + 0.15 * Items.glow(int(bag.at("vk").get("forge", 0))))
 	var was := top; top = 120.0 + give.mau; hp = clampf(hp + maxf(top - was, 0.0), 1.0, top); whole.bell = 3.8 * (0.88 if link else 1.0) * (0.78 if link == 6 else 1.0); whole.dash = maxf(0.35, 0.9 * (1.0 - give.luot / 100.0) - (0.24 if link == 8 else 0.0))
 
 func place(p: Vector3, turn := 0.0) -> void:
@@ -52,7 +52,7 @@ func place(p: Vector3, turn := 0.0) -> void:
 ## Moves by one step. dir: where to on the ground (length up to 1). Deep water and the edge of the map stop him; a bridge carries him.
 func step(dir: Vector2, run: bool, dt: float) -> void:
 	var dep := Land.depth(global_position.x, global_position.z); var deck := Land.deck(global_position.x, global_position.z); wading = dep > 0.03 and deck < -9
-	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
+	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0) * Air.help(dir); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
 	if dash > 0: dash -= dt; v = Vector2(sin(facing), cos(facing)) * DASH * (0.5 if wading else 1.0) * smoothstep(0.0, 0.10, dash)
 	else: v = v.move_toward(want, 24.0 * dt)
 	shoved = shove; v += shoved; shove *= exp(-5.0 * dt); if shove.length() < 0.2: shove = Vector2.ZERO
@@ -142,6 +142,26 @@ func drink() -> void:
 	if id == "": told.emit("Hết bình máu", "vp-thuoc_mau"); return
 	bag.take(id); sip = (80.0 if id == "vp-thuoc_lon" else 42.0) + (25.0 if link == 5 else 0.0); wait.drink = whole.drink; _do("drink"); Sound.at("cai-uong", global_position); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(func(): if not down: heal(sip); ills.put("hoi"); gifts.on("drink"))
 
+## One of the draughts on his belt (keys 1 to 7): what gives back his strength, what makes him better for a while, what cures.
+func sip_of(id: String) -> void:
+	if down or busy or strike >= 0 or wait.drink > 0: return
+	if bag.count(id) == 0: told.emit("Chưa có " + Items.name_of(id).to_lower(), id); return
+	if id == "vp-thuoc_xanh" and vigor > full - 1.0 and wait.bell <= 0: told.emit("Năng lượng đang đầy", id); return
+	bag.take(id); wait.drink = whole.drink; _do("drink"); Sound.at("cai-uong", global_position); Gear.lend(body, id); cast(Spells.drink(global_position)); get_tree().create_timer(0.55).timeout.connect(_works.bind(id))
+func _works(id: String) -> void:
+	if down: return
+	match id:
+		"vp-thuoc_xanh": vigor = full; wait.bell = 0.0; wait.dash = 0.0; ills.put("nhanh")
+		"vp-thuoc_giai": slow = 0.0; ills.cure(); heal(20)
+		_ when Craft.ELIXIR.has(id):
+			var q: Array = Craft.ELIXIR[id]
+			if q[2] == 1: vigor = full; wait.bell = 0.0; wait.dash = 0.0
+			if q[2] == 2: slow = 0.0; ills.cure()
+			heal(q[1]); for k in q[0]: ills.put(k, q[0][k])
+		_: ills.put(Craft.LASTS[id][0], Craft.LASTS[id][1])
+	told.emit(Items.name_of(id) + ": " + Items.GOODS[id][2], id)
+
+func eat(id: String) -> void: var q: Array = Craft.MEALS[id]; heal(q[3]); for k in q[4]: ills.put(k, q[4][k])
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
 func _do(m: String) -> void: stand(true); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
@@ -157,7 +177,7 @@ func cast(s: Spells, strength := 0.0, shot := false) -> Spells:      # shot: an 
 func _land(m: String) -> void:
 	if m != move or not is_inside_tree(): return
 	if m in ["shoot", "volley", "cast"]: _aim()      # the one he aims at may have moved
-	land_ += 1; var ahead := Vector3(sin(facing), 0, cos(facing)); var forge: int = bag.at("vk").get("forge", 0); var end := last_blow and land_ == _marks(m)
+	land_ += 1; var ahead := Vector3(sin(facing), 0, cos(facing)); var forge := Items.glow(int(bag.at("vk").get("forge", 0))); var end := last_blow and land_ == _marks(m)
 	if m == "bell":
 		Sound.at("cai-chuong", global_position)
 		var s := cast(Spells.bell(global_position, link, 1.0 + give.chuong / 100.0), power() * (1.15 if link else 1.0) * (1.23 if link == 7 else 1.0))
@@ -178,7 +198,7 @@ func _land(m: String) -> void:
 		if first == null and not f is Loot: first = f
 	if first: gifts.on("hit", first)      # one swing is one blow, however many it goes through
 
-func worth(f: Node3D) -> float: crit = rng.randf() * 100.0 < give.chi; return (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0) * gifts.more(f)
+func worth(f: Node3D) -> float: crit = rng.randf() * 100.0 < give.chi + (15.0 if ills.has("tinh") else 0.0); return (2.0 if crit else 1.0) * (1.17 if link == 3 and f.get("king") else 1.0) * gifts.more(f)
 func landed(f: Node3D, n: float) -> void:      # a blow or a shot of his has reached this one
 	if f is Loot: return
 	_gain(PER_HIT); Sound.at("trung-" + Sound.hide(f), f.global_position); if crit or n > 40.0: Sound.at("trung-nang", f.global_position)
@@ -194,7 +214,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	n *= 1.0 - minf(give.thu, 60.0) / 100.0
 	if b.get("kind", "") == "shot": n *= (1.0 - minf(give.dan, 50.0) / 100.0) * (0.75 if link == 9 else 1.0)
 	if b.get("king", false) and link == 10: n *= 0.82
-	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
+	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0) * (0.8 if ills.has("thep") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
 	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0: Sound.at("cai-dau", global_position)
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
 	if strike < 0: body.play("hit")

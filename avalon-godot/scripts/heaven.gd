@@ -143,7 +143,7 @@ func apply() -> void:
 	var seen: Color = Color(0.40, 0.56, 0.78).lerp(Color(0.50, 0.57, 0.65), c).lerp(tint * 0.9, 0.45 * low) * lerpf(0.36, 1.0, day) * (1.0 - 0.6 * ec) * (1.0 + flash * 0.5); seen = seen.lerp(mist, 0.25); RenderingServer.global_shader_parameter_set("g_sky", Vector3(seen.r, seen.g, seen.b))   # what puddles mirror
 	var gl := func(k: String, x: float) -> void: RenderingServer.global_shader_parameter_set(k, x)
 	gl.call("g_wet", wetness * (0.35 if B.get("snow", 0.0) > 0 else 1.0)); gl.call("g_rain", now.air.get("rain", 0.0)); gl.call("g_cloud", now.drift * day * (1.0 - ec)); gl.call("g_stars", (1.0 - day) * (1.0 - smoothstep(0.1, 0.5, c)) * (1.0 - m)); gl.call("g_aurora", au)
-	gl.call("g_snow", maxf(B.get("snow", 0.0), lying)); gl.call("g_wind", now.wind)
+	gl.call("g_snow", maxf(B.get("snow", 0.0), lying)); gl.call("g_wind", now.wind); Air.wind = now.wind; Air.rain = now.air.get("rain", 0.0); Air.snow = maxf(now.air.get("snow", 0.0), now.air.get("blizzard", 0.0)); Air.lying = lying; Air.damp = wetness; Air.heat = clampf(B.get("lava", 0.0), 0.0, 1.0)
 
 func _light_way() -> Vector3:   # the sun goes over the land from one side to the other between 5.55 and 18.95, the moon in the night
 	var day := hour >= 5.55 and hour < 18.95; var s := (hour - 5.55) / 13.4 if day else fmod(hour - 18.95 + 24.0, 24.0) / 10.6
