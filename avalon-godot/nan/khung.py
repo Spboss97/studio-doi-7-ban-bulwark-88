@@ -118,13 +118,13 @@ def ring(col, n=192, pad=16, strong=1.0):      # laid over the chosen cell; reac
     x, y = grid(n, n); s = rbox(x, y, n / 2, n / 2, n / 2 - pad - 2, n / 2 - pad - 2, 14); g = np.exp(-(np.maximum(s, 0) / 7) ** 1.4) * .75 + 0; inn = np.exp(-(np.maximum(-s, 0) / 9) ** 1.2) * .55; a = np.where(s > 0, g, inn) * strong; line = on(np.abs(s + 1) - 2.6, 1.5); u, v = np.minimum(x, n - x), np.minimum(y, n - y); c = on(np.minimum(rbox(u, v, pad + 16, pad, 20, 4.5, 2), rbox(u, v, pad, pad + 16, 4.5, 20, 2)), 1.5) * (strong > .9)
     rgb = np.ones((n, n, 3), F) * np.asarray(col, F); rgb = rgb * (1 - np.maximum(line, c)[..., None]) + np.asarray((1, .95, .78), F) * np.maximum(line, c)[..., None]; return rgb, np.maximum(np.maximum(a, line * strong), c)
 
-def slab(n, m, bed, sink, hi=0, glow=None, r=12, rim=12):      # buttons and sunk fields, stretched
+def slab(n, m, bed, sink, hi=0, glow=None, r=12, rim=12, thin=1.0):      # buttons and sunk fields, stretched
     x, y = grid(n, n); d = -rbox(x, y, n / 2, n / 2, n / 2 - 2, n / 2 - 2, r); k = rim / 12; h = np.interp(d / k, [0, 2, 5, 8, 10, 12, 14], [0, 5, 7, 5, 1, 3, 1]).astype(F); rgb = light(blur(h, .8), m[0], m[1], m[2], 3); t = y / n; bed = np.asarray(bed, F)
     f = bed * (1.25 - .5 * t if not sink else .80 + .35 * t)[..., None]; e = d - rim - 2
     if sink: f = f * (.45 + .55 * smooth(0, 26, e - 4 * smooth(n * .7, n * .3, y)))[..., None]
-    else: f = f + (np.exp(-((e - 2) / 2.2) ** 2) * (y < n * .4) * .16)[..., None] * np.asarray((1, .9, .7), F)
+    else: f = f + (np.exp(-((y - rim - 5) / 2.4) ** 2) * smooth(4, 26, n / 2 - np.abs(x - n / 2) - rim) * .16)[..., None] * np.asarray((1, .9, .7), F)
     if glow is not None: f = f + np.asarray(glow, F) * (np.exp(-(np.maximum(e, 0) / 14)) * .8)[..., None]
-    q = smooth(rim, rim + 2, d); return rgb * (1 - q[..., None]) + f * q[..., None], on(-d) 
+    q = smooth(rim, rim + 2, d); return rgb * (1 - q[..., None]) + f * q[..., None], on(-d) * (1 - (1 - thin) * q)
 def rule(w=600, n=20):      # the line under a heading
     x, y = grid(w, n); a = np.abs(x - w / 2); t = 1 - smooth(w * .12, w * .5, a); q = np.minimum(rhomb(a, y, 0, n / 2, 26, 8), rhomb(a, y, 40, n / 2, 11, 4)); k = np.maximum(on(np.abs(y - n / 2) - 1.6, 1.4) * t, on(q)); return np.ones((n, w, 3), F) * np.asarray((.80, .60, .30), F) * (1.25 - .6 * y / n)[..., None], k
 
@@ -134,7 +134,7 @@ JOBS = {
  'tui': lambda: frame(2960, 1600, 60, 'dong', (.75, .09, .07), leather, 1080, seed=1), 'ren': lambda: frame(2560, 1520, 60, 'thep', (1., .42, .08), steel, 1080, seed=2),
  'thuoc': lambda: frame(2560, 1520, 60, 'co', (.12, .70, .36), herbs, 1080, seed=3), 'trai': lambda: frame(2560, 1520, 60, 'dong', (1., .52, .12), planks, 1080, seed=4), 'khung': lambda: frame(1200, 900, 0, 'dong', (.75, .09, .07), plain, 0, .8, 5, False),
  'o_trong': lambda: cell((.5, .5, .5)), 'o_khoa': lambda: cell((.5, .5, .5), -2), 'o_chon': lambda: ring((1., .78, .35)), 'o_re': lambda: ring((1., .86, .6), strong=.55),
- 'bang': lambda: slab(160, BR, (.075, .056, .044), True, r=16), 'o_lom': lambda: slab(160, DK, (.040, .034, .031), True, r=14), 'nut': lambda: slab(96, DK, (.135, .108, .085), False), 'nut_re': lambda: slab(96, BR, (.22, .165, .11), False, glow=(.16, .09, .03)), 'nut_chinh': lambda: slab(96, METAL['sang'] + (1.,), (.46, .27, .09), False, glow=(.16, .09, .02)), 'nut_chinh_re': lambda: slab(96, METAL['sang'] + (1.,), (.62, .38, .13), False, glow=(.26, .16, .05)), 'nut_an': lambda: slab(96, BR, (.24, .14, .05), True), 'nut_tat': lambda: slab(96, GR, (.070, .066, .064), True), 'vach': lambda: rule()}
+ 'bang': lambda: slab(160, BR, (.075, .056, .044), True, r=16), 'o_lom': lambda: slab(160, DK, (.030, .025, .023), True, r=14, thin=.74), 'nut': lambda: slab(96, DK, (.135, .108, .085), False), 'nut_re': lambda: slab(96, BR, (.22, .165, .11), False, glow=(.16, .09, .03)), 'nut_chinh': lambda: slab(96, METAL['sang'] + (1.,), (.46, .27, .09), False, glow=(.16, .09, .02)), 'nut_chinh_re': lambda: slab(96, METAL['sang'] + (1.,), (.62, .38, .13), False, glow=(.26, .16, .05)), 'nut_an': lambda: slab(96, BR, (.24, .14, .05), True), 'nut_tat': lambda: slab(96, GR, (.070, .066, .064), True), 'vach': lambda: rule()}
 for i, c in enumerate(R): JOBS['o_%d' % i] = lambda c=c, i=i: cell(c, i)
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 for n in sys.argv[2:] or JOBS: a = JOBS[n](); save(a[0], a[1], '%s/%s.png' % (out, n))
