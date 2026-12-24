@@ -8,8 +8,10 @@ from beasts import _orb, _strip
 from human import Human
 from moves import Mover, common, flinch, act
 from people import hood
+from vu_bo import Way, danced
+from bones import ONLY
 import people
-WET = hexc('8f8067'); TAR = hexc('2b2622'); WEED = hexc('4f6238'); HAIR_ = hexc('2a2624'); TOZ = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]])
+WET = hexc('575045'); TAR = hexc('1f1b19'); WEED = hexc('39422e'); HAIR_ = hexc('2a2624'); TOZ = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]])
 KEEL = ((.50, -.40), (.86, -.455), (1.24, -.44), (1.56, -.335), (1.82, -.14), (2.00, .10), (2.10, .32), (2.24, .47))      # height and depth of the bottom of the boat, from stern to bow, in units of a man of 1.78 m
 UP, DOWN = .70, 1.20      # the oar above and below his hand
 
@@ -41,7 +43,7 @@ def hull(k, fine=1, split=0.):
 def face_(seed, k, mouth=0., col='cfc3a6'):
     """A pawned face, thin as a mask, its eyes shut."""
     c = Clay((-.13, -.17, -.06), (.13, .17, .13), .0052); c.ball((0, 0, 0), (.088, .125, .070), 0); c.ball((0, -.085, .012), (.046, .040, .045), .04); c.cone((0, .035, .062), (0, -.018, .086), .013, .018, .02); c.path([(-.066, .044, .038), (-.034, .052, .062), (0, .040, .064), (.034, .052, .062), (.066, .044, .038)], [.010] * 5, .02); [c.ball((g * .034, .020, .058), (.020, .011, .012), .008) for g in (1, -1)]; [c.path(curve([(g * .016, .014, .076), (g * .034, .008, .074), (g * .052, .015, .060)], 6), [.0035] * 6, .003, '-') for g in (1, -1)]
-    c.ball((0, -.058, .066), (.026, .005 + .020 * mouth, .022), .006, '-'); i = c.like(); i.d = c.d + .012; c.d = np.maximum(np.maximum(c.d, -i.d), np.float32(.004 - c.ax[2][None, None, :])); p = c.part(3000, stuff=BONE); p.col = hexc(col) * (.75 + .4 * fbm(p.v + seed, 14.)[:, None]); cr = cracks(p.v, 9., .05, seed)[:, None]; p.col *= 1 - .6 * cr; p.v = p.v * k; return p
+    c.ball((0, -.058, .066), (.026, .005 + .020 * mouth, .022), .006, '-'); i = c.like(); i.d = c.d + .012; c.d = np.maximum(np.maximum(c.d, -i.d), np.float32(.004 - c.ax[2][None, None, :])); p = c.part(3000, stuff=BONE); p.col = hexc(col) * (.40 + .42 * fbm(p.v + seed, 14.)[:, None]); cr = cracks(p.v, 9., .05, seed)[:, None]; p.col *= 1 - .7 * cr; p.col = mixc(p.col, hexc('3a3a2c'), .75 * smooth(.50, .68, fbm(p.v + seed * 3., 9.))); p.col = mixc(p.col, hexc('17130f'), .85 * smooth(.030, .0, np.hypot((np.abs(p.v[:, 0]) - .034) * .8, (p.v[:, 1] - .010) * 1.5)) * (p.v[:, 2] > .03)); p.col = mixc(p.col, hexc('120f0d'), .9 * smooth(.022, .008, np.abs(p.v[:, 1] + .058)) * smooth(.034, .022, np.abs(p.v[:, 0]))); p.v = p.v * k; return p
 
 
 def coins(n, k):
@@ -52,10 +54,16 @@ def drowned(h, k, sk, M, B):
     """Second body: the shadow he sold has come for him. Two long arms of it reach out of the split boat."""
     P = lambda x, y, z: A(x, y, z) * k; ink = hexc('0b1416')
     for S, e in (('L', 1), ('R', -1)):
-        J = [P(e * x, y, z) for x, y, z in ((.10, 1.42, -.30), (.46, 1.80, -.44), (.86, 2.10, -.26), (1.10, 1.98, .16), (1.14, 1.78, .46))]; nm = ['bong%d%s' % (i, S) for i in range(1, 6)]
+        J = [P(e * x, y, z) for x, y, z in ((.075, 1.22, -.215), (.44, 1.76, -.50), (.86, 2.10, -.26), (1.10, 1.98, .16), (1.14, 1.78, .46))]; nm = ['bong%d%s' % (i, S) for i in range(1, 6)]
         for i in range(4): sk.add(nm[i], B if i == 0 else nm[i - 1], J[i], J[i + 1], .08 * k)
-        sk.add(nm[4], nm[3], J[4], J[4] + P(0, -.06, .14), .06 * k); pad(sk, M); q = curve(J, 60); t = np.linspace(0, 1, 60); r = k * (.085 - .050 * t + .018 * np.exp(-((t - .5) / .07) ** 2) + .016 * np.exp(-((t - .26) / .08) ** 2)) * (1 + .05 * np.sin(t * 60))
+        sk.add(nm[4], nm[3], J[4], J[4] + P(0, -.06, .14), .06 * k); pad(sk, M); q = curve(J, 60); t = np.linspace(0, 1, 60); r = k * (.085 - .050 * t + .018 * np.exp(-((t - .5) / .07) ** 2) + .016 * np.exp(-((t - .26) / .08) ** 2)) * (1 + .05 * np.sin(t * 60)) * (.25 + .75 * smooth(0, .10, t))
         z = tube(q, r, 16, stuff=HIDE, col=ink); a = np.clip(cKDTree(q).query(z.v)[1] / 59., 0, 1); z.v = z.v + z.n * (.016 * k * (fbm(z.v, 5.) - .5))[:, None]; v_ = cracks(z.v, 3.4, .028, 3) * smooth(.05, .3, a); z.col = mixc(ink * (.7 + .7 * fbm(z.v, 9.)[:, None]), hexc('2fae9c'), v_); z.glow = v_ * .30; M.add(z, w=along(sk, z, nm[:4], a))
+        # where it comes out of him: a wet black root that has run over his back and into the planks
+        c = Clay(P(-.34, .98, -.50), P(.34, 1.62, -.02), .012 * k); c.path([A(*np.abs(q[0])) * A(1, 1, -1) - P(0, .10, 0), q[0] * A(e, 1, 1), q[8] * A(e, 1, 1), q[14] * A(e, 1, 1)], [.035 * k, .066 * k, .074 * k, .050 * k], .05 * k)
+        for x1, y1, z1 in ((.02, 1.02, -.22), (.13, 1.06, -.24)): c.path([q[2] * A(e, 1, 1), (q[2] * A(e, 1, 1) + P(x1, y1, z1)) / 2 + P(0, 0, -.03), P(x1, y1, z1)], [.044 * k, .022 * k, .006 * k], .03 * k)
+        rt = c.part(5000, stuff=HIDE); rt.v = rt.v + rt.n * (.014 * k * (fbm(rt.v, 6.) - .5))[:, None]; rt.v[:, 0] *= e; rt.n[:, 0] *= e
+        if e < 0: rt.f = rt.f[:, ::-1]
+        vr = cracks(rt.v, 3.4, .024, 3); rt.col = mixc(ink * (.7 + .7 * fbm(rt.v, 9.)[:, None]), hexc('2fae9c'), vr * .35); rt.glow = vr * .05; wr = np.zeros((len(rt.v), len(sk.names))); x_ = smooth(.05, .40, np.linalg.norm(rt.v - q[0], axis=1) / (.55 * k)); wr[:, sk.i('chest')] = 1 - x_; wr[:, sk.i(nm[0])] = x_; M.add(rt, w=wr)
         # it drips and frays
         g = np.random.default_rng(40 + (e > 0)); ii = g.integers(4, 56, 26); w_ = locks(q[ii] + g.normal(size=(26, 3)) * .02, np.tile(A(0, -1, -.1), (26, 1)) + g.normal(size=(26, 3)) * .25, g.uniform(.10, .42, 26), .030, .3, 6, 4, (0, -1, 0), .6, .1, 60, col=ink * 1.5, tipcol=hexc('1d4a48'), vary=.3, stuff=HAIR); M.add(w_, w=along(sk, w_, nm[:4], np.clip(cKDTree(q).query(w_.v)[1] / 59., 0, 1)))
         o = J[4]; d = unit(A(0, -.45, 1)); up_ = unit(np.cross(d, A(1, 0, 0))); up_ = up_ if up_[1] > 0 else -up_; sd = A(1, 0, 0); put = lambda z, b: M.add(z, b, soft=0); pm = _orb(o + d * .07 * k, .062 * k, 16, (1.15, .62, 1.35), stuff=HIDE, col=ink); put(pm, nm[4])
@@ -67,7 +75,7 @@ def drowned(h, k, sk, M, B):
     for a_ in range(3): M.add(tube(np.stack([np.cos(np.linspace(0, 6 * TAU, 60)) * .058 * k, np.linspace(-.05, .05, 60) * k, np.sin(np.linspace(0, 6 * TAU, 60)) * .058 * k], 1) + yd[1] + A(0, (a_ - 1) * .03, .02), .012, 5, stuff=HAIR, col=HAIR_ * 1.4), 'cot', soft=0)
     rag = lambda f_: .42 * k * np.interp(f_, np.linspace(0, 1, 22), np.random.default_rng(8).random(22)) + .25 * k * np.interp(f_, np.linspace(0, 1, 7), np.random.default_rng(9).random(7))
     ch = [sk.chain('buom%d_' % j, 'cot', [yp, yp + P(0, -.34, -.10), yp + P(0, -.68, -.16), yp + P(0, -1.02, -.18)], .04, kind='cape', stiff=3.2, drag=.5, grav=1.6) for j, yp in enumerate(curve(yd, 7)[[1, 3, 5]])]; pad(sk, M); X, Y = np.meshgrid(np.linspace(0, 1, 60), np.linspace(0, 1, 40)); line = curve(yd, 60)
-    G = line[None] + A(0, -1, 0) * ((Y * (1.12 * k - rag(X)))[..., None]) + A(0, 0, -1) * ((.20 * k * np.sin(Y * 2.0) + .05 * k * np.sin(X * 22) * Y)[..., None]); z = sheet(G, .012, (0, 0, -1), (2, 2), hem=False, stuff=CLOTH, col=hexc('8a8468')); XY = np.tile(np.stack([X.ravel(), Y.ravel()], 1), (2, 1)); dirt = fbm(z.v, 2.6)[:, None]; z.col = z.col * (.40 + .75 * dirt) * (1 - .45 * XY[:, 1:]); ho = fbm(z.v + 5, 2.4) + .10 * XY[:, 1]; keep = ho < .66
+    G = line[None] + A(0, -1, 0) * ((Y * (1.12 * k - rag(X)))[..., None]) + A(0, 0, -1) * ((.20 * k * np.sin(Y * 2.0) + .05 * k * np.sin(X * 22) * Y)[..., None]); z = sheet(G, .012, (0, 0, -1), (2, 2), hem=False, stuff=CLOTH, col=hexc('5b574a')); XY = np.tile(np.stack([X.ravel(), Y.ravel()], 1), (2, 1)); dirt = fbm(z.v, 2.6)[:, None]; z.col = z.col * (.30 + .85 * dirt) * (1 - .55 * XY[:, 1:]); z.col = mixc(z.col, TAR, .7 * smooth(.55, .72, fbm(z.v * A(1, .4, 1) + 3, 5.))); ho = fbm(z.v + 5, 2.4) + .10 * XY[:, 1]; keep = ho < .66; m0 = keep[:X.size].reshape(X.shape) & keep[X.size:2 * X.size].reshape(X.shape); lb = ndimage.label(m0)[0]; main_ = np.bincount(lb[0][lb[0] > 0]).argmax(); m0 = lb == main_; keep = np.tile(m0.ravel(), 2)      # no scrap of it hangs in the air by itself
     W = np.zeros((len(z.v), len(sk.names))); u_ = np.clip(XY[:, 0] * 3 - .5, 0, 2); i0 = np.minimum(u_.astype(int), 1); fr_ = u_ - i0
     for j in range(3): W += along(sk, z, ch[j], XY[:, 1], 'cot') * np.where(i0 == j, 1 - fr_, np.where(i0 + 1 == j, fr_, 0))[:, None]
     z.w = W; q = cull(z, keep); u0 = np.unique(z.f[keep[z.f].all(1)]); M.add(q, w=W[u0])
@@ -95,46 +103,59 @@ def ferryman(name, rage=False):
     """rage: his second form, which the game puts in his place at the burst of 'phase' (CHUAN-TRUM.md); the same bones and moves."""
     h = Human(3.30, wide=1.04, limb=.86, headk=1.16, leg=1.0, seed=23); k, J, sk, M = h.k, h.J, h.sk, h.M; up = h.up; wedge(sk, 'spine2', 'chest', A(0, up(1.135), 0)); h.TR = ['hips', 'spine', 'spine2', 'chest']; P = lambda x, y, z: A(x, y, z) * k; g = np.random.default_rng(7)
     # ---- the face of water, in a hood of old sail
-    h.h = dict(clay=Clay((-.16, -.12, -.21), (.16, .30, .16), .02)); hood(h, 'ffffff', True, .040, 1, .020, .10, .02)
-    w = np.linspace(0, 1, 34); a = np.linspace(0, TAU, 73); R_, Q = np.meshgrid(w, a, indexing='ij'); rip = .0035 * np.sin(R_ * 26 + .5 * np.sin(Q * 3)) * (1 - R_ * .6); G = np.stack([np.sin(Q) * R_ * .080, .110 + np.cos(Q) * R_ * .108, .080 - .040 * R_ ** 2 + rip], -1); f = sheet(G, .004, (0, 0, 1), hem=False, stuff=STONE, col=hexc('12292c')); rr = np.r_[R_.ravel(), R_.ravel()]; f.glow = np.zeros(len(f.v)); h.onhead(f); h.onhead(_orb((0, .110, .012), .075, 12, (1, 1.3, .6), stuff=CLOTH, col=(.02, .03, .03)))
-    for r0, gl in ((.30, .9), (.56, .6), (.82, .36)): h.onhead(tube(np.stack([np.sin(a[:-1]) * r0 * .080, .110 + np.cos(a[:-1]) * r0 * .108, .0835 - .040 * r0 ** 2 + 0 * a[:-1]], 1), .0022, 6, closed=True, stuff=GLOW, slot=5, glow=gl * (1.25 if rage else 1.)))
-    for e in (1, -1): h.onhead(_orb((e * .030, .128, .078), .0125, 12, (1.25, .8, .7), stuff=GLOW, slot=5, glow=1.))      # two lights far down under it
+    h.h = dict(clay=Clay((-.16, -.12, -.21), (.16, .30, .16), .02)); n0 = len(M.parts); hood(h, 'ffffff', True, .040, 1, .020, .10, .02)
+    for q in M.parts[n0:]:      # old sailcloth: it hangs in folds, the threads show, tar and salt have dried in it
+        v = (q.v - J['head']) / h.hk; q_ = np.arctan2(v[:, 0], v[:, 2] + .02); fo = np.sin(q_ * 9 + 5 * fbm(v, 9.) + v[:, 1] * 16) * smooth(.24, .08, v[:, 1]); q.v = q.v + q.n * ((.0125 * fo + .014 * (fbm(v, 17.) - .5)) * h.hk)[:, None]; w_ = .5 + .5 * np.sin(v[:, 1] * 520) * np.sin(q_ * 60); q.col = q.col * ((.62 + .34 * fo * .5 + .70 * fbm(v + 3., 12.)) * (.88 + .24 * w_))[:, None]; q.col = mixc(q.col, np.array([.16, .15, .13]), smooth(.56, .72, fbm(v + 8., 8.)) * .75)
+    ed = np.linspace(-2.75, 2.75, 74); g1 = np.random.default_rng(17); rr_ = np.interp(np.abs(ed), np.radians([0, 30, 60, 90, 120, 150]), [.112, .100, .089, .088, .096, .114]) + .004; rim_ = np.stack([np.sin(ed) * rr_, .12 + np.cos(ed) * rr_, np.interp(np.abs(ed), np.radians([0, 30, 60, 90, 120, 150]), [.096, .108, .110, .101, .092, .092]) + .004 + .002 * np.sin(ed * 7)], 1); q = rim_; T_ = unit(np.gradient(q, axis=0)); fr = []
+    for i in range(74): L_ = g1.uniform(.010, .042) * (1.6 if g1.random() < .16 else 1); inn = unit(A(0, .118, .102) - q[i]); d_ = unit(inn * .55 + A(0, -.75, .10) + T_[i] * g1.uniform(-.3, .3)); fr.append(tube(np.array([q[i] - inn * .012, q[i] + d_ * L_ * .5 + A(0, 0, .004), q[i] + d_ * L_ + A(g1.uniform(-.004, .004), 0, 0)]), np.array([[.0052, .0014], [.0038, .0012], [.0006, .0006]]) * g1.uniform(.6, 1.3), 5, n=6, ref=T_[i], stuff=CLOTH, slot=1, col=np.ones(3) * g1.uniform(.30, .75)))
+    h.onhead(tube(rim_, np.stack([np.full(74, .0075), .0058 * (1 + .25 * np.sin(np.arange(74) * 1.7))], 1), 8, stuff=CLOTH, slot=1, col=(.52, .50, .46))); h.onhead(join(fr))
+    for L_, off, sd in ((.62, .150, 5), (.86, .143, 9)):      # two layers of rotten sail laid over it, each torn off at its own height
+        na, nb = 61, 12; qa = np.linspace(.75, TAU - .75, na); g2 = np.random.default_rng(sd); drop = L_ * (.80 + .34 * fbm(np.stack([np.sin(qa), np.cos(qa), 0 * qa + sd], 1), 4.) - .22 * (g2.random(na) < .22)); u_ = np.linspace(0, 1, nb)[:, None] * drop[None, :]; th = .30 + u_ * 1.9; side = np.minimum(th, PI / 2); down = np.maximum(th - PI / 2, 0); wv_ = .006 * np.sin(qa * 13 + sd) * smooth(.2, .9, u_); R2 = (off + .010 * down + wv_)
+        G = np.stack([np.sin(qa) * np.sin(side) * R2 * .97, .135 + np.cos(side) * R2 * 1.03 - down * .115, -.018 + np.cos(qa) * np.sin(side) * R2 * 1.02 - .020 * smooth(0, 1, down)], -1); z = sheet(G, .0022, G - A(0, .10, -.018), hem=False, stuff=CLOTH, slot=1); wt = np.tile(np.linspace(0, 1, nb).repeat(na), 2); z.col = z.col * ((.45 + .75 * fbm(z.v + sd, 13.)) * (1 - .45 * smooth(.6, 1., wt)))[:, None]; h.onhead(z)      # its hem, rolled, and torn to threads that hang before the water
+    w = np.linspace(0, 1, 34); a = np.linspace(0, TAU, 73); R_, Q = np.meshgrid(w, a, indexing='ij'); rip = .0035 * np.sin(R_ * 26 + .5 * np.sin(Q * 3)) * (1 - R_ * .6); G = np.stack([np.sin(Q) * R_ * .080, .110 + np.cos(Q) * R_ * .108, .080 - .040 * R_ ** 2 + rip], -1); f = sheet(G, .004, (0, 0, 1), hem=False, stuff=STONE, col=hexc('0a1517')); rr = np.r_[R_.ravel(), R_.ravel()]; f.glow = np.zeros(len(f.v)); h.onhead(f); h.onhead(_orb((0, .110, .012), .075, 12, (1, 1.3, .6), stuff=CLOTH, col=(.02, .03, .03)))
+    for r0, gl, a0, a1 in ((.58, .055, -.9, .5), (.76, .075, .8, 1.9), (.80, .05, 4.3, 5.5), (.93, .06, -.5, .9)):      # ripples that run out and break, they never close
+        q_ = np.linspace(a0, a1, 40); rr_ = r0 * (1 + .05 * np.sin(q_ * 3 + r0 * 9)); f = np.sin(np.linspace(0, PI, 40)) ** .6; h.onhead(tube(np.stack([np.sin(q_) * rr_ * .080, .110 + np.cos(q_) * rr_ * .108, .0832 - .040 * rr_ ** 2], 1), .0003 + .0013 * f, 6, stuff=GLOW, slot=5, glow=gl * (1.6 if rage else 1.)))
+    for e in (1, -1): h.onhead(tube([(e * .014, .1225, .0775), (e * .029, .1262, .0770), (e * .046, .1320, .0700)], [.0010, .0044, .0008], 8, n=14, stuff=GLOW, slot=5, glow=.62)); h.onhead(tube([(e * .006, .124, .0830), (e * .024, .1335, .0835), (e * .052, .1425, .0750)], [.0020, .0066, .0014], 7, n=14, stuff=STONE, col=hexc('081214')))      # two lights far down under it, and the shadow of a brow
     # ---- robe, sleeves, legs
     h.trousers(col='3b4143', low=.20, slot=0); h.boots(.34, '3a322b', straps=3, buckle=IRON, grow=.018); sh = h.shirt(.016 * k, .80, .030 * k, .90, col='ffffff', amp=1.7, slot=1, tris=22000)
     def torn(q): return .05 * k * np.interp((q % TAU) / TAU, np.linspace(0, 1, 40), np.random.default_rng(5).random(40)) + .07 * k * np.interp((q % TAU) / TAU, np.linspace(0, 1, 14), np.random.default_rng(6).random(14))
     h.skirt(up(1.02), up(.10), .11 * k, 11, .016 * k, 'ffffff', grow=.020 * k, rows=52, cols=180, slot=1, thick=.010, edgefn=torn); s_ = M.parts[-1]; lo = smooth(.62 * k, .10 * k, s_.v[:, 1]); s_.col = s_.col * (1 - .38 * lo * (.6 + .8 * fbm(s_.v, 2.4)))[:, None]
-    h.skirt(up(1.03), up(.42), .10 * k, 7, .018 * k, 'ffffff', grow=.034 * k, rows=30, cols=96, slot=4, thick=.010, a0=.75, a1=TAU - .75, edgefn=lambda q: torn(q * 1.7 + 1) * 1.3)
+    h.skirt(up(1.03), up(.42), .10 * k, 7, .018 * k, 'ffffff', grow=.034 * k, rows=30, cols=96, slot=4, thick=.010, a0=.75, a1=TAU - .75, edgefn=lambda q: torn(q * 1.7 + 1) * 2.4 + .10 * k * np.abs(np.sin(q * 9.5)) ** 3); s_ = M.parts[-1]; hl = smooth(.80 * k, .44 * k, s_.v[:, 1]); s_.col = s_.col * ((.34 + .62 * fbm(s_.v * A(1, .3, 1), 5.)) * (1 - .55 * hl * (.5 + fbm(s_.v, 2.4))))[:, None]
     b, _, _ = h.band(sh, up(1.03), .062 * k, .012, '4a3a2a', ['hips', 'spine'], lift=.022 * k); hang_at = lambda an, y=1.02: A(*(h.trunk.hit(A(np.sin(an) * .7, up(y), np.cos(an) * .7)[None], -A(np.sin(an), 0, np.cos(an))[None], .058 * k, 1.2)[0]))
     h.hands(skin='7f8d86', grow=.003)
     # ---- a cape of rushes, laid in three rows
     for i, (y, r, L, n_) in enumerate(((1.335, .205, .27, 200), (1.40, .185, .24, 190), (1.455, .105, .21, 150))):
         q = np.linspace(0, TAU, 60); o = np.stack([np.sin(q), 0 * q, np.cos(q)], 1); ring = np.stack([np.sin(q) * r * 1.22, y - .03 * np.cos(q), np.cos(q) * r * .80 - .005], 1) * k; ii = g.integers(0, 59, n_); d = o[ii] * .60 + A(0, -.55, 0) + g.normal(size=(n_, 3)) * .14; ln = L * k * g.uniform(.7, 1.12, n_)
-        z = locks(ring[ii] + g.normal(size=(n_, 3)) * .012, d, ln, .020, .35, 5, 4, (0, -1, 0), .55, .05, 11 + i, col=hexc('8f8050') * (.75 + .16 * i), tipcol=hexc('5a5a3a'), vary=.30, stuff=HAIR, norm=o[ii]); M.add(z, ['chest', 'claviL', 'claviR', 'armL', 'armR', 'spine2'], eps=.12, soft=0); hush(sk, z, [(['armL', 'armR'], .5)], 0)
+        z = locks(ring[ii] + g.normal(size=(n_, 3)) * .012, d, ln, .020, .35, 5, 4, (0, -1, 0), .55, .05, 11 + i, col=hexc('6e6448') * (.62 + .16 * i), tipcol=hexc('3f3d2c'), vary=.30, stuff=HAIR, norm=o[ii]); M.add(z, ['chest', 'claviL', 'claviR', 'armL', 'armR', 'spine2'], eps=.12, soft=0); hush(sk, z, [(['armL', 'armR'], .5)], 0)
     # ---- a beard of wet hair and weed, down to the belt
-    hd = J['head']; bp = [hd + P(0, .01 - .135 * i, .085 + .018 * i) for i in range(5)]; ch = sk.chain('rau', 'head', bp, .04, kind='hair', stiff=2.4, drag=.55, grav=1.2); pad(sk, M); n_ = 130; r_ = np.stack([g.uniform(-.052, .052, n_), g.uniform(-.020, .030, n_), g.uniform(.055, .085, n_)], 1) * k + hd; ln = .50 * k * g.uniform(.45, 1.05, n_) * (1 - 5 * np.abs(r_[:, 0] / k) ** 1.2); z = locks(r_, np.tile(A(0, -1, .22), (n_, 1)) + g.normal(size=(n_, 3)) * .09, ln, .016, .5, 9, 5, (0, -1, 0), .25, .10, 5, col=hexc('56605a'), tipcol=hexc('8b9a80'), vary=.35, stuff=HAIR); M.add(z, w=along(sk, z, ch, np.clip((bp[0][1] - z.v[:, 1]) / (.54 * k), 0, 1), 'head'))
+    hd = J['head']; bp = [hd + P(0, .01 - .135 * i, .085 + .018 * i) for i in range(5)]; ch = sk.chain('rau', 'head', bp, .04, kind='hair', stiff=2.4, drag=.55, grav=1.2); pad(sk, M); n_ = 300; r_ = np.stack([g.uniform(-.056, .056, n_), g.uniform(-.020, .030, n_), g.uniform(.055, .085, n_)], 1) * k + hd; ln = .50 * k * g.uniform(.45, 1.05, n_) * (1 - 5 * np.abs(r_[:, 0] / k) ** 1.2); z = locks(r_, np.tile(A(0, -1, .22), (n_, 1)) + g.normal(size=(n_, 3)) * .09, ln, .0092, .5, 9, 5, (0, -1, 0), .25, .22, 5, col=hexc('3c423e'), tipcol=hexc('6d7262'), vary=.45, stuff=HAIR); M.add(z, w=along(sk, z, ch, np.clip((bp[0][1] - z.v[:, 1]) / (.54 * k), 0, 1), 'head'))
     # ---- the boat
     B = sk.add('thuyen', 'chest', P(0, 1.42, -.16), P(0, 1.9, -.05), .1); pad(sk, M); sp_ = .80 if rage else 0.; G, C, N, wd, dp, s, u = hull(k, 1, sp_); G2, _, N2, _, _, s2, u2 = hull(k, 2, sp_); u = u2; m_ = G2.shape[0] * G2.shape[1]
     if rage: p = halves(G2, m_)
     else: p = sheet(G2, .034, N2[:, None] * np.ones((1, len(u2), 1)), (3.6, 1.5), stuff=WOOD)
     V = p.v; low = smooth(1.15 * k, .55 * k, V[:, 1]); st = fbm(V, 2.2, 3)[:, None]
-    p.col = WET * (.62 + .62 * st) * (.88 + .24 * grain(V * A(1, .25, 1), 20.)[:, None]); p.col[m_:2 * m_] *= .50; gr = smooth(.50, .66, fbm(V + 7, 3., 3) + .22 * low)[:, None] * .80; p.col = p.col * (1 - gr) + WEED * (.5 + .7 * grain(V, 26.)[:, None]) * gr; line = np.exp(-((np.tile(np.abs(u), G2.shape[0]) - .5) / .06) ** 2); p.col[:m_] = p.col[:m_] * (1 - .55 * line[:, None]) + hexc('3f6f6c') * .55 * line[:, None]      # what is left of a painted band
+    p.col = WET * (.44 + .80 * st) * (.88 + .24 * grain(V * A(1, .25, 1), 20.)[:, None]); p.col[m_:2 * m_] *= .50; gr = smooth(.50, .66, fbm(V + 7, 3., 3) + .22 * low)[:, None] * .80; p.col = p.col * (1 - gr) + WEED * (.5 + .7 * grain(V, 26.)[:, None]) * gr; line = np.exp(-((np.tile(np.abs(u), G2.shape[0]) - .5) / .06) ** 2); p.col[:m_] = p.col[:m_] * (1 - .55 * line[:, None]) + hexc('33504e') * .50 * line[:, None]      # what is left of a painted band
+    ck = cracks(V * A(1, .16, 1), 7., .07, 5.) ; p.col = mixc(p.col, TAR * .6, ck * .8); p.col = mixc(p.col, TAR, .80 * smooth(.58, .72, fbm(V * A(1, .5, 1) + 31, 2.6))); p.col = mixc(p.col, hexc('a19c8c') * .8, .5 * smooth(.62, .74, fbm(V * A(1, .3, 1) + 12, 7.)) * smooth(1.4 * k, .9 * k, V[:, 1]))      # tar, seams and salt
     hole = np.linalg.norm((V - G[25, 30]) * A(1, .75, 1), axis=1) < .16 + .05 * grain(V, 9.); p = cull(p, ~hole); M.add(p, B, soft=0)
     if not rage:      # nails along the planks
         for i in range(8, 108, 9):
             for j in (7, 20, 33, 47, 60, 73): M.add(lathe([(.011, -.004), (.010, .004), (.006, .008), (0, .009)], 7, stuff=METAL, slot=3, col=(.5, .45, .4)).map(frame(N2[i]) @ rot((1, 0, 0), PI / 2), G2[i, j] + N2[i] * .018), B, soft=0)
     wood = lambda pts, r, col=WET * .72, n=40, **q: M.add(tube(curve(pts, n), r, 8, stuff=WOOD, col=col, **q), B, soft=0)
-    for j in (0, -1): wood(G[:, j] + N * .010, .036, WET * .85, 60)      # gunwales
-    keel = C + N * .030; wood(np.r_[keel, [keel[-1] + (keel[-1] - keel[-2]) * 2.4 + A(0, .10, -.02)], [keel[-1] + A(0, .34, -.02)], [keel[-1] + A(0, .42, -.16)], [keel[-1] + A(0, .34, -.25)]], np.r_[np.linspace(.046, .058, 58), .056, .050, .040, .030], WET * .62, 90)      # the keel runs on into a stem that curls back over the bow
+    for j in (0, -1): wood(G[:, j] + N * .010, .036, WET * .55, 60)      # gunwales
+    keel = C + N * .030; wood(keel, np.linspace(.046, .060, 57), WET * .62, 80)      # the keel runs on into a stem that curls back over the bow
+    bw = keel[-1]; sw = np.linspace(0, 1, 64); an = 1.15 * TAU * np.clip((sw - .36) / .64, 0, 1) ** .92; rs = .150 - .112 * np.clip((sw - .36) / .64, 0, 1); c0_ = bw + A(0, .30, -.105); vol = np.stack([0 * sw, c0_[1] + np.sin(an) * rs, c0_[2] + np.cos(an) * rs], 1); neck = curve([bw - (keel[-1] - keel[-4]), bw, bw + A(0, .10, .050), bw + A(0, .21, .058), c0_ + A(0, 0, .150), vol[26]], 40); st_ = np.r_[neck[:32], vol[24:]]; st_ = curve(st_[::3], 110); rad = np.interp(np.linspace(0, 1, 110), [0, .12, .35, .6, .93, 1.], [.060, .058, .050, .040, .026, .020]) * (1 + .05 * np.sin(np.linspace(0, 60, 110)))
+    M.add(tube(st_, np.stack([rad * .80, rad], 1), 16, ref=(1, 0, 0), stuff=WOOD, col=WET * .58), B, soft=0); M.add(_orb(st_[-1], .036, 14, (1.1, 1, 1), stuff=WOOD, col=WET * .5), B, soft=0)
+    for q0 in (16, 22, 28): M.add(tube(np.stack([st_[q0] + frame(unit(st_[q0 + 1] - st_[q0 - 1])) @ A(np.cos(t_) * .060, np.sin(t_) * .060, (t_ / TAU - 1.5) * .012) for t_ in np.linspace(0, 3 * TAU, 54)]), .0075, 5, stuff=HAIR, col=HAIR_ * 1.4), B, soft=0)      # hair wound round its neck
     rage or wood([G[0, 0], G[0, 10], G[0, 20], G[0, 30], G[0, 40]], .040, WET * .6, 20)
     for i in (6, 14, 22, 30, 38, 46):
         if rage and i < 34: [wood(np.r_[q_, [q_[-1] + (q_[-1] - q_[-2]) * (2.0 + (i % 5))]], np.r_[np.linspace(.034, .022, 23), .006], WET * .42, 24) for q_ in (G[i, 19::-1] * .985 + A(0, 0, .02), G[i, 21:] * .985 + A(0, 0, .02))]; continue      # bare ribs run out past the planks like fingers
         wood(G[i] - N[i] * .030, .022, WET * .5, 24)      # ribs inside
     for i in (() if rage else (10, 34)): wood([G[i, 1] - N[i] * .02, G[i, -2] - N[i] * .02], .034, WET * .66, 6)      # benches
     for i in range(0 if rage else 5): j = 24 + i % 2; c0 = G[23 + i, 27 + i % 3]; M.add(box(c0 + N[25] * .035, (.44, .075, .022), rot((0, 0, 1), .5 + .15 * i) @ rot((1, 0, 0), .25), .006, stuff=WOOD, col=WET * (.5 + .1 * i)), B, soft=0) if i in (1, 3) else None      # two boards nailed over the hole
-    r_ = np.array([G[g.integers(2, 50), g.integers(3, 38)] for _ in range(70)]); [M.add(lathe([(.030, -.01), (.022, .018), (.012, .026), (.009, .014), (0, .010)], 7, stuff=BONE, col=hexc('b9b6a4') * g.uniform(.6, 1.)).map(frame(N[20]) @ rot((1, 0, 0), PI / 2), q + N[20] * .012, g.uniform(.6, 1.5)), B, soft=0) for q in r_ if q[1] < 1.35 * k and np.linalg.norm(q - G[25, 30]) > .3]      # barnacles
+    r_ = np.array([G[g.integers(2, 50), g.integers(3, 38)] for _ in range(70)]); [M.add(lathe([(.030, -.01), (.022, .018), (.012, .026), (.009, .014), (0, .010)], 7, stuff=BONE, col=hexc('8d8a7a') * g.uniform(.5, 1.)).map(frame(N[20]) @ rot((1, 0, 0), PI / 2), q + N[20] * .012, g.uniform(.6, 1.5)), B, soft=0) for q in r_ if q[1] < 1.35 * k and np.linalg.norm(q - G[25, 30]) > .3]      # barnacles
     # weeds and human hair trail from the gunwales
     for sd, j in ((1, 0), (2, -1)):
-        q = G[4:40:1, j]; ii = g.integers(0, len(q), 90); z = locks(q[ii], np.tile(A(0, -1, -.1), (90, 1)) + g.normal(size=(90, 3)) * .18, g.uniform(.12, .46, 90), .017, .35, 6, 4, (0, -1, 0), .4, .12, 20 + sd, col=WEED * .8, tipcol=hexc('66703f'), vary=.4, stuff=HAIR); M.add(z, B, soft=0)
+        q = G[4:40:1, j]; ii = g.integers(0, len(q), 90); z = locks(q[ii], np.tile(A(0, -1, -.1), (90, 1)) + g.normal(size=(90, 3)) * .18, g.uniform(.12, .46, 90), .017, .35, 6, 4, (0, -1, 0), .4, .12, 20 + sd, col=WEED * .8, tipcol=hexc('4d5038'), vary=.4, stuff=HAIR); M.add(z, B, soft=0)
     # ropes of hair hold the boat to him, over the shoulders and across the breast
     HANG = []; hair = lambda pts, bind, r=.030, eps=.08: [M.add(tube(curve(pts, 40) + np.stack([np.cos(np.arange(40) * 1.1 + f_) * r * .55, 0 * np.arange(40), np.sin(np.arange(40) * 1.1 + f_) * r * .55], 1), r * .62, 6, stuff=HAIR, col=HAIR_ * (1 + .5 * f_ / 3)), bind, eps=eps, soft=0) for f_ in (0, 2.1, 4.2)]
     for e in (1, -1): q = [G[33, 1 if e * G[33, 1, 0] > 0 else -2], P(e * .235, 1.47, -.13), P(e * .165, 1.495, .0), P(e * .135, 1.455, .12), P(e * .06, 1.36, .195), P(-e * .10, 1.18, .195), P(-e * .20, 1.08, .10)]; hair(q, ['chest', 'spine2', 'spine'])
@@ -146,7 +167,7 @@ def ferryman(name, rage=False):
     # ---- what the travellers paid with, on his belt
     thr = lambda a, b: (cord(a, b, .009, '2a2624', 4), 0); sp = dict(stiff=8., drag=.60, grav=4.)
     for i, (an, L, mo) in enumerate(((.42, .13, .2), (-.36, .24, 1.), (1.02, .22, 0), (-1.00, .10, .5), (1.62, .12, .8), (-1.66, .24, 0.))):
-        q = hang_at(an); z = face_(i, 1.42, mo, ('cfc3a6', 'b9b8a6', 'd6c9b4', 'c2ae90', 'bfc4b4', 'd8d2c0')[i]); z.v = z.v - A(0, .165, 0) * 1.42 + A(0, 0, .04); z = z.map(rot((0, 1, 0), an)); HANG.append(hung(sk, M, 'mat%d_' % i, 'hips', q, L * k * .6, z, 1, thr, sp)[0])
+        q = hang_at(an); z = face_(i, 1.42, mo, ('a89c80', '94937f', 'aa9c86', '99866a', '959a89', 'aca591')[i]); z.v = z.v - A(0, .165, 0) * 1.42 + A(0, 0, .04); z = z.map(rot((0, 1, 0), an)); HANG.append(hung(sk, M, 'mat%d_' % i, 'hips', q, L * k * .6, z, 1, thr, sp)[0])
     for i, (an, m) in enumerate(((.06, 8), (.70, 6), (-.68, 9), (-1.34, 7))): q = hang_at(an); HANG.append(hung(sk, M, 'xu%d_' % i, 'hips', q, .06, coins(m, 1.5), 1, thr, sp)[0])
     lg = join([box((0, 0, 0), (.30, .38, .085), None, .012, stuff=LEATHER, col=hexc('4a2c22')), box((.012, 0, 0), (.285, .355, .066), None, .004, stuff=CLOTH, col=hexc('cbbd98'))] + [tube([[-.15, y, .048], [.15, y, .048]], .010, 6, n=3, stuff=METAL, slot=3) for y in (.10, -.10)]); an = -2.15; q = hang_at(an); HANG.append(hung(sk, M, 'so', 'hips', q, .10, lg.map(rot((0, 1, 0), an), A(0, -.20, 0) + A(np.sin(an), 0, np.cos(an)) * .05), 1, thr, sp)[0])
     # a cradle hangs from the side of the boat, empty
@@ -155,13 +176,13 @@ def ferryman(name, rage=False):
     # one more face, hidden in his robe until he takes it out (great7)
     z = face_(9, 1.55, .9, 'd8d2c0'); sk.add('matna', 'hips', P(0, 1.0, .0), P(0, 1.1, .0), .05); pad(sk, M); M.add(z.map(None, P(0, 1.0, .0)), 'matna', soft=0); M.parts[-1].clear = 1.
     # ---- the oar: a blade below, the lantern that calls the shadows above
-    n_ = 40; y = np.linspace(-(DOWN - .50), UP - .03, n_) * k; oar = [tube(np.stack([.014 * np.sin(y * 1.7), y, .010 * np.sin(y * 2.3 + 1)], 1), .036 * (1 + .10 * np.sin(y * 5)), 10, stuff=WOOD, col=hexc('7a6a55'))]; bl_ = [(-.022, .06), (-.060, -.06), (-.088, -.20), (-.092, -.40), (-.070, -.50), (-.030, -.47), (.012, -.505), (.050, -.49), (.088, -.41), (.090, -.20), (.060, -.06), (.022, .06)]
-    z = slab(np.array(bl_) * k, .052, .018, (0, -(DOWN - .505) * k, 0), stuff=WOOD, col=hexc('8f8068')); z.col = z.col * (.60 + .7 * fbm(z.v, 4.)[:, None]); lw = smooth(-(DOWN - .22) * k, -DOWN * k, z.v[:, 1])[:, None]; z.col = z.col * (1 - .7 * lw) + hexc('2f4a44') * .7 * lw; oar.append(z)
+    n_ = 40; y = np.linspace(-(DOWN - .50), UP - .03, n_) * k; oar = [tube(np.stack([.014 * np.sin(y * 1.7), y, .010 * np.sin(y * 2.3 + 1)], 1), .036 * (1 + .10 * np.sin(y * 5)), 10, stuff=WOOD, col=hexc('3c342a'))]; bl_ = [(-.022, .06), (-.060, -.06), (-.088, -.20), (-.092, -.40), (-.070, -.50), (-.030, -.47), (.012, -.505), (.050, -.49), (.088, -.41), (.090, -.20), (.060, -.06), (.022, .06)]
+    z = slab(np.array(bl_) * k, .052, .018, (0, -(DOWN - .505) * k, 0), stuff=WOOD, col=hexc('40382d')); z.col = z.col * (.55 + .7 * fbm(z.v, 4.)[:, None]); lw = smooth(-(DOWN - .22) * k, -DOWN * k, z.v[:, 1])[:, None]; z.col = z.col * (1 - .7 * lw) + hexc('2f4a44') * .7 * lw; oar.append(z)
     for yy in (-.62, -.68, -.36, -.05, .05, .45): oar.append(tube(np.stack([np.cos(np.linspace(0, 5 * TAU, 50)) * .043, yy * k + np.linspace(-.045, .045, 50), np.sin(np.linspace(0, 5 * TAU, 50)) * .043], 1), .011, 5, stuff=HAIR, col=HAIR_ * 1.3))
-    for i, yy in enumerate((-.86, -.95, -1.05)): oar.append(box((.02 * (-1) ** i, yy * k, .032), (.13, .085, .006), rot((0, 0, 1), .2 * (-1) ** i), .002, stuff=CLOTH, col=hexc('c9b98c')).tint(lambda v, c: c * (.8 + .3 * grain(v, 20.)[:, None])))      # ferry tickets, nailed on
+    for i, yy in enumerate((-.86, -.95, -1.05)): oar.append(box((.02 * (-1) ** i, yy * k, .032), (.13, .085, .006), rot((0, 0, 1), .2 * (-1) ** i), .002, stuff=CLOTH, col=hexc('6a5f48')).tint(lambda v, c: c * (.8 + .3 * grain(v, 20.)[:, None])))      # ferry tickets, nailed on
     hk = np.linspace(0, 3.9, 14); rh = .070 * k; hook = np.stack([0 * hk, UP * k - .04 * k + np.sin(hk) * rh + .05 * k, rh - np.cos(hk) * rh], 1); oar.append(tube(np.r_[[[0, (UP - .06) * k, 0]], hook], .019, 8, n=40, stuff=METAL, slot=3, col=(.55, .52, .46))); oar.append(lathe([(0, -.06), (.048, -.06), (.052, .02), (.044, .06), (0, .07)], 12, stuff=METAL, slot=3, col=(.6, .56, .5), edge=.3).map(None, (0, (UP - .05) * k, 0)))
     if rage:      # an anchor's flukes have been lashed to the blade, and a ghost light runs up the shaft
-        for e in (1, -1): fl_ = curve([(0, -(DOWN - .56) * k, 0), (e * .13 * k, -(DOWN - .60) * k, 0), (e * .25 * k, -(DOWN - .78) * k, 0), (e * .27 * k, -(DOWN - .92) * k, 0)], 26); oar.append(tube(fl_, np.r_[np.linspace(.030, .026, 18), np.linspace(.040, .004, 8)], 9, stuff=METAL, slot=3, col=(.42, .40, .38)))
+        for e in (1, -1): fl_ = curve([(0, -(DOWN - .56) * k, 0), (e * .13 * k, -(DOWN - .60) * k, 0), (e * .25 * k, -(DOWN - .78) * k, 0), (e * .27 * k, -(DOWN - .92) * k, 0)], 26); oar.append(tube(fl_, np.r_[np.linspace(.036, .030, 17), .034, np.linspace(.056, .004, 8)], 9, stuff=METAL, slot=3, col=(.26, .24, .23)))
         ty = np.linspace(-.55, .62, 120) * k; oar.append(tube(np.stack([np.cos(ty * 7) * .046, ty, np.sin(ty * 7) * .046], 1), .0065, 5, stuff=GLOW, slot=5, glow=.35))
     pad(sk, M); h.held(join(oar), 'R'); gR = h.grip * A(-1, 1, 1); q0 = gR + TOZ @ (hook[-4] + A(0, -.03, 0))
     lp = lamp(1.75, glow=1.0, slot=5, iron=(.60, .56, .48)); HANG.append(hung(sk, M, 'den', 'itemR', q0, .14 * k, lp, 2, lambda a, b: links([a, b], .034, .0080, col=(.6, .56, .5)), dict(stiff=14., drag=.50, grav=5.))[0])
@@ -173,16 +194,28 @@ def ferryman(name, rage=False):
     return motion(h, k, sk, M, HANG, name, rage, G)
 
 
-def pose_(x=.0, y=.0, z=.0, hip=(0, -.03, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.03, .05, 0, 0), R=(.03, -.06, 0, 0), at=(-.40, 1.16, .20), u=(-.05, 1, .05), fr=(0, 0, 1), sl=.05, free=1., lh=(.25, 1.04, .36), al=(-.25, .05, 1), pal=(0, 1, 0), on=-.36, curl=.35, boat=0.):
+def pose_(x=.0, y=.0, z=.0, hip=(0, -.03, 0), hr=(0, 0, 0), head=(0, 0, 0), L=(.03, .05, 0, 0), R=(.03, -.06, 0, 0), at=(-.47, 1.15, .23), u=(.02, 1, .02), fr=(0, 0, 1), sl=.05, free=1., lh=(.25, 1.04, .36), al=(-.25, .05, 1), pal=(0, 1, 0), on=-.36, curl=.35, boat=0.):
     """One pose, lengths in units of the body. at, u: right fist and the way the oar points (to the lantern); on: where the left fist holds it; free 1: the left hand is open at lh."""
     return np.array([x, y, z, *hip, *hr, *head, *L, *R, *at, *u, *fr, sl, free, *lh, *al, *pal, on, curl, boat], float)
+
+
+def soft(go, s=.055):
+    """The lean that a dance gives the trunk (Dance.push) turns over within one picture when he stops short; with long wings, or a long oar, that is a jerk of a metre. Here it swings over instead."""
+    for c in go.__closure__:
+        D = c.cell_contents
+        if hasattr(D, 'push') and hasattr(D, 'want'): lim = lambda i, q, a, b: ndimage.gaussian_filter1d(np.clip(q * D.push[:, i], a, b), s * D.N, mode='nearest') / q; D.push = np.stack([lim(0, -.022, -.12, .12), lim(1, .030, -.16, .20)], 1)
+    return go
 
 
 def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     m = Rower(h, .34); C = Clips(sk)
 
+    def aside(p, at, u, sl):
+        """Where the oar would dip into his robe the fist gives way a little (a hand's breadth at most), straight away from the robe."""
+        hp, ch = p.glob('hips')[1] / k, p.glob('chest')[1] / k; w = unit(A(*u)); X = A(*at) + w * np.linspace(sl - DOWN, sl + UP * .8, 40)[:, None]; on_ = np.clip((X[:, 1] - hp[1]) / max(ch[1] - hp[1], .1), 0, 2.2); ax_ = hp + (ch - hp) * on_[:, None]; dn = np.clip((hp[1] - X[:, 1]) / hp[1], 0, 1); r_ = .215 + .085 * dn + .10 * smooth(ch[1] + .10, ch[1] + .24, X[:, 1]); d = np.hypot(X[:, 0] - ax_[:, 0], X[:, 2] - ax_[:, 2]); ok = X[:, 1] < ch[1] + .62; g_ = (r_ - d) * ok - 9. * ~ok; i = np.exp(g_ / .02); i /= i.sum(); g_ = float((g_ * i).sum()); q = ((X - ax_) * i[:, None]).sum(0); q[1] = 0; return A(*at) + q / max(np.hypot(q[0], q[2]), .05) * .070 * float(smooth(-.030, .050, g_))
+
     def arms(p, v, give=0.):       # give: the helping left fist lies aslant on the oar while it is wound far back
-        at, u, fr = v[20:23], unit(v[23:26]), v[26:29]; m.oar(p, at, u, fr, v[29], (-.85, -.35, -.55)); b = v[30]; q = m.fist; hold = (q / k + u * (v[40] + 0.)); goal = hold * (1 - b) + v[31:34] * b
+        at, u, fr = v[20:23], unit(v[23:26]), v[26:29]; at = aside(p, at, u, v[29]); m.oar(p, at, u, fr, v[29], (-.85, -.35, -.55)); b = v[30]; q = m.fist; hold = (q / k + u * (v[40] + 0.)); goal = hold * (1 - b) + v[31:34] * b
         if b < .5: m.grip(p, 'L', goal + A(-.01, -.01, -.02) * give, u + A(-.20, -.07, .09) * give, elbow=A(.85, -.35, -.40) + A(-.08, .31, -.07) * give, own=False, flip=True)
         else: m.hand(p, 'L', goal, (.85, -.45, -.5), along=v[34:37], palm=v[37:40], curl=v[41])
         c = smooth(.15, .85, b); m.curl(p, 'L', 1.25 * (1 - c) + v[41] * c)
@@ -216,16 +249,40 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
         return v
 
     def play_(name, secs, keys, marks=None, after=None):
-        T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = [marks[q] for q in sorted(marks, key=marks.get)] if marks else []
+        if ONLY and name not in ONLY: return
+        way = WAY.get(name); T = [q / secs for q, _ in keys]; K = [v for _, v in keys]; bt = [marks[q] for q in sorted(marks, key=marks.get)] if marks else []
 
-        def f(t): now.update(t=t * secs, beats=bt, secs=secs, ease=name == 'attack1'); return (after or (lambda p, t_: p))(show(feet(t, T, K, kf(t, T, K), secs) if name.startswith('great') else kf(t, T, K), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), t * secs)
-        C.bake(name, f, secs, False, marks=marks)
+        n = int(round(secs * 60)); V = np.array([kf(i / n, T, K) for i in range(n + 1)]); cols = [*range(12), *range(20, 43)]
+        def row(t): x = np.clip(t, 0, 1) * n; i = min(int(x + 1e-6), n - 1); q = x - i; return V[i] * (1 - q) + V[i + 1] * q
+
+        def f(t): now.update(t=t * secs, beats=bt, secs=secs, ease=name == 'attack1'); return (after or (lambda p, t_: p))(show(feet(t, T, K, row(t), secs) if name.startswith('great') and not way else row(t), pulse(t, 0, .1, .38, .42) * (name == 'attack1')), t * secs)
+        go_ = soft(danced(m, f, secs, way, quick=.34)) if way else f; ends = ['itemR', 'handL', 'handR'] + (['mong%d%s' % (j, S) for j in (0, 2, 4) for S in 'LR'] if rage else []); at_ = {}; todo = range(n + 1)
+        for _ in range(9 if way else 0):      # an old man's arm and a long oar: what would be quicker than the eye starts earlier and arrives later
+            for i in todo: sk.turns, sk.asked, sk.elbows, sk.bends, sk.calls, sk.was, sk.now, sk.astray, sk.short, sk.frame = {}, {}, {}, {}, {}, {}, {}, 0., (0., 0), 0; p = go_(i / n); at_[i] = np.array([p.glob(b)[1] for b in ends])
+            hot = np.array([np.linalg.norm(at_[i + 1] - at_[i], axis=1).max() for i in range(n)]) > .34
+            if not hot.any(): break
+            w_ = np.clip(ndimage.gaussian_filter1d(ndimage.maximum_filter1d(np.r_[hot, False].astype(float), 9), 2.5), 0, 1)[:, None]; V[:, cols] = V[:, cols] * (1 - w_) + ndimage.gaussian_filter1d(V[:, cols], 2.5, axis=0) * w_; todo = np.flatnonzero(w_[:, 0] > .003)
+        C.bake(name, go_, secs, False, marks=marks)
+    # where he goes: heavy, bent, and quicker than he looks: he throws himself after his oar as a man does who pushes a boat off
+    WAY = {
+        'attack1': Way().at(.35, -.05, -.06, -.07).at(.62, -.10, -.18, -.16).lunge(1.05, .26, .04, back=0, a=.05, wind=.40, stay=.04).lunge(1.36, .42, -.08, back=-.02, a=-.06, wind=.18, stay=.02).leap(1.48, 1.67, .16, x=0, z=.60).at(1.92, 0, .60).home(2.6),
+        'attack2': Way().at(.35, 0, -.12).at(.78, -.10, .02, -.12).lunge(1.05, .26, .10, back=-.03, a=.10, wind=.24).lunge(1.35, .34, -.08, back=0, a=-.10, wind=.18).home(2.3),
+        'howl': Way().at(.45, 0, -.12).at(.95, .05, .06, .08).at(1.30, -.08, .08, -.10).at(1.75, .06, .05, .07).home(2.6),
+        'attack3': Way().at(.40, -.05, -.16, -.06).at(.82, -.06, -.26, -.11).lunge(1.05, .40, .04, back=0, a=.04, wind=.27, stay=.10).at(1.34, .02, .30, 0).leap(1.52, 2.0, .52, x=0, z=.62).at(2.24, 0, .62).home(3.0),
+        'attack4': Way().at(.34, .08, -.06, .18).at(.62, -.08, -.16, -.16).lunge(1.05, .24, -.02, back=0, a=.05, wind=.40, stay=.12).spin(1.30, 2.06, 1, x=.06, z=.42).lunge(2.12, .48, .10, back=-.05, a=.06, wind=.17, stay=.10).at(2.44, .10, .44, .18).home(3.0),
+        'great3': Way().at(.80, -.05, -.18, -.07).lunge(1.05, .32, 0, back=0, wind=.22).at(1.55, .10, .34, .10).spin(1.72, 2.74, 1, x=-.04, z=.14).at(2.98, .04, .20, .13).at(3.30, .04, .16, .10).leap(3.80, 4.05, .28, x=0, z=.58).at(4.40, 0, .58).home(5.3),
+        'great4': Way().at(.35, 0, -.12).at(.78, .04, -.04, -.12).lunge(1.05, .16, .26, back=0, a=.10, wind=.24).at(1.76, .02, .02, -.02).lunge(2.20, .18, -.26, back=.04, a=-.10, wind=.38).at(2.95, 0, -.14).lunge(3.35, .38, 0, back=.02, wind=.34, stay=.24).home(4.6),
+        'great5': Way().at(.82, -.04, -.16, -.05).lunge(1.05, .32, 0, back=0, wind=.27, stay=.14).at(1.58, -.06, .04, -.06).at(1.91, 0, .24, .04).at(2.24, .06, -.02, .06).at(2.57, 0, .20, -.03).at(2.92, -.02, -.14, -.04).leap(3.40, 3.65, .26, x=0, z=.46).at(4.20, 0, .44).at(4.58, -.04, .24, -.10).at(4.95, -.05, .16, -.12).lunge(5.25, .38, .02, back=0, a=.02, wind=.24, stay=.20).home(6.2),
+        'great6': Way().at(.76, .10, -.10, .08).lunge(1.05, .12, .10, back=0, a=-.08, wind=.24).at(1.76, -.02, .16, -.06).lunge(2.05, .30, -.16, back=0, a=.08, wind=.24).at(2.76, 0, .30, .06).lunge(3.05, .44, .16, back=0, a=-.08, wind=.24).at(3.72, 0, .40, -.06).leap(3.80, 4.03, .14, x=-.10, z=.60).at(4.40, -.08, .56, .10).home(5.3),
+        'great7': Way().at(.38, 0, -.08).at(.80, -.04, -.12, -.06).at(1.05, .12, .06, .10).at(1.47, -.12, .10, -.10).at(1.89, .14, .16, .10).at(2.31, -.12, .20, -.10).at(2.73, .12, .26, .10).at(3.15, -.10, .28, -.08).lunge(3.57, .44, 0, back=.02, wind=.30, stay=.20).home(4.8),
+        'great8': Way().at(.80, .04, .02, .06).at(1.05, .10, .06, .10).hold(1.36).at(2.06, .26, .20, .18).hold(2.42).at(3.10, .04, .32, .02).hold(3.46).at(4.16, -.24, .22, -.14).hold(4.52).at(5.21, -.10, .02, .01).hold(5.58).at(6.26, .04, .12, 0).hold(6.60).home(7.5),
+    }
     N = pose_()
-    def idle(t): now.update(t=t * 4.2, beats=[], secs=4.2); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.02 * b, y=.05 * s_, z=.014 * s_, hip=(.012 * s_, -.03 - .004 * b, 0), head=(-.03 * b, .16 * s_, .05 * wave(t, 1, .45)), at=(-.40, 1.16 + .008 * b, .20), u=(-.05 + .012 * s_, 1, .05), sl=.05 - .008 * b, lh=(.25, 1.04 + .014 * b, .36), curl=.30 + .16 * max(wave(t, 2, .1), 0), boat=.012 * wave(t, 1, -.08)))
+    def idle(t): now.update(t=t * 4.2, beats=[], secs=4.2); b = wave(t); s_ = wave(t, 1, .2); return show(pose_(x=.02 * b, y=.05 * s_, z=.014 * s_, hip=(.012 * s_, -.03 - .004 * b, 0), head=(-.03 * b, .16 * s_, .05 * wave(t, 1, .45)), at=(-.47, 1.15 + .008 * b, .23), u=(.02 + .012 * s_, 1, .02), sl=.05 - .008 * b, lh=(.25, 1.04 + .014 * b, .36), curl=.30 + .16 * max(wave(t, 2, .1), 0), boat=.012 * wave(t, 1, -.08)))
     C.bake('idle', idle, 4.2)
     def goer(t, mode):
         a = -np.cos(TAU * t)
-        if mode == 'walk': return pose_(at=(-.40, 1.17 + .018 * wave(t, 2), .28 + .06 * a), u=(-.05, 1, .16 - .10 * a), sl=.09, lh=(.24, 1.02 + .012 * wave(t, 2), .32 - .05 * a), boat=.02 * wave(t, 2, .1))
+        if mode == 'walk': return pose_(at=(-.47, 1.16 + .018 * wave(t, 2), .30 + .06 * a), u=(.02, 1, .14 - .10 * a), sl=.09, lh=(.24, 1.02 + .012 * wave(t, 2), .32 - .05 * a), boat=.02 * wave(t, 2, .1))
         return pose_(at=(-.24, 1.03 + .03 * wave(t, 2), .37), u=(-.55, .62, -.42), fr=(.5, 0, .8), sl=.0, free=0., on=-.30, boat=.05 * wave(t, 2, .1))
     def go(mode, **o):
         def f(t): now.update(t=t * 1.2, beats=[], secs=1.2); p = m.go(t, arms=lambda p, t, r: arms(p, goer(t, mode)), **o); ghost(p); return upright(p, HANG)
@@ -236,9 +293,9 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     blade = lambda a, dn: tuple(-A(np.sin(a), -dn, np.cos(a)))      # the oar points away from the blade; a counts to his left
     play_('attack1', 2.6, [(0, N),
         (.35, pose_(.06, -.35, -.05, (-.04, -.08, -.03), (0, -.20, 0), (0, .20, 0), (.05, .16, 0, 0), (.10, -.14, 0, .1), at=(-.36, 1.08, .20), u=blade(-1.7, .35), sl=-.30, free=0., on=-.22, fr=(0, 1, .2))),
-        (.80, pose_(.10, -.95, -.10, (-.10, -.12, -.06), (0, -.40, 0), (0, .85, .05), (.05, .24, 0, .15), (.14, -.20, 0, 0), at=(-.32, 1.08, .14), u=blade(-2.35, .10), sl=-.42, free=0., on=-.24, fr=(0, 1, .2), boat=-.05)),      # wound up to the right, the blade far behind
-        (.94, pose_(.18, -.45, -.05, (-.04, -.14, .02), (0, -.15, 0), (0, .45, 0), (.05, .28, 0, 0), (.14, -.20, 0, .2), at=(-.32, 1.00, .30), u=blade(-1.2, .40), sl=-.45, free=0., on=-.26, fr=(0, 1, .2), boat=.02)),
-        (1.05, pose_(.24, .30, .05, (.04, -.15, .06), (0, .15, 0), (0, -.15, 0), (.05, .28, 0, 0), (.14, -.20, 0, .4), at=(-.10, .98, .46), u=blade(.05, .52), sl=-.46, free=0., on=-.26, fr=(0, 1, .2), boat=.06)),
+        (.72, pose_(.10, -.66, -.10, (-.10, -.12, -.06), (0, -.24, 0), (0, .58, .05), (.05, .24, 0, .15), (.14, -.20, 0, 0), at=(-.32, 1.08, .16), u=blade(-1.80, .10), sl=-.42, free=0., on=-.24, fr=(0, 1, .2), boat=-.05)),      # wound up to the right, the blade far behind
+        (.90, pose_(.18, -.24, -.05, (-.04, -.14, .02), (0, -.06, 0), (0, .26, 0), (.05, .28, 0, 0), (.14, -.20, 0, .2), at=(-.27, 1.00, .34), u=blade(-.92, .42), sl=-.45, free=0., on=-.26, fr=(0, 1, .2), boat=.02)),
+        (1.05, pose_(.24, .26, .05, (.04, -.15, .06), (0, .12, 0), (0, -.13, 0), (.05, .28, 0, 0), (.14, -.20, 0, .4), at=(-.10, .98, .46), u=blade(.02, .52), sl=-.46, free=0., on=-.26, fr=(0, 1, .2), boat=.06)),
         (1.18, pose_(.16, .85, .10, (.08, -.12, .03), (0, .32, 0), (0, -.60, 0), (.05, .28, 0, 0), (.14, -.20, 0, .5), at=(.16, 1.06, .38), u=blade(1.35, .25), sl=-.45, free=0., on=-.26, fr=(0, 1, .2), boat=.02)),
         (1.36, pose_(.24, -.10, -.04, (-.02, -.16, .06), (0, -.05, 0), (0, .10, 0), (.05, .28, 0, .1), (.14, -.20, 0, .3), at=(-.14, .97, .45), u=blade(-.15, .54), sl=-.46, free=0., on=-.26, fr=(0, 1, .2), boat=.06)),      # and back
         (1.46, pose_(.05, -.60, -.10, (-.08, -.10, .0), (0, -.25, 0), (0, .55, 0), (.05, .28, 0, .1), (.14, -.20, 0, .1), at=(-.30, 1.20, .32), u=blade(-.9, -.35), sl=-.44, free=0., on=-.25, fr=(0, 1, .2), boat=-.02)),
@@ -248,13 +305,13 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
         (2.15, pose_(.16, -.05, 0, (0, -.09, .03), (0, 0, 0), (0, 0, 0), (.04, .16, 0, 0), (.08, -.14, 0, .1), at=(-.32, 1.02, .34), u=(-.15, 1, -.45), sl=-.12, free=.45, on=-.22, lh=(.16, .98, .40), fr=(0, .3, 1))),
         (2.6, N)], dict(strike=1.05, strike2=1.36, strike3=1.67))
     # ---- spell 2, Do Cho Vong: he lifts the lantern over everything and calls; one side answers, then the other
-    call = lambda **q: pose_(**{**dict(x=-.30, hip=(0, .0, -.02), head=(-.35, 0, 0), L=(.05, .12, 0, 0), R=(.07, -.12, 0, 0), at=(-.24, 1.70, .24), u=(.02, 1, .02), sl=.10, lh=(.50, 1.30, .22), al=(.9, .35, .3), pal=(0, .2, 1), curl=.05, boat=-.06), **q})
+    call = lambda **q: pose_(**{**dict(x=-.30, hip=(0, .0, -.02), head=(-.35, 0, 0), L=(.05, .12, 0, 0), R=(.07, -.12, 0, 0), at=(-.32, 1.70, .26), u=(.02, 1, .02), sl=.10, lh=(.50, 1.30, .22), al=(.9, .35, .3), pal=(0, .2, 1), curl=.05, boat=-.06), **q})
     play_('attack2', 2.3, [(0, N),
         (.35, pose_(.26, .10, .04, (0, -.12, .02), (.05, .05, 0), (.10, -.10, 0), (.04, .10, 0, 0), (.06, -.10, 0, 0), at=(-.36, .96, .30), u=(-.02, 1, .18), sl=.16, lh=(.12, .90, .42), al=(-.3, -.2, 1), pal=(-.6, .6, 0), curl=.5, boat=.05)),      # bows over the light and gathers it
-        (.78, call()), (.93, call(x=-.34, y=.06, at=(-.24, 1.75, .22), lh=(.52, 1.36, .18))),
-        (1.05, call(x=-.06, y=.38, head=(-.20, .25, 0), hip=(.03, -.07, .02), at=(-.20, 1.64, .34), u=(.04, 1, .20), lh=(.30, 1.20, .60), al=(-.4, .0, 1), pal=(-.6, -.5, .1), boat=.05)),      # brings the arm in: come
-        (1.18, call(x=-.14, y=.10, head=(-.25, 0, 0), hip=(0, -.05, 0), at=(-.24, 1.72, .28), u=(.0, 1, .10), lh=(.22, 1.18, .56), al=(-.6, .1, .8), pal=(-.4, -.6, .3))),
-        (1.35, call(x=.04, y=-.40, head=(-.15, -.25, 0), hip=(-.03, -.09, .03), at=(-.30, 1.58, .40), u=(-.10, 1, .26), lh=(.52, 1.22, .34), al=(.8, .1, .6), pal=(0, -.4, 1), boat=.07)),      # and flings it out again
+        (.78, call()), (.93, call(x=-.34, y=.06, at=(-.32, 1.75, .24), lh=(.52, 1.36, .18))),
+        (1.05, call(x=-.06, y=.38, head=(-.20, .25, 0), hip=(.03, -.07, .02), at=(-.29, 1.64, .36), u=(.04, 1, .20), lh=(.30, 1.20, .60), al=(-.4, .0, 1), pal=(-.6, -.5, .1), boat=.05)),      # brings the arm in: come
+        (1.18, call(x=-.14, y=.10, head=(-.25, 0, 0), hip=(0, -.05, 0), at=(-.32, 1.72, .30), u=(.0, 1, .10), lh=(.22, 1.18, .56), al=(-.6, .1, .8), pal=(-.4, -.6, .3))),
+        (1.35, call(x=.04, y=-.40, head=(-.15, -.25, 0), hip=(-.03, -.09, .03), at=(-.37, 1.58, .42), u=(-.10, 1, .26), lh=(.52, 1.22, .34), al=(.8, .1, .6), pal=(0, -.4, 1), boat=.07)),      # and flings it out again
         (1.50, call(x=.06, y=-.34, head=(-.15, -.20, 0), hip=(-.03, -.10, .03), at=(-.30, 1.54, .40), u=(-.08, 1, .22), lh=(.54, 1.18, .30), al=(.85, 0, .5), pal=(0, -.4, 1), boat=.03)),
         (1.90, pose_(.08, -.05, 0, (0, -.06, 0), at=(-.38, 1.26, .26), u=(-.04, 1, .08), sl=.06, lh=(.34, 1.05, .36), al=(.2, 0, 1), pal=(0, .8, .3), L=(.04, .08, 0, 0), R=(.05, -.09, 0, 0))), (2.3, N)], dict(strike=1.05, strike2=1.35))
     play_('howl', 2.6, [(0, N), (.45, pose_(.30, 0, 0, (0, -.14, 0), head=(.25, 0, 0), at=(-.38, 1.02, .24), u=(-.05, 1, .10), sl=.17, lh=(.20, .92, .34), curl=.6, boat=.05)), (.95, pose_(-.34, .10, 0, (0, .0, .02), head=(-.40, .20, .1), L=(.06, .10, 0, 0), R=(.08, -.12, 0, 0), at=(-.48, 1.30, .20), u=(-.20, 1, .0), sl=.05, lh=(.50, 1.16, .20), al=(.8, .3, .5), pal=(0, .6, .8), curl=.05, boat=-.07)),
@@ -266,6 +323,15 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     slerp = lambda R0, R1, q: R0 @ Rotation.from_rotvec(Rotation.from_matrix(R0.T @ R1).as_rotvec() * q).as_matrix()
 
     def fold(a, b, f):
+        p = fold_(a, b, f)
+        if not 0 < a < 1: return p
+        p1 = fold_(1., b, f)[0]; p0_ = body(N); q0 = p[0]
+        for S, (x0, x1) in (('L', (.04, .56)), ('R', (.46, .98))):
+            e_ = smooth(x0, x1, a); A0, A1 = p0_.glob('foot' + S), p1.glob('foot' + S); o = A0[1] * (1 - e_) + A1[1] * e_ + A(0, .07 * k * np.sin(PI * e_), 0); Gf = slerp(A0[0], A1[0], e_); kn = q0.glob('shin' + S)[1]; hp = q0.glob('thigh' + S)[1]; q0.limb('thigh' + S, 'shin' + S, 'foot' + S, o, unit(kn - (hp + o) / 2 + A(0, .02, .10)), (0, 0, 1), Gf); q0.face('toe' + S, slerp(p0_.glob('toe' + S)[0], p1.glob('toe' + S)[0], e_)); Gt, ot = q0.glob('toe' + S); lw = min(q0.glob('foot' + S)[1][1] - .070 * k * smooth(.3, .9, e_), *[(ot + Gt @ (P0 * k))[1] for P0 in (A(0, -.024, .075), A(0, -.024, 0), A(0, .02, .085), A(0, -.03, -.10))]) - .03 * k * np.sin(PI * e_)
+            if lw < 0: q0.limb('thigh' + S, 'shin' + S, 'foot' + S, o - A(0, lw, 0), unit(kn - (hp + o) / 2 + A(0, .02, .10)), (0, 0, 1), Gf); q0.face('toe' + S, slerp(p0_.glob('toe' + S)[0], p1.glob('toe' + S)[0], e_))
+        G_, o = q0.glob('thuyen'); return q0, min((o + G_ @ q)[1] for q in BOW) - .03
+
+    def fold_(a, b, f):
         p = m.pose(); hy = h.J['hips'][1] / k; p.move('hips', 0, -(hy - .30) * a * k - .03 * k * (1 - a), -.16 * a * k); p.turn('hips', .12 * a + .30 * b, 0, .03 * b); [p.turn(q, (m.stoop * (1 - b) + f * b) / 3) for q in ('spine', 'spine2', 'chest')]; p.turn('neck', .10 * b); p.turn('head', -.17 * (1 - b) + .15 * b, .2 * b)
         for S, e in (('L', 1), ('R', -1)):
             q = smooth(0, 1, a); p.face('thigh' + S, slerp(LEG['thigh' + S], eul(0, e * .22, 0) @ eul(-1.0), q)); p.face('shin' + S, slerp(LEG['shin' + S], eul(0, e * .10, 0) @ eul(1.50), q)); p.face('foot' + S, slerp(LEG['foot' + S], eul(0, e * .10, 0) @ eul(2.75), q))
@@ -280,7 +346,7 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     SW = lambda y, a, dn=.25, **q: pose_(**{**dict(x=.16, y=y, z=.08 * np.sign(y), hip=(.09 * y, -.13, .02), hr=(0, .38 * y, 0), head=(0, -.65 * y, 0), L=(.05, .28, 0, 0 if y > 0 else .1), R=(.14, -.20, 0, .5 if y > 0 else .1), at=(-.08 + .26 * y, 1.02, .36), u=blade(a, dn), sl=-.45, free=0., on=-.26, fr=(0, 1, .2), boat=.02), **q})      # the blade swung to one side
     mk = lambda q: {'strike' + (str(i + 1) if i else ''): t for i, t in enumerate(q)}
     # 3, eddy: down before him; he stirs the river, and throws the ring outwards; down again, harder
-    play_('great3', 5.3, [(0, N), (.40, pose_(.06, -.30, -.04, (-.03, -.08, -.03), (0, -.18, 0), (0, .2, 0), (.05, .18, 0, 0), (.10, -.16, 0, .1), at=(-.34, 1.18, .26), u=blade(-1.0, .05), sl=-.34, free=0., on=-.23, fr=(0, 1, .2))), (.80, HI()), (.90, HI(x=-.27, at=(-.22, 1.46, .36))), (1.05, LO()), (1.25, LO(x=.45, at=(-.10, .83, .50), boat=.03)),
+    play_('great3', 5.3, [(0, N), (.40, pose_(.06, -.30, -.04, (-.03, -.08, -.03), (0, -.18, 0), (0, .2, 0), (.05, .18, 0, 0), (.10, -.16, 0, .1), at=(-.38, 1.18, .36), u=blade(-.85, .05), sl=-.34, free=0., on=-.23, fr=(0, 1, .2))), (.80, HI()), (.90, HI(x=-.27, at=(-.22, 1.46, .36))), (1.05, LO()), (1.25, LO(x=.45, at=(-.10, .83, .50), boat=.03)),
         (1.60, SW(.35, .75, .48, x=.30)), (1.95, SW(-.10, -.10, .52, x=.30)), (2.28, SW(-.75, -1.45, .30, at=(-.32, 1.04, .22))), (2.52, SW(-.92, -1.95, .14, at=(-.32, 1.08, .16), x=.10)), (2.66, SW(-.40, -1.0, .24, at=(-.30, 1.04, .32))), (2.80, SW(.40, .25, .20, x=.20, at=(-.02, 1.03, .46), boat=.06)), (2.98, SW(.92, 1.30, .12, at=(.17, 1.10, .36))), (3.20, SW(.85, 1.40, .10, at=(.17, 1.12, .34), boat=.0)),
         (3.62, HI(y=.12, at=(-.14, 1.40, .40), u=blade(.10, -.30))), (3.86, HI(x=-.34, y=-.10, at=(-.22, 1.50, .34), hip=(-.02, .0, -.02), head=(-.3, .1, 0), boat=-.12)), (4.05, LO(x=.52, hip=(0, -.26, .12), at=(-.10, .80, .53), boat=.16)), (4.30, LO(x=.54, hip=(0, -.27, .12), at=(-.10, .78, .51), boat=.05)), (4.58, LO(x=.30, hip=(0, -.16, .06), at=(-.20, 1.04, .42), u=blade(-.10, .85), sl=-.32, boat=.03)), (4.90, pose_(.14, -.05, 0, (0, -.09, .03), L=(.04, .16, 0, 0), R=(.08, -.14, 0, .1), at=(-.33, 1.04, .32), u=(-.12, 1, -.30), sl=-.10, free=.5, on=-.22, lh=(.18, .98, .40), fr=(0, .3, 1))), (5.3, N)], mk([W_, 2.80, 4.05]))
     # 4, lanterns: he swings the light to one side, to the other, and straight at him; each time a row of lights sets out
@@ -292,7 +358,7 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     # 5, undertow: the oar goes into the river, he hauls it in, three pulls with the whole back; it lets go (down), and it throws (open)
     IN = lambda **q: LO(**{**dict(x=.40, at=(-.10, .94, .52), u=blade(.05, .42), boat=.06), **q}); BK = lambda **q: LO(**{**dict(x=-.16, hip=(0, -.12, -.10), hr=(0, -.05, 0), head=(-.05, .05, 0), at=(-.18, 1.04, .30), u=blade(-.05, .34), boat=-.05), **q})
     play_('great5', 6.2, [(0, N), (.42, HI(x=-.12, at=(-.26, 1.36, .32), u=blade(-.5, -.10))), (.82, HI(y=-.05)), (1.05, LO(x=.46)), (1.25, IN())] + [q for i in range(3) for q in ((1.58 + .66 * i, BK(y=.12 * (-1) ** i)), (1.91 + .66 * i - (.08 if i == 2 else 0), IN(y=-.06 * (-1) ** i, x=.34)))][:5] + [(3.22, HI(x=-.20)), (3.42, HI(x=-.34, at=(-.22, 1.50, .34), hip=(-.02, .0, -.02), boat=-.12)), (3.65, LO(x=.52, hip=(0, -.26, .12), at=(-.10, .80, .53), boat=.16)), (3.90, LO(x=.54, hip=(0, -.28, .12), at=(-.10, .78, .51), boat=.05)),
-        (4.55, pose_(.40, -.20, -.02, (0, -.24, .02), (.1, -.1, 0), (.05, .15, 0), (.05, .22, 0, 0), (.10, -.18, 0, .2), at=(-.16, .92, .40), u=(.25, 1, .10), sl=.05, lh=(.06, .98, .44), al=(-.8, .2, .6), pal=(-.2, .2, -1), curl=.7, boat=.10)), (4.95, pose_(.44, -.24, -.02, (0, -.26, .02), (.1, -.1, 0), (.08, .15, 0), (.05, .22, 0, 0), (.10, -.18, 0, .2), at=(-.15, .92, .39), u=(.28, 1, .10), sl=.05, lh=(.04, .97, .43), al=(-.8, .2, .6), pal=(-.2, .2, -1), curl=.8, boat=.12)),
+        (4.55, pose_(.40, -.20, -.02, (0, -.24, .02), (.1, -.1, 0), (.05, .15, 0), (.05, .22, 0, 0), (.10, -.18, 0, .2), at=(-.42, .96, .38), u=(-.08, 1, .20), sl=.05, lh=(-.02, 1.04, .46), al=(-.8, .2, .6), pal=(-.2, .2, -1), curl=.7, boat=.10)), (4.95, pose_(.44, -.24, -.02, (0, -.26, .02), (.1, -.1, 0), (.08, .15, 0), (.05, .22, 0, 0), (.10, -.18, 0, .2), at=(-.42, .94, .38), u=(-.08, 1, .22), sl=.05, lh=(-.04, 1.03, .45), al=(-.8, .2, .6), pal=(-.2, .2, -1), curl=.8, boat=.12)),
         (5.25, pose_(-.30, .12, 0, (0, .0, .02), head=(-.40, .0, 0), L=(.08, .16, 0, 0), R=(.12, -.16, 0, .1), at=(-.52, 1.30, .22), u=(-.34, 1, .04), sl=.05, lh=(.58, 1.26, .16), al=(1, .35, .2), pal=(0, .1, 1), curl=.03, boat=-.12)), (5.50, pose_(-.32, .10, 0, (0, .0, .02), head=(-.42, .0, 0), L=(.08, .16, 0, 0), R=(.12, -.16, 0, .1), at=(-.52, 1.32, .20), u=(-.36, 1, .02), sl=.05, lh=(.59, 1.28, .14), al=(1, .35, .2), pal=(0, .1, 1), curl=.03, boat=-.08)), (6.2, N)], mk([W_, 3.65, 5.25]))
     # 6, fares: he rows. Four strokes, one side and the other; with each the boats go by
     st = [(0, N), (.35, SW(-.25, -.7, .0, at=(-.32, 1.18, .28), x=.0))]
@@ -317,6 +383,11 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
     def FOG(a, dip=0., **q): return pose_(**{**dict(x=.10 + .06 * dip, y=.40 * a, z=.05 * a, hip=(.05 * a, -.13 - .03 * dip, .03), hr=(0, .15 * a, 0), head=(-.10, .10 * a, 0), L=(.05, .20, 0, 0), R=(.09, -.16, 0, .15), at=(-.20 + .14 * max(a, 0), 1.20 - .04 * dip, .46 - .04 * abs(a)), u=(.86 * np.sin(a * 1.35), .56 - .08 * dip, .86 * np.cos(a * 1.35)), sl=.22, lh=(.28 + .10 * a, 1.24, .42), al=(-.3, .35, .9), pal=(-.3, -1, .2), curl=.18, fr=(0, 0, 1), boat=-.10 + .04 * dip), **q})
     W8 = (.55, .95, .15, -.55, .10, .0); play_('great8', 7.5, [(0, N), (.45, pose_(.20, -.15, 0, (0, -.10, .02), head=(.10, .1, 0), at=(-.36, 1.12, .26), u=(-.10, 1, .22), sl=.10, lh=(.20, 1.10, .42), al=(-.5, .3, .8), pal=(-.3, -.8, 0), L=(.04, .12, 0, 0), R=(.06, -.11, 0, 0))), (.80, FOG(.30, -.6))] + [q for i, b_ in enumerate(B8) for q in ((b_, FOG(W8[i], 1.)), (b_ + .30, FOG(W8[i], .5)))] + [(7.0, pose_(.12, -.03, 0, (0, -.06, .01), at=(-.36, 1.16, .26), u=(-.06, 1, .16), sl=.07, lh=(.26, 1.08, .38), L=(.03, .08, 0, 0), R=(.05, -.09, 0, 0))), (7.5, N)], mk(B8))
 
+    # his ordinary blows: he drives the blade out like a spear, plants the oar and swings himself over on it; and a great turn with the oar held out
+    THR = lambda q, **o: pose_(**{**dict(x=.06 + .26 * q, y=.45 * (1 - q) * -1 + .10 * q, hip=(0, -.12 - .06 * q, .06 * q), head=(-.06 - .12 * q, .40 * (1 - q), 0), at=(-.34 + .16 * q, 1.02, -.02 + .56 * q), u=blade(.06, .06 + .10 * q), sl=-.02 - .44 * q, free=0., on=-.30, fr=(0, 1, .2), boat=-.03 + .09 * q), **o})
+    POLE = lambda **o: pose_(**{**dict(x=.10, hip=(0, -.12, .02), head=(-.10, 0, 0), at=(-.22, 1.26, .44), u=(.02, 1, -.16), sl=.05, free=0., on=-.30, fr=(0, .2, 1), boat=-.02), **o})
+    play_('attack3', 3.0, [(0, N), (.40, THR(.2, y=-.30)), (.82, THR(0., x=.12, y=-.50, hip=(-.02, -.16, -.05))), (.95, THR(.45)), (1.05, THR(1.)), (1.18, THR(1., x=.36)), (1.44, POLE()), (1.56, POLE(x=.04, hip=(0, -.06, .02))), (1.80, HI(x=-.20, y=0., at=(-.20, 1.44, .36))), (1.90, HI(x=-.30, y=0., at=(-.20, 1.48, .34), boat=-.12)), (2.03, LO(x=.50, hip=(0, -.25, .12), at=(-.10, .81, .53), boat=.16)), (2.26, LO(x=.52, hip=(0, -.26, .12), at=(-.10, .79, .51), boat=.04)), (2.60, pose_(.16, -.05, 0, (0, -.09, .03), at=(-.35, 1.02, .34), u=(-.12, 1, -.40), sl=-.12, free=.45, on=-.22, lh=(.16, .98, .40), fr=(0, .3, 1))), (3.0, N)], mk([W_, 2.03]))
+    play_('attack4', 3.0, [(0, N), (.38, SW(.34, .55, .20, x=.06, at=(-.02, 1.08, .46))), (.60, SW(-.35, -.70, .16, at=(-.22, 1.10, .46), x=.08)), (.82, SW(-.85, -1.75, .10, at=(-.36, 1.10, .24), x=.10)), (.93, SW(-.42, -1.0, .22, at=(-.30, 1.02, .32))), (1.05, SW(.34, .22, .24, x=.20, at=(-.04, 1.0, .46), boat=.06)), (1.24, SW(.62, .95, .16, at=(.06, 1.06, .42))), (1.70, SW(.55, .85, .12, at=(.04, 1.10, .42), boat=.03)), (1.98, SW(.10, .10, .22, at=(-.08, 1.08, .46))), (2.12, SW(.62, .85, .34, x=.26, at=(.05, 1.0, .44), boat=.08)), (2.32, SW(.88, 1.35, .16, at=(.16, 1.08, .36))), (2.68, pose_(.12, .05, 0, (0, -.08, .02), at=(-.34, 1.06, .32), u=(-.12, 1, -.30), sl=-.10, free=.5, on=-.22, lh=(.18, .98, .40), fr=(0, .3, 1))), (3.0, N)], mk([W_, 2.12]))
     # ==== down and up again
     def align(a, b): ax = np.cross(a, b); n_ = np.linalg.norm(ax); return rot(ax / n_, np.arctan2(n_, a @ b)) if n_ > 1e-7 else np.eye(3)
     def lay(p):
@@ -348,7 +419,7 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
         return a
     def down(a, b, f, let=0.):
         """a: on his knees, b: folded forward under the boat; let: the right hand has let go of the oar."""
-        p, _ = fold(a, b, f); v = N.copy(); v[20:23] = A(*N[20:23]) * (1 - a) + A(-.44, .78, .20) * a; v[20:23] = v[20:23] * (1 - b) + A(-.46, .52, .22) * b; v[23:26] = unit(A(-.05, 1, .05) * (1 - b) + A(-.16, 1, .16) * b); v[31:34] = A(*N[31:34]) * (1 - a) + A(.30, .60, .42) * a; v[31:34] = v[31:34] * (1 - b) + A(.26, .07, .74) * b; v[34:37] = A(-.25, .05, 1) * (1 - b) + A(.1, -.05, 1) * b; v[37:40] = unit(A(0, 1, 0) * (1 - b) + A(-.9, -.6, 0) * np.sin(PI * b) + A(0, -1, .05) * b); arms(p, v)
+        p, _ = fold(a, b, f); v = N.copy(); v[20:23] = A(*N[20:23]) * (1 - a) + A(-.44, .78, .20) * a; v[20:23] = v[20:23] * (1 - b) + A(-.46, .52, .22) * b; v[23:26] = unit(A(.02, 1, .02) * (1 - b) + A(-.16, 1, .16) * b); v[31:34] = A(*N[31:34]) * (1 - a) + A(.30, .60, .42) * a; v[31:34] = v[31:34] * (1 - b) + A(.26, .07, .74) * b; v[34:37] = A(-.25, .05, 1) * (1 - b) + A(.1, -.05, 1) * b; v[37:40] = unit(A(0, 1, 0) * (1 - b) + A(-.9, -.6, 0) * np.sin(PI * b) + A(0, -1, .05) * b); arms(p, v)
         if let > 0: q = m.hand(twin(p), 'R', (-.40, .075, .66), (-.85, -.1, -.5), along=(-.15, -.05, 1), palm=(0, -1, .05), curl=.45); p = mixp(p, q, let)
         return p
 
@@ -389,4 +460,4 @@ def motion(h, k, sk, M, HANG, name='trum_02', rage=False, G_=None):
         m.skirts(p); ghost(p); return lay(upright(p, HANG))
     LIE = .16 * k; C.bake('die', die, 4.4, False)
     lights = [dict(bone='den2', off=[0, -.40, 0], col='7fe8d8', range=5.2 if rage else 4.2, power=1.5 if rage else 1.1)] + ([dict(bone='cot', off=[0, .5 * k, .1], col='4fd8c4', range=4.5, power=.9)] if rage else [])
-    return finish(name, sk, M, C, ('353f3c', '4c5a3a', 'a98a4e', '6e6a50', '58d8c4', 'd5cdb5'), sk.meta['speed'], 4.8 if rage else 4.0, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, feet=['footL', 'footR', 'toeL', 'toeR']))
+    return finish(name, sk, M, C, ('353f3c', '4c5a3a', '786447', '5a5444', '58d8c4', 'd5cdb5'), sk.meta['speed'], 4.8 if rage else 4.0, lights=lights, rays=int(os.environ.get('RAYS', 36)), own=dict(foot=1.0, bias=2.5, near=13., vet=[('itemR', .62, (0, 0, -.97 * DOWN * k))], feet=['footL', 'footR', 'toeL', 'toeR']))
