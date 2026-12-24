@@ -50,6 +50,7 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 func run(world: Node3D, part := "") -> void:
 	RenderingServer.render_loop_enabled = not part.begins_with("photo") and not (part == "ten" and part_(""))      # nothing is drawn before the moment of the picture
 	w = world; s = w.story; h = w.hero; h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
+	if part.begins_with("san"): await BossTrial.new().run(w, part); return      # the boss of this map in his own place (scripts/boss_trial.gd)
 	say(h.kind == "thuong" and h.body.hung.has("vk"), "he begins with the old spear in his hand")
 	var f := lone("linh_xuong", 0)
 	if part in ["", "trade"]: await _trade()

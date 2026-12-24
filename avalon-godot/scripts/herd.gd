@@ -315,15 +315,16 @@ func _apart(b: Beast, near: Dictionary, p: Vector2) -> void:
 func went_on(b: Beast) -> bool: return b.lazy > b.run * 0.5
 
 func _hold_him(p: Vector2) -> void:   # he does not walk through them; and as no body of theirs pushes him, they cannot press him into a rock
-	var s := Vector2.ZERO
+	var s := Vector2.ZERO; var pressed := false
 	for b in all:
 		if absf(b.at.x - p.x) > 2.6 or absf(b.at.y - p.y) > 2.6: continue
 		var q := p - spine(b, p); var l := q.length(); var full := b.r + 0.27; if l < full: s += q / maxf(l, 0.01) * (full - l)
 	for o in big:
-		var q: Vector2 = p - o.flat(); var l: float = q.length(); if not o.dead and l < o.wide + 0.27: s += q / maxf(l, 0.01) * (o.wide + 0.27 - l)
+		var q: Vector2 = p - o.flat(); var l: float = q.length(); if not o.dead and l < o.wide + 0.27: s += q / maxf(l, 0.01) * (o.wide + 0.27 - l); pressed = true
 	if s == Vector2.ZERO: return
-	s = s.limit_length(0.09); var q := p + s
-	if way.room(q) > 0.30 and Hero.dry(q): hero.move_and_collide(Vector3(s.x, 0, s.y))
+	s = s.limit_length(0.09); var room_ := minf(0.30, way.room(p) - 0.001)
+	for a: float in ([0.0, 1.1, -1.1, 1.9, -1.9] if pressed else [0.0]):   # a boss drives him into a corner: then out along the wall
+		var q := p + s.rotated(a); if way.room(q) > room_ and Hero.dry(q): hero.move_and_collide(Vector3(q.x - p.x, 0, q.y - p.y)); return
 
 func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back into a rock: it waits until there is room to turn
 	var t := lerp_angle(b.facing, b.face_to, 1.0 - exp((-9.0 if b.long == 0 else -5.0) * dt))
@@ -342,7 +343,10 @@ func _move(b: Beast, dt: float, _p: Vector2) -> void:
 	if b.back > 0: b.back -= dt; b.want = b.back_to * 2.2; b.v = b.want   # two long ones lie across each other: this one draws itself out lengthwise, the way that is always open
 	else: b.v = b.v.move_toward(b.want * (0.55 if b.slow > 0 else 1.0) * Air.help(b.want), 14.0 * dt); _turn(b, dt)
 	b.body.rotation.y = b.facing
-	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO: b.body.pace = 0.0; b.push = Vector2.ZERO; return
+	if b.v.length_squared() < 0.0004 and b.push.length_squared() < 0.0004 and b.fix == Vector2.ZERO:
+		b.body.pace = 0.0; b.push = Vector2.ZERO
+		if absf(b.global_position.y - b.y) > 0.01: b.global_position.y = lerpf(b.global_position.y, b.y, 1.0 - exp(-18.0 * dt))   # its leap was cut off: it comes down, even if it goes nowhere
+		return
 	var old := b.at; var q := _clear(b, old + (b.v + b.push) * dt + b.fix); b.push *= exp(-11.0 * dt); b.fix = Vector2.ZERO
 	var had := maxf(_lack(old, b.facing, b.r, b.long, b.fly), 0.03)
 	if not _stands(b, q, had):   # along the wall instead of into it; if that does not go either, it stays

@@ -51,6 +51,7 @@ func place(p: Vector3, turn := 0.0) -> void:
 
 ## Moves by one step. dir: where to on the ground (length up to 1). Deep water and the edge of the map stop him; a bridge carries him.
 func step(dir: Vector2, run: bool, dt: float) -> void:
+	if not dry(Vector2(global_position.x, global_position.z)): _back_to_dry()
 	var dep := Land.depth(global_position.x, global_position.z); var deck := Land.deck(global_position.x, global_position.z); wading = dep > 0.03 and deck < -9
 	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0) * Air.help(dir); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
 	if dash > 0: dash -= dt; v = Vector2(sin(facing), cos(facing)) * DASH * (0.5 if wading else 1.0) * smoothstep(0.0, 0.10, dash)
@@ -66,6 +67,15 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 		var to := global_position; global_position = Vector3(to.x, was.y, was.z) if dry(Vector2(to.x, was.z)) else Vector3(was.x, was.y, to.z) if dry(Vector2(was.x, to.z)) else was; velocity = Vector3.ZERO; shoved = Vector2.ZERO
 	var fy := Land.floor_at(global_position.x, global_position.z); global_position.y = lerpf(global_position.y, fy, 1.0 - exp(-22.0 * dt)); speed = Vector2(velocity.x, velocity.z).length()
 	if dir.length() > 0.1 and dash <= 0: facing = lerp_angle(facing, atan2(dir.x, dir.y), 1.0 - exp(-13.0 * dt))
+
+## Something pressed him a hand's breadth into the rock or over the bank, where no step goes any more: back to the nearest spot where he can stand.
+func _back_to_dry() -> void:
+	var o := global_position; var second := Vector3.INF
+	for i in 20: for j in 12:
+		var q := o + Vector3(sin(j * TAU / 12), 0, cos(j * TAU / 12)) * 0.06 * (i + 1); if not dry(Vector2(q.x, q.z)): continue
+		if second == Vector3.INF: second = q
+		if not test_move(Transform3D(global_basis, q), Vector3.ZERO): global_position = q; return
+	if second != Vector3.INF: global_position = second
 
 static func dry(q: Vector2) -> bool: return Land.open(q.x, q.y)
 
