@@ -70,9 +70,18 @@ func facing(f: Node3D, off: float) -> void:      # he stands before it and looks
 		var a := k * TAU / 16; var p := f.global_position + Vector3(sin(a), 0, cos(a)) * off
 		if s.fits(Vector2(p.x, p.z)): h.place(p, atan2(-sin(a), -cos(a))); return
 
+## His weapon is in his hand only while he fights: at the first blow it is there, some seconds after the last one it is back at his hip, and he walks with empty hands.
+func _sheathed() -> void:
+	var bone := func() -> String: return String(h.body.hung.vk.bone_name); await wait(Sheath.QUIET + 1.2)
+	say(bone.call() == "hips" and h.body.stance == "tay" and h.sheath.away, "at peace his sword is in its scabbard at his hip, his hands are empty")
+	h.hit(); await wait(0.15); say(bone.call() == "itemR" and h.body.stance == "kiem" and h.body.clip(h.move).begins_with("slash"), "as he strikes it is in his hand"); await wait(0.12)
+	var held: Vector3 = h.body.hung.vk.get_child(0).position; say(held.length() < 0.06, "and lies in his fist: %.0f cm off" % (held.length() * 100)); await wait(2.0); say(bone.call() == "itemR", "two seconds later he still holds it")
+	await wait(Sheath.QUIET + 0.6); say(bone.call() == "hips" and h.sheath.away and not h.sheath.busy(), "then he puts it away"); h.suffer(1.0, h.global_position + Vector3(1, 0, 0)); await wait(0.3); say(h.sheath.away, "a blow he takes does not draw it")
+	h.bell(); await wait(0.15); say(bone.call() == "itemR", "for the bell he draws it"); h.strike = -1.0; h.move = ""; h.peace_ = 99.0; await wait(1.2); say(h.sheath.away, "and it goes back")
+
 func run(world: Node3D, part := "") -> void:
 	RenderingServer.render_loop_enabled = not part.begins_with("photo") and not (part == "ten" and part_(""))      # nothing is drawn before the moment of the picture
-	w = world; s = w.story; h = w.hero; if part.begins_with("mo"): await wait(0.3); await _opening(); print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0)); return
+	w = world; s = w.story; h = w.hero; w.herd.open = true; w.herd.refuge = []; if part.begins_with("mo"): await wait(0.3); await _opening(); print("RESULT ", part, " ", "OK" if bad == 0 else "%d FAULTS" % bad); w.get_tree().quit(int(bad > 0)); return
 	h.bag = Bag.fresh(); h.bag.silent = true; s.bag = h.bag; h.carry(h.bag); s.bag.changed.connect(func(): s.unsaved = 1.0); s.bag.done = {}; seed(3); s.rng.seed = 3; await wait(0.3); Spells.peace = true
 	say(h.kind == "kiem" and h.body.hung.has("vk") and h.body.hung.has("ngu"), "he begins with a rusty sword in his hand and his own, that nobody can draw, at his hip")
 	if part.begins_with("san"): await BossTrial.new().run(w, part); return      # the boss of this map in his own place (scripts/boss_trial.gd)
@@ -81,6 +90,7 @@ func run(world: Node3D, part := "") -> void:
 	if part in ["", "cho"]: _cho()
 	if part == "ten": await _named()
 	if part == "ve": await _back_home()
+	if part in ["", "bao"]: await _sheathed()
 	if part in ["", "do-kho"]: _grades()
 	if part in ["", "names"]: await _english()
 	if part == "chu": await TextTrial.new().run(self, w)
@@ -168,7 +178,7 @@ func _rests() -> void:
 
 func _finds() -> void:      # written for the map that the trial opens by itself; other maps hide other things
 	# --- the first chest
-	var box: Loot = s.boxes[0]; var n := h.bag.things.size(); var a := box.rotation.y; h.place(box.to + Vector3(sin(a), 0, cos(a)) * 1.0, a + PI); await wait(0.2); say(s.near == box, "the chest is within reach: " + s.label()); await press("talk"); await wait(1.2); say(box.opened and box.lid.rotation.x < -1.0, "its lid opens"); var lying := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.key == "" and not l.taken); say(lying.size() >= 3, "%d things jump out" % lying.size())
+	var box: Loot = s.boxes[0]; box.holds = ["vp-tui_vang", "vp-manh_chuong", "vp-quang_sao", "vk-kiem_bang", "tb-gang_da", "tb-choang_san", "tb-gang_sat"]; var n := h.bag.things.size(); var a := box.rotation.y; h.place(box.to + Vector3(sin(a), 0, cos(a)) * 1.0, a + PI); await wait(0.2); say(s.near == box, "the chest is within reach: " + s.label()); await press("talk"); await wait(1.2); say(box.opened and box.lid.rotation.x < -1.0, "its lid opens"); var lying := w.get_tree().get_nodes_in_group("loot").filter(func(l): return l.key == "" and not l.taken); say(lying.size() >= 3, "%d things jump out" % lying.size())
 	for k in 14:
 		var l := w.get_tree().get_nodes_in_group("loot").filter(func(q): return q.key == "" and not q.taken)
 		if l.is_empty(): break
@@ -489,7 +499,7 @@ func _gear() -> void:      # every thing is worth what its rank may be, every gi
 	say(true, "%d things weighed, %d gifts" % [Items.ALL.size(), Gifts.ALL.size()]); print("GIFT ", Gifts.say("vk-sao_bang"), " | ", Gifts.say("tb-gang_bang"), " | ", Gifts.say("tb-giap_vua"))
 	var rng := RandomNumberGenerator.new(); rng.seed = 5
 	for luck in 7:
-		var c := [0, 0, 0, 0, 0]; for k in 2000: c[Items.rank(Items.roll(rng, luck, "", 5))] += 1
+		var c := [0, 0, 0, 0, 0]; for k in 2000: c[Items.rank(Items.roll(rng, luck, "", 1))] += 1
 		var good := true; for i in 5: good = good and absf(c[i] / 20.0 - Items.ODDS[luck][i]) < 3.5
 		say(good, "luck %d: %s of 2000" % [luck, c])
 	Spells.peace = true

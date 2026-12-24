@@ -27,7 +27,7 @@ func _ready() -> void:
 func flat() -> Vector2: return Vector2(global_position.x, global_position.z)
 func gap() -> float: return flat().distance_to(Vector2(hero.global_position.x, hero.global_position.z))
 func near_to(p: Vector3) -> Vector3: var q := Vector2(p.x, p.z) - flat(); q = q.limit_length(wide * 0.6); return global_position + Vector3(q.x, 0, q.y)
-func fits(p: Vector2) -> bool: return Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001) and _spreads(p)
+func fits(p: Vector2) -> bool: return not herd._into(flat(), p, wide) and Hero.dry(p) and herd.way.room(p) >= minf(wide, herd.way.room(flat()) - 0.001) and _spreads(p)
 ## The Gatekeeper's gate reaches 3.3 m from him, its open leaves 4.0 m: he keeps so far from all that is tall that they never go through it.
 const TALL := ["throne", "column", "statue", "banner", "silver_tree", "oak", "willow"]; const LEAVES := 4.1; var tall_ones = null
 func _spreads(p: Vector2) -> bool:
@@ -48,8 +48,8 @@ func think(dt: float) -> void:
 	elif stun > 0: pass
 	elif gathers(): facing = lerp_angle(facing, faces(), 1.0 - exp(-9.0 * dt))
 	else:
-		if awake and (hero.down or d > leash() or flat().distance_to(home) > leash()): calm()
-		elif not awake and not Spells.peace and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
+		if awake and (hero.down or herd.safe(herd.here()) or d > leash() or flat().distance_to(home) > leash()): calm()
+		elif not awake and not Spells.peace and not herd.safe(herd.here()) and d < SEES * (0.6 if hero.low else 1.0) and not hero.down and flat().distance_to(home) < 10.0: _wake(); cool = maxf(cool, 0.8)
 		if awake: pace = _hunt(d, dt)
 		elif flat().distance_to(home) > 0.4: pace = _go(home, body.speed_of("walk"), dt)
 	body.pace = pace; body.turn_to(facing, dt)

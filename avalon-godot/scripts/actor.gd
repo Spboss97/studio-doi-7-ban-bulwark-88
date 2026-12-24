@@ -15,7 +15,7 @@ static var sheer_shader: Shader; static var skin_shader: Shader; static var deep
 const NEAR := 9.5                # metres from the camera: nearer than this it wears its fine mesh, farther the light one (nan/xa.gd)
 var body: Body; var skel := Skeleton3D.new(); var skin := MeshInstance3D.new(); var kit: MeshInstance3D; var mat: ShaderMaterial; var deep: ShaderMaterial; var player := AnimationPlayer.new(); var tree := AnimationTree.new()
 var looks := {}; var worn := {}; var hung := {}; var stance := ""; var goers: Array[AnimationNodeAnimation] = []
-var limber: Limber; var alert := 1.0; var slope := 0.0; var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0; var heard := false      # heard: its steps are listened to (stir.gd), so also behind the picture it moves every third frame
+var stride: Stride; var limber: Limber; var alert := 1.0; var slope := 0.0; var pace := 0.0; var id := ""; var variant := -1; var dead := false; var acting := ""; var act_left := 0.0; var held := ""; var held_k := 0.0; var gait := 0.0; var slot := 0; var marks: Array[float] = []; var act_t := 0.0; var act_rate := 1.0; var heard := false      # heard: its steps are listened to (stir.gd), so also behind the picture it moves every third frame
 var look: LookAtModifier3D; var springs: SpringBoneSimulator3D; var mane: SpringBoneSimulator3D; var hems: Array[Hem] = []; var gaze := Vector2.ZERO; var gaze_to := Vector2.ZERO; var blink := 0.0; var next_blink := 1.0; var next_gaze := 0.5; var lids := PackedInt32Array(); var eyes := PackedInt32Array(); var under := []; var flash := 0.0; var rng := RandomNumberGenerator.new(); var tempo := 1.0; var size := 1.0; var orbit := -1; var clock := 0.0; var lamps: Array[OmniLight3D] = []; var face := Marker3D.new(); var seen: VisibleOnScreenNotifier3D; var thrift := 0; var look_in := 0.0; var saved := 0.0; var tick := 0; var light: ArrayMesh; var paced := false; var close := false; var due := 0.0; var since := 0.0
 
 static func read(name_: String) -> Body:
@@ -124,7 +124,8 @@ func _guard(to: SpringBoneSimulator3D) -> void:
 func _swing(on: SpringBoneSimulator3D, all: Array) -> void:
 	on.setting_count = all.size()
 	for i in all.size():
-		var q: Dictionary = all[i]; on.set_root_bone_name(i, q.root); on.set_end_bone_name(i, q.end); on.set_extend_end_bone(i, true); var t := Vector3(q.tip[0], q.tip[1], q.tip[2]); on.set_end_bone_length(i, maxf(t.length(), 0.02)); on.set_end_bone_direction(i, _axis(t)); on.set_stiffness(i, q.stiff); on.set_drag(i, q.drag); on.set_gravity(i, q.grav); on.set_radius(i, q.r); on.set_enable_all_child_collisions(i, q.get("kind", "") in ["cape", "scarf", "hair"])
+		var q: Dictionary = all[i]; if String(q.root).begins_with("flow"): q = q.duplicate(); q.stiff = 0.18; q.grav = 1.7; q.drag = 0.5      # the clans' cloaks hang down, however far the creature bends; stiffer ones stood out behind it like a board
+		on.set_root_bone_name(i, q.root); on.set_end_bone_name(i, q.end); on.set_extend_end_bone(i, true); var t := Vector3(q.tip[0], q.tip[1], q.tip[2]); on.set_end_bone_length(i, maxf(t.length(), 0.02)); on.set_end_bone_direction(i, _axis(t)); on.set_stiffness(i, q.stiff); on.set_drag(i, q.drag); on.set_gravity(i, q.grav); on.set_radius(i, q.r); on.set_enable_all_child_collisions(i, q.get("kind", "") in ["cape", "scarf", "hair"])
 
 ## His loose cloth lies on the ground, and hangs over the back of a chair instead of passing through it. back: how far behind his feet the back of the chair is (0: none), high: its height. off() takes both away.
 var props_: Array[Node3D] = []
@@ -302,9 +303,14 @@ func live(dt: float) -> void:
 		limber.feel(dt); var step := minf(absf(limber.rate) * 0.30 * size, speed_of(walk_()) * 0.8)
 		if absf(limber.rate) > 0.7 and step > pace: pace = step
 		elif limber.speed < -0.35 * maxf(pace, 0.4): way = -1.0
-	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0); gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
+	var w := speed_of(walk_()); var r := speed_of("run") if player.has_animation("run") else w * 1.9; var want := pace / w if pace <= w else 1.0 + minf((pace - w) / maxf(r - w, 0.01), 1.0)
+	if stride: want = 0.0 if pace < 0.12 else 1.0 if low or pace < Stride.RUNS * size + (0.0 if gait < 1.5 else -0.3) else 2.0      # he walks or he runs, nothing between
+	gait = lerpf(gait, want, 1.0 - exp(-9.0 * dt)); tree.set("parameters/go/blend_position", gait)
 	if bends_: bow_ = move_toward(bow_, 1.0 if low else 0.0, dt / 0.32); tree.set("parameters/go_low/blend_position", minf(gait, 1.0)); tree.set("parameters/bow/blend_amount", smoothstep(0.0, 1.0, bow_))
-	var own := lerpf(w, r, clampf(gait - 1.0, 0, 1)); tree.set("parameters/tempo/scale", tempo * alert if gait < 0.15 else way * clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
+	var own := w if low else lerpf(w, r, clampf(gait - 1.0, 0, 1))
+	if stride:
+		var q := pace / own; var quick := clampf(pow(maxf(q, 0.05), 0.45), 0.55, 1.5); stride.k = clampf(q / quick, 0.35, 1.42) if pace > 0.12 else 1.0; stride.on = move_toward(stride.on, 0.0 if acting != "" and pace < 0.3 or held_k > 0.1 or dead else clampf(gait, 0.0, 1.0), dt * 6.0); tree.set("parameters/tempo/scale", tempo * alert if pace <= 0.12 else way * pace / own / stride.k); tree.set("parameters/hold/blend_amount", held_k)
+	else: tree.set("parameters/tempo/scale", tempo * alert if gait < 0.15 else way * clampf(pace / maxf(own * minf(gait, 1.0), 0.05), 0.6, 1.7) if pace > 0.05 else 1.0); tree.set("parameters/hold/blend_amount", held_k)
 	if acting != "":
 		act_t += dt * act_rate; act_left -= dt
 		if not marks.is_empty() and act_t >= marks[0]: marks.pop_front(); struck.emit(acting)

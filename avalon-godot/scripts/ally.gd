@@ -35,7 +35,7 @@ static func level(n: int) -> int: return STEPS.filter(func(s): return n >= s).si
 static func can_come(id: String, b: Bag) -> bool: return ALL.has(id) and b.friends.has(id)
 
 static func make(id: String, w: Node3D, at: Vector2, turn := 0.0) -> Ally:
-	var a := Ally.new(); a.who = id; a.world = w; a.hero = w.hero; a.roads = w.roads; a.herd = w.herd; a.bag = w.story.bag; a.name = "dong_doi_" + id; a.add_to_group("ban"); a.body = Actor.make(id); a.add_child(a.body); a.body.steady(); a.body.struck.connect(a._strikes); a.facing = turn; a.body.rotation.y = turn; a.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); a._grow(); a.hp = a.top
+	var a := Ally.new(); a.who = id; a.world = w; a.hero = w.hero; a.roads = w.roads; a.herd = w.herd; a.bag = w.story.bag; a.name = "dong_doi_" + id; a.add_to_group("ban"); a.body = Actor.make(id); a.add_child(a.body); a.body.steady(); (Stride.new().of(a.body) if a.body.skel.find_bone("toeL") >= 0 and a.body.skel.find_bone("thighL") >= 0 else null); a.body.struck.connect(a._strikes); a.facing = turn; a.body.rotation.y = turn; a.position = Vector3(at.x, Land.floor_at(at.x, at.y), at.y); a._grow(); a.hp = a.top
 	var l := a.sign_; l.font_size = 40; l.pixel_size = 0.0036; l.outline_size = 12; l.modulate = Color("f6e8c8"); l.outline_modulate = Color(0.05, 0.03, 0.0, 0.95); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.render_priority = 60; l.outline_render_priority = 59; l.position.y = float(a.body.body.meta.get("tall", 1.7)) + 0.35; l.visible = false; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.width = 900.0; a.add_child(l); return a
 
 func called() -> String: return ALL[who].name

@@ -11,7 +11,7 @@ const BACK := 9.0; const PER_HIT := 3.0
 var vigor := 100.0; var full := 100.0; var ills := Ills.new(); var gifts := Gifts.new(self); var crit := false; var known := {}
 const SNEAK := 1.35      # bent low (key Z or Ctrl): slow, hard to see, hardly to be heard (Herd._notices, Foe)
 var low := false; var sits := {}; var home_: Repose; var up_ := 0.0      # sits: the seat he is on; up_: he is just getting up
-const WALK := 2.6; const RUN := 4.7; const DASH := 9.5
+const WALK := 2.1; const RUN := 4.7; const DASH := 9.5
 const REACH := {"thuong": 2.35, "kiem": 1.80, "nang": 2.05, "dao": 1.55, "gay": 2.05, "tay": 1.25}
 const FORCE := {"thuong": 1.16, "kiem": 0.90, "nang": 1.78, "dao": 0.63, "cung": 1.03, "gay": 1.56, "tay": 0.55}      # weighed against each other with tuyen/thu-vu-khi.py
 const ORB := {"lua": "fire", "bang": "ice", "hon": "soul", "thanh": "star", "doc": "glob", "la": "star"}
@@ -27,9 +27,10 @@ func _init() -> void:
 
 func build() -> void:
 	body = Actor.make("cai"); body.tempo = 1.0; add_child(body); body.struck.connect(_land); body.finished.connect(_done)
-	for i in 2: streaks.append(Streak.new()); add_child(streaks[i])
+	Stride.new().of(body); sheath = Sheath.new().of(body); for i in 2: streaks.append(Streak.new()); add_child(streaks[i])
 	carry(bag)
 
+var sheath: Sheath; var at_peace := false; var peace_ := 99.0      # his weapon is in his hand only while he fights; how long ago that was
 func carry(b: Bag) -> void:
 	bag = b; if not b.changed.is_connected(wear): b.changed.connect(wear)
 	shown.clear(); wear(); hp = top
@@ -40,8 +41,8 @@ func wear() -> void:      # only what is new is put on
 		var t := bag.at(p); var k := "%s:%d" % [t.get("id", ""), t.get("forge", 0)]
 		if shown.get(p, ":0") == k: continue
 		shown[p] = k
-		if t.is_empty(): Gear.off(body, p)
-		elif p == "vk": Gear.arm(body, t.id, Items.glow(t.forge))
+		if t.is_empty(): Gear.off(body, p); (sheath.new_one() if p == "vk" else null)
+		elif p == "vk": Gear.arm(body, t.id, Items.glow(t.forge)); sheath.new_one(peace_ > Sheath.QUIET and not driven)
 		else: Gear.put(body, t.id, Items.glow(t.forge))
 	kind = Gear.kind_of(bag.weapon()); el = Items.element(bag.weapon()); give = bag.stats(); link = bag.resonance(); next = 0; for s in streaks: s.tint(el, 0.8 + 0.15 * Items.glow(int(bag.at("vk").get("forge", 0))))
 	var was := top; top = 120.0 + give.mau; hp = clampf(hp + maxf(top - was, 0.0), 1.0, top); whole.bell = 3.8 * (0.88 if link else 1.0) * (0.78 if link == 6 else 1.0); whole.dash = maxf(0.35, 0.9 * (1.0 - give.luot / 100.0) - (0.24 if link == 8 else 0.0))
@@ -57,7 +58,9 @@ func step(dir: Vector2, run: bool, dt: float) -> void:
 	var dep := Land.depth(global_position.x, global_position.z); var deck := Land.deck(global_position.x, global_position.z); wading = dep > 0.03 and deck < -9
 	var top_ := (SNEAK if low else RUN if run else WALK) * (1.0 + float(give.get("nhanh", 0.0)) / 100.0) * (0.5 if wading else 1.0) * (0.6 if slow > 0 else 1.0) * (1.2 if ills.has("nhanh") else 1.0) * (0.25 if strike >= 0 and move != "dash" else 1.0) * Air.help(dir); var want := dir.limit_length(1.0) * top_; var v := Vector2(velocity.x, velocity.z) - shoved
 	if dash > 0: dash -= dt; v = Vector2(sin(facing), cos(facing)) * DASH * (0.5 if wading else 1.0) * smoothstep(0.0, 0.10, dash)
-	else: v = v.move_toward(want, 24.0 * dt)
+	else:
+		if v.length() > 0.8 and want != Vector2.ZERO: want *= lerpf(0.35, 1.0, clampf(0.5 + 0.7 * v.normalized().dot(want.normalized()), 0.0, 1.0))      # round a sharp corner he slows down instead of gliding sideways
+		v = v.move_toward(want, (24.0 if want == Vector2.ZERO else 17.0) * dt)
 	shoved = shove; v += shoved; shove *= exp(-5.0 * dt); if shove.length() < 0.2: shove = Vector2.ZERO
 	for ax in 2:   # look ahead on each axis alone, so he slides along a bank instead of sticking to it
 		var q := Vector2(global_position.x, global_position.z); q[ax] += v[ax] * dt + signf(v[ax]) * 0.22
@@ -182,8 +185,9 @@ func awaken() -> void:
 func eat(id: String) -> void: var q: Array = Craft.MEALS[id]; heal(q[3]); for k in q[4]: ills.put(k, q[4][k])
 func pick_up() -> void: if strike < 0: _do("pick")
 func heal(n: float) -> void: hp = minf(top, hp + n * (0.6 if ills.has("doc") else 1.0))
-func _do(m: String) -> void: stand(true); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
+func _do(m: String) -> void: stand(true); (bend(false) if m not in ["pick", "drink"] else null); _put_back(); (_draw() if m in blows() or m == "bell" else null); move = m; strike = 0.0; rest = 0.0; asked = false; land_ = 0; body.play(m)
 func _put_back() -> void: if body.hung.has("bell"): Gear.lend(body, "")
+func _draw() -> void: peace_ = 0.0; sheath.draw()
 func _done(m: String) -> void: if m == move: move = ""; strike = -1.0; _put_back()
 
 func power() -> float: return 15.0 * (1.0 + give.cong / 100.0) * (0.8 if ills.has("yeu") else 1.0) * (1.15 if ills.has("manh") else 1.0)
@@ -236,6 +240,7 @@ func suffer(n: float, from: Vector3, b := {}) -> void:
 	n *= (1.15 if ills.has("giap") else 1.0) * (0.85 if ills.has("chuong") else 1.0) * (0.8 if ills.has("thep") else 1.0); ills.after(b, n, 0.6 if b.get("king", false) else 0.35)
 	stand(true); bend(false); hp -= n; Fx.shake = maxf(Fx.shake, 0.25); safe = 0.25; body.flash = 1.0; if hp > 0 and Time.get_ticks_msec() > sore: sore = Time.get_ticks_msec() + 900; Sound.at("cai-dau", global_position)      # not at every blow
 	if b.get("slow", false): slow = 0.45 if link == 4 else 1.3; ills.put("cham", slow)
+	peace_ = minf(peace_, 0.0) if not sheath.away else peace_
 	if strike < 0: body.play("hit")
 	if hp > 0:
 		gifts.on("hurt")
@@ -264,7 +269,10 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void: animate(minf(dt, 0.05))
 
 func animate(dt: float) -> void:
-	gifts.clock += dt
+	gifts.clock += dt; peace_ = 0.0 if strike >= 0 and move in blows() else peace_ + dt
+	if driven and not at_peace:      # a film, or a test that moves him: what he carries is in his hand
+		if sheath.away: sheath.draw()
+	elif not sheath.away and strike < 0 and not down and (peace_ > Sheath.QUIET or sits or busy and peace_ > 0.6): sheath.put_away(not sits.is_empty())
 	for k in wait: wait[k] = maxf(0.0, wait[k] - dt)
 	safe = maxf(0.0, safe - dt); rising = maxf(0.0, rising - dt); slow = maxf(0.0, slow - dt)
 	if not down:
@@ -292,6 +300,6 @@ func _trail(dt: float) -> void:   # the streak the edge draws through the air be
 
 func _tread(dt: float) -> void:      # a footfall every half stride of the walk he does
 	if speed < 0.4 or down or dash > 0: trod = 0.3; return
-	var how := "sneak" if low else "run" if speed > 3.6 else "walk"; if not body.player.has_animation(how): how = "walk"
-	trod += speed * dt; if trod < maxf(0.35, body.speed_of(how) * body.length_of(how) * 0.5): return
+	var how := "sneak" if low else "run" if body.gait > 1.5 else "walk"; if not body.player.has_animation(how): how = "walk"
+	trod += speed * dt; if trod < maxf(0.35, body.speed_of(how) * body.length_of(how) * 0.5 * body.stride.k): return
 	trod = 0.0; var w: Node = get_tree().current_scene; Sound.at(Sound.steps(w if w and "heaven" in w else null, global_position), global_position, -9.0 if low else 0.0 if speed > 3.6 else -4.0)

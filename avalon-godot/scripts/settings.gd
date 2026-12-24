@@ -1,9 +1,9 @@
 class_name Settings
 extends CanvasLayer
-## The settings: F10 in every land, the button on the first screen. On the left what can be set, on the right the leaf of it. Only Audio can do something yet: how loud the music, the land and the effects are, heard at once and kept (Sound.put_level). The others wait for their work: _leaf(name) gives the box to fill.
+## The settings: F10 in every land, the button on the first screen. On the left what can be set, on the right the leaf of it. Gameplay holds the difficulty. Audio: how loud the music, the land and the effects are, heard at once and kept (Sound.put_level). The others wait for their work: _leaf(name) gives the box to fill.
 ## What is spoken goes with the effects: three bars, not four.
 
-const TABS := ["Video", "Graphics", "Audio", "Controls", "Language"]
+const TABS := ["Gameplay", "Video", "Graphics", "Audio", "Controls", "Language"]
 const AUDIO := [["Nhac", "Music"], ["Canh", "Ambience"], ["Tieng", "Sound Effects"]]
 var story: Node3D; var was := false; var root := PanelContainer.new(); var bars := {}; var tells := {}; var page: VBoxContainer; var tabs := VBoxContainer.new(); var leaves := {}; var on := ""
 
@@ -17,6 +17,9 @@ func begin(s: Node3D = null) -> Settings:
 	tabs.custom_minimum_size.x = 170; tabs.add_theme_constant_override("separation", 8); both.add_child(tabs); var hold := VBoxContainer.new(); hold.custom_minimum_size = Vector2(620, 300); both.add_child(hold)
 	for n in TABS: hold.add_child(_leaf(n))
 	page = leaves.Audio; for q in AUDIO: _bar(q[0], q[1])
+	leaves.Gameplay.add_child(Grade.choice(func(b: Button, _c: Color):      # how hard it is: the same four as on the first screen (grade.gd)
+		for q in [["normal", "nut"], ["hover", "nut_re"], ["pressed", "nut_chinh"], ["hover_pressed", "nut_chinh"], ["focus", "nut"]]: b.add_theme_stylebox_override(q[0], Frame.of(q[1], 24.0, Vector2(8, 6)))
+		b.focus_mode = Control.FOCUS_NONE)); leaves.Gameplay.add_child(_label("A new difficulty takes hold on the next map you enter.", 16, Color(1, 1, 1, 0.55)))
 	for n in TABS: if leaves[n].get_child_count() == 1: leaves[n].add_child(_label("Coming soon", 19, Color(1, 1, 1, 0.45)))
 	turn("Audio")
 	if s: _cog.call_deferred()

@@ -1,6 +1,6 @@
 class_name Loot
 extends Node3D
-## Something to be taken: it hangs above a small ring of light in the colour of its rank. A chest, a barrel or a jar gives several of them.
+## Something to be taken: it hangs there with a few small stars about it in the colour of its rank. A chest, a barrel or a jar gives several of them.
 
 const NEAR := 1.7
 var id := ""; var thing: Thing; var lid: Thing; var clock := 0.0; var from := Vector3.ZERO; var to := Vector3.ZERO; var flying := 0.0; var turn_ := 0.0; var glows: Array[ShaderMaterial] = []; var taken := false; var holds := []; var opened := false; var key := ""; var stays := INF; var wild := false; var secret := 0; var shown := 0.0      # secret 1 to 3: how well it is hidden; it does not shine until he is near
@@ -25,13 +25,21 @@ func _ready() -> void:
 		if id.contains("ruong"): _glow(Color("ffd98a") if id == "vp-ruong_vang" else Color("8fc8ff") if id == "vp-ruong_sat" else Color("c9a878"), 0.62, id != "vp-ruong_go")
 		return
 	add_to_group("loot"); var r := Items.rank(id); var box := thing.look.mesh.get_aabb(); var big := maxf(box.size.x, maxf(box.size.y, box.size.z)); var s := clampf((1.25 if id.begins_with("vk-") else 0.62 if gear() else 0.42) / big, 0.5, 2.6); thing.scale = Vector3.ONE * s; thing.rotation = Vector3(0.0, 0.0, -0.5 if id.begins_with("vk-") else 0.0); thing.position = Vector3(0, 0.30 + box.size.y * s * 0.5, 0) - thing.basis * box.get_center(); _glow(Items.COLS[r], 0.46 if gear() else 0.30, gear() and r >= 2)
-	if wild: s = clampf(0.70 / big, 0.8, 5.0); thing.scale = Vector3.ONE * s; thing.rotation = Vector3.ZERO; thing.position = Vector3(-box.get_center().x * s, -box.position.y * s - 0.02, -box.get_center().z * s); rotation.y = turn_; position = to; for g in glows: g.set_shader_parameter("k", 0.35); g.set_shader_parameter("pull", 0.03)      # the light lies under it, not over its foot
+	if wild: s = clampf(0.70 / big, 0.8, 5.0); thing.scale = Vector3.ONE * s; thing.rotation = Vector3.ZERO; thing.position = Vector3(-box.get_center().x * s, -box.position.y * s - 0.02, -box.get_center().z * s); rotation.y = turn_; position = to; for g in glows: g.set_shader_parameter("k", 0.55)      # what grows there: barely a glint
 
-func _glow(c: Color, r: float, beam: bool) -> void:
-	var m := Fx._mat("fx_ground"); var n := MeshInstance3D.new(); n.mesh = Fx.sheet; m.set_shader_parameter("what", 17); m.set_shader_parameter("size", Vector2(r, r)); m.set_shader_parameter("arg", 6.0); n.material_override = m; glows.append(m); if Fx.land: m.set_shader_parameter("land", Fx.land); m.set_shader_parameter("land_box", Fx.land_box)
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); add_child(n)
-	if beam: var b := MeshInstance3D.new(); b.mesh = Fx.grid; var q := Fx._mat("fx_shape"); q.set_shader_parameter("form", 1); q.set_shader_parameter("what", 2); q.set_shader_parameter("dim", Vector4(r * 0.34, r * 0.42, 2.6, 1.0)); q.set_shader_parameter("power", 0.38); b.material_override = q; b.custom_aabb = AABB(Vector3(-1, 0, -1), Vector3(2, 3, 2)); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(b); glows.append(q)
-	for g in glows: g.set_shader_parameter("c1", c.lightened(0.15)); g.set_shader_parameter("c2", c.darkened(0.45)); g.set_shader_parameter("k", 0.8)
+static var stars: ArrayMesh; static var twinkle: Shader
+static func _stars() -> ArrayMesh:      # six small squares; the shader turns them to the eye and lets them come and go
+	if stars == null:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 6: for q in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: st.set_uv(q); st.set_uv2(Vector2(i + 1.0, 0)); st.add_vertex(Vector3.ZERO)
+		stars = st.commit(); twinkle = load("res://shaders/twinkle.gdshader")
+	return stars
+## No light on the thing itself nor on the ground: only a few quiet stars in the colour of its rank. fine: something rare has livelier ones.
+func _glow(c: Color, r: float, fine: bool) -> void:
+	var n := MeshInstance3D.new(); n.mesh = _stars(); var m := ShaderMaterial.new(); m.shader = twinkle; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-1, -0.2, -1), Vector3(2, 2, 2)); add_child(n); glows.append(m); clock = fmod(absf(to.x * 3.7 + to.z * 5.3), 7.0) if is_box() or wild else clock
+	m.set_shader_parameter("c1", c.lightened(0.35)); m.set_shader_parameter("box", Vector3(r * 0.8, 0.75 if is_box() else 0.62, r * 0.8)); m.set_shader_parameter("big", 0.075 if fine else 0.055); m.set_shader_parameter("k", 1.0 if fine else 0.8)
+	if thing: thing.heat(0)
+	for q in [thing, lid]: if q and q.lamp: q.lamp.queue_free(); q.lamp = null
 
 func _process(dt: float) -> void:
 	clock += dt; for g in glows: g.set_shader_parameter("t", clock)

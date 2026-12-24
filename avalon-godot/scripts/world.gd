@@ -54,7 +54,7 @@ func _ready() -> void:
 	for nm in LAYERS: var q := Node3D.new(); q.name = nm; add_child(q); layer.append(q)
 	layer[4].add_child(solids)
 	var args := OS.get_cmdline_user_args(); var file := Land.file if Land.file else "res://maps/trai-dam-lay.json"
-	if args and args[0] in ["album", "works"] and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
+	if args and args[0] in ["album", "works", "yen"] and Land.file == "": file = "res://maps/%s.json" % args[2]; Land.file = file
 	for a in args: if a.ends_with(".json"): file = a
 	key = file.get_file().get_basename()
 	args = PackedStringArray(words()); plan = JSON.parse_string(FileAccess.get_file_as_string(file)); Land.read(plan); Land.make(); B = Biome.of(plan); Biome.paint(B)
@@ -200,14 +200,33 @@ func _things() -> void:
 	if plan.get("castle", false): castle = Castle.build(self)
 	var out: Array = plan.get("border", [])
 	if not castle.is_empty(): return
-	if out.is_empty():   # what stands beyond the part one can walk in
-		for i in 400:
-			var p := Vector2(rng.randf_range(-31, 31), rng.randf_range(-24, 20)); var e := Land.EDGE.grow(1.6)
+	var heart := Rect2(-19.8, -13.6, 39.8, 28.2)      # what the plan of the map speaks of; round it lies open wood, and round that the rim
+	if Land.RIM or out.is_empty():
+		for i in 620 if Land.RIM else 400:
+			var p := Vector2(rng.randf_range(-33, 33), rng.randf_range(-27, 20)) if Land.RIM else Vector2(rng.randf_range(-31, 31), rng.randf_range(-24, 20)); var e := heart if Land.RIM else Land.EDGE.grow(1.6)
+			if Land.RIM and (Land.trodden(p.x, p.y) > 0.12 or [plan.start, plan.exit].any(func(q): return p.distance_to(Vector2(q[0], q[1])) < 4.0)): continue
 			if e.has_point(p) or p.y > Land.EDGE.end.y + 0.5 or not out.all(func(q): return p.distance_to(Vector2(q[1], q[2])) > 3.4) or not free_at(p, 1.0): continue
 			var d := Land.depth(p.x, p.y)
 			if d < 0.1: out.append([B.trees[rng.randi() % B.trees.size()], p.x, p.y])
 			elif i % 4 == 0 and int(plan.get("land", 3)) in [3, 6]: out.append(["dead_tree", p.x, p.y])
-	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(_foot(q[1], q[2]), -0.75))
+	if Land.RIM: _gaps(bodies)
+	for q in out: put(bodies.call(q[0]), q[1], q[2], rng.randf() * TAU, known(q[0])[1] if Land.RIM and Land.EDGE.grow(0.6).has_point(Vector2(q[1], q[2])) else Vector2.ZERO, rng.randf_range(0.9, 1.15), maxf(_foot(q[1], q[2]), -0.75))
+
+## Where a road goes out through the rim a fence bars it: he sees why he goes no further.
+func _gaps(bodies: Callable) -> void:
+	for l in Land.ROADS: for i in l.size() - 1:
+		var a: Vector3 = l[i]; var b: Vector3 = l[i + 1]
+		for side in [Land.EDGE.position.x + 0.2, Land.EDGE.end.x - 0.2]:
+			if (a.x - side) * (b.x - side) >= 0.0: continue
+			var z := lerpf(a.y, b.y, (side - a.x) / (b.x - a.x)); var n := ceili(lerpf(a.z, b.z, 0.5) + 0.6)
+			if not is_nan(Land.north) and z < Land.EDGE.position.y or Land.depth(side, z) > 0.1: continue
+			for k in range(-n + 1, n): put(bodies.call("fence"), side, z + k * 1.9, PI / 2, known("fence")[1])
+	if not is_nan(Land.south): return      # a lake shows by itself where the land ends
+	var x := Land.EDGE.position.x + 1.0; var low := Land.EDGE.end.y - 0.55; var own := RandomNumberGenerator.new(); own.seed = hash("rao" + key)      # the bank nearest to the eye is seen from above and would hardly show
+	while x < Land.EDGE.end.x - 1.0:
+		var kind := "rocks" if own.randf() < 0.3 else "fence"; var K: Array = known(kind)
+		if Land.depth(x, low) < 0.0 and Land.trodden(x, low) < 0.4 and free_at(Vector2(x, low), 0.5): put(bodies.call(kind), x, low, own.randf_range(-0.06, 0.06) if kind == "fence" else own.randf() * TAU, K[1])
+		x += 1.9 if kind == "fence" else 2.3
 
 # ---------------------------------------------------------------- the people of the camp
 const GUESTS := {"c03-m01": "lunet"}      # someone met on one map only
@@ -261,13 +280,17 @@ func _dwellers() -> Array:   # who lives here: as the plan says, or the merchant
 
 func _dress(q: Array, who := "", may_turn := true) -> void:   # his anvil, his table, his sieve: they are set down with him, and he stands before them
 	var l := works.dress(who if who else q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), may_turn); q[1] = l[0].x; q[2] = l[0].y; q[3] = rad_to_deg(l[1])
+	if q.size() > 4 and q[4] == "work" and works.last.is_empty() and not ((who if who else q[0]).ends_with("dan_1") and _on_field(q)): q[4] = ""      # no room for what he works at, or nothing made for his trade: then he only stands there. Nobody works at the air
+
+## The farmer hoes only on a field: a thing of the map whose name begins with "field" (none is made yet).
+func _on_field(q: Array) -> bool: return plan.get("things", []).any(func(t): return str(t[0]).begins_with("field") and Vector2(t[1], t[2]).distance_to(Vector2(q[1], q[2])) < 3.0)
 
 func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to stroll between]
 	var talks := "res://maps/loi/%s.json" % key; var chat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(talks)) if FileAccess.file_exists(talks) else {}      # who -> ten lines of small talk
 	chat.merge(JSON.parse_string(FileAccess.get_file_as_string("res://maps/loi/chuong.json")))   # what the ones of a chapter say is the same on all its maps
 	var tale := Legend.of(key)      # a quiet hidden map: who lives there tells a hidden tale (scripts/legend.gd)
 	var all_ := _dwellers()
-	if tale: for q in all_: if q.size() > 4 and q[4] == "work": _dress(q, "ke_" + q[0] if q[0].begins_with("dan_") else q[0], false)
+	if tale: for q in all_: if q.size() > 4 and q[4] == "work": _dress(q, "ke_" + q[0] if q[0].begins_with("dan_") else q[0])
 	if plan.has("folk") and not tale:
 		all_ = all_.duplicate(true)
 		for q in all_: taken.append([Vector2(q[1], q[2]), 0.45])
@@ -481,7 +504,7 @@ func _leaf_picture() -> ImageTexture:
 func _camera(k: float) -> void:
 	var h := him(); var to := h + Vector3(0, 0.7, 0); var up := deg_to_rad(lerpf(43, 24, close))
 	if partner: to = to.lerp(partner.global_position + Vector3(0, 1.1, 0), 0.55)
-	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, -17, 17)
+	if not free_cam: aim = aim.lerp(to, k); aim.x = clampf(aim.x, Land.EDGE.position.x + 2.2, Land.EDGE.end.x - 2.4) if Land.RIM else clampf(aim.x, -17, 17)
 	var away := lerpf(far, minf(far, 6.2), close); cam.global_position = aim + Vector3(0, sin(up), cos(up)) * away; cam.look_at(aim)
 	if film: film.look(cam)
 	if Fx.shake > 0.01: var t := Time.get_ticks_msec() * 0.001; cam.h_offset = sin(t * 71.0) * Fx.shake * 0.10; cam.v_offset = sin(t * 83.0 + 1.0) * Fx.shake * 0.10
@@ -491,7 +514,7 @@ func _camera(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("hero_pos", h); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 
 func _process(dt: float) -> void:
-	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6
+	if at_exit: at_exit.visible = after != "" and Vector2(hero.global_position.x - plan.exit[0], hero.global_position.z - plan.exit[1]).length() < 2.6 or Land.RIM and after != "" and absf(hero.global_position.x - Land.EDGE.end.x) < 2.2 and plan.exit[0] > 0 and Land.trodden(hero.global_position.x, hero.global_position.z) > 0.3
 	var t := Time.get_ticks_msec() / 1000.0; clock.modulate.a = 0.0 if Speech.on else 1.0; hint.modulate.a = clock.modulate.a; clock.text = heaven.words() + ("" if pace < 0 else "\n%d FPS, %s" % [Engine.get_frames_per_second(), PACES[pace][0]]); tally.position.y = tall_ + (0 if pace < 0 else 28); RenderingServer.global_shader_parameter_set("g_time", t)
 	for l in lamps: var o: float = l[2]; var w := sin(t * 9.1 + o) * 0.5 + sin(t * 15.7 + o * 3) * 0.3 + sin(t * 4.3 + o * 7) * 0.4; l[0].light_energy = l[1] * heaven.lamps * (1 + 0.10 * w)   # only the brightness flickers: a lamp that moves would draw its shadows anew in every frame
 	_company(dt); _camera(1 - exp(-7.0 * dt))
@@ -523,7 +546,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------------------------------------------------------------- creatures
 var many := 0
 func _herd(ui: CanvasLayer) -> void:   # in the game 50 on the first map of a chapter, 100 on the last; in tests and pictures none, unless quai=N asks for them
-	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "nv", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am", "ket"] or "phu" in words() or "loi" in words(), words().is_empty()); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); add_child(menu); menu.begin(self); errand.begin(self); repose.begin(self, ui)
+	hero.collision_layer = 8; hero.collision_mask = 1 | 2 | 4; layer[5].add_child(herd); herd.begin(self, solids, folk); var args := OS.get_cmdline_user_args(); layer[5].add_child(story); story.begin(self, hero, plan, words().is_empty() or words()[0] in ["play", "quest", "nv", "fps", "quai", "choi", "hud", "ruong", "ban", "an", "loi-an", "am", "ket"] or "phu" in words() or "loi" in words(), words().is_empty()); herd.settle(); many = 0 if words() else -1; hidden.begin(self, ui); legend.begin(self, ui); add_child(menu); menu.begin(self); errand.begin(self); repose.begin(self, ui)
 	for a in args: if a.begins_with("quai="): many = int(a.trim_prefix("quai="))
 	tally.add_theme_font_size_override("font_size", 20); tally.add_theme_color_override("font_color", Color("f0e6cc")); tally.add_theme_constant_override("outline_size", 6); tally.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ui.add_child(tally); tally.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24); tally.grow_horizontal = Control.GROW_DIRECTION_BEGIN; tally.position.y += 62; tall_ = tally.position.y; tally.visible = many != 0
 	for a in args: if a.begins_with("ban="): story.bag.friends[a.substr(4)] = 0; story.bag.ally = a.substr(4)      # for tests: who goes with him
@@ -570,7 +593,7 @@ func _title(ui: CanvasLayer) -> void:
 	var last: Array = Land.ENDS.get(key, []); if not plan.has("stage") and last.is_empty(): return
 	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.get("stage", 1)); var to := Land.next_of(key, n, s); after = "res://maps/%s.json" % to if to else ""
 	if after and not FileAccess.file_exists(after) or plan.has("hidden"): after = ""
-	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
+	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 210); at_exit.add_theme_font_size_override("font_size", 34); at_exit.add_theme_color_override("font_color", Color("ffe9b0")); at_exit.add_theme_constant_override("shadow_outline_size", 12)      # above the row of skills, which used to cover it
 	if words().size() > 1: return
 	var t := Label.new(); t.text = "%s\n%s" % [last[1], plan.name] if last else "Chương %d · %s\n%s" % [n, "map ẩn" if plan.has("hidden") else "màn %d" % s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
 	if heaven.idea: var y := Label.new(); y.text = heaven.idea; y.add_theme_font_size_override("font_size", 21); y.add_theme_color_override("font_color", Color("efe9da")); y.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; y.custom_minimum_size = Vector2(860, 0); t.add_child(y); y.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); y.position.y += 64
@@ -710,6 +733,29 @@ func _do_album(dir: String) -> void:   # album DIR c01-m01 c01-m02 ... : three v
 	print("album ", key); var n := keys.find(key) + 1
 	if n >= keys.size(): get_tree().quit()
 	else: Land.file = "res://maps/%s.json" % keys[n]; get_tree().change_scene_to_file("res://main.tscn")
+## yen - MAP MAP … quai=N: is the ground where people live safe? He stirs up the creatures, runs into the camp and waits there: none may come in, none may go on hunting him, and the people stay inside.
+func _do_yen(_dir := "") -> void:
+	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); var bad := {}; var say := func(what: String, at: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] == 1: print("  FAIL ", key, " ", what, " ", at)
+	hero.driven = true; if herd.all.is_empty() and herd.refuge: creatures(-1, true)
+	for b in herd.all: if herd.safe(b.at): say.call("set out inside", b.name)
+	for f in folk: if not herd.safe(Vector2(f.position.x, f.position.z)): say.call("somebody lives outside", f.id)
+	if herd.refuge and herd.all:
+		var first: Beast = herd.all[0]; for b in herd.all: if b.at.distance_to(herd.refuge[0][0]) < first.at.distance_to(herd.refuge[0][0]): first = b
+		hero.place(Vector3(first.at.x + 1.6, 0, first.at.y), 0.0); hero.hp = 1e9; for b in herd.all: b.mood = "hunt"
+		for i in 60: await get_tree().physics_frame
+		var c: Vector2 = herd.refuge[0][0]; hero.place(Vector3(c.x, 0, c.y), 0.0); var hunted := 0
+		for i in 60 * 16:
+			await get_tree().physics_frame
+			if i % 10: continue
+			for b in herd.all:
+				if herd.safe(b.at, -0.05): say.call("a creature inside", "%s at %.1f %.1f after %.1f s" % [b.name, b.at.x, b.at.y, i / 60.0])
+				if i > 300 and b.mood == "hunt": hunted += 1
+			for f in folk: if f.roads and not herd.safe(Vector2(f.position.x, f.position.z), 0.1): say.call("somebody went out", "%s at %.1f %.1f" % [f.id, f.position.x, f.position.z])
+		if hunted: say.call("still hunted in the camp", str(hunted))
+	print("YEN ", key, " OK" if bad.is_empty() else " FAIL " + str(bad), " circles ", herd.refuge.map(func(q): return "%.1f %.1f r%.1f" % [q[0].x, q[0].y, q[1]]), " creatures ", herd.all.size()); var n := keys.find(key) + 1
+	if n >= keys.size(): get_tree().quit()
+	else: Land.file = "res://maps/%s.json" % keys[n]; get_tree().change_scene_to_file("res://main.tscn")
+
 func _do_works(dir: String) -> void:   # works DIR c01-m01 ... : has everybody who works something to work at, and a smith his anvil under the hammer? DIR "-": no pictures
 	var keys := words().slice(2); var key := Land.file.get_file().get_basename(); var bad := []; hint.visible = false; clock.visible = false; hero.driven = true
 	for c: CanvasLayer in find_children("*", "CanvasLayer", true, false): c.visible = false
@@ -720,7 +766,7 @@ func _do_works(dir: String) -> void:   # works DIR c01-m01 ... : has everybody w
 		if kind == "tho_ren" and not ("anvil" in had or "bar" in had): bad.append("a smith without an anvil: " + f.id)
 		if kind in Workplace.KIT or Workplace.of(kind) in Workplace.KIT: print("  %s %s: %s of %d" % [key, f.id, ", ".join(had), Workplace.KIT[Workplace.of(kind)].size()])
 		if dir == "-" or had.is_empty(): continue
-		heaven.set_now(11.0, "nang"); var t := f.home; var at_ := Workplace.out(me, t, 2.3, 3.3); hero.place(Vector3(me.x - sin(t) * 1.6, 0, me.y - cos(t) * 1.6), 0.8); hero.visible = false; free_cam = true; f.talking = false; f.body.hold("work" if f.chore else "", 0.0)
+		heaven.set_now(11.0, "quang"); var t := f.home; var at_ := Workplace.out(me, t, 2.3, 3.3); hero.place(Vector3(me.x - sin(t) * 1.6, 0, me.y - cos(t) * 1.6), 0.8); hero.visible = false; free_cam = true; f.talking = false; f.body.hold("work" if f.chore else "", 0.0)
 		for i in 14: await get_tree().process_frame
 		var y := f.position.y; set_process(false); cam.look_at_from_position(Vector3(at_.x, y + 2.2, at_.y), f.position + Vector3(sin(t) * 0.5, 0.75, cos(t) * 0.5)); cam.fov = 42; for i in 3: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s-%s.jpg" % [dir, key, f.id.replace(":", "_")], 0.9); set_process(true)
@@ -745,7 +791,7 @@ func _do_dao(_dir := "") -> void:
 		var p := Vector2(randf_range(Land.EDGE.position.x, Land.EDGE.end.x), randf_range(Land.EDGE.position.y, Land.EDGE.end.y)); if roads.room(p) < 0.6 or reach[roads.cell(p)] == Way.FAR or folk.any(func(f): return Vector2(f.position.x, f.position.z).distance_to(p) < 1.2): continue
 		var f := Folk.make(Cast.villager(free_.size() % 3, int(plan.get("land", plan.get("chapter", 1)))), "Người %d" % free_.size(), [], p, randf() * TAU, Land.floor_at); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f); folk.append(f); f.roam_on(roads, folk, trail, herd); free_.append(f)
 	var say := func(what: String, where: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] <= 3: print("FAIL ", what, " ", where)
-	var slow := {}; var pair := {}; var y := {}; var seen := {}; var open_ := 0
+	var tread := {}; var slow := {}; var pair := {}; var y := {}; var seen := {}; var open_ := 0
 	for k in reach.size(): open_ += int(reach[k] < Way.FAR)
 	for i in int(mins * 3600):
 		await get_tree().physics_frame
@@ -756,7 +802,10 @@ func _do_dao(_dir := "") -> void:
 			if not Land.open(v.x, v.y): say.call("in deep water or on rock", nm)
 			if absf(p.y - Land.floor_at(v.x, v.y)) > 0.05: say.call("not on the ground", nm)
 			if y.has(f) and absf(p.y - y[f]) > 0.45: say.call("a jump in height", nm + " by %.2f" % (p.y - y[f]))
-			y[f] = p.y
+			y[f] = p.y; var tr: Array = tread.get_or_add(f, [v, 0])      # his legs go, and he does not
+			if f.body.held_k > 0.6 and tr[0].distance_to(v) > 0.08: say.call("slides while it works or talks", nm)
+			if f.body.pace < 0.3 or tr[0].distance_to(v) > 0.25: tread[f] = [v, 0]
+			else: tr[1] += 1; if tr[1] == 14: say.call("treads on the spot", nm)
 			for o in folk:
 				if o == f: continue
 				var d := Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length(); var key_ := [f, o]; pair[key_] = pair.get(key_, 0) + 1 if d < 0.40 else 0; if pair[key_] == 5: say.call("one inside another", nm + " and " + o.who)
@@ -1134,7 +1183,7 @@ func _grade() -> void:
 		for i in l.size() - 1:
 			for k in 24:
 				var a: Vector3 = l[i]; var p := Vector2(a.x, a.y).lerp(Vector2(l[i + 1].x, l[i + 1].y), k / 24.0)
-				if absf(p.x) > 19.2: continue
+				if absf(p.x) > Land.EDGE.end.x: continue
 				if Land.depth(p.x, p.y) > Land.DEEP and Land.deck(p.x, p.y) < -9: if not told.has("w%d%d" % [i, l.size()]): told["w%d%d" % [i, l.size()]] = 1; add.call(8, "a road runs through deep water at %s and there is no bridge there" % P.call(p.x, p.y))
 				var b: String = blocked.call(p, 0.1)
 				if b and not told.has(b): told[b] = 1; add.call(4, b + " stands on the middle line of a road; move it aside")

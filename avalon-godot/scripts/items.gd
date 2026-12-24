@@ -169,9 +169,10 @@ static func gives(id: String, forge := 0, extra := []) -> Dictionary:      # eve
 static func of_rank(r: int, places := PLACES) -> Array: return ALL.keys().filter(func(k): return ALL[k][1] == r and place(k) in places and ALL[k][4] != AWAKE)      # his own sword is never found, given or sold
 
 ## A find by chance. luck 0 to 3: a barrel, a monster, an iron chest, a golden one; 4 to 6: a chest hidden well, better, best. land: a relic only of a chapter he has been to. have: what he owns already, he rather finds something else.
-const ODDS := [[74, 22, 4, 0, 0], [50, 34, 14, 2, 0], [20, 38, 32, 10, 0], [0, 18, 46, 34, 2], [10, 38, 36, 15, 1], [0, 20, 44, 31, 5], [0, 0, 36, 52, 12]]
+## What is common is found often, what is rare seldom; each chapter further on shifts it a little towards the better (LATER).
+const ODDS := [[82, 16, 2, 0, 0], [64, 28, 7, 1, 0], [42, 38, 16, 4, 0], [12, 42, 34, 11, 1], [34, 40, 20, 6, 0], [8, 38, 38, 15, 1], [0, 20, 45, 31, 4]]; const LATER := 0.06
 static func roll(rng: RandomNumberGenerator, luck: int, where := "", land := 1, have := []) -> String:
-	var W: Array = ODDS[clampi(luck, 0, 6)]; var x := rng.randf() * 100.0; var r := 0
+	var W: Array = ODDS[clampi(luck, 0, 6)]; var x := pow(rng.randf(), 1.0 / (1.0 + LATER * (land - 1))) * 100.0; var r := 0
 	while r < 4 and x >= W[r]: x -= W[r]; r += 1
 	var all := of_rank(r).filter(func(k): return (where == "" or place(k) == where) and chapter(k) <= land); var new := all.filter(func(k): return not k in have)
 	if new: all = new

@@ -42,31 +42,43 @@ const KIT := {
 ## how much ground each piece takes (a round foot), and whether it stops feet
 const FOOT := {"anvil": 0.33, "hearth": 0.52, "pail": 0.20, "blades": 0.48, "sacks": 0.36, "box": 0.36, "ash": 0.0, "skeps": 0.50, "jars": 0.30, "lectern": 0.26, "rug": 0.0, "seat": 0.20, "marver": 0.28, "kiln": 0.58, "flowers": 0.22, "moths": 0.14, "vein": 0.40, "wood": 0.42, "hide": 0.50, "armour": 0.26, "wheel": 0.34,
 	"=pots": 0.60, "=net_heap": 0.50, "=ore": 0.55, "=mine_cart": 0.68, "=net_rack": 0.60, "=casks": 0.68, "=sword_grave": 0.42, "=candles": 0.40, "=wash_tub": 0.46, "=cauldron": 0.55}
+const WAY := 0.90      # room for a man to walk through
 const LAMP := {"hearth": [Vector3(0, 0.95, 0.35), Color("ff7a2c"), 1.7, 4.4], "kiln": [Vector3(0, 0.95, 0.75), Color("ff8a35"), 1.7, 4.4], "t_candles": [Vector3(0, 1.15, 0), Color("ffc060"), 1.0, 3.2], "moths": [Vector3(0, 1.62, 0.1), Color("a8d8ff"), 1.4, 4.2], "=candles": [Vector3(0, 0.8, 0), Color("ffc060"), 1.2, 3.6]}
 const V := Vector3.ZERO; const OAK := Color("7d5c3a"); const PALE := Color("a98d66"); const IRON := Color("4b4d52"); const CLAY := Color("a5633f"); const STRAW := Color("c2a05a"); const LINEN := Color("cfc4a8")
-var w: Node3D; var done := {}      # who and where -> how many pieces stand there
+var w: Node3D; var last := []; var done := {}      # who and where -> how many pieces stand there
 static func T(p: Vector3, e := Vector3.ZERO) -> Transform3D: return Transform3D(Basis.from_euler(e), p)
 static func of(who: String) -> String: return "chu_vu_khi" if who.begins_with("chu_vu_khi") else who
 static func foot(k: String) -> float: return 0.40 if k.begins_with("t_") else FOOT[k]
 static func out(p: Vector2, turn: float, x: float, z: float) -> Vector2: return p + Vector2(x * cos(turn) + z * sin(turn), -x * sin(turn) + z * cos(turn))
 
 ## Which of his things have room here: nothing solid under them, off the way through the map, level with his feet.
-func fits(who: String, p: Vector2, turn: float) -> Array:
+func fits(who: String, p: Vector2, turn: float, other := false, sure := false) -> Array:      # other: what stands at his sides changes places. sure: look closely whether the ways stay open where it is narrow
 	var l := []; var y := Land.floor_at(p.x, p.y)
 	for q in KIT.get(of(who), []):
+		if other and absf(q[1]) > 0.5: q = [q[0], -q[1], q[2], -q[3]]
 		var a := out(p, turn, q[1], q[2]); var r: float = foot(q[0]); var h: float = Land.floor_at(a.x, a.y) - y
-		if not Hero.dry(a) or not Land.open(a.x, a.y) or Land.deck(a.x, a.y) > -9.0 or absf(h) > (0.07 if l.is_empty() and q == KIT[of(who)][0] else 0.22) or w.roads.room(a) < r + 0.06: continue
+		if not Hero.dry(a) or not Land.open(a.x, a.y) or Land.deck(a.x, a.y) > -9.0 or absf(h) > (0.07 if l.is_empty() and q == KIT[of(who)][0] else 0.22) or w.roads.room(a) < r + 0.02: continue
+		var gap: float = w.roads.room(a) - r; if gap > 0.12 and gap < WAY and w.roads.room(a) < Way.CAP - 0.02 and not (sure and still_open(a, r)): continue      # between it and what stands there: either a way for him or none at all
 		if w.plan.get("things", []).any(func(t): return (t[0] == "campfire" and a.distance_to(Vector2(t[1], t[2])) < r + 2.7) or ((t[0] in ["chest", "bench"] or t[0] in Joinery.SEATS) and a.distance_to(Vector2(t[1], t[2])) < r + 1.35)): continue      # people sit there, and open it
 		if w.trail.any(func(t): return a.distance_to(t) < r + 0.42): continue
-		if w.taken.any(func(t): return t[1] == 0.45 and a.distance_to(t[0]) < r + 0.40 and t[0].distance_to(p) > 0.1): continue
+		if w.taken.any(func(t): return t[1] == 0.45 and a.distance_to(t[0]) < r + 0.30 + (0.10 if sure else WAY) and t[0].distance_to(p) > 0.1): continue
 		l.append(q)
 	return l
 
+static func longer(a: Array, b: Array) -> Array: return b if b.size() > a.size() else a
+## With this in place, does one still get wherever one got before? Looked at only where it is narrow.
+var base := PackedInt32Array(); const MAN := 0.36
+func still_open(a: Vector2, r: float) -> bool:
+	var g: Way = w.roads; var from := Vector2(w.plan.start[0], w.plan.start[1]); if base.is_empty(): base = g.spread(from, MAN)
+	var l := g.land.duplicate(); var v := g.air.duplicate(); g.block(a, r); var now := g.spread(from, MAN); var ok := true
+	for k in now.size(): if now[k] == Way.FAR and base[k] < Way.FAR and g.land[k] >= MAN: ok = false; break
+	g.land = l; g.air = v; return ok
+
 ## The turn in which most of it has room: as he was to stand, else a little to either side. [turn, pieces]
-func best(who: String, p: Vector2, turn: float) -> Array:
+func best(who: String, p: Vector2, turn: float, sure := false) -> Array:
 	var b := [turn, []]; var all: int = KIT.get(of(who), []).size()
-	for k in 8:
-		var t := turn + (k + 1) / 2 * (1 if k % 2 else -1) * TAU / 8; var l := fits(who, p, t); if l.size() > b[1].size() and (l[0] == KIT[of(who)][0] or b[1].is_empty()): b = [t, l]
+	for k in 16:
+		var t := turn + (k / 2 + 1) / 2 * (1 if (k / 2) % 2 else -1) * TAU / 8; var l := fits(who, p, t, k % 2 == 1, sure); if l.size() > b[1].size() and (l[0] == KIT[of(who)][0] or b[1].is_empty()): b = [t, l]
 		if b[1].size() == all: break
 	return b
 
@@ -89,16 +101,18 @@ func at_anvil(p: Vector2) -> Array:
 func dress(who: String, p: Vector2, turn: float, may_turn := true) -> Array:
 	var key := "%s %.2f %.2f" % [who, p.x, p.y]; if done.has(key): return [p, done[key][0]]
 	var had: Array = at_anvil(p) if who == "tho_ren" else []; var l: Array
-	if had: p = had[0]; turn = had[1]; l = fits(who, p, turn).filter(func(q): return q[0] == "pail"); l.push_front(["bar", 0.0, 0.70, 0])
-	elif may_turn: var b := best(who, p, turn); turn = b[0]; l = b[1]
-	else: l = fits(who, p, turn)
-	key = "%s %.2f %.2f" % [who, p.x, p.y]; done[key] = [turn, l]; if l.is_empty(): return [p, turn]
+	if had: p = had[0]; turn = had[1]; l = longer(fits(who, p, turn, false, true), fits(who, p, turn, true, true)).filter(func(q): return q[0] == "pail"); l.push_front(["bar", 0.0, 0.70, 0])
+	elif may_turn:
+		var b := best(who, p, turn); if b[1].size() < KIT.get(of(who), []).size(): b = best(who, p, turn, true)
+		turn = b[0]; l = b[1]
+	else: l = longer(fits(who, p, turn, false, true), fits(who, p, turn, true, true))
+	key = "%s %.2f %.2f" % [who, p.x, p.y]; done[key] = [turn, l]; last = l; if l.is_empty(): return [p, turn]
 	var y := Land.floor_at(p.x, p.y); var m := MB.new(abs(hash(key)) % 9973 + 1); var first := true
 	for q in l:
 		var a := out(p, turn, q[1], q[2]); var h := 0.0 if first else Land.floor_at(a.x, a.y) - y; first = false; var t := T(Vector3(q[1], h, q[2]), Vector3(0, deg_to_rad(q[3]), 0)); var r: float = 0.0 if q[0] == "bar" else foot(q[0])
 		if q[0].begins_with("="): add(m, w._make(q[0].substr(1), abs(hash(key)) % 2)[0], t)
 		else: m.at = t; piece(m, q[0]); m.at = Transform3D.IDENTITY
-		if r > 0.0: w.solid(Vector3(a.x, 0, a.y), 0.0, Vector2(r, 0)); w.roads.block(a, r)
+		if r > 0.0: w.solid(Vector3(a.x, 0, a.y), 0.0, Vector2(r, 0)); w.roads.block(a, r); base = PackedInt32Array()
 		var g := Transform3D(Basis(Vector3.UP, turn), Vector3(p.x, y, p.y))
 		if LAMP.has(q[0]): var o: Array = LAMP[q[0]]; w.lamp(g * t * (o[0] as Vector3), o[1], o[2], o[3], false)
 		if q[0] == "hearth": w.fires.append(["hearth", g * t * V, turn + deg_to_rad(q[3])])

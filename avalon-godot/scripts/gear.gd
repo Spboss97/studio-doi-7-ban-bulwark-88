@@ -27,7 +27,7 @@ static func place_of(id: String) -> String: return "vk" if id.begins_with("vk-")
 
 ## The weapon in his fist. Knives come in pairs, a bow lies in the left hand.
 static func arm(a: Actor, id: String, forge := 1) -> Thing:
-	a.hang("vk", "", null); a.hang("vk2", "", null); a.hang("bell", "", null); a.set_meta("weapon", id); a.take_stance(STANCES.get(kind_of(id), ""))
+	a.hang("vk", "", null); a.hang("vk2", "", null); a.hang("bell", "", null); a.set_meta("weapon", id); a.set_meta("away", false); a.take_stance(STANCES.get(kind_of(id), ""))
 	if a.hung.has("khien"): put(a, a.get_meta("khien"), int(a.get_meta("khien_forge", 1)))
 	if id == "": return null
 	var k := kind_of(id); var t := Thing.make(id, forge)
@@ -41,7 +41,7 @@ static func put(a: Actor, id: String, forge := 1) -> void:
 	var p := place_of(id)
 	if p == "khien":
 		a.set_meta("khien", id); a.set_meta("khien_forge", forge); var t := Thing.make(id, forge)
-		if kind_of(a.get_meta("weapon", "")) in TWO + ["dao"]: a.hang("khien", "chest", t, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.22), Vector3(0.0, -0.02, -0.255)))      # over the cloak
+		if a.get_meta("away", false) or kind_of(a.get_meta("weapon", "")) in TWO + ["dao"]: a.hang("khien", "chest", t, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.22), Vector3(0.0, -0.02, -0.255)))      # over the cloak
 		else:                                                                          # strapped across the forearm, upright while he stands on guard (fight.py)
 			var q: Array = a.body.meta.shield; a.hang("khien", "foreL", t, Transform3D(Basis(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8])), Vector3(q[9], q[10], q[11])))
 	elif p == "phu": a.hang("phu", "hips", Thing.make(id, forge), Transform3D(Basis(Vector3.UP, 0.62), Vector3(0.118, 0.075, 0.150)))
@@ -55,5 +55,5 @@ static func off(a: Actor, p: String) -> void:
 ## A thing he holds only for a moment in the hand that is free: the bell when he carries no shaft to strike the ground with, a bottle.
 static func lend(a: Actor, id: String) -> void:
 	var k := kind_of(a.get_meta("weapon", "")); var right := id == "vp-chuong_tay" and k in ["cung", "tay"]; a.hang("bell", "", null)
-	for q in ["vk", "vk2"]: if a.hung.has(q): a.hung[q].visible = id == "" or not (q == "vk2" or (k == "cung" and not right))
+	for q in ["vk", "vk2"]: if a.hung.has(q): a.hung[q].visible = id == "" or a.get_meta("away", false) or not (q == "vk2" or (k == "cung" and not right))
 	if id != "": a.hang("bell", "itemR" if right else "itemL", Thing.make(id, 1), Transform3D(FIST, Vector3.ZERO))
