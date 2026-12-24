@@ -7,6 +7,22 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 24/12: Đợt năm (1), Quản lý 1: năm thân chủ tiệm
+
+**Xong:** `chu_vu_khi`, `chu_giap`, `chu_tro`, `chu_duoc`, `chu_tap_hoa` (nguồn `nan/chu.py` là phần chung, mỗi người một tệp `nan/chu_*.py`). Đủ `idle talk walk work`, có bản nhẹ, 51 đến 60 nghìn tam giác. Đạt `soat`, `co_tay`, `do_tay`, `chup_gio` và bài thử bộ sưu tập. Động tác `work`: mài kiếm rồi ngắm sống lưỡi; gò mũ sắt; lau ca rồi soi nắng; giã thuốc rồi ngửi; thò tay vào sọt lấy con lật đật giơ lên rao.
+
+**Màu riêng (`pal`):** 1 áo ngoài, 2 áo trong, 3 tạp dề, 4 khăn (ở `chu_giap` là thước dây), 5 da (`ffffff` là giữ nguyên), 6 tóc và râu. Chín người trong `maps/pho/tran.json` đã có `pal`. Bà Merrin, Rosamund, Bà Astrid khác giới với thân nên đã bỏ `body`.
+
+**Quản lý 4:** `thanh.json` tôi không sửa; gợi ý `pal` cho người dùng năm thân này, thứ tự 1 đến 6:
+- Brenna Một Tai `6b4a35 d8ccb4 7a4e30 8c2f2a ffffff 5a2f1e`; Hedda Sứt Tai `4f5a42 cfc6b4 5b3a26 c9a24e fff2ea c9a468`; Cerys Im Tiếng `3a3f52 d9d4c8 4a342a 6f8a8c ffffff 2a2220`
+- Orlan Vai Rộng `6a3a30 c9b896 5b3a26 e2b84a ffffff 6a5a4c`; Sigurd Đập Bẹp `4a5a4a d0c6b0 6a4630 d9d0b0 fff2ea b0703a`; Halvard Đánh Bóng `565a66 c2bba8 4f3a2c c9a24e f4e2d8 b9b4aa`
+- Bác Hamo Nồi Đồng `7a4a2a d9cfba d9cfba b0483a ffffff 8a8278`; Bác Gethin Quán Cuối `3f4a3c cfc6b2 c2b8a2 a8792e ffffff 4a3a2c`
+- Ông Quillon Kính Dày `4e5a48 d8ccb4 6b4f38 a8792e ffffff c9c4ba`; Cụ Emlyn Hay Quên `4a4a62 d0c8b8 5a4636 8c5a4a f6e4da f2efe8`
+
+**Công cụ thêm:** `nan/chup_hang.gd` (chụp cả hàng người của `tran.json` hay `thanh.json` với màu riêng), góc `dauN` trong `nan/chup_trum.gd` (cận mặt), `CHI=idle,work` khi nặn thử chỉ nướng vài động tác.
+
+**Thấy ở `main`, không phải của tôi:** bộ sưu tập báo `FAIL carys: no file` (đã có tên Carys, chưa có `nhan-vat/carys.res`).
+
 ## Ai giữ tệp nào
 
 Người giữ tệp được sửa thoải mái. Người kia cần đổi thì ghi vào mục "Nhờ nhau", hoặc sửa thật ít và báo lại.
