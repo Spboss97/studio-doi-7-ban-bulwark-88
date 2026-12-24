@@ -74,7 +74,7 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 |---|---|
 | Mười năm trước, ngày 1 | Trận Camlann. Kiếm vua gãy. Lời hứa "nhà vua sẽ trở lại" đội vương miện và thành Vua Không Tên |
 | Mười năm trước, ba ngày sau | Kiếm bị nấu chảy, Thợ Rèn giấu một mảnh vào thương của Cai. Đêm đó tu viện cháy. Cai giữ cửa và chết |
-| Cùng đêm ấy | Một chiếc thuyền chở lũ trẻ bị đổi lộ trình và vỡ. Mari, chừng tám tuổi, trôi vào Sóng Ru |
+| Cùng đêm ấy | Một chiếc thuyền chở lũ trẻ bị đổi lộ trình và vỡ. Mari, chừng mười tuổi, trôi vào Sóng Ru |
 | Mười năm qua | Chuông các xứ lần lượt im. Mỗi năm một làng bị đem đổi lấy bình yên cho kinh đô. Kỵ Sĩ Quạ lặng lẽ xóa tên con trai trên mọi tấm bia |
 | Đêm nhật thực | Elen kéo chín hồi chuông. Trận trước lâu đài. Cai rơi xuống biển |
 | Ba ngày sau, lúc sáng | Hồi thứ mười. Cai mở mắt ở Sóng Ru |
@@ -88,7 +88,7 @@ Có ba lý do, cái nào cũng thấy được bằng mắt:
 | **Cai** | Biết mình là ai, và tìm cô bé đếm chuông. Từ chương 9: đưa Elen về nhà | Không giấu, anh thật sự không nhớ |
 | **Vua Không Tên** | Có người tự nguyện ngồi ghế thứ mười | Ông không phải Arthur. Dưới vương miện không có ai |
 | **Elen** | Gọi anh trai về, dù chỉ gặp một lần | Mỗi hồi chuông mất một năm đời. Cô tự xin ở lại, không ai khóa cô |
-| **Mari**, chừng 18 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
+| **Mari**, 20 tuổi | Biết mình từ đâu trôi đến | Cô hay đếm đến chín khi sợ, và không nhớ ai đã dạy mình |
 | **Bà Nesta**, vá lưới, chữa bệnh | Giữ Mari và làng được yên | Lúc vớt lên, Cai không có hơi thở. Bà cũng biết Mari đến từ chiếc thuyền tu viện |
 | **Carys**, 30 tuổi, thợ khâu buồm, con gái ruột bà Nesta, dì nuôi của Mari **[chủ]** | Giữ Mari không bị bỏ lại lần nữa. Cùng Mari dìu Cai dậy khỏi bãi cát | Mang tiếng người phụ nữ đẹp nhất làng, tự giễu chuyện ấy. Chồng mất tích ngoài khơi sáu năm. Không yêu đương với Cai |
 | **Kỵ Sĩ Quạ** | Không để nhà vua tìm thấy Cai | Ông là cha Cai. Ông mong con đừng nhớ ra, vì nhớ ra thì con sẽ quay lại lâu đài |
