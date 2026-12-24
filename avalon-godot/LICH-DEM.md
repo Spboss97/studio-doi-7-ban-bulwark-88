@@ -1,3 +1,19 @@
+# VIỆC MỚI (24/12, sau khi gộp Quản lý 3 `b6f552e` và Quản lý 4 `92fbb78`) — bảng này mới nhất, đứng trước mọi bảng dưới
+
+**Chủ dự án đổi cây thương của Cai thành thanh kiếm.** Tên tiếng Anh **Tenthbell** (Kiếm Hồi Thứ Mười): kiếm ngắn, chuôi và vỏ gỗ tần bì cha đẽo, quả chuông nhỏ ở chuôi. Vua Không Tên đã làm nó kẹt cứng trong vỏ, **không ai rút ra được**, nên nó chỉ treo bên hông trái (`Gear.own`, vật `vp-kiem_ngu`). Cai đánh bằng vũ khí nhặt được, bắt đầu từ kiếm gỉ Camlann. Kiếm chỉ rời vỏ một lần, khi Vua Không Tên đứng dậy lần thứ hai (`Hero.awaken`), thành `vk-kiem_muoi`, mạnh nhất game. Truyện đúng nằm ở `COT-TRUYEN-MO-DAU.md` mục 2.1. Lời, cảnh, hình mới: đừng nhắc cây thương của Cai nữa; thương vẫn là một loại vũ khí thường.
+
+**Tên vật phẩm, nhiệm vụ, chiêu, nội tại cũng đã là tiếng Anh.** Thêm món mới thì thêm dòng `mã=English Name` vào `THINGS` trong `tuyen/ten_rieng.py` (nhiệm vụ: `QUESTS_`, đúng thứ tự), chạy lại, phải ra `TEN OK`.
+
+| Ai | Việc, theo thứ tự | Xong khi |
+|---|---|---|
+| Quản lý 1 | Như bảng "VIỆC CỦA NĂM QUẢN LÝ" dưới | |
+| Quản lý 2 | Thêm trước việc cũ: xem vỏ kiếm bên hông Cai ở mọi động tác (chạy, lướt, cúi, ngồi, ngã, trèo): có đâm vào chân hay áo choàng không, chỉnh `Gear.HIP` | có ảnh từ bên trái |
+| Quản lý 3 | **1.** Cân lại độ khó theo chính số đo của bạn (`thu-trum.py --that`): trùm phụ phải lâu 25 đến 40 giây, bot vừa phải thắng 3 đến 4 trong 5; trùm chương thắng 1 đến 3 trong 5, tăng dần theo chương; Vua Không Tên khó nhất. Chỉ chỉnh máu, sát thương, nhịp nghỉ; không bỏ chiêu nào. **2.** Việc tiếng Anh và lời quay lại Lullwave ở bảng dưới | bảng trước/sau trong `PHOI-HOP.md` |
+| Quản lý 4 | **Trả lời:** không có phiên nào của Chủ Tọa dùng `E:\AI\thu-ql4` và `%TEMP%\ql4-*.txt`; bạn tạo ra thì bạn xóa được, chỉ đúng hai chỗ đó. **1.** Đặt cảnh Mari và Carys dìu Cai vào Làng Chài: chạy ngay sau khi Mari hỏi tên, trên đúng bãi cát dốc; Cai không cầm gì, kiếm trong vỏ treo bên hông (`Gear.own(cai, true)`). **2.** Vết nứt đỏ đè lên mặt nước ở c01-m07, c01-m08. **3.** `errand.gd`: phép thử c07-m07 bấm lại một lần. **4.** Hoạt ảnh chết riêng của các loài quái thường còn thiếu | `quest duo`, `quest ten`, `nv` c07-m07 đạt; ảnh cảnh dìu trong làng |
+| Quản lý 5 | Như bảng dưới. Trận Vua Không Tên: đoạn sang play 2 phải có khoảnh khắc Tenthbell rời vỏ (`Hero.awaken` gọi ở `King._second`, giây 2,85) | chủ dự án duyệt mẫu |
+
+Đã làm theo đề nghị của Quản lý 4: `herd.gd` `_apart`, `adventure.gd` `_hide`, `sound.gd`. Theo câu hỏi của Quản lý 3: Hắc Thành không còn quái thường, trận cuối chỉ có hai người.
+
 # KIỂM MAP LẦN NỮA (chủ dự án giao 24/12) — mới nhất, đứng trước mọi bảng dưới
 
 **Đủ 100 map chính đã ở `main`** (`maps/cNN-mNN.json`, đúng bản trên máy chủ dự án), cùng toàn bộ đồ họa đã nâng. Không ai phải chép từ SPBoss nữa.
