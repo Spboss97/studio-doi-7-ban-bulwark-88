@@ -78,11 +78,13 @@ func paint(c: Control, big: bool) -> void:
 	for f in story.foes: if is_instance_valid(f) and not f.dead: _sign(c, _keep(put(c, _flat(f), big), mid, rim, big), Color("a01c14"), "!", big, f.tag.text.split("\n")[0])
 	var names := []
 	for f in world.folk:
-		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau"}.get(f.id, ""); if not seen.call(p): continue
+		var p := put(c, _flat(f), big); var trade: String = {"tho_ren": "vk-kiem_bang", "lai_buon": "vp-thuoc_mau", "nesta": "vp-thuoc_mau", "nguoi:ren": "vk-kiem_bang", "nguoi:thuoc": "vp-thuoc_mau", "nguoi:vu_khi": "vk-thuong_cu", "nguoi:giap": "tb-giap_tam", "nguoi:duoc": "vp-thuoc_xanh", "nguoi:luong": "vp-thit", "nguoi:quang": "vp-quang_sao", "nguoi:trang_suc": "tb-phu_trang", "nguoi:tap_hoa": "vp-chia_khoa"}.get(f.id, ""); if not seen.call(p): continue
 		if f.id == Craft.want(story.chapter) and story.trade.stage() < 2: _sign(c, p, Color("c89020"), "?", big)
 		elif trade: _icon(c, p, trade, big)
 		else: _dot(c, p, 4.5 if big else 3.6, Color("ffe08a"))
 		if big: names.append([p, String(f.who)])
+	for q in world.errand.signs():      # who asks for something, and where it is to be done
+		var p := _keep(put(c, q[0], big), mid, rim, big); _sign(c, p, q[2], q[1], big, q[3] if big else "")
 	for b in story.trade.bells:
 		var p := _keep(put(c, _flat(b), big), mid, rim, big or not b.bound); if seen.call(p): _icon(c, p, "vp-chuong_tay", big, Color("ffd070") if b.bound else Color("8fb8c8"))
 	if is_instance_valid(world.ally):
@@ -118,7 +120,7 @@ func _book() -> void:
 	var k := minf(1468.0 / full.size.x, 726.0 / full.size.y); var s := full.size * k
 	for q in [field, great]: q.position = Vector2((1468 - s.x) / 2, 0); q.size = s; q.mouse_filter = Control.MOUSE_FILTER_IGNORE; here.add_child(q)
 	(field.material as ShaderMaterial).set_shader_parameter("view", Vector4(full.position.x, full.position.y, full.size.x, full.size.y)); great.chart = self; great.great = true; great.clip_contents = true
-	var keys: Label = ui._label("Mặt Cai: bạn đang ở đây     ▲ lối ra     chuông: điểm hồi sinh (vàng là đã lưu)     kiếm: thợ rèn     bình: bán thuốc     ? có việc nhờ     chấm đỏ: quái     chấm xanh lá: cây hái được", 15, Color(1, 1, 1, 0.65)); keys.position = Vector2(0, 738); keys.size.x = 1468; keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; here.add_child(keys)
+	var keys: Label = ui._label("Mặt Cai: bạn đang ở đây     ▲ lối ra     chuông: điểm hồi sinh (vàng là đã lưu)     kiếm: thợ rèn     bình: bán thuốc     ? ! có việc nhờ, vàng là chỗ cần tới     N: sổ nhiệm vụ     chấm đỏ: quái     chấm xanh lá: cây hái được", 15, Color(1, 1, 1, 0.65)); keys.position = Vector2(0, 738); keys.size.x = 1468; keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; here.add_child(keys)
 
 func open(tab := 0) -> void:
 	if story.hero.down or story.hero.busy: return
@@ -131,20 +133,20 @@ func _input(e: InputEvent) -> void:
 	elif corner.visible and e.physical_keycode in [KEY_MINUS, KEY_EQUAL]: span = clampf(span * (1.25 if e.physical_keycode == KEY_MINUS else 0.8), 8.0, 26.0); get_viewport().set_input_as_handled()      # farther, nearer
 
 func turn(i: int) -> void:
-	here.visible = i == 0; all.visible = i == 1; title.text = "Chương %d · %s" % [story.chapter, str(world.plan.get("name", ""))] if i == 0 else "Avalon · 10 vùng đất, 122 map"
+	here.visible = i == 0; all.visible = i == 1; title.text = "Chương %d · %s" % [story.chapter, str(world.plan.get("name", ""))] if i == 0 else "Avalon · 10 vùng đất, 128 map"
 	for k in 2: tabs[k].modulate = Color("ffd890") if k == i else Color(1, 1, 1, 0.75)
 	great.queue_redraw(); if i == 1 and all.get_child_count() == 0: _lands()
 
 func _lands() -> void:      # every chapter a row: its ten maps, then the two hidden ones, unknown until he has found them
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://maps/danh-sach.json")); var done: Dictionary = story.bag.done
 	for r in list.size():
-		var y := r * 76.5; var head: Label = ui._label("%d. %s" % [r + 1, list[r].name], 16, Color("f0d8a0") if r + 1 == story.chapter else Color("d8d0c0"), 150); head.position = Vector2(0, y + 14); all.add_child(head); var row: Array = list[r].maps.duplicate()
+		var y := r * 76.5; var head: Label = ui._label("%d. %s" % [r + 1, list[r].name], 16, Color("f0d8a0") if r + 1 == story.chapter else Color("d8d0c0"), 150); head.position = Vector2(0, y + 14); all.add_child(head); var row := Land.row_of(r + 1, list[r].maps)
 		for key: String in Hidden.of_chapter(r + 1): row.append({"key": key, "name": Hidden.all()[key].name, "an": true})
-		var extra := Land.end_of(r + 1); if extra: row.insert(0 if r == 0 else 10, {"key": extra, "name": Land.ENDS[extra][0]})
+		var step := minf(101.3, 1314.0 / row.size())
 		for i in row.size():
 			var m: Dictionary = row[i]; var on: bool = m.key == world.key; var known: bool = on or done.has("qua:" + m.key) or done.has(Hidden.mark(m.key)); var secret: bool = m.has("an") and not known
-			var p := Panel.new(); p.position = Vector2(154 + i * 101.3, y); p.size = Vector2(96, 71); p.add_theme_stylebox_override("panel", ui._box(Color("1a1c20"), Color("ffd070") if on else Color(0.6, 0.8, 1.0, 0.35) if m.has("an") else Color(1, 1, 1, 0.16), 3 if on else 1, 2)); p.tooltip_text = "Map ẩn, chưa tìm ra" if secret else "%s%s" % [m.name, "" if known else "\nChưa đến"]; all.add_child(p)
-			var t := TextureRect.new(); t.texture = null if secret else load("res://scripts/menu.gd").small(m.key); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = Vector2(3, 3); t.size = Vector2(90, 48); t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.clip_contents = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.modulate = Color.WHITE if known else Color(0.42, 0.42, 0.46); p.add_child(t)
+			var p := Panel.new(); p.position = Vector2(154 + i * step, y); p.size = Vector2(step - 5.0, 71); p.add_theme_stylebox_override("panel", ui._box(Color("1a1c20"), Color("ffd070") if on else Color(0.6, 0.8, 1.0, 0.35) if m.has("an") else Color(1, 1, 1, 0.16), 3 if on else 1, 2)); p.tooltip_text = "Map ẩn, chưa tìm ra" if secret else "%s%s" % [m.name, "" if known else "\nChưa đến"]; all.add_child(p)
+			var t := TextureRect.new(); t.texture = null if secret else load("res://scripts/menu.gd").small(m.key); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = Vector2(3, 3); t.size = Vector2(step - 11.0, 48); t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.clip_contents = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.modulate = Color.WHITE if known else Color(0.42, 0.42, 0.46); p.add_child(t)
 			var l: Label = ui._label("?" if secret else String(m.name), 10, Color("ffe6b0") if on else Color(1, 1, 1, 0.85 if known else 0.5)); l.autowrap_mode = TextServer.AUTOWRAP_OFF; l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; p.add_child(l); l.position = Vector2(3, 52); l.size = Vector2(90, 16)
 			if not on or not face: continue
 			var c := TextureRect.new(); c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; c.texture = face; c.position = Vector2(29, 6); c.size = Vector2(38, 38); p.add_child(c)

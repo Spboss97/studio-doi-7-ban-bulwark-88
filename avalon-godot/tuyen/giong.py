@@ -40,6 +40,9 @@ def bounds(v):      # how high such a voice may be, in Hz
     return ((150, 275) if v["age"] < 60 else (135, 285)) if v["sex"] == "nu" else ((85, 175) if v["age"] < 60 else (75, 190))
 
 
+def voice_of(npc): return "nv-" + hashlib.md5(npc.encode("utf8")).hexdigest()[:8]      # one voice for one person, in however many quests he comes: Errand.voice in scripts/errand.gd is the same
+
+
 def cast():      # everyone who speaks -> voice, and what each says: who -> [Vietnamese]
     who = dict(FOLK); lines = {}
     def says(w, l):
@@ -56,11 +59,11 @@ def cast():      # everyone who speaks -> voice, and what each says: who -> [Vie
             for i, q in folk.items(): w = f"{key}-{i}"; who[w] = (q.get("sex", "nam"), q.get("age", 40)); says(w, [q.get("hello", []), [a[1:] for a in q.get("ask", [])], q.get("idle", [])])
     for f in sorted((MAPS / "nhiem-vu").glob("*.json")) if (MAPS / "nhiem-vu").exists() else []:
         for i, q in J(f).items():
-            w = f"{q['map']}-{q['who']}" if q["map"].startswith(("tran-", "thanh-")) else "nv-" + i
+            w = f"{q['map']}-{q['who']}" if q["map"].startswith(("tran-", "thanh-")) else voice_of(q["npc"])
             if w not in who: who[w] = (q.get("sex", FOLK.get(q["who"], ("nam", 40))[0]), q.get("age", FOLK.get(q["who"], ("nam", 40))[1]))
             says(w, [q["ask"], q.get("remind", ""), q["thanks"]])
             for n, s in enumerate(q["steps"]):
-                if s.get("lines"): v = f"nv-{i}-{n}"; who[v] = (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1])); says(v, s["lines"])
+                if s.get("lines"): v = voice_of(s["npc"]); who.setdefault(v, (s.get("sex", FOLK.get(s.get("who"), ("nam", 40))[0]), s.get("age", FOLK.get(s.get("who"), ("nam", 40))[1]))); says(v, s["lines"])
     for w, q in J(MAPS / "quai-noi.json").items(): says("quai-" + w, [l[0] for l in sum(q.values(), [])])
     return {w: make(w, *who[w]) for w in who if w not in MUTE} | {"quai-" + w: {"tell": f[0], "lower": f[1], "under": f[2], "cave": f[3], "sex": "quai", "age": 0} for w, f in FIENDS.items()}, lines
 

@@ -120,5 +120,11 @@
 "c09-an1": {"gio": 23.0, "troi": ["tan_lua", "tro", "sam_kho"], "y": "Dung nham lót dưới cái ổ, xương rồng mẹ vẫn cuộn quanh. Trứng thì không còn, chỉ còn những kẻ giữ hơi ấm."},
 "c09-an2": {"gio": 10.5, "troi": ["quang", "canh_hoa", "nang_mua"], "y": "Tro núi nuôi được cỏ, và ở đây nó đã nuôi suốt trăm năm. Nắng chỉ rọi thẳng đáy vào giữa trưa, nên cây nào cũng ngẩng đầu."},
 "c10-an1": {"gio": 18.4, "troi": ["canh_hoa", "quang", "trang_mau"], "y": "Mặt sân bóng như gương giữa hồ, hiệp sĩ đứng canh hình bóng của chính mình. Chiều xuống, bóng dài hơn người."},
-"c10-an2": {"gio": 4.9, "troi": ["canh_hoa", "quang", "dom_dom"], "y": "Cây táo bạc già nhất đảo, đứng giữa vòng đá của nó. Trời chưa sáng hẳn, cánh hoa rơi mà không nghe tiếng."}
+"c10-an2": {"gio": 4.9, "troi": ["canh_hoa", "quang", "dom_dom"], "y": "Cây táo bạc già nhất đảo, đứng giữa vòng đá của nó. Trời chưa sáng hẳn, cánh hoa rơi mà không nghe tiếng."},
+"tran-1": {"gio": 16.8, "troi": ["quang", "gio", "nang_mua"], "y": "Ba con đường gặp nhau dưới một gốc sồi già hơn cả đường. Chiều xuống, người ta thắp đèn lên cành cho ai còn đang đi dễ thấy lối."},
+"tran-2": {"gio": 21.0, "troi": ["quang", "suong", "mua_phun"], "y": "Đêm nào bến cũng thắp đủ một trăm ngọn đèn, một ngọn cho mỗi chuyến đò chưa về. Nước sông đen và chậm, giữ từng đốm lửa nguyên một chỗ."},
+"tran-3": {"gio": 9.5, "troi": ["may", "tro", "quang"], "y": "Một bên mái là tuyết, một bên là tro, giữa thị trấn nước nóng chảy quanh năm. Người ở đây nói núi chỉ đang ngủ, và họ nói rất khẽ."},
+"thanh-1": {"gio": 17.2, "troi": ["quang", "bui", "may"], "y": "Tường đá đỏ, mái đồng đã hoen xanh. Lò đúc lớn chưa bao giờ tắt, và mọi thứ ở đây đều kêu như chuông khi gõ vào."},
+"thanh-2": {"gio": 8.0, "troi": ["may", "gio", "quang"], "y": "Hai lớp tường và một rừng cờ trắng. Không ai nhớ cờ treo để xin hàng hay để gọi người lạc quay về, nên người ta cứ treo."},
+"thanh-3": {"gio": 6.4, "troi": ["suong", "quang", "tuyet"], "y": "Đá trắng, mái bạc, vườn táo trong tường thành. Chuông treo trên tháp mà quả lắc bọc vải, và ai cũng nói khẽ như có người đang ngủ."}
 }
