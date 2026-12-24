@@ -1319,8 +1319,15 @@ Chủ dự án duyệt: giữ khung năm mục, đưa các chức năng đã ch�
 - **Controls** (`scripts/keys.gd`): đổi được 21 phím, mỗi việc hai phím; phím đã có chủ thì hai bên đổi chỗ cho nhau. Thêm cách chạy (giữ, bật tắt, luôn chạy), cách đi rón rén, việc của chuột trái và phải, tốc độ và chiều con lăn. Chữ nhắc phím trên màn hình đổi theo.
 - **Mọi người, quan trọng:** `Setting.KEYS` không còn. Thêm phím mới thì ghi vào `Keys.ALL`. Trong `_input` hãy hỏi `Keys.of(e) == KEY_M`, đừng dùng `e.keycode`, nếu không phím đổi rồi sẽ không ăn. Nhắc phím vẫn viết như cũ (`"E · Mở"`, `"Đóng  (M)"`, `"Nhấn Y để..."`).
 - Lệnh có chữ sau `--` (thử, chụp hình) luôn thấy game như cũ, không đọc cài đặt của người chơi.
-- **Đã thử:** `quest pets-tinh` (thêm 22 phép thử cho hai mục này, cả ở map có cây thông), `chu map trade rests blows finds names gear ills`, `ally` ở c01-m03, `mo ... mo-dau`, `nv` ở c02-m01, `thu-am-thanh.py` đủ 8 phần, `chu_anh.py`: đều đạt.
+- **Đã thử:** `quest pets-tinh` (thêm hơn 20 phép thử cho hai mục này, cả ở map có cây thông), `chu map trade rests blows finds names gear ills`, `ally` ở c01-m03, `mo ... mo-dau`, `nv` ở c02-m01, `thu-am-thanh.py` đủ 8 phần, `chu_anh.py`: đều đạt.
 - **Chưa thử:** chơi trên máy thật, và mỗi mức nhanh hơn hay chậm hơn bao nhiêu FPS.
+
+## Quản lý 4: đã trộn `main` 7412fc3, chỉ còn một bảng cài đặt
+
+- **Khi trộn nhánh này vào `main`: lấy `setting.gd` của nhánh này**, bỏ `settings.gd` và `cog.gd`. `main` 7412fc3 dùng bản cũ (chỉ có Audio); chủ dự án đã chọn bảng gộp năm mục, bánh răng nằm sẵn trong `setting.gd`.
+- **Cẩn thận:** git tự gỡ mà không báo vướng bốn chỗ trong `world.gd`: biến `setting`, `Setting.new().begin(self)`, `Setting.shake`, `Setting.hints`. Nhánh này đã khôi phục đủ.
+- **Thử lại sau khi trộn, đều đạt:** `quest` chu, map, pets-tinh (hai map), trade, blows, finds, rests, names, gear, ills, foes, ally, mo; `nv`; `loan` ở c05-m10 (30 giây); `thu-am-thanh.py` đủ 8 phần; `chu_anh.py`. Xương chạy trên nhiều nhân không làm mất tiếng bước chân hay tiếng đánh.
+- **Chưa thử:** `thu-tai-nguyen.py` (mở từng map), FPS, máy thật. `TEP.txt` đã làm lại.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -1401,6 +1408,7 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | Nhạc đánh nhau, nhạc trùm, sấm, tiếng thiên nhiên (62 tệp) | xong, đã đẩy | 99d0e7c | chờ trộn |
 | Gộp hai bảng cài đặt thành một (`setting.gd`), trộn `main` a59ec66 | xong, chờ trộn | bản trộn mới nhất của nhánh | `pets-tinh` đạt, hai lỗi báo trước đây là báo sai |
 | Mục Graphics và Controls trong Settings (`prefs.gd`, `keys.gd`) | xong, chờ trộn | bản mới nhất của nhánh | chưa đo FPS; phím mới ghi vào `Keys.ALL` |
+| Trộn `main` 7412fc3, giữ một bảng cài đặt, thử lại | xong, chờ trộn | bản mới nhất của nhánh | khi trộn lấy `setting.gd` của nhánh này |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.

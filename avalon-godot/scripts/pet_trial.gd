@@ -122,7 +122,7 @@ func _bond() -> void:
 	d.full = 20.0; bag.goods["vp-thit"] = 1; await B.bond.feed("vp-thit"); T.say(d.full > 40.0 and bag.count("vp-thit") == 0 and d.bond == Bond.STROKE + Bond.HAND and not h.busy, "it eats from his hand: %.0f, fondness %.0f" % [d.full, d.bond]); var s0 := p.strength(); d.bond = 100.0; T.say(absf(p.strength() / s0 - 1.1 / (1.0 + 0.001 * 14.0)) < 0.01 and Bond.called(d) == "Một lòng", "of one heart it strikes harder")
 	B.let_free(0); T.say(bag.count("yp-lung_vua") == 1, "it goes, its cover stays"); s.bag.brood = Brood.fresh(); B.bring()
 
-## The settings, in the middle of the map.
+## The settings, in the middle of the map: F10 and the cogwheel.
 func _settings() -> void:
 	var g: Setting = w.setting; await key(KEY_F10); T.say(g.is_open() and w.get_tree().paused, "F10: the settings, and the game stands still"); g.turn("Audio"); var was: float = Sound.level["Nhac"]; var sl: HSlider = g.rows.find_child("Nhac", true, false); sl.value = 0.35; T.say(absf(Sound.level["Nhac"] - 0.35) < 0.001, "the music is turned down"); Sound.put_level("Nhac", was)
 	await key(KEY_ESCAPE); T.say(not g.is_open() and not w.get_tree().paused and w.is_inside_tree(), "Esc shuts them and leaves him on the map"); g.cog.pressed.emit(); T.say(g.is_open(), "the cogwheel opens them too"); await key(KEY_F10); T.say(not g.is_open(), "F10 shuts them")

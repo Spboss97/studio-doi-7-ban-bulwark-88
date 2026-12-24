@@ -222,7 +222,9 @@ func _physics_process(dt: float) -> void:
 		_move(b, dt, p)
 	if hero.dash <= 0 and not hero.sits: _hold_him(p)
 
+var mind := Callable()      # for tests: somebody else thinks for them (brawl.gd)
 func _think(b: Beast, p: Vector2, dt: float) -> void:
+	if mind.is_valid(): mind.call(b, p, dt); return
 	b.body.alert = 1.4 if b.mood == "hunt" else 1.0; var to := p - b.at; var d := to.length(); b.wait -= dt; b.rest -= dt; b.stun -= dt; b.slow -= dt; b.taunt -= dt; b.want = Vector2.ZERO; b.gap = d if b.mood == "hunt" else INF; if b.stun > 0 or b.leapt: return
 	if hero.down and b.mood == "hunt": b.mood = "home"; b.wait = 5.0
 	if b.mood == "rest" or b.mood == "stroll":
