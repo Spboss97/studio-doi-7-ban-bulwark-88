@@ -59,7 +59,7 @@ Từ hốc cây vọng ra tiếng một bé gái đếm đến chín, rồi ng�
 | **Rễ Đan** | rễ mọc thành vòng quanh Cai, chừa một cửa, rồi giữa vòng nổ tung | ra bằng cửa, đừng đứng chờ |
 | **Cành Quật** | hai cành đập xuống hai bên, rồi khép vào giữa | đứng giữa ở nhịp đầu, bước ra ở nhịp sau |
 
-**Luật riêng: bén rễ.** Đứng yên quá 4 giây không ai đánh, nó cắm rễ và hồi máu. Đánh trúng một đòn là rễ đứt.
+**Luật riêng: bén rễ.** Đứng yên quá 4 giây không ai đánh, nó cắm rễ và hồi máu. Đánh trúng một đòn là rễ đứt. Không ai ở gần thì sau 3 giây nó tự nhổ rễ đi tìm. Cai ra xa quá 11 m thì nó thôi đếm và đuổi theo.
 
 ## 3. Cua Cõng Mộ
 

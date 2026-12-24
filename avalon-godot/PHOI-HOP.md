@@ -16,7 +16,7 @@ Sửa trong `rival.gd`, dùng chung cho mười trùm phụ; trùm chương và 
 - **Buông trận**: Cai phải ở xa cộng dồn 3 giây trùm mới buông, rồi nó tự tìm đường về hang (trước đi thẳng nên có thể kẹt).
 - **Đồ rơi không tới được ở `c02-m06`**: đo lại không còn, đó là bài thử cũ dò nhầm lưới, `main` đã sửa.
 - Bài thử mới: `quest san-ve res://maps/<map>.json` (dụ trùm ra rồi chạy hẳn).
-- **Thấy thêm, chưa sửa:** Ma Mút (`c08-m08`) thường chết sau khoảng 10 giây khi Cai có điểm, mục tiêu trùm phụ là 25 đến 40 giây; bản trước cũng vậy. Con Rết bot thắng 15/16, hơi dễ. Cây Sồi trận trung bình khoảng 60 giây, hơi dài.
+- **Thấy thêm, chưa sửa:** Ma Mút (`c08-m08`) thường chết sau khoảng 10 giây khi Cai có điểm, mục tiêu trùm phụ là 25 đến 40 giây; bản trước cũng vậy. Con Rết bot thắng 15/16, hơi dễ. Cây Sồi trận trung bình khoảng 60 giây, hơi dài. Con Chũi (`c04-m09`) có 1 lượt đứng trùng chỗ Cai hơn một giây, chạy lại 16 lượt không gặp lại.
 
 ## 24/12: trùm chương và Vua Không Tên mạnh lên, vì Cai nay có điểm chỉ số (Quản lý 1, theo lời chủ dự án)
 
