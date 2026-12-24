@@ -12,11 +12,11 @@ Ba điều giữ cho cả mười con:
 
 | Chương | Trùm phụ | Độ khó | Máu | Đòn | Báo trước | Nghỉ giữa hai chiêu | Kiểu khó |
 |---|---|---|---|---|---|---|---|
-| 1 | Bù Nhìn Không Ngủ | ★ | 620 | 15 | 1,25 giây | 1,7 giây | tập nhìn vòng báo |
-| 2 | Sồi Rỗng Đếm Chín | ★ ★ | 680 | 16 | 1,20 giây | 1,6 giây | tập đếm nhịp |
-| 3 | Cua Cõng Mộ | ★ ★ | 800 | 17,5 | 1,15 giây | 1,7 giây | phải đánh từ phía sau |
-| 4 | Chũi Nuốt Đèn | ★ ★ ★ | 900 | 19,5 | 1,05 giây | 1,4 giây | biến mất dưới đất |
-| 5 | Người Đánh Chuông Câm | ★ ★ ★ | 1080 | 21 | 1,05 giây | 1,35 giây | chuông đấu chuông |
+| 1 | Bù Nhìn Không Ngủ | ★ | 740 | 17 | 1,25 giây | 1,7 giây | tập nhìn vòng báo |
+| 2 | Sồi Rỗng Đếm Chín | ★ ★ | 780 | 17,5 | 1,20 giây | 1,6 giây | tập đếm nhịp |
+| 3 | Cua Cõng Mộ | ★ ★ | 920 | 19,5 | 1,15 giây | 1,7 giây | phải đánh từ phía sau |
+| 4 | Chũi Nuốt Đèn | ★ ★ ★ | 950 | 20 | 1,05 giây | 1,4 giây | biến mất dưới đất |
+| 5 | Người Đánh Chuông Câm | ★ ★ ★ | 1130 | 22,2 | 1,05 giây | 1,35 giây | chuông đấu chuông |
 | 6 | Nàng Mũi Tàu | ★ ★ ★ | 1150 | 22,5 | 1,00 giây | 1,35 giây | bị kéo lại gần |
 | 7 | Giáp Trăm Chủ | ★ ★ ★ ★ | 1200 | 23,5 | 0,95 giây | 1,3 giây | càng mất tay càng nhanh |
 | 8 | Ma Mút Cõng Trống | ★ ★ ★ ★ | 1600 | 27,5 | 0,95 giây | 0,9 giây | nhịp trống và húc dài |

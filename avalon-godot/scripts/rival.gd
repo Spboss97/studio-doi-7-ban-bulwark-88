@@ -5,11 +5,11 @@ extends Foe
 
 ## name, life, what a skill costs Cai, seconds of warning, seconds of rest between two skills, from how far he uses each of the three, what Cai notices about him
 const WHO := [
-	["Bù Nhìn Không Ngủ", 620, 15, 1.25, 1.7, [3.4, 6.5, 7.0], "Rơm khô bén lửa rất nhanh. Cháy rồi thì nó hung hơn, nhưng cũng dễ gãy hơn."],
-	["Sồi Rỗng Đếm Chín", 680, 16, 1.20, 1.6, [7.5, 7.0, 4.8], "Đừng để nó đứng yên quá lâu. Rễ cắm xuống là vết thương liền lại."],
-	["Cua Cõng Mộ", 800, 17.5, 1.15, 1.7, [4.5, 7.5, 6.0], "Càng và mai trước cứng như đá mộ. Vòng ra sau lưng nó."],
-	["Chũi Nuốt Đèn", 900, 19.5, 1.05, 1.4, [9.0, 7.5, 5.5], "Nó trồi lên ba lần. Tránh được lần thứ ba thì nó chóng mặt, bụng hở ra."],
-	["Người Đánh Chuông Câm", 1080, 21, 1.05, 1.35, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
+	["Bù Nhìn Không Ngủ", 740, 17, 1.25, 1.7, [3.4, 6.5, 7.0], "Rơm khô bén lửa rất nhanh. Cháy rồi thì nó hung hơn, nhưng cũng dễ gãy hơn."],
+	["Sồi Rỗng Đếm Chín", 780, 17.5, 1.20, 1.6, [7.5, 7.0, 4.8], "Đừng để nó đứng yên quá lâu. Rễ cắm xuống là vết thương liền lại."],
+	["Cua Cõng Mộ", 920, 19.5, 1.15, 1.7, [4.5, 7.5, 6.0], "Càng và mai trước cứng như đá mộ. Vòng ra sau lưng nó."],
+	["Chũi Nuốt Đèn", 950, 20, 1.05, 1.4, [9.0, 7.5, 5.5], "Nó trồi lên ba lần. Tránh được lần thứ ba thì nó chóng mặt, bụng hở ra."],
+	["Người Đánh Chuông Câm", 1130, 22.2, 1.05, 1.35, [5.5, 5.2, 7.5], "Lúc nó lấy đà, một tiếng chuông rung sát bên sẽ làm nó lạc nhịp."],
 	["Nàng Mũi Tàu", 1150, 22.5, 1.00, 1.35, [8.0, 6.5, 7.0], "Còn thủy thủ nào đứng quanh thì nàng còn được che chở."],
 	["Giáp Trăm Chủ", 1200, 23.5, 0.95, 1.3, [3.8, 7.0, 8.0], "Cứ mất một phần tư sức, nó rơi một cánh tay, và những tay còn lại nhanh hơn."],
 	["Ma Mút Cõng Trống", 1600, 27.5, 0.95, 0.9, [5.0, 9.0, 4.4], "Gần, xa, gần, xa. Bước đúng cả bốn nhịp trống thì chính nó lạc nhịp."],
