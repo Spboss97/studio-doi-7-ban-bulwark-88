@@ -287,6 +287,10 @@ func clear_of_others(b: Beast, q: Vector2) -> bool:
 	if hero and hero.dash <= 0:   # nor through him
 		var h := Vector2(hero.global_position.x, hero.global_position.z); b.at = was; var before := spine(b, h).distance_to(h); b.at = q; var then := spine(b, h).distance_to(h); b.at = was
 		if then < (b.r + 0.34) * 0.85 and then < before: return false
+	for v in stand:   # nor through the people
+		if absf(v.x - q.x) > 2.5 or absf(v.y - q.y) > 2.5: continue
+		b.at = was; var before := spine(b, v).distance_to(v); b.at = q; var then := spine(b, v).distance_to(v); b.at = was
+		if then < b.r + 0.30 and then < before: return false
 	return true
 
 ## Whoever stands too close is moved aside at once, half each, and goes no farther into the other. b.fix: this step's way out; b.crowd: it touches someone, so it is looked at in every step.
@@ -330,7 +334,9 @@ func _hold_him(p: Vector2) -> void:   # he does not walk through them; and as no
 		if absf(b.at.x - p.x) > 2.6 or absf(b.at.y - p.y) > 2.6: continue
 		var q := p - spine(b, p); var l := q.length(); var full := b.r + 0.27; if l < full: s += q / maxf(l, 0.01) * (full - l)
 	for o in big:
-		var q: Vector2 = p - o.flat(); var l: float = q.length(); if not o.dead and l < o.wide + 0.27: s += q / maxf(l, 0.01) * (o.wide + 0.27 - l); pressed = true
+		var q: Vector2 = p - o.flat(); var l: float = q.length()
+		if l < 0.01: q = way.out(p); q = (q if q != Vector2.ZERO else Vector2.RIGHT) * 0.01; l = 0.01      # one who comes up out of the ground right where he stands: to where there is more room
+		if not o.dead and l < o.wide + 0.27: s += q / maxf(l, 0.01) * (o.wide + 0.27 - l); pressed = true
 	if s == Vector2.ZERO: return
 	s = s.limit_length(0.09); var room_ := minf(0.30, way.room(p) - 0.001)
 	for a: float in ([0.0, 1.1, -1.1, 1.9, -1.9] if pressed else [0.0]):   # a boss drives him into a corner: then out along the wall
@@ -346,6 +352,10 @@ func _turn(b: Beast, dt: float) -> void:   # a long body does not swing its back
 				if not is_instance_valid(o): continue
 				var before := between(b, o).length(); b.look = look; var after := between(b, o).length(); b.look = was
 				if after < b.r + o.r and after < before: return
+		for v in stand + PackedVector2Array([here()] if hero.dash <= 0 else []):      # nor into the people, nor into him
+			if absf(v.x - b.at.x) > 2.0 or absf(v.y - b.at.y) > 2.0: continue
+			var was := b.look; var before := spine(b, v).distance_to(v); b.look = Vector2(sin(t), cos(t)); var after := spine(b, v).distance_to(v); b.look = was
+			if after < b.r + 0.2 and after < before: return
 	b.facing = t; b.look = Vector2(sin(t), cos(t)); if b.long > 0: b.shape.rotation.y = t
 
 func _move(b: Beast, dt: float, _p: Vector2) -> void:

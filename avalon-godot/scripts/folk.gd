@@ -79,10 +79,12 @@ func _physics_process(dt: float) -> void:
 	elif roads:
 		var d := _roam(dt, me); var top := body.speed_of("walk"); var close := distance()
 		if close < 0.95 and hero is Hero and Vector2(hero.velocity.x, hero.velocity.z).length() > 0.5:   # he wants to pass: a step to the side
-			var h := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var off := me - Vector2(hero.global_position.x, hero.global_position.z); aside = h.orthogonal() * (1.0 if h.orthogonal().dot(off) >= 0 else -1.0)
-			if not _goes(me + aside * 0.3, me): aside = -aside if _goes(me - aside * 0.3, me) else h
+			var h := Vector2(hero.velocity.x, hero.velocity.z).normalized(); var off := me - Vector2(hero.global_position.x, hero.global_position.z); veer -= dt
+			if veer <= 0 or not _goes(me + aside * 0.1, me): veer = 0.8; aside = _way_off(me, h, off)      # he keeps to it for a while: choosing anew at every step he stood trembling in a narrow place and let nobody by
 			d = aside
-		elif close < 1.3 and hero.visible: d = Vector2.ZERO
+		else:
+			veer = 0.0
+			if close < 1.3 and hero.visible: d = Vector2.ZERO
 		if d != Vector2.ZERO:
 			want = atan2(d.x, d.y); pace = top * maxf(0.0, cos(angle_difference(facing, want))) if close > 0.95 or not hero.visible else top; var step := (Vector2(sin(facing), cos(facing)) if close > 0.95 or not hero.visible else d) * pace * dt; var q := me + step
 			if not _goes(q, me): var n := roads.out(me); q = me + step - n * minf(step.dot(n), 0.0) + n * 0.004      # along the wall
@@ -101,6 +103,13 @@ func _physics_process(dt: float) -> void:
 	if roads and not talking: _make_room()
 	facing = lerp_angle(facing, want, 1.0 - exp(-4.5 * dt)); body.rotation.y = facing; body.pace = pace
 
+## Where to when somebody who goes h wants to pass: to the side, if there is room enough for the two beside each other; in a narrow place on before him, until it is wider.
+func _way_off(me: Vector2, h: Vector2, off: Vector2) -> Vector2:
+	var s := h.orthogonal() * (1.0 if h.orthogonal().dot(off) >= 0 else -1.0)
+	for k: Vector2 in [s, -s]: if range(1, ceili((0.62 - k.dot(off)) / 0.12) + 1).all(func(i): return _goes(me + k * 0.12 * i, me)): return k
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0]: if _goes(me + h.rotated(a) * 0.3, me): return h.rotated(a)
+	return s
+
 func _make_room() -> void:   # nobody stands in another: whoever is free to go gives way
 	var me := Vector2(global_position.x, global_position.z); var s := Vector2.ZERO
 	for o: Folk in others:
@@ -115,4 +124,4 @@ func _make_room() -> void:   # nobody stands in another: whoever is free to go g
 	if s == Vector2.ZERO: return
 	s = s.limit_length(0.05)
 	for q: Vector2 in [me + s, me + s.rotated(1.2), me + s.rotated(-1.2)]: if _goes(q, me): global_position = Vector3(q.x, floor_.call(q.x, q.y), q.y); return
-var near_was := false
+var near_was := false; var veer := 0.0

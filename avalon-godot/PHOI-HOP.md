@@ -1368,6 +1368,29 @@ Chưa chạy: đánh nhau với 50 và 100 quái trên từng map (`--quai`), tr
 - **Đều đạt:** `quest` chu, map, pets-tinh (hai map), pets và ally ở c01-m03, seats ở c01-m01, mo, trade, blows, finds, rests, names, gear, ills, foes; `nv` c02-m01; `loan` c05-m10; `thu-am-thanh.py` 8 phần; `chu_anh.py`.
 - **Chưa thử:** `--quai`, `--day`, `thu-trum.py` trên từng map; FPS; máy thật.
 
+## Quản lý 4: đông quái và trùm trên từng map
+
+**Đã sửa ba lỗi thật trong game, đều có từ trước:**
+
+- **Dân làng chặn đường Cai ở lối hẹp** (`folk.gd`): họ đổi ý trái phải ở mỗi khung hình nên đứng rung một chỗ, Cai không qua được. Bản cũ bị ở 20 trên 129 map, nay 0. Họ né sang bên nếu đủ chỗ cho hai người, không thì đi trước Cai ra khỏi lối hẹp.
+- **Kỵ sĩ quái phi hoặc xoay thân vào người dân làng** (`herd.gd`): lúc phi và lúc xoay chỉ tránh quái khác và Cai.
+- **Chuột Chũi ở c04-m09 chui lên trùng tâm Cai** (`herd.gd`, `_hold_him`): khoảng cách bằng 0 nên không đẩy ra được. Trước khi sửa 4 trên 32 lượt bị dính quá 1,5 giây, sau khi sửa 0 trên 24.
+
+**Phép đo trong `quai` nới ba chỗ:** cú nhảy bị chuông cắt ngang được 0,3 giây để rơi xuống; loài đang bay qua trên đầu không tính là lồng vào dân làng; vật cản đo ở 0,80 bán kính thay vì 0,86 vì bản đồ đường đi lệch vật thật chừng 2 cm. Đã kiểm: phép đo mới vẫn bắt được lỗi kỵ sĩ ở mã cũ.
+
+**Công cụ mới:** `python3 tuyen/thu-nhuong.py` (mỗi map một người dân đứng ở sáu chỗ hẹp nhất).
+
+| Lượt thử | Kết quả |
+|---|---|
+| `thu-trum.py --lot 3`, 21 map có trùm | 63 lượt, 0 lỗi |
+| `quai` 100 và 50 con trên 100 map, gấp đôi số quái ở 10 map ẩn | 210 lượt, 208 đạt |
+| `thu-tat-ca`, `thu-ket`, `thu-khu`, `thu-map-an` | 0 lỗi |
+| `thu-nhuong.py` | 129 map, 0 lỗi |
+
+Hai lượt `quai` không đạt: c07-m01 (hai kỵ sĩ lồng vào nhau hơn nửa giây, 100 con) và c09-an1 (không con nào ngã). Chạy lặp lại 6 và 4 lượt thì không gặp nữa, chưa rõ nguyên nhân.
+
+Lượt 210 và các lượt từng map chạy trước khi sửa Chuột Chũi; sau đó chỉ chạy lại trùm và các `quest`. Chưa thử: `--day`, độ khó (`--that`), FPS, máy thật.
+
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
 Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phiên này không nhắn thẳng được sang phiên của Chủ Tọa (hệ thống chặn), nên mỗi việc xong ghi một dòng ở đây. Đọc bằng: `git show origin/claude/vigilant-cray-htdfy7:avalon-godot/PHOI-HOP.md`.
@@ -1450,6 +1473,7 @@ Lâu đài mới và làng mới **đã xong, đã đẩy lên `claude/loving-go
 | Trộn `main` 7412fc3, giữ một bảng cài đặt, thử lại | xong, chờ trộn | bản mới nhất của nhánh | khi trộn lấy `setting.gd` của nhánh này |
 | Mở và đi thử từng map (129 map) | xong, chờ trộn | bản mới nhất của nhánh | 0 map lỗi; sửa `brood.gd`, `legend.gd`, `thu-tai-nguyen.py` |
 | Trộn `main` b0ec05d, thử lại cả 129 map | xong, chờ trộn | bản mới nhất của nhánh | 0 lỗi |
+| Đông quái và trùm trên từng map | xong, chờ trộn | bản mới nhất của nhánh | sửa `folk.gd`, `herd.gd`; thêm `thu-nhuong.py` |
 
 - **Chỗ gắn mũi thương:** điểm giữa hai xương `tro2L` và `giua2L`, lưỡi dựng đứng. So với gốc thân vua: `phim_bat` (0,34; 2,78; 1,00), `phim_cui` (0,70; 1,81; 1,72). Điểm bắt cao, nên Cai cần đâm chếch lên hoặc nhảy đâm.
 - Vua đứng dậy tại chỗ, chưa có đoạn bước xuống thềm: dùng `walk`.

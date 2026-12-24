@@ -884,6 +884,20 @@ func _do_why(_d: String) -> void:   # what costs the time: the picture is measur
 		if not heap: off[k].call(true)
 	get_tree().quit()
 
+func _do_nhuong(_d: String) -> void:      # nhuong map.json: somebody of the village stands where the way to the exit is narrowest; he must let Cai by, who only walks on and never leaps
+	herd.clear_all(); hero.driven = true; var goal := Vector2(plan.exit[0], plan.exit[1]); var far := roads.spread(goal, 0.34); var at := Vector2(plan.start[0], plan.start[1]); var line := [at]; var bad := 0
+	while at.distance_to(goal) > 0.3 and line.size() < 4000: var q := roads.lead(at, far, 0.34); at = at.move_toward(goal if q == at else q, 0.1); line.append(at)
+	var tight := []; for i in range(25, line.size() - 25): tight.append([roads.room(line[i]), i])
+	tight.sort_custom(func(x, y): return x[0] < y[0]); var spots := []; for t in tight: if spots.size() < 6 and spots.all(func(s): return absi(s - t[1]) > 15): spots.append(t[1])
+	var f := Folk.make(Cast.villager(0, int(plan.get("land", plan.get("chapter", 1)))), "Người nông dân", [], line[0], 0.0, Land.floor_at); f.hero = hero; f.collision_layer = 4; layer[5].add_child(f)
+	for o in folk: o.queue_free()
+	folk.assign([f]); f.roam_on(roads, folk, trail, herd); f.aim = Vector2.INF; await get_tree().physics_frame
+	for s: int in spots:
+		var to: Vector2 = line[s + 20]; var ways := roads.spread(to, 0.34); hero.velocity = Vector3.ZERO; hero.place(Vector3(line[s - 12].x, 0, line[s - 12].y)); f.global_position = Vector3(line[s].x, Land.floor_at(line[s].x, line[s].y), line[s].y); f.aim = Vector2.INF; f.wait = 99.0; var n := 0
+		while herd.here().distance_to(to) > 0.7 and n < 600: var me := herd.here(); var q := roads.lead(me, ways, 0.34); hero.step(((to if q == me else q) - me).normalized(), true, 1 / 60.0); await get_tree().physics_frame; n += 1
+		if n >= 600 and f.distance() < 1.6: bad += 1; print("FAIL he holds Cai up for ten seconds at %.1f %.1f, room %.2f" % [line[s].x, line[s].y, roads.room(line[s])])
+	print("NHUONG %s: %d of %d places" % ["OK" if bad == 0 and spots else "BAD", spots.size() - bad, spots.size()]); get_tree().quit()
+
 func _do_bay(_d: String) -> void:      # bay map.json quai=100: what a step of the herd costs, part by part, when all are after him
 	for b in herd.all: b.mood = "hunt"; b.wait = 99.0
 	for i in 240: hero.hp = hero.top; await get_tree().physics_frame
@@ -900,19 +914,20 @@ func _do_loan(_d: String) -> void: var b := Brawl.new(); await b.run(self); b.fo
 func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless --fixed-fps 60: creatures stroll, hunt, strike and fall while the hero crosses the map; everything is checked by feeling for it, not by what the herd believes
 	var dt := 1 / 60.0; var space := get_world_3d().direct_space_state; var probe := PhysicsShapeQueryParameters3D.new(); var cy := CylinderShape3D.new(); cy.height = 1.2; probe.shape = cy; probe.collision_mask = 1; var bad := {}; var done := {"frames": 0, "looks": 0, "spent": 0}; var laps := {}; var pair := {}; var still := {}; var slow := {}; var worst := {}; var asked := many; var way := herd.way   # done: a dictionary, for a number would be copied anew into every call of the small functions below
 	var say := func(what: String, where: String) -> void: bad[what] = bad.get(what, 0) + 1; if bad[what] <= 2: print("FAIL ", what, " ", where)
+	var high := {}
 	var look := func() -> void:   # one look at everybody
 		var h := herd.here()
 		for i in herd.all.size():
 			var b: Beast = herd.all[i]; var p := b.global_position; var nm := "%s at %.2f %.2f" % [b.name, p.x, p.z]
 			if not p.is_finite(): say.call("nowhere", nm); continue
 			var touch := false
-			for s: float in ([1.0, -1.0] if b.long > 0 else [0.0]): cy.radius = b.r * 0.86; probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(sin(b.facing) * b.long * s, 1.0, cos(b.facing) * b.long * s)); touch = touch or space.intersect_shape(probe, 1).size() > 0
+			for s: float in ([1.0, -1.0] if b.long > 0 else [0.0]): cy.radius = b.r * 0.80; probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(sin(b.facing) * b.long * s, 1.0, cos(b.facing) * b.long * s)); touch = touch or space.intersect_shape(probe, 1).size() > 0
 			slow[b] = slow.get(b, 0) + 1 if touch else 0
 			if slow[b] == 6: say.call("inside a thing", nm)
 			if not b.fly and not Land.open(p.x, p.z): say.call("in deep water or on rock", nm)
 			if not Land.EDGE.grow(0.1).has_point(Vector2(p.x, p.z)): say.call("outside the map", nm)
 			var over := p.y - herd._floor(b, b.at); if b.fly: for a in 8: var e := b.at + Vector2.RIGHT.rotated(a * PI / 4) * 1.2; over = minf(over, maxf(p.y - herd._floor(b, e), 0.0)) if over > 0.35 else over   # whoever flies may be as high as the bank beside it
-			if over < -0.35 or over > 0.6 + (float(b.leapt[4]) + 0.1 if b.leapt else 0.0): say.call("not on the ground", nm + " by %.2f" % over)
+			high[b] = high.get(b, 0) + 1 if over < -0.35 or over > 0.6 + (float(b.leapt[4]) + 0.1 if b.leapt else 0.0) else 0; if high[b] == 3: say.call("not on the ground", nm + " by %.2f" % over)      # a leap cut off by the bell comes down in a moment
 			for j in range(i + 1, herd.all.size()):
 				var o: Beast = herd.all[j]; if absf(o.at.x - b.at.x) > 3.2 or absf(o.at.y - b.at.y) > 3.2: continue
 				var k := [b, o]; var q := Herd.between(b, o); var l := q.length(); var full := b.r + o.r; var M: Dictionary = pair.get(k, {}); if M.is_empty(): pair[k] = M
@@ -930,7 +945,7 @@ func _do_quai(_d: String) -> void:   # quai map.json quai=100, with --headless -
 			H.low = minf(H.get("low", 9.0), hl / hf); if H.has("from") and H.low < 0.6 and b.at.direction_to(h).dot(H["from"]) < -0.5: H["from"] = -H["from"]; say.call("the hero goes through a creature", nm)
 			var kh := [b, hero]; var near_h := Herd.spine(b, h).distance_to(h); laps[kh] = laps.get(kh, 0) + 1 if near_h < b.r + 0.08 else 0; if laps[kh] == 8: say.call("inside the hero", nm)
 			for f in folk:
-				var kf := [b, f]; laps[kf] = laps.get(kf, 0) + 1 if Herd.spine(b, Vector2(f.position.x, f.position.z)).distance_to(Vector2(f.position.x, f.position.z)) < b.r + 0.2 else 0; if laps[kf] == 3: say.call("inside a villager", nm + " and " + f.who)   # a quarter of a second on end
+				var kf := [b, f]; laps[kf] = laps.get(kf, 0) + 1 if p.y - b.y < 0.5 and Herd.spine(b, Vector2(f.position.x, f.position.z)).distance_to(Vector2(f.position.x, f.position.z)) < b.r + 0.2 else 0; if laps[kf] == 3: say.call("inside a villager", nm + " and " + f.who)   # a quarter of a second on end; not who leaps or swoops over a head
 		cy.radius = 0.22; probe.transform = Transform3D(Basis.IDENTITY, hero.global_position + Vector3(0, 1, 0)); if space.intersect_shape(probe, 1): say.call("hero inside a thing", str(hero.global_position))
 		if not Hero.dry(h): say.call("hero in deep water", str(h))
 	var step := func(d: Vector2) -> void:
