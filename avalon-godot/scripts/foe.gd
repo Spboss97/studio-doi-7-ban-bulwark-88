@@ -5,7 +5,7 @@ extends Node3D
 
 signal rises(f)
 signal fallen(who: Foe)
-const NAMES := ["Hươu Gác Mộ", "Lão Lái Đò", "Hiệp Sĩ Đá", "Mãng Xà Hồ Sâu", "Viện Trưởng Đỏ", "Nữ Vương Sương", "Thợ Rèn Sấm", "Kỵ Sĩ Quạ", "Rồng Tro", "Vua Không Tên", "Kẻ Gác Cổng"]
+const NAMES := ["Grave Stag", "Old Ferryman", "Stone Knight", "Lake Serpent", "Red Abbot", "Frost Queen", "Thunder Smith", "Crow Knight", "Ash Dragon", "Nameless King", "Gatekeeper"]
 const STAND_IN := [["soi", 3], ["tu_si_suong", 4], ["ky_si", 10], ["coc_dam", 8], ["tu_si_suong", 6], ["hon_lanh", 2], ["linh_khien", 9], ["qua_sat", 4], ["doi_do", 3], ["linh_xuong", 10], ["linh_khien", 9]]
 const BY_LAND := [8, 1, 4, 7, 5, 2, 3, 6, 9, 10, 11]      # who guards the last bell of each chapter of the maps, by their number in NAMES; after the tenth the Gatekeeper, who stands before the tower at the end of chapter 10 (c10-m10), while the king waits in the Black Castle
 const SEES := 7.5; const T := Spells.T; const W := Spells.W

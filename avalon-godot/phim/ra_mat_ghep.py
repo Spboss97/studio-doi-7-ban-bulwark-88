@@ -2,8 +2,8 @@
 python ra_mat_ghep.py 8a FRAMES-FOLDER OUT.mp4 [w=1280]     OUT.ogv next to it is what the game plays. Needs ffmpeg with libass and libtheora, numpy, scipy."""
 import sys, os, re, glob, subprocess, tempfile, wave
 film, folder, out = sys.argv[1:4]; A = dict(q.split('=') for q in sys.argv[4:]); here = os.path.dirname(os.path.abspath(__file__)); tmp = tempfile.mkdtemp(); W = int(A.get('w', 1280))
-FILMS = {'8a': dict(dur=[2.4, 1.8, 1.6, 1.8, 3.6], name='KỴ SĨ QUẠ', title='Kẻ săn những cái tên', at=8.75, col='3FA9FF'),      # when the name comes; the glow behind it, blue-green-red
-         '8b': dict(dur=[1.5, 1.8, 1.3, 1.8, 3.4], name='KỴ SĨ QUẠ', title='Những cái tên trở về', at=7.15, col='2A6BFF')}
+FILMS = {'8a': dict(dur=[2.4, 1.8, 1.6, 1.8, 3.6], name='CROW KNIGHT', title='Kẻ săn những cái tên', at=8.75, col='3FA9FF'),      # when the name comes; the glow behind it, blue-green-red
+         '8b': dict(dur=[1.5, 1.8, 1.3, 1.8, 3.4], name='CROW KNIGHT', title='Những cái tên trở về', at=7.15, col='2A6BFF')}
 F_ = FILMS[film]; DUR = F_['dur']
 # the instruments are those of tieng.py: everything there that stands before its first word
 src = open(here + '/tieng.py', encoding='utf8').read().split('\nSAY = []')[0]; src = re.sub(r"DUR = \{.*?\}\[film\]", 'DUR = %r' % DUR, src); src = src.replace('int(film)', '%d' % (int(film[:-1]) * 10 + ord(film[-1]) - 96)).replace('TAIL = 1.5', 'TAIL = .4'); keep, sys.argv = sys.argv, ['', film, out, '']; exec(src); sys.argv = keep
@@ -31,7 +31,7 @@ else:
 t = tt(3.0); ir = np.stack([band(noise(3.0), 120, 4200) * np.exp(-t * 2.2) for _ in range(2)], 1); ir[:int(.012 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0)); x = bus + .9 * np.stack([fftconvolve(wet[:, k], ir[:, k])[:n] for k in range(2)], 1); x = x - sosfilt(butter(1, 24, fs=SR, output='sos'), x, axis=0); x = np.tanh(x * .95 / max(np.percentile(np.abs(x), 99.7), 1e-3) * .8) * np.minimum((LEN - np.arange(n) / SR) / .8, 1)[:, None] * .92
 w = wave.open(tmp + '/t.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes()); w.close(); print('sound %.2f s, peak %.2f, mean %.3f' % (LEN, np.abs(x).max(), np.sqrt((x ** 2).mean())))
 # his name: it comes out of a glow, draws apart slowly, a line opens under it
-ts = lambda s: '%d:%02d:%05.2f' % (s // 3600, s // 60 % 60, s % 60); a = F_['at']; b = sum(DUR) - .08; ms = int((b - a) * 1000); Y = 606; line = 'm 0 2 l 330 0 l 660 2 l 330 4'; E = []
+ts = lambda s: '%d:%02d:%05.2f' % (s // 3600, s // 60 % 60, s % 60); a = F_['at']; b = sum(DUR) - .08; ms = int((b - a) * 1000); Y = 606; line = 'm 0 2 l 440 0 l 880 2 l 440 4'; E = []
 def ev(l, a_, s, tags, text): E.append('Dialogue: %d,%s,%s,%s,,0,0,0,,{%s}%s' % (l, ts(a_), ts(b), s, tags, text))
 ev(1, a, 'Ten', r'\pos(960,%d)\1c&H%s&\3c&H%s&\bord9\blur16\1a&H40&\3a&H50&\fad(120,320)\fsp10\t(0,%d,\fsp26)' % (Y, F_['col'], F_['col'], ms), F_['name']); ev(2, a, 'Ten', r'\pos(960,%d)\blur7\fscx112\fscy112\fad(90,320)\fsp10\t(0,260,\blur0.6\fscx100\fscy100)\t(0,%d,\fsp26)' % (Y, ms), F_['name'])
 ev(2, a + .22, 'Ten', r'\pos(960,%d)\an5\p1\fscx0\fad(100,320)\t(0,420,\fscx100)\1c&H%s&\blur1' % (Y + 74, F_['col']), line); ev(0, a + .10, 'Danh', r'\pos(960,%d)\1a&HFF&\3c&H000000&\3a&H50&\bord26\blur22\fad(300,320)' % (Y + 112), F_['title']); ev(2, a + .40, 'Danh', r'\pos(960,%d)\fad(380,320)\blur0.5' % (Y + 112), F_['title'])

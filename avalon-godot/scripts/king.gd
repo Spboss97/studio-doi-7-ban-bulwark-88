@@ -10,7 +10,7 @@ const DECREES := {"attack3": [0.0, 3.8, 0.9, 1], "tram": [0.0, 4.6, 2.0, 1], "qu
 const MOVE := {"throne": "attack1", "eclipse": "attack2"}      # the decrees that go by another name in his body
 const CHAIN := {"buoc": ["tram", "xoay"], "tuoc": ["quy", "tram"], "dam": ["xoay", "buoc"], "vanh": ["dam", "buoc"], "quy": ["dam", "roi"], "khoa": ["dam", "vanh"], "goi": ["roi", "buoc"], "attack3": ["dam", "tram"]}      # in his second life one may follow the other without a breath
 const REST := [2.0, 1.6, 1.5, 1.05]; const HASTE := [1.0, 1.06, 1.08, 1.17]; const BLADE := 1.95; const RISING := 4.6
-const LIVES := ["Vua Không Tên", "Vua Không Tên, Mặt Trời Đã Tắt"]; const LIFE := [620.0, 860.0]
+const LIVES := ["Nameless King", "Nameless King, the Quenched Sun"]; const LIFE := [620.0, 860.0]
 var sky := -1.0; var land_at := Vector2.INF; var fast := 1.0; var next := ""; var used := {}
 var busy := 0.0; var later := []; var toward := 0.0; var before := []; var gone := false; var walk_ := {}; var doing := ""; var said := 0.0; var trail := Streak.new(); var item := -1; var graves := []; var owed := false; var other: Actor      # other: the body he does not wear now
 
