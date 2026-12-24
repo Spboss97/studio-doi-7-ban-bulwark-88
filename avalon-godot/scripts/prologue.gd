@@ -128,7 +128,7 @@ func _break(l: Array) -> void:
 	h.get_parent().add_child(s)
 
 func _blow() -> void:
-	var h: Hero = story.hero; h.body.play("phim_vang", 0.75); Fx.shake = 2.2; Sound.at("no", h.global_position, 5.0); var s := Spells.new(); s._set_up(foe.global_position, h.global_position); s.impact("bong", h.global_position + Vector3(0, 1.0, 0), 3.0, 0.0, true); s.shape(1, 2, h.global_position, Vector4(0.0, 0.8, 8.0, 1.0), 0.0, 1.0, {el = "bong", power = 0.9}); foe.get_parent().add_child(s)
+	var h: Hero = story.hero; h.body.play("phim_vang", 0.75); Fx.shake = 2.2; Sound.at("no-bong", h.global_position, 5.0); var s := Spells.new(); s._set_up(foe.global_position, h.global_position); s.impact("bong", h.global_position + Vector3(0, 1.0, 0), 3.0, 0.0, true); s.shape(1, 2, h.global_position, Vector4(0.0, 0.8, 8.0, 1.0), 0.0, 1.0, {el = "bong", power = 0.9}); foe.get_parent().add_child(s)
 
 # ---------------------------------------------------------------- the lens
 func look(cam: Camera3D) -> void:
