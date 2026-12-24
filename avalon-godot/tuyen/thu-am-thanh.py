@@ -18,6 +18,9 @@ def run(part):
 with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(4) as ex:
     f = Path(d) / "ten.txt"; f.write_text("\n".join(names), encoding="utf8"); outs = list(ex.map(run, ["cai", "quai", "vua", "bay", "than0", "than1", "than2", "than3"]))
 bad = 0; asked = set()
+kinds = {n for n in names} | {re.sub(r"-\d$", "", n) for n in names}; lost = sorted({f"{n} ({p.name})" for p in (ROOT / "scripts").glob("*.gd") if p.name != "sound_trial.gd" for n in re.findall(r'Sound\.(?:at|flat|later)\("([^"]+)"[,)]', p.read_text(encoding="utf8")) if n not in kinds})
+print("FAIL names in the scripts that nobody makes: " + ", ".join(lost) if lost else "ok   every name written in the scripts is made by somebody"); bad += bool(lost)
+files = {p.stem for d in ("am", "am/trum") for p in (ROOT / d).glob("*.ogg")}; files |= {re.sub(r"-\d$", "", n) for n in files}; still = sorted({n.split("-")[0] for n in names if "/" not in n and n not in files}); print("no file yet for: " + (" ".join(still) or "none"))
 for out in outs:
     lines = out.splitlines(); wrong = sorted({l for l in lines if re.search(r"SCRIPT ERROR|Parse Error", l)}); bad += "AM OK" not in out or bool(wrong)
     for l in lines:

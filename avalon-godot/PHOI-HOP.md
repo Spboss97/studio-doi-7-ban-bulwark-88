@@ -1199,7 +1199,21 @@ Thêm 147 tệp vào `am/trum/` (1,3 MB), cũng do `tuyen/tieng-trum.py` tính r
 
 **Đã thử:** `thu-am-thanh.py` cả 8 phần đạt (thêm phần `bay`: 12 loài đi, chạy, đứng, đánh; chín con sói chỉ nghe ba); một trận bị 12 quái vây, nhiều nhất 15 tiếng cùng lúc (giới hạn 24); `quest foes map ally chu`, `chu_anh.py` đạt. **Chưa thử:** nghe bằng tai trong game, FPS.
 Đã gộp `main` a60918d (chuyển động mới) vào nhánh này và thử lại: 33 thân và 12 loài vẫn đúng nhịp, `quest chu foes map boss` đạt.
-**Vẫn chưa có tiếng:** bước chân của Cai (`chan-`), tiếng nhặt đồ, nút bấm, rương, sấm, tiếng nền thiên nhiên (`canh-`) và nhạc trận: chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
+**Tiếng của Cai và đồ vật:** xem mục ngay dưới.
+
+## Quản lý 4: tiếng của Cai và đồ vật
+
+Thêm 58 tệp vào `am/trum/` (0,5 MB), do `tuyen/tieng-trum.py` tính ra (bảng `STEP`, `CAI`, `THINGS`), không dùng bản thu nào.
+
+- **Bước chân của Cai** trên cỏ, đất, đá, gỗ, tuyết, nước, mỗi nền bốn tiếng khác nhau.
+- **Cai:** đau, gục, đứng dậy, lướt, hụt hơi, uống thuốc, tiếng chuông.
+- **Đồ vật và màn hình:** nhặt đồ, vàng, đồ hiếm, mặc, rèn, rương, rương khóa, đập thùng, lên cấp, bí mật, ký ức, nút bấm, túi, lật trang.
+- **Ba tiếng game gọi mà chưa ai làm:** `than-khi` (kiếm thứ mười thức tỉnh), `vung-lon`, `dau-thep`.
+- **Sửa lỗi cũ:** `entrance.gd` và `prologue.gd` gọi tên `no`, không tệp nào có tên đó nên boss đáp xuống và cú đánh văng Cai ở đoạn mở đầu đều im; nay là `no-da` và `no-bong`.
+- `thu-am-thanh.py` nay soát mọi tên tiếng viết trong `scripts/` và báo loại nào còn chưa có tệp.
+
+**Đã thử:** `thu-am-thanh.py` cả 8 phần, `quest chu map boss`, `chu_anh.py` đều đạt; game đọc được mọi tệp mới. **Chưa thử:** nghe bằng tai trong game, FPS; đoạn mở đầu và lúc boss đáp xuống chưa xem lại bằng mắt sau khi đổi tên tiếng.
+**Vẫn chưa có tệp:** sấm (`sam-`), tiếng nền thiên nhiên (`canh-`, trừ phố và làng), nhạc trận, nhạc trùm và nhạc màn hình đầu (`nhac-`): chờ `python tuyen/am-thanh.py` trên máy chủ dự án.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -1239,6 +1253,7 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | 20 bài nhạc nền, nghỉ 2 phút, ngày và đêm; tiếng phố và làng | xong, chờ trộn; đủ 20 bản AI phối lại (`am/nhac-ai-*`) | e86e91e | chủ dự án đã nghe thử bài 1 và chọn dùng bản AI; giữ `nhac-co-` làm bản dự phòng |
 | Tiếng chuyển động và tiếng chiêu: 11 boss chính, 10 boss phụ, 12 tinh anh | xong, chờ trộn | commit có dòng này | xem mục ngay trên |
 | Tiếng 12 loài quái thường, bước chân của chúng, tiếng vung vũ khí | xong, chờ trộn | commit có dòng này | 147 tệp; xem mục ngay trên; chưa đo FPS |
+| Tiếng của Cai (bước chân, giọng, chuông), đồ vật, nút bấm; hai chỗ gọi tên tiếng sai | xong, chờ trộn | commit có dòng này | 58 tệp; xem mục ngay trên; chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
