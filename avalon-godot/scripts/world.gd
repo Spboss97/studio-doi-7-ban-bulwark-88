@@ -180,7 +180,7 @@ func _foot(x: float, z: float) -> float:   # on a slope a tree stands as deep as
 func _things() -> void:
 	var stuff := {"low": sm("thing", {"mossy": 0.35}), "tall": sm("thing", {"mossy": 0.30, "window": 1.0}), "old": sm("thing", {"mossy": 1.0, "window": 1.0}), "stone": sm("thing", {"mossy": 1.0}), "clean": sm("thing", {"mossy": 0.0, "window": 1.0})}; var leaves := sm("plant", {"sway": 0.30, "push": 0.0, "window": 1.0, "lucent": 0.55}); var made := {}; var count := {}
 	var bodies := func(kind: String) -> Array:   # two shapes of a kind (three of those that have them) are built, then turned and sized
-		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] else 2); count[kind] = i + 1; var key := kind + str(i)
+		var i: int = count.get(kind, 0) % (3 if kind in Wares.THREE or kind in Relics.THREE or kind in ["rocks", "stump", "fallen_log"] or own_(kind) != null else 2); count[kind] = i + 1; var key := kind + str(i)
 		if not made.has(key): var b := _make(kind, i); made[key] = [b[0].mesh(stuff[known(kind)[0]])] + ([b[1].mesh(leaves)] if b.size() > 1 and b[1].v.size() else []); if kind in ["pine", "yew"]: b = _make(kind + "_far", i); far_of[made[key][0]] = [b[0].mesh(stuff[known(kind)[0]]), b[1].mesh(leaves)]
 		return made[key]
 	for q in plan.things:   # [kind, x, z, turn in degrees, size]

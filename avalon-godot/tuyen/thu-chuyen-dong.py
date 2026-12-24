@@ -7,6 +7,8 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GODOT = os.environ.get('GODOT', 'godot'); CALM = ('idle', 'talk', 'listen', 'work', 'rest', 'crouch', 'guard')
 FLY = ('qua_sat', 'hon_lanh', 'doi_do', 'dom_lua')
 MEANT = {('phu_04', 'attack1'), ('phu_04', 'rise')}      # it digs itself in and comes up again
+WHEEL = ('quang', 'quang2')      # wheels of ten equal rays: a tenth of a turn, where the loop closes, cannot be seen
+CARRIED = {('phu_03', 'attack3')}   # the game carries it over the ground as fast as its legs run (rival.gd, 8.5 m/s)
 OWNER = [('Quản lý 1', r'phu_0[123]|linh_khien|cung_gai|ky_si'), ('Quản lý 2', r'phu_0[456]|(ta_)?linh_xuong|(ta_)?hon_lanh|tu_si_suong'), ('Quản lý 3', r'phu_0[78]|(ta_)?doi_do|(ta_)?dom_lua|(ta_)?qua_sat'), ('Quản lý 4', r'phu_09|phu_10|(ta_)?soi|(ta_)?nhen_dem|(ta_)?coc_dam'), ('Chủ Tọa và họa sĩ (trùm chính)', r'trum_.*')]
 def owner(n): return next((o for o, r in OWNER if re.fullmatch(r, n)), 'Chưa giao: Cai, đồng đội, dân làng')
 
@@ -65,6 +67,7 @@ def look(path, broken=False):
             if len(x) < 5: continue
             a = np.roll(x, 1, 0); b = np.roll(x, -1, 0)
             if not c['loop']: a[0] = x[1]; b[-1] = x[-2]
+            if c['loop'] and unit == 'rad': x = x.copy(); x[-1, [i for i, q in enumerate(names) if q in WHEEL]] = 0
             j = np.where((x > least) & (x > 3.2 * np.maximum(a, b)) & firm, x, 0); f, i = np.unravel_index(j.argmax(), j.shape)
             if j[f, i] > 0: seam = c['loop'] and f == len(x) - 1; bad(nm, f * dt, f"{'giật ở chỗ lặp' if seam else 'giật'}: `{names[i]}` nhảy " + (f'{j[f, i] * 100:.0f} cm' if unit == 'm' else f'{np.degrees(j[f, i]):.0f}°') + ' trong một khung hình', j[f, i] > much)
         if c['loop'] and len(P) > 6:   # the round closes, but does the movement go on at the same pace?
@@ -84,7 +87,7 @@ def look(path, broken=False):
                 elif sp[both].mean() > .40 * k: bad(nm, None, f'chân trượt trên đất, trung bình {sp[both].mean():.1f} m/s', sp[both].mean() > 1.0 * k)
             elif not flies and nm not in ('die', 'rise', 'dash', 'swim', 'stun'):
                 sp = np.where(both, np.hypot(vel[..., 0], vel[..., 2]), 0); far = sp.sum(1) * dt / k; f = far.argmax(); calm = kind in CALM
-                if far[f] > (.10 if calm else .30): bad(nm, sp[f].argmax() * dt, f'chân đang đứng mà trượt tổng cộng {far[f] * 100:.0f} cm (`{names[list(soles)[f]]}`)', far[f] > (.25 if calm else .90) and nm != 'xoay')
+                if far[f] > (.10 if calm else .30) and (n, nm) not in CARRIED: bad(nm, sp[f].argmax() * dt, f'chân đang đứng mà trượt tổng cộng {far[f] * 100:.0f} cm (`{names[list(soles)[f]]}`)', far[f] > (.25 if calm else .90) and nm != 'xoay')
         if nm == 'die':
             Yd = skinned(m[-1:], V[firm_v], B[firm_v], W[firm_v])[0][:, 1] / k; q = np.linalg.norm(P[-1] - P[-min(8, F - 1)], axis=1) / k / (min(8, F - 1) - 1) / dt
             if Yd.min() > .05: bad(nm, c['secs'], f'chết rồi còn lơ lửng, chỗ thấp nhất cách đất {Yd.min() * 100:.0f} cm', Yd.min() > .12)
