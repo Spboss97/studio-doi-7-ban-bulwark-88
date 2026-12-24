@@ -268,9 +268,9 @@ func _folk() -> void:   # [who, x, z, turn in degrees, what they do, places to s
 func _talk_ui(ui: CanvasLayer) -> void:
 	for l in [ask, speaker, says]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	ask.add_theme_font_size_override("font_size", 22); ask.add_theme_color_override("font_color", Color("ffe0a8")); ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ui.add_child(ask); ask.visible = false
-	var st := StyleBoxFlat.new(); st.bg_color = Color(0.07, 0.075, 0.08, 0.86); st.border_color = Color("b08a48"); st.set_border_width_all(2); st.set_corner_radius_all(6); st.content_margin_left = 28; st.content_margin_right = 28; st.content_margin_top = 16; st.content_margin_bottom = 18; st.shadow_color = Color(0, 0, 0, 0.45); st.shadow_size = 12; box.add_theme_stylebox_override("panel", st)
-	var v := VBoxContainer.new(); box.add_child(v); speaker.add_theme_font_size_override("font_size", 22); speaker.add_theme_color_override("font_color", Color("e8b860")); says.add_theme_font_size_override("font_size", 24); says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; says.custom_minimum_size = Vector2(900, 66); v.add_child(speaker); v.add_child(says)
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -142; box.visible = false; ui.add_child(box)
+	box.add_theme_stylebox_override("panel", Frame.of("bang", 32.0, Vector2(34, 20))); Frame.title(speaker, 24)
+	var v := VBoxContainer.new(); box.add_child(v); says.add_theme_font_size_override("font_size", 24); says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; says.custom_minimum_size = Vector2(900, 66); v.add_child(speaker); v.add_child(says)
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); box.grow_horizontal = Control.GROW_DIRECTION_BOTH; box.grow_vertical = Control.GROW_DIRECTION_BEGIN; box.offset_bottom = -200; box.visible = false; ui.add_child(box)
 
 func talk() -> void:   # begins to talk to who stands near, or goes on
 	var f := partner if partner else near_one
@@ -507,12 +507,12 @@ func _marks() -> void:   # empty places for creatures, people and the boss: whoe
 			if p.size() > 2 and p[2] is String: m.set_meta("canh", p[2])   # the thing this person belongs to
 
 func _title(ui: CanvasLayer) -> void:
-	if not plan.has("stage"): return
-	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.stage); var next := [n, s + 1] if s < 10 else [n + 1, 1]; if next[0] <= 10: after = "res://maps/c%02d-m%02d.json" % next
+	var last: Array = Land.ENDS.get(key, []); if not plan.has("stage") and last.is_empty(): return
+	var n := int(plan.get("land", plan.get("chapter", 3))); var s := int(plan.get("stage", 1)); var next := [n, s + 1] if s < 10 else [n + 1, 1]; var to: String = last[3] if last else "c%02d-m%02d" % next if next[0] <= 10 else Land.end_of(10); after = "res://maps/%s.json" % to if to else ""
 	if after and not FileAccess.file_exists(after) or plan.has("hidden"): after = ""
 	at_exit = Label.new(); at_exit.text = "Enter: đi tiếp sang map kế"; at_exit.visible = false; ui.add_child(at_exit); at_exit.add_theme_font_size_override("font_size", 26); at_exit.add_theme_color_override("font_shadow_color", Color.BLACK); at_exit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 90)
 	if words().size() > 1: return
-	var t := Label.new(); t.text = "Chương %d · %s\n%s" % [n, "map ẩn" if plan.has("hidden") else "màn %d" % s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
+	var t := Label.new(); t.text = "%s\n%s" % [last[1], plan.name] if last else "Chương %d · %s\n%s" % [n, "map ẩn" if plan.has("hidden") else "màn %d" % s, plan.name]; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 40); t.add_theme_color_override("font_color", Color("f0dca8")); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85)); t.add_theme_constant_override("shadow_offset_y", 3); ui.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
 	if heaven.idea: var y := Label.new(); y.text = heaven.idea; y.add_theme_font_size_override("font_size", 21); y.add_theme_color_override("font_color", Color("efe9da")); y.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; y.custom_minimum_size = Vector2(860, 0); t.add_child(y); y.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); y.position.y += 64
 	var w := create_tween(); w.tween_interval(4.6); w.tween_property(t, "modulate:a", 0.0, 1.2); w.tween_callback(t.queue_free)
 
@@ -695,6 +695,15 @@ func _do_tour(dir: String) -> void:   # six pictures from the start to the exit
 	get_tree().quit()
 
 func _wait(s: float) -> void: await get_tree().create_timer(s).timeout
+
+func _do_khung(dir: String) -> void:      # every window, without the land behind it
+	hint.visible = false; get_viewport().disable_3d = true; var b := story.bag; for g in Items.GOODS: b.goods[g] = 0 if hash(g) % 7 == 0 else 3 + hash(g) % 19
+	b.goods["vp-dong_vang"] = 2400; b.done["den"] = 6; var i := 0
+	for id in Items.ALL: i += 1; if i % 5 == 0: b.add(id, false)
+	for id in ["vk-kiem_bang", "tb-giap_vay", "tb-mu_qua", "tb-khien_trang", "tb-choang_sao"]: b.add(id, false); b.wear(b.things.size() - 1)
+	var t: Dictionary = b.things[b.worn.vk]; t.forge = 7; t.extra = [["chi", 5]]; t.luck = 2; hero.wear(); await _wait(0.2); var u := story.trade.ui; u.ore = "vp-qu_06"
+	story.pack.open(); await snap(dir + "/tui.png", 5); story.pack.tab = 5; story.pack.good = "vp-tl_03"; story.pack.fill(); await snap(dir + "/tui-vat.png", 4); story.pack.close(); u.open("ren"); u.ore = "vp-qu_06"; u.help = "vp-da_may"; u.fill(); await snap(dir + "/ren.png", 4); u.close(); u.brew_ = "vp-tl_03"; u.open("thuoc"); await snap(dir + "/thuoc.png", 4); u.close(); u.brew_ = "vp-mon_ham"; u.open("trai", 0); await snap(dir + "/trai.png", 4); u.close()
+	b.friends["bram"] = 9; story.party.open(); await snap(dir + "/ban.png", 4); story.party.close(); box.visible = true; speaker.text = "Bà Nesta"; says.text = "Cháu lại đây sưởi một lát. Gió đêm nay lạnh hơn mọi đêm."; await snap(dir + "/noi.png", 4); get_tree().quit()
 
 func _do_trade(dir: String) -> void:   # the smith, the healer, the campfire, and what grows here
 	hint.visible = false; var b := story.bag; for g in Items.GOODS: b.goods[g] = 3 + hash(g) % 9

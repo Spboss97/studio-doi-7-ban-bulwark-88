@@ -1,0 +1,398 @@
+{
+ "linh_khien": {
+  "thay": [
+   [
+    "Còn một kẻ sống...",
+    "One still living..."
+   ],
+   [
+    "Cổng đã đóng.",
+    "The gate is shut."
+   ],
+   [
+    "Đứng vào hàng.",
+    "Get in the line."
+   ]
+  ],
+  "danh": [
+   [
+    "Quỳ xuống!",
+    "Kneel!"
+   ],
+   [
+    "Không ai qua!",
+    "None shall pass!"
+   ]
+  ],
+  "chet": [
+   [
+    "Hết phiên gác rồi...",
+    "My watch... is over..."
+   ],
+   [
+    "Cho ta về...",
+    "Let me go home..."
+   ]
+  ]
+ },
+ "linh_xuong": {
+  "thay": [
+   [
+    "Da thịt ngươi còn ấm.",
+    "Your flesh is still warm."
+   ],
+   [
+    "Trả xương cho ta.",
+    "Give me back my bones."
+   ],
+   [
+    "Nằm xuống đây với bọn ta.",
+    "Lie down here, with us."
+   ]
+  ],
+  "danh": [
+   [
+    "Xé ra!",
+    "Tear it open!"
+   ],
+   [
+    "Lạnh lắm!",
+    "So cold!"
+   ]
+  ],
+  "chet": [
+   [
+    "Lại... chết nữa...",
+    "Dying... again..."
+   ],
+   [
+    "Cảm ơn...",
+    "Thank you..."
+   ]
+  ]
+ },
+ "tu_si_suong": {
+  "thay": [
+   [
+    "Im lặng.",
+    "Silence."
+   ],
+   [
+    "Đọc tên ngươi đi.",
+    "Speak your name."
+   ],
+   [
+    "Chúng ta cầu nguyện cho ngươi chết.",
+    "We pray for your death."
+   ]
+  ],
+  "danh": [
+   [
+    "Câm đi!",
+    "Be silent!"
+   ],
+   [
+    "Tên ngươi, ta xóa!",
+    "I strike out your name!"
+   ]
+  ],
+  "chet": [
+   [
+    "Lời cầu cuối...",
+    "The last prayer..."
+   ],
+   [
+    "Sách... khép lại rồi...",
+    "The book... is closed..."
+   ]
+  ]
+ },
+ "cung_gai": {
+  "thay": [
+   [
+    "Ta thấy ngươi rồi.",
+    "I see you."
+   ],
+   [
+    "Đừng chạy. Chạy thì đau hơn.",
+    "Do not run. It hurts more."
+   ],
+   [
+    "Gai đang khát.",
+    "The thorns are thirsty."
+   ]
+  ],
+  "danh": [
+   [
+    "Ghim lại!",
+    "Pin him down!"
+   ],
+   [
+    "Vào mắt!",
+    "The eyes!"
+   ]
+  ],
+  "chet": [
+   [
+    "Gai... mọc vào trong...",
+    "The thorns... grow inward..."
+   ],
+   [
+    "Rừng nuốt ta...",
+    "The forest... takes me..."
+   ]
+  ]
+ },
+ "ky_si": {
+  "thay": [
+   [
+    "Kẻ giữ cổng.",
+    "The gate keeper."
+   ],
+   [
+    "Rút vũ khí ra. Ta không đâm kẻ quỳ.",
+    "Draw. I do not stab a kneeling man."
+   ],
+   [
+    "Lời thề còn, ta còn.",
+    "While the oath stands, I stand."
+   ]
+  ],
+  "danh": [
+   [
+    "Vì ngai trống!",
+    "For the empty throne!"
+   ],
+   [
+    "Gục đi!",
+    "Fall!"
+   ]
+  ],
+  "chet": [
+   [
+    "Lời thề... tan rồi...",
+    "The oath... is broken..."
+   ],
+   [
+    "Nói với họ... ta đã giữ...",
+    "Tell them... I held..."
+   ]
+  ]
+ },
+ "hon_lanh": {
+  "thay": [
+   [
+    "Ngươi có nhớ tên mình không?",
+    "Do you remember your name?"
+   ],
+   [
+    "Lại gần đây. Gần nữa.",
+    "Come closer. Closer."
+   ],
+   [
+    "Ta mượn hơi thở ngươi.",
+    "I will borrow your breath."
+   ]
+  ],
+  "danh": [
+   [
+    "Cho ta!",
+    "Give it to me!"
+   ],
+   [
+    "Lạnh đi!",
+    "Grow cold!"
+   ]
+  ],
+  "chet": [
+   [
+    "Ta nhớ... ra rồi...",
+    "I remember... now..."
+   ],
+   [
+    "Ấm quá...",
+    "So warm..."
+   ]
+  ]
+ },
+ "trum_02": {
+  "thay": [
+   [
+    "Tiền đò của ngươi là một cái tên.",
+    "Your fare is a name."
+   ]
+  ],
+  "danh": [
+   [
+    "Lên đò!",
+    "Get in the boat!"
+   ],
+   [
+    "Sông đang đói.",
+    "The river is hungry."
+   ]
+  ],
+  "no": [
+   [
+    "Nước lên rồi. Không còn bờ nào cả.",
+    "The water is rising. There is no shore left."
+   ]
+  ],
+  "chet": [
+   [
+    "Cuối cùng... có người chèo ta sang...",
+    "At last... someone rows me over..."
+   ]
+  ]
+ },
+ "trum_05": {
+  "thay": [
+   [
+    "Đứa trẻ thứ mười một đâu?",
+    "Where is the eleventh child?"
+   ]
+  ],
+  "danh": [
+   [
+    "Thú tội!",
+    "Confess!"
+   ],
+   [
+    "Lửa rửa sạch tất cả.",
+    "Fire cleans everything."
+   ]
+  ],
+  "no": [
+   [
+    "Chuông này do ta đúc bằng tiếng khóc.",
+    "I cast this bell from weeping."
+   ]
+  ],
+  "chet": [
+   [
+    "Im lặng... rốt cuộc ta cũng được nghe...",
+    "Silence... I hear it, at last..."
+   ]
+  ]
+ },
+ "trum_06": {
+  "thay": [
+   [
+    "Quỳ xuống trước mùa đông.",
+    "Kneel before the winter."
+   ]
+  ],
+  "danh": [
+   [
+    "Đông cứng!",
+    "Freeze!"
+   ],
+   [
+    "Tan ra như họ!",
+    "Shatter, like the rest!"
+   ]
+  ],
+  "no": [
+   [
+    "Ngươi làm vỡ gương của ta. Giờ thì nhìn mặt thật đi.",
+    "You broke my mirror. Now look at my true face."
+   ]
+  ],
+  "chet": [
+   [
+    "Ta đã quên... bài hát ru...",
+    "I forgot... the lullaby..."
+   ]
+  ]
+ },
+ "trum_07": {
+  "thay": [
+   [
+    "Nghe cho kỹ. Đe đang gọi ngươi.",
+    "Listen well. The anvil is calling you."
+   ]
+  ],
+  "danh": [
+   [
+    "Đập!",
+    "Strike!"
+   ],
+   [
+    "Ta rèn ngươi lại!",
+    "I will forge you again!"
+   ]
+  ],
+  "no": [
+   [
+    "Lò mở rồi. Đêm nay ta nấu cả bầu trời.",
+    "The furnace is open. Tonight I melt the sky."
+   ]
+  ],
+  "chet": [
+   [
+    "Nguội... rồi...",
+    "It has... gone cold..."
+   ]
+  ]
+ },
+ "trum_08": {
+  "thay": [
+   [
+    "Ta đã bảo ngươi quay lại.",
+    "I told you to turn back."
+   ]
+  ],
+  "danh": [
+   [
+    "Tránh ra!",
+    "Out of my way!"
+   ],
+   [
+    "Đừng bắt ta nhớ!",
+    "Do not make me remember!"
+   ]
+  ],
+  "no": [
+   [
+    "Vậy thì ta tự tay chôn ngươi lần nữa.",
+    "Then I will bury you again, with my own hands."
+   ]
+  ],
+  "chet": [
+   [
+    "Tốt... Cứ ghét ta đi...",
+    "Good... Go on hating me..."
+   ]
+  ]
+ },
+ "trum_10": {
+  "thay": [
+   [
+    "Lại là ngươi. Ghế vẫn trống.",
+    "You again. The seat is still empty."
+   ]
+  ],
+  "danh": [
+   [
+    "Quỳ!",
+    "Kneel!"
+   ],
+   [
+    "Ta tước tên ngươi!",
+    "I take your name!"
+   ]
+  ],
+  "no": [
+   [
+    "Mặt trời là của ta. Ta cho phép nó tắt.",
+    "The sun is mine. I give it leave to go out."
+   ]
+  ],
+  "chet": [
+   [
+    "Dưới vương miện này... chưa từng có ai...",
+    "Under this crown... there was never anyone..."
+   ]
+  ]
+ }
+}

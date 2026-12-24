@@ -722,8 +722,23 @@ Theo phiếu `VAT-PHAM-MOI.md`. Mã ở `nan/vat_thuoc.py`; chạy `python3 vat_
 - **Năm món ăn:** thịt nướng, cá trên lá, tô canh, bánh mật ong thiếu một miếng, nồi hầm trên than.
 - Mỗi món từ 2.594 đến 4.100 tam giác, đứng trên mặt đất, gốc ở 0. Tổng 2,1 MB. Đã xem ở ô 68 điểm ảnh: nhận ra được từng món.
 - Đạt: `quest gear trade finds foes ills`.
-- **Phải dựng lại `vat-pham/hinh.res` khi gộp:** đã có `.res` riêng thì game không mượn hình cũ nữa, nên trước khi dựng lại, 25 món này hiện ô trống trong túi. Tôi không dựng, đúng như phiếu dặn.
+- `vat-pham/hinh.res`: Chủ Tọa đã dựng lại ở b1c4aba.
 - Đã tự chọn: thuốc hồi sinh lực màu xanh bạc hà thay vì đỏ, để khỏi lẫn với bình máu.
+
+## 24/12: lông sói `soi`, trùm phụ `phu_09`, `phu_10` (Quản lý 4)
+
+| Thân | Tam giác | Xương | Có gì mới |
+|---|---|---|---|
+| `soi` | 72.064 → 86.704 | 50 | Lớp lông ngắn sát da ở hông, bụng, mép trước đùi; bốn chân dày hơn và có lông. Mười một bộ đồ phe không đổi |
+| `phu_09` Rết Than | 95.556 → 109.640 | 125 → 156 | Khe nứt khoét thật vào vỏ, lửa ở đáy khe. Mỗi đốt một phiến giáp có xương riêng, dựng lên khi gầm. Kìm hai khớp, râu miệng ba khớp, càng đuôi ba khớp, ống phun than, răng, gai chân |
+| `phu_10` Người Trong Gương | 118.063 → 119.586 | 200 → 215 | Mười mảnh gương mỗi mảnh một xương: thủ thì khép thành tường, đánh thì bung ra, choáng thì rũ xuống. Mặt gương vỡ một góc có năm mảnh lơ lửng, khung vàng có mào, lưỡi kính ở vai, tay, ống chân, tua kính ở gấu váy |
+
+- **Bản đóng băng của Cai:** `nan/guong.py` chép riêng dáng, cách đi và cách đánh của Cai ngày 24/12. Nặn lại `cai` trong `people.py`, `fight.py` thì `phu_10` không đổi theo. So với bản cũ: 55 động tác, lệch lớn nhất 0,36°. File này vẫn dùng chung `human.py`, `moves.py`, `guc.py`; sửa ba file đó rồi nặn lại `phu_10` thì vẫn có thể đổi.
+- **Đã tự chọn:** bỏ 70 động tác trùm không dùng (ngồi, rình, dìu, cảnh phim, uống, nhặt), file từ 5,1 MB còn 4,3 MB. Muốn lấy lại thì sửa dòng `CAN` trong `nan/guong.py`.
+- Đạt: `quest rivals foes finds blows ally`, bộ sưu tập bốn phần, `co_tay`. Dò chuyển động: `phu_09` không lỗi; `phu_10` 14 lỗi nhẹ, `soi` 3 lỗi nhẹ, không lỗi nặng.
+- Bản nhẹ `nhan-vat/xa/` của ba thân đã dựng lại.
+- **Đồng đội đứng im khi đánh, đã sửa** (`scripts/ally.gd`): cỡ 1 trên 100 lượt, có người dân đứng chắn sát vách thì Edric hoặc Bram né mãi về phía vách, chân chạy mà không tới được quái. Nay kẹt quá 0,6 giây thì đổi phía né. Thử riêng 720 lượt đánh gần: không còn lượt nào đứng im.
+- **Chưa đo FPS**, chưa có người chơi thật đánh thử. `TEP.txt` chưa dựng lại.
 
 ## Sổ báo xong của Quản lý 4 (gửi Chủ Tọa)
 
@@ -744,7 +759,8 @@ Người dùng dặn: xong việc nào thì chủ động báo Chủ Tọa. Phi�
 | Map chương 8, 9 và sáu món riêng `vat_c08.gd vat_c09.gd` | xong, chờ trộn | commit có dòng này | xem mục "map chương 8 và 9" ngay trên; chưa đo FPS |
 | Ba tinh anh `ta_soi ta_nhen_dem ta_coc_dam` | xong, chờ trộn | commit có dòng này | hai con sửa, một con giữ nguyên; xem mục "ba tinh anh của Quản lý 4" |
 | Sáu đồng đội vào `Ally.ALL` kèm chiêu | xong, chờ trộn | commit có dòng này | `quest ally` đạt cả tám người; hết mục của Quản lý 4 trong `LICH-DEM.md`; lời thoại cần duyệt; chưa đo FPS |
-| 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | **gộp xong phải dựng lại `vat-pham/hinh.res`**, chưa dựng thì ô túi trống |
+| 25 hình vật phẩm `nan/vat_thuoc.py` | xong, chờ trộn | commit có dòng này | đã vào main, `hinh.res` đã dựng |
+| Lông `soi`; `phu_09`, `phu_10` thêm xương và chi tiết; bản đóng băng của Cai `nan/guong.py` | xong, chờ trộn | commit có dòng này | chưa đo FPS |
 
 - Ngồi: `Joinery.SEATS` ghi chỗ ngồi của từng loại đồ. Lại gần, nhấn E thì ngồi; E, phím đi, đánh, lướt hoặc chuông thì đứng dậy; trúng đòn cũng đứng dậy. Người đứng gần và đồ rơi được ưu tiên phím E. Khi gộp `main`, đã nhập chung vào `scripts/repose.gd` và động tác `sit_seat` của Quản lý 2; tệp `seated.gd` của tôi đã bỏ. Phím V vẫn chạy.
 - Ghế khúc gỗ `bench` ở các map cũ cũng ngồi được.
@@ -1075,3 +1091,19 @@ Trong `scripts/vat_c00.gd` (tên `c00_` vì là phần mở đầu; game tìm ra
 - **Cho phim (Chủ Tọa):** xác tàu nằm ở (-14,0; -5,7), cách chỗ Cai tỉnh dậy khoảng 4 m về phía tây, nên có thể lọt vào khung hình của phim bãi cát.
 - Va chạm của cổng chỉ ở chân trái; chân phải do `c00_cairn` chắn. Đặt cổng ở nơi khác thì phải đặt cả hai.
 - Chưa đo FPS trên card đồ hoạ.
+## 24/12: Cai, đầu liền da và tóc bay theo gió (Quản lý 2)
+
+Theo `nan/mau/cai/PHIEU.md`. Ảnh bước 1 ở `nan/mau/cai/`: `buoc1-dau-than.jpg` (đầu và thân bốn góc), `buoc1-chong-khuon.jpg` (lưới mới chồng lên khuôn mặt đã nặn).
+
+- **Mặt:** một lớp da liền từ mặt, tai, sọ xuống cổ và ngực, bám khuôn `nan/mat-cai/cai-dau.npz` (`nan/khuon.py`, `nan/cai_dau.py`). Lệch so với khuôn ở vùng mặt lành: một nửa số điểm dưới 0,1 mm, 90% dưới 0,35 mm, 99% dưới 2,6 mm; chỗ lệch nhiều nhất là nhãn cầu (vốn là khối riêng) và mép mi. Tai, đường nối sọ và hàm sau của khuôn bị vỡ nên nặn mới. Ảnh mặt: `nhan-vat/cai_da.png`.
+- **Tóc:** 2.400 lọn đã nặn, chải mượt, treo vào chín chuỗi xương ba đốt (`toc1_` đến `toc9_`). Tóc có bộ lò xo riêng (`mane` trong `actor.gd`), ăn theo cùng ngọn gió `Air` với áo choàng; tóc ướt thì bết lại. Gió 1: ngọn tóc đưa khoảng 6 cm; gió 2,3: khoảng 9 cm.
+- **Tay:** nặn lại có gân, đốt, móng, nếp gấp (`fine_hand` trong `human.py`). Khớp đứng nguyên chỗ cũ. **Thân và chân dưới áo quần chưa nặn lại**, vì áo che kín; cổ và ngực trên là da mới.
+- **Khăn:** vòng khăn dưới nâng ra ngoài áo da, trước đây đâm lấm tấm qua áo.
+- **Số đo:** 242.621 tam giác (trước 189.870), 226 xương (trước 199; đủ 159 xương người); bản nhẹ `xa/` 60.647 (trước 47.461). Trong `xa.gd` thêm một dòng riêng cho `cai`.
+- **Động tác:** 119 động tác, tên và độ dài y nguyên; góc xương lệch nhiều nhất 0,36 độ, ở một ngón cái.
+- **Đồ mặc:** dựng lại cả 50 món `tb-` vì thứ tự xương đổi. Mũ trụ kín giấu thêm nhóm tóc mới `locks`, nếu không tóc xuyên qua thép.
+- **Đạt:** `quest`, `gear rests duo foes blows`, bộ sưu tập, `co_tay`, `soat`; `thu-chuyen-dong` 0 lỗi nặng; đội thử tám mũ. `bo_xuong` còn báo ngón út tay phải mở ở `stab`, `thrust`: bản Cai cũ cũng báo y như vậy (động tác, của Quản lý 4).
+- **Chưa đo FPS** trên máy thật. Nếu nặng: giảm `SPARSE` trong `people.py` (ít lọn tóc hơn).
+- **`cai_giap`:** không có thân nào tên này trong `nhan-vat/`; nó chỉ có trong `phim/`, là Cai mặc giáp lúc xuất phim. Cần xuất lại phim với Cai mới.
+- **`phu_10`** (Quản lý 4) dùng `cai_shape()`: lần nướng tới sẽ lấy đầu và tóc mới, nên đặt `PP.SPARSE` nhỏ lại để giữ mức tam giác.
+- Đã tự chọn: giảm bóng sáng trên tóc sợi, vì đèn sau lưng làm tóc bạc trắng khi bay lên; chỉ ăn vào tóc Cai. Nâng sàn bóng khuất của da, để da dưới tóc không đen khi gió hất tóc; ăn vào da mọi người.

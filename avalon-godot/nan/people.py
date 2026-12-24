@@ -23,20 +23,22 @@ def knot(n=260):
     t = np.linspace(0, TAU, n, endpoint=False); return np.stack([np.sin(t) + 2 * np.sin(2 * t), np.cos(t) - 2 * np.cos(2 * t)], 1) / 3, .5 - .5 * np.sin(3 * t)
 
 
+SPARSE = 1.      # phần tóc được giữ; bóng gương của Cai cần ít hơn
 # what may be taken off him when he puts on something else: the bits of the shader's hide
-GROUPS = dict(hair=1, coat=2, shoulders=3, bracers=4, boots=5, cloak=6, hands=7, scarf=8, strap=9)
+GROUPS = dict(hair=1, coat=2, shoulders=3, bracers=4, boots=5, cloak=6, hands=7, scarf=8, strap=9, locks=10)      # locks: hair below a helmet's rim, taken off only under one that closes all round
 
 
 def cai_shape():
     """Cai without a weapon. Every piece knows its group, so gear.py can sculpt helmets and mail on the same bones."""
     h = Human(1.76, headk=1.12, wide=1.0, limb=1.04, seed=2); k = h.k; J = h.J; up = h.up; M = h.M
-    hd = h.head(dict(jaw=.95, chin=1.0, brow=.95, nose=.92, eye=1.14, open=1.0, iris='6a4a2c', haircol='4a2c1a', browcol='3a2114', cheek=1.0, lips='9c5044', blush='b9553f', stubble=.28, young=.25, dirt=.0, browtilt=.004), 'd7a07a')
+    import cai_dau; cai_dau.whole(h, SPARSE); tone = ''.join('%02x' % int(round(c * 255)) for c in np.clip(h.tone, 0, 1))      # khuôn mặt đã nặn, một lớp da liền xuống cổ
     def group(n):      # everything made since the last call belongs to n
         for q in M.parts[group.at:]: q.group[:] = GROUPS.get(n, 0)
         group.at = len(M.parts)
     group.at = 0; group('')
-    messy(h, '38221a', '6e4630'); H0 = J['head']
-    for q in M.parts[group.at:]: v = (q.v - H0) / h.hk; q.group[:] = np.where(v[:, 1] > .148 + .33 * v[:, 2], GROUPS['hair'], 0)      # what a helmet would cover
+    H0 = J['head']
+    for q in M.parts:
+        if getattr(q, 'free', False): v = (q.v - H0) / h.hk; q.group[:] = np.where(v[:, 1] > .148 + .33 * v[:, 2], GROUPS['hair'], GROUPS['locks'])      # what a helmet would cover
     group.at = len(M.parts)
     tr = h.trousers(col='4b4553', low=.26, amp=1.1); group(''); h.boots(.42, '5b3a24', straps=3, buckle=GOLD, cuffcol='7a5232', grow=.019); group('boots')
     sh = h.shirt(.010, .97, .010, .90, col='cfc3a6', amp=1.15)                                                                      # linen shirt
@@ -62,9 +64,9 @@ def cai_shape():
     group('shoulders'); fc = h.sleeves(Clay(J['hand'] - .2, J['fore'] + .15, .0045), .022, .93, .004); a_, b_ = J['fore'], J['hand']; q = np.stack(np.meshgrid(*fc.ax, indexing='ij'), -1) - a_; t = q @ h.d2 / np.linalg.norm(b_ - a_); fc.d = np.maximum(fc.d, np.float32(np.maximum(.30 - t, t - .97) * .2)); pt = fc.part(1800, stuff=LEATHER, col=hexc('60402a')); t = (pt.v - a_) @ h.d2 / np.linalg.norm(b_ - a_); e = np.maximum(smooth(.36, .32, t), smooth(.90, .94, t)); pt.edge = e; pt.stuff[e > .5] = METAL; pt.col[e > .5] = GOLD * .9; M.add(pt, ['foreL'], mirror=True)
     for tt in (.50, .66, .80):
         m = a_ + (b_ - a_) * tt; ang = np.arange(20) / 20 * TAU; X, Y = frame(h.d2)[:, 0], frame(h.d2)[:, 1]; P = np.stack([m + (X * np.cos(w) + Y * np.sin(w)) * .09 for w in ang]); P = fc.hit(P, m - P, .002); M.add(tube(P, np.tile([.003, .009], (20, 1)), 8, ref=P - m, closed=True, shape=SQ, stuff=LEATHER, col=hexc('38241a')), 'foreL', mirror=True)
-    group('bracers'); h.hands('4a3020', glove=False, skin='d7a07a'); group('hands')
+    group('bracers'); h.fine_hands = True; h.hands('4a3020', glove=False, skin=tone); group('hands')
     # scarf, cloak with fur and the red knot
-    h.scarf('8e1d1b', tails=2, length=.23, out=.104); group('scarf')
+    h.scarf('8e1d1b', tails=2, length=.23, out=.104, over=(1.436, .128, .124, .88, -.006, -.034)); group('scarf')
     G, W, T, U = h.cape(up(1.455), up(.30), 2.95, .27, 'e2d8c4', 7, .026, inner='9d8f7c', lift=.034, segs=5, tatter=.10)
     q, ov = knot(); r = .60 + q[:, 1] * -.155; cc = .5 + q[:, 0] * .20; P, N = h.on_sheet(G, r, cc, .0045); P = P + N * (ov[:, None] * .004); red = hexc('8f1f1b'); tb = tube(P, np.tile([.0028, .0075], (len(P), 1)), 6, ref=N, closed=True, stuff=CLOTH, col=red); M.add(tb, w=W(np.repeat(np.r_[r, r[:1]], 7), np.repeat((np.r_[cc, cc[:1]] - .5) * 2.95, 7)))
     for rad in (1.08, 1.2): t = np.arange(90) / 90 * TAU; r = .60 + np.cos(t) * .155 * rad; cc = .5 + np.sin(t) * .20 * rad; P, N = h.on_sheet(G, r, cc, .004); M.add(tube(P, np.tile([.002, .0042], (90, 1)), 6, ref=N, closed=True, stuff=CLOTH, col=red), w=W(np.repeat(np.r_[r, r[:1]], 7), np.repeat((np.r_[cc, cc[:1]] - .5) * 2.95, 7)))
