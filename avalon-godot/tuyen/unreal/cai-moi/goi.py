@@ -38,15 +38,17 @@ def slot(i, q):      # which thing it belongs to
     if i >= len(G_): return 'base_legs' if n[:4] in ('trou', 'patc', 'shoe', 'hips') else 'base_rolls' if n[:4] == 'roll' else 'base_top'
     if n in ('cape', 'capetrim', 'emblem'): return 'gear_cloak'
     if n == 'scarf': return 'gear_scarf'
-    if n[:4] in ('boot', 'sole', 'cuff', 'leg_', 'hips') or c[2] < .42: return 'gear_boots'
+    if n[:4] in ('boot', 'sole', 'cuff', 'leg_') or c[2] < .42: return 'gear_boots'
     if n == 'bracer' or (abs(c[0]) > .27 and c[2] < 1.30 and n in ('strap', 'buckle', 'stud')): return 'gear_bracers'
     if n in ('lame', 'rim') or (n == 'stud' and abs(c[0]) > .17 and c[2] > 1.40): return 'gear_shoulders'
     return 'gear_chest'
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 for i, q in enumerate(W):
+    if i >= len(G_) and q['name'] == 'hips': continue      # under the tunic nothing of the trousers is needed, and what is not there cannot come through
     allt = trees[int(i >= len(G_))]; MESH = PACK.setdefault(slot(i, q), {}); V, F = q['V'], q['F']; isc = q['name'] in ('cape', 'capetrim', 'emblem'); big_ = {'coat': 30000, 'cape': 42000, 'scarf': 26000, 'skirt': 26000, 'shirt': 16000, 'tunic': 30000, 'rope': 3000, 'ropeend': 600, 'trouser_l': 16000, 'trouser_r': 16000, 'lace': 160}.get(q['name'], 14000)
     if len(F) > big_: V2, F = thin((V, F), big_ / len(F)); wi = cKDTree(V).query(V2)[1]; V = V2
     else: wi = np.arange(len(V))
+    if q['name'][:4] in ('trou', 'leg_'): F = F[V[F][:, :, 2].max(1) < .80]
     N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1); ao = .55 + .45 * ao if isc else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
     if q['stuff'] in ('linen', 'wool') and V[:, 2].min() < 1.: col = col * (1 - .28 * smooth(.78, .36, V[:, 2]))[:, None] + np.array([.16, .12, .08]) * .28 * smooth(.78, .36, V[:, 2])[:, None]      # dust at the hems
     J4, W4 = capew(V) if isc else top4((X['W'][i] if i < len(G_) else BW_[i - len(G_)])[wi]); s = SIZE[q['stuff']]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn = unit(fn); ax = np.argmax(np.abs(fn) * [1, 1, .8], 1); P3 = V[F]; uv = np.where((ax == 0)[:, None, None], P3[..., [1, 2]], np.where((ax == 1)[:, None, None], P3[..., [0, 2]], P3[..., [0, 1]])) / s; key = F * 3 + ax[:, None]; u, inv = np.unique(key, return_inverse=True); vi = u // 3; U = np.zeros((len(u), 2)); U[inv.reshape(-1)] = uv.reshape(-1, 2)

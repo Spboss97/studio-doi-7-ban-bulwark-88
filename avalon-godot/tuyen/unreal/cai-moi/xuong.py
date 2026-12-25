@@ -27,7 +27,7 @@ for i, q in enumerate(W):
 def plain(q):      # the common clothes
     n, V = q['name'], q['V']
     if n in ('tunic', 'tunichem', 'lace', 'rope', 'ropeend'):
-        t = smooth(.98, .62, V[:, 2]) * .62; g = smooth(-.07, .07, V[:, 0]); r = one(V, 'pelvis') * (.75 * (1 - t) + 0 * t)[:, None] + one(V, 'abdomen') * (.25 * (1 - t))[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); k = np.maximum(smooth(1.05, 1.17, V[:, 2]), smooth(.22, .26, np.abs(V[:, 0])) * smooth(1., 1.05, V[:, 2]))[:, None]
+        t = smooth(1.0, .80, V[:, 2]) * .9; g = smooth(-.09, .09, V[:, 0]); r = one(V, 'pelvis') * (.75 * (1 - t) + 0 * t)[:, None] + one(V, 'abdomen') * (.25 * (1 - t))[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); k = np.maximum(smooth(1.05, 1.17, V[:, 2]), smooth(.22, .26, np.abs(V[:, 0])) * smooth(1., 1.05, V[:, 2]))[:, None]
         return r if k.max() == 0 else r * (1 - k) + near(V, [*fin, *HEAD], k=30, s=.05) * k
     return near(V, fin) if n[:4] in ('slee', 'roll') else near(V, ARM)
 pickle.dump([plain(q) for q in pickle.load(open(D + '/dan.pkl', 'rb'))], open(D + '/dan_w.pkl', 'wb'))

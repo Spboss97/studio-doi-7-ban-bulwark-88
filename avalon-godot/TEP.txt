@@ -2407,7 +2407,7 @@ efa378078a08b868e33c2aee043dc0475dfab1f5b675de6a842a2854556a0c3a  tuyen/unreal/D
 d0a21be3a965fd9c40016b98d259a37735b7f968b70c30c52d3007312d5bdf31  tuyen/unreal/cai-moi/do.py
 0097351f54fc40cdaa01ef0e6e9ac38b66000438891226e6318f74aeec39991c  tuyen/unreal/cai-moi/dung.ps1
 d34048ec4361da4baf034cb02bfe3215906c1942a21c46a55970638a431f9cca  tuyen/unreal/cai-moi/dung_cai.py
-271da94601c0846991f4dcd7c98bc8ac05ae45351c26c4853d1e383428f04cb6  tuyen/unreal/cai-moi/goi.py
+dae16b516b9e1c85a5165bf02909c78aa62cb2ed360e7bc2350b616e5ebd1c68  tuyen/unreal/cai-moi/goi.py
 763425e12c04b2cee690362c389acbd53788e0da4a7d29fc237f6b3c60f84596  tuyen/unreal/cai-moi/mat.py
 60bd0ba83777f3963588b0bb0daa126474a87cc343017da9089fe921f154b342  tuyen/unreal/cai-moi/mo_cai.py
 32a462a68074c2ffba49fe79eb8526242cdf83198c5f8e4d0f1296e15feb5984  tuyen/unreal/cai-moi/soi.py
@@ -2416,7 +2416,7 @@ d34048ec4361da4baf034cb02bfe3215906c1942a21c46a55970638a431f9cca  tuyen/unreal/c
 eb320825f94fcd0581483890c98c9bd9697c2664e888f65455fe5e46324f1949  tuyen/unreal/cai-moi/toc.py
 fb5fa6c375cd7092aa753bd8e17f6f1eb6bb622e262dec10ad57b87f59197a2c  tuyen/unreal/cai-moi/vai.py
 6a6c6dd136baaae9e8ce5974a6f5f147c42ae87dec2b01e877f49b549202264f  tuyen/unreal/cai-moi/xem.py
-632cb35ab70e3aa177fcb4e9b666f6dac6c8abbec7675077144711732fdb1a35  tuyen/unreal/cai-moi/xuong.py
+699a337da5d0323ed77c353520d5cad403f5281043e2a04e387172862eaa409b  tuyen/unreal/cai-moi/xuong.py
 89ba931a5d94a327eb32dd3653c0f58e827d520ba5c8e2605d5272954343c3f7  tuyen/unreal/cai/.gitignore
 ce2e3406fb23b893c075e58f78dd46f7e2c080d839030530ea447f8d53abd5ad  tuyen/unreal/cai/do.py
 7e1facf1ef9a8c0597c079c3584efff6a61efce9b2e42db394648acec505a3ea  tuyen/unreal/cai/dung.ps1
