@@ -1,1 +1,1 @@
-chuyen.py ao.py gan.py nv.py thu.py lang_choi.py quai.gd danh.py so_do.py danh_ue.py tran.py vu_khi.json bao_dao.glb bao_kiem.glb cung.glb dao.glb day.glb gay.glb kiem.glb moc.glb moc_dao.glb moc_ten.glb mui_ten.glb ong_ten.glb riu.glb thuong.glb vong_cung.glb vong_riu.glb
+chuyen.py ao.py gan.py nv.py thu.py lang_choi.py quai.gd danh.py so_do.py danh_ue.py tran.py thu_dau.py vu_khi.json bao_dao.glb bao_kiem.glb cung.glb dao.glb day.glb gay.glb kiem.glb moc.glb moc_dao.glb moc_ten.glb mui_ten.glb ong_ten.glb riu.glb thuong.glb vong_cung.glb vong_riu.glb
