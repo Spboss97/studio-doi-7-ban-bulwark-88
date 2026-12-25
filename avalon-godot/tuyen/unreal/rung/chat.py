@@ -107,7 +107,8 @@ def sea():
     """the open sea: clear turquoise over sand, deeper blue outwards; lines of foam that run up the beach one after the other and leave a web behind them. uv from the body: metres from the water's edge, depth"""
     m = Mat('M_Bien', blend_mode=unreal.BlendMode.BLEND_OPAQUE, shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER, tangent_space_normal=False)
     c = m.code(NOISE + WEB + """float2 p = W.xy * .01; float d = U.x, z = U.y + .05 * sin(T * .62); float t = T * .35; float fa = saturate(1 - length(W - C) / 15000); float e = .09;
-        #define G(q) (f.b(float3((q) * .55 + t * .45, t * .8)) * 1.3 + f.n(float3((q) * 2.6 - t * 1.3, t * 2)) * .12 * fa)
+        #define RT(q, c, s) float2(c * (q).x - s * (q).y, s * (q).x + c * (q).y)      // each wave train lies at an angle of its own: no lattice shows
+        #define G(q) (f.n(float3(RT(q, .82, .57) * .55 + t * .45, t * .8)) * .65 + f.n(float3(RT(q, .31, .95) * 1.13 - t * .7, t * 1.3)) * .325 + f.n(float3(RT(q, -.55, .835) * 2.3 + t, t * 1.9)) * .16 * fa + f.n(float3(RT(q, .95, -.31) * 2.9 - t * 1.3, t * 2)) * .12 * fa)
         float a = G(p), b = G(p + float2(e, 0)), g = G(p + float2(0, e)); Nor = normalize(float3((a - b), (a - g), .30 / lerp(.07, 1, fa)));
         float w1 = f.b(float3(p * .055, 3)), w2 = f.n(float3(p * .35, T * .05)); float s = d * .155 + T * .085 + w1 * 2.6 + w2 * .16; float fr = frac(s); float id = f.h(float3(floor(s), 3, 7)); float near_ = smoothstep(15, 1.5, d); float gap = smoothstep(.22, .5, f.n(float3(p * .11, floor(s) * 3.7)) + near_ * .22);
         float th = cw.w(p * 1.15 + float2(w1, a) * 1.4, T * .55), th2 = cw.w(p * 2.9 + a, T * .8); float lace = 1 - smoothstep(.02, .17, th), fine = 1 - smoothstep(.02, .2, th2);

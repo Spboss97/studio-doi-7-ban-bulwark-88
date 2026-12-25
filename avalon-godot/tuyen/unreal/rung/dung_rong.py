@@ -65,7 +65,8 @@ def places():
         if k in AIR: c = quiet(a); c.set_editor_property('bounds_scale', 2.)
         elif k.startswith(SMALL): quiet(a, k.startswith(('hibiscus', 'broadleaf')))
         elif k == 'road_stones': quiet(a, True)      # one body from the pass to the harbour: its box would fill the village
-    lamps(m['lamps'], 'Vat'); say('places', n, '%.0f s' % (time.time() - t))
+    lamps(m['lamps'], 'Vat'); [point(P(x, y, z), power, wide * 100., 'Vat') for x, y, z, power, wide in m.get('fires', [])]      # a lantern hangs on every post; a fire has light alone
+    say('places', n, '%.0f s' % (time.time() - t))
 def lamps(l, name):
     for x, y, z in l:
         for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'):
@@ -115,7 +116,7 @@ def village():
 E = lambda *p: P(*p)
 def cameras():      # [name, eye, looks at, field of view]
     return [('toan_canh', E(0, -430, 270), E(4, -50, -10), 52), ('toan_canh_2', E(330, -120, 190), E(20, -20, 0), 52), ('vinh_bien', E(92, -14, 14), E(130, 14, -5), 62), ('bai_cat', E(108, 34, 5), E(131, 8, -5), 62), ('cong_da', E(118, 6, -2.2), E(136, 21, -1.5), 60), ('ran_san_ho', E(121.5, 2, 1), E(131, -1, -5.5), 50),
-        ('ho_guong', E(-8, 60, 20), E(-27, 106, 10), 58), ('soi_co_thu', E(82, 66, 19), E(105, 90, 17), 62), ('ho_ngap', E(72, -88, 7), E(100, -68, -3), 62), ('trai_go', E(24, -108, 14), E(39, -132, 5), 62), ('ho_rong', E(-36, -103, 14), E(-50, -124, 5), 62), ('vong_da', E(-80, -72, 16), E(-101, -89, 8), 62), ('thap_canh', E(-102, 42, 16), E(-124, 60, 17), 62), ('gian_duong', E(-112, 8, 12), E(-130, 25, 10), 62), ('nam_den', E(-73.2, 88.5, 10.5), E(-86, 100, 8.6), 62),
+        ('ho_guong', E(-8, 60, 20), E(-27, 106, 10), 58), ('soi_co_thu', E(82, 66, 19), E(105, 90, 17), 62), ('ho_ngap', E(72, -88, 7), E(100, -68, -3), 62), ('nha_ho', E(96.5, -81.5, .6), E(100.5, -70, -2.4), 62), ('trai_go', E(24, -108, 14), E(39, -132, 5), 62), ('ho_rong', E(-36, -103, 14), E(-50, -124, 5), 62), ('vong_da', E(-80, -72, 16), E(-101, -89, 8), 62), ('thap_canh', E(-102, 42, 16), E(-124, 60, 17), 62), ('gian_duong', E(-112, 8, 12), E(-130, 25, 10), 62), ('nam_den', E(-73.2, 88.5, 10.5), E(-86, 100, 8.6), 62),
         ('khe_nui', E(4.5, -109, 5.2), E(-9, -130, 2), 66), ('cong_lang', E(-12, -141, 4.2), E(-7.6, -163, 1.6), 58), ('lang', E(-8, -312, 62), E(-2, -212, 0), 52), ('ben_thuyen', E(112, -300, 17), E(66, -256, -3), 56), ('ben_thuyen_2', E(52, -243, 5.5), E(78, -266, -3), 64), ('cau_go', E(67.5, -33.5, 8.6), E(64.8, -19, 5.2), 64), ('duong_ho_guong', E(-62, 111, 12), E(-49, 119.5, 12), 70)]
 def go(tell, *names):
     global say; say = d.say = tell
