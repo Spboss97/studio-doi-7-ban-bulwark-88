@@ -28,7 +28,13 @@ def plain(q):      # the common clothes
     n, V = q['name'], q['V']
     if n in ('tunic', 'tunichem', 'lace', 'rope', 'ropeend'):
         t = smooth(1.0, .80, V[:, 2]) * .9; g = smooth(-.09, .09, V[:, 0]); r = one(V, 'pelvis') * (.75 * (1 - t) + 0 * t)[:, None] + one(V, 'abdomen') * (.25 * (1 - t))[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); k = np.maximum(smooth(1.05, 1.17, V[:, 2]), smooth(.22, .26, np.abs(V[:, 0])) * smooth(1., 1.05, V[:, 2]))[:, None]
-        return r if k.max() == 0 else r * (1 - k) + near(V, [*fin, *HEAD], k=30, s=.05) * k
+        if k.max() == 0: return r
+        r = r * (1 - k) + near(V, [*fin, *HEAD], k=30, s=.05) * k
+        if n == 'tunic':      # under the arm the cloth gives way softly from the breast to the arm
+            from scipy.sparse import coo_matrix, diags; F = q['F']; e = np.r_[F[:, :2], F[:, 1:], F[:, [2, 0]]]; e = np.r_[e, e[:, ::-1]]; A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(V), len(V))).tocsr(); A.data[:] = 1; A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A; near_ = np.maximum(*[np.clip(1 - (np.linalg.norm(V - J[s_ + 'Shldr'] - [0, 0, -.06], axis=1) - .10) / .08, 0, 1) for s_ in 'lr'])[:, None]; u = r[:, r.max(0) > 0]
+            for _ in range(60): u = u + (A @ u - u) * near_ * .9
+            r[:, r.max(0) > 0] = u; r /= r.sum(1, keepdims=True)
+        return r
     return near(V, fin) if n[:4] in ('slee', 'roll') else near(V, ARM)
 pickle.dump([plain(q) for q in pickle.load(open(D + '/dan.pkl', 'rb'))], open(D + '/dan_w.pkl', 'wb'))
 if 'nhe' in sys.argv: sys.exit()      # only these
