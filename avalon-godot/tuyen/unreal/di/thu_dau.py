@@ -42,7 +42,7 @@ class Try:
             if armed and 'the' not in s.done and g - s.t_ > .75: s.done.add('the'); s.take('the', 205)
             if n != s.dem: s.dem = n; s.blow = (g + V('Luc') - .03, n); s.count += 1
             if '-Dai' in LINE and n != s.old: s.old = n; s.go = [(g + x, '%d%s' % (n, y)) for x, y in ((.06, 'a'), (.16, 'b'), (.26, 'c'), (.38, 'd'), (.52, 'e'))] if ('dai%d' % n) not in s.done else []; s.done.add('dai%d' % n)
-            if '-Dai' in LINE:
+            if '-Dai' in LINE and alive and g - s.t_ < 14:
                 if s.go and g >= s.go[0][0]: s.take('dai' + s.go.pop(0)[1], 200, -6)
                 return
             if s.blow and g >= s.blow[0]: ('don%d' % s.blow[1]) in s.done or s.take('don%d' % s.blow[1], 20 if s.blow[1] == 2 else 200, -6); s.done.add('don%d' % s.blow[1]); s.blow = None
