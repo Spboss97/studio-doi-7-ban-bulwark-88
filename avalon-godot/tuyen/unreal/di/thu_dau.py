@@ -25,7 +25,10 @@ class Try:
             return
         name = WHO[s.i]; k = Q.SETS.index(name); wolf = s.wolves[k] if k < len(s.wolves) else None; alive = wolf and unreal.SystemLibrary.is_valid(wolf) and not wolf.get_editor_property('Chet'); far = p.get_distance_to(wolf) if alive else 9999; armed = V('Tay'); t = g - s.at; c = p.mesh; piece = V(MAIN[name]); hand = str(piece.get_attach_socket_name()) == HOLD[name]; ev = lambda *a: w('  %5.2f s' % t, *a)
         if g != s.last: q = p.get_actor_location(); s.rows.append((g, s.mode, q.y, *[v for b in ('lFoot', 'rFoot', 'pelvis') for v in (c.get_socket_location(b).y,)], p.get_velocity().length())); s.last = g
-        if armed != s.was: ev('weapon %s, wolf %.0f cm away, speed %.0f, on bone %s' % ('IN HAND' if armed else 'PUT AWAY', far, p.get_velocity().length(), piece.get_attach_socket_name())); s.was = armed; s.turns.append((armed, t, far)); (armed and name != 'gay') and s.take('rut', 215)
+        if armed != s.was: ev('weapon %s, wolf %.0f cm away, speed %.0f, on bone %s' % ('IN HAND' if armed else 'PUT AWAY', far, p.get_velocity().length(), piece.get_attach_socket_name())); s.was = armed; s.turns.append((armed, t, far)); s.rut = [(g + x, y) for x, y in ((0, 'a'), (.06, 'b'), (.12, 'c'), (.2, 'd'), (.3, 'e'))] if '-Rut' in LINE and armed and name != 'gay' else []; (armed and name != 'gay' and not s.rut) and s.take('rut', 215)      # -Rut: a strip of the draw from his right
+        if getattr(s, 'rut', None):
+            if g >= s.rut[0][0]: s.take('rut' + s.rut.pop(0)[1], 325, -6)
+            return
         hp = wolf.get_editor_property('Mau') if alive else 0
         if hp != s.hp: ev('wolf has %.0f left' % hp); s.hp = hp
         if V('Dinh') != s.bites: ev('he is bitten'); s.bites = V('Dinh')
