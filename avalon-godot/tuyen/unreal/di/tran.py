@@ -37,7 +37,7 @@ def cai(bp, after):
     assert E.compile_blueprint(bp); obj = unreal.get_default_object(bp.generated_class())
     for n, v in vals.items(): v is None or obj.set_editor_property(n, v)
     HOOPS = {1: 'vong_riu', 2: 'vong_cung'}; hoops = lambda d, i, on: i in HOOPS and d.do('W.SetVisibility', self=d.get(HOOPS[i]), bNewVisibility=on)      # an empty loop hangs flat, it does not stand in the air
-    hang = lambda d, n, bone, t: (d.do('W.K2_AttachToComponent', self=d.get(n), Parent=d.mesh, SocketName=bone, LocationRule='KeepRelative', RotationRule='KeepRelative', ScaleRule='KeepRelative'), d.do('W.K2_SetRelativeTransform', self=d.get(n), NewTransform=d.get(t)))
+    hang = lambda d, n, bone, t: d.do('W.K2_AttachToComponent', self=d.get(n), Parent=d.mesh, SocketName=bone, LocationRule='KeepWorld', RotationRule='KeepWorld', ScaleRule='KeepWorld')      # it stays where it is and glides to its place (settle)
     def take(d): d.set('Tay', True); d.cases(lambda: d.get('Bo'), 4, lambda i: [hang(d, n, s + 'Hand', 'Tay_phai' if s == 'r' else 'Tay_trai') for n, k, s in HELD if k == i] + [hoops(d, i, False)])
     def leave(d): d.set('Tay', False); d.cases(lambda: d.get('Bo'), 4, lambda i: [hang(d, n, REST[n][0], 'Nghi_' + n) for n, k, s in HELD if k == i] + [hoops(d, i, True)])
     fn(bp, 'Cam_lay', take); fn(bp, 'Tra_lai', leave)
@@ -82,6 +82,8 @@ def cai(bp, after):
             d.cast('Cai_ABP_Danh', d.f('B.GetAnimInstance', self=d.mesh), tell)
         def face():
             look = d.f('M.FindLookAtRotation', Start=d.f('A.K2_GetActorLocation'), Target=d.f('A.K2_GetActorLocation', self=d.get('Dich'))); yaw = d.f('M.BreakRotator', out='Yaw', InRot=look); d.when(d.both(d.both(busy(), d.get('Tay')), d.both(d.f('S.IsValid', Object=d.get('Dich')), d.less(speed(), 60.))), lambda: d.do('A.K2_SetActorRotation', NewRotation=d.f('M.RInterpTo', Current=d.f('A.K2_GetActorRotation'), Target=d.f('M.MakeRotator', Yaw=yaw), DeltaTime=dt(), InterpSpeed=12.), bTeleportPhysics=False))
+        def settle():
+            for n, k, s in HELD: d.do('W.K2_SetRelativeTransform', self=d.get(n), bSweep=False, bTeleport=True, NewTransform=d.f('M.TInterpTo', Current=d.f('W.GetRelativeTransform', self=d.get(n)), Target=d.f('M.SelectTransform', A=d.get('Tay_phai' if s == 'r' else 'Tay_trai'), B=d.get('Nghi_' + n), bPickA=d.both(d.get('Tay'), d.same(d.get('Bo'), k))), DeltaTime=dt(), InterpSpeed=16.))
         def arrow():
             fist = lambda s, t: d.f('M.TransformLocation', T=d.f('W.GetSocketTransform', self=d.mesh, InSocketName=s), Location=d.f('M.BreakTransform', out='Location', InTransform=d.get(t))); keep = lambda v: d.do('E.SetScalarParameterValueOnMaterials', self=d.get('cung'), ParameterName='Keo', ParameterValue=v); r, l = fist('rHand', 'Tay_phai'), fist('lHand', 'Tay_trai')
             d.when(d.get('Co_ten'), lambda: (d.do('W.K2_SetWorldLocationAndRotation', self=d.get('mui_ten'), NewLocation=r, NewRotation=d.f('M.MakeRotFromZ', Z=d.f('M.Subtract_VectorVector', A=l, B=r)), bSweep=False, bTeleport=True), keep(d.f('M.FMax', A=0., B=d.sub(d.far(l, r), 7.7)))), lambda: keep(0.))
@@ -90,7 +92,7 @@ def cai(bp, after):
             d.when(busy(), None, lambda: d.when(d.same(d.get('Muon'), d.get('Bo')),
                 lambda: d.when(d.get('Tay'), lambda: d.when(press(), lambda: d.own('Ra_don'), lambda: d.when(d.both(d.no(staff()), d.less(QUIET, quiet())), lambda: d.own('Cat'))), lambda: d.when(d.either(press(), d.less(quiet(), .25)), lambda: d.own('Rut'))),
                 lambda: d.when(d.both(d.get('Tay'), d.no(staff())), lambda: d.own('Cat'), lambda: d.own('Chon'))))
-        d.seq(*[(lambda i, k: lambda: d.when(d.key(k, 'WasInputKeyJustPressed'), lambda: d.set('Muon', i)))(i, k) for i, k in enumerate(KEYS)], shape, face, arrow, mind)
+        d.seq(*[(lambda i, k: lambda: d.when(d.key(k, 'WasInputKeyJustPressed'), lambda: d.set('Muon', i)))(i, k) for i, k in enumerate(KEYS)], shape, face, settle, arrow, mind)
     fn(bp, 'Nhip', each); tick(bp, 'Nhip', after); return E.compile_blueprint(bp), errors(bp)
 def fresh(name, parent):
     p = AT + '/' + name
