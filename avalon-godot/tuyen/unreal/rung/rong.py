@@ -52,6 +52,7 @@ def ways():      # every road keeps to an even slope: the land under it, smoothe
     if WAY_Z is not None: return WAY_Z
     WAY_Z = [gaussian_filter1d(shored(q[:, 0], q[:, 1]), EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]; v = WAY_Z[0]; loop = lambda k, e: v[dist(LOOP, at(WAYS[k][e, 0]), at(WAYS[k][e, 1]))[1][0]]
     for x, y, w in ((65, -21, 17.), (-26, 85.6, 11.)): i = np.flatnonzero(np.hypot(LOOP[:, 0] - x, LOOP[:, 1] - y) < w); v[i] = np.linspace(v[i[0]], v[i[-1]], len(i))      # level where a bridge carries the road over
+    q = np.hypot(LOOP[:, 0] + 26, LOOP[:, 1] - 85.6); v += (7. - v[np.argmin(q)]) * smooth(17, 3.5, q)      # and above the brook it crosses
     for k, z in ((9, TARN_Z + .55), (10, 0)): WAY_Z[k] = np.linspace(loop(k, 0), z or WAY_Z[k][-1], len(WAYS[k]))      # up to the tarn, up to the tower: one even climb
     for k in range(1, len(WAYS)):      # a road that leaves the ring begins at the ring's height
         q = WAYS[k]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]
