@@ -246,7 +246,7 @@ def cabin(seed, L=6., W=4.4):      # a log house: walls of round logs, a shake r
     for y in (-W / 2, W / 2): [pole(b, (x, y, top), (x, y * .02, top + rise + .1), .07, WOOD, n=8) for x in (-L / 2 - .5, L / 2 + .5)]
     for i in range(5): b.beam('plank', (door[0] + .1 + i * .2, -W / 2 + .02, .22), (door[0] + .1 + i * .2, -W / 2 + .02, 2.2), .05, .19, np.array(WOOD) * rs.uniform(.7, 1.), up=(1, 0, 0))
     [pole(b, (x, -W / 2 - .04, .1), (x, -W / 2 - .04, 2.4), .07, WOOD, n=8) for x in door]; pole(b, (door[0] - .15, -W / 2 - .05, 2.42), (door[1] + .15, -W / 2 - .05, 2.42), .08, WOOD, n=8)
-    z0, z1 = h0 + 2.6 * q * 1.86, h0 + 6.6 * q * 1.86; b.box('glow', ((win[0] + win[1]) / 2, -W / 2 + .06, (z0 + z1) / 2), ((win[1] - win[0]) / 2, .01, (z1 - z0) / 2), (.62, .27, .08)); [b.beam('plank', p0, p1, .06, .06, np.array(WOOD) * .8) for p0, p1 in (((win[0], -W / 2 - .03, z0), (win[1], -W / 2 - .03, z0)), ((win[0], -W / 2 - .03, z1), (win[1], -W / 2 - .03, z1)), ((win[0], -W / 2 - .03, z0), (win[0], -W / 2 - .03, z1)), ((win[1], -W / 2 - .03, z0), (win[1], -W / 2 - .03, z1)), (((win[0] + win[1]) / 2, -W / 2 - .02, z0), ((win[0] + win[1]) / 2, -W / 2 - .02, z1)), ((win[0], -W / 2 - .02, (z0 + z1) / 2), (win[1], -W / 2 - .02, (z0 + z1) / 2)))]
+    z0, z1 = h0 + 2.6 * q * 1.86, h0 + 6.6 * q * 1.86; b.box('pane', ((win[0] + win[1]) / 2, -W / 2 + .06, (z0 + z1) / 2), ((win[1] - win[0]) / 2, .01, (z1 - z0) / 2), (.62, .27, .08)); [b.beam('plank', p0, p1, .06, .06, np.array(WOOD) * .8) for p0, p1 in (((win[0], -W / 2 - .03, z0), (win[1], -W / 2 - .03, z0)), ((win[0], -W / 2 - .03, z1), (win[1], -W / 2 - .03, z1)), ((win[0], -W / 2 - .03, z0), (win[0], -W / 2 - .03, z1)), ((win[1], -W / 2 - .03, z0), (win[1], -W / 2 - .03, z1)), (((win[0] + win[1]) / 2, -W / 2 - .02, z0), ((win[0] + win[1]) / 2, -W / 2 - .02, z1)), ((win[0], -W / 2 - .02, (z0 + z1) / 2), (win[1], -W / 2 - .02, (z0 + z1) / 2)))]
     M, P, H = [], [], []
     for k in range(17):      # chimney
         w = .62 if k < 7 else .4; z = -.1 + k * .28
@@ -718,6 +718,15 @@ def settle(places, trees_):
         if p['mesh'].startswith('q_crow') and p['z'] - lie(at(p['x']), at(p['y']))[0] > .5 and p['y'] < 215:      # a crow goes with the stone it sits on
             t = min((q for q in l if q['mesh'].startswith('q_tomb')), key=lambda q: np.hypot(q['x'] - p['x'], q['y'] - p['y'])); i = l.index(t); p['z'] += float(t['z'] - (c[i] - .05))
     print('settled %d, left out %d' % (n, len(out)))
+def panes(f):      # the windows of one house of the village: middle, which way it looks, width, height (its own axes: y is up)
+    import struct; d = open(f, 'rb').read(); l = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + l]); B = d[28 + l:]; o = []
+    for p in j['meshes'][0]['primitives']:
+        if j['materials'][p['material']]['name'] != 'dark': continue
+        a = j['accessors'][p['attributes']['POSITION']]; v = j['bufferViews'][a['bufferView']]; P = np.frombuffer(B, '<f4', a['count'] * 3, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 24, 3) if a['count'] % 24 == 0 else np.zeros((0, 24, 3))
+        for q in P:
+            lo, hi = q.min(0), q.max(0); c, s = (lo + hi) / 2, hi - lo; k = 0 if s[0] < s[2] else 2
+            if s[k] < .1 and s[1] > .45 and s[2 - k] > .4: n = np.sign(c[k]); o.append([*(c + np.array([n * .16 if i == k else 0 for i in range(3)])), n if k == 0 else 0, n if k == 2 else 0, s[2 - k], s[1]])
+    return sorted(o, key=lambda e: e[1])[:5]
 def oakheart():
     """the chair's village, stone for stone as it was built (lang/Nguon/map.json): moved to the headland; what would stand in the sea, on the rim, in the harbour is left out, some of its barrels and crates go to the quay"""
     f = HERE + '/lang/Nguon/map.json'
@@ -747,6 +756,7 @@ def oakheart():
     for w in m['people']: w['eye'] = go(*w['eye']); w.update(way=[[*go(*v[:3]), v[3]] for v in w['way']]) if 'way' in w else None
     m['lamps'] = [go(*v) for v in m['lamps']]; m['hearth'] = [go(*v) for v in m['hearth']]; m['smoke'] = [[*go(*v[:3]), v[3]] for v in m['smoke']]
     for c in m['cams']: c['eye'] = go(*c['eye'])
+    m['panes'] = {q['name']: panes(HERE + '/lang/Nguon/m_%d.glb' % i) for i, q in enumerate(m['meshes']) if q['name'].startswith('house')}
     json.dump(m, open(HERE + '/lang/Nguon/lang.json', 'w'), default=float); print('village: %d copies, %d left out' % (sum(len(p['at']) for p in m['places']), gone))
 def main():
     t0 = time.time(); only = sys.argv[1:]; say = lambda s: print('%5.1f s  %s' % (time.time() - t0, s), flush=True); jobs = []; keep = lambda name, fn, *a: jobs.append((name, fn, a)); ex, ey = PLACE['elder'][:2]
@@ -759,5 +769,5 @@ def main():
     if todo:
         with Pool(min(10, os.cpu_count())) as pool: meshes.update(pool.map(make, todo, 1)); say('bodies')
     stand_all(places := [], lamps := [], trees_ := [], fires := []); oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
-    json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
+    json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, windows=[[p['x'] + np.cos(p['yaw']) * -1.55 * p['size'] - np.sin(p['yaw']) * -2.45 * p['size'], p['y'] + np.sin(p['yaw']) * -1.55 * p['size'] + np.cos(p['yaw']) * -2.45 * p['size'], p['z'] + 1.4, np.sin(p['yaw']), -np.cos(p['yaw']), .9, 1.] for p in ([{**q, 'yaw': np.radians(q['yaw'])} for q in places if q['mesh'].startswith('cabin')])], level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
 if __name__ == '__main__': main()

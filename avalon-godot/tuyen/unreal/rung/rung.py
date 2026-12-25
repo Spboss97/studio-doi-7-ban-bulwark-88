@@ -16,8 +16,8 @@ def n2(x, y, k, o=0.): return fbm(np.stack([np.asarray(x) * k + o, np.asarray(y)
 def curve(p, step=.12, close=False):      # a smooth line through the points, evenly spaced
     p = np.asarray(p, float); p = np.vstack([p, p[:1]]) if close else p; t, _ = splprep(p.T, s=0, per=close, k=3); q = np.stack(splev(np.linspace(0, 1, 4000), t), 1); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; m = max(4, int(l[-1] / step)); u = np.linspace(0, l[-1], m); return np.stack([np.interp(u, l, q[:, i]) for i in range(q.shape[1])], 1)
 def inside(poly, x, y):
-    c = np.zeros(np.shape(x), bool); p = np.asarray(poly)
-    for (x0, y0), (x1, y1) in zip(p, np.roll(p, -1, 0)):
+    c = np.zeros(np.shape(x), bool); p = np.asarray(poly)[:, :2]; q = np.roll(p, -1, 0); y = np.asarray(y); lo, hi = (y.min(), y.max()) if y.size else (0, 0); k = (np.minimum(p[:, 1], q[:, 1]) <= hi) & (np.maximum(p[:, 1], q[:, 1]) > lo)      # only the edges at this height
+    for (x0, y0), (x1, y1) in zip(p[k], q[k]):
         if y0 != y1: c ^= ((y0 > y) != (y1 > y)) & (x < (x1 - x0) * (y - y0) / (y1 - y0) + x0)
     return c
 

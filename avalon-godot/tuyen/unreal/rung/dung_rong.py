@@ -23,9 +23,10 @@ def fir_stuff():      # the photographed firs
         [o.set_material(i, mat('M_VoThongBa')) for i, q in enumerate(o.static_materials) if 'trunk' in str(q.material_slot_name)]      # their trunks have no unwrapping that survives the import
     lib.save_directory(d.MAU + 'fir_tree_01', False, True)
 fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
+def houses(): nhap.surfaces(say); chat.houses(); lib.save_directory(chat.HOME, False, True); say('what houses are made of')
 def crow(): chat.crow(); lib.save_directory(chat.HOME, False, True); say('the stuffs of the cliffs and the fortress')
 def bodies(only=None):
-    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', flock='M_DanQua'); table = {k: mat(v) for k, v in names.items()}
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', flock='M_DanQua', pane='M_CuaSo'); table = {k: mat(v) for k, v in names.items()}
     l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
     for n in l:
         if time.time() - t > 400: say('more to do from ' + n); break
@@ -67,6 +68,7 @@ def places():
         elif k.startswith(SMALL): quiet(a, k.startswith(('hibiscus', 'broadleaf')))
         elif k == 'road_stones': quiet(a, True)      # one body from the pass to the harbour: its box would fill the village
     lamps(m['lamps'], 'Vat'); [point(P(x, y, z), power, wide * 100., 'Vat') for x, y, z, power, wide in m.get('fires', [])]      # a lantern hangs on every post; a fire has light alone
+    [window(P(x, y, z), P(x + nx, y + ny, z), w, h, 'Vat') for x, y, z, nx, ny, w, h in m.get('windows', [])]
     say('places', n, '%.0f s' % (time.time() - t))
 def lamps(l, name):
     for x, y, z in l:
@@ -75,6 +77,8 @@ def lamps(l, name):
         point(P(x, y, z + .02), 24., 1100., name)
 def point(at, power, wide, name):
     a = folder(actors.spawn_actor_from_class(unreal.PointLight, at), name, 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=wide, use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5, cast_shadows=False, max_draw_distance=9000., max_distance_fade_range=2000.); return c
+def window(at, to, w, h, name, power=7.):      # what falls out of a lit window: a soft patch on the ground, a shaft in the mist
+    r = unreal.MathLibrary.make_rot_from_x(V(to.x - at.x, to.y - at.y, -55. * unreal.MathLibrary.vector_distance(at, to) / 100.)); a = folder(actors.spawn_actor_from_class(unreal.RectLight, at, r), name, 'SangCuaSo'); c = a.rect_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=750., source_width=w * 100., source_height=h * 100., barn_door_angle=70., barn_door_length=12., use_temperature=True, temperature=2300., volumetric_scattering_intensity=3., cast_shadows=False, max_draw_distance=6500., max_distance_fade_range=1500.); return a
 def trees():
     clear('Cay'); m = M(); t0 = time.time(); grown = lambda k: [lib.load_asset('/Game/Rung/Cay/SM_%s_%d' % (k, i)) for i in range(6) if lib.does_asset_exist('/Game/Rung/Cay/SM_%s_%d' % (k, i))]; birch, spruce = grown('Birch'), grown('Fir'); snag = [body('snag_%d' % i) for i in range(3)]; oaks = [body('oakg_%d' % i) for i in range(4)]; real = {n: fir(n) for n in 'abc'}; off = {n: ((o.get_bounding_box().max + o.get_bounding_box().min) * .5) for n, o in real.items()}; slots = {}; n = 0
     for t in m['trees']:
@@ -108,12 +112,18 @@ def village():
     import importlib; sys.path.insert(0, HERE + '/lang') if HERE + '/lang' not in sys.path else None; import dung_lang as L; importlib.reload(L); L.M = json.load(open(HERE + '/lang/Nguon/lang.json')); L.ROOT = HOME + '/Oakheart'; L.say = say; L.LINE = '-LangGiu'; t = time.time(); m = L.M
     if hasattr(L.D, 'ROOT'): L.D.ROOT = L.ROOT
     clear('Lang'); n = len(m['meshes']); had = lambda k, fn: lib.load_asset(L.ROOT + '/Mat/L_' + k) if lib.does_asset_exist(L.ROOT + '/Mat/L_' + k) else fn(); mats = {k: had(k, lambda: L.material(k)) for k in [*L.KIND, *L.LEAFY, *L.MORE]}; mats['smoke'] = had('smoke', L.smoke_stuff); lib.save_directory(L.ROOT + '/Mat', False, True); say('its stuffs %.0f s' % (time.time() - t)); L.bring_new(n, mats); before = set(a.get_path_name() for a in actors.get_all_level_actors()); mesh = [next((q for q in (lib.load_asset(p) for p in lib.list_assets(L.ROOT + '/Lang/' + q['name'], True)) if isinstance(q, unreal.StaticMesh)), None) for q in m['meshes']]; names = [q['name'] for q in m['meshes']]
-    sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; count = 0
+    sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; count = 0; new = chat.by_house()
+    for k, o in enumerate(mesh):      # the photographed stuffs in place of the drawn ones; a dark hole in a house wall becomes a window
+        if o is None: continue
+        for j, q in enumerate(o.static_materials):
+            q = str(q.material_slot_name); q = next((e for e in sorted([*new, 'dark'], key=len, reverse=True) if e in q.lower()), None)
+            if q == 'dark': names[k].startswith('house') and o.set_material(j, mat('M_CuaSo'))
+            elif q: o.set_material(j, mat(new[q]))
     for p in m['places']:
         i, at = p['mesh'], p['at']; name = names[i]
         if mesh[i] is None: say('no mesh', name); continue
         if name.startswith(('gate', 'stairs', 'well', 'stall')): put(mesh[i].get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)      # one walks through a gate, not against its box
-        if len(at) == 1: q = L.D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], q.translation); a.set_actor_transform(q, False, False); a.set_actor_label(name); count += 1; name.startswith(('falling', 'smoke')) and quiet(a); continue
+        if len(at) == 1: q = L.D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], q.translation); a.set_actor_transform(q, False, False); a.set_actor_label(name); count += 1; name.startswith(('falling', 'smoke')) and quiet(a); [window(q.transform_location(L.U3(e[:3])), q.transform_location(L.U3([e[0] + e[3], e[1], e[2] + e[4]])), e[5], e[6], 'Lang') for e in m.get('panes', {}).get(name, [])]; continue
         a = actors.spawn_actor_from_class(unreal.Actor, V()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([L.D.place(q) for q in at], False, True); count += len(at)
         if name.startswith(('tuft', 'leaves')): c.set_cast_shadow(False)
         if name.startswith(('tuft', 'leaves', 'falling', 'autumn', 'birch', 'spruce', 'shrub', 'embers')): c.set_collision_profile_name('NoCollision')
