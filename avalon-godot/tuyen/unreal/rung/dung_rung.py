@@ -62,13 +62,13 @@ def begin():
 def floats(f): import array; a = array.array('f'); a.frombytes(open(SRC + '/' + f, 'rb').read()); return a.tolist()
 def ground():
     clear('Dat'); m = M(); L = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem); n = m['n']; H = m['half'] * 100; comp = (n - 1) // 63; q = 2 * H / (n - 1); zs = 10.
-    land = L.create_landscape(V(-H, -H, 0), unreal.Rotator(), V(q, q, zs), unreal.IntPoint(comp, comp), 1, 63, lib.load_asset(chat.HOME + '/M_Dat')); folder(land, 'Dat', 'Dat'); r = L.get_landscape_resolution(land); say('landscape', r.x, r.y, [str(e) for e in (land.get_edit_layers() if hasattr(land, 'get_edit_layers') else [])][:3])
+    land = L.create_landscape(V(0, 0, 0), unreal.Rotator(), V(q, q, zs), unreal.IntPoint(comp, comp), 1, 63, None); folder(land, 'Dat', 'Dat'); r = L.get_landscape_resolution(land); say('landscape', r.x, r.y, [str(e) for e in (land.get_edit_layers() if hasattr(land, 'get_edit_layers') else [])][:3])
     e = land.get_edit_layers()[0] if land.get_edit_layers() else None; name = e.get_name() if hasattr(e, 'get_name') else str(e)
     for c in ('get_layer_name',): name = str(getattr(e, c)()) if hasattr(e, c) else name
     h = floats('cao.f32'); say('layer', name, 'was', L.get_heightmap_data(land, name)[:3]); L.set_heightmap_data(land, name, [v * 100. for v in h]); back = L.get_heightmap_data(land, name); say('height', h[5000] * 100, back[5000], h[500000] * 100, back[500000])
     for k in ('Path', 'Gravel', 'Moss', 'Leaf', 'Earth'):
         i = '/Game/Rung/Lop/%s_LayerInfo' % k; f = lib.load_asset(i) if lib.does_asset_exist(i) else L.create_target_layer_info(k, '/Game/Rung/Lop'); land.add_target_layer(k, f); L.set_weightmap_data(land, name, k, floats('lop_%s.f32' % k))
-    say('weights', L.get_weightmap_data(land, name, 'Leaf')[500000:500003]); lib.save_directory('/Game/Rung/Lop', False, True)
+    land.set_editor_property('landscape_material', lib.load_asset(chat.HOME + '/M_Dat')); say('weights', L.get_weightmap_data(land, name, 'Leaf')[500000:500003]); lib.save_directory('/Game/Rung/Lop', False, True)
 def water():
     clear('Nuoc'); m = M(); a = spawn(body('stream'), V(0, 0, 0), name='Nuoc', label='Suoi'); a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     a = spawn(lib.load_asset('/Engine/BasicShapes/Plane'), P(33, -8, m['level'] - .012), size=(40, 27, 1), name='Nuoc', label='Ho'); a.static_mesh_component.set_material(0, lib.load_asset(chat.HOME + '/M_Ho')); a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); a.static_mesh_component.set_cast_shadow(False); say('water')
