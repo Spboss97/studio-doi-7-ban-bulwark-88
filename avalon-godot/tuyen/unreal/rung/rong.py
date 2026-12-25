@@ -27,7 +27,7 @@ HIGH = [('hard', curve([(-50, 107), (-43, 104.4), (-35, 103.6), (-27, 103), (-19
 LOOP = curve([(-104, 38), (-114, 12), (-116, -24), (-105, -56), (-84, -78), (-60, -98), (-28, -107), (4, -110), (34, -111), (58, -105), (69, -89), (71, -68), (67, -46), (64.5, -30), (66, -16), (74, 2), (86, 22), (91, 46), (87, 70), (70, 86), (50, 91), (28, 90), (4, 87), (-14, 86.5), (-25.8, 85.6), (-40, 84), (-60, 80), (-80, 68), (-96, 52)], close=True)
 WAYS = [LOOP] + [curve(q) for q in ([(-66, 31), (-77, 34.5), (-90, 38), (-104, 38)], [(64, 60), (71, 65.5), (79, 70), (87, 70)], [(-66, -45), (-73, -54), (-79, -65), (-84, -78)], [(4, -66), (4.5, -80), (3, -96), (4, -110)],
     [(69, -89), (75, -86.5), (80, -82), (84, -77.5)], [(87, 70), (92, 76), (97, 81.5), (101, 84)], [(-84, -78), (-88.5, -81), (-93, -84), (-98, -87)], [(36, -111), (37.5, -116), (38, -121), (38, -126)], [(-60, 80), (-67, 91), (-69, 102), (-62, 113), (-53, 118), (-47, 120)], [(-104, 38), (-110, 44), (-116, 50), (-119, 54)], [(-114, 12), (-118, 15), (-122, 18), (-126, 21)], [(89.5, 34), (96, 31), (104, 26), (111, 18), (114, 9)], [(-28, -107), (-34, -112), (-41, -116.5), (-47, -119.5)], [(4, -110), (-3, -116), (-9, -125), (-13, -134), (-12, -144), (-9.6, -153), (-7.7, -161), (-4.8, -169)], [(46, -253), (51, -254), (57, -254), (64, -250)])]
-EVEN = {9: 17., 10: 12., 12: 9., 14: 9., 15: 5.}
+EVEN = {9: 60., 10: 26., 12: 9., 14: 9., 15: 5.}
 PLACE = dict(tower=(-122, 60, 13, 13), nave=(-128, 23, 13, 8.5), stones=(-101, -89, 16, 7), dragon=(-50, -123, 16, 5), camp=(38, -131, 17, 4.5), elder=(105, 90, 15, 11.5), hollow=(-84, 98, 13, 8.5))      # x, y, how wide it lies flat, how high
 r.STREAM = np.vstack([NORTH, r.STREAM]); r.ROADS = r.ROADS + WAYS
 ZONE = lambda x, y, cx, cy, w: np.exp(-(np.hypot(x - cx, y - cy) / w) ** 4)
@@ -82,8 +82,11 @@ def strip(j):
     out = smooth(158, 163, k['rad']) * (k['sh'] > -30); shore2 = smooth(SEA + 1.3, SEA + .5, h + f(.5, 47) * .6) * out; sand = np.maximum(sand, shore2 * smooth(.95, .6, steep)); path = np.maximum(path, np.maximum(on, np.exp(-(np.hypot(x - YARD[0], y - YARD[1]) / 13.) ** 6) * smooth(-.2, .05, f(.3, 49))) * out); moss = moss * (1 - .45 * out) * (h > SEA + .7); leaf = leaf * (h > SEA + .7) * smooth(0, -.8, k['dl']); moss = moss * smooth(0, -.8, k['dl'])
     for n, q in (('Sand', sand), ('Path', np.maximum(path, bareearth)), ('Gravel', np.maximum(np.maximum(shore, floor), smooth(1.1, 1.9, steep) * .8)), ('Moss', moss), ('Leaf', leaf)): W[n] = np.clip(q, 0, 1) * rest; rest = rest - W[n]
     W['Earth'] = rest; return h[c].astype('<f4'), {n: q[c].astype('<f4') for n, q in W.items()}
-def land(pool):
-    e = np.linspace(0, NY, 97).astype(int); p = pool.map(strip, list(zip(e[:-1], e[1:])), 1); h = np.vstack([q[0] for q in p]); h.tofile(OUT + '/r_cao.f32')
+def land(pool, part=None):      # part: only the rows between these two y, the rest is kept
+    e = np.linspace(0, NY, 97).astype(int)
+    if part:
+        lo, hi = (HALF - max(part)) * 8, (HALF - min(part)) * 8; j = [q for q in zip(e[:-1], e[1:]) if q[1] > lo and q[0] < hi]; p = pool.map(strip, j, 1); put_ = lambda f, l: (lambda o: ([o.__setitem__(slice(*q), v) for q, v in zip(j, l)], o.tofile(f)))(np.fromfile(f, '<f4').reshape(NY, N)); put_(OUT + '/r_cao.f32', [q[0] for q in p]); [put_(OUT + '/r_lop_%s.f32' % n, [q[1][n] for q in p]) for n in p[0][1]]; print('land renewed in %d parts' % len(j)); return
+    p = pool.map(strip, list(zip(e[:-1], e[1:])), 1); h = np.vstack([q[0] for q in p]); h.tofile(OUT + '/r_cao.f32')
     for n in p[0][1]: np.vstack([q[1][n] for q in p]).tofile(OUT + '/r_lop_%s.f32' % n)
     print('land %.2f .. %.2f' % (h.min(), h.max()))
 
@@ -590,6 +593,20 @@ def stand_all(places, lamps, trees_):
         t = dict(kind=str(kind[i]), x=float(x[i]), y=float(y[i]), z=float(h[i]) - .1, yaw=float(R.rand() * 360), size=float(R.uniform(.75, 1.25)), hue=float(R.rand()), n=int(R.randint(99)))
         if burnt[i] > .3 and t['kind'] != 'snag': t['kind'] = 'snag'
         trees_.append(t)
+    # nothing that one could walk into stands on a road of the new land
+    for p in places:
+        x, y = p['x'], p['y']
+        if max(abs(x), abs(y)) < 62 or not p['mesh'].startswith(('sign', 'lamp', 'milestone', 'bench', 'rock', 'trunk', 'menhir', 'boat', 'stump', 'woodpile')) or p['z'] < SEA: continue
+        for _ in range(4):
+            q = [dist(w, at(p['x']), at(p['y'])) for w in WAYS]; d = np.array([v[0][0] for v in q]); k = int(np.argmin(d))
+            if d[k] >= 1.95: break
+            c = WAYS[k][q[k][1][0], :2]; o = np.array([p['x'], p['y']]) - c
+            if np.hypot(*o) < .05: o = np.array([1., .3])
+            o = c + unit(o) * 2.05; p['z'] += float(lie(at(o[0]), at(o[1]))[0] - lie(at(p['x']), at(p['y']))[0]); p['x'], p['y'] = float(o[0]), float(o[1])
+        if (p['x'], p['y']) != (x, y):
+            for l in lamps:
+                if p['mesh'] == 'lamp' and np.hypot(l[0] - x, l[1] - y) < 1.5: l[0] += p['x'] - x; l[1] += p['y'] - y; l[2] += float(lie(at(p['x']), at(p['y']))[0] - lie(at(x), at(y))[0])
+
 def oakheart():
     """the chair's village, stone for stone as it was built (lang/Nguon/map.json): moved to the headland; what would stand in the sea, on the rim, in the harbour is left out, some of its barrels and crates go to the quay"""
     f = HERE + '/lang/Nguon/map.json'
@@ -621,8 +638,9 @@ def main():
     t0 = time.time(); only = sys.argv[1:]; say = lambda s: print('%5.1f s  %s' % (time.time() - t0, s), flush=True); jobs = []; keep = lambda name, fn, *a: jobs.append((name, fn, a)); ex, ey = PLACE['elder'][:2]
     keep('elder', 'oak', ex, ey, 23., 21); [keep('oakg_%d' % i, 'oak', 0., 0., 7.6 + .8 * i, 31 + i, 1) for i in range(4)]; [keep('%s_%s' % (k, w), k, w) for k in ('brook', 'pond') for w in 'ne']; keep('basalt', 'basalt', 7); keep('tower', 'tower'); keep('arcade_0', 'arcade', 1, 4, (2,)); keep('arcade_1', 'arcade', 2, 4, (0, 3)); keep('flags', 'flags', 1); [keep('menhir_%d' % i, 'menhir', i, 1.75 + .12 * i) for i in range(4)]; [keep('lintel_%d' % i, 'lintel', i) for i in range(2)]; keep('altar', 'altar', 1); keep('sea', 'sea'); keep('sea_arch', 'sea_arch', 4); keep('wreck', 'wreck', 5); keep('star', 'star', 0); [keep('%s_%d' % (k, i), k, i) for k, n in (('crag', 3), ('gold_rock', 3), ('coral', 7), ('palm', 3), ('broadleaf', 2), ('hibiscus', 2), ('dune', 2), ('shell', 2)) for i in range(n)]; [keep('cabin_%d' % i, 'cabin', i, 6. - .5 * i, 4.4) for i in range(3)]; keep('stilts', 'stilts', 1); keep('pier', 'pier', 2); keep('boat', 'boat', 3); keep('timber_bridge', 'plankbridge', 4); keep('timber_long', 'plankbridge', 8, 12.6); keep('road_stones', 'road_stones'); [keep(k, k, 6) for k in ('quay', 'crane', 'netrack', 'lighthouse', 'sloop')]; keep('well', 'well', 5); keep('fire', 'fire', 6); keep('woodpile', 'woodpile', 7); [keep('relic_%d' % i, 'relic', i) for i in range(3)]; keep('dragon', 'dragon', 9); [keep('caps_%d' % i, 'caps', i) for i in range(4)]; keep('drift', 'drift', 'drift'); keep('fly', 'drift', 'fly')
     book = OUT + '/so_rong.json'; meshes = json.load(open(book)) if os.path.exists(book) else {}; todo = [j for j in jobs if not only or any(j[0].startswith(o) for o in only)]
-    if not only or 'dat' in only:
-        with Pool(min(10, os.cpu_count())) as pool: land(pool); say('land')
+    part = next((o for o in only if o.startswith('dat:')), None)
+    if not only or 'dat' in only or part:
+        with Pool(min(10, os.cpu_count())) as pool: land(pool, part and [float(v) for v in part[4:].split(',')]); say('land')
     if todo:
         with Pool(min(10, os.cpu_count())) as pool: meshes.update(pool.map(make, todo, 1)); say('bodies')
     stand_all(places := [], lamps := [], trees_ := []); oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
