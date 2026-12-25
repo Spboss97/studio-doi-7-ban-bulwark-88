@@ -134,14 +134,16 @@ def arcade(seed, n=4, lost=()):      # a row of pointed arches along x, the wall
         a, c = i * S + w, (i + 1) * S - w; R0 = (c - a) * .92
         for cx, sg in ((a + R0, -1), (c - R0, 1)):
             for t in np.linspace(.03, np.arccos(np.clip((R0 - (c - a) / 2) / R0, -1, 1)), 8): ct, st = np.cos(t), np.sin(t); M.append(np.array([[sg * ct, 0, -st], [0, 1, 0], [st, 0, sg * ct]])); P.append((cx + sg * ct * (R0 + .17), 0, 3. + st * (R0 + .17))); H.append((.2, .42, .175))
-    z = 3.2
+    z = 3.2; under = [(-9., L + 9.)]
     while z < 7.6:
-        x = -.5 + rs.rand() * .3
+        x = -.5 + rs.rand() * .3; now = []
         while x < L + .5:
             l = rs.uniform(.35, .65); c = x + l / 2; i = int(np.clip(c // S, 0, n - 1)); a, e = i * S + w, (i + 1) * S - w; R0 = (e - a) * .92; hole = max(np.hypot(c - (a + R0), z - 3.) , np.hypot(c - (e - R0), z - 3.)) < R0 + .36 and a - .1 < c < e + .1
-            if not hole and z < crest(c) + rs.normal() * .12 and not broken(c): [(M.append(rot(rs.normal() * .015)), P.append((c, y, z)), H.append((l / 2 * .97, .2, .145))) for y in (-.2, .2)]
+            held = sum(max(0, min(x + l, v) - max(x, u)) for u, v in under) > .5 * l
+            if hole and not broken(c): now.append((x, x + l))      # the ring of the arch bears what is over it
+            if not hole and held and z < crest(c) + rs.normal() * .12 and not broken(c): now.append((x, x + l)); [(M.append(rot(rs.normal() * .015)), P.append((c, y, z)), H.append((l / 2 * .97, .2, .145))) for y in (-.2, .2)]
             x += l
-        z += .3
+        z += .3; under = now
     for i in range(90): p = (rs.uniform(-1, L + 1), rs.normal() * 1.5, rs.uniform(.02, .16)); M.append(np.linalg.qr(np.eye(3) + rs.normal(size=(3, 3)) * .5)[0]); P.append(p); H.append(np.array([.29, .2, .15]) * rs.uniform(.5, 1.1))
     M = np.array(M); d = np.linalg.det(M) < 0; M[d, :, 1] *= -1; stones(b, np.array(P) - [L / 2, 0, 0], np.array(H), M, .47); return b
 def flags(seed, A=6., B=13.):      # what is left of a paved floor
@@ -282,7 +284,7 @@ def caps(seed):      # tall mushrooms that shine blue
     rs = np.random.RandomState(seed + 60); b = Body()
     for i in range(rs.randint(4, 7)):
         a = i * 2.4 + rs.rand(); H = rs.uniform(.7, 1.3) if i else rs.uniform(1.8, 2.9); o = np.array([np.cos(a), np.sin(a), 0]) * (0 if i == 0 else rs.uniform(.6, 1.3)); q = wander(rs, o - [0, 0, .1], (rs.normal() * .14, rs.normal() * .14, 1), H, 10, .07, .04); limb(b, 'leaf', q, np.linspace(.1, .055, 11) * (.6 + H * .45), 14, (.62, .60, .55), .1); c = q[-1]; W = H * rs.uniform(.3, .42); n = 28; w = np.linspace(0, 2 * np.pi, n + 1); rr = W * (1 + .06 * np.sin(w * 5 + seed)); tip = unit(q[-1] - q[-3])
-        def lathe(stuff, prof, col, flip): V = np.stack([np.stack([np.cos(w) * rr * k, np.sin(w) * rr * k, np.full(n + 1, z * W)], 1) for k, z in prof]); V = V.reshape(-1, 3) + c + np.outer(V.reshape(-1, 3)[:, 0], [0, 0, tip[0]]); m = len(prof); ii, jj = np.meshgrid(np.arange(m - 1), np.arange(n), indexing='ij'); k = (ii * (n + 1) + jj).ravel(); F = np.concatenate([np.stack([k, k + 1, k + n + 2], 1), np.stack([k, k + n + 2, k + n + 1], 1)]); C = np.repeat(np.array(col, float), n + 1, 0); b.tris(stuff, V, F[:, ::-1] if flip else F, C, V[:, :2], True)
+        def lathe(stuff, prof, col, flip): V = np.stack([np.stack([np.cos(w) * rr * k, np.sin(w) * rr * k, np.full(n + 1, z * W)], 1) for k, z in prof]); V = V.reshape(-1, 3) + c + np.outer(V.reshape(-1, 3)[:, 0], [0, 0, tip[0]]); m = len(prof); ii, jj = np.meshgrid(np.arange(m - 1), np.arange(n), indexing='ij'); k = (ii * (n + 1) + jj).ravel(); F = np.concatenate([np.stack([k, k + 1, k + n + 2], 1), np.stack([k, k + n + 2, k + n + 1], 1)]); C = np.repeat(np.array(col, float) * .42, n + 1, 0); b.tris(stuff, V, F[:, ::-1] if flip else F, C, V[:, :2], True)
         lathe('shine', [(1., -.22), (.97, -.05), (.85, .14), (.62, .30), (.34, .39), (.02, .42)], [(.30, .85, 1.), (.16, .62, .95), (.10, .42, .80), (.09, .34, .70), (.10, .36, .72), (.12, .4, .75)], False); lathe('shine', [(1., -.22), (.7, -.08), (.1, .02)], [(.3, .85, 1.), (.22, .62, .75), (.2, .5, .6)], True)
     return b
 def drift(kind):      # leaves that fall for ever (their stuff moves them), or fire-flies: 24 m square, 10 m high
@@ -403,10 +405,10 @@ def coral(kind):      # 0, 1 antlers (purple, red); 2, 3 brain corals (yellow, g
 def palm(seed, H=6.6):      # leans to the sea (+x)
     rs = np.random.RandomState(seed + 440); b = Body(); t = np.linspace(0, 1, 60); H = H + seed * .7; lean = 1.5 + seed * .75; p = np.stack([lean * t ** 1.7 + .12 * np.sin(t * 6), .14 * np.sin(t * 5 + seed), H * t - .4 * t], 1); rad = (.21 - .09 * t + .17 * np.exp(-t * 11)) * (1 + .055 * (np.arange(60) % 3 == 0)); limb(b, 'timber', p, rad, 18, (.60, .54, .46), .05); c = p[-1]; n = 19
     for i in range(n):
-        a = i * 2.39996; up = 1.1 - 1.75 * (i / n) ** .9; L = rs.uniform(2.5, 3.2); u = np.linspace(0, 1, 26); d = np.array([np.cos(a), np.sin(a), 0]); th = up - u * rs.uniform(1.15, 1.6); st = L / 25; q = c + np.cumsum(np.vstack([np.zeros(3), (np.cos(th)[:, None] * d + np.sin(th)[:, None] * [0, 0, 1])[:-1] * st]), 0); limb(b, 'leaf', q, np.linspace(.035, .006, 26), 5, (.42, .46, .16), 0); s = np.array([-d[1], d[0], 0]); T = unit(np.gradient(q, axis=0)); P, D, W, C = [], [], [], []; old = i > n - 4
+        a = i * 2.39996; up = 1.1 - 1.75 * (i / n) ** .9; L = rs.uniform(2.5, 3.2); u = np.linspace(0, 1, 26); d = np.array([np.cos(a), np.sin(a), 0]); th = up - u * rs.uniform(1.15, 1.6); st = L / 25; q = c + np.cumsum(np.vstack([np.zeros(3), (np.cos(th)[:, None] * d + np.sin(th)[:, None] * [0, 0, 1])[:-1] * st]), 0); limb(b, 'leaf', q, np.linspace(.035, .006, 26), 5, (.36, .38, .15), 0); s = np.array([-d[1], d[0], 0]); T = unit(np.gradient(q, axis=0)); P, D, W, C = [], [], [], []; old = i > n - 4
         for j in np.linspace(2, 25, 46):
             k = int(j); o = q[k] + (q[min(k + 1, 25)] - q[k]) * (j - k)
-            for sg in (-1, 1): P.append(o); D.append(s * sg + T[k] * .62 + [0, 0, -.30 + rs.normal() * .08]); W.append(.92 * np.sin(np.pi * (.12 + .84 * j / 25)) ** .75 * rs.uniform(.85, 1.08)); C.append(np.array((.52, .42, .16) if old else (.30, .52, .13)) * rs.uniform(.72, 1.15))
+            for sg in (-1, 1): P.append(o); D.append(s * sg + T[k] * .62 + [0, 0, -.30 + rs.normal() * .08]); W.append(.92 * np.sin(np.pi * (.12 + .84 * j / 25)) ** .75 * rs.uniform(.85, 1.08)); C.append(np.array((.52, .42, .16) if old else (.25, .37, .12)) * rs.uniform(.72, 1.15))
         leafy(b, 'leaf', np.array(P), np.array(D), np.array(W), np.array(W) * .085, np.array(C), -.16)
     for i in range(6): a = i * 1.05; put_rock(b, 480 + i, (.13, .13, .15), pos=c + [np.cos(a) * .2, np.sin(a) * .2, -.2], col=(.34, .26, .12), n=10, cuts=3)
     b.p['timber'] += b.p.pop('rock'); return b
@@ -570,6 +572,10 @@ def stand_all(places, lamps, trees_):
         a = (i + R.uniform(-.25, .25)) * 2 * np.pi / n; k = R.uniform(150.5, 154); x, y = np.cos(a) * k, np.sin(a) * k; th = np.arctan2(-y, x)
         if coast(at(x), at(y))[0] > -9 or (y < 0 and abs(x + 11) < 21): continue
         put(('mount', 'mount', 'canyon', 'face')[R.randint(4)], x, y, -np.arctan2(np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(.85, 1.25), -1.2)
+    for i in range(48):      # and on the outer side, over the sea
+        th = i * np.pi / 24 + R.normal() * .03; x, y = np.cos(th) * 165.5, np.sin(th) * 165.5
+        if coast(at(x), at(y))[0] > -9 or (y < 0 and abs(x + 11) < 24): continue
+        put(('mount', 'canyon', 'mount', 'face')[i % 4], x, y, -np.arctan2(-np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(1., 1.4), z=SEA - 1.5)
     for i in range(130): a = R.rand() * 6.28; k = R.uniform(141, 151); x, y = np.cos(a) * k, np.sin(a) * k; clear(at(x), at(y), 1)[0] and not (y < 0 and abs(x + 11) < 15) and coast(at(x), at(y))[0] < -12 and not inside(TARN, at(x), at(y))[0] and put('rock_%d' % R.choice([0, 1, 1, 3, 3]), x, y, a * 5, R.uniform(1., 2.2), -.15)
     g = R.uniform(-150, 150, (900, 2)); g = g[(np.max(np.abs(g), 1) > 62) & (np.hypot(*g.T) < 148)]; ok = clear(g[:, 0], g[:, 1], .8) & (lie(g[:, 0], g[:, 1]) > MERE_Z + .3) & (coast(g[:, 0], g[:, 1]) < -24); near = np.min([np.hypot(g[:, 0] - c[0], g[:, 1] - c[1]) - c[2] for c in PLACE.values()], 0)
     for i, (x, y) in enumerate(g[ok & (near > -2)][:230]): put('rock_%d' % R.choice([1, 2, 3, 3, 4, 4, 5]), x, y, R.rand() * 6, R.uniform(.8, 1.8), -.08)
