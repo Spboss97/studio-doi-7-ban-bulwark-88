@@ -59,7 +59,7 @@ def parts_():      # who -> the pieces he is made of, all following his bones
     r = {}
     for a in actors.get_all_level_actors():
         who, _, n = a.get_actor_label().partition('_'); n = n or 'body'
-        if who in ('Cai', 'Dan') and n in PARTS and isinstance(a, unreal.SkeletalMeshActor): r.setdefault(who, {})[n] = a.skeletal_mesh_component
+        if n in PARTS and isinstance(a, unreal.SkeletalMeshActor): r.setdefault(who, {})[n] = a.skeletal_mesh_component
     [k.set_leader_pose_component(d['body'], True) for d in r.values() for n, k in d.items() if n != 'body']; return r
 def stand(who, at, on, body, an, mesh, mats):
     a = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, at); a.set_actor_label(who); c = a.skeletal_mesh_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_skinned_asset_and_update(body); head = c.get_socket_transform('head', unreal.RelativeTransformSpace.RTS_COMPONENT); say('head at %s' % head.translation)
@@ -94,6 +94,9 @@ class Shots(L.Shots):      # and at the end the window looks at him from the fro
     def tick(s, dt):
         super().tick(dt)
         if s.step == 'end': s.step = 'rest'; s.i = 0; s.hold(); levels.editor_set_game_view(True)
-try:
-    say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE or '-CaiThao' in LINE else build(); parts_(); shots = Off() if '-CaiThao' in LINE else Shots('cai-moi')
-except Exception: say(traceback.format_exc()); '-LangGiu' in LINE or unreal.SystemLibrary.quit_editor()
+def main():
+  try:
+      say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE or '-CaiThao' in LINE else build(); parts_(); shots = Off() if '-CaiThao' in LINE else Shots('cai-moi')
+  except Exception: say(traceback.format_exc()); '-LangGiu' in LINE or unreal.SystemLibrary.quit_editor()
+
+if __name__ == '__main__': main()
