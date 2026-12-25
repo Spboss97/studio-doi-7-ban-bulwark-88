@@ -77,8 +77,14 @@ def lamps(l, name):
         for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'):
             f = spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, name, 'Den').static_mesh_component; f.set_cast_shadow(False); q.endswith('handle') or f.set_material(1, mat('M_Lua'))
         point(P(x, y, z + .02), 24., 1100., name)
+def plume():      # the engine's smoke lives in a plugin of the editor alone, a packed game would lose it: a copy of its own, with its stuff and picture
+    a, b = '/NiagaraToolsets/Templates/', '/Game/Rung/Khoi/'; own = b + 'NS_Khoi'
+    if lib.does_asset_exist(own): return lib.load_asset(own)
+    if not lib.does_asset_exist(a + 'NS_Smoke_Plume'): return None
+    t, m, s, e = [lib.duplicate_asset(a + p, b + q) for p, q in (('Textures/T_SmokeTile', 'T_Khoi'), ('Materials/M_SimpleSmoke', 'M_Khoi'), ('NS_Smoke_Plume', 'NS_Khoi'), ('EffectType/NET_Environment_Looping', 'NET_Khoi'))]
+    mel = unreal.MaterialEditingLibrary; k = [q for q in mel.get_material_expressions(m) if isinstance(q, unreal.MaterialExpressionTextureBase)]; [q.set_editor_property('texture', t) for q in k]; mel.recompile_material(m); r = [q for q in unreal.ObjectIterator(unreal.NiagaraSpriteRendererProperties) if q.get_path_name().startswith(own + '.')]; [q.set_editor_property('material', m) for q in r]; s.set_editor_property('effect_type', e); say('smoke', len(k), 'pictures', len(r), 'cards'); lib.save_directory(b, False, True); return s
 def burn(m, name='Vat'):      # the great fires: a body of flame, sparks above it, smoke of the engine's own (NiagaraToolsets), a light that trembles
-    smoke = lib.load_asset('/NiagaraToolsets/Templates/NS_Smoke_Plume') if lib.does_asset_exist('/NiagaraToolsets/Templates/NS_Smoke_Plume') else None; spark = body('tia'); lights = [a for a in actors.get_all_level_actors() if isinstance(a, unreal.PointLight)]
+    smoke = plume(); spark = body('tia'); lights = [a for a in actors.get_all_level_actors() if isinstance(a, unreal.PointLight)]
     for i, (x, y, z, k, s, smoky) in enumerate(m.get('burns', [])):
         a = spawn(body('lua_%d' % k), P(x, y, z), 0, s, name, 'lua_%d' % k); c = quiet(a); put(c, cached_max_draw_distance=16000.) if 0 else None; a = spawn(spark, P(x, y, z + .3 * s), 0, 1., name, 'tan_lua'); c = quiet(a); put(c, bounds_scale=260., ld_max_draw_distance=6000.)
         if smoky and smoke: a = folder(actors.spawn_actor_from_object(smoke, P(x, y, z + (2.2 if k == 1 else 1.5) * s)), name, 'khoi_lua'); a.set_actor_scale3d(V(.8, .8, 1.) * (.9 if k == 1 else .65))
