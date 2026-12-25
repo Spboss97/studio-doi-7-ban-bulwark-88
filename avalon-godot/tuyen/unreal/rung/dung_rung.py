@@ -96,9 +96,10 @@ def places():
         a = spawn(o, P(p['x'], p['y'], p['z']), -p['yaw'], p['size'], label=k); n += 1
         if k.startswith(('gold', 'ember', 'blue', 'reed', 'fallen', 'rust')): a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     for x, y, z in m['lamps']:
-        for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'): spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, label='Den').static_mesh_component.set_cast_shadow(False)
+        for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'):
+            f = spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, label='Den').static_mesh_component; f.set_cast_shadow(False)
+            if not q.endswith('handle'): f.set_material(1, lib.load_asset(chat.HOME + '/M_Lua'))      # its panes glow
         a = folder(actors.spawn_actor_from_class(unreal.PointLight, P(x, y, z + .02)), 'Vat', 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=24., attenuation_radius=1100., use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5)
-        f = spawn(lib.load_asset('/Engine/BasicShapes/Sphere'), P(x, y, z), 0, .11, label='Lua').static_mesh_component; f.set_material(0, lib.load_asset(chat.HOME + '/M_Lua')); f.set_cast_shadow(False)
     say('places', n)
 def trees():
     clear('Cay'); m = M(); S = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'; mat = lambda n: lib.load_asset(chat.HOME + '/' + n); n = 0
