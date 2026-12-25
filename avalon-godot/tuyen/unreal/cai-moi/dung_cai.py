@@ -74,7 +74,7 @@ def build():
     lvl = '/Game/Avalon/CaiMoi/CaiMoi_San'; fresh(lvl); '-CaiMau' in LINE or bring(); mats = stuffs(); say('stuffs made'); body = one('Than/body', unreal.SkeletalMesh); an = one('Than/body', unreal.AnimSequence); mesh = {n: one('Than/' + n, unreal.SkeletalMesh) for n in PARTS}; say('parts %s' % {n: bool(m) for n, m in mesh.items()})
     for b_ in mesh.values():
       new_ = []
-      for s in list(body.get_editor_property('materials')):
+      for s in list(b_.get_editor_property('materials')):
           q = str(s.get_editor_property('material_slot_name')).lower(); t = next((x for x in sorted(mats, key=len, reverse=True) if x == q), None) or next((x for x in sorted(mats, key=len, reverse=True) if x in q), None); s.set_editor_property('material_interface', mats[t]) if t else say('slot unknown ' + q); new_.append(s)
       b_.set_editor_property('materials', new_); say('%s, %d slots' % (b_.get_name(), len(new_)))
     stand('Cai', unreal.Vector(), GEAR, body, an, mesh, mats); stand('Dan', unreal.Vector(150, 0, 0), (), body, an, mesh, mats)      # beside him the same Cai with all his gear off
