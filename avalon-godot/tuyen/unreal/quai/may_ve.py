@@ -7,7 +7,8 @@ class Comfy:
     def __init__(s, log, port=8190): s.url = "http://127.0.0.1:%d" % port; s.port = port; s.log = open(log, "w", encoding="utf8")
     def get(s, u): return json.load(U.urlopen(s.url + u, timeout=30))
     def __enter__(s):
-        s.p = subprocess.Popen([str(ROOT / "python_embeded" / "python.exe"), "-s", str(ROOT / "ComfyUI" / "main.py"), "--port", str(s.port), "--disable-auto-launch"], cwd=ROOT, stdout=s.log, stderr=s.log)
+        s.p = subprocess.Popen([str(ROOT / "python_embeded" / "python.exe"), "-s", str(ROOT / "ComfyUI" / "main.py"), "--port", str(s.port), "--disable-auto-launch", "--reserve-vram", "5.5"]      # others draw on this card too: an Unreal open beside it once stopped when all of it was taken
+           , cwd=ROOT, stdout=s.log, stderr=s.log)
         for _ in range(120):
             try: s.get("/system_stats"); break
             except Exception: time.sleep(1)
