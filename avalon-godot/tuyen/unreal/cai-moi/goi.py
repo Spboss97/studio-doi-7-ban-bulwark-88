@@ -2,7 +2,7 @@
 import sys, pickle, json, struct, glob, shutil, time; from vai import *; from PIL import Image; bpy.ops.wm.read_factory_settings(use_empty=True)
 D, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); Q = np.load(D + '/than.npz'); G_ = pickle.load(open(D + '/do.pkl', 'rb')); B_ = pickle.load(open(D + '/dan.pkl', 'rb')); W = G_ + B_; X = pickle.load(open(D + '/xuong.pkl', 'rb')); names = [n.rsplit('_', 1)[0] for n in Q['names']]; G0 = Q['G0'].astype(float); AN = Q['anim'].astype(float); par = Q['parents'].tolist(); nb = len(names); chest = names.index('chest')
 # the cloak's own bones: a net laid on the swinging sheet
-C = X['cape'].astype(float); bind = X['bind']; H, M = bind.shape[:2]; br = np.round(np.r_[1, 3, 5, 7, 9, np.linspace(12, H - 1, 10)]).astype(int); bc = np.round(np.linspace(0, M - 1, 14)).astype(int)
+C = X['cape'].astype(float); bind = X['bind']; H, M = bind.shape[:2]; br = np.round(np.r_[1, 3, 5, 7, 9, np.linspace(12, H - 1, 10)]).astype(int); bc = np.round(np.r_[0, 1, 3, 5, np.linspace(8, M - 9, 8), M - 6, M - 4, M - 2, M - 1]).astype(int)
 def frames(g):      # g (..., H, M, 3)
     e = np.pad(g, [(0, 0)] * (g.ndim - 3) + [(2, 2), (2, 2), (0, 0)], mode='edge'); a = e[..., 4:, 2:-2, :] - e[..., :-4, 2:-2, :]; b = e[..., 2:-2, 4:, :] - e[..., 2:-2, :-4, :]; y = unit(a); x = unit(b - y * (b * y).sum(-1, keepdims=True)); F = np.zeros(g.shape[:-1] + (4, 4)); F[..., :3, 0] = x; F[..., :3, 1] = y; F[..., :3, 2] = np.cross(x, y); F[..., :3, 3] = g; F[..., 3, 3] = 1; return F
 CB = frames(bind)[br][:, bc].reshape(-1, 4, 4); CA = frames(C)[:, br][:, :, bc].reshape(len(C), -1, 4, 4); nc = len(CB); names += ['cape_%02d_%02d' % (i, j) for i in range(len(br)) for j in range(len(bc))]; par += [chest] * nc; G0 = np.concatenate([G0, CB]); AN = np.concatenate([AN, CA], 1); N_ = nb + nc
@@ -17,8 +17,8 @@ def stuff(n, h, k, tone, rough): save(n + '_n', bumps(h, k)); save(n + '_d', np.
 n = 1024; y, x = np.mgrid[:n, :n] / n
 def weave(threads, seed, jit, twill=False):
     a, b = x * threads + jit * grain(n, (30, 4), seed) * .12, y * threads + jit * grain(n, (4, 30), seed + 1) * .12; i, j = np.floor(a).astype(int), np.floor(b).astype(int); fa, fb = a % 1 * 2 - 1, b % 1 * 2 - 1; on = ((i + j) % 4 < 2) if twill else ((i + j) % 2 == 0); r = np.random.default_rng(seed); ta, tb = r.normal(size=threads + 2), r.normal(size=threads + 2); wa, wb = np.sqrt(np.clip(1 - fa ** 2 * .92, 0, 1)) * (1 - .35 * fb ** 2), np.sqrt(np.clip(1 - fb ** 2 * .92, 0, 1)) * (1 - .35 * fa ** 2); return np.where(on, wa, wb), np.where(on, ta[i % (threads + 1)], tb[j % (threads + 1)])
-h, t = weave(128, 3, 1.); stuff('linen', h + .06 * grain(n, 2, 5), 1.5, .5 + .07 * t * .6 + .14 * (h - .75) + .035 * grain(n, 60, 6), .88 + .04 * grain(n, 8, 7))
-h, t = weave(96, 13, 1.5, True); fz = grain(n, (1., 5), 15) * .5 + grain(n, (5, 1.), 16) * .5; stuff('wool', h * .8 + .16 * fz, 1.3, .5 + .05 * t * .5 + .13 * (h - .75) + .05 * fz + .05 * grain(n, 50, 17), .93 + .03 * fz)
+h, t = weave(128, 3, 1.); stuff('linen', h + .06 * grain(n, 2, 5), 1.5, .5 + .07 * t * .6 + .14 * (h - .75) + .010 * grain(n, 60, 6), .88 + .04 * grain(n, 8, 7))
+h, t = weave(96, 13, 1.5, True); fz = grain(n, (1., 5), 15) * .5 + grain(n, (5, 1.), 16) * .5; stuff('wool', h * .8 + .16 * fz, 1.3, .5 + .05 * t * .5 + .13 * (h - .75) + .05 * fz + .015 * grain(n, 50, 17), .93 + .03 * fz)
 from skimage.segmentation import find_boundaries
 r = np.random.default_rng(21); p = r.random((5200, 2)); pp = np.concatenate([p + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]); d, k = cKDTree(pp).query(np.c_[y.ravel(), x.ravel()], k=2, workers=4); cell = np.clip((d[:, 1] - d[:, 0]).reshape(n, n) * 210, 0, 1) ** .6; big = grain(n, 26, 23); sc_ = np.zeros((n, n))
 for _ in range(46): a = r.random() * np.pi; l = r.uniform(20, 170); q0 = r.random(2) * n; q = np.linspace(0, l, int(l * 2)); sc_[(q0[0] + np.sin(a) * q).astype(int) % n, (q0[1] + np.cos(a) * q + 3 * np.sin(q / 30)).astype(int) % n] = r.uniform(.4, 1)
@@ -49,7 +49,7 @@ for i, q in enumerate(W):
     if len(F) > big_: V2, F = thin((V, F), big_ / len(F)); wi = cKDTree(V).query(V2)[1]; V = V2
     else: wi = np.arange(len(V))
     if q['name'][:4] in ('trou', 'leg_'): F = F[V[F][:, :, 2].max(1) < .80]
-    N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1); ao = .55 + .45 * ao if isc else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
+    N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1)[L].mean(1)[L].mean(1); ao = .55 + .45 * ao if isc else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
     if q['stuff'] in ('linen', 'wool') and V[:, 2].min() < 1.: col = col * (1 - .28 * smooth(.78, .36, V[:, 2]))[:, None] + np.array([.16, .12, .08]) * .28 * smooth(.78, .36, V[:, 2])[:, None]      # dust at the hems
     J4, W4 = capew(V) if isc else top4((X['W'][i] if i < len(G_) else BW_[i - len(G_)])[wi]); s = SIZE[q['stuff']]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn = unit(fn); ax = np.argmax(np.abs(fn) * [1, 1, .8], 1); P3 = V[F]; uv = np.where((ax == 0)[:, None, None], P3[..., [1, 2]], np.where((ax == 1)[:, None, None], P3[..., [0, 2]], P3[..., [0, 1]])) / s; key = F * 3 + ax[:, None]; u, inv = np.unique(key, return_inverse=True); vi = u // 3; U = np.zeros((len(u), 2)); U[inv.reshape(-1)] = uv.reshape(-1, 2)
     MESH.setdefault(q['stuff'], []).append((V[vi], N[vi], U, inv.reshape(-1, 3), np.c_[col[vi], np.ones(len(vi))], J4[vi], W4[vi]))

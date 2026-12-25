@@ -87,10 +87,13 @@ def build():
     v = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector()); v.set_editor_property('unbound', True); s = v.get_editor_property('settings'); [put_(s, x, y) for x, y in dict(auto_exposure_min_brightness=1.2, auto_exposure_max_brightness=1.8, auto_exposure_bias=-.15, bloom_intensity=.35, vignette_intensity=.3).items()]; v.set_editor_property('settings', s)
     for i, (eye, look, fov) in enumerate((((75, 470, 130), (75, 0, 92), 52), ((280, 400, 130), (150, 0, 92), 46), ((220, -410, 150), (150, 0, 92), 47), ((110, 200, 153), (150, 0, 136), 46), ((-60, 440, 130), (0, 0, 92), 46), ((-150, -400, 150), (0, 0, 92), 47))): a = actors.spawn_actor_from_class(unreal.CameraActor, unreal.Vector(*eye)); a.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*eye), unreal.Vector(*look)), False); a.set_actor_label('Canh_%d' % i); a.camera_component.set_field_of_view(fov); a.camera_component.set_editor_property('constrain_aspect_ratio', False)
     lib.save_directory(TO, False, True); levels.save_current_level(); say('SAVED')
+class Off(L.Shots):      # -CaiThao: takes one thing off after another and looks (Anh/thao_0..6.png); saves nothing
+    def __init__(s): s.wear = [tuple(g for g in GEAR if g != q) for q in GEAR] + [()]; super().__init__('thao'); c = s.cams[4]; b = s.cams[5]; h = s.home[4]; k = s.home[5]; s.cams = [c] * 5 + [b, c]; s.home = [h] * 5 + [k, h]; s.look()
+    def look(s): worn(parts_()['Cai'], s.wear[s.i]); say('off: %s' % ([g for g in GEAR if g not in s.wear[s.i]],)); super().look()
 class Shots(L.Shots):      # and at the end the window looks at him from the front
     def tick(s, dt):
         super().tick(dt)
         if s.step == 'end': s.step = 'rest'; s.i = 0; s.hold(); levels.editor_set_game_view(True)
 try:
-    say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE else build(); parts_(); shots = Shots('cai-moi')
+    say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE or '-CaiThao' in LINE else build(); parts_(); shots = Off() if '-CaiThao' in LINE else Shots('cai-moi')
 except Exception: say(traceback.format_exc()); '-LangGiu' in LINE or unreal.SystemLibrary.quit_editor()

@@ -49,4 +49,22 @@ for k in range(tot + 1):      # wind from the front, breathing, in whole waves o
     if k % 60 == 0: print('%.0fs' % (time.time() - T0), k, r[:, 2].min(), flush=True)
 R = np.array(res); j = 40
 for i in range(j): t = smooth(0, 1, (i + 1) / j); R[n - j + 1 + i] = R[n - j + 1 + i] * (1 - t) + (R[0] + (R[n] * 0)) * t if i == j - 1 else R[n - j + 1 + i] * (1 - t) + R[0] * t
+# whatever he wears beneath may not come through: at every moment the cloak is lifted off it
+und = [(i, q) for i, q in enumerate(W) if i in WT and q['name'] in ('coat', 'lame', 'rim', 'stud', 'strap', 'buckle', 'belt', 'pouch', 'lid', 'flap', 'trim', 'skirt', 'hem')]; uV = np.concatenate([q['V'][::max(1, len(q['V']) // 2500)] for i, q in und]); uW = np.concatenate([WT[i][::max(1, len(q['V']) // 2500)] for i, q in und]); ok = (uV[:, 1] > -.05) & (uV[:, 2] < 1.52); uV, uW = uV[ok], uW[ok]; o4 = np.argsort(-uW, 1)[:, :4]; w4 = np.take_along_axis(uW, o4, 1); w4 /= w4.sum(1, keepdims=True); I0 = np.linalg.inv(G0)
+def pose4(k): B = (AN[k] @ I0)[o4]; B = (B * w4[..., None, None]).sum(1); return np.einsum('vij,vj->vi', B[:, :3, :3], uV) + B[:, :3, 3]
+print('under it', len(uV), flush=True); lift = np.zeros((len(R), H, M_)); inner = np.zeros((H, M_), bool); inner[1:-1, 1:-1] = True; worst = [0., 0.]
+from scipy.ndimage import grey_dilation
+def through(g, v):      # how far things stand out through the sheet, and its outward normal
+    n_ = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1)); n_ = unit(gaussian_filter(unit(n_), (1.5, 1.5, 0), mode='nearest')); n_ *= np.sign((n_ * (g - [0, -.10, 0]))[..., :2].sum()) or 1; d, j_ = cKDTree(g.reshape(-1, 3)).query(v, distance_upper_bound=.06); ok = np.isfinite(d); j_ = j_[ok]; e_ = v[ok] - g.reshape(-1, 3)[j_]; s_ = (e_ * n_.reshape(-1, 3)[j_]).sum(1); side = np.linalg.norm(e_ - s_[:, None] * n_.reshape(-1, 3)[j_], axis=1); k_ = side < np.where(inner.reshape(-1)[j_], .03, .012); p = np.full(H * M_, -1.); np.maximum.at(p, j_[k_], s_[k_]); return p.reshape(H, M_), n_
+ks = np.unique(np.r_[np.arange(0, len(R) - 1, 4), len(R) - 1]); DI = np.zeros((len(ks), H, M_, 3))
+for a_, k in enumerate(ks):
+    v = pose4(k); g0 = R[k].reshape(H, M_, 3).astype(float); g_ = g0.copy()
+    for it in range(5):
+        p, n_ = through(g_, v); p[:1] = np.minimum(p[:1], 0); it == 0 and worst.__setitem__(0, max(worst[0], p.max())); up_ = np.clip(p + .008, 0, .05)
+        if up_.max() < .001: break
+        w_ = grey_dilation(up_, (3, 3)); q_ = g_ + n_ * np.maximum(gaussian_filter(w_, 1.), up_)[..., None] - g0; g_ = g0 + q_ * np.minimum(1, .065 / (np.linalg.norm(q_, axis=-1, keepdims=True) + 1e-9))
+    DI[a_] = g_ - g0
+DI[-1] = DI[0]; DI = gaussian_filter(np.concatenate([DI[-7:-1], DI, DI[1:7]]), (.7, .5, .5, 0), mode='nearest')[6:-6]; lift = np.linalg.norm(DI, axis=-1); t_ = np.interp(np.arange(len(R)), ks, np.arange(len(ks))); i_ = np.minimum(t_.astype(int), len(ks) - 2); R = (R + (DI[i_] * (1 - t_ + i_)[:, None, None, None] + DI[i_ + 1] * (t_ - i_)[:, None, None, None]).reshape(len(R), -1, 3)).astype('f4'); R[-1] = R[0]
+for k in range(1, len(R), 9): worst[1] = max(worst[1], through(R[k].reshape(H, M_, 3), pose4(k))[0].max())
+g2 = R[0].reshape(H, M_, 3) if 0 else g2; res_ = through(R[1].reshape(H, M_, 3), pose4(1))[0]; print('still', int((res_ > .001).sum()), 'of', H * M_, 'places', [(int(a), int(b), round(float(res_[a, b] * 1000))) for a, b in np.argwhere(res_ > .003)][:12]); print('%.0fs through the cloak: before %.1f mm, after %.1f mm, lifted at most %.1f mm' % (time.time() - T0, worst[0] * 1000, worst[1] * 1000, lift.max() * 1000), flush=True)
 pickle.dump(dict(W=WT, cape=R.reshape(len(R), H, M_, 3).astype('f4'), ri=ri, ci=ci, bind=g2), open(D + '/xuong.pkl', 'wb')); print('%.0fs done' % (time.time() - T0), R[..., 2].min())
