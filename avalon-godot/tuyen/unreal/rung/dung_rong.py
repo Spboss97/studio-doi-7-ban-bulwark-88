@@ -4,7 +4,7 @@ import json, math, os, sys, time, traceback
 import unreal
 import chat, nhap, dung_rung as d
 from dung_rung import lib, actors, levels, V, P, put, folder, clear, spawn, mesh_of, dress, body, NAN, SRC, HERE
-HOME = '/Game/Map/AmberVale'; LEVEL = HOME + '/AmberVale'; say = print; WATER = ('stream', 'brook_n', 'brook_e', 'pond_n', 'pond_e', 'sea'); AIR = ('drift', 'fly')
+HOME = '/Game/Map/AmberVale'; LEVEL = HOME + '/AmberVale'; say = print; WATER = ('stream', 'brook_n', 'brook_e', 'pond_n', 'pond_e', 'sea'); AIR = ('drift', 'fly', 'q_flock')
 _M = {}
 def M():
     f = SRC + '/rong.json'; t = os.path.getmtime(f)
@@ -23,8 +23,9 @@ def fir_stuff():      # the photographed firs
         [o.set_material(i, mat('M_VoThongBa')) for i, q in enumerate(o.static_materials) if 'trunk' in str(q.material_slot_name)]      # their trunks have no unwrapping that survives the import
     lib.save_directory(d.MAU + 'fir_tree_01', False, True)
 fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
+def crow(): chat.crow(); lib.save_directory(chat.HOME, False, True); say('the stuffs of the cliffs and the fortress')
 def bodies(only=None):
-    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom'); table = {k: mat(v) for k, v in names.items()}
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', flock='M_DanQua'); table = {k: mat(v) for k, v in names.items()}
     l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
     for n in l:
         if time.time() - t > 400: say('more to do from ' + n); break
@@ -41,7 +42,7 @@ def begin():
     say('level')
 def ground():
     clear('Dat'); m = M(); L = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem); n, ny = m['n'], m['ny']; q = 200 * m['half'] / (n - 1); t = time.time()
-    land = L.create_landscape(V(0, -(m['half'] + m['low']) * 50, 0), unreal.Rotator(), V(q, q, m['zs']), unreal.IntPoint((n - 1) // 63, (ny - 1) // 63), 1, 63, None); folder(land, 'Dat', 'Dat'); say('landscape', L.get_landscape_resolution(land), land.get_actor_bounds(False), '%.0f s' % (time.time() - t))
+    land = L.create_landscape(V(0, -(m['top'] + m['low']) * 50, 0), unreal.Rotator(), V(q, q, m['zs']), unreal.IntPoint((n - 1) // 63, (ny - 1) // 63), 1, 63, None); folder(land, 'Dat', 'Dat'); say('landscape', L.get_landscape_resolution(land), land.get_actor_bounds(False), '%.0f s' % (time.time() - t))
     e = land.get_edit_layers()[0]; name = e.get_name(); name = str(e.get_layer_name()) if hasattr(e, 'get_layer_name') else name
     import array; a = array.array('f'); a.frombytes(open(SRC + '/r_cao.f32', 'rb').read()); L.set_heightmap_data(land, name, [v * 100. for v in a]); back = L.get_heightmap_data(land, name); say('height', len(a), len(back), max(abs(a[i] * 100 - back[i]) for i in range(0, len(a), 9973)), '%.0f s' % (time.time() - t)); del back
     for k in ('Path', 'Gravel', 'Moss', 'Leaf', 'Earth', 'Sand'):
@@ -87,12 +88,21 @@ def trees():
 def scatter():
     clear('DuoiTan'); t = time.time(); g = d.graph(HOME, chat.SEA + 25., chat.SEA - 30.); k = 4; w = 32000. / k
     for i in range(k):
-        for j in range(k):
+        for j in range(-4, k):      # j < 0: the crow's land in the north
             x, y = (i + .5) * w - 16000, (j + .5) * w - 16000
-            if math.hypot(max(abs(x) - w / 2, 0), max(abs(y) - w / 2, 0)) > 15500: continue
+            if j >= 0 and math.hypot(max(abs(x) - w / 2, 0), max(abs(y) - w / 2, 0)) > 15500: continue
             a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(x, y, 500)), 'DuoiTan', 'DuoiTan_%d%d' % (i, j)); b = a.get_actor_bounds(False)[1]; q = a.get_actor_scale3d(); a.set_actor_scale3d(V(q.x * w / 2 / b.x, q.y * w / 2 / b.y, q.z * 4000 / b.z)); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,))
     say('scatter %.0f s' % (time.time() - t))
-def light(): d.light()
+def light(): d.light(); north()
+def north():
+    """the crow's land has an air of its own: colder, darker, mist lying among the graves and in the gorge; and the place where the Crow Knight waits"""
+    clear('PhaBac'); S = lambda c, p, n: folder(actors.spawn_actor_from_class(c, p), 'PhaBac', n); v = S(unreal.PostProcessVolume, P(0, 295, 40), 'KhongKhiPhaBac'); b = v.get_actor_bounds(False)[1]; v.set_actor_scale3d(V(16000 / max(b.x, 1), 13000 / max(b.y, 1), 14000 / max(b.z, 1))); put(v, unbound=False, blend_radius=1800., priority=2.); s = v.settings
+    for k, x in dict(auto_exposure_bias=.45, color_saturation=unreal.Vector4(.66, .70, .78, 1), color_gain=unreal.Vector4(.94, .98, 1.06, 1), color_contrast=unreal.Vector4(1.08, 1.08, 1.08, 1), vignette_intensity=.45).items(): put(s, **{'override_' + k: True, k: x})
+    put(v, settings=s); C = getattr(unreal, 'LocalFogVolume', None)
+    for x, y, z, r, a in ((2, 187, 15, 26, .55), (-26, 196, 15, 18, .5), (30, 180, 15, 18, .5), (-60, 250, 4, 26, .8), (66, 262, 4, 26, .8), (0, 380, 4, 26, .7), (0, 292, 23, 17, .22)):
+        if not C: say('no LocalFogVolume'); break
+        f = S(C, P(x, y, z), 'SuongMo'); f.set_actor_scale3d(V(r / 5., r / 5., r / 11.)); c = f.get_component_by_class(unreal.LocalFogVolumeComponent); put(c, radial_fog_extinction=a, height_fog_extinction=a, height_fog_falloff=600., fog_albedo=unreal.LinearColor(.62, .68, .76, 1))
+    t = S(unreal.TargetPoint, P(0, 300, 24.7), 'Boss_CrowKnight'); t.tags = list(t.tags) + ['Boss', 'CrowKnight']; say('north')
 def village():
     """Oakheart as the chair built it: its own code makes its stuffs and brings its meshes, only the places are moved (lang.json)"""
     import importlib; sys.path.insert(0, HERE + '/lang') if HERE + '/lang' not in sys.path else None; import dung_lang as L; importlib.reload(L); L.M = json.load(open(HERE + '/lang/Nguon/lang.json')); L.ROOT = HOME + '/Oakheart'; L.say = say; L.LINE = '-LangGiu'; t = time.time(); m = L.M
@@ -117,7 +127,8 @@ E = lambda *p: P(*p)
 def cameras():      # [name, eye, looks at, field of view]
     return [('toan_canh', E(0, -430, 270), E(4, -50, -10), 52), ('toan_canh_2', E(330, -120, 190), E(20, -20, 0), 52), ('vinh_bien', E(92, -14, 14), E(130, 14, -5), 62), ('bai_cat', E(108, 34, 5), E(131, 8, -5), 62), ('cong_da', E(118, 6, -2.2), E(136, 21, -1.5), 60), ('ran_san_ho', E(121.5, 2, 1), E(131, -1, -5.5), 50),
         ('ho_guong', E(-8, 60, 20), E(-27, 106, 10), 58), ('soi_co_thu', E(82, 66, 19), E(105, 90, 17), 62), ('ho_ngap', E(72, -88, 7), E(100, -68, -3), 62), ('nha_ho', E(96.5, -81.5, .6), E(100.5, -70, -2.4), 62), ('trai_go', E(24, -108, 14), E(39, -132, 5), 62), ('ho_rong', E(-36, -103, 14), E(-50, -124, 5), 62), ('vong_da', E(-80, -72, 16), E(-101, -89, 8), 62), ('thap_canh', E(-102, 42, 16), E(-124, 60, 17), 62), ('gian_duong', E(-112, 8, 12), E(-130, 25, 10), 62), ('nam_den', E(-73.2, 88.5, 10.5), E(-86, 100, 8.6), 62),
-        ('khe_nui', E(4.5, -109, 5.2), E(-9, -130, 2), 66), ('cong_lang', E(-12, -141, 4.2), E(-7.6, -163, 1.6), 58), ('lang', E(-8, -312, 62), E(-2, -212, 0), 52), ('ben_thuyen', E(112, -300, 17), E(66, -256, -3), 56), ('ben_thuyen_2', E(52, -243, 5.5), E(78, -266, -3), 64), ('cau_go', E(67.5, -33.5, 8.6), E(64.8, -19, 5.2), 64), ('duong_ho_guong', E(-62, 111, 12), E(-49, 119.5, 12), 70)]
+        ('khe_nui', E(4.5, -109, 5.2), E(-9, -130, 2), 66), ('cong_lang', E(-12, -141, 4.2), E(-7.6, -163, 1.6), 58), ('lang', E(-8, -312, 62), E(-2, -212, 0), 52), ('ben_thuyen', E(112, -300, 17), E(66, -256, -3), 56), ('ben_thuyen_2', E(52, -243, 5.5), E(78, -266, -3), 64), ('cau_go', E(67.5, -33.5, 8.6), E(64.8, -19, 5.2), 64), ('vach_tay', E(-196, -150, 20), E(-140, -60, 4), 60), ('vach_bac_dong', E(182, 130, 24), E(120, 100, 4), 60), ('vach_lang', E(-128, -250, 12), E(-76, -205, -1), 60), ('duong_hai_dang', E(56, -279, 1.4), E(90, -290, -2), 62), ('hai_dang', E(70, -320, 8), E(90, -286, -1), 60),
+        ('phao_dai', E(0, 150, 62), E(0, 300, 24), 60), ('phao_dai_2', E(-150, 190, 78), E(4, 300, 20), 56), ('phao_dai_3', E(130, 210, 58), E(0, 305, 22), 58), ('nghia_trang', E(4, 162, 19.5), E(0, 200, 16), 66), ('nghia_trang_2', E(-30, 172, 26), E(8, 196, 14), 62), ('san_boss', E(0, 277, 27), E(0, 312, 32), 72), ('duong_ho_guong', E(-62, 111, 12), E(-49, 119.5, 12), 70)]
 def go(tell, *names):
     global say; say = d.say = tell
     for n in names: t = time.time(); (bodies(n[1:]) if isinstance(n, tuple) else globals()[n]()); say('   %s %.1f s' % (n, time.time() - t))

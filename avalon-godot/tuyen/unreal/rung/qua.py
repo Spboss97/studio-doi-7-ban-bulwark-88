@@ -17,6 +17,7 @@ PASS = [(50, 91), (53, 100), (55, 111), (52, 122), (44, 132), (34, 141), (25, 15
 NW = [curve(q) for q in (PASS, [(8, 172), (7, 178), (3, 186), (-3, 193), (-8, 199), (-10, 203.5)], [(-2, 191), (-14, 193), (-32, 196), (-52, 204), (-70, 218), (-79, 234), (-79, 248), (-73, 257), (-65, 261)], [(-79, 240), (-91, 256), (-97, 276), (-96, 294), (-91, 308.6)], [(3, 186), (16, 189), (36, 193), (55, 201), (67, 212), (68, 222), (64, 229.5)])]; PASSZ = [None]; NWZ = [None]; ENDS = {1: (14.6, 14.2), 2: (None, 17.4), 3: (None, 17.), 4: (None, 14.7)}
 def loose(x, y): return 14.6 + 6 * n2(x, y, .022, 80) + 1.7 * n2(x, y, .11, 81)
 def inland(x, y): d, _ = dist(NL, x, y); return np.where(inside(NL, x, y), d, -d)      # metres in from the northern coast
+def shore_in(x, y): return inland(x, y) + 7 * n2(x, y, .04, 97) + 2 * n2(x, y, .15, 98)
 def nways():
     if NWZ[0] is None:
         l = []
@@ -28,21 +29,33 @@ def nways():
             z = z + (a - z[0]) * smooth(24, 0, s) + (b - z[-1]) * smooth(30, 3, s[-1] - s) if k > 1 else np.linspace(a, b, len(q)); l.append(z)
         NWZ[0] = l
     return NWZ[0]
+def far_line(): return CC + (RING[None] * 0 + RING)[0:0] if 0 else np.stack([gaussian_filter1d(q, 24, mode='wrap') for q in _far().T], 1)
+def _far():      # the gorge's other edge: the castle's outline pushed outwards, wider and narrower
+    p = EDGE; d = unit(np.roll(p, -8, 0) - np.roll(p, 8, 0)); o = np.c_[d[:, 1], -d[:, 0]]; o = unit(np.stack([gaussian_filter1d(o[:, i], 26, mode='wrap') for i in (0, 1)], 1)); return p + o * (17.6 + 4 * n2(p[:, 0], p[:, 1], .035, 85) + 1.5 * n2(p[:, 0], p[:, 1], .12, 83))[:, None]
+FAR = far_line()
+def gorge(x, y): d, _ = dist(FAR, x, y); return np.where(inside(FAR, x, y), d, -d)      # metres in from its far edge
+def gorge_wall(i):
+    import vach as V
+    from rung import lie
+    import rung
+    p = EDGE if i < 2 else FAR; n = len(p); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([p, p[:1]]), axis=0), axis=1))]; t = np.arange(0, u[-1] + .3, .22); q = np.stack([np.interp(t % u[-1], u, np.r_[p[:, k], p[0, k]]) for k in (0, 1)], 1); q = np.stack([gaussian_filter1d(q[:, k], 5, mode='wrap') for k in (0, 1)], 1); d = unit(np.gradient(q, axis=0)); o = np.c_[d[:, 1], -d[:, 0]]; m = len(q) // 2; s = slice(0, m + 1) if i % 2 == 0 else slice(m, None)
+    if i < 2: u_, v_ = (q - CC).T; tp = np.minimum(tier(*(q - o * 1.2 - CC).T), 15.8) - .5; tp = gaussian_filter1d(tp, 8, mode='wrap'); return V.wall(q[s] - o[s] * .6, tp[s], np.full(m + 1 if i % 2 == 0 else len(q) - m, -5.), None, near=1.2, bold=.75)
+    q, o = q[::-1], -o[::-1]; o = -o; o = np.c_[np.gradient(q, axis=0)[:, 1], -np.gradient(q, axis=0)[:, 0]]; o = unit(o); tp = gaussian_filter1d(np.max([rung.lie(*(q - o * w).T) for w in (1.4, 2.2)], 0), 3, mode='wrap'); s = slice(0, m + 1) if i % 2 == 0 else slice(m, None); return V.wall(q[s], tp[s] + .1, np.full(len(q[s]), -5.), None, near=1.2, bold=.7)
 def tier(u, v):      # how high the courts lie
     z = np.where(u < 0, WEST, EAST); a = (v > -42) & (v < -14) & (u < 36) & ~((u > 28) & (v > -16 - (u - 28))); z = np.where(a | ((u >= 28) & (u < 36) & (v < -24)), MID, z); z = np.where((v <= -42) & (u < 28), LOWER, z); z = np.where((u >= 36) & (v < -25), YARD, z)
     z = np.where((np.abs(u) > 19) & (np.abs(u) < 28) & (v > -22) & (v < -5), LAND, z); rad = np.hypot(u, v); up = inside(PLAT, u, v); bowl = np.where((rad < 20.2) & ((v > -4) | (rad < 15.5) | (np.abs(u) < 14)), ARENA, TERR); bowl = np.where((v < -6) & (np.abs(u) < 19), ARENA, bowl); return np.where(up, bowl, z)
 def ground(x, y):
     """the northern land -> height, distance to a road, distance outside the castle's edge, metres in from the coast"""
-    dn = inland(x, y); u, v = x - CC[0], y - CC[1]; q = [dist(l, x, y) for l in NW]; D = np.stack([k[0] for k in q]); dr = D.min(0); near = 1 / (D + .35) ** 3; Z = sum(m * w[k[1]] for m, w, k in zip(near, nways(), q)) / near.sum(0); rad = np.hypot(x, y)
-    h = loose(x, y); g = np.exp(-(((x - GRAVE[0]) / 27) ** 6 + ((y - GRAVE[1]) / 14.5) ** 6)); h = mix(h, 14.7 + 1.1 * n2(x, y, .09, 82) + .03 * (GRAVE[1] - y) * 1., g); h = h + smooth(30, 7, dn) * (8 + 22 * n2(x, y, .045, 73)) * smooth(160, 185, y) + 13 * np.exp(-(np.hypot(x + 106, y - 214) / 17) ** 2) + 12 * np.exp(-(np.hypot(x - 106, y - 236) / 19) ** 2)
+    dn = shore_in(x, y); u, v = x - CC[0], y - CC[1]; q = [dist(l, x, y) for l in NW]; D = np.stack([k[0] for k in q]); dr = D.min(0); near = 1 / (D + .35) ** 3; Z = sum(m * w[k[1]] for m, w, k in zip(near, nways(), q)) / near.sum(0); rad = np.hypot(x, y)
+    h = loose(x, y); g = np.exp(-(((x - GRAVE[0]) / 27) ** 6 + ((y - GRAVE[1]) / 14.5) ** 6)); h = mix(h, 14.7 + 1.1 * n2(x, y, .09, 82) + .03 * (GRAVE[1] - y) * 1., g); h = h + smooth(34, 10, dn) * (8 + 22 * n2(x, y, .045, 73)) * smooth(160, 185, y) + 13 * np.exp(-(np.hypot(x + 106, y - 214) / 17) ** 2) + 12 * np.exp(-(np.hypot(x - 106, y - 236) / 19) ** 2)
     h = mix(Z, h, smooth(2.2, 8.5, dr)); fine = n2(x, y, .62, 5) * .3 + n2(x, y, 2.3, 9) * .07; h = h + fine * (1 - .7 * np.exp(-(dr / 1.9) ** 4))
     de, _ = dist(EDGE, x, y); de = np.where(inside(RING + CC, x, y), -de, de); wob = 2.6 * n2(x, y, .16, 83) + 1.2 * n2(x, y, .5, 84); gw = 15.5 + 8 * n2(x, y, .035, 85) + wob; floor = -1.5 + 5 * n2(x, y, .06, 86) + 1.2 * n2(x, y, .4, 87); t = tier(u, v)
-    talus = 5.5 * np.exp(-np.maximum(de - 1.5, 0) / 3.2) + 4.5 * np.exp(-np.maximum(gw - 1 - de, 0) / 3.); deep = mix(floor + talus, h, smooth(gw - 2.6, gw + 1.2, de)); lip = np.minimum(t, 15.6) - .9 - .5 * np.maximum(de, 0) + wob * .3; h = np.where(de > 0, mix(lip, deep, smooth(.7, 3.4, de + wob * .8)), t - .36 + n2(x, y, 1.2, 88) * .1)
-    bank = smooth(157, 168, rad); h = mix(h, mix(mix(SEA - 2.3 + n2(x, y, .3, 78) * .8, h, smooth(0, 7.5, dn)), h, 0) - 5 * smooth(-3, -16, dn), bank); return h, dr, de, dn
+    far_ = gorge(x, y); deep = np.where(de > 9, mix(h, floor, smooth(0., 1., far_)), floor); lip = np.minimum(t, 15.6) - .9 - .5 * np.maximum(de, 0) + wob * .3; h = np.where(de > 0, mix(lip, deep, smooth(.2, 1.1, de)), t - .36 + n2(x, y, 1.2, 88) * .1)
+    h = np.where((de > 0) & (de < 9) & (de >= 1.1), floor, h); bank = smooth(157, 168, rad); h = mix(h, mix(mix(-14., h, smooth(-1., 0., dn)), h, 0) - 5 * smooth(-3, -16, dn), bank); return h, dr, de, dn
 def layers(x, y, h, dr, de, dn, steep, Z):      # the stuffs of the ground there
     f = lambda s, o: n2(x, y, s, o); path = smooth(2.3, 1., dr + f(.7, 40) * 1.7); path = np.maximum(path, np.exp(-(((x - GRAVE[0]) / 25) ** 6 + ((y - GRAVE[1]) / 13) ** 6)) * smooth(.02, .2, f(.3, 45)) * .7); path = np.maximum(path, (de < 0) * .55); grav = np.maximum(smooth(.9, 1.7, steep), smooth(.02, .22, f(.13, 46)) * .8); grav = np.maximum(grav, (de < 16) * (h < 9) * .9); W = {}; rest = np.ones_like(h)
     for n, q in (('Sand', 0 * h), ('Path', path), ('Gravel', grav), ('Moss', 0 * h), ('Leaf', smooth(205, 168, y) * smooth(-.05, .15, f(.3, 44)) * .6)): W[n] = np.clip(q, 0, 1) * rest; rest = rest - W[n]
-    W['Earth'] = rest; return W
+    W['Earth'] = rest; k = smooth(1.5, 1.9, steep); W = {n: q * (1 - k) for n, q in W.items()}; W['Sand'] = W['Sand'] + k; return W
 
 # ---- the stones ----
 def _cham():
@@ -462,7 +475,9 @@ def gnarl(seed, H=8.):      # an old bare tree, twisted
 # ---- what is made, where it stands ----
 BODY = dict(q_court=(court,), q_terraces=(terraces,), q_seal=(seal,), q_church=(church_body,), q_bay=(nave_bay,), q_apse=(apse,), q_crossing=(crossing,), q_tower=(square_tower, 8.4, 34., 17.), q_spire_0=(square_tower, 5., 20., 12., 10.), q_spire_1=(square_tower, 3.2, 12., 8., 7., ((3.2, .55, 3.4),), 3, 8, True, 2, 2.4), q_round_0=(round_tower, 1, 1.9, 9.5, 2.4), q_round_1=(round_tower, 2, 2.8, 14., 3.6), q_round_2=(round_tower, 3, 4.1, 16., 7.),
     q_wood=(wood_bridge, 22.5, 4.2, 15.), q_bridge_0=(stone_bridge, 22.42, 4.4, .8, 20., 2), q_bridge_1=(stone_bridge, 23.7, 4.4, 0., 20., 3), q_bridge_2=(stone_bridge, 22.71, 4.4, -.1, 18., 2), q_hall_0=(hall, 4), q_hall_1=(hall, 9, 11., 7., 6.6), q_braz_0=(brazier, True), q_braz_1=(brazier, False), q_lych=(lych,), q_fence=(ironfence,), q_flock=(flock,), **{'q_wall_%d' % i: (walls, i) for i in range(4)}, **{'q_col_%d' % i: (crow_column, i) for i in range(3)}, **{'q_banner_%d' % i: (banner_, i) for i in range(2)}, **{'q_statue_%d' % i: (statue, i) for i in range(2)}, **{'q_tomb_%d' % i: (tomb, i) for i in range(7)}, **{'q_grave_%d' % i: (grave, i) for i in range(2)}, **{'q_crypt_%d' % i: (crypt, 3 + i, 4.4 - .8 * i, 5.6 - 1.2 * i, 3.5 - .4 * i) for i in range(2)}, **{'q_candle_%d' % i: (candles, i) for i in range(3)}, **{'q_crow_%d' % i: (crowbird, i) for i in range(2)}, **{'q_gnarl_%d' % i: (gnarl, 5 + i, 7. + 1.6 * i) for i in range(3)})
-def q_make(name): fn, *a = BODY[name]; return fn(*a)
+def q_make(name):
+    if name.startswith('gorge_'): return gorge_wall(int(name[6:]))
+    fn, *a = BODY[name]; return fn(*a)
 YARDF = np.array([(-24, 174.6), (28, 174.6), (28, 199.6), (-24, 199.6)], float)      # the fence of the graveyard
 def stand(put, lamp, lamps, fires, trees_, lie, R):
     C = lambda n, u, v, z, a=0., k=1., t=0.: put(n, u + CC[0], v + CC[1], a, k, 0., t, z); hy = lambda p: np.hypot(p[0], p[1])
@@ -506,26 +521,16 @@ def stand(put, lamp, lamps, fires, trees_, lie, R):
             if w > gate: h = [float(lie(at(v[0]), at(v[1]))[0]) for v in (p, p + d)]; put('q_fence', *p, np.arctan2(d[1], d[0]), np.hypot(*d) / 3.2, 0, np.degrees(np.arctan2(h[1] - h[0], 3.2)), z=h[0])
     for x, y, t in ((4.4, 172.2, .3), (11.4, 171.8, 2.6), (5.4, 187.6, 3.4), (-9.6, 196.4, 1.2), (24.4, 188.6, 2.2), (-21., 191.4, 1.), (-13.4, 205.2, .2), (-6.6, 205.2, 2.9), (-60, 260.6, 1.4), (-86, 306, .4), (60, 227.4, 2.8), (-50, 201, 1.8), (46, 199, 1.)): lamp(x, y, t)
     # bones of the land: thorn trees, rocks, forgotten stones, things that wars left
-    g = R.uniform([-134, 156], [134, 412], (5200, 2)); x, y = g.T; dn = inland(x, y); de, _ = dist(EDGE, x, y); de = np.where(inside(RING + CC, x, y), -1, de); dw = np.min([dist(l, x, y)[0] for l in NW], 0); h = lie(x, y); sl = np.hypot(lie(x + .7, y) - h, lie(x, y + .7) - h) / .7; yard = (np.abs(x - 2) < 28) & (np.abs(y - 187) < 15); free = (dn > 4) & (de > 19) & (dw > 3.) & ~yard & (np.hypot(x, y) > 161); l = []
+    g = R.uniform([-134, 156], [134, 412], (5200, 2)); x, y = g.T; dn = shore_in(x, y); de, _ = dist(EDGE, x, y); de = np.where(inside(RING + CC, x, y), -1, de); dw = np.min([dist(l, x, y)[0] for l in NW], 0); h = lie(x, y); sl = np.hypot(lie(x + .7, y) - h, lie(x, y + .7) - h) / .7; yard = (np.abs(x - 2) < 28) & (np.abs(y - 187) < 15); free = (dn > 4) & (de > 19) & (dw > 3.) & ~yard & (np.hypot(x, y) > 161); l = []
     for i in np.flatnonzero(free & (sl < .8)):
         if len(l) > 150: break
         if all(np.hypot(x[i] - p, y[i] - q) > 6.5 for p, q in l): l.append((x[i], y[i])); e = R.rand(); (put('q_gnarl_%d' % R.randint(3), x[i], y[i], e * 60, R.uniform(.7, 1.25), -.15) if e < .30 else trees_.append(dict(kind='snag', x=float(x[i]), y=float(y[i]), z=float(h[i]) - .1, yaw=float(R.rand() * 360), size=float(R.uniform(.55, 1.05)), hue=.5, n=int(R.randint(99)))) if e < .75 else put('rock_%d' % R.randint(3), x[i], y[i], e * 50, R.uniform(1., 2.4), -.2))
     for i in np.flatnonzero(free)[-260:]: put('rock_%d' % R.choice([2, 3, 3, 4, 4, 5]), x[i], y[i], R.rand() * 6, R.uniform(.7, 1.7), -.08)
     for i in np.flatnonzero(free & (sl < .5) & (y < 232))[-46:]: put('q_tomb_%d' % R.choice([0, 1, 2, 5, 5]), x[i], y[i], R.normal() * .5, R.uniform(.9, 1.2), -.12, R.normal() * 11)
     # the photographed cliffs: at the foot of the castle's rock, on the far side of the gorge, along the coast
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(EDGE, axis=0), axis=1))]; gates = [p[1] + CC for p in (W1, W2, E1, F1)]
-    for t in np.arange(0, s[-1], 7.4):
-        i = int(np.searchsorted(s, t)); p, q = EDGE[i], EDGE[min(i + 6, len(EDGE) - 1)]; d = unit(q - p) if np.hypot(*(q - p)) > .1 else np.array([1., 0]); o = np.array([d[1], -d[0]]); b_ = p + o * R.uniform(1.2, 2.4); bridge = min(abs(np.dot(b_ - c - (c0 + CC - c) * 0, np.array([-(c0 + CC - c)[1], (c0 + CC - c)[0]]) / hy(c0 + CC - c))) if np.hypot(*(b_ - (c0 + CC))) < 9 else 99 for c, c0 in zip(gates, (W1[0], W2[0], E1[0], F1[0])))
-        if bridge < 4.: continue
-        put(('mount', 'face', 'mount', 'canyon')[R.randint(4)], *b_, -np.arctan2(-o[0], o[1]) * 1. + R.normal() * .12, R.uniform(.62, .82), z=R.uniform(-1.5, .5)); places_cliff.append(b_)
+    [put('gorge_%d' % i, 0, 0, z=0) for i in range(4)]
     for i in range(150):
         j = R.randint(len(EDGE)); p = EDGE[j]; c = CC + (p - CC) * R.uniform(1.09, 1.3); put('rock_%d' % R.choice([0, 1, 1, 2]), *c, R.rand() * 6, R.uniform(.9, 2.3), -.3)
-    e = poly_line(NL[::40, :2], .5); k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]
-    for t in np.arange(0, k[-1], 11.):
-        i = int(np.searchsorted(k, t)); p = e[i]; d = unit(e[min(i + 8, len(e) - 1)] - e[max(i - 8, 0)])
-        if p[1] < 168: continue
-        o = -unit(CC - p); put(('mount', 'face', 'canyon', 'mount')[R.randint(4)], *(p - o * R.uniform(1., 5.)), -np.arctan2(-o[0], o[1]) + R.normal() * .2, R.uniform(1.0, 1.6), z=SEA - 2. + R.uniform(0, 4))
-    for i in range(120): j = R.randint(len(NL)); p = NL[j, :2] + R.normal(size=2) * 3.; p[1] > 168 and put('rock_%d' % R.choice([0, 0, 1]), *p, R.rand() * 6, R.uniform(1.4, 3.2), -.5)
     for x_, y_, z_, q in ((0, 292 + 40, 66, 1.), (-6, 292 - 2, 46, .7), (2, 188, 27, .55)): put('q_flock', x_, y_, 0., q, z=z_)
     for i in range(14): t = R.rand() * 6.28; k_ = R.uniform(1.5, 8.5); C('q_crow_%d' % (i % 4 == 0), np.cos(t) * k_ * 1.5, np.sin(t) * k_ * 1.4 - 2, ARENA + .05, t * 3)
 places_cliff = []
