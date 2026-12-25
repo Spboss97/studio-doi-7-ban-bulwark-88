@@ -18,6 +18,7 @@ def fir_stuff():      # the photographed firs
     chat.card('M_ThongThat', (cut, T + 'twig_nor_gl', None), (.20, .215, .085, 1), .55, 0, .95)
     for n in 'abc':
         o = fir(n); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); [o.set_material(i, mat('M_ThongThat')) for i, q in enumerate(o.static_materials) if 'twig' in str(q.material_slot_name)]
+        [o.set_material(i, lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/Materials/fir_tree_01_bark')) for i, q in enumerate(o.static_materials) if str(q.material_slot_name).endswith('trunk_c')]      # its own picture is lost in the import
     lib.save_directory(d.MAU + 'fir_tree_01', False, True)
 fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
 def bodies(only=None):
