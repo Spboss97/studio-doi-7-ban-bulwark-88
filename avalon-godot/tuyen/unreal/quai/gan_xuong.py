@@ -6,6 +6,7 @@ from scipy.spatial import cKDTree
 from scipy import sparse
 raw, src, out = sys.argv[1:4]; os.makedirs(out, exist_ok=True)
 KIND = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}; WIDE = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
+MOUTH = {'coc_dam': ('head', ('jaw', 'throat'), 'tongue')}      # those whose mouth is shut in the picture: cut open along the lips, a mouth inside, the old tongue
 for who in sys.argv[4:]:
     q = json.load(open('%s/%s-xuong.json' % (raw, who))); d = open('%s/%s.raw' % (raw, who), 'rb').read(); g = lambda k, t, w: np.frombuffer(d[q['at'][k][0]:sum(q['at'][k])], t).reshape(-1, w)
     G = open('%s/%s.glb' % (src, who), 'rb').read(); nj = struct.unpack('<I', G[12:16])[0]; J = json.loads(G[20:20 + nj]); blob = bytearray(G[28 + nj:]); J['asset'] = dict(version='2.0'); acc, views = J['accessors'], J['bufferViews']; prim = J['meshes'][0]['primitives'][0]; at = prim['attributes']
@@ -18,12 +19,33 @@ for who in sys.argv[4:]:
     _, one, back = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True); back = back.reshape(-1); P, PN = V[one], N[one]      # points doubled along the seams of the picture are one point here
     dist, near = cKDTree(v0).query(P, k=24, workers=-1); face = np.einsum('nkj,nj->nk', n0[near], PN); s = np.maximum(dist[:, :1], .004 * q['big']) * 1.6; k = np.exp(-(dist / s) ** 2) * np.clip(face + .25, .04, 1); k /= k.sum(1, keepdims=True)
     W = sparse.csr_matrix((k.ravel(), (np.repeat(np.arange(len(P)), 24), near.ravel())), (len(P), len(v0))) @ old
-    f = back[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); A = sparse.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(P), len(P))); A.data[:] = 1; A = sparse.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
-    W = W.toarray().astype('f4')
+    W = W.toarray().astype('f4'); f = back[F]; mouth = MOUTH.get(who.rsplit('-', 1)[0]); cut = np.zeros(len(P), bool); src_of = one
+    def even(f, n): e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); A = sparse.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)); A.data[:] = 1; return sparse.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    if mouth:
+        bi = q['bones'].index; hd = bi(mouth[0]); jw = [bi(x) for x in mouth[1]]; tg = [i for i, x in enumerate(q['bones']) if x.startswith(mouth[2])]; W[:, tg] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
+        top = W[:, hd] + sum(W[:, i] for i, x in enumerate(q['bones']) if x == 'head_nua'); low_ = W[:, jw].sum(1); field = top - low_; A = even(f, len(P))
+        for _ in range(8): field = .3 * field + .7 * (A @ field)
+        side = field[f].mean(1) > 0; has = np.zeros((len(P), 2), bool); has[f[side].ravel(), 1] = True; has[f[~side].ravel(), 0] = True; cut = has.all(1) & (top + low_ > .55)
+        new = np.full(len(P), -1); new[cut] = len(P) + np.arange(cut.sum()); up = side[:, None] & cut[f]; f = np.where(up, new[f], f)      # on the line the upper lip gets points of its own
+        W = np.concatenate([W, W[cut]]); PF = np.concatenate([field - 1e-6, np.full(cut.sum(), 1.)]); PF[:len(P)][cut] = -1; near_ = np.concatenate([top + low_, (top + low_)[cut]]) > .55; hn = q['bones'].index('head_nua') if 'head_nua' in q['bones'] else hd
+        k = near_ & (PF > 0); W[k, hd] += W[k][:, jw].sum(1); W[np.ix_(k, jw)] = 0; k = near_ & (PF <= 0); W[k, jw[0]] += W[k, hd] + (W[k, hn] if hn != hd else 0); W[k, hd] = 0; W[k, hn] = 0
+        P = np.concatenate([P, P[cut]]); src_of = np.concatenate([one, one[cut]]); print('  mouth cut at', int(cut.sum()), 'points, box', P[np.where(cut)[0]].min(0).round(2), P[np.where(cut)[0]].max(0).round(2))
+    A = even(f, len(P))
     for _ in range(12): W = .5 * W + .5 * (A @ W)
+    if mouth:      # points of the file: one for every pair of (old point of the file, lip it belongs to)
+        key = F.astype(np.int64) * 2 + (f >= len(one)); uk, F2 = np.unique(key, return_inverse=True); F2 = F2.reshape(-1, 3); old_v = uk // 2; to = np.where(uk % 2 == 1, 0, back[old_v]); new = np.full(len(one), -1); new[np.where(cut)[0]] = len(one) + np.arange(cut.sum()); to = np.where(uk % 2 == 1, new[back[old_v]], to); back = to
+        for k_ in list(at): a_ = acc[at[k_]]; x = get(at[k_])[old_v] if k_ != 'POSITION' else V[old_v]; at[k_] = put(x.astype('<f4'), 5126, a_['type'], 34962)
+        V = V[old_v]; F = F2; prim['indices'] = put(F.reshape(-1).astype('<u4'), 5125, 'SCALAR', 34963); acc[at['POSITION']]['min'] = [0, 0, 0]; acc[at['POSITION']]['max'] = [1, 1, 1]
     B4 = np.argsort(-W, 1)[:, :4]; W4 = np.take_along_axis(W, B4, 1); lost = 1 - W4.sum(1); W4 /= W4.sum(1, keepdims=True); B4 = np.where(W4 > 1e-4, B4, 0); W4 = np.where(W4 > 1e-4, W4, 0); W4 /= W4.sum(1, keepdims=True)
     a = acc[at['POSITION']]; o = views[a['bufferView']]['byteOffset']; blob[o:o + V.nbytes] = V.tobytes(); a['min'], a['max'] = V.min(0).tolist(), V.max(0).tolist()
     at['JOINTS_0'] = put(B4[back].astype('<u2'), 5123, 'VEC4', 34962); at['WEIGHTS_0'] = put(W4[back].astype('<f4'), 5126, 'VEC4', 34962)
+    if mouth:
+        c = P[np.where(cut)[0]]; lo, hi = c.min(0), c.max(0); front = c[:, 2] > hi[2] - .35 * (hi[2] - lo[2]); y = np.median(c[front, 1]); mid = np.array([(lo[0] + hi[0]) / 2, y, (lo[2] + hi[2]) / 2]); rad = np.array([(hi[0] - lo[0]) * .44, .035, (hi[2] - lo[2]) * .46]); a_, h_ = np.meshgrid(np.linspace(0, 2 * np.pi, 33), np.linspace(-np.pi / 2, np.pi / 2, 13)); u_ = np.stack([np.cos(h_) * np.cos(a_), np.sin(h_), np.cos(h_) * np.sin(a_)], -1).reshape(-1, 3); r_, c_ = np.meshgrid(np.arange(12), np.arange(32), indexing='ij'); q0 = (r_ * 33 + c_).ravel(); bag = np.concatenate([np.stack([q0, q0 + 1, q0 + 34], 1), np.stack([q0, q0 + 34, q0 + 33], 1)])
+        t_ = np.clip(u_[:, 1] * 2 + .5, 0, 1); I0 = g('i', '<i4', 3)[:, [0, 2, 1]]; tw = np.asarray(old[:, tg].sum(1)).ravel(); tf = I0[(tw[I0] > .5).all(1)]; tu, ti_ = np.unique(tf, return_inverse=True); ob = np.argsort(-w0[tu], 1)[:, :4]; ow = np.take_along_axis(w0[tu], ob, 1); ow /= ow.sum(1, keepdims=True); ob = np.take_along_axis(b0[tu], ob, 1)
+        for nm, vv, nn_, ff, jj, ww, col in (('mouth', mid + u_ * rad, -u_, bag, np.tile([hd, jw[0], 0, 0], (len(u_), 1)), np.stack([t_, 1 - t_, 0 * t_, 0 * t_], 1), [.09, .012, .012, 1]), ('tongue', v0[tu], n0[tu], ti_.reshape(-1, 3), np.where(ow > 0, ob, 0), ow, [.55, .12, .12, 1])):
+            vv = vv.astype('<f4'); J['materials'].append(dict(name='M_%s_%s' % (who.replace('-', '_'), nm), doubleSided=True, pbrMetallicRoughness=dict(baseColorFactor=col, metallicFactor=0., roughnessFactor=.35)))
+            J['meshes'][0]['primitives'].append(dict(material=len(J['materials']) - 1, mode=4, indices=put(ff.reshape(-1).astype('<u4'), 5125, 'SCALAR', 34963), attributes=dict(POSITION=put(vv, 5126, 'VEC3', 34962, min=vv.min(0).tolist(), max=vv.max(0).tolist()), NORMAL=put(nn_.astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(np.zeros((len(vv), 2), '<f4'), 5126, 'VEC2', 34962), JOINTS_0=put(jj.astype('<u2'), 5123, 'VEC4', 34962), WEIGHTS_0=put(ww.astype('<f4'), 5126, 'VEC4', 34962))))
+        print('  tongue', len(tf), 'triangles')
     off = np.array(q['off']); glob = np.zeros((nb, 3)); J['nodes'] = [dict(name=b, translation=[float(x) for x in off[i]]) for i, b in enumerate(q['bones'])]; roots = []
     for i, p in enumerate(q['parents']): glob[i] = off[i] + (glob[p] if p >= 0 else 0); (J['nodes'][p].setdefault('children', []) if p >= 0 else roots).append(i)
     assert len(roots) == 1, roots; ib = np.tile(np.eye(4, dtype='<f4'), (nb, 1, 1)); ib[:, 3, :3] = -glob; name = who.replace('-', '_'); J['nodes'].append(dict(name=name, mesh=0, skin=0)); J['meshes'][0]['name'] = name; J['materials'][0]['name'] = 'M_' + name

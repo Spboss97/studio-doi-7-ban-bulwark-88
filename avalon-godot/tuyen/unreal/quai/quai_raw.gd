@@ -6,15 +6,16 @@ func go() -> void:
 	await process_frame; var args := OS.get_cmdline_user_args(); var out := args[0]; DirAccess.make_dir_recursive_absolute(out)
 	for a in args.slice(1):
 		var kind := a.get_slice(":", 0); var clan := int(a.get_slice(":", 1)); var c: Node3D = load("res://scripts/cast.gd").beast(kind, clan); root.add_child(c); await process_frame
-		var b: Resource = c.body; var V := PackedVector3Array(); var N := PackedVector3Array(); var B := PackedInt32Array(); var W := PackedFloat32Array(); var per := 0; var meshes: Array[Mesh] = [b.mesh]; if c.kit: meshes.append(c.kit.mesh)
+		var b: Resource = c.body; var V := PackedVector3Array(); var N := PackedVector3Array(); var B := PackedInt32Array(); var W := PackedFloat32Array(); var I := PackedInt32Array(); var meshes: Array[Mesh] = [b.mesh]; if c.kit: meshes.append(c.kit.mesh)
 		for m in meshes:
 			for s in m.get_surface_count():
-				var r: Array = m.surface_get_arrays(s); var n: int = r[Mesh.ARRAY_VERTEX].size(); var k: int = r[Mesh.ARRAY_BONES].size() / n; V.append_array(r[Mesh.ARRAY_VERTEX]); N.append_array(r[Mesh.ARRAY_NORMAL])
+				var r: Array = m.surface_get_arrays(s); var n: int = r[Mesh.ARRAY_VERTEX].size(); var k: int = r[Mesh.ARRAY_BONES].size() / n; for x in r[Mesh.ARRAY_INDEX]: I.append(x + V.size())
+				V.append_array(r[Mesh.ARRAY_VERTEX]); N.append_array(r[Mesh.ARRAY_NORMAL])
 				for i in n:
 					for j in 8: B.append(r[Mesh.ARRAY_BONES][i * k + j] if j < k else 0); W.append(r[Mesh.ARRAY_WEIGHTS][i * k + j] if j < k else 0.0)
 		var f := FileAccess.open("%s/%s-%d.raw" % [out, kind, clan], FileAccess.WRITE); var box: AABB = b.mesh.get_aabb(); var mid := box.get_center(); var info := {"at": {}, "mid": [mid.x, mid.y, mid.z], "big": maxf(box.size.x, maxf(box.size.y, box.size.z)), "bones": Array(b.bones), "parents": Array(b.parents), "off": Array(b.offsets).map(func(o): return [o.x, o.y, o.z]), "speed": b.meta.get("speed", {}), "moves": {}}
 		var put := func(k: String, bytes: PackedByteArray): info.at[k] = [f.get_position(), bytes.size()]; f.store_buffer(bytes)
-		put.call("v", V.to_byte_array()); put.call("n", N.to_byte_array()); put.call("b", B.to_byte_array()); put.call("w", W.to_byte_array())
+		put.call("v", V.to_byte_array()); put.call("n", N.to_byte_array()); put.call("b", B.to_byte_array()); put.call("w", W.to_byte_array()); put.call("i", I.to_byte_array())
 		var skel := Skeleton3D.new(); root.add_child(skel)
 		for i in b.bones.size(): skel.add_bone(b.bones[i]); skel.set_bone_parent(i, b.parents[i]); skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, b.offsets[i]))
 		for m: String in b.moves.get_animation_list():
