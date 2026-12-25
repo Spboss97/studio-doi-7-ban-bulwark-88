@@ -15,7 +15,7 @@ def dress(q):
     if n[:4] in ('boot', 'sole', 'cuff'): return near(V, ARM)
     if c[2] < .42: return solid(V, near(V, ARM)) if n in ('buckle', 'stud') else near(V, ARM)
     if n in ('skirt', 'hem', 'flap', 'trim'):
-        t = smooth(.98, .62, V[:, 2]) * .62; g = smooth(-.07, .07, V[:, 0]); r = one(V, 'pelvis') * (1 - t)[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); return r
+        t = smooth(1.00, .80, V[:, 2]) * .92; g = smooth(-.055, .055, V[:, 0]); r = one(V, 'pelvis') * (1 - t)[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); return r
     if n in ('belt', 'pouch', 'lid') or (n in ('buckle', 'stud') and c[2] < 1.08 and abs(c[0]) < .25): return one(V, 'pelvis') * .75 + one(V, 'abdomen') * .25
     if n in ('sleeve_l', 'sleeve_r', 'bracer') or (np.abs(c[0]) > .27 and n in ('strap', 'buckle', 'stud') and c[2] < 1.36): r = near(V, fin); return solid(V, r) if n in ('buckle', 'stud') else r
     if n in ('lame', 'rim') or (n == 'stud' and np.abs(c[0]) > .17): r = near(V, [ix[s + 'ForeArm'], *fin], k=40, s=.06); return solid(V, r) if n == 'stud' else r
