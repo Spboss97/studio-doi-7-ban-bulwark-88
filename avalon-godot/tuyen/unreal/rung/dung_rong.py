@@ -1,0 +1,117 @@
+"""Amber Vale put together inside Unreal, out of rong.py's numbers and the parts of dung_rung.py: level /Game/Map/AmberVale/AmberVale. The first map (/Game/Rung/AmberFord) is not touched. go(say, stages...) as there.
+Stages: stuff, bodies(only), begin, ground, water, places, trees, scatter, light, village (the chair's Oakheart, lang/)."""
+import json, math, os, sys, time, traceback
+import unreal
+import chat, nhap, dung_rung as d
+from dung_rung import lib, actors, levels, V, P, put, folder, clear, spawn, mesh_of, dress, body, NAN, SRC, HERE
+HOME = '/Game/Map/AmberVale'; LEVEL = HOME + '/AmberVale'; say = print; WATER = ('stream', 'brook_n', 'brook_e', 'pond_n', 'pond_e', 'sea'); AIR = ('drift', 'fly')
+_M = {}
+def M():
+    f = SRC + '/rong.json'; t = os.path.getmtime(f)
+    if _M.get('t') != t: _M.update(t=t, m=json.load(open(f)))
+    return _M['m']
+mat = lambda n: lib.load_asset(chat.HOME + '/' + n)
+def stuff(): nhap.surfaces(say); nhap.models(['lambis_shell'], say); chat.ground(); chat.rock('M_Da', moss=.52, tint=(.92, .90, .86, 1)); chat.rock('M_DaXay', size=1.5, moss=.42, tint=(.95, .92, .84, 1)); chat.vale(); fir_stuff(); lib.save_directory(chat.HOME, False, True); say('stuff')
+def fir_stuff():      # the photographed firs
+    T = d.MAU + 'fir_tree_01/fir_tree_01/Textures/fir_tree_01_'; cut = next(p.split('.')[0] for p in lib.list_assets(d.MAU + 'fir_tree_01/fir_tree_01/Textures') if 'twig_diff' in p)
+    chat.card('M_ThongThat', (cut, T + 'twig_nor_gl', None), (.20, .215, .085, 1), .55, 0, .95)
+    for n in 'abc':
+        o = fir(n); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); [o.set_material(i, mat('M_ThongThat')) for i, q in enumerate(o.static_materials) if 'twig' in str(q.material_slot_name)]
+    lib.save_directory(d.MAU + 'fir_tree_01', False, True)
+fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
+def bodies(only=None):
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom'); table = {k: mat(v) for k, v in names.items()}
+    l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
+    for n in l:
+        if time.time() - t > 400: say('more to do from ' + n); break
+        nhap.bring([(SRC + '/%s.glb' % n, NAN + n)])
+        for p in lib.list_assets(NAN + n, True):
+            o = lib.load_asset(p)
+            if not isinstance(o, unreal.StaticMesh): continue
+            dress(o, table); s = o.get_editor_property('nanite_settings'); still = n in WATER + AIR; put(s, enabled=not still); not still and n.startswith(('palm', 'hibiscus', 'dune', 'broadleaf')) and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); k += 1
+            if n.startswith(tuple(m['solid'])): put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    lib.save_directory(NAN, False, True); say('bodies', k, 'of', len(l))
+def begin():
+    if lib.does_asset_exist(LEVEL): levels.load_level(LEVEL)
+    else: levels.new_level(LEVEL)
+    say('level')
+def ground():
+    clear('Dat'); m = M(); L = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem); n, ny = m['n'], m['ny']; q = 200 * m['half'] / (n - 1); t = time.time()
+    land = L.create_landscape(V(0, -(m['half'] + m['low']) * 50, 0), unreal.Rotator(), V(q, q, m['zs']), unreal.IntPoint((n - 1) // 63, (ny - 1) // 63), 1, 63, None); folder(land, 'Dat', 'Dat'); say('landscape', L.get_landscape_resolution(land), land.get_actor_bounds(False), '%.0f s' % (time.time() - t))
+    e = land.get_edit_layers()[0]; name = e.get_name(); name = str(e.get_layer_name()) if hasattr(e, 'get_layer_name') else name
+    import array; a = array.array('f'); a.frombytes(open(SRC + '/r_cao.f32', 'rb').read()); L.set_heightmap_data(land, name, [v * 100. for v in a]); back = L.get_heightmap_data(land, name); say('height', len(a), len(back), max(abs(a[i] * 100 - back[i]) for i in range(0, len(a), 9973)), '%.0f s' % (time.time() - t)); del back
+    for k in ('Path', 'Gravel', 'Moss', 'Leaf', 'Earth', 'Sand'):
+        i = '/Game/Rung/Lop/%s_LayerInfo' % k; f = lib.load_asset(i) if lib.does_asset_exist(i) else L.create_target_layer_info(k, '/Game/Rung/Lop'); land.add_target_layer(k, f); L.set_weightmap_data(land, name, k, d.floats('r_lop_%s.f32' % k))
+    land.set_editor_property('landscape_material', mat('M_Dat')); lib.save_directory('/Game/Rung/Lop', False, True); say('ground %.0f s' % (time.time() - t))
+def quiet(a, shade=False): c = a.static_mesh_component; c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.set_cast_shadow(shade); return c
+def water():
+    clear('Nuoc'); m = M(); [quiet(spawn(body(n), V(0, 0, 0), name='Nuoc', label=n)) for n in WATER]
+    quiet(spawn(lib.load_asset('/Engine/BasicShapes/Plane'), P(33, -8, m['level'] - .012), size=(40, 27, 1), name='Nuoc', label='Ho')).set_material(0, mat('M_Ho')); say('water')
+SWAP = dict(d.SWAP, mount=('mountainside/mountainside', 1, 0, 1., 0.), canyon=('namaqualand_cliff_02/namaqualand_cliff_02', 1, 0, 1., 0.), face=('rock_face_01/rock_face_01', 1, 0, 2., 0.), stump_0=('tree_stump_01/tree_stump_01', 1, 0, 1., 0.), stump_1=('tree_stump_02/tree_stump_02', 1, 0, 1., 0.), shell_0=('lambis_shell/lambis_shell', 1, 0, 1., 0.))
+SMALL = ('gold_0', 'gold_1', 'ember', 'blue', 'reed', 'fallen', 'rust', 'dune', 'star', 'shell', 'coral', 'hibiscus', 'broadleaf')
+def places():
+    clear('Vat'); m = M(); made = {}; n = 0; t = time.time()
+    for p in m['places']:
+        k = p['mesh']
+        if k in WATER or k == 'lantern': continue
+        size, z = p['size'], p['z']
+        if k in SWAP: q = SWAP[k]; g = '%s/%s' % (q[0].split('_rock')[0], q[0]) if '_rock' in q[0] and '%' in q[0] else q[0]; i = n % q[1]; key = g % (i + q[2]) if '%' in g else g; o = made.get(key) or made.setdefault(key, mesh_of(key)); size *= q[3]; z += q[4]
+        else: o = made.get(k) or made.setdefault(k, body(k))
+        a = spawn(o, P(p['x'], p['y'], z), -p['yaw'], size, label=k, pitch=p['tilt']); n += 1
+        if k in AIR: c = quiet(a); c.set_editor_property('bounds_scale', 2.)
+        elif k.startswith(SMALL): quiet(a, k.startswith(('hibiscus', 'broadleaf')))
+        elif k == 'sandrock': pass
+    lamps(m['lamps'], 'Vat'); say('places', n, '%.0f s' % (time.time() - t))
+def lamps(l, name):
+    for x, y, z in l:
+        for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'):
+            f = spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, name, 'Den').static_mesh_component; f.set_cast_shadow(False); q.endswith('handle') or f.set_material(1, mat('M_Lua'))
+        point(P(x, y, z + .02), 24., 1100., name)
+def point(at, power, wide, name):
+    a = folder(actors.spawn_actor_from_class(unreal.PointLight, at), name, 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=wide, use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5, cast_shadows=False, max_draw_distance=9000., max_distance_fade_range=2000.); return c
+def trees():
+    clear('Cay'); m = M(); t0 = time.time(); grown = lambda k: [lib.load_asset('/Game/Rung/Cay/SM_%s_%d' % (k, i)) for i in range(6) if lib.does_asset_exist('/Game/Rung/Cay/SM_%s_%d' % (k, i))]; birch, spruce = grown('Birch'), grown('Fir'); snag = [body('snag_%d' % i) for i in range(3)]; oaks = [body('oakg_%d' % i) for i in range(4)]; real = {n: fir(n) for n in 'abc'}; off = {n: ((o.get_bounding_box().max + o.get_bounding_box().min) * .5) for n, o in real.items()}; slots = {}; n = 0
+    for t in m['trees']:
+        k, z = t['kind'], t['size']
+        if k == 'fir' and math.hypot(t['x'], t['y']) > 62 and t['n'] % 3: g = 'cbcca'[t['n'] % 5]; s = z * (.62 if g == 'a' else .72); a = math.radians(t['yaw']); c = off[g]; spawn(real[g], P(t['x'], t['y'], t['z']) - V((c.x * math.cos(a) - c.y * math.sin(a)) * s, (c.x * math.sin(a) + c.y * math.cos(a)) * s, 0), t['yaw'], s, 'Cay', 'fir'); n += 1; continue
+        l = {'gold': birch, 'fir': spruce, 'snag': snag, 'oakg': oaks}[k]; o = l[t['n'] % len(l)]; a = spawn(o, P(t['x'], t['y'], t['z']), t['yaw'], z * {'gold': .72, 'fir': .44, 'snag': 1., 'oakg': 1.}[k], 'Cay', k); n += 1
+        if k in ('snag', 'oakg'): continue
+        c = a.get_component_by_class(unreal.MeshComponent); q = slots.get(o.get_name()) or slots.setdefault(o.get_name(), [str(e) for e in c.get_material_slot_names()])
+        for i, e in enumerate(q): c.set_material(i, mat((('M_LaCam' if t['hue'] > .72 else 'M_LaVang') if k == 'gold' else ('M_ThongXanh' if t['hue'] > .8 else 'M_ThongGi')) if 'Foliage' in e else ('M_VoBach' if k == 'gold' else 'M_VoThong')))
+    say('trees', n, '%.0f s' % (time.time() - t0))
+def scatter():
+    clear('DuoiTan'); t = time.time(); g = d.graph(HOME, chat.SEA + 25., chat.SEA - 30.); k = 4; w = 32000. / k
+    for i in range(k):
+        for j in range(k):
+            x, y = (i + .5) * w - 16000, (j + .5) * w - 16000
+            if math.hypot(max(abs(x) - w / 2, 0), max(abs(y) - w / 2, 0)) > 15500: continue
+            a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(x, y, 500)), 'DuoiTan', 'DuoiTan_%d%d' % (i, j)); b = a.get_actor_bounds(False)[1]; q = a.get_actor_scale3d(); a.set_actor_scale3d(V(q.x * w / 2 / b.x, q.y * w / 2 / b.y, q.z * 4000 / b.z)); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,))
+    say('scatter %.0f s' % (time.time() - t))
+def light(): d.light()
+def village():
+    """Oakheart as the chair built it: its own code makes its stuffs and brings its meshes, only the places are moved (lang.json)"""
+    import importlib; sys.path.insert(0, HERE + '/lang') if HERE + '/lang' not in sys.path else None; import dung_lang as L; importlib.reload(L); L.M = json.load(open(HERE + '/lang/Nguon/lang.json')); L.ROOT = HOME + '/Oakheart'; L.say = say; L.LINE = '-LangGiu'; t = time.time(); m = L.M
+    if hasattr(L.D, 'ROOT'): L.D.ROOT = L.ROOT
+    clear('Lang'); n = len(m['meshes']); mats = {k: L.material(k) for k in [*L.KIND, *L.LEAFY, *L.MORE]}; mats['smoke'] = L.smoke_stuff(); say('its stuffs %.0f s' % (time.time() - t)); L.bring_new(n, mats); before = set(a.get_path_name() for a in actors.get_all_level_actors()); mesh = [next((q for q in (lib.load_asset(p) for p in lib.list_assets(L.ROOT + '/Lang/' + q['name'], True)) if isinstance(q, unreal.StaticMesh)), None) for q in m['meshes']]; names = [q['name'] for q in m['meshes']]
+    sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; count = 0
+    for p in m['places']:
+        i, at = p['mesh'], p['at']; name = names[i]
+        if mesh[i] is None: say('no mesh', name); continue
+        if len(at) == 1: q = L.D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], q.translation); a.set_actor_transform(q, False, False); a.set_actor_label(name); count += 1; continue
+        a = actors.spawn_actor_from_class(unreal.Actor, V()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([L.D.place(q) for q in at], False, True); count += len(at)
+        if name.startswith(('tuft', 'leaves')): c.set_cast_shadow(False); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    say('its places', count, '%.0f s' % (time.time() - t))
+    for l, power, wide in [(q, 14, 9) for q in m['lamps']] + [(q, 30, 8) for q in m['hearth']]: point(L.U3(l), power, wide * 100., 'Lang')
+    try: L.move(mesh, L.bring_people(mats))
+    except Exception: say(traceback.format_exc())
+    for q in m['smoke']: a = actors.spawn_actor_from_object(mesh[names.index('smoke_strong' if q[3] > .7 else 'smoke_thin')], L.U3(q)); a.set_actor_label('smoke'); c = quiet(a); c.set_editor_property('bounds_scale', 60.)
+    [folder(a, 'Lang') for a in actors.get_all_level_actors() if a.get_path_name() not in before]; lib.save_directory(L.ROOT, False, True); say('village %.0f s' % (time.time() - t))
+E = lambda *p: P(*p)
+def cameras():      # [name, eye, looks at, field of view]
+    return [('toan_canh', E(0, -430, 270), E(4, -50, -10), 52), ('toan_canh_2', E(330, -120, 190), E(20, -20, 0), 52), ('vinh_bien', E(92, -14, 14), E(130, 14, -5), 62), ('bai_cat', E(108, 34, 5), E(131, 8, -5), 62), ('cong_da', E(118, 6, -2.2), E(136, 21, -1.5), 60), ('ran_san_ho', E(121.5, 2, 1), E(131, -1, -5.5), 50),
+        ('ho_guong', E(-8, 60, 20), E(-27, 106, 10), 58), ('soi_co_thu', E(82, 66, 19), E(105, 90, 17), 62), ('ho_ngap', E(72, -88, 7), E(100, -68, -3), 62), ('trai_go', E(24, -108, 14), E(39, -132, 5), 62), ('ho_rong', E(-36, -103, 14), E(-50, -124, 5), 62), ('vong_da', E(-80, -72, 16), E(-101, -89, 8), 62), ('thap_canh', E(-102, 42, 16), E(-124, 60, 17), 62), ('gian_duong', E(-112, 8, 12), E(-130, 25, 10), 62), ('nam_den', E(-73, 86, 11.5), E(-86, 100, 9), 62),
+        ('khe_nui', E(-3, -116, 6), E(-9, -155, 0), 62), ('cong_lang', E(-15, -137, 5.4), E(-7, -166, 1), 60), ('lang', E(-8, -312, 62), E(-2, -212, 0), 52), ('ben_thuyen', E(112, -300, 17), E(66, -256, -3), 56), ('ben_thuyen_2', E(52, -243, 5.5), E(78, -266, -3), 64), ('cau_go', E(52, -31, 9), E(65.5, -21, 2), 60)]
+def go(tell, *names):
+    global say; say = d.say = tell
+    for n in names: t = time.time(); (bodies(n[1:]) if isinstance(n, tuple) else globals()[n]()); say('   %s %.1f s' % (n, time.time() - t))
+    levels.save_current_level()

@@ -228,7 +228,7 @@ def bridge(a=np.arctan2(5.4, 4.7), L=6., W=1.3):
 def ruin():      # what is left of a small stone house, on the ground it stands on
     b = Body(); C = [np.array(q, float) for q in ((9.6, -26.6), (15.2, -22.6), (20.4, -26.2), (15.6, -32.2))]; walls = [(C[0], C[1], [(0, 1.1), (.1, 2.9), (.34, 2.5), (.42, 1.2), (.6, .55), (.72, .5), (.86, 2.6), (1, 2.9)]), (C[1], C[2], [(0, 2.9), (.12, 1.6), (.3, .6), (.55, .5), (.75, 1.3), (1, 1.7)]), (C[2], C[3], [(0, 1.7), (.3, 1.2), (.6, 2.2), (1, 2.6)]), (C[3], C[0], [(0, 2.6), (.25, 2.9), (.5, 2.3), (.72, .5), (.86, .4), (1, 1.4)])]; M, P, H = [], [], []
     for a, c, prof in walls:
-        t = unit(c - a); L = np.linalg.norm(c - a); q = np.array([-t[1], t[0]]); T = np.array([[t[0] * back, q[0], 0], [t[1] * back, q[1], 0], [0, 0, 1.]]); pz = float(lie(at((a[0] + c[0]) / 2), at((a[1] + c[1]) / 2))[0]) - .35
+        t = unit(c - a); L = np.linalg.norm(c - a); q = np.array([-t[1], t[0]]); T = np.array([[t[0], q[0], 0], [t[1], q[1], 0], [0, 0, 1.]]); pz = float(lie(at((a[0] + c[0]) / 2), at((a[1] + c[1]) / 2))[0]) - .35
         for k in range(14):
             h = .245; z = pz + k * h
             for y in (-.17, .17):
