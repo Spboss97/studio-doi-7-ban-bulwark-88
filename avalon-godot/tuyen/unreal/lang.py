@@ -85,7 +85,7 @@ def palisade(w):
         else: run.append(i)
     if len(run) > 5: ways.append(l[run])
     for j, q in enumerate(ways):
-        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; at = np.arange(.14, t[-1], .3); p = np.stack([np.interp(at, t, q[:, i]) for i in (0, 1)], 1); v = unit(np.gradient(p, axis=0)) if len(p) > 1 else np.array([[1., 0]]); inn = np.c_[-v[:, 1], v[:, 0]]; inn = inn * np.sign(((np.array([8, 14]) - p) * inn).sum(1, keepdims=True)); z = h(p)
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; at = np.arange(.13, t[-1], .262); p = np.stack([np.interp(at, t, q[:, i]) for i in (0, 1)], 1); v = unit(np.gradient(p, axis=0)) if len(p) > 1 else np.array([[1., 0]]); inn = np.c_[-v[:, 1], v[:, 0]]; inn = inn * np.sign(((np.array([8, 14]) - p) * inn).sum(1, keepdims=True)); z = h(p)
         for a, e, zz in zip(p, inn, z): i = g_.randint(6); lean = np.eye(3); lean[:, 2] = unit(np.array([*g_.normal(0, .018, 2), 1])); w.one('stake_%d' % i, S_[i], a + e * g_.normal(0, .02), g_.rand() * 6.28, z=float(zz) - .05, k=g_.uniform(.94, 1.06), tilt=lean)
         b = Body(); s = list(range(0, len(p) - 1, 8)) + [len(p) - 1]
         for a, e in zip(s[:-1], s[1:]):

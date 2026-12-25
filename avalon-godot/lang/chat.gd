@@ -18,6 +18,7 @@ static func of(k: String) -> ShaderMaterial:
 	if made.has(k): return made[k]
 	var m := ShaderMaterial.new(); var s := Shader.new(); s.code = code(k); m.shader = s; m.set_shader_parameter("vol", noise()); made[k] = m; return m
 static func code(k: String) -> String:
+	if k == "leafnear": return code("leaf").replace("void fragment() {", "void fragment() { if (!IN_SHADOW_PASS && length(VERTEX) < 1.6 + 2.4 * fract(52.98 * fract(dot(floor(FRAGCOORD.xy), vec2(.0671, .00584))))) discard;")      # those before the lens are not drawn
 	if k in LEAFY:
 		var up := "clamp(VERTEX.y / .45, 0.0, 1.0)" if k == "grass" else "clamp((VERTEX.y - .12) / 7.0, 0.0, 1.0)"
 		return HEAD % "cull_disabled, diffuse_lambert_wrap" + """void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float a = UP; float g = fv(vec3(wp.xz * .16 - TIME * vec2(.5, .14), 0.0)); float s = sin(TIME * 2.4 + wp.x * 2.1 + wp.z * 1.7);

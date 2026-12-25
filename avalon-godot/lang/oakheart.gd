@@ -38,7 +38,7 @@ func roof(p: Vector3) -> bool: var i := int((p.x - B.x0) / B.cell) / 5; var j :=
 # ---------------------------------------------------------------- what stands there
 func _mesh(n: String, v := 0) -> ArrayMesh:
 	var m: ArrayMesh = load(V + "%s_%d.res" % [n, v])
-	for i in m.get_surface_count(): m.surface_set_material(i, OakStuff.of(m.surface_get_name(i)))
+	for i in m.get_surface_count(): m.surface_set_material(i, OakStuff.of("leafnear" if v == 0 and m.surface_get_name(i) == "leaf" and not n.begins_with("leaves") else m.surface_get_name(i)))
 	return m
 func _one(n: String, at: Vector3) -> MeshInstance3D: var q := MeshInstance3D.new(); q.mesh = _mesh(n); q.position = at; add_child(q); return q
 func _at(a: Array) -> Transform3D: return Transform3D(Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8])), Vector3(a[9], a[10], a[11]))
