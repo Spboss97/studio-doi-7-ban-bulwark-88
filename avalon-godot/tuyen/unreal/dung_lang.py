@@ -136,7 +136,7 @@ def bring_new(n, mats):      # only what has changed since the last time; saved 
         if had.get(name) != sign or not lib.does_directory_exist(ROOT + '/Lang/' + name): todo.append((i, name, sign))
     say('%d of %d to bring in' % (len(todo), n))
     for k in range(0, len(todo), 6):
-        if time.time() - t > 330: raise Later('%d left, run again' % (len(todo) - k))
+        if time.time() - t > 170: raise Later('%d left, run again' % (len(todo) - k))
         part = todo[k:k + 6]; D.bring([(SRC + '/m_%d.glb' % i, ROOT + '/Lang/' + name) for i, name, _ in part])
         for i, name, sign in part: dress(name, mats); lib.save_directory(ROOT + '/Lang/' + name, False, True); had[name] = sign
         json.dump(had, open(book, 'w')); say('%d brought in, %.0f s' % (k + len(part), time.time() - t))
@@ -197,6 +197,7 @@ class Shots:      # looks through each camera, waits until the light has settled
 if __name__ == '__main__':
     try:
         levels.load_level(ROOT + '/Oakheart') if '-LangChup' in LINE else build()
-        shots = Shots()
+        if '-KhongAnh' in LINE: say('DONE without pictures'); unreal.SystemLibrary.quit_editor()
+        else: shots = Shots()
     except Later as e: say(str(e)); unreal.SystemLibrary.quit_editor()
     except Exception: say(traceback.format_exc()); unreal.SystemLibrary.quit_editor()

@@ -1,1 +1,1 @@
-chuyen.py ao.py gan.py nv.py thu.py
+chuyen.py ao.py gan.py nv.py thu.py lang_choi.py

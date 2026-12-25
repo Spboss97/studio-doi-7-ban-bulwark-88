@@ -5,8 +5,9 @@ AT = TO + '/Di'; T = '/Game/ThirdPerson/Blueprints/'; E = unreal.BlueprintEditor
 def pin(n, k, out=False): p = E.find_output_pin(n, k) if out else E.find_input_pin(n, k); assert p, '%s has no pin %s' % (n.get_name(), k); return p
 def join(a, b): assert a.try_create_connection(b), 'cannot join'
 def build():
-    for q in ('GM_Cai', 'BP_Cai'):      # the game first: it holds on to him
-        if lib.does_asset_exist(AT + '/' + q): say('old %s away: %s' % (q, lib.delete_asset(AT + '/' + q))); unreal.SystemLibrary.collect_garbage()
+    G_ = AT + '/GM_Cai'
+    if lib.does_asset_exist(G_): g0 = lib.load_asset(G_); unreal.get_default_object(g0.generated_class()).set_editor_property('default_pawn_class', unreal.load_asset(T + 'BP_ThirdPersonCharacter').generated_class()); E.compile_blueprint(g0); lib.save_loaded_asset(g0, False)      # the game lets go of the old one first
+    if lib.does_asset_exist(AT + '/BP_Cai'): say('old one away: %s' % lib.delete_asset(AT + '/BP_Cai')); unreal.SystemLibrary.collect_garbage()
     bp = lib.duplicate_asset(T + 'BP_ThirdPersonCharacter', AT + '/BP_Cai'); d = unreal.get_default_object(bp.generated_class()); body = C.one('Than/body', unreal.SkeletalMesh)
     for k, v in dict(skeletal_mesh_asset=body, anim_class=lib.load_asset(AT + '/Dong_tac/Cai_ABP_Unarmed').generated_class(), relative_location=unreal.Vector(0, 0, -91), bounds_scale=1.5, forced_lod_model=1).items(): d.mesh.set_editor_property(k, v)
     d.capsule_component.set_editor_property('capsule_half_height', 92.); m = d.character_movement
@@ -34,7 +35,7 @@ def build():
     join(pin(ca, 'ReturnValue', True), E.find_self_pin(key)); pin(key, 'Key').set_pin_value('LeftShift'); join(pin(key, 'ReturnValue', True), pin(either, 'A')); join(pin(G.add_get_member_variable_node('Run'), 'Run', True), pin(either, 'B')); join(pin(either, 'ReturnValue', True), pin(pick, 'bPickA')); pin(pick, 'A').set_pin_value(str(RUN)); pin(pick, 'B').set_pin_value(str(WALK))
     s = G.add_set_member_variable_node('MaxWalkSpeed', '/Script/Engine.CharacterMovementComponent'); join(pin(G.add_get_member_variable_node('CharacterMovement'), 'CharacterMovement', True), E.find_self_pin(s)); join(pin(pick, 'ReturnValue', True), pin(s, 'MaxWalkSpeed')); old = E.find_then_pin(t); join(old, E.find_execute_pin(s))
     ok = E.compile_blueprint(bp); bad = [n.get_name() for g in E.list_graphs(bp) for n in get(g).list_nodes_with_errors()]; lib.save_loaded_asset(bp, False); say('BP_Cai compiled %s, faults %s' % (ok, bad))
-    gm = lib.duplicate_asset(T + 'BP_ThirdPersonGameMode', AT + '/GM_Cai'); unreal.get_default_object(gm.generated_class()).set_editor_property('default_pawn_class', bp.generated_class()); E.compile_blueprint(gm); lib.save_loaded_asset(gm, False); say('GM_Cai begins with %s' % unreal.get_default_object(gm.generated_class()).get_editor_property('default_pawn_class').get_name())
+    gm = lib.load_asset(G_) if lib.does_asset_exist(G_) else lib.duplicate_asset(T + 'BP_ThirdPersonGameMode', G_); unreal.get_default_object(gm.generated_class()).set_editor_property('default_pawn_class', bp.generated_class()); E.compile_blueprint(gm); lib.save_loaded_asset(gm, False); say('GM_Cai begins with %s' % unreal.get_default_object(gm.generated_class()).get_editor_property('default_pawn_class').get_name())
 if __name__ == '__main__':
     try: build(); say('DONE he can be played')
     except Exception:
