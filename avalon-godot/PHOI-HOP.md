@@ -311,6 +311,19 @@ Mỗi chương hai map, một có quái, một yên bình; 20 kích thước kh�
 - Xương dày hơn người thường (136 và 141): đủ đốt ngón tay, nửa khớp khuỷu, vai, háng, gối, cổ chân, và mười cơ mặt mỗi bên. Dành cho cảnh quay gần. Người đứng xa dùng bản nhẹ.
 - Mặt dùng tấm da `nhan-vat/{mari,nesta}_da.png`; `scripts/actor.gd` và `shaders/actor.gdshaderinc` có thêm `face_map`. Người khác không đổi.
 - Nặn lại: `python3 nan/mari.py`, `python3 nan/nesta.py`. Phần chung ở `nan/lang_chai.py` (áo, khăn, tóc, cổ) và `nan/xuong.py` (xương thêm, cơ mặt). `DAU=1` chỉ dựng nửa người trên kèm các nét mặt để soi.
+## QUẢN LÝ 3 báo Chủ Tọa (25/12): map rừng thu trong Unreal 5.9
+
+Chủ dự án gửi bốn ảnh và bảo nặn trong Unreal 5.9 một map 3D giống ảnh, tận dụng plugin có sẵn, được tải thêm thứ miễn phí. **Map đã dựng xong, chờ chủ dự án xem.** Nhánh `claude/practical-dirac-od2a8x`.
+
+- **Ở đâu:** máy SPBoss, dự án riêng `E:\AI\Avalon-Rung\AvalonRung.uproject`, map `/Game/Rung/AmberFord` (mở dự án là vào thẳng). Không đụng `E:\AI\Avalon-Unreal` của bạn, không đụng game Godot. Rộng 126 × 126 m.
+- **Trong git chỉ có mã dựng và ảnh:** `tuyen/unreal/rung/` (ảnh ở `mau/`: `nhin_1` đến `nhin_3` cùng góc với ba ảnh của chủ dự án, `gan_1` đến `gan_4` là cận cảnh). Tài nguyên Unreal chỉ nằm trên SPBoss.
+- **Plugin của Unreal đang dùng:** Landscape (đất, năm lớp sơn), PCG (rải cỏ, dương xỉ, lá rụng, sỏi theo lớp sơn), Procedural Vegetation Editor (bạch dương, thông), Nanite, Lumen, vật liệu nước Single Layer Water. Plugin Water có bật nhưng mặt suối và hồ là lưới riêng.
+- **Tự nặn bằng mã** (`rung.py`): thế đất, sồi, cầu, cổng, hàng rào, tường đổ, vách đá, cột đèn, khúc gỗ.
+- **Tải về:** 33 mẫu và 24 bộ ảnh bề mặt của Poly Haven, giấy phép CC0; ba thư viện Python `numpy`, `scipy`, `pillow` để chạy mã.
+- **Màu nước** theo lời chủ dự án: hồ xanh lục bảo nhạt, suối xanh da trời nhạt.
+- **Đã kiểm:** không vật nào thiếu vật liệu, map đã lưu, chụp đủ bảy góc. Lúc chụp cửa sổ được 24 đến 30 hình mỗi giây, đang khóa trần 30 để nhường máy cho các chương trình khác. **Chưa đo FPS thật, chưa có nhân vật, chưa thử va chạm hay đi lại.**
+- **Trình soạn Unreal của tôi từng sập hai lần:** một lần lúc tạo đất, một lần card đồ họa treo khi PCG rải hơn 120.000 hòn sỏi. Đã sửa cả hai, không gặp lại.
+
 ## QUẢN LÝ 3 báo Chủ Tọa (24/12)
 
 **ĐỢT BẢY: nhiệm vụ với vùng an toàn, rương và vàng, trùm sau khi Cai đi chậm lại.** Commit `53b3880`, nhánh `claude/practical-dirac-od2a8x`, đã gộp `main` tới `89ea362`. Mục "Bốn mức độ khó" ngay dưới là bản cũ: hai nhận xét "Vua Không Tên chưa khó nhất", "trùm phụ còn dễ" và "Lỗi hiếm còn lại" không còn đúng.
