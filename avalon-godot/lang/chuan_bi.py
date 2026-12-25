@@ -64,7 +64,7 @@ for i in order:
     else: write(name, [s])
     if i in AT: places[name] = AT[i]
     if i not in AT or name.startswith(('tuft', 'leaves', 'shrub', 'cobble', 'smoke', 'falling', 'embers', 'log', 'stairs')): continue
-    P = points(s); roof = name.startswith(('house', 'mill', 'forge'))
+    P = points(s); roof = name.startswith(('house', 'mill', 'forge', 'stake'))
     for a in AT[i]:
         A = np.array(a).reshape(4, 3); W = P @ A[:3] + A[3]; up = W[:, 1] - land(W[:, 0], W[:, 2]); x, z = ((W[:, 0] - X0) / CELL).astype(int), ((W[:, 2] - Z0) / CELL).astype(int); g = (x >= 0) & (z >= 0) & (x < NX) & (z < NZ); b = g & (up > .35) & (up < 1.75); wall[x[b], z[b]] = True
         if roof: np.maximum.at(top, (x[g] // 5, z[g] // 5), W[g, 1])
@@ -84,5 +84,5 @@ while True:
     fv.write(o.astype('<f2').tobytes())
     if o.shape[0] == 1: break
     m = o.shape[0] // 2; o = o.reshape(m, 2, m, 2, m, 2).mean((1, 3, 5))
-json.dump(dict(meshes=meshes, places=places, high=dict(x0=-150, z0=140, step=.6, nx=high.shape[0], nz=high.shape[1]), wall=dict(x0=X0, z0=Z0, nx=NX, nz=NZ, cell=CELL), **{k: M[k] for k in ('sails', 'people', 'lamps', 'hearth', 'smoke', 'cams', 'long')}), open(out + '/oak.json', 'w'))
+json.dump(dict(meshes=meshes, places=places, high=dict(x0=-150, z0=140, step=.6, nx=high.shape[0], nz=high.shape[1]), wall=dict(x0=X0, z0=Z0, nx=NX, nz=NZ, cell=CELL), **{k: M[k] for k in ('gates', 'sails', 'people', 'lamps', 'hearth', 'smoke', 'cams', 'long')}), open(out + '/oak.json', 'w'))
 print(len(meshes), 'meshes; closed %.1f %%' % (100 * big.mean()))

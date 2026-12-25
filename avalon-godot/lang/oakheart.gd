@@ -18,6 +18,7 @@ func _ready() -> void:
 	for p in J.lamps: _lamp(p, 1.6, 8.0)
 	for p in J.hearth: _lamp(p, 4.0, 8.0); fires.append(get_child(-1))
 	_people(); hero.driven = true; hero.build(); add_child(hero); hero.set_physics_process(false); var s := _open(Vector2(1.5, -7.0)); hero.position = Vector3(s.x, height(s.x, s.y), s.y); hero.facing = 0.3
+	for a in watch: a.look_to(hero, .6)
 	cam.fov = 45; cam.near = 0.08; cam.far = 420; add_child(cam); cam.make_current(); RenderingServer.global_shader_parameter_set("hero_pos", hero.position)
 	var ui := CanvasLayer.new(); add_child(ui); note.position = Vector2(18, 12); note.add_theme_font_size_override("font_size", 17); note.add_theme_color_override("font_outline_color", Color.BLACK); note.add_theme_constant_override("outline_size", 5); ui.add_child(note)
 	for a in OS.get_cmdline_user_args(): if a.begins_with("chup="): _pictures.call_deferred(a.substr(5))
@@ -99,6 +100,13 @@ func _people() -> void:
 		if p.has("way"): walkers.append([a, p.way, 0.0])
 		elif p.clip != "idle": a.hold(p.clip, 0.0)
 		if not p.has("way"): crowd.append(Vector2(p.eye[0], p.eye[2]))
+	for g in J.gates:      # where a road goes through the palisade there is a gate, and two of the watch before it; at the great gates a third on the stand
+		var c := Vector3(g[0], g[1], g[2]); var u := Vector3(g[3], 0, g[5]); var x := Vector3(-u.z, 0, u.x); var half: float = g[6]; var big: bool = g[7]; var post := half + (.24 if big else .19); var face := atan2(u.x, u.z)
+		for s in [-1.0, 1.0]: var o: Vector3 = c + x * s * (half - .15) + u * 1.75; _watch(o, face - s * .22); var l: Vector3 = c + x * s * post + u * (1.14 if big else .54); _lamp([l.x, c.y + 2.5, l.z], 1.3, 6.0)
+		if big: var o := c + x * (post + 1.75) - u * 1.5; guards.append(_watch(o, face)); guards[-1].position.y = c.y + 3.02; crowd.pop_back()
+		if big: var n := Label3D.new(); n.text = "Oakheart"; n.font = load("res://giao-dien/chu/GrenzeGotisch.ttf"); n.font_size = 128; n.pixel_size = .0034; n.modulate = Color(.09, .055, .03); n.outline_size = 0; n.shaded = true; n.double_sided = false; n.position = c + u * .815 + Vector3(0, 4.23, 0); n.rotation.y = face; add_child(n)
+var guards := []; var watch := []
+func _watch(o: Vector3, face: float) -> Actor: var a: Actor = Actor.make("linh_gac"); add_child(a); a.position = Vector3(o.x, height(o.x, o.z), o.z); a.rotation.y = face; watch.append(a); crowd.append(Vector2(o.x, o.z)); return a
 var crowd := []
 func _walk(dt: float) -> void:
 	for w in walkers:      # one place a second, round and round; who meets Cai waits
@@ -147,14 +155,17 @@ func view(k: int) -> void:
 
 # ---------------------------------------------------------------- pictures and trials
 func _pictures(dir: String) -> void:
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; DirAccess.make_dir_recursive_absolute(dir); note.hide(); var only := Array(OS.get_cmdline_user_args()).filter(func(a): return a.begins_with("goc=")); var l: Array = Array(only[0].substr(4).split(",")).map(func(s): return int(s)) if only else range(8); var secs := 0.0 if "nhanh" in OS.get_cmdline_user_args() else 3.0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; DirAccess.make_dir_recursive_absolute(dir); note.hide(); var only := Array(OS.get_cmdline_user_args()).filter(func(a): return a.begins_with("goc=")); var l: Array = Array(only[0].substr(4).split(",")).map(func(s): return int(s)) if only else range(13); var secs := 0.0 if "nhanh" in OS.get_cmdline_user_args() else 3.0
 	for k in l:
-		view(k if k < 7 else -1); var from := Time.get_ticks_msec()
+		if k < 8: view(k if k < 7 else -1)
+		else: _before(k - 8); var from := Time.get_ticks_msec()
 		for i in (6 if secs == 0.0 else 60): await get_tree().process_frame
 		var t := Time.get_ticks_usec(); var n := 0
 		while Time.get_ticks_usec() - t < secs * 1e6: await get_tree().process_frame; n += 1
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/lang_%d.png" % [dir, k]); print("VIEW ", k, " fps ", roundi(n / maxf(secs, .001)), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
+func _before(k: int) -> void:      # from the road, looking in through a gate
+	free = true; var g: Array = J.gates[k]; var c := Vector3(g[0], g[1], g[2]); var u := Vector3(g[3], 0, g[5]); var x := Vector3(-u.z, 0, u.x); var o := c + u * 11.0 + x * 3.0; cam.fov = 45; cam.look_at_from_position(Vector3(o.x, height(o.x, o.z) + 2.0, o.z), c + Vector3(0, 2.3, 0)); _sort()
 func _trial() -> void:
 	set_process(false); var bad := 0; var went := 0.0; var stuck := 0; var seen_ := {}; var r := RandomNumberGenerator.new(); r.seed = 5
 	for i in 60000:      # a thousand seconds of running about, in steps of a sixtieth

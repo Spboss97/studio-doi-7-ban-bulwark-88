@@ -65,6 +65,41 @@ class Land:
     def one(s, name, b, p=(0, 0), a=0., z=None, k=1., tilt=None):
         if b is not None and name not in s.body: s.body[name] = b
         p = np.asarray(p, float); M = rot(a) * k if tilt is None else tilt @ rot(a) * k; s.at.setdefault(name, []).append((M, np.array([p[0], p[1], (float(h(p[:2])) if z is None else z)])))
+def outline():
+    """the line of the palisade round all the houses, and where the roads go through it: (points, [centre, way out, half its width, big])"""
+    c = np.concatenate([AT[k] + np.array([[-HOUSES[k][3]['L'] / 2, -3 - HOUSES[k][3].get('wing', 0)], [HOUSES[k][3]['L'] / 2, -3 - HOUSES[k][3].get('wing', 0)], [HOUSES[k][3]['L'] / 2, 3], [-HOUSES[k][3]['L'] / 2, 3]]) @ rot(turn[k])[:2, :2].T for k in HOUSES]); a = np.radians(np.arange(0, 360, 2)); u = np.c_[np.cos(a), np.sin(a)]; far = (c @ u.T).max(0) + 5.5
+    for _ in range(14): far = np.maximum(far, (np.roll(far, 1) + np.roll(far, -1)) / 2 * .999)      # no sharp corners
+    d = (np.roll(far, -1) - np.roll(far, 1)) / np.radians(4); l = u * far[:, None] + np.c_[-u[:, 1], u[:, 0]] * d[:, None]; l = np.r_[l, l[:1]]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; q = np.arange(0, t[-1], .1); l = np.stack([np.interp(q, t, l[:, i]) for i in (0, 1)], 1); gates = []
+    for i, big in ((0, True), (1, True), (2, False), (3, False), (7, False)):
+        r = ROADS[i]['line']; e = np.linalg.norm(r[:, None] - l[None], axis=2); k = np.unravel_index(e.argmin(), e.shape)[0]; w = unit(r[min(k + 4, len(r) - 1)] - r[max(k - 4, 0)]); w = w * np.sign(w @ (r[k] - [8, 14])); gates.append((r[k], w, 2.7 if big else 2.2, big))
+    return l, gates
+def palisade(w):
+    l, gates = outline(); n = len(l); open_ = np.zeros(n, bool); ways = []; g_ = np.random.RandomState(12); S_ = [D.stake(i, 3.1 + .13 * i, .15 + .008 * (i % 3)) for i in range(6)]
+    for i, (c, u, half, big) in enumerate(gates):
+        w.one('gate_big' if big else 'gate_small', None if ('gate_big' if big else 'gate_small') in w.body else D.gate(half, big), c, np.arctan2(u[1], u[0]) - np.pi / 2, z=float(h(c)) - .03); x = np.array([u[1], -u[0]]); k = np.linalg.norm(l - c, axis=1); near_ = k < half + 3.2; open_ |= near_
+        post = half + (.62 if big else .5)
+        for s in (-1, 1): e = l[near_][np.argsort(-((l[near_] - c) @ x * s))[0]]; p = c + x * s * post; m = max(2, int(np.linalg.norm(e - p) / .1)); ways.append(p + (e - p) * np.linspace(0, 1, m)[:, None])
+    k = np.roll(np.arange(n), -int(np.argmax(open_))); run = []
+    for i in k:
+        if open_[i]: (ways.append(l[run]) if len(run) > 5 else None); run = []
+        else: run.append(i)
+    if len(run) > 5: ways.append(l[run])
+    for j, q in enumerate(ways):
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; at = np.arange(.14, t[-1], .3); p = np.stack([np.interp(at, t, q[:, i]) for i in (0, 1)], 1); v = unit(np.gradient(p, axis=0)) if len(p) > 1 else np.array([[1., 0]]); inn = np.c_[-v[:, 1], v[:, 0]]; inn = inn * np.sign(((np.array([8, 14]) - p) * inn).sum(1, keepdims=True)); z = h(p)
+        for a, e, zz in zip(p, inn, z): i = g_.randint(6); lean = np.eye(3); lean[:, 2] = unit(np.array([*g_.normal(0, .018, 2), 1])); w.one('stake_%d' % i, S_[i], a + e * g_.normal(0, .02), g_.rand() * 6.28, z=float(zz) - .05, k=g_.uniform(.94, 1.06), tilt=lean)
+        b = Body(); s = list(range(0, len(p) - 1, 8)) + [len(p) - 1]
+        for a, e in zip(s[:-1], s[1:]):
+            for up in (.95, 2.25): pa, pe = [*(p[a] + inn[a] * .24), z[a] + up], [*(p[e] + inn[e] * .24), z[e] + up]; b.beam('timber', pa, pe, .13, .15, tint_(D.OAK), shape=STONE, wob=.08); D.rope(b, np.array(pa) - [*(inn[a] * .1), 0], [*v[a], 0], .24, .11)
+            if a % 16 == 8 and len(p) > 24: b.beam('timber', [*(p[a] + inn[a] * 1.35), z[a] - .2], [*(p[a] + inn[a] * .3), z[a] + 2.2], .15, .15, tint_(D.OAK), up=(*v[a], 0), shape=STONE, wob=.08)
+        w.one('rails_%d' % j, b, z=0.)
+    line = np.concatenate(ways)[::3]; gp = np.array([c for c, *_ in gates])      # nothing grows where it stands
+    for name in list(w.at):
+        if not name.startswith(('tuft', 'autumn', 'birch', 'spruce', 'burnt', 'shrub', 'rock', 'stump', 'log', 'embers', 'fence', 'leaves', 'barrel')): continue
+        room = 2.6 if name.startswith(('autumn', 'birch', 'spruce', 'burnt')) else 1.3 if name.startswith(('shrub', 'rock', 'stump', 'log', 'embers', 'fence')) else .25; o = np.array([t[:2] for _, t in w.at[name]]); d = np.full(len(o), 99.)
+        for i in range(0, len(line), 60): d = np.minimum(d, np.linalg.norm(o[:, None] - line[None, i:i + 60], axis=2).min(1))
+        if room > .3: d = np.minimum(d, np.linalg.norm(o[:, None] - gp[None], axis=2).min(1) - 4.2)
+        w.at[name] = [q for q, e in zip(w.at[name], d) if e > room]
+    w.gates = [[*c, float(h(c)), *u, half, big] for c, u, half, big in gates]
 def build():
     w = Land(); T = lambda l, f: [f(i) for i in range(l)]; b = ground(); w.one('ground', b, z=0.); [w.one(k, v, z=0.) for k, v in paving().items()]
     for k, q in HOUSES.items(): holes = tuple((R.uniform(.16, .42) + .42 * i, R.uniform(.3, .55)) for i in range(2)); w.one('house_' + k, D.house(W=6., holes=holes, soot=R.uniform(0, .35), **q[3]), AT[k], turn[k])
@@ -120,7 +155,7 @@ def build():
     st_ = Body(); st_.tube('charbark', [[0, 0, -.3], [.02, 0, .4], [0, .05, 1.1], [.06, .02, 1.7]], [.42, .32, .27, .05], [.07, .06, .055], 11); n = 26; a = R.rand(n) * 6.28; st_.stamp('coal', STONE, np.eye(3), np.c_[np.cos(a) * .29, np.sin(a) * .29, R.uniform(.2, 1.1, n)], np.full((n, 3), .035), [1., .30, .05, .2], .5)
     log = Body(); log.tube('charbark', [[-2.4, 0, .16], [-.8, .12, .2], [.9, -.05, .17], [2.3, .1, .22]], [.21, .19, .17, .12], [.07, .06, .055], 9); em = Body(); n = 40; em.stamp('coal', STONE, np.eye(3), np.c_[R.normal(0, .35, (n, 2)), R.rand(n) * .06], np.full((n, 3), .045), np.where(R.rand(n, 1) < .5, [[1., .30, .05, .15]], [[.05, .045, .04, 1.]]), .5)
     q = p[(bu > .6) & (on < .05) & (off > 2)]; [w.one(*(('stump', st_) if i % 3 == 0 else ('log', log) if i % 3 == 1 else ('embers', em)), u, R.rand() * 6, k=R.uniform(.7, 1.2)) for i, u in enumerate(q[:150])]
-    return w
+    palisade(w); return w
 def tint_(c): return D.tint(c, 1)[0]
 LONG = 90      # seconds of the round that the walkers go; the sails turn eleven times in it
 def yaw(d): return float(np.degrees(np.arctan2(-d[1], d[0])))      # Unreal's, for a direction on my ground
@@ -149,5 +184,5 @@ if __name__ == '__main__':
     out = sys.argv[1] + '/Nguon'; os.makedirs(out, exist_ok=True); w = build(); w.body['smoke_strong'], w.body['smoke_thin'] = puffs(1.), puffs(.4); w.one('falling', falling(), z=0.); names = list(w.body); tri = 0
     for i, n in enumerate(names): w.body[n].glb('%s/m_%d.glb' % (out, i), n); tri += w.body[n].count()
     conv = lambda M, t: [float(round(v, 5)) for v in (*(C_ @ M @ C_.T).T.ravel(), *(C_ @ t))]; lamp = [C_ @ (t + M @ np.array([.72, 0, 2.33])) for M, t in w.at['lamp']]
-    json.dump(dict(wide=0, meshes=[dict(name=n, kind='lang') for n in names], places=[dict(mesh=names.index(k), at=[conv(*q) for q in v]) for k, v in w.at.items()], sails=dict(eye=(C_ @ w.sails[0]).tolist(), yaw=yaw(w.sails[1])), long=LONG, people=people(), lamps=[l.tolist() for l in lamp], hearth=[(C_ @ np.array([*FORGE, 1.3])).tolist()], smoke=[[*(C_ @ np.array(s[:3])).tolist(), s[3]] for s in smokes(w)], cams=[dict(eye=(C_ @ eye(k)[0]).tolist(), fw=(C_ @ eye(k)[1]).tolist(), fov=float(np.degrees(2 * np.arctan(.5 / eye(k)[4])))) for k in range(4)] + [dict(eye=(C_ @ np.array(e, float)).tolist(), fw=(C_ @ unit(np.array(t, float) - e)).tolist(), fov=f) for e, t, f in (([-10.5, -.6, 2.0], [4, 4.5, 1.7], 70.), ([*(FORGE + rot(.5)[:2, :2] @ [-3.6, -3.4]), 1.9], [*FORGE, 1.2], 62.), ([1, 2.5, 2.4], [*MILL, 8.8], 66.))]), open(out + '/map.json', 'w'))
+    json.dump(dict(wide=0, meshes=[dict(name=n, kind='lang') for n in names], places=[dict(mesh=names.index(k), at=[conv(*q) for q in v]) for k, v in w.at.items()], gates=[[*(C_ @ np.array(g[:3])).tolist(), *(C_ @ np.array([g[3], g[4], 0.])).tolist(), g[5], g[6]] for g in w.gates], sails=dict(eye=(C_ @ w.sails[0]).tolist(), yaw=yaw(w.sails[1])), long=LONG, people=people(), lamps=[l.tolist() for l in lamp], hearth=[(C_ @ np.array([*FORGE, 1.3])).tolist()], smoke=[[*(C_ @ np.array(s[:3])).tolist(), s[3]] for s in smokes(w)], cams=[dict(eye=(C_ @ eye(k)[0]).tolist(), fw=(C_ @ eye(k)[1]).tolist(), fov=float(np.degrees(2 * np.arctan(.5 / eye(k)[4])))) for k in range(4)] + [dict(eye=(C_ @ np.array(e, float)).tolist(), fw=(C_ @ unit(np.array(t, float) - e)).tolist(), fov=f) for e, t, f in (([-10.5, -.6, 2.0], [4, 4.5, 1.7], 70.), ([*(FORGE + rot(.5)[:2, :2] @ [-3.6, -3.4]), 1.9], [*FORGE, 1.2], 62.), ([1, 2.5, 2.4], [*MILL, 8.8], 66.))]), open(out + '/map.json', 'w'))
     print(len(names), 'meshes', tri, 'triangles', sum(len(v) for v in w.at.values()), 'copies')
