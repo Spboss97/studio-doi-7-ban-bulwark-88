@@ -47,7 +47,7 @@ for g in (1, -1):
         if len(op) < 4 or op[0] == 0 or op[-1] == len(hit) - 1 or hit[op[0] - 1][1] is None or hit[op[-1] + 1][1] is None: continue
         rim.append((x, *hit[op[-1] + 1][1], *hit[op[0] - 1][1]))
     rim = np.array(rim); rim = np.stack([gaussian_filter(c, 1.2, mode='nearest') for c in rim.T], -1); s0, s1 = rim[0, 0], rim[-1, 0]; print('lid', g, len(rim), rim[0].round(4), rim[-1].round(4))
-    for up, cnt, lo, hi in ((1, 210, .0086, .0122), (0, 90, .0038, .0058)):
+    for up, cnt, lo, hi in ((1, 135, .0074, .0104), (0, 60, .0032, .0048)):
         t = np.clip((np.arange(cnt) + rng.uniform(-.4, .4, cnt)) / (cnt - 1), 0, 1); t = t if up else .12 + .88 * t; x = s0 + (s1 - s0) * t; o = np.stack([np.interp(x, rim[:, 0], rim[:, c]) for c in ((1, 2, 3) if up else (4, 5, 6))], -1); l = rng.uniform(lo, hi, cnt) * (.55 + .45 * np.sin(np.pi * np.clip(.12 + .80 * t, 0, 1)) + .15 * t); fan = g * (-.30 + 1.05 * t) + rng.normal(size=cnt) * .10; tt = np.linspace(0, 1, 8)[None, :, None]; l = l[:, None, None]
         d0 = unit(np.c_[fan * .7, np.full(cnt, -1.), np.full(cnt, -.12 if up else -.45) + rng.normal(size=cnt) * .07])[:, None]; lift = np.c_[fan * .25, np.full(cnt, .18), np.full(cnt, .95 if up else -.25)][:, None]; E.append(o[:, None] + np.array([0, -.0002, 0]) + d0 * l * tt * (1 - .28 * tt) + lift * l * .62 * tt ** 2)
 E = np.concatenate(E); np.savez_compressed(D + '/toc.npz', P=P.astype('f4'), R=R.astype('f4'), B=B.astype('f4'), E=E.astype('f4'), clump=k[:, 0]); print(len(P), 'strands', len(B), 'brow hairs', len(E), 'lashes')
