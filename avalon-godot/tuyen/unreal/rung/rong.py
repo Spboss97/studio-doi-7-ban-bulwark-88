@@ -220,7 +220,7 @@ def menhir(seed, h=1.9, runes=True):      # a standing stone, signs cut into one
 def lintel(seed): b = Body(); put_rock(b, 300 + seed, (1.75, .42, .3), n=26, cuts=12); return b
 def altar(seed):      # two stones, a slab, candles
     b = Body(); put_rock(b, 311 + seed, (.24, .42, .4), pos=(-.65, 0, .3), n=16); put_rock(b, 317 + seed, (.24, .42, .4), pos=(.65, 0, .3), n=16); put_rock(b, 331 + seed, (1.25, .62, .13), pos=(0, 0, .8), n=26, cuts=10); rs = np.random.RandomState(seed)
-    for i in range(9): x, y, h = rs.uniform(-.95, .95), rs.uniform(-.4, .4), rs.uniform(.08, .24); limb(b, 'leaf', [(x, y, .88), (x, y, .92 + h / 2), (x, y, .92 + h)], [.035, .032, .03], 10, (.86, .8, .66), 0, end=True); b.tube('glow', [(x, y, .925 + h), (x, y, .955 + h), (x + .004, y, 1. + h)], [.012, .015, .002], (1, .62, .22), 6)
+    for i in range(9): x, y, h = rs.uniform(-.95, .95), rs.uniform(-.4, .4), rs.uniform(.08, .24); limb(b, 'leaf', [(x, y, .88), (x, y, .92 + h / 2), (x, y, .92 + h)], [.035, .032, .03], 10, (.86, .8, .66), 0, end=True); Q.wick(b, (x, y, .92 + h), .03)
     return b
 def cabin(seed, L=6., W=4.4):      # a log house: walls of round logs, a shake roof, a stone chimney, light in the window
     rs = np.random.RandomState(seed); b = Body(); q, h0 = .135, .25; n = 9; door, win = (.5, 1.5), (-2., -1.1)
@@ -299,7 +299,7 @@ def fire(seed):      # a ring of stones, crossed logs, flames
     rs = np.random.RandomState(seed); b = Body()
     for i in range(13): a = i * .483; put_rock(b, 60 + i, (.17, .14, .13), rot(a), (np.cos(a) * .72, np.sin(a) * .72, .05), (.35, .34, .33), n=10, cuts=9)
     for i in range(7): a = i * .9; pole(b, (np.cos(a) * .55, np.sin(a) * .55, .02), (-np.cos(a) * .06, -np.sin(a) * .06, .62), .055, (.16, .14, .13), n=9, seed=i)
-    for i in range(16): a = rs.rand() * 6.3; d = rs.uniform(0, .24); h = rs.uniform(.25, .85) * (1 - d * 1.8); p = np.array([np.cos(a) * d, np.sin(a) * d, .06]); q = wander(rs, p, (0, 0, 1), h, 6, .16, .1); limb(b, 'glow', q, np.array([.03, .06, .062, .05, .034, .018, .003]) * 1.25, 7, (1., .34, .07) if i % 3 else (1, .55, .16), 0)
+    Q.coals(b, (0, 0, .03), .46, 54, 7, .06); [Q.coals(b, (np.cos(a) * .3, np.sin(a) * .3, .22), .02, 1, i, .05) for i, a in enumerate(np.arange(7) * .9)]
     return b
 def woodpile(seed):
     rs = np.random.RandomState(seed); b = Body()
@@ -439,7 +439,7 @@ def lighthouse(seed):      # a round tower on the mole's end, a light in its gla
     for i in range(8): a = i * np.pi / 4; q = np.array([np.cos(a), np.sin(a), 0]); b.beam('timber', q * .98 + [0, 0, 8.8], q * .98 + [0, 0, 10.7], .11, .11, WOOD)
     w = np.linspace(0, 2 * np.pi, 9)
     for i in range(8): V = [(np.cos(w[i]) * 1.5, np.sin(w[i]) * 1.5, 10.6), (np.cos(w[i + 1]) * 1.5, np.sin(w[i + 1]) * 1.5, 10.6), (0, 0, 12.1)]; b.tris('plank', V, [[0, 1, 2]], (.42, .2, .14)); b.tris('plank', V, [[0, 2, 1]], (.3, .16, .12))
-    b.tube('glow', [(0, 0, 9.), (0, 0, 9.3), (0, 0, 9.9), (0, 0, 10.2)], [.2, .5, .5, .2], (1, .62, .24), 14); pole(b, (0, 0, 12.), (0, 0, 12.9), .03, WOOD, n=6); return b
+    limb(b, 'iron', [(0, 0, 9.02), (0, 0, 9.12), (0, 0, 9.3), (0, 0, 9.46)], [.2, .44, .56, .6], 16, (.12, .11, .10), .02); Q.coals(b, (0, 0, 9.36), .46, 26, 5, .075); pole(b, (0, 0, 12.), (0, 0, 12.9), .03, WOOD, n=6); return b
 def sloop(seed):      # a fishing boat with one mast, her sail rolled on the yard; bow at +x, water at z = 0
     rs = np.random.RandomState(seed); b = Body(); A = 4.9; G = np.array(WOOD); wid = lambda x: 1.45 * (1 - np.abs(x / A) ** (2.4 if x > 0 else 4.)) + .03; hi = lambda x: 1.45 + (.75 if x > 0 else .35) * np.abs(x / A) ** 2.2; side = lambda x, sg, u: np.array([x + (.45 * u * max(x / A, 0) ** 3), sg * wid(x) * np.sin(min(u, 1) * np.pi / 2) ** .6, -.62 + hi(x) * (1 - np.cos(u * np.pi / 2)) ** .95]); X = np.linspace(-A, A, 41)
     for sg in (-1, 1):
@@ -548,7 +548,7 @@ def make(j):
 
 # ---- where everything stands ----
 SOLID = ('basalt', 'tower', 'arcade', 'flags', 'menhir', 'lintel', 'altar', 'sea_arch', 'crag', 'gold_rock', 'chalk', 'vach', 'needle', 'sea_gate', 'gorge', 'palm', 'wreck', 'cabin', 'stilts', 'pier', 'boat', 'timber_bridge', 'timber_long', 'quay', 'mole', 'crane', 'lighthouse', 'sloop', 'well', 'woodpile', 'dragon', 'elder', 'oakg', 'q_')
-def stand_all(places, lamps, trees_, fires, windows):
+def stand_all(places, lamps, trees_, fires, windows, burns):
     R = np.random.RandomState(159); old = json.load(open(OUT + '/rung.json'))
     def put(name, x, y, yaw=0., size=1., dz=0., tilt=0., z=None): places.append(dict(mesh=name, x=float(x), y=float(y), z=float((lie(at(x), at(y))[0] if z is None else z) + dz), yaw=float(np.degrees(yaw)), size=float(size), tilt=float(tilt)))
     def lamp(x, y, a): put('lamp', x, y, a); z = places[-1]['z']; c, s = np.cos(a), np.sin(a); lamps.append([x + .82 * c, y + .82 * s, z + 2.12])
@@ -689,7 +689,7 @@ def stand_all(places, lamps, trees_, fires, windows):
     t = [q for q in trees_ if q['kind'] == 'oakg' and max(abs(q['x']), abs(q['y'])) > 62]; [trees_.remove(q) for q in t if min(dist(w, at(q['x']), at(q['y']))[0][0] for w in WAYS) < 5.5]      # wide low boughs
     b = [(p['x'], p['y'], 7. if p['mesh'] == 'timber_long' else 4.6) for p in places if p['mesh'].startswith('timber_')]; [places.remove(p) for p in list(places) if p['mesh'].startswith(('rock', 'trunk', 'stump', 'snag')) and any(np.hypot(p['x'] - x, p['y'] - y) < k for x, y, k in b)]      # nor through a bridge
     [places.remove(p) for p in list(places) if p['mesh'] == 'rock_3' and np.hypot(p['x'] - 73, p['y'] - 85) < 5.5]
-    Q.stand(put, lamp, lamps, fires, windows, trees_, lie, np.random.RandomState(292))
+    Q.stand(put, lamp, lamps, fires, windows, burns, trees_, lie, np.random.RandomState(292))
     # nothing that one could walk into stands on a road of the new land
     for p in places:
         x, y = p['x'], p['y']
@@ -768,6 +768,6 @@ def main():
         with Pool(min(10, os.cpu_count())) as pool: land(pool, part and [float(v) for v in part[4:].split(',')]); say('land')
     if todo:
         with Pool(min(10, os.cpu_count())) as pool: meshes.update(pool.map(make, todo, 1)); say('bodies')
-    stand_all(places := [], lamps := [], trees_ := [], fires := [], windows := []); oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
-    json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, windows=[[p['x'] + np.cos(p['yaw']) * -1.55 * p['size'] - np.sin(p['yaw']) * -2.45 * p['size'], p['y'] + np.sin(p['yaw']) * -1.55 * p['size'] + np.cos(p['yaw']) * -2.45 * p['size'], p['z'] + 1.4, np.sin(p['yaw']), -np.cos(p['yaw']), .9, 1.] for p in ([{**q, 'yaw': np.radians(q['yaw'])} for q in places if q['mesh'].startswith('cabin')])] + windows, level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
+    stand_all(places := [], lamps := [], trees_ := [], fires := [], windows := [], burns := []); oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
+    json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, burns=burns + [[p['x'], p['y'], p['z'] + .1, 0, p['size'], True] for p in places if p['mesh'] == 'fire'] + [[*BEACON, SEA + 1.1 + 9.42, 2, 1.05, False]], windows=[[p['x'] + np.cos(p['yaw']) * -1.55 * p['size'] - np.sin(p['yaw']) * -2.45 * p['size'], p['y'] + np.sin(p['yaw']) * -1.55 * p['size'] + np.cos(p['yaw']) * -2.45 * p['size'], p['z'] + 1.4, np.sin(p['yaw']), -np.cos(p['yaw']), .9, 1.] for p in ([{**q, 'yaw': np.radians(q['yaw'])} for q in places if q['mesh'].startswith('cabin')])] + windows, level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
 if __name__ == '__main__': main()

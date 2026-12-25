@@ -3,7 +3,7 @@ import numpy as np
 import khoi
 from khoi import Body, unit
 import qua as Q
-from qua import lay, beam, panel, ring_, bow, paving, fill, limb, fire_mesh, crow, plate, crown, arch, at
+from qua import lay, beam, panel, ring_, bow, paving, fill, limb, wick, crow, plate, crown, arch, at
 from rung import rot, pole, put_rock, smooth, mix
 SPR, TOP_, WOOD = 14., 20.7, (.30, .21, .14)
 prof = lambda t, k=.55: np.sqrt(np.clip(1 - ((np.clip(np.abs(t), 0, 1) + k) / (1 + k)) ** 2, 0, None)) / np.sqrt(1 - (k / (1 + k)) ** 2)      # a pointed arch: 1 in the middle, 0 at the foot
@@ -30,7 +30,7 @@ def pier(b, x, y, top=SPR, low=6.3, r=.52, wall=None):
 def sconce(b, at_, a, n=3):      # an iron arm with candles on a wall; a: the way it looks
     p = np.asarray(at_, float); o = np.array([np.cos(a), np.sin(a), 0]); s = np.array([-o[1], o[0], 0]); b.beam('forged', p, p + o * .42, .035, .05, (.1, .1, .1)); b.beam('forged', p - [0, 0, .28], p + o * .34, .03, .03, (.1, .1, .1)); b.beam('forged', p + o * .42 - s * .3, p + o * .42 + s * .3, .05, .03, (.1, .1, .1))
     for i in range(n): c = p + o * .42 + s * (i - (n - 1) / 2) * .28; wax(b, c, .16 + .05 * (i % 2))
-def wax(b, c, h, r=.035): c = np.asarray(c, float); limb(b, 'wax', [c, c + [0, 0, h * .5], c + [0, 0, h]], [r * 1.25, r, r * .95], 8, (.74, .66, .50), .08, end=True); fire_mesh(b, c + [0, 0, h - .005], .06, .15, 2)
+def wax(b, c, h, r=.035): c = np.asarray(c, float); limb(b, 'wax', [c, c + [0, 0, h * .5], c + [0, 0, h]], [r * 1.25, r, r * .95], 8, (.74, .66, .50), .08, end=True); wick(b, c + [0, 0, h], r)
 def bay():      # one side bay: the pier at its near end, the arch to the aisle, a blind gallery, the vault of the aisle and half the nave's
     b = Body(); L = 5.5; pier(b, 0, 5.7, low=5.6, wall=np.pi / 2); w = panel(L, 5.6, 12.7, [(L / 2, 2.1, 0, 5.7)], y=5.4, b=b, seed=31)
     for y, s in ((5.36, 1), (6.04, -1)): ring_(b, L / 2, 2.1, 0, 5.7, y if s > 0 else y - .5, n=15, big=.36, out=.04)
@@ -131,7 +131,7 @@ def barrel(b, c, r=.3, h=.85):
     for i in range(n): a = i * 2 * np.pi / n; b.beam('plank', c + np.c_[np.cos(a) * w[:-1], np.sin(a) * w[:-1], z[:-1]], c + np.c_[np.cos(a) * w[1:], np.sin(a) * w[1:], z[1:]], 2 * np.pi * r * 1.15 / n, .035, np.array(WOOD) * khoi.R.uniform(.85, 1.1), up=(np.cos(a), np.sin(a), 0))
     b.box('plank', c + [0, 0, h - .06], (r * .72, r * .72, .02), np.array(WOOD)); b.box('plank', c + [0, 0, h - .06], (r * .72, r * .72, .02), np.array(WOOD), rot(.78)); a = np.linspace(0, 6.2832, 17); [b.tube('iron', np.c_[c[0] + np.cos(a) * q, c[1] + np.sin(a) * q, np.full(17, c[2] + k)], np.full(17, .018), (.12, .11, .1), 5) for k, q in ((.1, r * 1.09), (h - .1, r * 1.09), (h * .36, r * 1.19), (h * .64, r * 1.19))]
 def hearth(b, c, a, w=2.2):      # a stone fireplace, looks to -y before it is turned
-    q = Body(); [lay(q, [(s * w / 2, -.35, z) for z in np.arange(.2, 1.7, .4)], (.24, .42, .195), col=.46) for s in (-1, 1)]; lay(q, [(0, -.38, 1.86)], (w / 2 + .42, .5, .17), col=.52); h = np.arange(2.2, 6.4, .42); [lay(q, [(0, -.2, z)], ((w / 2 + .2) * (1 - .10 * i * .6), .34 * (1 - .03 * i), .205), col=.44) for i, z in enumerate(h)]; lay(q, [(0, .02, .9)], (w / 2, .06, .8), col=.16); lay(q, [(0, -.55, .06)], (w / 2 + .3, .5, .08), col=.42); [pole(q, (-.5 + .1 * i, -.28 - .07 * i, .24 + .06 * i), (.5 - .06 * i, -.36 + .06 * i, .28 + .05 * i), .07, (.13, .085, .06), n=9, seed=i) for i in range(4)]; q.box('glow', (0, -.3, .19), (.42, .2, .03), (1, .32, .06)); fire_mesh(q, (0, -.32, .22), 1.1, 1.05); crow(q, (0, -.72, 2.03), .34, .4, col=.4, up=.3); b.join(q, rot(a), c)
+    q = Body(); [lay(q, [(s * w / 2, -.35, z) for z in np.arange(.2, 1.7, .4)], (.24, .42, .195), col=.46) for s in (-1, 1)]; lay(q, [(0, -.38, 1.86)], (w / 2 + .42, .5, .17), col=.52); h = np.arange(2.2, 6.4, .42); [lay(q, [(0, -.2, z)], ((w / 2 + .2) * (1 - .10 * i * .6), .34 * (1 - .03 * i), .205), col=.44) for i, z in enumerate(h)]; lay(q, [(0, .02, .9)], (w / 2, .06, .8), col=.16); lay(q, [(0, -.55, .06)], (w / 2 + .3, .5, .08), col=.42); [pole(q, (-.5 + .1 * i, -.28 - .07 * i, .24 + .06 * i), (.5 - .06 * i, -.36 + .06 * i, .28 + .05 * i), .07, (.13, .085, .06), n=9, seed=i) for i in range(4)]; Q.coals(q, (0, -.32, .15), .5, 34, 3, .06); crow(q, (0, -.72, 2.03), .34, .4, col=.4, up=.3); b.join(q, rot(a), c)
 def rug(b, c, w, l, col=(.34, .07, .06)): V = np.array([(c[0] + s * w / 2, c[1] + t * l / 2, c[2]) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); b.tris('carpet', V + [0, 0, .02], np.array([[0, 1, 2], [0, 2, 3]]), (.8, .8, .8), np.array([[0, 0], [1, 0], [1, l / w / 2], [0, l / w / 2]]))
 def inside_hall(kind, L, W, h):
     """0: the knights' eating hall; 1: the scribe's house. x along it, the door in the side at -y as in qua.hall"""
@@ -151,9 +151,9 @@ def inside_hall(kind, L, W, h):
         for x in (0, .35): b.box('cloth', (L * .55 + x, -.25, .885), (.15, .2, .012), (.78, .72, .58), rot(x))
     c = chandelier(); b.join(c, np.eye(3) * .8, (L * .5, 0, h + 5.2 if not kind else h + 5.6)); [sconce(b, (x, y1 + .1, 3.1), -np.pi / 2) for x in (s + .95, s * (n - 1.) + .95)]; return b
 BODY = dict(q_in_bay=(bay,), q_in_cross=(cross_way,), q_in_arm=(arm,), q_in_apse=(apse_in,), q_in_floor=(floor,), q_in_west=(west,), q_in_pew_0=(pew, 0), q_in_pew_1=(pew, 1), q_in_chand_0=(chandelier,), q_in_chand_1=(chandelier, True), q_in_throne=(throne,), q_in_altar=(altar,), q_in_candel=(candelabrum,), q_in_hall_0=(inside_hall, 0, 14., 8.4, 8.2), q_in_hall_1=(inside_hall, 1, 11., 7., 6.6))
-def stand(C, fires, windows, R):
+def stand(C, fires, windows, burns, R):
     """C(name, u, v, z, turn, size, tilt): qua's own axes (the church's door at v = 25)"""
-    Z, V0, X, Y = Q.TERR, 25., *Q.CC; light = lambda u, v, z, p, r: fires.append([u + X, v + V0 + Y, Z + z, p, r])
+    Z, V0, X, Y = Q.TERR, 25., *Q.CC; light = lambda u, v, z, p, r: fires.append([u + X, v + V0 + Y, Z + z, p, r, 2900.])
     for n in ('floor', 'west'): C('q_in_' + n, 0, V0, Z)
     for v in (8.6, 14.1, 19.6, 36.2): C('q_in_bay', -11, V0 + v + 5.5, Z, -np.pi / 2); C('q_in_bay', 11, V0 + v, Z, np.pi / 2); [light(s * 4.2, v + (0 if s > 0 else 5.5), 3.6, 9., 8.) for s in (-1, 1)]; [light(s * 8.3, v + 2.7, 4.2, 5., 7.) for s in (-1, 1)]
     C('q_in_cross', 0, V0 + 30.7, Z); C('q_in_arm', 0, V0 + 30.7, Z); C('q_in_arm', 0, V0 + 30.7, Z, np.pi); C('q_in_apse', 0, V0 + 41.7, Z); C('q_in_throne', 0, V0 + 43.7, Z + 1.22, 0, 1.05); C('q_in_altar', 0, V0 + 39.4, Z + .6); [light(s * 13.5, 30.7, 4., 14., 11.) for s in (-1, 1)]
@@ -171,4 +171,4 @@ def stand(C, fires, windows, R):
         for s in (-1, 1): windows.append([s * 5.2 + X, V0 + v + 2.75 + Y, Z + 17., -s, 0, 2.2, 5., 70. if s < 0 else 50., 90. if s < 0 else 40., 24.])
     windows.append([X, V0 + 1.1 + Y, Z + 15.5, 0, 1, 4.6, 6., 60., 120., 30.])
     for n, u, v, z, a, k in (('q_in_hall_0', -54, 34, Q.WEST, .22, 1.), ('q_in_hall_1', 36, 32, Q.EAST, -.1, 1.), ('q_in_hall_1', -40, 56, Q.WEST, .9, 1.), ('q_in_hall_0', 40, 6, Q.EAST, 1.75, .9)):
-        C(n, u, v, z, a, k); L, h = (14., 8.2) if n[-1] == '0' else (11., 6.6); c, s = np.cos(a), np.sin(a); [fires.append([u + X + (x * c - y * s) * k, v + Y + (x * s + y * c) * k, z + q * k, p, r]) for x, y, q, p, r in ((L * .5, 0, 3.8, 24., 9.), (L - 1.9, 0, 1.2, 26., 8.))]
+        C(n, u, v, z, a, k); L, h = (14., 8.2) if n[-1] == '0' else (11., 6.6); c, s = np.cos(a), np.sin(a); [fires.append([u + X + (x * c - y * s) * k, v + Y + (x * s + y * c) * k, z + q * k, p, r, 2700. if q > 3 else 2150.]) for x, y, q, p, r in ((L * .5, 0, 3.8, 24., 9.), (L - 1.9, 0, 1.2, 26., 8.))]; x = L - 1.; burns.append([u + X + x * c * k, v + Y + x * s * k, z + .22 * k, 3, .92 * k, False])

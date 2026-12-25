@@ -25,9 +25,10 @@ def fir_stuff():      # the photographed firs
 fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
 def houses(): nhap.surfaces(say); chat.houses(); lib.save_directory(chat.HOME, False, True); say('what houses are made of')
 def furniture(): nhap.surfaces(say); chat.furniture(); lib.save_directory(chat.HOME, False, True); say('the furniture of Crowspire')
+def fire(): nhap.surfaces(say); chat.fire(); chat.flame(); chat.glass(); lib.save_directory(chat.HOME, False, True); say('what burns')
 def crow(): chat.crow(); lib.save_directory(chat.HOME, False, True); say('the stuffs of the cliffs and the fortress')
 def bodies(only=None):
-    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', blaze='M_LuaKhoi', spark='M_TanLua', than='M_Than', melt='M_SapChay', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
     l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
     for n in l:
         if time.time() - t > 400: say('more to do from ' + n); break
@@ -35,7 +36,7 @@ def bodies(only=None):
         for p in lib.list_assets(NAN + n, True):
             o = lib.load_asset(p)
             if not isinstance(o, unreal.StaticMesh): continue
-            dress(o, table); s = o.get_editor_property('nanite_settings'); still = n in WATER + AIR; put(s, enabled=not still); not still and n.startswith(('palm', 'hibiscus', 'dune', 'broadleaf')) and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); k += 1
+            dress(o, table); s = o.get_editor_property('nanite_settings'); still = n in WATER + AIR or n.startswith(('lua_', 'tia')); put(s, enabled=not still); not still and n.startswith(('palm', 'hibiscus', 'dune', 'broadleaf')) and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); k += 1
             if n.startswith(tuple(m['solid'])): put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     lib.save_directory(NAN, False, True); say('bodies', k, 'of', len(l))
 def begin():
@@ -68,7 +69,7 @@ def places():
         if k in AIR: c = quiet(a); c.set_editor_property('bounds_scale', 2.)
         elif k.startswith(SMALL): quiet(a, k.startswith(('hibiscus', 'broadleaf')))
         elif k == 'road_stones': quiet(a, True)      # one body from the pass to the harbour: its box would fill the village
-    lamps(m['lamps'], 'Vat'); [point(P(x, y, z), power, wide * 100., 'Vat') for x, y, z, power, wide in m.get('fires', [])]      # a lantern hangs on every post; a fire has light alone
+    lamps(m['lamps'], 'Vat'); [point(P(x, y, z), power, wide * 100., 'Vat', *more) for x, y, z, power, wide, *more in m.get('fires', [])]; burn(m)      # a lantern hangs on every post
     [window(P(x, y, z), P(x + nx, y + ny, z), w, h, 'Vat', *more) for x, y, z, nx, ny, w, h, *more in m.get('windows', [])]
     say('places', n, '%.0f s' % (time.time() - t))
 def lamps(l, name):
@@ -76,8 +77,16 @@ def lamps(l, name):
         for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'):
             f = spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, name, 'Den').static_mesh_component; f.set_cast_shadow(False); q.endswith('handle') or f.set_material(1, mat('M_Lua'))
         point(P(x, y, z + .02), 24., 1100., name)
-def point(at, power, wide, name):
-    a = folder(actors.spawn_actor_from_class(unreal.PointLight, at), name, 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=wide, use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5, cast_shadows=False, max_draw_distance=9000., max_distance_fade_range=2000.); return c
+def burn(m):      # the great fires: a body of flame, sparks above it, smoke of the engine's own (NiagaraToolsets), a light that trembles
+    smoke = lib.load_asset('/NiagaraToolsets/Templates/NS_Smoke_Plume') if lib.does_asset_exist('/NiagaraToolsets/Templates/NS_Smoke_Plume') else None; spark = body('tia'); lights = [a for a in actors.get_all_level_actors() if isinstance(a, unreal.PointLight)]
+    for i, (x, y, z, k, s, smoky) in enumerate(m.get('burns', [])):
+        a = spawn(body('lua_%d' % k), P(x, y, z), 0, s, label='lua_%d' % k); c = quiet(a); put(c, cached_max_draw_distance=16000.) if 0 else None; a = spawn(spark, P(x, y, z + .3 * s), 0, 1., label='tan_lua'); c = quiet(a); put(c, bounds_scale=260., ld_max_draw_distance=6000.)
+        if smoky and smoke: a = folder(actors.spawn_actor_from_object(smoke, P(x, y, z + .9 * s)), 'Vat', 'khoi_lua'); a.set_actor_scale3d(V(.8, .8, 1.) * (1.2 if k == 1 else .8))
+        l = min(lights, key=lambda a: unreal.MathLibrary.vector_distance(a.get_actor_location(), P(x, y, z + .6))); l = l if unreal.MathLibrary.vector_distance(l.get_actor_location(), P(x, y, z + .6)) < 350 else None
+        if l: put(l.point_light_component, light_function_material=lib.load_asset(chat.HOME + '/M_BapBung_%d' % (i % 3)), light_function_scale=V(1, 1, 1), light_function_fade_distance=7000.)
+    say('fires', len(m.get('burns', [])))
+def point(at, power, wide, name, warm=2150.):
+    a = folder(actors.spawn_actor_from_class(unreal.PointLight, at), name, 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=wide, use_temperature=True, temperature=warm, source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5, cast_shadows=False, max_draw_distance=9000., max_distance_fade_range=2000.); return c
 def window(at, to, w, h, name, down=55., power=7., reach=7.5):      # what falls out of a lit window: a soft patch on the ground, a shaft in the mist. The high windows of the church throw it far and steep
     r = unreal.MathLibrary.make_rot_from_x(V(to.x - at.x, to.y - at.y, -down * unreal.MathLibrary.vector_distance(at, to) / 100.)); a = folder(actors.spawn_actor_from_class(unreal.RectLight, at, r), name, 'SangCuaSo'); c = a.rect_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=reach * 100., source_width=w * 100., source_height=h * 100., barn_door_angle=70., barn_door_length=12., use_temperature=True, temperature=2300., volumetric_scattering_intensity=3., cast_shadows=reach > 12, max_draw_distance=6500., max_distance_fade_range=1500.); return a
 def trees():
