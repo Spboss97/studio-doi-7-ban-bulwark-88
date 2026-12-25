@@ -31,6 +31,16 @@ def stuff():
             o = lib.load_asset(p)
             if isinstance(o, unreal.StaticMesh): o.set_material(0, m); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s)
     crowns(); lib.save_directory(chat.HOME, False, True); say('stuff')
+def pics(n):      # colour and bumps of a photographed model
+    l = lib.list_assets(MAU + n, True); g = lambda *k: next(p.split('.')[0] for p in l if '/Textures/' in p and any(q in p for q in k)); return g('_diff'), g('_nor'), None
+SCAN = {'rock_moss_set_01': (.35, (.95, .93, .88, 1), .55), 'rock_moss_set_02': (.35, (.95, .93, .88, 1), .5), 'boulder_01': (.6, (.8, .78, .74, 1), .6), 'rock_face_01': (.6, (.8, .79, .75, 1), .55), 'rock_face_02': (.6, (.8, .79, .75, 1), .55), 'namaqualand_cliff_02': (.72, (.78, .78, .75, 1), .6), 'mountainside': (.6, (.85, .84, .8, 1), .55), 'dead_tree_trunk_02': (.45, (.8, .68, .55, 1), .35), 'dead_tree_trunk': (.45, (.8, .68, .55, 1), .35)}
+def scans():
+    for n, (grey, tint, moss) in SCAN.items():
+        m = chat.scan('M_Q_' + n, pics(n), grey, tint, moss)
+        for p in lib.list_assets(MAU + n, True):
+            o = lib.load_asset(p)
+            if isinstance(o, unreal.StaticMesh): o.set_material(0, m); put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    lib.save_directory(MAU, False, True); lib.save_directory(chat.HOME, False, True); say('scans')
 def crowns():      # the leaves and barks of the grown trees
     R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'
     def leaves(name, part, tint, lum, grey=.93): d = R + part; return chat.card(name, (d + '_CA', d + '_NT', None), tint, grey, 0, lum)
