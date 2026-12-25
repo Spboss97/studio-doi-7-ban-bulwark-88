@@ -30,7 +30,7 @@ def pier(b, x, y, top=SPR, low=6.3, r=.52, wall=None):
 def sconce(b, at_, a, n=3):      # an iron arm with candles on a wall; a: the way it looks
     p = np.asarray(at_, float); o = np.array([np.cos(a), np.sin(a), 0]); s = np.array([-o[1], o[0], 0]); b.beam('forged', p, p + o * .42, .035, .05, (.1, .1, .1)); b.beam('forged', p - [0, 0, .28], p + o * .34, .03, .03, (.1, .1, .1)); b.beam('forged', p + o * .42 - s * .3, p + o * .42 + s * .3, .05, .03, (.1, .1, .1))
     for i in range(n): c = p + o * .42 + s * (i - (n - 1) / 2) * .28; wax(b, c, .16 + .05 * (i % 2))
-def wax(b, c, h, r=.035): c = np.asarray(c, float); limb(b, 'wax', [c, c + [0, 0, h * .5], c + [0, 0, h]], [r * 1.25, r, r * .95], 8, (.74, .66, .50), .08, end=True); wick(b, c + [0, 0, h], r)
+def wax(b, c, h, r=.035): c = np.asarray(c, float); limb(b, 'wax', [c, c + [0, 0, h * .5], c + [0, 0, h]], [r * 1.12, r, r * .97], 14, (.74, .68, .56), .08, end=True); wick(b, c + [0, 0, h], r)
 def bay():      # one side bay: the pier at its near end, the arch to the aisle, a blind gallery, the vault of the aisle and half the nave's
     b = Body(); L = 5.5; pier(b, 0, 5.7, low=5.6, wall=np.pi / 2); w = panel(L, 5.6, 12.7, [(L / 2, 2.1, 0, 5.7)], y=5.4, b=b, seed=31)
     for y, s in ((5.36, 1), (6.04, -1)): ring_(b, L / 2, 2.1, 0, 5.7, y if s > 0 else y - .5, n=15, big=.36, out=.04)

@@ -299,8 +299,12 @@ def wick(b, p, r): p = np.asarray(p, float); b.box('iron', p + [0, 0, .006], (.0
 BLAZE = ((.62, 1.55), (.98, 2.55), (.50, 1.35), (.62, 1.0))      # half as wide, how tall: a camp fire, a great bowl, a small one, a hearth
 def blaze(k): r, h = BLAZE[k]; b = Body(); V = np.array([(x * r, y * r, z * h) for z in (0, 1) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], float); F = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7]] + [q for i in range(4) for q in ([i, (i + 1) % 4, (i + 1) % 4 + 4], [i, (i + 1) % 4 + 4, i + 4])]); b.tris('blaze', V, F, (1, 1, 1)); return b      # the room in which a fire burns: its stuff looks into it and paints tongues of flame there
 def sparks(n=34):      # glowing specks, all in one point: their stuff lets each one rise on its own way
-    b = Body(); rs = np.random.RandomState(8); s = .008; T = np.array([(0, 0, 1.6), (1, 0, -.5), (-.5, .87, -.5), (-.5, -.87, -.5)]) * s; F = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]])
+    b = Body(); rs = np.random.RandomState(8); s = .0045; T = np.array([(0, 0, 1.6), (1, 0, -.5), (-.5, .87, -.5), (-.5, -.87, -.5)]) * s; F = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]])
     for i in range(n): b.tris('spark', T * rs.uniform(.6, 1.3), F, tuple(rs.rand(3)))
+    return b
+def burnt(b, *names):      # wood that has caught: the stuff of the embers
+    for n in names or ('bark', 'cut', 'timber', 'wood'):
+        if n in b.p: q = Body(); q.p['than'] = b.p.pop(n); b.join(q)
     return b
 def coals(b, at_, r, n, seed=0, size=.07):      # charred lumps with fire in their cracks
     rs = np.random.RandomState(seed); q = Body()
@@ -313,7 +317,7 @@ def brazier(big=True):      # a wide iron bowl on a stone block, or a tall one o
         rr = .42; z = 1.05; [b.beam('iron', (np.cos(a) * .42, np.sin(a) * .42, 0), (np.cos(a) * .24, np.sin(a) * .24, 1.15), .05, .05, (.1, .1, .1)) for a in (0, 2.1, 4.2)]
     limb(b, 'iron', [(0, 0, z), (0, 0, z + .12), (0, 0, z + .3), (0, 0, z + .42)], [rr * .45, rr * .8, rr, rr * 1.06], 18, (.11, .105, .10), .02); a = np.linspace(0, 6.2832, 19); b.tube('iron', np.c_[np.cos(a) * rr * 1.04, np.sin(a) * rr * 1.04, np.full(19, z + .42)], np.full(19, .035), (.13, .12, .11), 6); rs = np.random.RandomState(4)
     coals(b, (0, 0, z + .33), rr * .86, 46 if big else 30, 4, .09 if big else .065)
-    for i in range(5): a = i * 1.3; pole(b, (np.cos(a) * rr * .8, np.sin(a) * rr * .8, z + .34), (-np.cos(a) * rr * .5, -np.sin(a) * rr * .5, z + .62), .05, (.12, .08, .06), n=7, seed=i)
+    for i in range(5): a = i * 1.3; pole(b, (np.cos(a) * rr * .8, np.sin(a) * rr * .8, z + .34), (-np.cos(a) * rr * .5, -np.sin(a) * rr * .5, z + .62), .05, (.12, .08, .06), n=7, seed=i); burnt(b)
     return b
 def banner_(seed):      # dark red cloth with the crow, hung from an iron bar; its back to +y
     b = Body(); b.beam('iron', (-.75, -.12, 0), (.75, -.12, 0), .05, .05, (.1, .1, .1)); n, m = 13, 22; X, Z = np.meshgrid(np.linspace(-.62, .62, n), np.linspace(0, -3.1, m)); rag = khoi.fbm(np.stack([X * 3 + seed, X * 0, X * 0], -1), 2); Zz = np.where(Z < -2.4, -2.4 + (Z + 2.4) * (.35 + 1.3 * np.abs(X) / .62 * .5 + rag * .6), Z); Y = -.12 - .06 * np.sin(X * 7 + seed) * np.abs(Z) / 3 - .05 * np.abs(Z) / 3; V = np.stack([X, Y, Zz], -1).reshape(-1, 3); i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); k = (i * n + j).ravel(); F = np.vstack([np.c_[k, k + n + 1, k + 1], np.c_[k, k + n, k + n + 1]]); c = np.tile([.30, .055, .05], (len(V), 1)) * (.7 + .5 * khoi.fbm(V * 2.2, 3))[:, None]; q = np.abs(X.ravel()) > .53; c[q] = (.34, .26, .14)

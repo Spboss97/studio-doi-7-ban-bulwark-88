@@ -298,7 +298,8 @@ def well(seed):
 def fire(seed):      # a ring of stones, crossed logs, flames
     rs = np.random.RandomState(seed); b = Body()
     for i in range(13): a = i * .483; put_rock(b, 60 + i, (.17, .14, .13), rot(a), (np.cos(a) * .72, np.sin(a) * .72, .05), (.35, .34, .33), n=10, cuts=9)
-    for i in range(7): a = i * .9; pole(b, (np.cos(a) * .55, np.sin(a) * .55, .02), (-np.cos(a) * .06, -np.sin(a) * .06, .62), .055, (.16, .14, .13), n=9, seed=i)
+    for i in range(7):      # logs leaning together: wood outside, burnt through where the fire has them
+        a = i * .9 + rs.normal() * .12; p, q = np.array((np.cos(a) * .58, np.sin(a) * .58, .03)), np.array((-np.cos(a + .5) * .10, -np.sin(a + .5) * .10, rs.uniform(.42, .64))); k = rs.uniform(.28, .42); pole(b, p, p + (q - p) * k, .056, (.16, .13, .11), n=9, seed=i); o = Body(); pole(o, p + (q - p) * (k - .03), q, .052, n=9, seed=i); b.join(Q.burnt(o))
     Q.coals(b, (0, 0, .03), .46, 54, 7, .06); [Q.coals(b, (np.cos(a) * .3, np.sin(a) * .3, .22), .02, 1, i, .05) for i, a in enumerate(np.arange(7) * .9)]
     return b
 def woodpile(seed):
