@@ -17,7 +17,7 @@ class Draw:
         if isinstance(v, V): join(v.p, p)
         else: p.set_pin_value({True: 'true', False: 'false'}.get(v, str(v)) if isinstance(v, bool) else str(v))
     def node(s, name, **a):
-        lib, f = name.split('.', 1); n = s.seat(s.G.add_call_function_node(LIB.get(lib, lib + ':') + f)); assert n, 'no function ' + name
+        lib, f = name.rsplit('.', 1); n = s.seat(s.G.add_call_function_node(LIB.get(lib, lib + ':') + f)); assert n, 'no function ' + name
         for k, v in a.items(): s.feed(n, k, v)
         return n
     def f(s, name, out='ReturnValue', **a): return V(pin(s.node(name, **a), out, True))
