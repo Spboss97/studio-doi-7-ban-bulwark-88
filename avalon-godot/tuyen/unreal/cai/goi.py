@@ -44,7 +44,7 @@ for i, q in enumerate(W):
     MESH.setdefault(q['stuff'], []).append((V[vi], N[vi], U, inv.reshape(-1, 3), np.c_[col[vi], np.ones(len(vi))], J4[vi], W4[vi]))
 print('clothes', flush=True)
 # --- the body where it shows
-TEX = {'3_SkinHand': 'skin_limb', '3_Fingernail': 'skin_limb', '3_SkinForearm': 'skin_limb', '5_Sclera': 'eyewhite', '5_Pupil': 'iris', '5_Iris': 'iris', '5_Lacrimal': 'skin_face0', '2_SkinNeck': 'skin_torso', '2_SkinHead': 'skin_torso', '2_SkinTorso': 'skin_torso', '1_SkinFace': 'skin_face', '1_Lip': 'lip', '1_Nostril': 'skin_face', '4_Tongue': 'mouth', '4_Teeth': 'teeth', '4_InnerMouth': 'mouth', '4_Gums': 'gums', '6_Eyelash': 'lash', '5_Cornea': 'cornea'}; TEX['5_Lacrimal'] = 'iris'
+TEX = {'3_SkinHand': 'skin_limb', '3_Fingernail': 'skin_limb', '3_SkinForearm': 'skin_limb', '5_Sclera': 'eyewhite', '5_Pupil': 'iris', '5_Iris': 'iris', '5_Lacrimal': 'skin_face0', '2_SkinNeck': 'skin_torso', '2_SkinHead': 'skin_torso', '2_SkinTorso': 'skin_torso', '1_SkinFace': 'skin_face', '1_Lip': 'lip', '1_Nostril': 'skin_face', '4_Tongue': 'mouth', '4_Teeth': 'teeth', '4_InnerMouth': 'mouth', '4_Gums': 'gums', '5_Cornea': 'cornea'}; TEX['5_Lacrimal'] = 'iris'
 for i, k in enumerate((0, 1, 2, 3, 4, 5, 6, 7)): f = glob.glob('%s/anh_%d.*' % (D, k))[0]; shutil.copy(f, '%s/than_%d%s' % (out, k, f[-4:]))
 hair = np.load(D + '/toc.npz'); ht = cKDTree(hair['P'][:, :12].reshape(-1, 3)); scarf = next(q for q in W if q['name'] == 'scarf')
 for i, n_ in enumerate(Q['mats']):

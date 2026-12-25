@@ -1,11 +1,11 @@
 """Cai anew, step 3: brown hair, strand by strand, with brows and a scalp shade.   python toc.py WORK_DIR   -> toc.npz (P strands x points x 3, R widths)"""
 import sys; from vai import *
-D = sys.argv[1]; Q = np.load(D + '/than.npz'); sd = np.load(D + '/than_d.npy'); rng = np.random.default_rng(11); smd = gaussian_filter(sd, .8); gr = [gaussian_filter(sd, 1.6, order=[int(i == a) for i in range(3)]) for a in range(3)]; grad = lambda p: unit(np.stack([at(g, p) for g in gr], -1))
+D = sys.argv[1]; Q = np.load(D + '/than.npz'); Q0 = np.load(D + '/than_goc.npz'); sd = np.load(D + '/than_d.npy'); rng = np.random.default_rng(11); smd = gaussian_filter(sd, .8); gr = [gaussian_filter(sd, 1.6, order=[int(i == a) for i in range(3)]) for a in range(3)]; grad = lambda p: unit(np.stack([at(g, p) for g in gr], -1))
 pick = [i for i, m in enumerate(Q['mats']) if m in ('2_SkinHead', '1_SkinFace', '2_SkinNeck')]
-def roots(n, mask, dens=None):
-    V, N, F, o = [], [], [], 0
+def roots(n, mask, dens=None):      # chosen on the pattern, set on his own face
+    V, N, F, o = [], [], [], 0; V0 = np.concatenate([Q0['V%d' % i] for i in pick])
     for i in pick: V.append(Q['V%d' % i]); N.append(Q['N%d' % i]); F.append(Q['I%d' % i] + o); o += len(V[-1])
-    V, N, F = map(np.concatenate, (V, N, F)); t = V[F]; a = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1); k = rng.choice(len(F), n * 14, p=a / a.sum()); u = rng.random((n * 14, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); w = np.c_[1 - u.sum(1), u]; p = (t[k] * w[..., None]).sum(1); m = unit((N[F[k]] * w[..., None]).sum(1)); ok = rng.random(len(p)) < mask(p, m); return p[ok][:n], m[ok][:n]
+    V, N, F = map(np.concatenate, (V, N, F)); t, t0 = V[F], V0[F]; a = np.linalg.norm(np.cross(t0[:, 1] - t0[:, 0], t0[:, 2] - t0[:, 0]), axis=1); k = rng.choice(len(F), n * 14, p=a / a.sum()); u = rng.random((n * 14, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); w = np.c_[1 - u.sum(1), u]; p = (t[k] * w[..., None]).sum(1); m = unit((N[F[k]] * w[..., None]).sum(1)); ok = rng.random(len(p)) < mask((t0[k] * w[..., None]).sum(1), m); return p[ok][:n], m[ok][:n]
 C = np.array([0., .015, 1.70]); ph = lambda p: np.degrees(np.abs(np.arctan2(p[:, 0], -(p[:, 1] - .015))))      # 0 in front, 180 behind
 def scalp(p, m):      # the line of the hair round the head; soft at the edge
     a = ph(p); z = np.interp(a, [0, 18, 34, 48, 62, 76, 86, 97, 112, 128, 150, 180], [1.757, 1.758, 1.768, 1.750, 1.722, 1.684, 1.690, 1.722, 1.708, 1.655, 1.618, 1.612]); ear = (np.abs(p[:, 0]) > .0715) & (p[:, 2] < 1.722) & (p[:, 1] < .048) & (a > 72); return smooth(-.004, .007, p[:, 2] - z + .002 * np.sin(a * .9) + .003 * np.sin(p[:, 0] * 410 + 1) + rng.normal(size=len(p)) * .0028) * ~ear
@@ -24,13 +24,30 @@ n = 26000; p, m = roots(n, scalp); d, k = cKDTree(cp + np.c_[np.sign(cp[:, 0] - 
 L = cl[k[:, 0]] * rng.uniform(.80, 1.03, n); own = grow(p, m, L, lay[k[:, 0]] * rng.uniform(.75, 1.2, n), 0, 2); t = np.linspace(0, 1, K)[None, :, None]; off = (p - cp[k[:, 0]])[:, None]; g0 = G[k[:, 0]]; tuft = g0 + off * (1 - .72 * smooth(0, .9, t)) + rng.normal(size=(n, 1, 3)) * .0016 * t
 c = smooth(.05, .75, t) * .92; P = own * (1 - c) + tuft * c; P += rng.normal(size=(n, 1, 3)) * .0009 * t; loose = rng.random(n) < .035; P[loose] = wave(P[loose], L[loose], rng.uniform(.004, .012, loose.sum()), rng.uniform(1, 2, loose.sum()), rng.uniform(0, 6, loose.sum()), unit(rng.normal(size=(loose.sum(), 3))))
 q = P[:, 1:].reshape(-1, 3); s = at(sd, q); q += grad(q) * np.maximum(.0022 - s, 0)[:, None]; P[:, 1:] = q.reshape(n, K - 1, 3); R = np.interp(np.linspace(0, 1, K), [0, .15, .7, 1], [.8, 1, .85, .15])[None] * rng.uniform(.8, 1.15, (n, 1))
-# brows: short hairs along two arches over the eyes
-B = []
+bad = ((ph(P[:, 2:].reshape(-1, 3)).reshape(n, -1) < 42) & (P[:, 2:, 2] < 1.752) & (P[:, 2:, 1] < -.05)).any(1); P, R, k = P[~bad], R[~bad], k[~bad]; print(bad.sum(), 'strands off the brow')      # none lies across the forehead
+# brows: full and dark, along two arches over the eyes; and their shade on the skin
+from PIL import Image
+tri = lambda *w: (lambda i: BVHTree.FromPolygons(np.concatenate([Q['V%d' % j] for j in i]).tolist(), np.concatenate([Q['I%d' % j] + o for j, o in zip(i, np.cumsum([0] + [len(Q['V%d' % j]) for j in i]))]).tolist()))([j for j, m in enumerate(Q['mats']) if m in w]); face, eyes = tri('1_SkinFace'), tri('5_Sclera', '5_Iris', '5_Pupil', '5_Cornea', '5_Lacrimal'); fi = list(Q['mats']).index('1_SkinFace'); FV, FI, FU = (Q['%s%d' % (c, fi)] for c in 'VIU'); im = np.asarray(Image.open(D + '/goc_7.jpg').convert('RGB')).astype(float); S = im.shape[0]; ink = np.zeros((S, S)); B = []
 for g in (1, -1):
-    m_ = 420; u = rng.random(m_) ** .9; x = -.0035 + g * (.013 + .040 * u); z = 1.7038 + .0065 * np.sin(np.clip(u * 1.15, 0, 1) * np.pi * .80) - .0045 * u ** 3 + rng.normal(size=m_) * .0017 * (1.15 - .8 * u); a = np.c_[x, np.full(m_, -.13), z]
-    tr = BVHTree.FromPolygons(Q['V%d' % pick[-1]].tolist(), Q['I%d' % pick[-1]].tolist()) if Q['mats'][pick[-1]] == '1_SkinFace' else BVHTree.FromPolygons(Q['V%d' % [i for i in pick if Q['mats'][i] == '1_SkinFace'][0]].tolist(), Q['I%d' % [i for i in pick if Q['mats'][i] == '1_SkinFace'][0]].tolist())
+    m_ = 800; u = rng.random(m_) ** .92; x = -.0035 + g * (.0115 + .0435 * u); z = 1.7040 + .0070 * np.sin(np.clip(u * 1.15, 0, 1) * np.pi * .80) - .0045 * u ** 3 + np.clip(rng.normal(size=m_), -1.7, 1.7) * .00165 * (1.15 - .80 * u); a = np.c_[x, np.full(m_, -.14), z]
     for i in range(m_):
-        h = tr.ray_cast(a[i].tolist(), (0, 1, 0), .2)
+        h = face.ray_cast(a[i].tolist(), (0, 1, 0), .2)
         if h[0] is None: continue
-        o, no = np.array(h[0]), np.array(h[1]); no *= -np.sign(no[1]) or 1; dr = unit(np.array([g * (.45 + .6 * u[i]), 0, .9 * (1 - u[i]) ** 1.3 - .22 * u[i]]) + rng.normal(size=3) * .16); dr = unit(dr - no * (dr @ no) + no * .22); l = rng.uniform(.006, .0095); tt = np.linspace(0, 1, 6)[:, None]; B.append(o - no * .0003 + dr * l * tt - no * l * .20 * tt ** 2)
-B = np.array(B); np.savez_compressed(D + '/toc.npz', P=P.astype('f4'), R=R.astype('f4'), B=B.astype('f4'), clump=k[:, 0]); print(len(P), 'strands', len(B), 'brow hairs', P[..., 2].min(), P[..., 1].min())
+        o, no = np.array(h[0]), np.array(h[1]); no *= -np.sign(no[1]) or 1; dr = unit(np.array([g * (.45 + .6 * u[i]), 0, .9 * (1 - u[i]) ** 1.3 - .22 * u[i]]) + rng.normal(size=3) * .15); dr = unit(dr - no * (dr @ no) + no * .20); l = rng.uniform(.0055, .0088); tt = np.linspace(0, 1, 6)[:, None]; B.append(o - no * .0003 + dr * l * tt - no * l * .19 * tt ** 2)
+        q = FV[FI[h[2]]]; e = np.linalg.lstsq(np.r_[q.T, np.ones((1, 3))], np.r_[o, 1], rcond=None)[0]; t = e @ FU[FI[h[2]]]; ink[int(np.clip((1 - t[1]) * S, 0, S - 1)), int(np.clip(t[0] * S, 0, S - 1))] += 1
+B = np.array(B); ink = gaussian_filter(ink, S / 1024 * 4.5); ink = np.clip(ink / np.percentile(ink[ink > ink.max() * .1], 60), 0, 1)[..., None] * .42; Image.fromarray((im * (1 - ink) + np.array([46, 30, 22]) * ink).round().astype('u1')).save(D + '/anh_7.jpg', quality=96)
+# lashes, one by one, from the very rim of the lids
+E = []; iris = Q['V%d' % list(Q['mats']).index('5_Iris')]
+for g in (1, -1):
+    xs = np.linspace(.0125, .0440, 64); rim = []
+    for x in xs:
+        zz = np.arange(1.680, 1.7135, .00018); hit = []
+        for z in zz: a = (-.0035 + g * x, -.14, z); f_, e_ = face.ray_cast(a, (0, 1, 0), .2), eyes.ray_cast(a, (0, 1, 0), .2); hit.append((e_[0] is not None and (f_[0] is None or e_[3] < f_[3]), f_[0]))
+        op = [i for i, h in enumerate(hit) if h[0]]
+        if len(op) < 4 or op[0] == 0 or op[-1] == len(hit) - 1 or hit[op[0] - 1][1] is None or hit[op[-1] + 1][1] is None: continue
+        rim.append((x, *hit[op[-1] + 1][1], *hit[op[0] - 1][1]))
+    rim = np.array(rim); rim = np.stack([gaussian_filter(c, 1.2, mode='nearest') for c in rim.T], -1); s0, s1 = rim[0, 0], rim[-1, 0]; print('lid', g, len(rim), rim[0].round(4), rim[-1].round(4))
+    for up, cnt, lo, hi in ((1, 210, .0086, .0122), (0, 90, .0038, .0058)):
+        t = np.clip((np.arange(cnt) + rng.uniform(-.4, .4, cnt)) / (cnt - 1), 0, 1); t = t if up else .12 + .88 * t; x = s0 + (s1 - s0) * t; o = np.stack([np.interp(x, rim[:, 0], rim[:, c]) for c in ((1, 2, 3) if up else (4, 5, 6))], -1); l = rng.uniform(lo, hi, cnt) * (.55 + .45 * np.sin(np.pi * np.clip(.12 + .80 * t, 0, 1)) + .15 * t); fan = g * (-.30 + 1.05 * t) + rng.normal(size=cnt) * .10; tt = np.linspace(0, 1, 8)[None, :, None]; l = l[:, None, None]
+        d0 = unit(np.c_[fan * .7, np.full(cnt, -1.), np.full(cnt, -.12 if up else -.45) + rng.normal(size=cnt) * .07])[:, None]; lift = np.c_[fan * .25, np.full(cnt, .18), np.full(cnt, .95 if up else -.25)][:, None]; E.append(o[:, None] + np.array([0, -.0002, 0]) + d0 * l * tt * (1 - .28 * tt) + lift * l * .62 * tt ** 2)
+E = np.concatenate(E); np.savez_compressed(D + '/toc.npz', P=P.astype('f4'), R=R.astype('f4'), B=B.astype('f4'), E=E.astype('f4'), clump=k[:, 0]); print(len(P), 'strands', len(B), 'brow hairs', len(E), 'lashes')
