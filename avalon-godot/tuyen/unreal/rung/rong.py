@@ -46,10 +46,11 @@ def wide(x, y):      # the new land before roads
     beach = SEA + np.where(sea > 0, -.075 * np.minimum(sea, 8) - 2.6 * smooth(8, 34, sea) + n2(x, y, .16, 74) * .5 * smooth(3, 10, sea), .075 * np.minimum(-sea, 17) + smooth(6, 15, -sea) * (.35 + n2(x, y, .13, 75) * 1.3)); return mix(beach, h, smooth(13, 38, -sea + 5 * n2(x, y, .06, 76))), a, ds, i
 def bare(x, y): s = np.maximum(np.abs(x), np.abs(y)); w = smooth(HOLD, 80, s); h, a, ds, i = wide(x, y); return mix(OLD(x, y), h, w), w, a, ds, i
 WAY_Z = None
+def shored(x, y): h = bare(x, y)[0]; rough = n2(x, y, .11) * .9; return basin(basin(h, x, y, TARN, TARN_Z, 9., rough)[0], x, y, MERE, MERE_Z, 25., rough)[0]
 def ways():      # every road keeps to an even slope: the land under it, smoothed along the way
     global WAY_Z
     if WAY_Z is not None: return WAY_Z
-    WAY_Z = [gaussian_filter1d(bare(q[:, 0], q[:, 1])[0], EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]; v = WAY_Z[0]; loop = lambda k, e: v[dist(LOOP, at(WAYS[k][e, 0]), at(WAYS[k][e, 1]))[1][0]]
+    WAY_Z = [gaussian_filter1d(shored(q[:, 0], q[:, 1]), EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]; v = WAY_Z[0]; loop = lambda k, e: v[dist(LOOP, at(WAYS[k][e, 0]), at(WAYS[k][e, 1]))[1][0]]
     for x, y, w in ((65, -21, 17.), (-26, 85.6, 11.)): i = np.flatnonzero(np.hypot(LOOP[:, 0] - x, LOOP[:, 1] - y) < w); v[i] = np.linspace(v[i[0]], v[i[-1]], len(i))      # level where a bridge carries the road over
     for k, z in ((9, TARN_Z + .55), (10, 0)): WAY_Z[k] = np.linspace(loop(k, 0), z or WAY_Z[k][-1], len(WAYS[k]))      # up to the tarn, up to the tower: one even climb
     for k in range(1, len(WAYS)):      # a road that leaves the ring begins at the ring's height
@@ -61,8 +62,7 @@ def basin(h, x, y, shore, z, far, rough):      # a lake lets the land come down 
     d, _ = dist(shore, x, y); d = np.where(inside(shore, x, y), d, -d); h = mix(z + .55 + .3 * rough, h, smooth(1.5, far, -d)); h = mix(z - .12 + (h - z) * .12, h, np.where(d > 0, 0, smooth(0, 3.2, -d + n2(x, y, .5, 31) * 1.6))) - np.where(d > 0, 2.2 * smooth(0, 9, d) + .1, 0); return h, d
 def ground(x, y, all_=False):
     x, y = np.asarray(x, float), np.asarray(y, float); h, w, a, ds, i = bare(x, y); rad = np.hypot(x, y); rough = n2(x, y, .11) * .9; fine = n2(x, y, .62, 5) * .22 + n2(x, y, 2.3, 9) * .06; q = [dist(l, x, y) for l in WAYS]; D = np.stack([k[0] for k in q]); dr = D.min(0); near = 1 / (D + .35) ** 3; Z = sum(m * v[k[1]] for m, v, k in zip(near, ways(), q)) / near.sum(0); sea = coast(x, y); fine = fine * mix(.3, 1, smooth(9, 26, -sea))
-    own = w * np.where(y < -135, np.where(x > 40, smooth(45.5, 53, x), smooth(-160, -150, y)), 1); h = mix(h, mix(Z, h, smooth(2.2, 9, dr)), own); fine = fine * np.where(y < -150, .45, 1); way = np.exp(-(dr / 1.9) ** 4); h = h + w * (fine * (1 - .75 * way) - way * .1 - .085 * np.exp(-((dr - .72) / .17) ** 2) * (.55 + 1.1 * (n2(x, y, .35, 12) + .4)))
-    h, dt = basin(h, x, y, TARN, TARN_Z, 9., rough); h, dm = basin(h, x, y, MERE, MERE_Z, 25., rough)
+    h, dt = basin(h, x, y, TARN, TARN_Z, 9., rough); h, dm = basin(h, x, y, MERE, MERE_Z, 25., rough); own = np.maximum(w, smooth(60.5, 63.5, np.maximum(np.abs(x), np.abs(y)))) * np.where(y < -135, np.where(x > 40, smooth(45.5, 53, x), smooth(-160, -150, y)), 1); h = mix(h, mix(Z, h, smooth(2.2, 9, dr)), own); fine = fine * np.where(y < -150, .45, 1); way = np.exp(-(dr / 1.9) ** 4); h = h + w * (fine * (1 - .75 * way) - way * .1 - .085 * np.exp(-((dr - .72) / .17) ** 2) * (.55 + 1.1 * (n2(x, y, .35, 12) + .4)))
     for S, on, v in ((r.STREAM, (y > 58) * 1., 0), (EAST, 1., 14.)):      # beds
         s, i = dist(S, x, y); zw, hw = S[i, 2], S[i, 3] * (1 + n2(x, y, .5, 3) * .7); k = np.where(np.isin(i, (0, len(S) - 1)), 0, 1) if v else 1
         if v: h = np.where(x > 47, mix(zw + .7 + .3 * rough, h, smooth(1.8, v - 10. * np.exp(-(np.hypot(x - 65, y + 21) / 11) ** 4), s)), h)
