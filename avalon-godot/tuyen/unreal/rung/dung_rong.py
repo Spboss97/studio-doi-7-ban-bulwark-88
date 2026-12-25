@@ -77,11 +77,11 @@ def lamps(l, name):
         for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'):
             f = spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, name, 'Den').static_mesh_component; f.set_cast_shadow(False); q.endswith('handle') or f.set_material(1, mat('M_Lua'))
         point(P(x, y, z + .02), 24., 1100., name)
-def burn(m):      # the great fires: a body of flame, sparks above it, smoke of the engine's own (NiagaraToolsets), a light that trembles
+def burn(m, name='Vat'):      # the great fires: a body of flame, sparks above it, smoke of the engine's own (NiagaraToolsets), a light that trembles
     smoke = lib.load_asset('/NiagaraToolsets/Templates/NS_Smoke_Plume') if lib.does_asset_exist('/NiagaraToolsets/Templates/NS_Smoke_Plume') else None; spark = body('tia'); lights = [a for a in actors.get_all_level_actors() if isinstance(a, unreal.PointLight)]
     for i, (x, y, z, k, s, smoky) in enumerate(m.get('burns', [])):
-        a = spawn(body('lua_%d' % k), P(x, y, z), 0, s, label='lua_%d' % k); c = quiet(a); put(c, cached_max_draw_distance=16000.) if 0 else None; a = spawn(spark, P(x, y, z + .3 * s), 0, 1., label='tan_lua'); c = quiet(a); put(c, bounds_scale=260., ld_max_draw_distance=6000.)
-        if smoky and smoke: a = folder(actors.spawn_actor_from_object(smoke, P(x, y, z + .9 * s)), 'Vat', 'khoi_lua'); a.set_actor_scale3d(V(.8, .8, 1.) * (1.2 if k == 1 else .8))
+        a = spawn(body('lua_%d' % k), P(x, y, z), 0, s, name, 'lua_%d' % k); c = quiet(a); put(c, cached_max_draw_distance=16000.) if 0 else None; a = spawn(spark, P(x, y, z + .3 * s), 0, 1., name, 'tan_lua'); c = quiet(a); put(c, bounds_scale=260., ld_max_draw_distance=6000.)
+        if smoky and smoke: a = folder(actors.spawn_actor_from_object(smoke, P(x, y, z + .9 * s)), name, 'khoi_lua'); a.set_actor_scale3d(V(.8, .8, 1.) * (1.2 if k == 1 else .8))
         l = min(lights, key=lambda a: unreal.MathLibrary.vector_distance(a.get_actor_location(), P(x, y, z + .6))); l = l if unreal.MathLibrary.vector_distance(l.get_actor_location(), P(x, y, z + .6)) < 350 else None
         if l: put(l.point_light_component, light_function_material=lib.load_asset(chat.HOME + '/M_BapBung_%d' % (i % 3)), light_function_scale=V(1, 1, 1), light_function_fade_distance=7000.)
     say('fires', len(m.get('burns', [])))
@@ -141,6 +141,7 @@ def village():
         if name.startswith(('tuft', 'leaves', 'falling', 'autumn', 'birch', 'spruce', 'shrub', 'embers')): c.set_collision_profile_name('NoCollision')
     say('its places', count, '%.0f s' % (time.time() - t))
     for l, power, wide in [(q, 14, 9) for q in m['lamps']] + [(q, 30, 8) for q in m['hearth']]: point(L.U3(l), power, wide * 100., 'Lang')
+    burn(dict(burns=[[v.x / 100, -v.y / 100, v.z / 100 - .25, 3, .55, False] for v in map(L.U3, m['hearth'])]), 'Lang')
     try: L.move(mesh, L.bring_people(mats))
     except Exception: say(traceback.format_exc())
     for q in m['smoke']: a = actors.spawn_actor_from_object(mesh[names.index('smoke_strong' if q[3] > .7 else 'smoke_thin')], L.U3(q)); a.set_actor_label('smoke'); c = quiet(a); c.set_editor_property('bounds_scale', 60.)

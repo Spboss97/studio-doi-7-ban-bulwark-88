@@ -19,7 +19,7 @@ class Mat:
     """a material being made: nodes by name, code in between"""
     def __init__(s, name, **props):
         p = HOME + '/' + name; s.m = lib.load_asset(p) if lib.does_asset_exist(p) else tools.create_asset(name, HOME, unreal.Material, unreal.MaterialFactoryNew()); mel.delete_all_material_expressions(s.m); s.at = {}; s.y = 0
-        for k, v in dict(used_with_instanced_static_meshes=True, used_with_nanite=True, **props).items(): s.m.set_editor_property(k, v)
+        for k, v in {'used_with_instanced_static_meshes': True, 'used_with_nanite': True, **props}.items(): s.m.set_editor_property(k, v)
     def node(s, cls, **k):
         e = mel.create_material_expression(s.m, X(cls), -1400, s.y); s.y += 130; [e.set_editor_property(a, b) for a, b in k.items()]; return e
     def get(s, n):
