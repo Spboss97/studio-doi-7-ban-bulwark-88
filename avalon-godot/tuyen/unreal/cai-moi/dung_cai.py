@@ -96,7 +96,9 @@ class Shots(L.Shots):      # and at the end the window looks at him from the fro
         if s.step == 'end': s.step = 'rest'; s.i = 0; s.hold(); levels.editor_set_game_view(True)
 def main():
   try:
-      say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE or '-CaiThao' in LINE else build(); parts_(); shots = Off() if '-CaiThao' in LINE else Shots('cai-moi')
+      say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE or '-CaiThao' in LINE else build(); parts_()
+      if '-KhongAnh' in LINE: say('DONE without pictures'); unreal.SystemLibrary.quit_editor(); return
+      shots = Off() if '-CaiThao' in LINE else Shots('cai-moi')
   except Exception: say(traceback.format_exc()); '-LangGiu' in LINE or unreal.SystemLibrary.quit_editor()
 
 if __name__ == '__main__': main()
