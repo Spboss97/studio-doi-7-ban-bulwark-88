@@ -24,7 +24,7 @@ def inside(poly, x, y):
 # ---- the plan ----
 ROADS = [curve(q) for q in ([(-66, 31), (-52, 25.5), (-41, 20.5), (-33, 16.4), (-27, 11.4), (-21.2, 4.6), (-16, -1), (-12.4, -3.7), (-8.4, -3), (-4.7, -1.2), (-2.4, 2.1), (-.2, 4.6), (2.1, 7.5), (5.6, 9.1), (9.9, 8.9), (14.4, 11.2), (17.9, 15.5), (21, 21.2), (24.3, 26.2), (29, 33), (37, 41), (50, 50), (64, 60)],
     [(-13.6, -3.4), (-12.3, -7.3), (-13.6, -11), (-16.9, -14.8), (-20.5, -18.6), (-24.5, -22), (-31, -27), (-42, -34), (-54, -40), (-66, -45)], [(-5.2, -1.6), (-3.9, -5.5), (-1.3, -9.4), (1.9, -12), (5.8, -13.9), (8.3, -16), (8.6, -19.5), (7.8, -23.5), (6.9, -29), (5, -37), (3, -48), (4, -66)])]
-S0 = [(-22, 66, 4.6, 1.7), (-19.5, 50, 3.6, 1.6), (-17.2, 40.2, 2.7, 1.5), (-15.5, 33.5, 1.9, 1.5), (-12.7, 25.4, 1., 1.5), (-9.2, 20.3, .5, 1.5), (-5.2, 16.4, .15, 1.4), (-4.2, 13.2, -.05, 1.3), (-5.4, 10, -.22, 1.35), (-4.2, 7.6, -.4, 1.3), (-2, 6, -.55, 1.25), (-.2, 4.6, -.62, 1.15), (1.7, 2.5, -.67, 1.25), (3, -.6, -.7, 1.35), (3.5, -3.3, -.73, 1.5), (5.4, -5.7, -.75, 1.8), (8.5, -6.5, -.75, 2.1), (12, -6.4, -.75, 2.5), (16.5, -5.8, -.75, 3.2)]
+S0 = [(-22, 66, 4.6, 1.3), (-19.5, 50, 3.6, 1.2), (-17.2, 40.2, 2.7, 1.1), (-15.5, 33.5, 1.9, 1.05), (-12.7, 25.4, 1., 1.), (-9.2, 20.3, .5, .95), (-5.2, 16.4, .15, .9), (-4.2, 13.2, -.05, .85), (-5.4, 10, -.22, .95), (-4.2, 7.6, -.4, .9), (-2, 6, -.55, .85), (-.2, 4.6, -.62, .8), (1.7, 2.5, -.67, .85), (3, -.6, -.7, .95), (3.5, -3.3, -.73, 1.1), (5.4, -5.7, -.75, 1.35), (8.5, -6.5, -.75, 1.6), (12, -6.4, -.75, 2.1), (16.5, -5.8, -.75, 3.)]
 STREAM = curve(S0); LEVEL = -.75
 LAKE = curve([(13.5, -5), (19, -2.7), (22, .8), (26, 2.4), (32, 2), (40, .5), (47, -4), (49, -11), (45, -17), (38, -19), (31, -16.5), (25.5, -16), (22, -14.2), (19.6, -12), (17.6, -8.6), (13.8, -7.4)], close=True)
 BRINK = [('hard', curve([(-4.6, -13), (-1.6, -14.5), (.4, -16.6), (1, -19.5), (.5, -22.8), (-1.7, -25.9), (-4.9, -27.5), (-8.6, -28.8), (-12.6, -31), (-17, -35)])), ('soft', np.array([(-30, -46.), (-34, -30), (-22, -12), (-9, -9.5)]))]
@@ -42,7 +42,7 @@ def ground(x, y, all_=False):
     h = mix(zw + .75 + .3 * rough, h, mix(1, smooth(2.5, 13, ds), smooth(6, 16, y)))      # the land comes down to the stream where it runs out of the hills
     a, _ = plateau(UP, x, y, 9.); h = h + a * (2.9 + n2(x, y, .2, 4) * .8); b, hb = plateau(BRINK, x, y, 4.); h = h + b * 2.35 * np.exp(-(np.maximum(hb - 1.5, 0) / 6.5) ** 2)
     way = np.exp(-(dr / 1.9) ** 4); h = h + fine * (1 - .75 * way) - way * .1 - .085 * np.exp(-((dr - .72) / .17) ** 2) * (.55 + 1.1 * (n2(x, y, .35, 12) + .4))
-    t = smooth(.55, 1, ds / (hw + .95)); bed = zw - mix(.32, .55, smooth(8, 0, y)) - .12 * (1 - np.clip(ds / hw, 0, 1)) + n2(x, y, 1.9, 21) * .28; h = np.where(ds < 6, mix(bed, h, t), h)
+    t = smooth(.5, 1, ds / (hw + .75)); bed = zw - mix(.32, .55, smooth(8, 0, y)) - .12 * (1 - np.clip(ds / hw, 0, 1)) + n2(x, y, 1.9, 21) * .28; h = np.where(ds < 6, mix(bed, h, t), h)
     h = mix(LEVEL - .12 + (h - LEVEL) * .12, h, np.where(dl > 0, 0, smooth(0, 3.6, -dl + n2(x, y, .5, 31) * 1.6))) - np.where(dl > 0, 1.7 * smooth(0, 8, dl) + .1, 0)
     return (h, dict(dr=dr, ds=ds, hw=hw, dl=dl, r=r, up=a, brink=hb)) if all_ else h
 _H = []
@@ -81,29 +81,37 @@ def wander(rs, p, d, L, n, bend, up=.0, kink=.0):      # a way that turns as it 
         d = d + rs.normal(size=3) * bend * .55 + drift + [0, 0, up]; d = d + (rs.normal(size=3) * kink if rs.rand() < .3 else 0); d /= np.linalg.norm(d); o.append(o[-1] + d * s)
         if rs.rand() < .25: drift = rs.normal(size=3) * bend * .35
     return np.array(o)
+def bough(rs, p, d, L, n, wild, up, sag=0.):      # a way that turns as it goes, the same whatever the number of its steps
+    d = np.asarray(d, float) / np.linalg.norm(d); o = [np.asarray(p, float)]; s = L / n; turn = rs.normal(size=3) * wild * .55
+    for i in range(n):
+        d = d + rs.normal(size=3) * wild * np.sqrt(s) * .55 + turn * s + [0, 0, (up - sag * i / n) * s]
+        if rs.rand() < s * .9: d = d + rs.normal(size=3) * wild * .62; turn = rs.normal(size=3) * wild * .55      # an elbow
+        d /= np.linalg.norm(d); o.append(o[-1] + d * s)
+    return np.array(o)
 def oak(x, y, H, seed, lift=None):
     """an old bare oak, its roots lying on the very ground it stands on"""
-    rs = np.random.RandomState(seed * 101); b = Body(); k = H / 9.; gz = (lambda u, v: lie(u, v)) if lift is None else (lambda u, v: np.zeros(np.shape(u))); z0 = float(gz(at(x), at(y))[0]); bark = (.5, .5, .5); nr = rs.randint(8, 11); ang = np.sort(np.linspace(0, 2 * np.pi, nr, endpoint=False) + rs.uniform(-.25, .25, nr)); big = rs.uniform(.7, 1.25, nr)
-    r0 = .56 * k * rs.uniform(.95, 1.15); top = 3.1 * k * rs.uniform(.9, 1.15); lean = rs.normal(size=2) * .16; m = 30; t = np.linspace(0, 1, m); tr = np.stack([x + lean[0] * t * top + .16 * k * np.sin(t * 4 + seed), y + lean[1] * t * top + .13 * k * np.cos(t * 5 + seed), z0 - .35 + t * (top + .35)], 1); rad = r0 * (1 - .22 * t) * (1 + .2 * smooth(.72, 1, t))
+    rs = np.random.RandomState(seed * 101); b = Body(); k = H / 9.; gz = (lambda u, v: ground(u, v)) if lift is None else (lambda u, v: np.zeros(np.shape(u))); z0 = float(gz(at(x), at(y))[0]); bark = (.5, .5, .5); nr = rs.randint(8, 11); ang = np.sort(np.linspace(0, 2 * np.pi, nr, endpoint=False) + rs.uniform(-.25, .25, nr)); big = rs.uniform(.7, 1.25, nr)
+    r0 = .47 * k * rs.uniform(.95, 1.15); top = 2.7 * k * rs.uniform(.9, 1.2); lean = rs.normal(size=2) * .13; m = 34; t = np.linspace(0, 1, m); tr = np.stack([x + lean[0] * t * top + .15 * k * np.sin(t * 4 + seed), y + lean[1] * t * top + .13 * k * np.cos(t * 5 + seed), z0 - .35 + t * (top + .35)], 1); rad = r0 * (1 - .26 * t - .55 * smooth(.84, 1, t) * t)
     def flare(V, ring):
-        a = np.arctan2(ring[..., 1], ring[..., 0]); z = V[..., 2] - z0; e = np.exp(-np.maximum(z, 0) / (.52 * k)); f = sum(g * np.exp(-((np.angle(np.exp(1j * (a - q)))) / .24) ** 2) for q, g in zip(ang, big)); f2 = sum(g * np.exp(-((np.angle(np.exp(1j * (a - q - .15 * z)))) / .3) ** 2) for q, g in zip(ang, big)); return V + ring * ((f * 1.15 * e + .3 * e + .13 * f2) * r0)[..., None]
-    limb(b, 'bark', tr, rad, 56, bark, .16, 1.1, .9, flare, seed)
+        a = np.arctan2(ring[..., 1], ring[..., 0]); z = V[..., 2] - z0; e = np.exp(-np.maximum(z, 0) / (.5 * k)); f = sum(g * np.exp(-((np.angle(np.exp(1j * (a - q)))) / .24) ** 2) for q, g in zip(ang, big)); f2 = sum(g * np.exp(-((np.angle(np.exp(1j * (a - q - .22 * z)))) / .3) ** 2) for q, g in zip(ang, big)); return V + ring * ((f * 1.15 * e + .3 * e + .16 * f2) * r0)[..., None]
+    limb(b, 'bark', tr, rad, 56, bark, .17, 1.1, .9, flare, seed)
     for a, g in zip(ang, big):      # roots
         def root(p, a, r, L, deep):
-            n = max(6, int(L / .16)); q = np.zeros((n, 3)); u = np.array(p[:2]); 
+            n = max(6, int(L / .16)); q = np.zeros((n, 3)); u = np.array(p[:2])
             for i in range(n): q[i, :2] = u; a = a + rs.normal() * .24; u = u + np.array([np.cos(a), np.sin(a)]) * L / n
             f = np.linspace(0, 1, n); rr = r * (1 - f) ** .75 + .012; g0 = gz(q[:, 0], q[:, 1]); q[:, 2] = g0 + rr * (.5 - 1.15 * f ** 2) + (p[2] - g0[0]) * np.exp(-f * L / (.42 * k)) * 1. + np.sin(f * L * 3 + seed) * .035; limb(b, 'bark', q, rr, 14 if r > .08 else 7, bark, .16, .7, .8, None, a)
             if deep < 2:
                 for f0 in rs.uniform(.15, .8, rs.randint(2, 4) if deep == 0 else rs.randint(0, 3)): i = int(f0 * n); root(q[i], a + rs.choice([-1, 1]) * rs.uniform(.4, 1.), rr[i] * .72, L * (1 - f0) * rs.uniform(.6, 1.1) + .4, deep + 1)
         root((x + np.cos(a) * r0 * 1.1, y + np.sin(a) * r0 * 1.1, z0 + .3 * k * g), a, .19 * k * g, rs.uniform(2., 3.9) * k * g, 0)
-    def grow(p, d, L, r, deep):
-        n = max(4, int(L / (.2 if deep < 2 else .13))); q = wander(rs, p, d, L, n, (.2, .27, .33, .4, .45)[min(deep, 4)], (.055, .03, .02, .0, .0)[min(deep, 4)], .35); f = np.linspace(0, 1, n + 1); rr = r * (1 - f * (.62 if deep < 3 else .8)); limb(b, 'bark', q, np.maximum(rr, .0045), (22, 14, 8, 5, 4)[min(deep, 4)], bark, .17 if deep < 2 else .1, .8, 1., None, L)
-        if deep >= 4 or L < .22: return
-        kids = (5, 6, 5, 4)[deep]; e = unit(q[-1] - q[-2])
-        for f0 in np.r_[1., np.sort(rs.uniform(.22, .98, kids))]:
-            i = min(n, int(round(f0 * n))); d0 = unit(q[i] - q[max(i - 1, 0)]) if i else e; side = unit(np.cross(d0, rs.normal(size=3))); a = .25 if f0 == 1. else rs.uniform(.65, 1.15); grow(q[i], d0 * np.cos(a) + side * np.sin(a) + [0, 0, .12], L * (rs.uniform(.5, .72) if deep else rs.uniform(.42, .66)) * (1.05 - .35 * f0), max(rr[i] * (.9 if f0 == 1. else rs.uniform(.48, .7)), .006), deep + 1)
-    ml = rs.randint(5, 7); a0 = rs.rand() * 6.28
-    for i in range(ml): a = a0 + i * 2 * np.pi / ml + rs.normal() * .25; s = 1 - (.42 * rs.rand() if i else .0); j = int(np.clip(s, .5, 1) * (m - 1)); el = rs.uniform(.35, .95); grow(tr[j], [np.cos(a) * np.cos(el), np.sin(a) * np.cos(el), np.sin(el)], rs.uniform(2.3, 3.4) * k, r0 * rs.uniform(.42, .62), 0)
+    def grow(p, d, L, r, deep):      # boughs bend in elbows; every order is about half as long as the last and leaves it sideways and upwards
+        n = max(5, int(L / (.17 if deep < 2 else .12))); q = bough(rs, p, d, L, n, (.62, .8, 1., 1.2, 1.3)[deep], (.10, .16, .2, .15, .1)[deep]); f = np.linspace(0, 1, n + 1); rr = np.maximum(r * (1 - f * (.7 if deep < 3 else .75)), .007); limb(b, 'bark', q, rr, (24, 14, 8, 5, 4)[deep], bark, .18 if deep < 2 else .1, .8, 1., None, L)
+        if deep >= 4 or L < .3: return
+        kids = (4, 5, 4, 3)[deep]; e = unit(q[-1] - q[-2]); way = rs.choice([-1, 1])
+        for j, f0 in enumerate(np.r_[1., np.linspace(.28, .9, kids) + rs.uniform(-.07, .07, kids)]):
+            i = min(n, int(round(f0 * n))); d0 = unit(q[i] - q[max(i - 1, 0)]); side = unit(np.cross(d0, [0, 0, 1.]) * way + rs.normal(size=3) * .45); way = -way; a = .3 if j == 0 else rs.uniform(.6, 1.05); grow(q[i], d0 * np.cos(a) + side * np.sin(a) + [0, 0, .14], L * (rs.uniform(.5, .68) if j == 0 else rs.uniform(.42, .62) * (1.15 - .4 * f0)), max(rr[i] * (.92 if j == 0 else rs.uniform(.5, .68)), .008), deep + 1)
+    ml = rs.randint(4, 6); a0 = rs.rand() * 6.28
+    for i in range(ml):      # two go up out of the top, the others leave the trunk lower and reach out
+        a = a0 + i * 2 * np.pi / ml + rs.normal() * .2; low = i % 5 in (1, 3, 4); j = int((rs.uniform(.58, .78) if low else rs.uniform(.84, .9)) * (m - 1)); el = rs.uniform(.25, .6) if low else rs.uniform(.75, 1.15); grow(tr[j] + np.array([np.cos(a), np.sin(a), 0]) * r0 * .15, [np.cos(a) * np.cos(el), np.sin(a) * np.cos(el), np.sin(el)], rs.uniform(3.4, 4.4) * k * (.86 if low else 1.), r0 * (rs.uniform(.38, .48) if low else rs.uniform(.56, .68)), 0)
     return b
 def snag(seed, H=9.):      # a dead thin conifer: a pole and drooping stubs
     rs = np.random.RandomState(seed + 500); b = Body(); m = 26; t = np.linspace(0, 1, m); p = np.stack([np.sin(t * 3 + seed) * .12, np.cos(t * 2.3 + seed) * .1, t * H - .2], 1); r = .13 * (1 - t) ** .8 + .012; limb(b, 'bark', p, r, 12, (.42, .42, .42), .14, .5, .5, None, seed)
@@ -133,14 +141,13 @@ def rock(seed, half=(1, 1, 1), n=26, cuts=16, rough=.05):      # a round cube cu
     s = half.min(); o = seed * 3.1; g = unit(P); V = V + g * ((fbm(V / s * .9 + o, 4) - .5) * s * .32 + (.5 - np.abs(fbm(V / s * 2.6 + o, 4) - .5) * 2)[...] * s * rough * 2 + (fbm(V / s * 9 + o, 3) - .5) * s * .05)[:, None]; key = np.round(P * 9973).astype(int); _, inv = np.unique(key, axis=0, return_inverse=True); return V, F, inv.reshape(-1)
 def put_rock(b, seed, half, M=np.eye(3), pos=(0, 0, 0), col=(.5, .5, .5), **k):
     V, F, inv = rock(seed, half, **k); V = V @ np.asarray(M).T + np.asarray(pos); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); A = np.zeros((inv.max() + 1, 3)); [np.add.at(A, inv[F[:, i]], n) for i in range(3)]; b.add('rock', V, unit(A)[inv], F, col, V[:, :2])
-def cliff(line, seed, foot, tall, back=1):      # blocks standing shoulder to shoulder along an edge; `back` = which side the high ground is on
+def cliff(line, seed, foot, tall, back=1):      # tall blocks standing shoulder to shoulder along an edge, cracks between, broken ones at the foot; `back` = which side the high ground is on
     rs = np.random.RandomState(seed); b = Body(); s = 0.; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1))]
     while s < l[-1]:
-        w = rs.uniform(.85, 1.7); i = min(np.searchsorted(l, s + w / 2), len(line) - 2); p = line[i, :2]; t = unit(line[i + 1, :2] - line[i, :2]); q = np.array([-t[1], t[0]]) * back; up = float(lie(at(p[0] + q[0] * 1.6), at(p[1] + q[1] * 1.6))[0]); low = float(lie(at(p[0] - q[0] * 1.8), at(p[1] - q[1] * 1.8))[0]); z = low - .3; T = np.array([[t[0], q[0], 0], [t[1], q[1], 0], [0, 0, 1.]]); step = 0
-        while z < up - .1:
-            h = min(rs.uniform(.7, 1.5), max(up + .16 - z, .55)); d = rs.uniform(.75, 1.2); c = p + q * (d * .42 + step * rs.uniform(.1, .22) - .55) + t * rs.normal() * .06; put_rock(b, rs.randint(9999), (w * .56, d, h * .56), T @ rot(rs.normal() * .13), (c[0], c[1], z + h / 2), np.full(3, rs.uniform(.42, .56)), n=20, cuts=14); z += h * .93; step += 1
-        if rs.rand() < .65: c = p - q * rs.uniform(1.1, 2.1); k = rs.uniform(.25, .6); put_rock(b, rs.randint(9999), (k, k * .8, k * .7), rot(rs.rand() * 6), (c[0], c[1], float(lie(at(c[0]), at(c[1]))[0]) + k * .2), np.full(3, .5), n=16)
-        s += w * .9
+        w = rs.uniform(.7, 1.5); i = min(np.searchsorted(l, s + w / 2), len(line) - 2); p = line[i, :2]; t = unit(line[i + 1, :2] - line[i, :2]); q = np.array([-t[1], t[0]]) * back; up = float(ground(at(p[0] + q[0] * 1.6), at(p[1] + q[1] * 1.6))[0]); low = float(ground(at(p[0] - q[0] * 1.8), at(p[1] - q[1] * 1.8))[0]); T = np.array([[t[0], q[0], 0], [t[1], q[1], 0], [0, 0, 1.]]); h = up - low; out = rs.uniform(-.2, .28); parts = [1.] if h < 1.3 or rs.rand() < .45 else [(c := rs.uniform(.4, .66)), 1 - c]; z = low - .45
+        for j, f in enumerate(parts): e = f * (h + .45) + (rs.uniform(.02, .3) if j == len(parts) - 1 else .06); c = p + q * (.45 - out + j * rs.uniform(.05, .3)); put_rock(b, rs.randint(9999), (w * .57, rs.uniform(.75, 1.05), e / 2), T @ rot(rs.normal() * .1), (c[0], c[1], z + e / 2), np.full(3, rs.uniform(.42, .56)), n=24, cuts=9, rough=.08); z += e - .06
+        for _ in range(rs.randint(0, 3)): c = p - q * rs.uniform(.9, 2.3) + t * rs.normal() * .4; k = rs.uniform(.16, .5); put_rock(b, rs.randint(9999), (k, k * .85, k * .7), rot(rs.rand() * 6), (c[0], c[1], float(ground(at(c[0]), at(c[1]))[0]) + k * .2), np.full(3, .5), n=14)
+        s += w * .93
     return b
 WOOD = (.44, .42, .40)
 def pole(b, p0, p1, r, col=WOOD, stuff='timber', n=14, tip=0., seed=0., rough=.07):
@@ -212,10 +219,11 @@ def bridge(a=np.arctan2(5.4, 4.7), L=6., W=1.3):
             while x < L / 2: w = R.uniform(.3, .56); c = x + w / 2; sl = np.arctan(-2 * .62 * c / (L / 2) ** 2); q = np.array([[np.cos(sl), 0, -np.sin(sl)], [0, 1, 0], [np.sin(sl), 0, np.cos(sl)]]); M.append(q); P.append((c, y, z0 + rise(c) + .1 + k * .2)); H.append((w / 2 * .97, .19 if k < 2 else .235, .1 if k < 2 else .075)); x += w
         for x in (-L / 2 - .12, L / 2 + .12):
             for k in range(4): M.append(rot(R.normal() * .06)); P.append((x, y, z0 - .05 + k * .24)); H.append((.27, .27, .12))
+    for x in np.arange(-L / 2 - .3, L / 2 + .31, .2): u = np.clip(x, -L / 2, L / 2); sl = np.arctan(-2 * .62 * u / (L / 2) ** 2); M.append(np.array([[np.cos(sl), 0, -np.sin(sl)], [0, 1, 0], [np.sin(sl), 0, np.cos(sl)]])); P.append((x, 0, z0 + rise(u) - .11)); H.append((.13, W - .1, .1))      # what the paving lies on
     stones(b, P, np.array(H), np.array(M)); M, P, H = [], [], []
     for x in np.arange(-L / 2 - .35, L / 2 + .36, .27):
         y = -W + .2
-        while y < W - .15: w = R.uniform(.24, .42); sl = np.arctan(-2 * .62 * x / (L / 2) ** 2); q = np.array([[np.cos(sl), 0, -np.sin(sl)], [0, 1, 0], [np.sin(sl), 0, np.cos(sl)]]); M.append(q @ rot(R.normal() * .05)); P.append((x + R.normal() * .015, y + w / 2, z0 + rise(np.clip(x, -L / 2, L / 2)) - .03 + R.normal() * .012)); H.append((.128, w / 2 * .95, .1)); y += w
+        while y < W - .15: w = R.uniform(.24, .42); sl = np.arctan(-2 * .62 * x / (L / 2) ** 2); q = np.array([[np.cos(sl), 0, -np.sin(sl)], [0, 1, 0], [np.sin(sl), 0, np.cos(sl)]]); M.append(q @ rot(R.normal() * .05)); P.append((x + R.normal() * .015, y + w / 2, z0 + rise(np.clip(x, -L / 2, L / 2)) - .03 + R.normal() * .012)); H.append((.133, w / 2 * .98, .1)); y += w
     stones(b, P, np.array(H), np.array(M), .46, .4); o = Body(); return o.join(b, rot(a))
 def ruin():      # what is left of a small stone house, on the ground it stands on
     b = Body(); C = [np.array(q, float) for q in ((9.6, -26.6), (15.2, -22.6), (20.4, -26.2), (15.6, -32.2))]; walls = [(C[0], C[1], [(0, 1.1), (.1, 2.9), (.34, 2.5), (.42, 1.2), (.6, .55), (.72, .5), (.86, 2.6), (1, 2.9)]), (C[1], C[2], [(0, 2.9), (.12, 1.6), (.3, .6), (.55, .5), (.75, 1.3), (1, 1.7)]), (C[2], C[3], [(0, 1.7), (.3, 1.2), (.6, 2.2), (1, 2.6)]), (C[3], C[0], [(0, 2.6), (.25, 2.9), (.5, 2.3), (.72, .5), (.86, .4), (1, 1.4)])]; M, P, H = [], [], []
@@ -259,8 +267,8 @@ def sprig(seed, kind):
     return b
 def waters():
     """the stream as a sheet that runs down its bed: u along (metres), v across; colour: r white water, g how near the bank"""
-    b = Body(); s = STREAM[::2]; i = len(s) - int(np.argmin(np.linalg.norm(s[::-1, :2] - [13.8, -6.2], axis=1))); s = s[:i]; t = unit(np.gradient(s[:, :2], axis=0)); q = np.stack([-t[:, 1], t[:, 0]], 1); n = 17; v = np.linspace(-1, 1, n); w = s[:, 3] + 1.1; P = s[:, None, :2] + q[:, None] * (v[None] * w[:, None])[..., None]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s[:, :2], axis=0), axis=1))]; fall = np.abs(np.gradient(s[:, 2], L)); fall = np.convolve(np.pad(fall, 6, 'edge'), np.ones(13) / 13, 'valid'); z = s[:, 2][:, None] + (n2(P[..., 0], P[..., 1], 1.3, 60)) * np.clip(fall, .02, .12)[:, None] * 1.6
-    deep = z - lie(P[..., 0], P[..., 1]); foam = np.clip(smooth(.018, .1, fall)[:, None] * .75 + smooth(.22, .03, deep) * .45 + .3 * np.exp(-((L[:, None] - L[np.argmin(np.linalg.norm(s[:, :2] - [-.2, 4.6], axis=1))]) / 2.5) ** 2), 0, 1); C = np.stack([foam, np.clip(deep, 0, 1), smooth(9, 0, L[-1] - L)[:, None] * np.ones(n), np.ones_like(foam)], -1); m = len(s); V = np.concatenate([P, z[..., None]], -1); ii, jj = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); k = (ii * n + jj).ravel(); F = np.concatenate([np.stack([k, k + n + 1, k + 1], 1), np.stack([k, k + n, k + n + 1], 1)]); nz = np.cross(V.reshape(-1, 3)[F[0, 1]] - V.reshape(-1, 3)[F[0, 0]], V.reshape(-1, 3)[F[0, 2]] - V.reshape(-1, 3)[F[0, 0]])[2]; F = F if nz > 0 else F[:, ::-1]; U = np.stack([np.repeat(L[:, None], n, 1), v[None] * w[:, None]], -1); b.add('stream', V.reshape(-1, 3), np.tile([0, 0, 1.], (m * n, 1)), F, C.reshape(-1, 4), U.reshape(-1, 2)); return b
+    b = Body(); s = STREAM[::2]; i = len(s) - int(np.argmin(np.linalg.norm(s[::-1, :2] - [13.8, -6.2], axis=1))); s = s[:i]; t = unit(np.gradient(s[:, :2], axis=0)); q = np.stack([-t[:, 1], t[:, 0]], 1); n = 17; v = np.linspace(-1, 1, n); w = s[:, 3] + .8; P = s[:, None, :2] + q[:, None] * (v[None] * w[:, None])[..., None]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s[:, :2], axis=0), axis=1))]; fall = np.abs(np.gradient(s[:, 2], L)); fall = np.convolve(np.pad(fall, 6, 'edge'), np.ones(13) / 13, 'valid'); z = s[:, 2][:, None] + (n2(P[..., 0], P[..., 1], 1.3, 60)) * np.clip(fall, .02, .12)[:, None] * 1.6
+    deep = z - lie(P[..., 0], P[..., 1]); foam = np.clip(smooth(.012, .09, fall)[:, None] * .7 + smooth(.22, .03, deep) * .45 + .3 * np.exp(-((L[:, None] - L[np.argmin(np.linalg.norm(s[:, :2] - [-.2, 4.6], axis=1))]) / 2.5) ** 2), 0, 1); C = np.stack([foam, np.clip(deep, 0, 1), smooth(9, 0, L[-1] - L)[:, None] * np.ones(n), np.ones_like(foam)], -1); m = len(s); V = np.concatenate([P, z[..., None]], -1); ii, jj = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); k = (ii * n + jj).ravel(); F = np.concatenate([np.stack([k, k + n + 1, k + 1], 1), np.stack([k, k + n, k + n + 1], 1)]); nz = np.cross(V.reshape(-1, 3)[F[0, 1]] - V.reshape(-1, 3)[F[0, 0]], V.reshape(-1, 3)[F[0, 2]] - V.reshape(-1, 3)[F[0, 0]])[2]; F = F if nz > 0 else F[:, ::-1]; U = np.stack([np.repeat(L[:, None], n, 1), v[None] * w[:, None]], -1); b.add('stream', V.reshape(-1, 3), np.tile([0, 0, 1.], (m * n, 1)), F, C.reshape(-1, 4), U.reshape(-1, 2)); return b
 
 def stand_all(places, lamps, a, trees_):
     global R; R = np.random.RandomState(77)
@@ -280,12 +288,12 @@ def stand_all(places, lamps, a, trees_):
     gold = [(-28.9, 22.2), (-1.2, 23), (-14.3, 12.3), (-25.4, -16.3), (27.6, 10.5), (-10.4, -26), (7.6, -28.6), (-31.1, -18.8), (10, 24.5), (18.9, -27.5), (28, -20), (-19.5, 27), (26, -27.5), (-32, 8.6), (15, 29.5), (-36, -10)]; fir = [(-18.5, 24.7), (-8.1, 28.8), (23.4, -17.5), (26, -18.8), (21, -27.2), (.9, -28.3), (-5, -30.6), (-18.8, -27.4), (-21.6, -29.5), (-5.6, 24.2), (24, 16.6), (30.4, 8.9), (15.8, -34), (-12, 35.9), (1.6, 34.6), (-30.4, -20.5), (17.6, 25.6), (-27.4, -23), (30, 15), (-40, -12)]; dead = [(-6.8, -18), (-20.3, 14.6), (-26, -5.2), (20.6, -18.6), (6.9, 25.8), (23.8, 29.5), (-29.6, -12.4), (-3.1, 32), (-16.5, -27), (-28, -9.4)]
     for i, (x, y) in enumerate(dead): stand('snag_%d' % (i % 3), x, y, i * 2.1, R.uniform(.75, 1.05), -.1)
     trees = np.array(gold + fir + dead + [q[:2] for q in OAKS.values()] + [q[1][0, :2] for q in ()]); rim = []; more = []
-    c = R.uniform(-61, 61, (26000, 2)); r = np.hypot(c[:, 0], c[:, 1] * 1.02); ok = (r > 29) & (R.rand(len(c)) < smooth(28, 37, r)) & (np.min([dist(l, c[:, 0], c[:, 1])[0] for l in ROADS], 0) > 3) & (dist(STREAM, c[:, 0], c[:, 1])[0] > 3.2) & ~inside(LAKE, c[:, 0], c[:, 1]) & (dist(LAKE, c[:, 0], c[:, 1])[0] > 2.2)
+    c = R.uniform(-61, 61, (26000, 2)); r = np.hypot(c[:, 0], c[:, 1] * 1.02); ok = (r > 27.5) & (R.rand(len(c)) < smooth(26, 34, r)) & (np.min([dist(l, c[:, 0], c[:, 1])[0] for l in ROADS], 0) > 3) & (dist(STREAM, c[:, 0], c[:, 1])[0] > 3.2) & ~inside(LAKE, c[:, 0], c[:, 1]) & (dist(LAKE, c[:, 0], c[:, 1])[0] > 2.2)
     for x, y in c[ok]:      # the forest round about, thicker outwards
         q = np.vstack([trees] + ([np.array(rim)] if rim else []))
-        if np.linalg.norm(q - [x, y], axis=1).min() < R.uniform(2.6, 3.9): continue
+        if np.linalg.norm(q - [x, y], axis=1).min() < R.uniform(2.3, 3.5): continue
         rim.append((x, y)); more.append(('fir', 'gold', 'snag', 'fir', 'gold', 'fir')[R.randint(6)])
-        if len(rim) > 520: break
+        if len(rim) > 760: break
     trees_ += [dict(kind='gold', x=x, y=y) for x, y in gold] + [dict(kind='fir', x=x, y=y) for x, y in fir] + [dict(kind=k, x=x, y=y) for (x, y), k in zip(rim, more)]
     for t in trees_: t.update(z=float(lie(at(t['x']), at(t['y']))[0]) - .08, yaw=float(R.rand() * 360), size=float(R.uniform(.8, 1.15)), hue=float(R.rand()), n=int(R.randint(99)), x=float(t['x']), y=float(t['y']))
 def main():
