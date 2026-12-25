@@ -356,7 +356,7 @@ def sea():
     def sheet(X, Y, take):
         rad = np.hypot(X, Y); c, sh = coast(X, Y), head(X, Y); land_ = (np.abs(X) < HALF - .3) & (Y > LOW + .3) & (Y < TOP - .3); deep = np.where(land_, SEA - lie(X, Y), 40.); fs, cl = solid(X, Y); d = -fs - 1.6 * cl; d = np.clip(np.where((X > 95) & (Y > -60) & (Y < 90) & (rad >= 176), np.minimum(c, 60), d), -9, 60); ok = (d > -2.6) | (deep > -.3); n = X.shape[1]; i, j = np.meshgrid(np.arange(X.shape[0] - 1), np.arange(n - 1), indexing='ij'); k = (i * n + j).ravel(); o = (ok & (rad > 95)).ravel(); q = [k, k + 1, k + n, k + n + 1]; mx, my = X.ravel()[q].mean(0), Y.ravel()[q].mean(0); k = k[(o[q].any(0)) & take(mx, my)]; F = np.concatenate([np.stack([k, k + 1, k + n + 1], 1), np.stack([k, k + n + 1, k + n], 1)]); u, inv = np.unique(F, return_inverse=True); F = inv.reshape(-1, 3); V = np.stack([X, Y, np.full(X.shape, SEA)], -1).reshape(-1, 3)[u]; b.add('sea', V, np.tile([0, 0, 1.], (len(V), 1)), F, (1, 1, 1), np.stack([d.ravel()[u], deep.ravel()[u]], 1))
     boxes = ((100, 172, -48, 80), (-104, 120, -312, -128), (-166, 166, 100, 430)); hit = lambda x, y: np.any([(x > a) & (x < c) & (y > e) & (y < g) for a, c, e, g in boxes], 0)
-    for a, c, e, g in boxes: st = .45 if g < 200 else .8; v, w = np.linspace(a, c, int((c - a) / st)), np.linspace(e, g, int((g - e) / st)); sheet(*np.meshgrid(v, w), (lambda x, y: x > 0 * x - 1e9) if a > 0 else (lambda x, y: ~((x > 100) & (y > -48))))
+    for a, c, e, g in boxes: st = .45 if g < 200 else .8; v, w = np.linspace(a, c, int((c - a) / st)), np.linspace(e, g, int((g - e) / st)); sheet(*np.meshgrid(v, w), lambda x, y: x > -1e9)
     def far(k):
         l = list(k)
         while l[-1] < 2600: l.append(l[-1] + max(8, (l[-1] - 190) * .3))
