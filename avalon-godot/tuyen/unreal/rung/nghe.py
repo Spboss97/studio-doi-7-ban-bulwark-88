@@ -13,4 +13,6 @@ class Ear:
             try: code = open(f, encoding='utf8').read(); os.replace(f, f[:-3] + '.xong'); exec(compile(code, f, 'exec'), {'__name__': '__main__', '__file__': f, 'say': say, 'unreal': unreal, 'HERE': HERE})
             except Exception: say(traceback.format_exc())
             say('HET %.1f s' % (time.time() - t)); out.close(); s.busy = False; break
+unreal.load_object(None, '/Script/UnrealEd.Default__EditorPerformanceSettings').set_editor_property('bThrottleCPUWhenNotForeground', False)      # keeps working behind other windows
+unreal.SystemLibrary.execute_console_command(None, 't.MaxFPS 30')      # and leaves the graphics card to others
 EAR = Ear(); open(BOX + '/san-sang.txt', 'w').write(time.strftime('%H:%M:%S'))

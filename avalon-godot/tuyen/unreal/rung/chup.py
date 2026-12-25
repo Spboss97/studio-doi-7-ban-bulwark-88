@@ -13,7 +13,7 @@ class Shots:
     def tick(s, dt):
         try:
             now = time.time(); past = now - s.t; s.beat = (s.beat + [now])[-31:]
-            if s.step == 'wait' and past > s.settle and (len(s.beat) == 31 and now - s.beat[0] < 4 or past > 150):
+            if s.step == 'wait' and past > s.settle and (len(s.beat) == 31 and now - s.beat[0] < 5 or past > 150):
                 s.fps = (len(s.beat) - 1) / (now - s.beat[0]); s.cam.set_actor_location_and_rotation(s.eye, s.rot, False, False); unreal.AutomationLibrary.take_high_res_screenshot(s.size[0], s.size[1], s.file, s.cam); s.step = 'shoot'; s.t = now
             elif s.step == 'shoot' and (os.path.exists(s.file) and past > 2 or past > 90):
                 s.log.append('%s %s fps %.0f' % (s.l[s.i][0], os.path.exists(s.file), s.fps)); s.i += 1
