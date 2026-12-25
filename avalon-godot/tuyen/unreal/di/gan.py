@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 CLIPS = dict(idle='MM_Idle', walk='MF_Unarmed_Walk_Fwd', jog='MF_Unarmed_Jog_Fwd', jump='MM_Jump', fall='MM_Fall_Loop', land='MM_Land'); AT = TO + '/Di/Dong_tac/Cai_'
 def cloak():
     J = json.load(open(ROOT + '/cai-moi/lam/di_ao.json'))
-    for c, F in J['clips'].items():
+    for c, F in ((c, F) for c, F in J['clips'].items() if c in CLIPS):
         q = lib.load_asset(AT + CLIPS[c]); k = q.controller; n = unreal.AnimationLibrary.get_num_frames(q) + 1; k.open_bracket('cloak', False); ok = 0
         for b, name in enumerate(J['names']):
             k.add_bone_curve(name, False); K = [f[b] for f in F]; K = (K + [K[-1]] * n)[:n]; ok += k.set_bone_track_keys(name, [unreal.Vector(*v[:3]) for v in K], [unreal.Quat(*v[3:]) for v in K], [unreal.Vector(1, 1, 1)] * n, False)
