@@ -2,7 +2,7 @@
 import os, sys, time, traceback, unreal
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [ROOT + '/cai-moi', ROOT]; import dung_cai as C; from dung_cai import L, actors, levels, say, TO, LINE
 OUT = open(HERE + '/thu.txt', 'w', encoding='utf8'); w = lambda *a: (OUT.write(' '.join(str(x) for x in a) + '\n'), OUT.flush()); GS = unreal.GameplayStatics
-PLAN = [('stand', 2., 0, 0), ('walk', 5., 1, 0), ('stop', 1.5, 0, 0), ('run', 4., 1, 1), ('stop2', 1.5, 0, 0)]; SHOTS = [('walk', 1, 0, 90), ('walk', 1, 0, 90), ('walk', 1, 0, 150), ('run', 1, 1, 90), ('run', 1, 1, 90), ('run', 1, 1, 180), ('stand', 0, 0, 0)]
+PLAN = [('stand', 2., 0, 0), ('walk', 5., 1, 0), ('stop', 1.5, 0, 0), ('run', 4., 1, 1), ('stop2', 1.5, 0, 0)]; SHOTS = [('walk', 1, 0, 0), ('walk', 1, 0, 90), ('walk', 1, 0, -40), ('run', 1, 1, 0), ('run', 1, 1, 90), ('run', 1, 1, -40), ('run', 1, 1, 180), ('stand', 0, 0, 20)]
 class Try:
     def __init__(s): s.t0 = time.time(); s.i = -1; s.rows = {}; s.go = unreal.Vector(0, 1, 0); s.sh = 0; s.mode = 'begin'; s.h = unreal.register_slate_post_tick_callback(s.safe); levels.editor_request_begin_play()
     def safe(s, dt):
