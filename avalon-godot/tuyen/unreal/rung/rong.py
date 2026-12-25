@@ -7,7 +7,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d, map_coordinates
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)) + '/lang']
-import rung as r, khoi, lang as L, qua as Q, vach as V
+import rung as r, khoi, lang as L, qua as Q, trong as TRONG, vach as V
 from rung import OUT, HERE, WOOD, smooth, mix, n2, curve, inside, dist, plateau, at, limb, wander, put_rock, pole, band, stones, leafy, oak, unit, rot, fbm, Body
 N, NY, HALF, TOP, LOW, RAD, HOLD = 2647, 5860, 165.375, 425.25, -307.125, 159., 60.      # the same 0.125 m between two heights as before; inside HOLD nothing changes
 OLD = r.ground; OLDLIE = r.lie; LEVEL = r.LEVEL; TARN_Z, MERE_Z, SEA = 14.9, -4.4, -5.
@@ -548,7 +548,7 @@ def make(j):
 
 # ---- where everything stands ----
 SOLID = ('basalt', 'tower', 'arcade', 'flags', 'menhir', 'lintel', 'altar', 'sea_arch', 'crag', 'gold_rock', 'chalk', 'vach', 'needle', 'sea_gate', 'gorge', 'palm', 'wreck', 'cabin', 'stilts', 'pier', 'boat', 'timber_bridge', 'timber_long', 'quay', 'mole', 'crane', 'lighthouse', 'sloop', 'well', 'woodpile', 'dragon', 'elder', 'oakg', 'q_')
-def stand_all(places, lamps, trees_, fires):
+def stand_all(places, lamps, trees_, fires, windows):
     R = np.random.RandomState(159); old = json.load(open(OUT + '/rung.json'))
     def put(name, x, y, yaw=0., size=1., dz=0., tilt=0., z=None): places.append(dict(mesh=name, x=float(x), y=float(y), z=float((lie(at(x), at(y))[0] if z is None else z) + dz), yaw=float(np.degrees(yaw)), size=float(size), tilt=float(tilt)))
     def lamp(x, y, a): put('lamp', x, y, a); z = places[-1]['z']; c, s = np.cos(a), np.sin(a); lamps.append([x + .82 * c, y + .82 * s, z + 2.12])
@@ -689,7 +689,7 @@ def stand_all(places, lamps, trees_, fires):
     t = [q for q in trees_ if q['kind'] == 'oakg' and max(abs(q['x']), abs(q['y'])) > 62]; [trees_.remove(q) for q in t if min(dist(w, at(q['x']), at(q['y']))[0][0] for w in WAYS) < 5.5]      # wide low boughs
     b = [(p['x'], p['y'], 7. if p['mesh'] == 'timber_long' else 4.6) for p in places if p['mesh'].startswith('timber_')]; [places.remove(p) for p in list(places) if p['mesh'].startswith(('rock', 'trunk', 'stump', 'snag')) and any(np.hypot(p['x'] - x, p['y'] - y) < k for x, y, k in b)]      # nor through a bridge
     [places.remove(p) for p in list(places) if p['mesh'] == 'rock_3' and np.hypot(p['x'] - 73, p['y'] - 85) < 5.5]
-    Q.stand(put, lamp, lamps, fires, trees_, lie, np.random.RandomState(292))
+    Q.stand(put, lamp, lamps, fires, windows, trees_, lie, np.random.RandomState(292))
     # nothing that one could walk into stands on a road of the new land
     for p in places:
         x, y = p['x'], p['y']
@@ -761,13 +761,13 @@ def oakheart():
 def main():
     t0 = time.time(); only = sys.argv[1:]; say = lambda s: print('%5.1f s  %s' % (time.time() - t0, s), flush=True); jobs = []; keep = lambda name, fn, *a: jobs.append((name, fn, a)); ex, ey = PLACE['elder'][:2]
     keep('elder', 'oak', ex, ey, 23., 21); [keep('oakg_%d' % i, 'oak', 0., 0., 7.6 + .8 * i, 31 + i, 1) for i in range(4)]; [keep('%s_%s' % (k, w), k, w) for k in ('brook', 'pond') for w in 'ne']; keep('basalt', 'basalt', 7); keep('tower', 'tower'); keep('arcade_0', 'arcade', 1, 4, (2,)); keep('arcade_1', 'arcade', 2, 4, (0, 3)); keep('flags', 'flags', 1); [keep('menhir_%d' % i, 'menhir', i, 1.75 + .12 * i) for i in range(4)]; [keep('lintel_%d' % i, 'lintel', i) for i in range(2)]; keep('altar', 'altar', 1); keep('sea', 'sea'); keep('sea_arch', 'sea_arch', 4); keep('wreck', 'wreck', 5); keep('star', 'star', 0); [keep('%s_%d' % (k, i), k, i) for k, n in (('crag', 3), ('gold_rock', 3), ('chalk', 4), ('coral', 7), ('palm', 3), ('broadleaf', 2), ('hibiscus', 2), ('dune', 2), ('shell', 2)) for i in range(n)]; [keep('cabin_%d' % i, 'cabin', i, 6. - .5 * i, 4.4) for i in range(3)]; keep('stilts', 'stilts', 1); keep('pier', 'pier', 2); keep('boat', 'boat', 3); keep('timber_bridge', 'plankbridge', 4); keep('timber_long', 'plankbridge', 8, 12.6); keep('road_stones', 'road_stones'); [keep(k, k, 6) for k in ('quay', 'crane', 'netrack', 'lighthouse', 'mole', 'sloop')]; keep('well', 'well', 5); keep('fire', 'fire', 6); keep('woodpile', 'woodpile', 7); [keep('relic_%d' % i, 'relic', i) for i in range(3)]; keep('dragon', 'dragon', 9); [keep('caps_%d' % i, 'caps', i) for i in range(4)]; keep('drift', 'drift', 'drift'); keep('fly', 'drift', 'fly')
-    [keep(n, 'crow', n) for n in Q.BODY]; [keep('vach_%02d' % i, 'cliffs', i, CHUNKS) for i in range(CHUNKS)]; [keep('needle_%d' % i, 'needle', i + 1, 15. + 5 * i, 3.6 + i) for i in range(2)]; keep('sea_gate', 'sea_gate', 1); [keep('gorge_%d' % i, 'crow', 'gorge_%d' % i) for i in range(4)]
+    [keep(n, 'crow', n) for n in (*Q.BODY, *TRONG.BODY)]; [keep('vach_%02d' % i, 'cliffs', i, CHUNKS) for i in range(CHUNKS)]; [keep('needle_%d' % i, 'needle', i + 1, 15. + 5 * i, 3.6 + i) for i in range(2)]; keep('sea_gate', 'sea_gate', 1); [keep('gorge_%d' % i, 'crow', 'gorge_%d' % i) for i in range(4)]
     book = OUT + '/so_rong.json'; meshes = json.load(open(book)) if os.path.exists(book) else {}; todo = [j for j in jobs if not only or any(j[0].startswith(o) for o in only)]
     part = next((o for o in only if o.startswith('dat:')), None)
     if not only or 'dat' in only or part:
         with Pool(min(10, os.cpu_count())) as pool: land(pool, part and [float(v) for v in part[4:].split(',')]); say('land')
     if todo:
         with Pool(min(10, os.cpu_count())) as pool: meshes.update(pool.map(make, todo, 1)); say('bodies')
-    stand_all(places := [], lamps := [], trees_ := [], fires := []); oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
-    json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, windows=[[p['x'] + np.cos(p['yaw']) * -1.55 * p['size'] - np.sin(p['yaw']) * -2.45 * p['size'], p['y'] + np.sin(p['yaw']) * -1.55 * p['size'] + np.cos(p['yaw']) * -2.45 * p['size'], p['z'] + 1.4, np.sin(p['yaw']), -np.cos(p['yaw']), .9, 1.] for p in ([{**q, 'yaw': np.radians(q['yaw'])} for q in places if q['mesh'].startswith('cabin')])], level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
+    stand_all(places := [], lamps := [], trees_ := [], fires := [], windows := []); oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
+    json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, windows=[[p['x'] + np.cos(p['yaw']) * -1.55 * p['size'] - np.sin(p['yaw']) * -2.45 * p['size'], p['y'] + np.sin(p['yaw']) * -1.55 * p['size'] + np.cos(p['yaw']) * -2.45 * p['size'], p['z'] + 1.4, np.sin(p['yaw']), -np.cos(p['yaw']), .9, 1.] for p in ([{**q, 'yaw': np.radians(q['yaw'])} for q in places if q['mesh'].startswith('cabin')])] + windows, level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
 if __name__ == '__main__': main()

@@ -100,7 +100,7 @@ def bow(hw, spring, n=9, k=1.7, grow=0.):      # the line of a pointed arch, lef
 def window(b, c, hw, sill, spring, y=0., lights=2, deep=.42, glass='glass', bar=.09, seed=0):
     """stained glass behind stone bars, a moulded frame about it"""
     k = bow(hw, spring, 9); q = np.vstack([[(-hw, sill)], k, [(hw, sill)]]); V = np.c_[q[:, 0] + c, np.full(len(q), y + deep), q[:, 1]]; m = np.array([[c, y + deep, spring]]); F = np.array([[len(q), i, (i + 1) % len(q)] for i in range(len(q))]); V = np.vstack([V, m]); n = np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]]); F = F if n[1] < 0 else F[:, ::-1]
-    b.add(glass, V, np.tile([0, -1., 0], (len(V), 1)), F, (.8, .8, .8), np.c_[V[:, 0] - c + seed * 3.7, V[:, 2]])
+    b.add(glass, V, np.tile([0, -1., 0], (len(V), 1)), F, (.8, .8, .8), np.c_[V[:, 0] - c + seed * 3.7, V[:, 2]]); glass == 'glass' and b.add('daylight', V + [0, .03, 0], np.tile([0, 1., 0], (len(V), 1)), F[:, ::-1], (.8, .8, .8), np.c_[V[:, 0] - c + seed * 3.7, V[:, 2]])
     p = lambda l, dy: np.c_[l[:, 0] + c, np.full(len(l), y + dy), l[:, 1]]; o = bow(hw + .1, spring, 9); f = p(np.vstack([[(-hw - .1, sill)], o, [(hw + .1, sill)]]), .02); beam(b, f[:-1], f[1:], .2, .3, up=(0, 1, 0), col=.5); g = p(np.vstack([[(-hw + .02, sill)], k * [.97, 1], [(hw - .02, sill)]]), deep - .1); beam(b, g[:-1], g[1:], .14, .2, up=(0, 1, 0), col=.46); beam(b, (c - hw - .3, y - .04, sill - .1), (c + hw + .3, y - .04, sill - .1), .5, .2, col=.5)
     if lights > 1:
         w = 2 * hw / lights; top = spring - .12 * hw; s = [(-hw + w * i) for i in range(1, lights)]; beam(b, [(c + v, y + deep - .1, sill) for v in s], [(c + v, y + deep - .1, spring + float(crown(hw)) * (.3 if lights > 2 else .28)) for v in s], bar, bar * 2.1, up=(0, 1, 0))
@@ -357,7 +357,7 @@ def nave_bay(b=None, L=5.5, high=True):      # one bay of one side: x along it, 
 def front():      # between the two towers: the great door, a window over it, the gable
     b = Body(); W = 8.8; hw = 1.9; sp = 4.2; panel(W, -1, 27., [(W / 2, hw, -.2, sp), (W / 2, 2.6, 12., 18.4)], b=b, seed=1); window(b, W / 2, 2.6, 12., 18.4, lights=4, seed=3)
     for i in range(5): ring_(b, W / 2, hw + i * .42, 0, sp, -.25 * i, n=12, big=.42, out=.1, col=.42 + .03 * (i % 2)); lay(b, [(W / 2 + s * (hw + .21 + i * .42), -.25 * i + .2, z) for s in (-1, 1) for z in np.arange(.3, sp, .6)], (.17, .3, .29), col=.42 + .03 * (i % 2)); limb(b, 'gothic', [(W / 2 - hw - .05 - i * .42, -.25 * i - .14, 0), (W / 2 - hw - .05 - i * .42, -.25 * i - .14, sp)], [.09, .09], 8, (.5, .49, .47), 0); limb(b, 'gothic', [(W / 2 + hw + .05 + i * .42, -.25 * i - .14, 0), (W / 2 + hw + .05 + i * .42, -.25 * i - .14, sp)], [.09, .09], 8, (.5, .49, .47), 0)
-    door(b, W / 2, .35, 0, hw, sp - 0.); top = np.array([W / 2, -1.4, 11.6]); L = [np.array([W / 2 + s * 4.3, -1.4, 5.6]) for s in (-1, 1)]; [beam(b, q, top, .5, .5, col=.5) for q in L]
+    top = np.array([W / 2, -1.4, 11.6]); L = [np.array([W / 2 + s * 4.3, -1.4, 5.6]) for s in (-1, 1)]; [beam(b, q, top, .5, .5, col=.5) for q in L]
     for s, q in zip((-1, 1), L):
         for t in np.arange(.08, .95, .1): p = q + (top - q) * t; lay(b, [p + [s * .22, 0, .30]], (.13, .13, .13), rot(.7), .52)
         panel(.55, -1, 5.6, s0=-.55, y=-1.7, th=.55, b=(z := Body()), seed=4, bl=(.5, 1.1)); b.join(z, np.eye(3), (q[0], 0, 0)); pinnacle(b, q[0], -1.3, 5.7, 4.2, .8)
@@ -366,12 +366,12 @@ def front():      # between the two towers: the great door, a window over it, th
     for i in range(7): x = .9 + i * (W - 1.8) / 6; statue_niche(b, x, 23.2)
     g = lambda z: (W / 2 - W / 2 * (1 - (z - 27.) / 7.6), W / 2 + W / 2 * (1 - (z - 27.) / 7.6)); panel(W, 27., 34.3, [(W / 2, .9, 28.4, 30.4)], span=g, b=b, seed=7); window(b, W / 2, .9, 28.4, 30.4, seed=5); [beam(b, (W / 2 + s * W / 2, .2, 27.), (W / 2, .2, 34.8), .8, .3, col=.5) for s in (-1, 1)]; pinnacle(b, W / 2, .2, 34.6, 2.4, .5); return b
 def statue_niche(b, x, z): limb(b, 'gothic', [(x, -.18, z), (x, -.18, z + 1.2), (x, -.2, z + 1.9), (x, -.2, z + 2.15)], [.22, .19, .2, .08], 10, (.46, .45, .43), .06); limb(b, 'gothic', [(x, -.2, z + 2.1), (x, -.22, z + 2.35), (x, -.2, z + 2.5)], [.1, .13, .04], 9, (.46, .45, .43), .03); ring_(b, x, .42, 0, z + 1.9, 0., n=6, big=.18, out=.22)
-def transept(b, s):      # an arm of the cross, to s * x
-    W = 11.; q = Body(); D = 8.; panel(W, -FOOT, 21.2, [(W / 2, 2.7, 4., 13.)], b=q, seed=11); window(q, W / 2, 2.7, 4., 13., lights=4, seed=6); g = lambda z: (W / 2 - W / 2 * (1 - (z - 21.2) / 9.8), W / 2 + W / 2 * (1 - (z - 21.2) / 9.8)); panel(W, 21.2, 30.8, [(W / 2, .9, 23., 25.4)], span=g, b=q, seed=12); window(q, W / 2, .9, 23., 25.4, seed=7); [beam(q, (W / 2 + e * W / 2, .2, 21.2), (W / 2, .2, 31.4), .8, .32, col=.5) for e in (-1, 1)]
+def transept(b, s):      # an arm of the cross, to s * x, as far as the great tower; the aisles open into it
+    W = 11.; q = Body(); D = 13.5; panel(W, -FOOT, 21.2, [(W / 2, 2.7, 4., 13.)], b=q, seed=11); window(q, W / 2, 2.7, 4., 13., lights=4, seed=6); g = lambda z: (W / 2 - W / 2 * (1 - (z - 21.2) / 9.8), W / 2 + W / 2 * (1 - (z - 21.2) / 9.8)); panel(W, 21.2, 30.8, [(W / 2, .9, 23., 25.4)], span=g, b=q, seed=12); window(q, W / 2, .9, 23., 25.4, seed=7); [beam(q, (W / 2 + e * W / 2, .2, 21.2), (W / 2, .2, 31.4), .8, .32, col=.5) for e in (-1, 1)]
     for x in (0, W):
         for z0, z1, o in ((-FOOT, 6., 1.7), (6., 14., 1.2), (14., 20.5, .7)): p = Body(); panel(.7, z0, z1, s0=-.7, y=-o, b=p, seed=int(x) + 3); w = panel(o + .5, z0, z1, seed=4); p.join(w, rot(np.pi / 2), (.7, -o, 0)); p.join(w, rot(-np.pi / 2), (-.7, .5, 0)); lay(p, [(0, -o + .3, z1 + .1)], (.78, .5, .14), np.array([[1, 0, 0], [0, .9, -.43], [0, .43, .9]]), .5); q.join(p, np.eye(3), (x, 0, 0))
         pinnacle(q, x, .2, 21.2, 6., 1.2)
-    for e in (0, 1): w = Body(); panel(D, -FOOT, 21.2, [(D * .35, 1.1, 3., 11.)], b=w, seed=13); window(w, D * .35, 1.1, 3., 11., seed=8); balustrade(w, (0, .1), (D, .1), 21.3, 21.3, piers=False, tall=.8); q.join(w, rot(np.pi / 2), (W, 0, 0)) if e else q.join(w, rot(-np.pi / 2), (0, D, 0))
+    for e in (0, 1): w = Body(); c = 2.8 if e else D - 2.8; o = D - 2.75 if e else 2.75; panel(D, -FOOT, 21.2, [(c, 1.1, 3., 11.), (o, 2.1, 0., 5.5)], b=w, seed=13); window(w, c, 1.1, 3., 11., seed=8); balustrade(w, (0, .1), (D, .1), 21.3, 21.3, piers=False, tall=.8); q.join(w, rot(np.pi / 2), (W, 0, 0)) if e else q.join(w, rot(-np.pi / 2), (0, D, 0))
     slates(q, (0, D, 21.4), (0, 0, 21.4), (W / 2, 0, 31.2), (W / 2, D, 31.2), seed=9); slates(q, (W, 0, 21.4), (W, D, 21.4), (W / 2, D, 31.2), (W / 2, 0, 31.2), seed=10); b.join(q, rot(s * np.pi / 2), (s * 19., 36.2 if s < 0 else 25.2, 0)); return b
 def crossing(): b = square_tower(11.4, 21., 21., 2., seed=5, stages=2, pin=5., belfry=False); return b
 def apse():      # five sides round the altar's end, z as the rest; its middle at the origin, opens to -y
@@ -394,7 +394,7 @@ def hall(seed, L=14., W=8.4, h=8.2, foot=1., lit=True):      # a long house of t
     b = Body(); n = int(L / 3.4); s = L / n; rise = W * .72
     for e in (0, 1):
         q = Body(); holes = [(s * (i + .5), .62, 4.3, 6.2) for i in range(n)] + [(s * (i + .5), .5, 1.1, 2.6) for i in range(n) if i != 1 or e] + ([(s * 1.5, .8, -.1, 2.)] if not e else []); panel(L, -foot, h, holes, b=q, seed=seed + e); [window(q, *k, lights=2 if k[1] > .6 else 1, seed=seed + i) for i, k in enumerate(holes) if k[1] < .7]
-        if not e: door(q, s * 1.5, .3, 0, .8, 2.); ring_(q, s * 1.5, .8, 0, 2., 0., n=7, big=.3)
+        if not e: ring_(q, s * 1.5, .8, 0, 2., 0., n=7, big=.3)
         for i in range(n + 1): x = np.clip(s * i, .35, L - .35); [panel(x + .35, z0, z1, s0=x - .35, y=-o, th=.35, b=q, seed=i, bl=(.4, .7)) for z0, z1, o in ((-foot, 3.6, .8), (3.6, 7., .45))]; lay(q, [(x, -.5, 3.7), (x, -.25, 7.1)], (.42, .42, .1), np.array([[1, 0, 0], [0, .9, -.43], [0, .43, .9]]), .5)
         for z in (3.7, h + .1): m, l = fill(0, L, np.random.RandomState(3), .8, 1.3); lay(q, np.c_[m, np.full(len(m), -.05), np.full(len(m), z)], np.c_[l * .99, np.full(len(m), .2), np.full(len(m), .12)], col=.5)
         b.join(q, rot(np.pi * e), (0, -W / 2, 0) if not e else (L, W / 2, 0))
@@ -477,9 +477,9 @@ BODY = dict(q_court=(court,), q_terraces=(terraces,), q_seal=(seal,), q_church=(
     q_wood=(wood_bridge, 22.5, 4.2, 15.), q_bridge_0=(stone_bridge, 22.42, 4.4, .8, 20., 2), q_bridge_1=(stone_bridge, 23.7, 4.4, 0., 20., 3), q_bridge_2=(stone_bridge, 22.71, 4.4, -.1, 18., 2), q_hall_0=(hall, 4), q_hall_1=(hall, 9, 11., 7., 6.6), q_braz_0=(brazier, True), q_braz_1=(brazier, False), q_lych=(lych,), q_fence=(ironfence,), q_flock=(flock,), **{'q_wall_%d' % i: (walls, i) for i in range(4)}, **{'q_col_%d' % i: (crow_column, i) for i in range(3)}, **{'q_banner_%d' % i: (banner_, i) for i in range(2)}, **{'q_statue_%d' % i: (statue, i) for i in range(2)}, **{'q_tomb_%d' % i: (tomb, i) for i in range(7)}, **{'q_grave_%d' % i: (grave, i) for i in range(2)}, **{'q_crypt_%d' % i: (crypt, 3 + i, 4.4 - .8 * i, 5.6 - 1.2 * i, 3.5 - .4 * i) for i in range(2)}, **{'q_candle_%d' % i: (candles, i) for i in range(3)}, **{'q_crow_%d' % i: (crowbird, i) for i in range(2)}, **{'q_gnarl_%d' % i: (gnarl, 5 + i, 7. + 1.6 * i) for i in range(3)})
 def q_make(name):
     if name.startswith('gorge_'): return gorge_wall(int(name[6:]))
-    fn, *a = BODY[name]; return fn(*a)
+    import trong; fn, *a = {**BODY, **trong.BODY}[name]; return fn(*a)
 YARDF = np.array([(-24, 174.6), (28, 174.6), (28, 199.6), (-24, 199.6)], float)      # the fence of the graveyard
-def stand(put, lamp, lamps, fires, trees_, lie, R):
+def stand(put, lamp, lamps, fires, windows, trees_, lie, R):
     C = lambda n, u, v, z, a=0., k=1., t=0.: put(n, u + CC[0], v + CC[1], a, k, 0., t, z); hy = lambda p: np.hypot(p[0], p[1])
     for n in ('court', 'terraces', *['wall_%d' % i for i in range(4)]): C('q_' + n, 0, 0, 0)
     C('q_seal', 0, 0, ARENA + .02); C('q_church', 0, 25, TERR); [C('q_tower', s * 8.6, 29.2, TERR) for s in (-1, 1)]; C('q_crossing', 0, 55.7, TERR + 21.2); C('q_apse', 0, 66.7, TERR)
@@ -501,6 +501,7 @@ def stand(put, lamp, lamps, fires, trees_, lie, R):
     for i in range(46):      # the dead who were laid inside the walls
         s = -1 if i % 2 else 1; u, v = s * R.uniform(31, 60), R.uniform(12, 66)
         if inside(RING * .9, at(u), at(v))[0] and all(np.hypot(u - p, v - q) > w for p, q, w in ((-47, 35, 10), (42, 32, 8.5), (-37, 60, 7), (39, 13, 8), (32, 22, 2), (54, 24, 2), (-44, 44, 2), (-30, 22, 2), (-26.6, 42, 3), (26.6, 42, 3))): C('q_tomb_%d' % R.choice([0, 1, 2, 3, 5]), u, v, (WEST if u < 0 else EAST) - .3, R.normal() * .25, R.uniform(.95, 1.25), R.normal() * 5)
+    import trong; trong.stand(C, fires, windows, R)
     # the graveyard
     X, Y = GRAVE; put('q_lych', 7.8, 174.6, .06, 1.); taken = [(17.6, 195., 5.), (-16.6, 184., 5.), (20.5, 180.6, 4.4), (-17.5, 196.6, 3.6)]; put('q_crypt_0', 17.6, 195., -.25, 1., -.1); put('q_crypt_0', -16.6, 184., 1.45, 1., -.1); put('q_crypt_1', 20.5, 180.8, -1.9, 1., -.1); put('q_crypt_1', -17.5, 197., .3, 1., -.1); way = lambda x, y: min(dist(l, at(x), at(y))[0][0] for l in NW)
     for j, (x, y) in enumerate((( 1.6, 181.2), (11., 193.), (-9.5, 189.))): put('q_gnarl_%d' % j, x, y, j * 2., (.9, 1., .8)[j]) if way(x, y) > 1.7 else put('q_gnarl_%d' % j, x + 2.4, y - 1.4, j * 2., .9); taken.append((x, y, 1.9))
