@@ -24,9 +24,10 @@ def fir_stuff():      # the photographed firs
     lib.save_directory(d.MAU + 'fir_tree_01', False, True)
 fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
 def houses(): nhap.surfaces(say); chat.houses(); lib.save_directory(chat.HOME, False, True); say('what houses are made of')
+def furniture(): nhap.surfaces(say); chat.furniture(); lib.save_directory(chat.HOME, False, True); say('the furniture of Crowspire')
 def crow(): chat.crow(); lib.save_directory(chat.HOME, False, True); say('the stuffs of the cliffs and the fortress')
 def bodies(only=None):
-    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', flock='M_DanQua', pane='M_CuaSo'); table = {k: mat(v) for k, v in names.items()}
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
     l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
     for n in l:
         if time.time() - t > 400: say('more to do from ' + n); break

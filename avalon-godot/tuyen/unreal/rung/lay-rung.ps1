@@ -1,5 +1,5 @@
 # lay-rung.ps1 COMMIT : the tools of the forest map of that commit into E:\AI\Avalon-Rung
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; $to = 'E:\AI\Avalon-Rung'
 $base = "https://raw.githubusercontent.com/Spboss97/studio-doi-7-ban-bulwark-88/$($args[0])/avalon-godot/tuyen/unreal/"
-foreach ($f in 'nghe.py', 'nhap.py', 'rung.py', 'rong.py', 'qua.py', 'trong.py', 'vach.py', 'dung_rong.py', 'chat.py', 'dung_rung.py', 'chup.py', 'cay.py', 'may.json', 'lay-rung.ps1') { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 40 -OutFile "$to\$f" ($base + 'rung/' + $f); "ok $f" } catch { "THIEU $f" } }
+foreach ($f in 'nghe.py', 'nhap.py', 'rung.py', 'rong.py', 'qua.py', 'trong.py', 'det.py', 'vach.py', 'dung_rong.py', 'chat.py', 'dung_rung.py', 'chup.py', 'cay.py', 'may.json', 'lay-rung.ps1') { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 40 -OutFile "$to\$f" ($base + 'rung/' + $f); "ok $f" } catch { "THIEU $f" } }
 Invoke-WebRequest -UseBasicParsing -TimeoutSec 40 -OutFile "$to\khoi.py" ($base + 'khoi.py')
