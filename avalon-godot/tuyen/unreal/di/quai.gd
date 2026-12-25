@@ -1,6 +1,6 @@
 extends SceneTree
 ## The wolf, and the old Cai's fighting (only his bones are used), for Unreal: skin, bones and moves as raw numbers, read only. godot --headless --path GAME -s nguoi.gd -- OUT_DIR   (nguoi_glb.py makes .glb of them)
-const WHO := {"soi": ["soi", ["idle", "walk", "run", "attack1", "attack2", "hit", "die", "howl"]], "cu": ["cai", ["idle", "idle_kiem", "walk_kiem", "run_kiem", "slash1", "slash2", "stab", "hit_kiem", "idle_nang", "swing", "rise", "smash", "cast", "sweep"]]}
+const WHO := {"soi": ["soi", ["idle", "walk", "run", "attack1", "attack2", "hit", "die", "howl"]], "cu": ["cai", ["idle", "hit", "cast", "sweep", "raise", "idle_kiem", "hit_kiem", "slash1", "slash2", "stab", "idle_nang", "hit_nang", "swing", "rise", "smash", "idle_cung", "hit_cung", "shoot", "shoot2", "volley", "idle_dao", "hit_dao", "cut1", "cut2", "cut3"]]}
 const FPS := 30.0
 func _initialize() -> void:
 	var out: String = OS.get_cmdline_user_args()[-1]; DirAccess.make_dir_recursive_absolute(out); var all := {}
