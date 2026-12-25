@@ -55,7 +55,7 @@ def cai(bp, after):
     def nock(d): d.set('Co_ten', True); d.do('W.SetVisibility', self=d.get('mui_ten'), bNewVisibility=True)
     fn(bp, 'Lap_ten', nock)
     def hit(d):
-        fwd = lambda k, up=0: d.f('M.Add_VectorVector', A=d.f('A.K2_GetActorLocation'), B=d.f('M.Add_VectorVector', A=d.f('M.Multiply_VectorFloat', A=d.f('A.GetActorForwardVector'), B=k), B='0,0,%d' % up))
+        fwd = lambda k, up=0: d.f('M.TransformLocation', T=d.f('A.GetTransform'), Location='%f,0,%f' % (k, up))      # a place before him
         def shoot():
             d.set('Co_ten', False); d.do('W.SetVisibility', self=d.get('mui_ten'), bNewVisibility=False); near = d.both(d.f('S.IsValid', Object=d.get('Dich')), d.less(d.far(d.f('A.K2_GetActorLocation'), d.f('A.K2_GetActorLocation', self=d.get('Dich'))), 190.)); d.when(near, lambda: d.do('G.ApplyDamage', DamagedActor=d.get('Dich'), BaseDamage=d.get('Manh'), DamageCauser=d.me), loose)
         def loose():
