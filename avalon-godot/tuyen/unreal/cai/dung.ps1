@@ -1,4 +1,4 @@
-# dung.ps1 : Cai made anew on this PC from the avatar in Downloads, steps than mat do toc xuong goi soi (what comes out stays here and is not sent anywhere)
+# dung.ps1 : Cai made anew on this PC from the avatar in Downloads, steps 1 to 5 (what comes out stays here and is not sent anywhere)
 $py = 'E:\ComfyUI\ComfyUI_windows_portable\python_embeded\python.exe'; $here = 'E:\AI\Avalon-Unreal\cai'; New-Item -ItemType Directory -Force "$here\lam" | Out-Null; Set-Location $here
 $run = "import sys, runpy; sys.path[:0] = [r'E:\AI\Avalon-Unreal\cong-cu', r'$here']; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
 foreach ($s in $args) {

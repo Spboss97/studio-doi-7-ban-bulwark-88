@@ -1,0 +1,44 @@
+"""Cai anew, step 4: bones for the clothes, and the cloak let swing through the whole idle in a light wind.   python xuong.py WORK_DIR   -> xuong.pkl"""
+import sys, pickle, time; from vai import *; bpy.ops.wm.read_factory_settings(use_empty=True); T0 = time.time()
+D = sys.argv[1]; Q = np.load(D + '/than.npz'); names = [n.rsplit('_', 1)[0] for n in Q['names']]; ix = {n: i for i, n in enumerate(names)}; G0 = Q['G0']; AN = Q['anim'].astype(float); W = pickle.load(open(D + '/do.pkl', 'rb')); J = {n: G0[i, :3, 3] for n, i in ix.items()}
+sk = [i for i, m in enumerate(Q['mats']) if 'Skin' in m or 'nail' in m]; BV = np.concatenate([Q['V%d' % i] for i in sk]); BW = np.concatenate([Q['W%d' % i] for i in sk]); nb = len(names)
+fin = [i for n, i in ix.items() if any(k in n for k in ('Thumb', 'Index', 'Mid', 'Ring', 'Pinky', 'Carpal'))]; ARM = [i for n, i in ix.items() if n[1:] in ('Shldr', 'ForeArm', 'Hand')] + fin; LEG = [i for n, i in ix.items() if n[1:] in ('Thigh', 'Shin', 'Foot', 'Toe', 'BigToe') or 'Toe' in n]; HEAD = [i for n, i in ix.items() if n in ('head', 'leftEye', 'rightEye', 'upperJaw', 'lowerJaw') or 'ongue' in n]
+def near(V, no=(), only=None, k=12, s=.03):      # the bones of the skin close by, evened out
+    w = BW.copy(); w[:, list(no)] = 0
+    if only is not None: q = np.zeros(nb); q[only] = 1; w = w * q
+    ok = w.sum(1) > .35; tr = cKDTree(BV[ok]); d, i = tr.query(V, k=k); a = np.exp(-((d - d[:, :1]) / s) ** 2) + 1e-6; r = (w[ok][i] * a[..., None]).sum(1); return r / r.sum(1, keepdims=True)
+one = lambda V, n: np.tile(np.eye(nb)[ix[n]], (len(V), 1))
+def solid(V, w): return np.tile(w.mean(0) / w.mean(0).sum(), (len(V), 1))      # a stiff thing keeps its shape
+def dress(q):
+    n, V = q['name'], q['V']; c = V.mean(0); s = 'l' if c[0] > 0 else 'r'
+    if n in ('leg_l', 'leg_r', 'hips'): return near(V, ARM)
+    if n[:4] in ('boot', 'sole', 'cuff'): return near(V, ARM)
+    if c[2] < .42: return solid(V, near(V, ARM)) if n in ('buckle', 'stud') else near(V, ARM)
+    if n in ('skirt', 'hem', 'flap', 'trim'):
+        t = smooth(.98, .62, V[:, 2]) * .62; g = smooth(-.07, .07, V[:, 0]); r = one(V, 'pelvis') * (1 - t)[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); return r
+    if n in ('belt', 'pouch', 'lid') or (n in ('buckle', 'stud') and c[2] < 1.08 and abs(c[0]) < .25): return one(V, 'pelvis') * .75 + one(V, 'abdomen') * .25
+    if n in ('sleeve_l', 'sleeve_r', 'bracer') or (np.abs(c[0]) > .27 and n in ('strap', 'buckle', 'stud') and c[2] < 1.36): r = near(V, fin); return solid(V, r) if n in ('buckle', 'stud') else r
+    if n in ('lame', 'rim') or (n == 'stud' and np.abs(c[0]) > .17): r = near(V, [ix[s + 'ForeArm'], *fin], k=40, s=.06); return solid(V, r) if n == 'stud' else r
+    if n in ('scarf', ): t = smooth(1.60, 1.50, V[:, 2]); return one(V, 'neck') * (1 - t * .8)[:, None] + near(V, [*ARM, *HEAD], k=60, s=.08) * (t * .8)[:, None]
+    r = near(V, [*fin, *HEAD], k=30, s=.05); return solid(V, r) if n in ('buckle', 'stud') else r
+WT = {}
+for i, q in enumerate(W):
+    if q['name'] not in ('cape', 'capetrim', 'emblem'): WT[i] = dress(q)
+def pose(V, w, f): M = AN[f] @ np.linalg.inv(G0); B = np.einsum('vb,bij->vij', w, M); return np.einsum('vij,vj->vi', B[:, :3, :3], V) + B[:, :3, 3]
+# what the cloak lies on, moving
+col = [(q['V'], q['F'], WT[i]) for i, q in enumerate(W) if i in WT and q['name'] in ('coat', 'lame', 'flap', 'skirt', 'sleeve_l', 'sleeve_r')]; z_ = np.load(D + '/vo.npz'); o = thin((z_['V'], z_['F']), .5); allV = np.concatenate([a for a, _, _ in col]); allW = np.concatenate([w for *_, w in col]); cV, cF = o; cW = allW[cKDTree(allV).query(cV)[1]]; print('lies on', len(cF), flush=True)
+g = np.load(D + '/cape.npy'); h, m = g.shape[:2]; f = np.array([[r * m + q, r * m + q + 1, (r + 1) * m + q + 1, (r + 1) * m + q] for r in range(0, h - 1) for q in range(m - 1)]); ri = np.unique(np.r_[np.arange(0, h, 2), h - 1]); ci = np.unique(np.r_[np.arange(0, m, 2), m - 1]); g2 = g[ri][:, ci]; H, M_ = g2.shape[:2]; f2 = np.array([[r * M_ + q, r * M_ + q + 1, (r + 1) * M_ + q + 1, (r + 1) * M_ + q] for r in range(H - 1) for q in range(M_ - 1)])
+V0 = g2.reshape(-1, 3); top = near(V0, [*ARM, *HEAD], k=80, s=.10); pin = np.repeat(np.where(np.arange(H) < 3, 1., 0.), M_)
+sc = bpy.context.scene; n = len(AN) - 1; pre = 50; tot = n + pre
+def moving(o, fn, name):      # a mesh that follows the bones, read from a file so that the cloth is not begun anew
+    p = os.path.abspath('%s/%s.pc2' % (D, name)); f_ = open(p, 'wb'); import struct; f_.write(struct.pack('<12siiffi', b'POINTCACHE2', 1, len(o.data.vertices), 1., 1., tot + 1)); [f_.write(fn((k - pre) % n).astype('<f4').tobytes()) for k in range(tot + 1)]; f_.close(); q = o.modifiers.new('m', 'MESH_CACHE'); q.cache_format = 'PC2'; q.filepath = p; q.frame_start = 1; q.interpolation = 'LINEAR'; q.play_mode = 'SCENE'
+co = obj(cV, cF, 'hit'); moving(co, lambda f: pose(cV, cW, f), 'vo'); co.modifiers.new('c', 'COLLISION'); co.collision.thickness_outer = .008; co.collision.cloth_friction = 3; co.collision.damping = .6
+cl = obj(V0, f2, 'cape'); vg = cl.vertex_groups.new(name='pin'); vg.add([int(i) for i in np.flatnonzero(pin)], 1., 'REPLACE'); moving(cl, lambda f: pose(V0, top, f), 'ao'); q = cl.modifiers.new('cloth', 'CLOTH'); s = q.settings; s.quality = 6; s.mass = .35; s.tension_stiffness = s.compression_stiffness = 20; s.shear_stiffness = 8; s.bending_stiffness = 1.5; s.tension_damping = s.compression_damping = 8; s.air_damping = 1.6; s.vertex_group_mass = 'pin'; q.collision_settings.distance_min = .005; q.collision_settings.collision_quality = 3; q.collision_settings.use_self_collision = False
+q.point_cache.frame_start = 1; q.point_cache.frame_end = tot + 1; sc.frame_start = 1; sc.frame_end = tot + 1; bpy.ops.object.effector_add(type='WIND'); e = bpy.context.object; e.rotation_euler = (np.radians(-78), 0, np.radians(-18)); e.field.noise = 0; res = []
+for k in range(tot + 1):      # wind from the front, breathing, in whole waves over the loop
+    fr = (k - pre) % n; a = 2 * np.pi * fr / n; e.field.strength = 4 + 4 * np.sin(5 * a) + 3 * np.sin(11 * a + 1) + 2 * np.sin(23 * a + 2); sc.frame_set(k + 1); ev = cl.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); r = np.empty(len(V0) * 3, 'f4'); ev.vertices.foreach_get('co', r); r = r.reshape(-1, 3)
+    if k >= pre: res.append(r.copy())
+    if k % 60 == 0: print('%.0fs' % (time.time() - T0), k, r[:, 2].min(), flush=True)
+R = np.array(res); j = 40
+for i in range(j): t = smooth(0, 1, (i + 1) / j); R[n - j + 1 + i] = R[n - j + 1 + i] * (1 - t) + (R[0] + (R[n] * 0)) * t if i == j - 1 else R[n - j + 1 + i] * (1 - t) + R[0] * t
+pickle.dump(dict(W=WT, cape=R.reshape(len(R), H, M_, 3).astype('f4'), ri=ri, ci=ci, bind=g2), open(D + '/xuong.pkl', 'wb')); print('%.0fs done' % (time.time() - T0), R[..., 2].min())

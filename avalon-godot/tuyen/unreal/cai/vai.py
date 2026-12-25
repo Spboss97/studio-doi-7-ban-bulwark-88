@@ -6,7 +6,6 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from skimage.measure import marching_cubes
 from mathutils.bvhtree import BVHTree
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-TALL = 1.84 / 1.80      # sewn at 1.80 m, packed at 1.84 m (73.6 kg becomes 78.6 kg)
 LO = np.array([-.64, -.34, -.04]); CELL = .006; SHAPE = np.array([214, 114, 318]); AX = [LO[i] + np.arange(SHAPE[i]) * CELL for i in range(3)]
 def kept(fn):      # what was reckoned once from the same things is taken from the shelf
     def g(*a, **k):

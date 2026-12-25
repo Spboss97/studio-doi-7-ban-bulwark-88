@@ -1,0 +1,75 @@
+"""Cai anew, step 5: all of it as cai.glb (body, clothes, bones, idle), the stuffs as pictures.   python goi.py WORK_DIR OUT_DIR"""
+import sys, pickle, json, struct, glob, shutil, time; from vai import *; from PIL import Image; bpy.ops.wm.read_factory_settings(use_empty=True)
+D, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); Q = np.load(D + '/than.npz'); W = pickle.load(open(D + '/do.pkl', 'rb')); X = pickle.load(open(D + '/xuong.pkl', 'rb')); names = [n.rsplit('_', 1)[0] for n in Q['names']]; G0 = Q['G0'].astype(float); AN = Q['anim'].astype(float); par = Q['parents'].tolist(); nb = len(names); chest = names.index('chest')
+# the cloak's own bones: a net laid on the swinging sheet
+C = X['cape'].astype(float); bind = X['bind']; H, M = bind.shape[:2]; br = np.round(np.r_[1, 3, 5, 7, 9, np.linspace(12, H - 1, 10)]).astype(int); bc = np.round(np.linspace(0, M - 1, 14)).astype(int)
+def frames(g):      # g (..., H, M, 3)
+    e = np.pad(g, [(0, 0)] * (g.ndim - 3) + [(2, 2), (2, 2), (0, 0)], mode='edge'); a = e[..., 4:, 2:-2, :] - e[..., :-4, 2:-2, :]; b = e[..., 2:-2, 4:, :] - e[..., 2:-2, :-4, :]; y = unit(a); x = unit(b - y * (b * y).sum(-1, keepdims=True)); F = np.zeros(g.shape[:-1] + (4, 4)); F[..., :3, 0] = x; F[..., :3, 1] = y; F[..., :3, 2] = np.cross(x, y); F[..., :3, 3] = g; F[..., 3, 3] = 1; return F
+CB = frames(bind)[br][:, bc].reshape(-1, 4, 4); CA = frames(C)[:, br][:, :, bc].reshape(len(C), -1, 4, 4); nc = len(CB); names += ['cape_%02d_%02d' % (i, j) for i in range(len(br)) for j in range(len(bc))]; par += [chest] * nc; G0 = np.concatenate([G0, CB]); AN = np.concatenate([AN, CA], 1); N_ = nb + nc
+def capew(V):
+    d, i = cKDTree(bind.reshape(-1, 3)).query(V, k=4); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); r = (i // M * w).sum(1); c = (i % M * w).sum(1); r = np.where(np.ptp(i // M, axis=1) > 4, i[:, 0] // M, r); c = np.where(np.ptp(i % M, axis=1) > 4, i[:, 0] % M, c); a = np.interp(r, br, np.arange(len(br))); b = np.interp(c, bc, np.arange(len(bc))); a0 = np.clip(np.floor(a).astype(int), 0, len(br) - 2); b0 = np.clip(np.floor(b).astype(int), 0, len(bc) - 2); a = (a - a0)[:, None]; b = (b - b0)[:, None]; return np.stack([nb + (a0 + i_) * len(bc) + b0 + j_ for i_, j_ in ((0, 0), (0, 1), (1, 0), (1, 1))], 1), np.concatenate([(1 - a) * (1 - b), (1 - a) * b, a * (1 - b), a * b], 1)
+def top4(w): o = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, o, 1); v = np.where(v < .004, 0, v); v /= v.sum(1, keepdims=True); return np.where(v > 0, o, 0), v
+# --- pictures of the stuffs, each a square that repeats
+def grain(n, s, seed): r = np.random.default_rng(seed); a = gaussian_filter(r.normal(size=(n, n)), s, mode='wrap'); return (a - a.mean()) / a.std()
+def bumps(h, k): gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k; v = unit(np.stack([-gx, gy, np.ones_like(h)], -1)); return v * .5 + .5
+def save(n, a): Image.fromarray(np.clip(a * 255 + .5, 0, 255).astype('u1')).save('%s/%s.png' % (out, n))
+def stuff(n, h, k, tone, rough): save(n + '_n', bumps(h, k)); save(n + '_d', np.stack([np.clip(tone, 0, 1)] * 2 + [np.clip(rough, 0, 1)], -1))      # red: light and dark round .5; blue: roughness
+n = 1024; y, x = np.mgrid[:n, :n] / n
+def weave(threads, seed, jit, twill=False):
+    a, b = x * threads + jit * grain(n, (30, 4), seed) * .12, y * threads + jit * grain(n, (4, 30), seed + 1) * .12; i, j = np.floor(a).astype(int), np.floor(b).astype(int); fa, fb = a % 1 * 2 - 1, b % 1 * 2 - 1; on = ((i + j) % 4 < 2) if twill else ((i + j) % 2 == 0); r = np.random.default_rng(seed); ta, tb = r.normal(size=threads + 2), r.normal(size=threads + 2); wa, wb = np.sqrt(np.clip(1 - fa ** 2 * .92, 0, 1)) * (1 - .35 * fb ** 2), np.sqrt(np.clip(1 - fb ** 2 * .92, 0, 1)) * (1 - .35 * fa ** 2); return np.where(on, wa, wb), np.where(on, ta[i % (threads + 1)], tb[j % (threads + 1)])
+h, t = weave(128, 3, 1.); stuff('linen', h + .06 * grain(n, 2, 5), 1.5, .5 + .07 * t * .6 + .14 * (h - .75) + .035 * grain(n, 60, 6), .88 + .04 * grain(n, 8, 7))
+h, t = weave(96, 13, 1.5, True); fz = grain(n, (1., 5), 15) * .5 + grain(n, (5, 1.), 16) * .5; stuff('wool', h * .8 + .16 * fz, 1.3, .5 + .05 * t * .5 + .13 * (h - .75) + .05 * fz + .05 * grain(n, 50, 17), .93 + .03 * fz)
+from skimage.segmentation import find_boundaries
+r = np.random.default_rng(21); p = r.random((5200, 2)); pp = np.concatenate([p + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]); d, k = cKDTree(pp).query(np.c_[y.ravel(), x.ravel()], k=2, workers=4); cell = np.clip((d[:, 1] - d[:, 0]).reshape(n, n) * 210, 0, 1) ** .6; big = grain(n, 26, 23); sc_ = np.zeros((n, n))
+for _ in range(46): a = r.random() * np.pi; l = r.uniform(20, 170); q0 = r.random(2) * n; q = np.linspace(0, l, int(l * 2)); sc_[(q0[0] + np.sin(a) * q).astype(int) % n, (q0[1] + np.cos(a) * q + 3 * np.sin(q / 30)).astype(int) % n] = r.uniform(.4, 1)
+sc_ = gaussian_filter(sc_, .8, mode='wrap'); crease = np.exp(-np.abs(grain(n, 34, 24)) * 16); stuff('leather', cell * .55 + .10 * big - sc_ * .8 - crease * .30, 2.0, .5 + .10 * (cell - .7) + .055 * big + .20 * sc_ - .07 * crease, .52 - .07 * cell + .07 * big + .15 * sc_ + .05 * crease)
+sh = grain(n, 1.2, 31); de = np.clip(grain(n, 14, 32) - 1.1, 0, 3); stuff('brass', .10 * sh - .4 * de, 1.5, .5 + .05 * grain(n, 40, 33) - .10 * de, .34 + .05 * sh + .09 * grain(n, 30, 34)); print('stuffs', flush=True)
+SIZE = dict(linen=.16, wool=.17, leather=.22, brass=.12)
+# --- dark in the folds: how much open sky each place sees
+allt = bvh([thin((q['V'], q['F']), .25) if len(q['F']) > 3000 else (q['V'], q['F']) for q in W]); r = np.random.default_rng(1); RAY = unit(r.normal(size=(20, 3)))
+def dark(V, N, far=.10):
+    o = np.zeros(len(V))
+    for d in RAY: s = np.sign(N @ d); dd = d * s[:, None]; o += [0 if allt.ray_cast(v, e, far)[0] is None else 1 for v, e in zip((V + N * .004).tolist(), dd.tolist())]
+    return 1 - o / len(RAY)
+def normals(V, F): n_ = np.zeros_like(V); f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); [np.add.at(n_, F[:, i], f) for i in range(3)]; return unit(n_)
+MESH = {}; cap = 26000
+lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+for i, q in enumerate(W):
+    V, F = q['V'], q['F']; isc = q['name'] in ('cape', 'capetrim', 'emblem'); big_ = {'coat': 30000, 'cape': 42000, 'scarf': 26000, 'skirt': 26000, 'shirt': 16000}.get(q['name'], 14000)
+    if len(F) > big_: V2, F = thin((V, F), big_ / len(F)); wi = cKDTree(V).query(V2)[1]; V = V2
+    else: wi = np.arange(len(V))
+    N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1); ao = .55 + .45 * ao if isc else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
+    if q['stuff'] in ('linen', 'wool') and V[:, 2].min() < 1.: col = col * (1 - .28 * smooth(.78, .36, V[:, 2]))[:, None] + np.array([.16, .12, .08]) * .28 * smooth(.78, .36, V[:, 2])[:, None]      # dust at the hems
+    J4, W4 = capew(V) if isc else top4(X['W'][i][wi]); s = SIZE[q['stuff']]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn = unit(fn); ax = np.argmax(np.abs(fn) * [1, 1, .8], 1); P3 = V[F]; uv = np.where((ax == 0)[:, None, None], P3[..., [1, 2]], np.where((ax == 1)[:, None, None], P3[..., [0, 2]], P3[..., [0, 1]])) / s; key = F * 3 + ax[:, None]; u, inv = np.unique(key, return_inverse=True); vi = u // 3; U = np.zeros((len(u), 2)); U[inv.reshape(-1)] = uv.reshape(-1, 2)
+    MESH.setdefault(q['stuff'], []).append((V[vi], N[vi], U, inv.reshape(-1, 3), np.c_[col[vi], np.ones(len(vi))], J4[vi], W4[vi]))
+print('clothes', flush=True)
+# --- the body where it shows
+TEX = {'3_SkinHand': 'skin_limb', '3_Fingernail': 'skin_limb', '3_SkinForearm': 'skin_limb', '5_Sclera': 'eyewhite', '5_Pupil': 'iris', '5_Iris': 'iris', '5_Lacrimal': 'skin_face0', '2_SkinNeck': 'skin_torso', '2_SkinHead': 'skin_torso', '2_SkinTorso': 'skin_torso', '1_SkinFace': 'skin_face', '1_Lip': 'lip', '1_Nostril': 'skin_face', '4_Tongue': 'mouth', '4_Teeth': 'teeth', '4_InnerMouth': 'mouth', '4_Gums': 'gums', '5_Cornea': 'cornea'}; TEX['5_Lacrimal'] = 'iris'
+for i, k in enumerate((0, 1, 2, 3, 4, 5, 6, 7)): f = glob.glob('%s/anh_%d.*' % (D, k))[0]; shutil.copy(f, '%s/than_%d%s' % (out, k, f[-4:]))
+hair = np.load(D + '/toc.npz'); ht = cKDTree(hair['P'][:, :12].reshape(-1, 3)); scarf = next(q for q in W if q['name'] == 'scarf')
+for i, n_ in enumerate(Q['mats']):
+    if n_ not in TEX: continue
+    V, N, U, F = Q['V%d' % i], Q['N%d' % i], Q['U%d' % i], Q['I%d' % i]
+    if n_ == '2_SkinTorso': F = F[V[F][:, :, 2].min(1) > 1.40]
+    if n_ == '3_SkinForearm': F = F[[np.linalg.norm(c - G0[names.index(('l' if c[0] > 0 else 'r') + 'Hand'), :3, 3]) < .13 for c in V[F].mean(1)]]
+    u, inv = np.unique(F, return_inverse=True); V, N, U = V[u], N[u], U[u]; root = cKDTree(hair['P'][:, 0]).query_ball_point(V, .006, return_length=True); shade = smooth(2, 16, root) * (.40 if n_ == '1_SkinFace' else 1) if n_ in ('2_SkinHead', '1_SkinFace', '2_SkinNeck') else np.zeros(len(V)); a = dark(V, N, .05); d = cKDTree(scarf['V']).query(V)[0]; a = a * smooth(-.01, .03, d); J4, W4 = top4(Q['W%d' % i][u]); MESH.setdefault(TEX[n_], []).append((V, N, np.c_[U[:, 0], U[:, 1]], inv.reshape(-1, 3), np.c_[a, shade, np.zeros(len(V)), np.ones(len(V))], J4, W4))      # red: open to the light; green: under the roots of the hair
+print('body', {k: sum(len(p[3]) for p in v) for k, v in MESH.items()}, flush=True)
+# --- glTF: x right, y up, z towards us
+T = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]]); ax3 = lambda v: v @ T[:3, :3].T; G0 = T @ G0; AN = T @ AN; G0[:, :3, 3] *= TALL; AN[:, :, :3, 3] *= TALL; root = N_; names.append('root'); par = [root if p < 0 else p for p in par] + [-1]; G0 = np.concatenate([G0, np.eye(4)[None]]); AN = np.concatenate([AN, np.tile(np.eye(4), (len(AN), 1, 1, 1))], 1)
+from scipy.spatial.transform import Rotation
+def local(G): I = np.linalg.inv(G); return np.stack([I[..., p, :, :] @ G[..., i, :, :] if p >= 0 else G[..., i, :, :] for i, p in enumerate(par)], -3)
+L0, LA = local(G0), local(AN); blob = bytearray(); views, acc, prims, mats = [], [], [], []
+def put(a, comp, typ, **more):
+    b = a.tobytes(); views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(b))); acc.append(dict(bufferView=len(views) - 1, componentType=comp, count=a.size if typ == 'SCALAR' else len(a), type=typ, **more)); blob.extend(b + b'\0' * (-len(b) % 4)); return len(acc) - 1
+for k, ps in MESH.items():
+    o = np.cumsum([0] + [len(p[0]) for p in ps]); V, N, U, C_, J4, W4 = (np.concatenate([p[j] for p in ps]) for j in (0, 1, 2, 4, 5, 6)); F = np.concatenate([p[3] + a for p, a in zip(ps, o)]); V = (ax3(V) * TALL).astype('<f4'); U = U * [1, -1] + [0, 1]; c = C_.copy(); mats.append(dict(name=k)); A_ = dict(POSITION=put(V, 5126, 'VEC3', min=V.min(0).tolist(), max=V.max(0).tolist()), NORMAL=put(ax3(unit(N)).astype('<f4'), 5126, 'VEC3'), TEXCOORD_0=put(U.astype('<f4'), 5126, 'VEC2'), COLOR_0=put(np.round(c * 255).astype('u1'), 5121, 'VEC4', normalized=True), JOINTS_0=put(J4.astype('<u2'), 5123, 'VEC4'), WEIGHTS_0=put(W4.astype('<f4'), 5126, 'VEC4')); prims.append(dict(material=len(mats) - 1, indices=put(F.reshape(-1).astype('<u4'), 5125, 'SCALAR'), attributes=A_))
+q0 = lambda R: Rotation.from_matrix(R).as_quat(); nodes = [dict(name=n_, translation=L0[i, :3, 3].tolist(), rotation=q0(L0[i, :3, :3]).tolist()) for i, n_ in enumerate(names)]
+for i, p in enumerate(par):
+    if p >= 0: nodes[p].setdefault('children', []).append(i)
+nodes.append(dict(name='Cai', mesh=0, skin=0)); ib = np.linalg.inv(G0).transpose(0, 2, 1).astype('<f4').reshape(-1, 16); ib = put(ib, 5126, 'MAT4'); t = (np.arange(len(LA)) / 24.).astype('<f4'); ti = put(t, 5126, 'SCALAR', min=[0.], max=[float(t[-1])]); ch, sa = [], []
+for i in range(len(names) - 1):
+    r = q0(LA[:, i, :3, :3]); r *= np.cumprod(np.r_[1, np.where((r[1:] * r[:-1]).sum(1) < 0, -1, 1)])[:, None]
+    for path, a, ty in (('rotation', r, 'VEC4'), ('translation', LA[:, i, :3, 3], 'VEC3')): sa.append(dict(input=ti, output=put(a.astype('<f4'), 5126, ty), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=i, path=path)))
+j = json.dumps(dict(asset=dict(version='2.0', copyright='Body: "Avatar Teste" by Douglas.Ursi (sketchfab.com), CC-BY-4.0, clothed and given hair for Avalon'), scene=0, scenes=[dict(nodes=[root, root + 1])], nodes=nodes, meshes=[dict(name='Cai', primitives=prims)], skins=[dict(joints=list(range(len(names))), skeleton=root, inverseBindMatrices=ib)], animations=[dict(name='idle', channels=ch, samplers=sa)], materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])).encode(); j += b' ' * (-len(j) % 4)
+print('body %.3f m' % (TALL * max(Q['V%d' % i][:, 2].max() for i in range(len(Q['mats']))))); open(out + '/cai.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + bytes(blob)); print('cai.glb', sum(len(p[3]) for v in MESH.values() for p in v), 'triangles', len(blob) >> 20, 'MB', len(names), 'bones', flush=True)
+json.dump(dict(head=[float(v) for v in G0[names.index('head'), :3, 3]]), open(out + '/cai.json', 'w')); print({f: os.path.getsize(out + '/' + f) >> 10 for f in sorted(os.listdir(out))})
