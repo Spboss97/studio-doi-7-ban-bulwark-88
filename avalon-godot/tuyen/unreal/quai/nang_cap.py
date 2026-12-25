@@ -12,7 +12,7 @@ def unit(a): return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e
 STUFF = {0: 'cloth', 1: 'leather', 2: 'metal', 3: 'wood', 4: 'skin', 5: 'fur', 6: 'eye', 7: 'bone', 8: 'gem', 9: 'glow', 10: 'feather', 11: 'hide'}
 # what each one is made into: colours of the slots anew, which cloth is leaf, how much more there is
 PLAN = {'phu_02': dict(pal={1: (.46, .37, .29), 4: (1., .93, .80)}, bark=[(3, 1)], leaf=[(0, 4), (0, 0)], moss=[(5, 0)], crown=2, hairs=0, hairs_of=[]),
-        'ta_soi': dict(pal={1: (.37, .32, .27), 2: (.45, .30, .18), 4: (.42, .13, .09)}, bark=[], leaf=[(0, 0)], moss=[(5, 0)], crown=0, hairs=34000, hairs_of=[(5, 1), (5, 2)])}
+        'ta_soi': dict(pal={1: (.37, .32, .27), 2: (.35, .245, .15), 4: (.42, .13, .09)}, bark=[(3, 0)], leaf=[(0, 0)], moss=[(5, 0)], crown=0, hairs=34000, down=60000, hairs_of=[(5, 1), (5, 2)])}
 AUTUMN = np.array([[.74, .52, .17], [.66, .41, .14], [.52, .27, .11], [.80, .62, .24], [.42, .30, .14]])
 class Body:      # points with everything that belongs to them
     def __init__(s, **k): s.__dict__.update(k)
@@ -48,6 +48,10 @@ def hairs(b, f, many):      # fine hairs that grow out of the tufts and lie as t
     near = i[np.arange(many), w.argmax(1)]; o = b.take(np.tile(near, 7)); o.v = np.concatenate(V).astype('f4'); o.n = np.concatenate(NN); al = np.concatenate(AL); shade = np.tile(RNG.uniform(.75, 1.5, many), 7)[:, None]; o.c = o.c * shade * (.75 + .75 * al[:, None]); o.ao = np.clip(o.ao * .5 + .3 + .4 * al, 0, 1); o.own = np.zeros(len(al), 'f4'); o.luck = al + 2; q = np.arange(many); F = []
     for a_, b_, c_ in ((0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4), (4, 5, 6)): F.append(np.stack([q + a_ * many, q + b_ * many, q + c_ * many], 1))
     print('   hairs', many, 'tip towards', way, 'mean direction', D.mean(0).round(2)); return o, np.concatenate(F)
+def down(b, f, many):      # short hair on what is bare between the tufts: legs, flanks, muzzle; it lies backwards and down
+    p = pieces(b.v, f); big = np.bincount(p[f[:, 0]], minlength=p.max() + 1)[p[f[:, 0]]] > 350; v0, v1, v2 = b.v[f[:, 0]], b.v[f[:, 1]], b.v[f[:, 2]]; area = np.linalg.norm(np.cross(v1 - v0, v2 - v0), axis=1) * big; t = RNG.choice(len(f), many, p=area / area.sum()); w = RNG.dirichlet((1, 1, 1), many); i = f[t]; mix = lambda x: (x[i] * w.reshape(many, 3, *([1] * (x.ndim - 1)))).sum(1); P = mix(b.v); N = unit(mix(b.n)); z = P[:, 2]; face = z > np.quantile(b.v[:, 2], .97); leg = P[:, 1] < .75
+    lie = np.where(face[:, None], [0, -.15, -1.], np.where(leg[:, None], [0, -1., -.25], [0, -.55, -.8])); lie = lie - N * (lie * N).sum(1, keepdims=True); D = unit(unit(lie) + N * RNG.uniform(.12, .5, (many, 1)) + RNG.normal(size=(many, 3)) * .13); L = np.where(face, RNG.uniform(.008, .017, many), np.where(leg, RNG.uniform(.018, .038, many), RNG.uniform(.028, .055, many)))[:, None]; side = unit(np.cross(D, N)); wide = np.where(face, .0008, .0015)[:, None] * RNG.uniform(.7, 1.3, (many, 1)); V = [P - side * wide, P + side * wide, P + D * L * .6 - side * wide * .7, P + D * L * .6 + side * wide * .7, P + D * L + [0, -.004, 0]]; near = i[np.arange(many), w.argmax(1)]; o = b.take(np.tile(near, 5)); o.v = np.concatenate(V).astype('f4'); o.n = np.tile(unit(N * .85 + D * .15), (5, 1)); al = np.repeat([0, 0, .6, .6, 1.], many); o.c = o.c * np.tile(RNG.uniform(.6, 1.45, many), 5)[:, None] * (.8 + .5 * al[:, None]); o.ao = np.clip(o.ao * .6 + .2 + .35 * al, 0, 1); o.own = np.zeros(len(al), 'f4'); o.luck = al + 2; q = np.arange(many)
+    print('   down', many, 'on', int(big.sum()), 'triangles, face', int(face.sum()), 'legs', int(leg.sum())); return o, np.concatenate([np.stack([q + a_ * many, q + b_ * many, q + c_ * many], 1) for a_, b_, c_ in ((0, 1, 2), (1, 3, 2), (2, 3, 4))])
 class Glb:
     def __init__(s): s.blob = bytearray(); s.acc = []; s.views = []
     def put(s, a, comp, typ, target=None, **more):
@@ -71,7 +75,7 @@ def make(raw, out, who):
                 else: tone = np.clip(l / max(np.median(l), 1e-4), .45, 1.5)[:, None]; w = np.where((b.luck < .45)[:, None], [.075, .076, .026], [.135, .092, .038]); b.c = w * tone
             add(name, b, f)
     if plan['hairs']:
-        l = [part((kf == a) & (sf == s)) for a, s in plan['hairs_of']]; b = join([x[0] for x in l]); f = np.concatenate([l[0][1], l[1][1] + len(l[0][0])]); add('hair', *hairs(b, f, plan['hairs']))
+        l = [part((kf == a) & (sf == s)) for a, s in plan['hairs_of']]; b = join([x[0] for x in l]); f = np.concatenate([l[0][1], l[1][1] + len(l[0][0])]); add('hair', *hairs(b, f, plan['hairs'])); add('hair', *down(b, f, plan['down']))
     G = Glb(); mats, prims, nb, n = [], [], len(q['bones']), 0
     for name, l in sorted(parts.items()):
         b = join([x[0] for x in l]); at = np.cumsum([0] + [len(x[0]) for x in l]); f = np.concatenate([x[1] + o for x, o in zip(l, at)]); n += len(f); ww = np.zeros((len(b), 0)); o = np.argsort(-b.w, 1)[:, :4]; w = np.take_along_axis(b.w, o, 1); w = w / w.sum(1, keepdims=True); j = np.where(w > 1e-5, np.take_along_axis(b.b, o, 1), 0); w = np.where(w > 1e-5, w, 0); w /= w.sum(1, keepdims=True); f4 = lambda x: np.ascontiguousarray(x).astype('<f4'); v = f4(b.v)
