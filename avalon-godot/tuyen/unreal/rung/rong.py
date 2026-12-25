@@ -667,7 +667,8 @@ def stand_all(places, lamps, trees_, fires, windows, burns):
     for i in range(n):
         a = (i + R.uniform(-.25, .25)) * 2 * np.pi / n; k = R.uniform(150.5, 154); x, y = np.cos(a) * k, np.sin(a) * k; th = np.arctan2(-y, x)
         if coast(at(x), at(y))[0] > -9 or (y < 0 and abs(x + 11) < 21) or dist(WAYS[16], at(x), at(y))[0][0] < 12: continue
-        put(('mount', 'mount', 'canyon', 'face')[R.randint(4)], x, y, -np.arctan2(np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(.85, 1.25), -1.2)
+        q = (('mount', 'mount', 'canyon', 'face')[R.randint(4)], x, y, -np.arctan2(np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(.85, 1.25), -1.2)
+        if -88 < y < 92: put(*q)      # a photographed rock has a face and no back: none where the village or the fortress would look at it from behind
     [places.append(dict(mesh='vach_%02d' % i, x=0., y=0., z=0., yaw=0., size=1., tilt=0.)) for i in range(CHUNKS)]; l = line(); o = np.roll(l, -4, 0) - np.roll(l, 4, 0); o = unit(np.c_[o[:, 1], -o[:, 0]]); near = lambda x, y: int(np.argmin(np.hypot(l[:, 0] - x, l[:, 1] - y))); face_ = lambda i: np.arctan2(o[i, 1], o[i, 0])
     i = near(-118, -108); put('sea_gate', *(l[i] - o[i] * 1.), face_(i), 1.15, z=SEA); put('needle_1', *(l[i] + o[i] * 31.), 1., 1., z=SEA); i = near(-160, 30); put('needle_0', *(l[i] + o[i] * 13), 2., 1., z=SEA); i = near(120, 112); put('needle_1', *(l[i] + o[i] * 16), 4., .85, z=SEA); i = near(-128, 300); put('needle_0', *(l[i] + o[i] * 12), .6, 1.2, z=SEA); i = near(100, 370); put('sea_gate', *(l[i] - o[i]), face_(i), 1., z=SEA); put('needle_1', *(l[i] + o[i] * 27), 3., 1., z=SEA)
     top_ = lie(*(l - o * 2).T); cl = solid(*(l - o * .5).T)[1]
