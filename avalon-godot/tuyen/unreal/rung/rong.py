@@ -27,7 +27,7 @@ HIGH = [('hard', curve([(-50, 107), (-43, 104.4), (-35, 103.6), (-27, 103), (-19
 LOOP = curve([(-104, 38), (-114, 12), (-116, -24), (-105, -56), (-84, -78), (-60, -98), (-28, -107), (4, -110), (34, -111), (58, -105), (69, -89), (71, -68), (67, -46), (64.5, -30), (66, -16), (74, 2), (86, 22), (91, 46), (87, 70), (70, 86), (50, 91), (28, 90), (4, 87), (-14, 86.5), (-25.8, 85.6), (-40, 84), (-60, 80), (-80, 68), (-96, 52)], close=True)
 WAYS = [LOOP] + [curve(q) for q in ([(-66, 31), (-77, 34.5), (-90, 38), (-104, 38)], [(64, 60), (71, 65.5), (79, 70), (87, 70)], [(-66, -45), (-73, -54), (-79, -65), (-84, -78)], [(4, -66), (4.5, -80), (3, -96), (4, -110)],
     [(69, -89), (75, -86.5), (80, -82), (84, -77.5)], [(87, 70), (92, 76), (97, 81.5), (101, 84)], [(-84, -78), (-88.5, -81), (-93, -84), (-98, -87)], [(36, -111), (37.5, -116), (38, -121), (38, -126)], [(-60, 80), (-67, 91), (-69, 102), (-62, 113), (-53, 118), (-47, 120)], [(-104, 38), (-110, 44), (-116, 50), (-119, 54)], [(-114, 12), (-118, 15), (-122, 18), (-126, 21)], [(89.5, 34), (96, 31), (104, 26), (111, 18), (114, 9)], [(-28, -107), (-34, -112), (-41, -116.5), (-47, -119.5)], [(4, -110), (-3, -116), (-9, -125), (-13, -134), (-12, -144), (-9.6, -153), (-7.7, -161), (-4.8, -169)], [(46, -253), (51, -254), (57, -254), (64, -250)])]
-EVEN = {9: 60., 10: 26., 12: 9., 14: 9., 15: 5.}
+EVEN = { 12: 9., 14: 9., 15: 5.}
 PLACE = dict(tower=(-122, 60, 13, 13), nave=(-128, 23, 13, 8.5), stones=(-101, -89, 16, 7), dragon=(-50, -123, 16, 5), camp=(38, -131, 17, 4.5), elder=(105, 90, 15, 11.5), hollow=(-84, 98, 13, 8.5))      # x, y, how wide it lies flat, how high
 r.STREAM = np.vstack([NORTH, r.STREAM]); r.ROADS = r.ROADS + WAYS
 ZONE = lambda x, y, cx, cy, w: np.exp(-(np.hypot(x - cx, y - cy) / w) ** 4)
@@ -48,7 +48,7 @@ def bare(x, y): s = np.maximum(np.abs(x), np.abs(y)); w = smooth(HOLD, 80, s); h
 WAY_Z = None
 def ways():      # every road keeps to an even slope: the land under it, smoothed along the way
     global WAY_Z
-    if WAY_Z is None: WAY_Z = [gaussian_filter1d(bare(q[:, 0], q[:, 1])[0], EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]
+    if WAY_Z is None: WAY_Z = [gaussian_filter1d(bare(q[:, 0], q[:, 1])[0], EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]; [WAY_Z.__setitem__(k, np.linspace(WAY_Z[0][dist(LOOP, at(WAYS[k][0, 0]), at(WAYS[k][0, 1]))[1][0]], z or WAY_Z[k][-1], len(WAYS[k]))) for k, z in ((9, TARN_Z + .55), (10, 0))]      # up to the tarn, up to the tower: one even climb
     return WAY_Z
 def basin(h, x, y, shore, z, far, rough):      # a lake lets the land come down to it
     d, _ = dist(shore, x, y); d = np.where(inside(shore, x, y), d, -d); h = mix(z + .55 + .3 * rough, h, smooth(1.5, far, -d)); h = mix(z - .12 + (h - z) * .12, h, np.where(d > 0, 0, smooth(0, 3.2, -d + n2(x, y, .5, 31) * 1.6))) - np.where(d > 0, 2.2 * smooth(0, 9, d) + .1, 0); return h, d
