@@ -48,7 +48,14 @@ def bare(x, y): s = np.maximum(np.abs(x), np.abs(y)); w = smooth(HOLD, 80, s); h
 WAY_Z = None
 def ways():      # every road keeps to an even slope: the land under it, smoothed along the way
     global WAY_Z
-    if WAY_Z is None: WAY_Z = [gaussian_filter1d(bare(q[:, 0], q[:, 1])[0], EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]; [WAY_Z.__setitem__(k, np.linspace(WAY_Z[0][dist(LOOP, at(WAYS[k][0, 0]), at(WAYS[k][0, 1]))[1][0]], z or WAY_Z[k][-1], len(WAYS[k]))) for k, z in ((9, TARN_Z + .55), (10, 0))]      # up to the tarn, up to the tower: one even climb
+    if WAY_Z is not None: return WAY_Z
+    WAY_Z = [gaussian_filter1d(bare(q[:, 0], q[:, 1])[0], EVEN.get(k, 6.) / .12, mode='wrap' if k == 0 else 'nearest') for k, q in enumerate(WAYS)]; v = WAY_Z[0]; loop = lambda k, e: v[dist(LOOP, at(WAYS[k][e, 0]), at(WAYS[k][e, 1]))[1][0]]
+    for x, y, w in ((65, -21, 17.), (-26, 85.6, 11.)): i = np.flatnonzero(np.hypot(LOOP[:, 0] - x, LOOP[:, 1] - y) < w); v[i] = np.linspace(v[i[0]], v[i[-1]], len(i))      # level where a bridge carries the road over
+    for k, z in ((9, TARN_Z + .55), (10, 0)): WAY_Z[k] = np.linspace(loop(k, 0), z or WAY_Z[k][-1], len(WAYS[k]))      # up to the tarn, up to the tower: one even climb
+    for k in range(1, len(WAYS)):      # a road that leaves the ring begins at the ring's height
+        q = WAYS[k]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]
+        for e, t in ((0, s), (-1, s[-1] - s)):
+            if dist(LOOP, at(q[e, 0]), at(q[e, 1]))[0][0] < 2: WAY_Z[k] = WAY_Z[k] + (loop(k, e) - WAY_Z[k][e]) * smooth(9, 1, t)
     return WAY_Z
 def basin(h, x, y, shore, z, far, rough):      # a lake lets the land come down to it
     d, _ = dist(shore, x, y); d = np.where(inside(shore, x, y), d, -d); h = mix(z + .55 + .3 * rough, h, smooth(1.5, far, -d)); h = mix(z - .12 + (h - z) * .12, h, np.where(d > 0, 0, smooth(0, 3.2, -d + n2(x, y, .5, 31) * 1.6))) - np.where(d > 0, 2.2 * smooth(0, 9, d) + .1, 0); return h, d
@@ -577,8 +584,10 @@ def stand_all(places, lamps, trees_):
         put(('mount', 'mount', 'canyon', 'face')[R.randint(4)], x, y, -np.arctan2(np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(.85, 1.25), -1.2)
     for i in range(64):      # and on the outer side, over the sea
         th = i * np.pi / 32 + R.normal() * .03; x, y = np.cos(th) * 162.5, np.sin(th) * 162.5
-        if coast(at(x), at(y))[0] > -9 or (y < 0 and abs(x + 11) < 24): continue
-        put(('mount', 'canyon', 'mount', 'face')[i % 4], x, y, -np.arctan2(-np.cos(th), -np.sin(th)) + R.normal() * .25, R.uniform(1.5, 2.3), z=SEA - 2.5 + 6 * R.rand())
+        town = y < 0 and abs(x + 11) < 62
+        if coast(at(x), at(y))[0] > -9 or (town and abs(x + 11) < 32): continue
+        if town: x, y = x * .972, y * .972
+        put(('mount', 'canyon', 'mount', 'face')[i % 4], x, y, -np.arctan2(-np.cos(th), -np.sin(th)) + R.normal() * .25, R.uniform(.9, 1.2) if town else R.uniform(1.5, 2.3), z=SEA - 2.5 + 6 * R.rand())
     for i in range(130): a = R.rand() * 6.28; k = R.uniform(141, 151); x, y = np.cos(a) * k, np.sin(a) * k; clear(at(x), at(y), 1)[0] and not (y < 0 and abs(x + 11) < 15) and coast(at(x), at(y))[0] < -12 and not inside(TARN, at(x), at(y))[0] and put('rock_%d' % R.choice([0, 1, 1, 3, 3]), x, y, a * 5, R.uniform(1., 2.2), -.15)
     g = R.uniform(-150, 150, (900, 2)); g = g[(np.max(np.abs(g), 1) > 62) & (np.hypot(*g.T) < 148)]; ok = clear(g[:, 0], g[:, 1], .8) & (lie(g[:, 0], g[:, 1]) > MERE_Z + .3) & (coast(g[:, 0], g[:, 1]) < -24); near = np.min([np.hypot(g[:, 0] - c[0], g[:, 1] - c[1]) - c[2] for c in PLACE.values()], 0)
     for i, (x, y) in enumerate(g[ok & (near > -2)][:230]): put('rock_%d' % R.choice([1, 2, 3, 3, 4, 4, 5]), x, y, R.rand() * 6, R.uniform(.8, 1.8), -.08)
@@ -593,6 +602,7 @@ def stand_all(places, lamps, trees_):
         t = dict(kind=str(kind[i]), x=float(x[i]), y=float(y[i]), z=float(h[i]) - .1, yaw=float(R.rand() * 360), size=float(R.uniform(.75, 1.25)), hue=float(R.rand()), n=int(R.randint(99)))
         if burnt[i] > .3 and t['kind'] != 'snag': t['kind'] = 'snag'
         trees_.append(t)
+    t = [q for q in trees_ if q['kind'] == 'oakg' and max(abs(q['x']), abs(q['y'])) > 62]; [trees_.remove(q) for q in t if min(dist(w, at(q['x']), at(q['y']))[0][0] for w in WAYS) < 5.5]      # wide low boughs
     # nothing that one could walk into stands on a road of the new land
     for p in places:
         x, y = p['x'], p['y']

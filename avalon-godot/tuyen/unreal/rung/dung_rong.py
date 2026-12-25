@@ -44,7 +44,7 @@ def ground():
     for k in ('Path', 'Gravel', 'Moss', 'Leaf', 'Earth', 'Sand'):
         i = '/Game/Rung/Lop/%s_LayerInfo' % k; f = lib.load_asset(i) if lib.does_asset_exist(i) else L.create_target_layer_info(k, '/Game/Rung/Lop'); land.add_target_layer(k, f); L.set_weightmap_data(land, name, k, d.floats('r_lop_%s.f32' % k))
     land.set_editor_property('landscape_material', mat('M_Dat')); lib.save_directory('/Game/Rung/Lop', False, True); say('ground %.0f s' % (time.time() - t))
-def quiet(a, shade=False): c = a.static_mesh_component; c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.set_cast_shadow(shade); return c
+def quiet(a, shade=False): c = a.static_mesh_component; c.set_collision_profile_name('NoCollision'); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.set_cast_shadow(shade); return c
 def water():
     clear('Nuoc'); m = M(); [quiet(spawn(body(n), V(0, 0, 0), name='Nuoc', label=n)) for n in WATER]
     quiet(spawn(lib.load_asset('/Engine/BasicShapes/Plane'), P(33, -8, m['level'] - .012), size=(40, 27, 1), name='Nuoc', label='Ho')).set_material(0, mat('M_Ho')); say('water')
