@@ -55,7 +55,7 @@ def ways():      # every road keeps to an even slope: the land under it, smoothe
     for k in range(1, len(WAYS)):      # a road that leaves the ring begins at the ring's height
         q = WAYS[k]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]
         for e, t in ((0, s), (-1, s[-1] - s)):
-            if dist(LOOP, at(q[e, 0]), at(q[e, 1]))[0][0] < 2: WAY_Z[k] = WAY_Z[k] + (loop(k, e) - WAY_Z[k][e]) * smooth(9, 1, t)
+            if dist(LOOP, at(q[e, 0]), at(q[e, 1]))[0][0] < 2: WAY_Z[k] = WAY_Z[k] + (loop(k, e) - WAY_Z[k][e]) * smooth(min(20, s[-1] * .7), .5, t)
     return WAY_Z
 def basin(h, x, y, shore, z, far, rough):      # a lake lets the land come down to it
     d, _ = dist(shore, x, y); d = np.where(inside(shore, x, y), d, -d); h = mix(z + .55 + .3 * rough, h, smooth(1.5, far, -d)); h = mix(z - .12 + (h - z) * .12, h, np.where(d > 0, 0, smooth(0, 3.2, -d + n2(x, y, .5, 31) * 1.6))) - np.where(d > 0, 2.2 * smooth(0, 9, d) + .1, 0); return h, d
