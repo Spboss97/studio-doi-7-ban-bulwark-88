@@ -611,7 +611,7 @@ def stand_all(places, lamps, trees_):
         if max(abs(x), abs(y)) < 62 or not p['mesh'].startswith(('sign', 'lamp', 'milestone', 'bench', 'rock', 'trunk', 'menhir', 'boat', 'stump', 'woodpile')) or p['z'] < SEA: continue
         for _ in range(4):
             q = [dist(w, at(p['x']), at(p['y'])) for w in WAYS]; d = np.array([v[0][0] for v in q]); k = int(np.argmin(d))
-            far = 1.95 + (.55 * p['size'] if p['mesh'].startswith('rock') else 0.)
+            far = 1.95 + (1.2 * p['size'] if p['mesh'].startswith('rock') else 0.)
             if d[k] >= far: break
             c = WAYS[k][q[k][1][0], :2]; o = np.array([p['x'], p['y']]) - c
             if np.hypot(*o) < .05: o = np.array([1., .3])
