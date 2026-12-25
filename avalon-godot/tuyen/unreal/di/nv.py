@@ -1,6 +1,6 @@
 """Cai to be played, inside Unreal: BP_Cai (Unreal's own third-person hero with Cai's body, his clothes and hair on the same bones; walks, with Shift he runs) and GM_Cai (the game that begins with him)"""
 import os, sys, json, traceback, unreal
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [ROOT + '/cai-moi', ROOT]; import dung_cai as C; from dung_cai import lib, actors, levels, say, TO, PARTS, GEAR, HIDES
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [HERE, ROOT + '/cai-moi', ROOT]; import dung_cai as C; from dung_cai import lib, actors, levels, say, TO, PARTS, GEAR, HIDES
 AT = TO + '/Di'; T = '/Game/ThirdPerson/Blueprints/'; E = unreal.BlueprintEditorLibrary; SO = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); SL = unreal.SubobjectDataBlueprintFunctionLibrary; WALK, RUN = 300., 600.
 def pin(n, k, out=False): p = E.find_output_pin(n, k) if out else E.find_input_pin(n, k); assert p, '%s has no pin %s' % (n.get_name(), k); return p
 def join(a, b): assert a.try_create_connection(b), 'cannot join'
