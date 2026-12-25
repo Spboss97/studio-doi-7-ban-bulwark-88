@@ -7,6 +7,17 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 25/12: đưa quái có sẵn sang Unreal, hợp với rừng thu (Quản lý 2, theo lời chủ dự án)
+
+Lời chủ dự án: *"dừng dùng pixel3d"*, *"thử đưa quái có sẵn vào unreal xem, và nâng cấp quái cho hợp với môi trường mới đẹp hơn"*, *"dùng kho quái avalon và chọn con thích hợp"*.
+
+- **Hai con thử:** Sồi Rỗng Đếm Chín (`phu_02`) và Sói đầu đàn tinh anh dòng Rừng Thẳm (`ta_soi`, dòng 0). Giữ thân, xương, động tác của game; làm mới vỏ cây, lông, lá, màu và chất liệu. Thân trong Godot không đổi.
+- **Ở đâu:** dự án riêng `E:\AI\Avalon-Quai`, đặt trong bản chép của AmberFord. `E:\AI\Avalon-Rung` chỉ đọc, không sửa.
+- **Cách làm (`tuyen/unreal/quai/`):** `quai_raw.gd` xuất từ Godot, `nang_cap.py` làm mịn và ghi `.glb`, `chat_quai.py` chất liệu, `dung_quai.py` nhập, đặt vào rừng, chụp ảnh. Bộ dựng bằng Pixal3D đã bỏ.
+- **Đã chạy trong Unreal: bản đầu.** 26-35 khung hình/giây khi AvalonRung cùng mở. Lỗi thấy trên ảnh: thân Sồi cháy sáng, lông sói to và nhợt, chân trụi lông, động tác đánh và hú không hiện.
+- **Bản sửa chưa thử trong Unreal:** ánh sáng dịu hơn, thêm 60.000 sợi lông ngắn, vỏ cây cho sừng, cách đặt động tác mới. Chưa chạy được vì AvalonThu và AvalonRung cùng mở, card đã dùng 8,4 trong 12 GB.
+- **Chủ Tọa lưu ý:** AvalonRung sập lúc 16:10 và 16:34 ngày 25/12, đúng lúc Quản lý 2 đang chạy Pixal3D trên cùng card. Có thể do việc đó, chưa chứng minh được. Pixal3D đã dừng hẳn.
+
 ## 24/12: mọi NPC đi đứng đúng, và sân có tường cho thợ rèn, thương nhân (Quản lý 2, theo lời chủ dự án)
 
 Lời chủ dự án: *"test toàn bộ lỗi di chuyển của tất cả npc, npc khi làm việc sẽ đứng yên, khi di chuyển chân bước phải thật đúng, gặp vật cản thì né"*, rồi *"xây dựng vùng an toàn cho khu vực có thợ rèn và thương nhân, bằng việc xây công trình tường rào hoặc gạch, đá"*. Đã ghép với `main` `e253e16` (vùng an toàn vòng tròn, `workplace.gd`, `stride.gd` của Chủ Tọa).
