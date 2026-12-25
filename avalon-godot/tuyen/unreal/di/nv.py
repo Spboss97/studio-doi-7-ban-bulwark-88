@@ -28,7 +28,14 @@ def weapons(body, part):      # the weapons of the game before (vu_khi.py), each
         for k, v in dict(static_mesh=mesh[m], relative_location=rel.translation, relative_rotation=rel.rotation.rotator(), visible=0 in on).items(): o.set_editor_property(k, v)
         o.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); out.append((n, bone))
     say('pieces %s' % out); actors.destroy_actor(a); TR.MESH = mesh; return out
+def pieces(ns):      # -Mon=gear_strap,gear_chest: these things of his brought in again
+    C.D.bring([(C.RA + '/' + n + '.glb', TO + '/Than/' + n) for n in ns]); mats = C.stuffs()
+    for n in ns:
+        b = C.one('Than/' + n, unreal.SkeletalMesh); new = []
+        for s in list(b.get_editor_property('materials')): q = str(s.get_editor_property('material_slot_name')).lower(); t = next((x for x in sorted(mats, key=len, reverse=True) if x in q), None); assert t, q; s.set_editor_property('material_interface', mats[t]); new.append(s)
+        b.set_editor_property('materials', new); lib.save_directory(TO + '/Than/' + n, False, True); say('%s in, %d slots' % (n, len(new)))
 def build():
+    g = next((a[5:] for a in C.LINE.split() if a.startswith('-Mon=')), None); g and pieces(g.split(','))
     G_ = AT + '/GM_Cai'
     if lib.does_asset_exist(G_): g0 = lib.load_asset(G_); unreal.get_default_object(g0.generated_class()).set_editor_property('default_pawn_class', unreal.load_asset(T + 'BP_ThirdPersonCharacter').generated_class()); E.compile_blueprint(g0); lib.save_loaded_asset(g0, False)      # the game lets go of the old one first
     for n in ('BP_Soi', 'BP_Ten'): lib.does_asset_exist(AT + '/' + n) and lib.delete_asset(AT + '/' + n)

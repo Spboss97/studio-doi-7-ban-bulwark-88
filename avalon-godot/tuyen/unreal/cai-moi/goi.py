@@ -35,6 +35,7 @@ def normals(V, F): n_ = np.zeros_like(V); f = np.cross(V[F[:, 1]] - V[F[:, 0]], 
 PACK = {}; cap = 26000
 def slot(i, q):      # which thing it belongs to
     n, c = q['name'], q['V'].mean(0)
+    if n == 'strapc': return 'gear_strap'
     if i >= len(G_): return 'base_legs' if n[:4] in ('trou', 'patc', 'shoe', 'hips') else 'base_rolls' if n[:4] == 'roll' else 'base_top'
     if n in ('cape', 'capetrim', 'emblem'): return 'gear_cloak'
     if n == 'scarf': return 'gear_scarf'
@@ -42,14 +43,21 @@ def slot(i, q):      # which thing it belongs to
     if n == 'bracer' or (abs(c[0]) > .27 and c[2] < 1.30 and n in ('strap', 'buckle', 'stud')): return 'gear_bracers'
     if n in ('lame', 'rim') or (n == 'stud' and abs(c[0]) > .17 and c[2] > 1.40): return 'gear_shoulders'
     return 'gear_chest'
+# the strap that carries axe and bow: sewn on the cloak, so it goes where the cloak goes (its two lines from di/vu_khi.json)
+f_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'di', 'vu_khi.json'); up_ = bvh([(q['V'], q['F']) for q in G_ if q['name'] in ('cape', 'emblem', 'lame', 'coat', 'scarf')]); sk = next(q for q in G_ if q['name'] == 'strap')
+for (a, b), w_ in zip(json.load(open(f_))['lines'], (.036, .030)):
+    P = np.linspace(np.array(a) / TALL, np.array(b) / TALL, 60); h_ = [up_.ray_cast((p * [1, 0, 1] + [0, .8, 0]).tolist(), (0, -1, 0), 1.)[0] for p in P]; P[:, 1] = [h[1] if h else p[1] for h, p in zip(h_, P)]; e = np.pad(P[:, 1], 2, mode='edge'); P[:, 1] = gaussian_filter(np.max([e[k:k + 60] for k in range(5)], 0), 1.5, mode='nearest') + .002
+    N = np.tile([0., 1, 0], (60, 1)); v_, k_ = band(P, N, w_, .004, closed=False); W = W + [dict(name='strapc', stuff='leather', V=v_, F=k_, col=np.asarray(sk['col']).reshape(-1, 3).mean(0))]
+ONLY = next((a[4:].split(',') for a in sys.argv if a.startswith('chi=')), None)      # chi=gear_strap,gear_chest: only these things
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 for i, q in enumerate(W):
+    if ONLY and slot(i, q) not in ONLY: continue
     if i >= len(G_) and q['name'] == 'hips': continue      # under the tunic nothing of the trousers is needed, and what is not there cannot come through
-    allt = trees[int(i >= len(G_))]; MESH = PACK.setdefault(slot(i, q), {}); V, F = q['V'], q['F']; isc = q['name'] in ('cape', 'capetrim', 'emblem'); big_ = {'coat': 30000, 'cape': 42000, 'scarf': 26000, 'skirt': 26000, 'shirt': 16000, 'tunic': 30000, 'rope': 3000, 'ropeend': 600, 'trouser_l': 16000, 'trouser_r': 16000, 'lace': 160}.get(q['name'], 14000)
+    sewn = q['name'] == 'strapc'; allt = trees[int(i >= len(G_) and not sewn)]; MESH = PACK.setdefault(slot(i, q), {}); V, F = q['V'], q['F']; isc = sewn or q['name'] in ('cape', 'capetrim', 'emblem'); big_ = {'coat': 30000, 'cape': 42000, 'scarf': 26000, 'skirt': 26000, 'shirt': 16000, 'tunic': 30000, 'rope': 3000, 'ropeend': 600, 'trouser_l': 16000, 'trouser_r': 16000, 'lace': 160}.get(q['name'], 14000)
     if len(F) > big_: V2, F = thin((V, F), big_ / len(F)); wi = cKDTree(V).query(V2)[1]; V = V2
     else: wi = np.arange(len(V))
     if q['name'][:4] in ('trou', 'leg_'): F = F[V[F][:, :, 2].max(1) < .80]
-    N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1)[L].mean(1)[L].mean(1); ao = .55 + .45 * ao if isc else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
+    N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1)[L].mean(1)[L].mean(1); ao = .55 + .45 * ao if isc else .6 + .4 * ao if q['name'] == 'skirt' else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
     if q['stuff'] in ('linen', 'wool') and V[:, 2].min() < 1.: col = col * (1 - .28 * smooth(.78, .36, V[:, 2]))[:, None] + np.array([.16, .12, .08]) * .28 * smooth(.78, .36, V[:, 2])[:, None]      # dust at the hems
     J4, W4 = capew(V) if isc else top4((X['W'][i] if i < len(G_) else BW_[i - len(G_)])[wi]); s = SIZE[q['stuff']]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn = unit(fn); ax = np.argmax(np.abs(fn) * [1, 1, .8], 1); P3 = V[F]; uv = np.where((ax == 0)[:, None, None], P3[..., [1, 2]], np.where((ax == 1)[:, None, None], P3[..., [0, 2]], P3[..., [0, 1]])) / s; key = F * 3 + ax[:, None]; u, inv = np.unique(key, return_inverse=True); vi = u // 3; U = np.zeros((len(u), 2)); U[inv.reshape(-1)] = uv.reshape(-1, 2)
     MESH.setdefault(q['stuff'], []).append((V[vi], N[vi], U, inv.reshape(-1, 3), np.c_[col[vi], np.ones(len(vi))], J4[vi], W4[vi]))
@@ -60,7 +68,7 @@ TEX = {'3_SkinHand': 'skin_limb', '3_Fingernail': 'skin_limb', '3_SkinForearm': 
 for i, k in enumerate((0, 1, 2, 3, 4, 5, 6, 7)): f = glob.glob('%s/anh_%d.*' % (D, k))[0]; shutil.copy(f, '%s/than_%d%s' % (out, k, f[-4:]))
 hair = np.load(D + '/toc.npz'); ht = cKDTree(hair['P'][:, :12].reshape(-1, 3)); 
 for i, n_ in enumerate(Q['mats']):
-    if n_ not in TEX: continue
+    if n_ not in TEX or (ONLY and 'body' not in ONLY): continue
     V, N, U, F = Q['V%d' % i], Q['N%d' % i], Q['U%d' % i], Q['I%d' % i]
     if n_ == '2_SkinTorso': F = F[V[F][:, :, 2].min(1) > 1.40]
     if n_ == '3_SkinForearm': F = F[[np.linalg.norm(c - G0[names.index(('l' if c[0] > 0 else 'r') + 'Hand'), :3, 3]) < (.13 if c[2] < 0 else .20) for c in V[F].mean(1)]]
@@ -75,6 +83,7 @@ from scipy.spatial.transform import Rotation
 def local(G): I = np.linalg.inv(G); return np.stack([I[..., p, :, :] @ G[..., i, :, :] if p >= 0 else G[..., i, :, :] for i, p in enumerate(par)], -3)
 L0, LA = local(G0), local(AN)
 for what, MESH in PACK.items():
+    if ONLY and what not in ONLY: continue
     blob = bytearray(); views, acc, prims, mats = [], [], [], []
     def put(a, comp, typ, **more):
         b = a.tobytes(); views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(b))); acc.append(dict(bufferView=len(views) - 1, componentType=comp, count=a.size if typ == 'SCALAR' else len(a), type=typ, **more)); blob.extend(b + b'\0' * (-len(b) % 4)); return len(acc) - 1

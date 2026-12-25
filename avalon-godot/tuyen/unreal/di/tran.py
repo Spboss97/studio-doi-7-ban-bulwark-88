@@ -5,7 +5,7 @@ from so_do import Draw, V, E, SETS, var, func
 HERE = os.path.dirname(os.path.abspath(__file__)); NOTE = lambda: json.load(open(os.path.dirname(HERE) + '/cai-moi/lam/danh.json')); lib = unreal.EditorAssetLibrary; AT = '/Game/Avalon/CaiMoi/Di'; CAI = AT + '/BP_Cai.BP_Cai_C'; SEE, QUIET = 700., 3.
 KEYS = ('One', 'Two', 'Three', 'Four', 'Five'); FORCE = dict(kiem=(26, 26, 32), riu=(34, 34, 48), cung=(30, 30, 40), dao=(15, 15, 26), gay=(20, 20, 30)); REACH = dict(kiem=(125, 115), riu=(120, 115), cung=(0, 0), dao=(100, 105), gay=(135, 130))
 # what each set shows on him: piece -> (mesh, where it rests, with which sets)
-ITEMS = dict(kiem=('kiem', 'kiem', (0,)), bao_kiem=('bao_kiem', 'bao_kiem', (0,)), moc=('moc', 'moc', (0,)), riu=('riu', 'riu', (1,)), vong_riu=('vong_riu', 'vong_riu', (1,)), day=('day', 'day', (1, 2)), cung=('cung', 'cung', (2,)), vong_cung=('vong_cung', 'vong_cung', (2,)), ong_ten=('ong_ten', 'ong_ten', (2,)), moc_ten=('moc_ten', 'moc_ten', (2,)), dao_r=('dao', 'dao_r', (3,)), dao_l=('dao', 'dao_l', (3,)), bao_dao_r=('bao_dao', 'bao_dao_r', (3,)), bao_dao_l=('bao_dao', 'bao_dao_l', (3,)), moc_dao=('moc_dao', 'moc_dao', (3,)), gay=('gay', None, (4,)), mui_ten=('mui_ten', None, ()))
+ITEMS = dict(kiem=('kiem', 'kiem', (0,)), bao_kiem=('bao_kiem', 'bao_kiem', (0,)), moc=('moc', 'moc', (0,)), riu=('riu', 'riu', (1,)), vong_riu=('vong_riu', 'vong_riu', (1,)), cung=('cung', 'cung', (2,)), vong_cung=('vong_cung', 'vong_cung', (2,)), ong_ten=('ong_ten', 'ong_ten', (2,)), moc_ten=('moc_ten', 'moc_ten', (2,)), dao_r=('dao', 'dao_r', (3,)), dao_l=('dao', 'dao_l', (3,)), bao_dao_r=('bao_dao', 'bao_dao_r', (3,)), bao_dao_l=('bao_dao', 'bao_dao_l', (3,)), moc_dao=('moc_dao', 'moc_dao', (3,)), gay=('gay', None, (4,)), mui_ten=('mui_ten', None, ()))
 HELD = (('kiem', 0, 'r'), ('riu', 1, 'r'), ('cung', 2, 'l'), ('dao_r', 3, 'r'), ('dao_l', 3, 'l'))
 def in_hand(s): h = NOTE()['hands'][s]; return unreal.Transform(unreal.Vector(*h['at']), unreal.Quat(*h['quat']).rotator())
 REAL, INT, BOOL = 'real', 'int', 'bool'
@@ -36,9 +36,10 @@ def cai(bp, after):
     for n, _, _s in HELD: o = REST[n]; var(bp, 'Nghi_' + n, tr); vals['Nghi_' + n] = o[1]
     assert E.compile_blueprint(bp); obj = unreal.get_default_object(bp.generated_class())
     for n, v in vals.items(): v is None or obj.set_editor_property(n, v)
+    HOOPS = {1: 'vong_riu', 2: 'vong_cung'}; hoops = lambda d, i, on: i in HOOPS and d.do('W.SetVisibility', self=d.get(HOOPS[i]), bNewVisibility=on)      # an empty loop hangs flat, it does not stand in the air
     hang = lambda d, n, bone, t: (d.do('W.K2_AttachToComponent', self=d.get(n), Parent=d.mesh, SocketName=bone, LocationRule='KeepRelative', RotationRule='KeepRelative', ScaleRule='KeepRelative'), d.do('W.K2_SetRelativeTransform', self=d.get(n), NewTransform=d.get(t)))
-    def take(d): d.set('Tay', True); d.cases(lambda: d.get('Bo'), 4, lambda i: [hang(d, n, s + 'Hand', 'Tay_phai' if s == 'r' else 'Tay_trai') for n, k, s in HELD if k == i])
-    def leave(d): d.set('Tay', False); d.cases(lambda: d.get('Bo'), 4, lambda i: [hang(d, n, REST[n][0], 'Nghi_' + n) for n, k, s in HELD if k == i])
+    def take(d): d.set('Tay', True); d.cases(lambda: d.get('Bo'), 4, lambda i: [hang(d, n, s + 'Hand', 'Tay_phai' if s == 'r' else 'Tay_trai') for n, k, s in HELD if k == i] + [hoops(d, i, False)])
+    def leave(d): d.set('Tay', False); d.cases(lambda: d.get('Bo'), 4, lambda i: [hang(d, n, REST[n][0], 'Nghi_' + n) for n, k, s in HELD if k == i] + [hoops(d, i, True)])
     fn(bp, 'Cam_lay', take); fn(bp, 'Tra_lai', leave)
     def pick(what):
         def draw(d):
@@ -71,6 +72,7 @@ def cai(bp, after):
         d.set('Bo', d.get('Muon')); d.set('Dem', 0); d.set('Co_ten', False); d.set('Tay', d.same(d.get('Bo'), 4)); d.set('Ban', d.add(d.now, .2))
         for n, (_, _r, on) in ITEMS.items():
             c = [d.same(d.get('Bo'), k) for k in on]; c = None if not c else c[0] if len(c) == 1 else d.either(*c); d.do('W.SetVisibility', self=d.get(n), bNewVisibility=c or False)
+        d.do('W.SetVisibility', self=d.get('gear_strap'), bNewVisibility=d.either(d.same(d.get('Bo'), 1), d.same(d.get('Bo'), 2)))
     fn(bp, 'Chon', choose)
     def each(d):
         dt = lambda: d.f('G.GetWorldDeltaSeconds'); speed = lambda: d.f('M.VSizeXY', A=d.f('A.GetVelocity')); busy = lambda: d.less(d.now, d.get('Ban'))

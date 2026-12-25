@@ -49,7 +49,7 @@ def bring():
         for k, v in dict(filename=RA + '/' + f, destination_path=TO + '/Toc', automated=True, replace_existing=True, save=False, options=o).items(): t.set_editor_property(k, v)
         tasks.append(t)
     tools.import_asset_tasks(tasks); say('hair in: %s' % [str(p) for p in lib.list_assets(TO + '/Toc', True)])
-PARTS = ('body', 'base_top', 'base_rolls', 'base_legs', 'gear_chest', 'gear_boots', 'gear_bracers', 'gear_shoulders', 'gear_scarf', 'gear_cloak'); GEAR = PARTS[4:]
+PARTS = ('body', 'base_top', 'base_rolls', 'base_legs', 'gear_chest', 'gear_boots', 'gear_bracers', 'gear_shoulders', 'gear_scarf', 'gear_cloak', 'gear_strap'); GEAR = PARTS[4:]
 HIDES = dict(base_top=('gear_chest',), base_rolls=('gear_chest', 'gear_bracers'), base_legs=('gear_boots',))      # the common clothes show where no gear lies over them
 def worn(parts, on):      # parts: name -> component; on: the gear he wears
     for n, c in parts.items():
