@@ -21,7 +21,7 @@ class Try:
             return
         g = GS.get_time_seconds(W); V = p.get_editor_property
         if s.mode == 'begin':
-            if now - s.t0 > 12: s.wolves = sorted(GS.get_all_actors_of_class(W, unreal.load_asset(TO + '/Di/BP_Soi').generated_class()), key=lambda a: a.get_actor_location().x); w('wolves', [(a.get_name(), a.get_actor_location().x) for a in s.wolves]); s.next(p, g)
+            if now - s.t0 > 12: s.wolves = sorted(GS.get_all_actors_of_class(W, unreal.load_asset(TO + '/Di/BP_Soi').generated_class()), key=lambda a: a.get_actor_location().x); w('wolves', [(a.get_name(), a.get_actor_location().x) for a in s.wolves], 'camera', [str(c.get_collision_response_to_channel(unreal.CollisionChannel.ECC_CAMERA)) for c in (s.wolves[0].mesh, s.wolves[0].capsule_component)]); s.next(p, g)
             return
         name = WHO[s.i]; k = Q.SETS.index(name); wolf = s.wolves[k] if k < len(s.wolves) else None; alive = wolf and unreal.SystemLibrary.is_valid(wolf) and not wolf.get_editor_property('Chet'); far = p.get_distance_to(wolf) if alive else 9999; armed = V('Tay'); t = g - s.at; c = p.mesh; piece = V(MAIN[name]); hand = str(piece.get_attach_socket_name()) == HOLD[name]; ev = lambda *a: w('  %5.2f s' % t, *a)
         if g != s.last: q = p.get_actor_location(); s.rows.append((g, s.mode, q.y, *[v for b in ('lFoot', 'rFoot', 'pelvis') for v in (c.get_socket_location(b).y,)], p.get_velocity().length())); s.last = g
