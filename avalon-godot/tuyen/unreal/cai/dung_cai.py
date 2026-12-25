@@ -71,6 +71,9 @@ class Shots(L.Shots):      # and at the end the window looks at him from the fro
     def tick(s, dt):
         super().tick(dt)
         if s.step == 'end': s.step = 'rest'; s.i = 0; s.hold(); levels.editor_set_game_view(True)
+try:      # an editor that is not in front would otherwise go at three frames a second
+    unreal.get_default_object(unreal.EditorPerformanceSettings).set_editor_property('throttle_cpu_when_not_foreground', False)
+except Exception as e: say('throttle: %s' % e)
 try:
     say('Cai begins'); levels.load_level('/Game/Avalon/Cai_San') if '-LangChup' in LINE else build(); shots = Shots('cai')
 except Exception: say(traceback.format_exc()); '-LangGiu' in LINE or unreal.SystemLibrary.quit_editor()
