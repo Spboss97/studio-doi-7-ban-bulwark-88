@@ -35,12 +35,12 @@ class Draw:
             if k: s.last = side; k()
         s.last = None      # what follows must be drawn inside yes or no
     def seq(s, *parts):
-        n = s.seat(s.G.create_node_from_name('Utilities|FlowControl|Sequence', unreal.IntPoint(0, 0), [])); join(s.last, E.find_execute_pin(n))
+        n = s.seat(s.G.create_node_from_name('Utilities|FlowControl|Sequence', unreal.Vector2D(0, 0), [])); join(s.last, E.find_execute_pin(n))
         while len(E.list_output_pins(n)) < len(parts): s.G.add_node_pin(n)
         for q, k in zip(E.list_output_pins(n), parts): s.last = q; k()
         s.last = None
     def cast(s, cls, thing, yes, no=None):
-        n = s.seat(s.G.create_node_from_name('Utilities|Casting|CastTo' + cls, unreal.IntPoint(0, 0), [])); assert n, 'no cast to ' + cls; join(s.last, E.find_execute_pin(n)); join(thing.p, pin(n, 'Object')); o = [q for q in E.list_output_pins(n) if str(q.get_pin_name()).startswith('As')][0]; s.last = E.find_then_pin(n); yes(V(o)); s.last = None
+        n = s.seat(s.G.create_node_from_name('Utilities|Casting|CastTo' + cls, unreal.Vector2D(0, 0), [])); assert n, 'no cast to ' + cls; join(s.last, E.find_execute_pin(n)); join(thing.p, pin(n, 'Object')); o = [q for q in E.list_output_pins(n) if str(q.get_pin_name()).startswith('As')][0]; s.last = E.find_then_pin(n); yes(V(o)); s.last = None
     def cases(s, x, n, k):      # k(i) drawn for each whole number x may be; only that one is gone through
         def at(i):
             if i < n: s.when(s.f('M.EqualEqual_IntInt', A=x(), B=i), lambda: k(i), lambda: at(i + 1))
@@ -51,7 +51,7 @@ def var(bp, name, kind, value=None):
     ok = E.add_member_variable(bp, name, turn_type(kind)); E.set_blueprint_variable_instance_editable(bp, name, True); return ok
 def both(ab, hip='abdomen'):      # a blow takes the whole man while he stands; while he goes, only what is above the hips
     g = E.find_graph(ab, 'AnimGraph'); G = GE.get_graph_editor(g); N = {n.get_name(): n for n in G.list_all_nodes()}; slot = next(n for n in N.values() if isinstance(n, unreal.AnimGraphNode_Slot)); rig = next(n for n in N.values() if isinstance(n, unreal.AnimGraphNode_ControlRig)); O = lambda n: E.list_output_pins(n)[0]; pose = lambda n: next(p for p in E.list_input_pins(n) if str(p.get_pin_name()) in ('Source', 'Pose')); src = pose(slot).list_connected_pins()[0]
-    def make(name): L = [x for x in G.list_available_nodes([]) if name(x)]; assert L, 'no such node'; n = G.create_node_from_name(L[0], unreal.IntPoint(0, 900), []); assert n, L[0]; return n
+    def make(name): L = [x for x in G.list_available_nodes([]) if name(x)]; assert L, 'no such node'; n = G.create_node_from_name(L[0], unreal.Vector2D(0, 900), []); assert n, L[0]; return n
     def keep(p):      # a pose kept to be used more than once -> how to use it
         old = {x for x in G.list_available_nodes([]) if 'CachedPoses|Use' in x}; n = make(lambda x: 'CachedPoses|NewSave' in x); join(p, pose(n)); new = [x for x in G.list_available_nodes([]) if 'CachedPoses|Use' in x and x not in old]; assert new, 'nothing to use, only %s' % old; return lambda: O(make(lambda x: x == new[0]))
     pose(slot).break_pin_links(); rigin = pose(rig); rigin.break_pin_links(); base = keep(src); join(base(), pose(slot)); blow = keep(O(slot))
