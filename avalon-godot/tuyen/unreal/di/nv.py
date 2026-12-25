@@ -62,7 +62,14 @@ def build():
     s = G.add_set_member_variable_node('MaxWalkSpeed', '/Script/Engine.CharacterMovementComponent'); join(pin(G.add_get_member_variable_node('CharacterMovement'), 'CharacterMovement', True), E.find_self_pin(s)); join(pin(pick, 'ReturnValue', True), pin(s, 'MaxWalkSpeed')); old = E.find_then_pin(t); join(old, E.find_execute_pin(s))
     say('the arrow: %s' % (F.shaft(F.MESH['mui_ten']),)); say('he fights: %s' % (F.cai(bp, E.find_then_pin(s)),))
     ok = E.compile_blueprint(bp); bad = [n.get_name() for g in E.list_graphs(bp) for n in get(g).list_nodes_with_errors()]; lib.save_loaded_asset(bp, False); say('BP_Cai compiled %s, faults %s' % (ok, bad))
-    gm = lib.load_asset(G_) if lib.does_asset_exist(G_) else lib.duplicate_asset(T + 'BP_ThirdPersonGameMode', G_); unreal.get_default_object(gm.generated_class()).set_editor_property('default_pawn_class', bp.generated_class()); E.compile_blueprint(gm); lib.save_loaded_asset(gm, False); say('GM_Cai begins with %s' % unreal.get_default_object(gm.generated_class()).get_editor_property('default_pawn_class').get_name())
+    gm = lib.load_asset(G_) if lib.does_asset_exist(G_) else lib.duplicate_asset(T + 'BP_ThirdPersonGameMode', G_); unreal.get_default_object(gm.generated_class()).set_editor_property('default_pawn_class', bp.generated_class()); E.compile_blueprint(gm); lib.save_loaded_asset(gm, False); say('GM_Cai begins with %s' % unreal.get_default_object(gm.generated_class()).get_editor_property('default_pawn_class').get_name()); say('the wolf: %s' % (F.wolf(),)); yard()
+def yard():      # the same yard with three wolves in it, far enough to walk up to
+    to = TO + '/San_dau'
+    if lib.does_asset_exist(to): lib.delete_asset(to)
+    levels.new_level_from_template(to, TO + '/CaiMoi_San'); [actors.destroy_actor(a) for a in actors.get_all_level_actors() if isinstance(a, (unreal.SkeletalMeshActor, unreal.GroomActor, unreal.CameraActor, unreal.PlayerStart))]
+    unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property('default_game_mode', unreal.load_asset(AT + '/GM_Cai').generated_class()); actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1500, 100), unreal.Rotator(roll=0, pitch=0, yaw=90)); cls = unreal.load_asset(AT + '/BP_Soi').generated_class()
+    for i, (x, y) in enumerate(((0, 300), (-500, 1500), (600, 2100))): w = actors.spawn_actor_from_class(cls, unreal.Vector(x, y, 70), unreal.Rotator(roll=0, pitch=0, yaw=-90)); w.set_actor_label('Soi_%d' % i)
+    say('yard with wolves saved: %s' % levels.save_current_level())
 if __name__ == '__main__':
     try: build(); say('DONE he can be played')
     except Exception:
