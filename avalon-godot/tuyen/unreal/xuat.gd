@@ -31,7 +31,8 @@ func go() -> void:
 		else: at.append(_flat(n.global_transform))
 		places.append({mesh = meshes[key], at = at})
 	var sun := []; for l in root.find_children("*", "Light3D", true, false): if l.is_visible_in_tree(): sun.append({kind = l.get_class(), at = _flat(l.global_transform), colour = [l.light_color.r, l.light_color.g, l.light_color.b], energy = l.light_energy, wide = l.omni_range if l is OmniLight3D else 0.0})
-	FileAccess.open(dir + "/map.json", FileAccess.WRITE).store_string(JSON.stringify({meshes = list, places = places, water = water, lights = sun, wide = W}))
+	var folk: Array = m.plan.get("folk", []); var floors := folk.map(func(q): return [q[1], q[2], load("res://scripts/land.gd").floor_at(q[1], q[2])])
+	FileAccess.open(dir + "/map.json", FileAccess.WRITE).store_string(JSON.stringify({folk = folk, floors = floors, meshes = list, places = places, water = water, lights = sun, wide = W}))
 	print("OUT ", list.size(), " meshes, ", places.reduce(func(a, p): return a + p.at.size(), 0), " copies, water ", water, " lights ", sun.size())
 	await _picture(ground.mesh, ground.global_transform, ground.material_override if ground.material_override else ground.mesh.surface_get_material(0), "ground")
 	var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded;\n#include \"res://shaders/common.gdshaderinc\"\nvarying vec3 w; void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; } void fragment() { ALBEDO = grass_top(w.xz); }"

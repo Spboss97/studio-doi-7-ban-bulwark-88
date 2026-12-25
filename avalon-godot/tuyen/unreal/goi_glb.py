@@ -1,8 +1,8 @@
-"""Second step to Unreal: the raw meshes of xuat.gd become .glb files (one slot for every stuff), and an Unreal project beside them. python3 goi_glb.py DIR_OF_XUAT PROJECT_DIR [engine version, e.g. 5.7]"""
+"""Second step to Unreal: the raw meshes of xuat.gd become .glb files, one slot for every stuff. python goi_glb.py DIR_OF_XUAT OUT_DIR   (then dung_ban.py inside Unreal)"""
 import json, os, shutil, struct, sys
 import numpy as np
-src, dst = sys.argv[1], sys.argv[2]; ver = sys.argv[3] if len(sys.argv) > 3 else ''
-M = json.load(open(src + '/map.json')); W = M['wide']; out = dst + '/Nguon'; os.makedirs(out, exist_ok=True)
+src, out = sys.argv[1], sys.argv[2]
+M = json.load(open(src + '/map.json')); W = M['wide']; os.makedirs(out, exist_ok=True)
 STUFF = ['wood', 'stone', 'cloth', 'metal', 'bark', 'skin', 'straw', 'leather', 'cutstone', 'timber', 'rock', 'mushroom']
 def arr(raw, at, kind, wide):
     return np.frombuffer(raw, kind, at[1] // 4, at[0]).reshape(-1, wide) if wide > 1 else np.frombuffer(raw, kind, at[1] // 4, at[0])
@@ -32,8 +32,4 @@ for no, m in enumerate(M['meshes']):
     j = json.dumps(dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=f'm_{no}')], meshes=[dict(name=f'm_{no}', primitives=prims)], materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])).encode(); j += b' ' * (-len(j) % 4)
     open(f'{out}/m_{no}.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(blob), 0x004E4942) + blob)
 for f in ('ground.png', 'grass.png', 'map.json'): shutil.copy(f'{src}/{f}', out)
-here = os.path.dirname(os.path.abspath(__file__)); shutil.copy(here + '/dung_map.py', dst)
-json.dump(dict(FileVersion=3, EngineAssociation=ver, Category='', Description='Avalon: one map tried in Unreal', Plugins=[dict(Name='PythonScriptPlugin', Enabled=True), dict(Name='EditorScriptingUtilities', Enabled=True)]), open(dst + '/AvalonThu.uproject', 'w'), indent=1)
-os.makedirs(dst + '/Config', exist_ok=True)
-open(dst + '/Config/DefaultEngine.ini', 'w').write('[/Script/EngineSettings.GameMapsSettings]\nEditorStartupMap=/Game/Avalon/Willowfield\nGameDefaultMap=/Game/Avalon/Willowfield\n\n[/Script/Engine.RendererSettings]\nr.DynamicGlobalIlluminationMethod=1\nr.ReflectionMethod=1\nr.Shadow.Virtual.Enable=1\nr.GenerateMeshDistanceFields=True\nr.AntiAliasingMethod=4\n\n[/Script/WindowsTargetPlatform.WindowsTargetSettings]\nDefaultGraphicsRHI=DefaultGraphicsRHI_DX12\n')
 print(len(M['meshes']), 'glb,', tri_all, 'triangles, slots', slots)

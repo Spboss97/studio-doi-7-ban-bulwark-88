@@ -1,6 +1,6 @@
 extends SceneTree
 ## People of the game for Unreal: skin, bones and moves as raw numbers, read only. godot --headless --path GAME -s nguoi.gd -- OUT_DIR   (nguoi_glb.py makes .glb of them)
-const WHO := {"smith": ["tho_ren", ["idle", "work"]], "grocer": ["chu_tap_hoa", ["idle", "work"]], "herbalist": ["chu_duoc", ["idle", "work"]], "armourer": ["chu_giap", ["idle", "talk"]], "peddler": ["lai_buon", ["idle", "talk"]], "bram": ["bram", ["idle", "talk"]], "wenna": ["npc_01", ["idle", "work"]], "woman": ["dan_0", ["idle", "talk", "walk"]], "farmer": ["dan_1", ["idle", "walk"]], "granny": ["dan_2", ["idle", "talk", "walk"]]}
+const WHO := {"mari": ["mari", ["idle", "talk"]], "nesta": ["nesta", ["idle", "work"]], "carys": ["carys", ["idle", "work"]], "smith": ["tho_ren", ["idle", "work"]], "grocer": ["chu_tap_hoa", ["idle", "work"]], "herbalist": ["chu_duoc", ["idle", "work"]], "armourer": ["chu_giap", ["idle", "talk"]], "peddler": ["lai_buon", ["idle", "talk"]], "bram": ["bram", ["idle", "talk"]], "wenna": ["npc_01", ["idle", "work"]], "woman": ["dan_0", ["idle", "talk", "walk"]], "farmer": ["dan_1", ["idle", "walk"]], "granny": ["dan_2", ["idle", "talk", "walk"]]}
 const FPS := 24.0
 func _initialize() -> void:
 	var out: String = OS.get_cmdline_user_args()[-1]; DirAccess.make_dir_recursive_absolute(out); var all := {}
