@@ -297,6 +297,7 @@ def stand_all(places, lamps, a, trees_):
             for out, up, big, chance in ((R.uniform(.9, 1.5), -.25, R.uniform(1.3, 2.1), .8), (R.uniform(.15, .5), tall * R.uniform(.32, .5), R.uniform(1.6, 2.3), .85), (R.uniform(-.7, -.2), tall * .82, R.uniform(1.2, 1.9), .7)):
                 if R.rand() < chance: c = p + o * out + R.normal(size=2) * .2; stand('rock_3', *c, R.rand() * 6.28, big); places[-1]['z'] = foot + up; places[-1]['tilt'] = float(R.normal() * 9)
             u += R.uniform(1.3, 2.)
+    for x, y, k, up in ((-5.5, -12.7, 2.3, .5), (-4.6, -12.5, 2.1, .15), (-6.3, -13.5, 2., .7), (-3.7, -13., 2.2, .5)): stand('rock_3', x, y, x * 3, k); places[-1]['z'] = float(lie(at(-5.2), at(-11.4))[0]) + up      # the end of the near cliff
     n = 0
     xs, ys = R.uniform(9, 52, 9000), R.uniform(-21, 5, 9000); hs = lie(xs, ys); ok = (hs - LEVEL > -.35) & (hs - LEVEL < .12) & (n2(xs, ys, .25, 80) > .03)
     for x, y in np.stack([xs, ys], 1)[ok][:210]:      # reeds along the shore
