@@ -1,6 +1,6 @@
 """Cai anew, step 5: all of it as cai.glb (body, clothes, bones, idle), the stuffs as pictures.   python goi.py WORK_DIR OUT_DIR"""
 import sys, pickle, json, struct, glob, shutil, time; from vai import *; from PIL import Image; bpy.ops.wm.read_factory_settings(use_empty=True)
-D, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); Q = np.load(D + '/than.npz'); G_ = pickle.load(open(D + '/do.pkl', 'rb')); B_ = pickle.load(open(D + '/dan.pkl', 'rb')); W = G_ + B_; X = pickle.load(open(D + '/xuong.pkl', 'rb')); names = [n.rsplit('_', 1)[0] for n in Q['names']]; G0 = Q['G0'].astype(float); AN = Q['anim'].astype(float); par = Q['parents'].tolist(); nb = len(names); chest = names.index('chest')
+D, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); Q = np.load(D + '/than.npz'); G_ = pickle.load(open(D + '/do.pkl', 'rb')); B_ = pickle.load(open(D + '/dan.pkl', 'rb')); W = G_ + B_; X = pickle.load(open(D + '/xuong.pkl', 'rb')); [q.__setitem__('V', q['V'] + X['scarf']) for q in G_ if q['name'] == 'scarf']; names = [n.rsplit('_', 1)[0] for n in Q['names']]; G0 = Q['G0'].astype(float); AN = Q['anim'].astype(float); par = Q['parents'].tolist(); nb = len(names); chest = names.index('chest')
 # the cloak's own bones: a net laid on the swinging sheet
 C = X['cape'].astype(float); bind = X['bind']; H, M = bind.shape[:2]; br = np.round(np.r_[1, 3, 5, 7, 9, np.linspace(12, H - 1, 10)]).astype(int); bc = np.round(np.r_[0, 1, 3, 5, np.linspace(8, M - 9, 8), M - 6, M - 4, M - 2, M - 1]).astype(int)
 def frames(g):      # g (..., H, M, 3)
