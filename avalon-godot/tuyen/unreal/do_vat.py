@@ -284,3 +284,48 @@ def tuft(seed, n=34, high=.42, dry=.6):
     V = np.stack([o - s * w, o + s * w, o + d * lean * .35 + Z * h * .6 - s * w * .7, o + d * lean * .35 + Z * h * .6 + s * w * .7, o + d * lean + Z * h], 1).reshape(-1, 3); q = np.arange(n)[:, None] * 5; F = np.concatenate([q + [0, 1, 3], q + [0, 3, 2], q + [2, 3, 4]]); mix = (r.rand(n) < dry)[:, None]; c = np.where(mix, [[.56, .40, .16]], [[.33, .31, .12]]) * r.uniform(.7, 1.2, (n, 1)); C = (c[:, None] * np.array([.45, .45, .85, .85, 1.15])[None, :, None]).reshape(-1, 3); b = Body(); b.tris('grass', V, F, np.clip(C, 0, 1), np.repeat(np.array([[0, 0], [0, 0], [.6, 0], [.6, 0], [1, 0]]), 1, 0)[np.tile(np.arange(5), n)]); return b
 def fallen(seed, n=26):      # leaves on the ground
     r = np.random.RandomState(seed); P = np.c_[r.normal(0, .55, (n, 2)), r.uniform(.012, .04, n)]; a = r.rand(n) * 6.28; x = np.c_[np.cos(a), np.sin(a), r.normal(0, .25, n)]; y = np.c_[-np.sin(a), np.cos(a), r.normal(0, .25, n)]; s = r.uniform(.05, .085, (n, 1)); V = np.stack([P - x * s, P + y * s * .6, P + x * s, P - y * s * .6], 1).reshape(-1, 3); q = np.arange(n)[:, None] * 4; pal = np.array([[.60, .37, .15], [.48, .28, .13], [.64, .46, .19], [.36, .25, .15]]); b = Body(); b.tris('leaf', V, np.concatenate([q + [0, 1, 2], q + [0, 2, 3]]), np.repeat(pal[r.randint(0, 4, n)] * r.uniform(.7, 1.1, (n, 1)), 4, 0), np.zeros((4 * n, 2))); return b
+def stake(seed, tall=3.4, r=.155):
+    """a trunk with its bark mostly off, its head hewn to a point with an axe"""
+    q = np.random.RandomState(seed); b = Body(); tip = min(.56, r * 3.6); z = np.r_[-min(.5, tall * .15), np.linspace(0, 1, 5) * (tall - tip)]; c = np.c_[np.cumsum(q.normal(0, .012, 6)), np.cumsum(q.normal(0, .012, 6)), z]; g = OAK * q.uniform(.85, 1.2) * [1.05, 1., .92]; b.tube('timber', c, r * np.array([1.06, 1.03, 1., .97, .95, .92]) * q.uniform(.96, 1.04, 6), np.clip(g, 0, 1), 9)
+    e = c[-1]; off = np.r_[q.normal(0, .02, 2), 0]; cut = np.array([.56, .44, .30]) * q.uniform(.85, 1.1); w = q.rand() * 6 + np.linspace(0, 2 * np.pi, 7); ring = lambda k, h: np.c_[np.cos(w) * k, np.sin(w) * k, np.full(7, h)] + e + off * h / tip; V = np.concatenate([ring(r * .925, 0) - off * 0, ring(r * .62, tip * .43), ring(.012, tip)])
+    F = [t for i in range(2) for j in range(6) for k in [i * 7 + j] for t in ([k, k + 1, k + 8], [k, k + 8, k + 7])]; b.tris('timber', V, F, np.clip(cut, 0, 1), np.stack([V[:, 2], np.tile(w, 3) * .15], 1)); return b
+def rope(b, c, d, rx, rz, turns=3):      # a lashing round a rail and a stake: rings across d
+    d = unit(np.asarray(d, float)); u = np.cross(d, Z); a = np.linspace(0, 2 * np.pi, 9)
+    for i in range(turns): b.tube('rope', np.asarray(c) + d * (i - (turns - 1) / 2) * .035 + np.outer(np.cos(a) * rx, u) + np.outer(np.sin(a) * rz, Z), np.full(9, .017), [.50, .40, .26], 5)
+def gate(half, big):
+    """the way goes along y, the land outside is at +y. big: a roofed gate with a stand for the watch beside it"""
+    b = Body(); H = 4.9 if big else 3.9; r = .24 if big else .19; x0 = half + r
+    def pole(x, y, h, rad, seed): q = stake(seed, h, rad); b.join(q, rot(seed), (x, y, 0))
+    for sd in (-1, 1):
+        for j, y in enumerate((-.55, .55) if big else (0,)): pole(sd * x0, y, H + (1.1 if big else .8), r, 50 + j + sd * 3)
+        if big: b.beam('timber', [sd * x0, -.7, 1.0], [sd * x0, .7, 1.0], .16, .16, OAK, shape=STONE, wob=.06); b.beam('timber', [sd * x0, -.7, 3.0], [sd * x0, .7, 3.0], .16, .16, OAK, shape=STONE, wob=.06)
+        for y in ((-.55, .55) if big else (0,)): b.beam('timber', [sd * (half - .75), y, H - .25], [sd * (x0 - .1), y, H - 1.25], .15, .15, OAK, X, STONE, .06)
+    for y in ((-.55, .55) if big else (0,)):
+        for z in ((H - .15, H + .22) if big else (H - .15,)): b.beam('timber', [-x0 - .45, y, z], [x0 + .45, y, z], .24, .24, OAK * 1.05, shape=STONE, wob=.05)
+        for sd in (-1, 1): rope(b, [sd * x0, y, H], X, r + .05, .30, 5)
+    if big:      # a small roof over the lintels, sharpened stakes between them, a board to hang the name on
+        for x in np.linspace(-x0, x0, 5): b.beam('timber', [x, 0, H + .3], [x, 0, H + 1.5], .13, .13, OAK, X); b.beam('timber', [x, -.55, H + .38], [x, .55, H + .38], .14, .14, OAK)
+        for sd in (-1, 1): slope(b, [sd * (x0 + .7), 0, H + 1.85], np.array([-sd, 0, 0.]), unit(np.array([0, sd, -.72])), 2 * x0 + 1.4, 1.75, [], 'shingle')
+        planks(b, 'plank', [-1.45, .72, H - .98], X, Z, 2.9, .66, .22, .06, OAK * 1.25)
+        for x in (-1.2, 1.2): b.tube('metal', [[x, .72, H - .34], [x, .72, H - .12]], [.018, .018], [.12, .11, .1], 5)
+    else:
+        for k, x in enumerate(np.linspace(-half + .15, half - .15, 9)): q = stake(80 + k, 1.25 + .25 * np.sin(k * 2.2), .07); b.join(Body().join(q), np.eye(3), (x, 0, H - .1))
+    for sd in (-1, 1):      # two leaves, thrown open inwards: pointed planks on two bars, iron straps
+        a = -sd * np.radians(100 if sd < 0 else 96); M = np.stack([[np.cos(a) * -sd, np.sin(a) * -sd, 0], [-np.sin(a), np.cos(a), 0], Z], -1); o = np.array([sd * (half - .02), -.62 if big else -.12, 0]); w = half - .06; n = int(w / .2); T = 3.3 if big else 2.7; P = lambda x, y, z: o + M @ np.array([x, y, z])
+        for i in range(n): x = (i + .5) * w / n; h = T + .12 * np.sin(i * 2.1) + R.uniform(-.05, .05); c = OAK * R.uniform(.9, 1.3); q = w / n / 2 - .006; t = .035; V = np.array([P(x + u * q, v * t, z) for v in (-1, 1) for u, z in ((-1, .1), (1, .1), (1, h - .28), (0, h), (-1, h - .28))]); F = [[0, 1, 2], [0, 2, 4], [2, 3, 4], [5, 7, 6], [5, 9, 7], [7, 9, 8]] + [t_ for i_ in range(5) for j_ in [(i_ + 1) % 5] for t_ in ([i_, i_ + 5, j_ + 5], [i_, j_ + 5, j_])]; b.tris('plank', V, F if sd < 0 else [f[::-1] for f in F], np.clip(c, 0, 1), np.c_[V[:, 2], V[:, 0]])
+        for z in (.55, T - .75): b.beam('timber', P(.02, .09, z), P(w - .04, .09, z), .12, .17, OAK, shape=STONE, wob=.05); b.beam('metal', P(0, -.05, z), P(w * .72, -.05, z), .02, .09, [.12, .11, .1])
+        b.beam('timber', P(.1, .09, .6), P(w - .15, .09, T - .85), .1, .13, OAK, shape=STONE, wob=.05)
+        c = np.array([sd * (x0 - .02), (.55 if big else 0) + r + .35, 2.55]); b.beam('metal', c + [0, -.42, .3], c + [0, .04, .3], .03, .03, [.12, .11, .1]); lathe(b, 'metal', [(.13, -.18), (.13, -.14), (.01, -.14)], [.12, .11, .1], 6, c); lathe(b, 'metal', [(.17, .12), (.03, .26), (.01, .30)], [.12, .11, .1], 6, c); b.box('glow', c - Z * .02, [.055, .055, .1], [1., .62, .25, 0.])
+        for k in np.arange(6) * np.pi / 3: e = c + np.array([np.cos(k), np.sin(k), 0]) * .12; b.tube('metal', [e - Z * .16, e + Z * .13], [.009, .009], [.12, .11, .1], 4)
+    if big:      # the watch's stand: four posts, a floor, a breastwork of stakes, a roof, a ladder
+        cx, cy, f = x0 + 1.75, -2.0, 3.0; k = 1.05
+        for u in (-k, k):
+            for v in (-k, k): b.beam('timber', [cx + u, cy + v, -.4], [cx + u, cy + v, f + 2.35], .2, .2, OAK, X, STONE, .06)
+            b.beam('timber', [cx + u, cy - k - .15, f - .12], [cx + u, cy + k + .15, f - .12], .17, .17, OAK, shape=STONE, wob=.05); b.beam('timber', [cx + u, cy - k, .5], [cx + u, cy + k, f - .3], .1, .1, OAK); b.beam('timber', [cx - k, cy + u, .5], [cx + k, cy + u, f - .3], .1, .1, OAK) if u > 0 else None; b.beam('timber', [cx - k - .2, cy + u, f + 2.3], [cx + k + .2, cy + u, f + 2.3], .14, .14, OAK, shape=STONE, wob=.05)
+        planks(b, 'plank', [cx - k - .15, cy - k - .15, f], X, Y, 2 * k + .3, 2 * k + .3, .22, .05, OAK * 1.1)
+        for i in range(11):
+            e = -k + 2 * k * i / 10; [b.join(stake(100 + i, 1.15, .085), np.eye(3), (cx + u, cy + v, f + .02)) for u, v in ((e, k + .1), (k + .1, e), (-k - .1, e))]
+        for sd in (-1, 1): slope(b, [cx + sd * (k + .45), cy, f + 3.15], np.array([-sd, 0, 0.]), unit(np.array([0, sd, -.6])), 2 * k + .9, 1.75, [], 'shingle')
+        for u in (-.24, .24): b.beam('timber', [cx + u, cy - k - 1.0, 0], [cx + u, cy - k - .12, f + .9], .07, .07, OAK, X)
+        for i in range(10): z = .3 + i * .3; y = cy - k - 1.0 + .88 * z / (f + .9); b.beam('timber', [cx - .28, y, z], [cx + .28, y, z], .05, .05, OAK)
+    return b
