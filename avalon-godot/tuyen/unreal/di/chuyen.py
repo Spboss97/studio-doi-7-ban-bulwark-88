@@ -28,7 +28,8 @@ try:
     a = rig('IK_Manny', man, 'pelvis', [(k, *v) for k, v in MANNY.items()]); b = rig('IK_Cai', body, hip, chains(hip))
     t = new('RTG_Cai', unreal.IKRetargeter, unreal.IKRetargetFactory()); c = unreal.IKRetargeterController.get_controller(t); c.set_ik_rig(SIDE.SOURCE, a); c.set_ik_rig(SIDE.TARGET, b); c.set_preview_mesh(SIDE.SOURCE, man); c.set_preview_mesh(SIDE.TARGET, body)
     if c.get_num_retarget_ops() == 0: c.add_default_ops()
-    c.assign_ik_rig_to_all_ops(SIDE.SOURCE, a); c.assign_ik_rig_to_all_ops(SIDE.TARGET, b); c.auto_map_chains(unreal.AutoMapChainType.EXACT, True); c.auto_align_all_bones(SIDE.TARGET); w('ops %s' % [str(c.get_op_name(i)) for i in range(c.get_num_retarget_ops())]); w('map %s' % {str(k): str(v) for k, v in c.get_chain_map().items()})
+    c.assign_ik_rig_to_all_ops(SIDE.SOURCE, a); c.assign_ik_rig_to_all_ops(SIDE.TARGET, b); c.auto_map_chains(unreal.AutoMapChainType.EXACT, True); limbs = [l + k for l in 'lr' for k in ('Shldr', 'ForeArm', 'Hand', 'Thigh', 'Shin')]; c.auto_align_bones(limbs, unreal.RetargetAutoAlignMethod.CHAIN_TO_CHAIN, SIDE.TARGET);      # not the back: both stand upright already, and turned to match he goes bent
+    w('turned %s' % {b_: '%.0f' % (2 * __import__('math').degrees(__import__('math').acos(min(1, abs(c.get_rotation_offset_for_retarget_pose_bone(b_, SIDE.TARGET).w))))) for b_ in limbs + ['abdomen', 'chest', 'neck', 'head', 'lCollar']}); w('ops %s' % [str(c.get_op_name(i)) for i in range(c.get_num_retarget_ops())]); w('map %s' % {str(k): str(v) for k, v in c.get_chain_map().items()})
     try: r = c.validate_retargeter(); w('check: %s' % r); w('  %s' % [(p, str(r.get_editor_property(p))[:600]) for p in dir(r) if not p.startswith('_') and p in ('errors', 'warnings', 'messages', 'is_valid', 'issues')])
     except Exception as e: w('check: %s' % e)
     old = TO + '/Dong_tac'

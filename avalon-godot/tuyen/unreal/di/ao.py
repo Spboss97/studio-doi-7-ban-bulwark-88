@@ -15,6 +15,10 @@ for c, q in J['clips'].items():
     G = whole(q['pose']); DM = SI @ G @ np.linalg.inv(REF) @ S; clips[c] = G; at = [names.index(n) if n in names else names.index('body_joint_0') for n in mine]
     AN = DM[:, at] @ G0; np.savez_compressed('%s/di_%s.npz' % (D, c), anim=AN.astype('f4'), speed=q['speed'], round=q['round']); h, f = AN[:, mine.index('head'), :3, 3], AN[:, [mine.index(k) for k in ('lFoot', 'rFoot')], 2, 3]
     print('%s %d frames, head %.2f..%.2f m high, lowest foot %.3f, a foot rises to %.2f' % (c, len(AN), h[:, 2].min(), h[:, 2].max(), f.min(), f.max()), flush=True)
+    if c in ('walk', 'jog'):      # the steps must be even: when each foot is farthest forward, and how far apart those moments are
+        e = []
+        for k in ('lFoot', 'rFoot'): y = -(AN[:-1, mine.index(k), 1, 3] - AN[:-1, mine.index('pelvis'), 1, 3]); n_ = len(y); e += [(i / 30, k[0]) for i in range(n_) if y[i] == max(y[(i + j) % n_] for j in range(-6, 7))]
+        e.sort(); T_ = (len(AN) - 1) / 30; g = [round(((e[(i + 1) % len(e)][0] - e[i][0]) % T_) * 1000) for i in range(len(e))]; print('  steps %s, ms apart %s' % (''.join(q[1] for q in e), g), flush=True)
 RUN = "import sys, runpy; sys.path[:0] = [%s]; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')" % ', '.join(repr(p) for p in sys.path if p); todo = [c for c in clips if 'co' not in sys.argv or not os.path.exists('%s/di_%s_ao.npy' % (D, c))]; ps = {}; bad = []
 while todo or ps:      # three at a time
     while todo and len(ps) < 3: c = todo.pop(0); ps[c] = subprocess.Popen([sys.executable, '-c', RUN, HERE + '/xuong.py', D, 'di=' + c], cwd=HERE, stdout=open('%s/di_%s.log' % (D, c), 'w'), stderr=subprocess.STDOUT)
