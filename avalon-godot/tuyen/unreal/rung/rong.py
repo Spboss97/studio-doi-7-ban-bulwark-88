@@ -483,7 +483,7 @@ def stand_all(places, lamps, trees_):
         if k: t['z'] = float(lie(at(t['x']), at(t['y']))[0]) - .08; trees_.append(t)
     # roads and the ring
     d = lambda a, b: np.arctan2(b[1] - a[1], b[0] - a[0])
-    for (x, y), W, k, name in (((-25.8, 85.6), NORTH, 7.4, 'timber_bridge'), ((65, -22), EAST, 12.6, 'timber_long')): i = int(np.argmin(np.linalg.norm(LOOP - [x, y], axis=1) + (dist(W, LOOP[:, 0], LOOP[:, 1])[0]) * 3)); p, q = LOOP[i], LOOP[(i + 20) % len(LOOP)]; a = d(p, q); e = [float(lie(at(p[0] + s * np.cos(a) * k * .5), at(p[1] + s * np.sin(a) * k * .5))[0]) for s in (-1, 1)]; put(name, *p, a, k / 8. if k < 9 else 1., .1, z=max(e))
+    for (x, y), W, k, name in (((-25.8, 85.6), NORTH, 7.4, 'timber_bridge'), ((65, -22), EAST, 12.6, 'timber_long')): i = int(np.argmin(np.linalg.norm(LOOP - [x, y], axis=1) + (dist(W, LOOP[:, 0], LOOP[:, 1])[0]) * 3)); p, q = LOOP[i], LOOP[(i + 20) % len(LOOP)]; a = d(p, q); e = [float(lie(at(p[0] + s * np.cos(a) * k * .5), at(p[1] + s * np.sin(a) * k * .5))[0]) for s in (-1, 1)]; put(name, *p, a, k / 8. if k < 9 else 1., .06, z=np.mean(e), tilt=np.degrees(np.arctan2(e[1] - e[0], k)))
     for x, y, a in ((-101.5, 41, 2.6), (84.4, 72.5, 1.2), (-81, -75, .8), (7.4, -107.2, 2.), (-57.4, 82.6, 1.), (68, -48.5, .1)): put('sign', x, y, a)
     for x, y, a in ((-100.7, 34.4, 1.), (87.6, 66.4, .4), (-86.6, -80.6, 2.), (-1., -111.4, 1.2), (66, -86.4, 2.4), (-22, 88.5, .2), (63, -18, 2.6), (-119, -20, 1.5), (93.6, 46, 0.), (52, 88.4, .4)): lamp(x, y, a)
     for i, (x, y) in enumerate(((-90, 40.4), (79, 72.4), (-74.6, -52), (6.6, -82), (-108.6, -52), (40, -109), (-42, 86.4), (82.4, 14))): put('milestone_%d' % (i % 2), x, y, i)

@@ -101,9 +101,11 @@ def village():
     for p in m['places']:
         i, at = p['mesh'], p['at']; name = names[i]
         if mesh[i] is None: say('no mesh', name); continue
-        if len(at) == 1: q = L.D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], q.translation); a.set_actor_transform(q, False, False); a.set_actor_label(name); count += 1; continue
+        if name.startswith(('gate', 'stairs', 'well', 'stall')): put(mesh[i].get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)      # one walks through a gate, not against its box
+        if len(at) == 1: q = L.D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], q.translation); a.set_actor_transform(q, False, False); a.set_actor_label(name); count += 1; name.startswith(('falling', 'smoke')) and quiet(a); continue
         a = actors.spawn_actor_from_class(unreal.Actor, V()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([L.D.place(q) for q in at], False, True); count += len(at)
-        if name.startswith(('tuft', 'leaves')): c.set_cast_shadow(False); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        if name.startswith(('tuft', 'leaves')): c.set_cast_shadow(False)
+        if name.startswith(('tuft', 'leaves', 'falling', 'autumn', 'birch', 'spruce', 'shrub', 'embers')): c.set_collision_profile_name('NoCollision')
     say('its places', count, '%.0f s' % (time.time() - t))
     for l, power, wide in [(q, 14, 9) for q in m['lamps']] + [(q, 30, 8) for q in m['hearth']]: point(L.U3(l), power, wide * 100., 'Lang')
     try: L.move(mesh, L.bring_people(mats))
