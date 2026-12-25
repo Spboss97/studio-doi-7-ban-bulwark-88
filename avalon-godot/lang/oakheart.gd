@@ -87,9 +87,9 @@ func _lamp(p: Array, power: float, wide: float) -> void: var l := OmniLight3D.ne
 func _light() -> void:
 	sun.look_at_from_position(Vector3(.66, .56, .42), Vector3.ZERO); sun.light_color = Color(1.0, .86, .68); sun.light_energy = 2.9; sun.shadow_enabled = true; sun.light_angular_distance = 0.5; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 110; sun.directional_shadow_split_1 = .08; sun.directional_shadow_split_2 = .22; sun.directional_shadow_split_3 = .5; sun.shadow_bias = .03; sun.shadow_normal_bias = 1.2; sun.directional_shadow_blend_splits = false; add_child(sun)
 	var s := Shader.new(); s.code = OakStuff.SKY; var m := ShaderMaterial.new(); m.shader = s; m.set_shader_parameter("vol", OakStuff.noise()); var sky := Sky.new(); sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
-	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 1.0; env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 6.0; env.tonemap_exposure = .95
+	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 1.0; env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 6.0; env.tonemap_exposure = .86
 	env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 2.2; env.ssao_light_affect = .15; env.ssil_enabled = true; env.ssil_radius = 4.0; env.ssil_intensity = .8; env.glow_enabled = true; env.glow_intensity = .5; env.glow_bloom = .02; env.glow_hdr_threshold = 1.3
-	env.fog_enabled = true; env.fog_light_color = Color(.60, .58, .54); env.fog_density = .0022; env.fog_aerial_perspective = .35; env.fog_sun_scatter = .15; env.fog_sky_affect = .0; env.adjustment_enabled = true; env.adjustment_saturation = .96; env.adjustment_contrast = 1.02
+	env.fog_enabled = true; env.fog_light_color = Color(.60, .58, .54); env.fog_density = .0013; env.fog_aerial_perspective = .15; env.fog_sun_scatter = .15; env.fog_sky_affect = .0; env.adjustment_enabled = true; env.adjustment_saturation = .96; env.adjustment_contrast = 1.02
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w); get_viewport().positional_shadow_atlas_size = 0; RenderingServer.directional_shadow_atlas_set_size(4096, true)
 
 # ---------------------------------------------------------------- people
@@ -102,7 +102,7 @@ func _people() -> void:
 		if not p.has("way"): crowd.append(Vector2(p.eye[0], p.eye[2]))
 	for g in J.gates:      # where a road goes through the palisade there is a gate, and two of the watch before it; at the great gates a third on the stand
 		var c := Vector3(g[0], g[1], g[2]); var u := Vector3(g[3], 0, g[5]); var x := Vector3(-u.z, 0, u.x); var half: float = g[6]; var big: bool = g[7]; var post := half + (.24 if big else .19); var face := atan2(u.x, u.z)
-		for s in [-1.0, 1.0]: var o: Vector3 = c + x * s * (half - .15) + u * 1.75; _watch(o, face - s * .22); var l: Vector3 = c + x * s * post + u * (1.14 if big else .54); _lamp([l.x, c.y + 2.5, l.z], 1.3, 6.0)
+		for s in [-1.0, 1.0]: var o: Vector3 = c + x * s * (half - .15) + u * 1.75; _watch(o, face - s * .22); var l: Vector3 = c + x * s * post + u * (1.14 if big else .54); _lamp([l.x, c.y + 2.5, l.z], .5, 5.0)
 		if big: var o := c + x * (post + 1.75) - u * 1.5; guards.append(_watch(o, face)); guards[-1].position.y = c.y + 3.02; crowd.pop_back()
 		if big: var n := Label3D.new(); n.text = "Oakheart"; n.font = load("res://giao-dien/chu/GrenzeGotisch.ttf"); n.font_size = 128; n.pixel_size = .0034; n.modulate = Color(.09, .055, .03); n.outline_size = 0; n.shaded = true; n.double_sided = false; n.position = c + u * .815 + Vector3(0, 4.23, 0); n.rotation.y = face; add_child(n)
 var guards := []; var watch := []
@@ -150,8 +150,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_ESCAPE: get_tree().quit()
 		if e.physical_keycode >= KEY_0 and e.physical_keycode <= KEY_7: view(e.physical_keycode - KEY_1)
 func view(k: int) -> void:
-	free = k >= 0; if not free: return
-	var c: Dictionary = J.cams[k]; var o := Vector3(c.eye[0], c.eye[1], c.eye[2]); cam.fov = rad_to_deg(2 * atan(tan(deg_to_rad(c.fov / 2)) * 9 / 16)); cam.look_at_from_position(o, o + Vector3(c.fw[0], c.fw[1], c.fw[2])); _sort()
+	free = k >= 0; sun.directional_shadow_max_distance = 110; if not free: return
+	var c: Dictionary = J.cams[k]; var o := Vector3(c.eye[0], c.eye[1], c.eye[2]); cam.fov = rad_to_deg(2 * atan(tan(deg_to_rad(c.fov / 2)) * 9 / 16)); cam.look_at_from_position(o, o + Vector3(c.fw[0], c.fw[1], c.fw[2])); sun.directional_shadow_max_distance = 260.0 if o.y - height(o.x, o.z) > 25 else 110.0; _sort()
 
 # ---------------------------------------------------------------- pictures and trials
 func _pictures(dir: String) -> void:

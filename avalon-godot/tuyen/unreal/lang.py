@@ -97,7 +97,7 @@ def palisade(w):
         if not name.startswith(('tuft', 'autumn', 'birch', 'spruce', 'burnt', 'shrub', 'rock', 'stump', 'log', 'embers', 'fence', 'leaves', 'barrel')): continue
         room = 2.6 if name.startswith(('autumn', 'birch', 'spruce', 'burnt')) else 1.3 if name.startswith(('shrub', 'rock', 'stump', 'log', 'embers', 'fence')) else .25; o = np.array([t[:2] for _, t in w.at[name]]); d = np.full(len(o), 99.)
         for i in range(0, len(line), 60): d = np.minimum(d, np.linalg.norm(o[:, None] - line[None, i:i + 60], axis=2).min(1))
-        if room > .3: d = np.minimum(d, np.linalg.norm(o[:, None] - gp[None], axis=2).min(1) - 4.2)
+        if room > .3: d = np.minimum(d, np.linalg.norm(o[:, None] - gp[None], axis=2).min(1) - (8.5 if room > 2 else 4.2))
         w.at[name] = [q for q, e in zip(w.at[name], d) if e > room]
     w.gates = [[*c, float(h(c)), *u, half, big] for c, u, half, big in gates]
 def build():

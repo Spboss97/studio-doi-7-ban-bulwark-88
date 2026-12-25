@@ -58,7 +58,7 @@ for i in order:
         v = [[flat(q) for q in c] + stiff]
         if name[:4] == 'tuft': v.append([flat(few(q, .4, 1.25)) for q in c])
         elif name[:5] == 'leave': v.append([flat(few(q, .5, 1.3)) for q in c])
-        else: v += [[flat(few(q, .34, 1.62)) for q in c] + stiff, [flat(few(q, .10, 2.7)) for q in c] + stiff]
+        else: v += [[flat(few(q, .5, 1.42)) for q in c] + stiff, [flat(few(q, .24, 2.05)) for q in c] + stiff]
         write(name, v)
     elif name[:5] == 'burnt': write(name, [s, s, s])
     else: write(name, [s])
