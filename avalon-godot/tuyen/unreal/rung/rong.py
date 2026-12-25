@@ -234,7 +234,7 @@ def plankbridge(seed, L=8., W=2.3):      # timber over a brook, along x
     rs = np.random.RandomState(seed); b = Body(); z = lambda x: .34 * (1 - (2 * x / L) ** 2); q = np.linspace(-L / 2 - .5, L / 2 + .5, 15)
     for y in (-W / 2 + .2, W / 2 - .2): limb(b, 'timber', np.stack([q, 0 * q + y, z(q) - .16], 1), np.full(15, .15), 14, np.array(WOOD) * .8, .1)
     x = -L / 2 - .3
-    while x < L / 2 + .3: w = rs.uniform(.18, .3); b.beam('plank', (x + w / 2, -W / 2 + rs.normal() * .05, z(x)), (x + w / 2, W / 2 + rs.normal() * .05, z(x) + rs.normal() * .01), w * .95, .06, np.array(WOOD) * rs.uniform(.7, 1.1), wob=.35); x += w
+    while x < L / 2 + .3: w = rs.uniform(.18, .3); b.beam('plank', (x + w / 2, -W / 2 + rs.normal() * .05, z(x)), (x + w / 2, W / 2 + rs.normal() * .05, z(x) + rs.normal() * .01), w * 1.01, .06, np.array(WOOD) * rs.uniform(.7, 1.1), wob=.1); x += w
     for y in (-W / 2 - .02, W / 2 + .02):
         for x in np.linspace(-L / 2 + .1, L / 2 - .1, 5): pole(b, (x, y, z(x) - .5), (x + rs.normal() * .03, y * 1.03, z(x) + .98), .065, WOOD, n=10, seed=x)
         for h in (.5, .92): limb(b, 'timber', np.stack([q[1:-1], 0 * q[1:-1] + y * 1.02, z(q[1:-1]) + h], 1), np.full(13, .05), 9, np.array(WOOD) * .95, .1)
@@ -604,6 +604,7 @@ def stand_all(places, lamps, trees_):
         if burnt[i] > .3 and t['kind'] != 'snag': t['kind'] = 'snag'
         trees_.append(t)
     t = [q for q in trees_ if q['kind'] == 'oakg' and max(abs(q['x']), abs(q['y'])) > 62]; [trees_.remove(q) for q in t if min(dist(w, at(q['x']), at(q['y']))[0][0] for w in WAYS) < 5.5]      # wide low boughs
+    b = [(p['x'], p['y'], 7. if p['mesh'] == 'timber_long' else 4.6) for p in places if p['mesh'].startswith('timber_')]; [places.remove(p) for p in list(places) if p['mesh'].startswith(('rock', 'trunk', 'stump', 'snag')) and any(np.hypot(p['x'] - x, p['y'] - y) < k for x, y, k in b)]      # nor through a bridge
     # nothing that one could walk into stands on a road of the new land
     for p in places:
         x, y = p['x'], p['y']

@@ -64,7 +64,7 @@ def places():
         a = spawn(o, P(p['x'], p['y'], z), -p['yaw'], size, label=k, pitch=p['tilt']); n += 1
         if k in AIR: c = quiet(a); c.set_editor_property('bounds_scale', 2.)
         elif k.startswith(SMALL): quiet(a, k.startswith(('hibiscus', 'broadleaf')))
-        elif k == 'sandrock': pass
+        elif k == 'road_stones': quiet(a, True)      # one body from the pass to the harbour: its box would fill the village
     lamps(m['lamps'], 'Vat'); say('places', n, '%.0f s' % (time.time() - t))
 def lamps(l, name):
     for x, y, z in l:
