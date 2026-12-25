@@ -98,7 +98,13 @@ def palisade(w):
         room = 2.6 if name.startswith(('autumn', 'birch', 'spruce', 'burnt')) else 1.3 if name.startswith(('shrub', 'rock', 'stump', 'log', 'embers', 'fence')) else .25; o = np.array([t[:2] for _, t in w.at[name]]); d = np.full(len(o), 99.)
         for i in range(0, len(line), 60): d = np.minimum(d, np.linalg.norm(o[:, None] - line[None, i:i + 60], axis=2).min(1))
         if room > .3: d = np.minimum(d, np.linalg.norm(o[:, None] - gp[None], axis=2).min(1) - (8.5 if room > 2 else 4.2))
-        w.at[name] = [q for q, e in zip(w.at[name], d) if e > room]
+        keep = [q for q, e in zip(w.at[name], d) if e > room]
+        for (M, t), e in zip(w.at[name], d):      # a tree that stood in the way stands farther out now
+            if room < 2 or e > room: continue
+            for far in (3.2, 4.4, 5.6, 6.8):
+                p = t[:2] + unit(t[:2] - np.array([8., 14.])) * (far + g_.rand())
+                if np.linalg.norm(line - p, axis=1).min() > 2.8 and np.linalg.norm(gp - p, axis=1).min() > 11 and np.linalg.norm(p - [8, 14]) > np.linalg.norm(line - [8, 14], axis=1)[np.linalg.norm(line - p, axis=1).argmin()] and min(np.linalg.norm(r['line'] - p, axis=1).min() for r in ROADS) > 4: keep.append((M, np.array([*p, float(h(p)) + t[2] - float(h(t[:2]))]))); break
+        w.at[name] = keep
     w.gates = [[*c, float(h(c)), *u, half, big] for c, u, half, big in gates]
 def build():
     w = Land(); T = lambda l, f: [f(i) for i in range(l)]; b = ground(); w.one('ground', b, z=0.); [w.one(k, v, z=0.) for k, v in paving().items()]
