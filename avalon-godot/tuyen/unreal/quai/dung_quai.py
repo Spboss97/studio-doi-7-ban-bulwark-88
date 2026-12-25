@@ -51,11 +51,11 @@ class Go:
         s.got = {w: creature(w) for w in ('soi_0', 'coc_dam_0')}; s.mat = ground()
     def scene(s):
         levels.new_level(ROOT + '/BaiThu'); g = actors.spawn_actor_from_object(lib.load_asset('/Engine/BasicShapes/Plane'), unreal.Vector()); g.set_actor_scale3d(unreal.Vector(40, 40, 1)); g.static_mesh_component.set_material(0, s.mat)
-        sun = light(unreal.DirectionalLight, 'MatTroi', rot=(0, -32, 215)); put(sun.light_component, intensity=7., light_color=unreal.Color(r=255, g=226, b=188), atmosphere_sun_light=True); light(unreal.SkyAtmosphere, 'Troi'); sky = light(unreal.SkyLight, 'AnhTroi'); put(sky.light_component, real_time_capture=True, intensity=1.1)
+        sun = light(unreal.DirectionalLight, 'MatTroi', rot=(0, -40, 150)); put(sun.light_component, intensity=6., light_color=unreal.Color(r=255, g=240, b=220), atmosphere_sun_light=True); light(unreal.SkyAtmosphere, 'Troi'); sky = light(unreal.SkyLight, 'AnhTroi'); put(sky.light_component, real_time_capture=True, intensity=1.6)
         fog = light(unreal.ExponentialHeightFog, 'Suong'); put(fog.component, fog_density=.035, fog_height_falloff=.12, enable_volumetric_fog=True); pp = light(unreal.PostProcessVolume, 'Mau'); put(pp, unbound=True); q = pp.get_editor_property('settings')
         for k, v in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, auto_exposure_bias=.3, auto_exposure_min_brightness=1., auto_exposure_max_brightness=6.).items(): put(q, **{'override_' + k: True, k: v})
         pp.set_editor_property('settings', q); trees = []
-        for n, at, yaw, k in (('tree_stump_01', (-330, 170, 0), 40, 1.), ('dead_tree_trunk', (-420, -330, 0), 70, 1.), ('rock_moss_set_01', (-260, 520, 0), 20, 1.), ('fern_02', (-150, -190, 0), 0, 1.6), ('fern_02', (-260, 330, 0), 90, 1.8)):
+        for n, at, yaw, k in (('tree_stump_01', (-330, 170, 0), 40, 1.), ('dead_tree_trunk', (-420, -330, 0), 70, 1.), ('rock_moss_set_01', (-260, 520, 0), 20, 1.), ('fern_02', (-210, -230, 0), 0, 1.5), ('fern_02', (-290, 200, 0), 90, 1.6)):
             to = ROOT + '/Canh/' + n
             if not lib.does_directory_exist(to): bring([(TAI + '/mau/%s/%s.gltf' % (n, n), to)])
             for p in lib.list_assets(to, True):
