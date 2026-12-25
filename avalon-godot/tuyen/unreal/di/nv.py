@@ -5,7 +5,8 @@ AT = TO + '/Di'; T = '/Game/ThirdPerson/Blueprints/'; E = unreal.BlueprintEditor
 def pin(n, k, out=False): p = E.find_output_pin(n, k) if out else E.find_input_pin(n, k); assert p, '%s has no pin %s' % (n.get_name(), k); return p
 def join(a, b): assert a.try_create_connection(b), 'cannot join'
 def build():
-    for q in ('BP_Cai', 'GM_Cai'): lib.does_asset_exist(AT + '/' + q) and lib.delete_asset(AT + '/' + q)
+    for q in ('GM_Cai', 'BP_Cai'):      # the game first: it holds on to him
+        if lib.does_asset_exist(AT + '/' + q): say('old %s away: %s' % (q, lib.delete_asset(AT + '/' + q))); unreal.SystemLibrary.collect_garbage()
     bp = lib.duplicate_asset(T + 'BP_ThirdPersonCharacter', AT + '/BP_Cai'); d = unreal.get_default_object(bp.generated_class()); body = C.one('Than/body', unreal.SkeletalMesh)
     for k, v in dict(skeletal_mesh_asset=body, anim_class=lib.load_asset(AT + '/Dong_tac/Cai_ABP_Unarmed').generated_class(), relative_location=unreal.Vector(0, 0, -91), bounds_scale=1.5, forced_lod_model=1).items(): d.mesh.set_editor_property(k, v)
     d.capsule_component.set_editor_property('capsule_half_height', 92.); m = d.character_movement
