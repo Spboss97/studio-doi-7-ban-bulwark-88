@@ -24,6 +24,14 @@ def dress(q):
 WT = {}
 for i, q in enumerate(W):
     if q['name'] not in ('cape', 'capetrim', 'emblem'): WT[i] = dress(q)
+def plain(q):      # the common clothes
+    n, V = q['name'], q['V']
+    if n in ('tunic', 'tunichem', 'lace', 'rope', 'ropeend'):
+        t = smooth(.98, .62, V[:, 2]) * .62; g = smooth(-.07, .07, V[:, 0]); r = one(V, 'pelvis') * (.75 * (1 - t) + 0 * t)[:, None] + one(V, 'abdomen') * (.25 * (1 - t))[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); k = np.maximum(smooth(1.05, 1.17, V[:, 2]), smooth(.22, .26, np.abs(V[:, 0])) * smooth(1., 1.05, V[:, 2]))[:, None]
+        return r if k.max() == 0 else r * (1 - k) + near(V, [*fin, *HEAD], k=30, s=.05) * k
+    return near(V, fin) if n[:4] in ('slee', 'roll') else near(V, ARM)
+pickle.dump([plain(q) for q in pickle.load(open(D + '/dan.pkl', 'rb'))], open(D + '/dan_w.pkl', 'wb'))
+if 'nhe' in sys.argv: sys.exit()      # only these
 def pose(V, w, f): M = AN[f] @ np.linalg.inv(G0); B = np.einsum('vb,bij->vij', w, M); return np.einsum('vij,vj->vi', B[:, :3, :3], V) + B[:, :3, 3]
 # what the cloak lies on, moving
 col = [(q['V'], q['F'], WT[i]) for i, q in enumerate(W) if i in WT and q['name'] in ('coat', 'lame', 'flap', 'skirt', 'sleeve_l', 'sleeve_r')]; z_ = np.load(D + '/vo.npz'); o = thin((z_['V'], z_['F']), .5); allV = np.concatenate([a for a, _, _ in col]); allW = np.concatenate([w for *_, w in col]); cV, cF = o; cW = allW[cKDTree(allV).query(cV)[1]]; print('lies on', len(cF), flush=True)

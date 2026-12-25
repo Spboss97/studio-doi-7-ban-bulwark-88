@@ -43,24 +43,41 @@ def stuffs():
     c = custom(m, NOISE + S_ + 'return lerp(float3(.022, .019, .015), float3(.150, .138, .122) * (.62 + .45 * tone) * (.45 + .85 * h), gap);', ['W'], 3, -500, 0); link(wp, '', c, 'W'); mel.connect_material_property(c, '', P.MP_BASE_COLOR); r = custom(m, NOISE + S_ + 'return lerp(.95, .60 + .30 * h, gap);', ['W'], 1, -500, 200); link(wp, '', r, 'W'); mel.connect_material_property(r, '', P.MP_ROUGHNESS)
     m.set_editor_property('tangent_space_normal', False); b = custom(m, NOISE + S_ + 'float H = h * .9 + gap * 1.1; float3 dx = ddx(W), dy = ddy(W); float3 N = float3(0, 0, 1), a = cross(dy, N), c = cross(N, dx); float k = dot(dx, a); float3 G = sign(k) * (ddx(H) * a + ddy(H) * c); return normalize(max(abs(k), 1e-5) * N - G);', ['W'], 3, -500, 500); link(wp, '', b, 'W'); mel.connect_material_property(b, '', P.MP_NORMAL); out['san'] = done(m, 'san'); return out
 def bring():
-    pics = [f for f in os.listdir(RA) if f.endswith(('.png', '.jpg'))]; D.bring([(RA + '/' + f, TO + '/Anh') for f in pics] + [(RA + '/cai.glb', TO + '/Than')]); say('body in'); tasks = []
+    pics = [f for f in os.listdir(RA) if f.endswith(('.png', '.jpg'))]; D.bring([(RA + '/' + f, TO + '/Anh') for f in pics] + [(RA + '/' + f, TO + '/Than/' + f[:-4]) for f in os.listdir(RA) if f.endswith('.glb') and f != 'cai.glb']); say('body in'); tasks = []
     for f in ('toc.abc', 'may.abc', 'mi.abc'):
         t = unreal.AssetImportTask(); o = unreal.GroomImportOptions()
         for k, v in dict(filename=RA + '/' + f, destination_path=TO + '/Toc', automated=True, replace_existing=True, save=False, options=o).items(): t.set_editor_property(k, v)
         tasks.append(t)
     tools.import_asset_tasks(tasks); say('hair in: %s' % [str(p) for p in lib.list_assets(TO + '/Toc', True)])
+PARTS = ('body', 'base_top', 'base_rolls', 'base_legs', 'gear_chest', 'gear_boots', 'gear_bracers', 'gear_shoulders', 'gear_scarf', 'gear_cloak'); GEAR = PARTS[4:]
+HIDES = dict(base_top=('gear_chest',), base_rolls=('gear_chest', 'gear_bracers'), base_legs=('gear_boots',))      # the common clothes show where no gear lies over them
+def worn(parts, on):      # parts: name -> component; on: the gear he wears
+    for n, c in parts.items():
+        v = n == 'body' or n in on or (n in HIDES and not any(g in on for g in HIDES[n])); c.set_visibility(v); c.set_hidden_in_game(not v)
 def one(folder, cls): return next((q for q in (lib.load_asset(p) for p in lib.list_assets(TO + '/' + folder, True)) if isinstance(q, cls)), None)
-def build():
-    lvl = '/Game/Avalon/CaiMoi/CaiMoi_San'; fresh(lvl); '-CaiMau' in LINE or bring(); mats = stuffs(); say('stuffs made'); body = one('Than', unreal.SkeletalMesh); an = one('Than', unreal.AnimSequence); new_ = []
-    for s in list(body.get_editor_property('materials')):
-        q = str(s.get_editor_property('material_slot_name')).lower(); t = next((x for x in sorted(mats, key=len, reverse=True) if x == q), None) or next((x for x in sorted(mats, key=len, reverse=True) if x in q), None); s.set_editor_property('material_interface', mats[t]) if t else say('slot unknown ' + q); new_.append(s)
-    body.set_editor_property('materials', new_); say('%s, %s, %d slots' % (body.get_name(), an and an.get_name(), len(new_)))
-    a = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector()); a.set_actor_label('Cai'); c = a.skeletal_mesh_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_skinned_asset_and_update(body); head = c.get_socket_transform('head', unreal.RelativeTransformSpace.RTS_COMPONENT); say('head at %s' % head.translation)
+def parts_():      # who -> the pieces he is made of, all following his bones
+    r = {}
+    for a in actors.get_all_level_actors():
+        who, _, n = a.get_actor_label().partition('_'); n = n or 'body'
+        if who in ('Cai', 'Dan') and n in PARTS and isinstance(a, unreal.SkeletalMeshActor): r.setdefault(who, {})[n] = a.skeletal_mesh_component
+    [k.set_leader_pose_component(d['body'], True) for d in r.values() for n, k in d.items() if n != 'body']; return r
+def stand(who, at, on, body, an, mesh, mats):
+    a = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, at); a.set_actor_label(who); c = a.skeletal_mesh_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_skinned_asset_and_update(body); head = c.get_socket_transform('head', unreal.RelativeTransformSpace.RTS_COMPONENT); say('head at %s' % head.translation)
+    for n in PARTS[1:]:      # every thing follows the bones of the body
+        g = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, at); g.set_actor_label(who + '_' + n); k = g.skeletal_mesh_component; k.set_mobility(unreal.ComponentMobility.MOVABLE); k.set_skinned_asset_and_update(mesh[n]); g.attach_to_component(c, '', unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, False); k.set_leader_pose_component(c, True); k.set_update_animation_in_editor(True); k.set_editor_property('bounds_scale', 1.5); k.set_forced_lod(1)
     for n in ('toc', 'may', 'mi'):
         g = next((q for q in (lib.load_asset(p) for p in lib.list_assets(TO + '/Toc', True)) if isinstance(q, unreal.GroomAsset) and n in q.get_name()), None)
         if g is None: say('no hair ' + n); continue
-        h = actors.spawn_actor_from_class(unreal.GroomActor, unreal.Vector()); h.set_actor_label('Cai_' + n); k = h.groom_component; k.set_groom_asset(g); k.set_material(0, mats[n]); k.set_cast_shadow(n != 'mi'); k.set_mobility(unreal.ComponentMobility.MOVABLE); h.attach_to_component(c, 'head', unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, False); h.set_actor_relative_transform(unreal.MathLibrary.make_relative_transform(unreal.Transform(), head), False, False); say('%s stands at %s' % (n, h.get_actor_location()))
-    c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE); c.override_animation_data(an, True, True, 0., 1.); c.set_update_animation_in_editor(True); c.set_editor_property('bounds_scale', 1.5); c.set_forced_lod(1)
+        h = actors.spawn_actor_from_class(unreal.GroomActor, at); h.set_actor_label(who + '_' + n); k = h.groom_component; k.set_groom_asset(g); k.set_material(0, mats[n]); k.set_cast_shadow(n != 'mi'); k.set_mobility(unreal.ComponentMobility.MOVABLE); h.attach_to_component(c, 'head', unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, False); h.set_actor_relative_transform(unreal.MathLibrary.make_relative_transform(unreal.Transform(), head), False, False); say('%s stands at %s' % (n, h.get_actor_location()))
+    c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE); c.override_animation_data(an, True, True, 0., 1.); c.set_update_animation_in_editor(True); c.set_editor_property('bounds_scale', 1.5); c.set_forced_lod(1); worn(parts_()[who], on)
+def build():
+    lvl = '/Game/Avalon/CaiMoi/CaiMoi_San'; fresh(lvl); '-CaiMau' in LINE or bring(); mats = stuffs(); say('stuffs made'); body = one('Than/body', unreal.SkeletalMesh); an = one('Than/body', unreal.AnimSequence); mesh = {n: one('Than/' + n, unreal.SkeletalMesh) for n in PARTS}; say('parts %s' % {n: bool(m) for n, m in mesh.items()})
+    for b_ in mesh.values():
+      new_ = []
+      for s in list(body.get_editor_property('materials')):
+          q = str(s.get_editor_property('material_slot_name')).lower(); t = next((x for x in sorted(mats, key=len, reverse=True) if x == q), None) or next((x for x in sorted(mats, key=len, reverse=True) if x in q), None); s.set_editor_property('material_interface', mats[t]) if t else say('slot unknown ' + q); new_.append(s)
+      b_.set_editor_property('materials', new_); say('%s, %d slots' % (b_.get_name(), len(new_)))
+    stand('Cai', unreal.Vector(), GEAR, body, an, mesh, mats); stand('Dan', unreal.Vector(150, 0, 0), (), body, an, mesh, mats)      # beside him the same Cai with all his gear off
     f = actors.spawn_actor_from_object(lib.load_asset('/Engine/BasicShapes/Plane'), unreal.Vector()); f.set_actor_scale3d(unreal.Vector(400, 400, 1)); f.static_mesh_component.set_material(0, mats['san']); f.set_actor_label('San')
     a = actors.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 900), unreal.MathLibrary.make_rot_from_x(unreal.Vector(-.62, -.66, -.42))); a.set_actor_label('Sun'); k = a.light_component; k.set_mobility(unreal.ComponentMobility.MOVABLE); k.set_intensity(5.); [k.set_editor_property(x, y) for x, y in dict(atmosphere_sun_light=True, use_temperature=True, temperature=5000., light_source_angle=2.).items()]
     actors.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector()); a = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 500)); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); a.light_component.set_editor_property('real_time_capture', True); a.light_component.set_intensity(1.8)
@@ -68,12 +85,12 @@ def build():
     for at, power, col, wide in (((-190, -170, 235), 34, (1, .80, .58), 60), ((230, -210, 225), 22, (.62, .78, 1), 60)):
         a = actors.spawn_actor_from_class(unreal.RectLight, unreal.Vector(*at), unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*at), unreal.Vector(0, 0, 135))); k = a.light_component; k.set_mobility(unreal.ComponentMobility.MOVABLE); k.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS); k.set_intensity(power); k.set_light_color(unreal.LinearColor(*col, 1)); k.set_editor_property('source_width', wide * 1.); k.set_editor_property('source_height', wide * 1.5); k.set_attenuation_radius(900.)
     v = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector()); v.set_editor_property('unbound', True); s = v.get_editor_property('settings'); [put_(s, x, y) for x, y in dict(auto_exposure_min_brightness=1.2, auto_exposure_max_brightness=1.8, auto_exposure_bias=-.15, bloom_intensity=.35, vignette_intensity=.3).items()]; v.set_editor_property('settings', s)
-    for i, (eye, look, fov) in enumerate((((130, 420, 130), (0, 0, 92), 46), ((34, 92, 173.5), (0, 4, 167.5), 34), ((-150, -400, 150), (0, 0, 92), 47), ((-85, 200, 153), (0, 0, 136), 46), ((420, 130, 125), (0, 0, 92), 47), ((-34, 88, 172), (0, 6, 169.5), 26))): a = actors.spawn_actor_from_class(unreal.CameraActor, unreal.Vector(*eye)); a.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*eye), unreal.Vector(*look)), False); a.set_actor_label('Canh_%d' % i); a.camera_component.set_field_of_view(fov); a.camera_component.set_editor_property('constrain_aspect_ratio', False)
+    for i, (eye, look, fov) in enumerate((((130, 420, 130), (0, 0, 92), 46), ((34, 92, 173.5), (0, 4, 167.5), 34), ((-150, -400, 150), (0, 0, 92), 47), ((-85, 200, 153), (0, 0, 136), 46), ((420, 130, 125), (0, 0, 92), 47), ((-34, 88, 172), (0, 6, 169.5), 26), ((130, 420, 130), (0, 0, 92), 46), ((-150, -400, 150), (0, 0, 92), 47), ((-85, 200, 153), (0, 0, 136), 46), ((420, 130, 125), (0, 0, 92), 47))): a = actors.spawn_actor_from_class(unreal.CameraActor, unreal.Vector(*eye)); a.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*eye), unreal.Vector(*look)), False); a.set_actor_label('Canh_%d' % i); a.camera_component.set_field_of_view(fov); a.camera_component.set_editor_property('constrain_aspect_ratio', False)
     lib.save_directory(TO, False, True); levels.save_current_level(); say('SAVED')
 class Shots(L.Shots):      # and at the end the window looks at him from the front
     def tick(s, dt):
         super().tick(dt)
         if s.step == 'end': s.step = 'rest'; s.i = 0; s.hold(); levels.editor_set_game_view(True)
 try:
-    say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE else build(); shots = Shots('cai-moi')
+    say('Cai begins'); levels.load_level('/Game/Avalon/CaiMoi/CaiMoi_San') if '-LangChup' in LINE else build(); parts_(); shots = Shots('cai-moi')
 except Exception: say(traceback.format_exc()); '-LangGiu' in LINE or unreal.SystemLibrary.quit_editor()
