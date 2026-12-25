@@ -41,6 +41,8 @@ def scans():
             o = lib.load_asset(p)
             if isinstance(o, unreal.StaticMesh): o.set_material(0, m); put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     lib.save_directory(MAU, False, True); lib.save_directory(chat.HOME, False, True); say('scans')
+def mats():      # the stuffs whose code changes most, without the photographed plants
+    chat.all_(); chat.ground(); chat.stream(True); lib.save_directory(chat.HOME, False, True)
 def crowns():      # the leaves and barks of the grown trees
     R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'
     def leaves(name, part, tint, lum, grey=.93): d = R + part; return chat.card(name, (d + '_CA', d + '_NT', None), tint, grey, 0, lum)
@@ -82,7 +84,7 @@ def ground():
 def water():
     clear('Nuoc'); m = M(); a = spawn(body('stream'), V(0, 0, 0), name='Nuoc', label='Suoi'); a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     a = spawn(lib.load_asset('/Engine/BasicShapes/Plane'), P(33, -8, m['level'] - .012), size=(40, 27, 1), name='Nuoc', label='Ho'); a.static_mesh_component.set_material(0, lib.load_asset(chat.HOME + '/M_Ho')); a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); a.static_mesh_component.set_cast_shadow(False); say('water')
-SWAP = {'rock_0': ('rock_moss_set_01_rock%02d', 6, 1, 1.42, -.35), 'rock_1': ('rock_moss_set_01_rock%02d', 6, 1, 1.02, -.3), 'rock_2': ('rock_moss_set_01_rock%02d', 6, 1, .78, -.2), 'rock_3': ('rock_moss_set_02_rock%02d', 7, 7, .85, -.15), 'rock_4': ('rock_moss_set_02_rock%02d', 7, 7, .6, -.12), 'rock_5': ('rock_moss_set_02_rock%02d', 7, 7, .42, -.05), 'trunk_2': ('dead_tree_trunk_02/dead_tree_trunk_02', 1, 0, 1.05, .1)}      # sculpted -> photographed: name, how many, from, size, how deep
+SWAP = {'rock_0': ('boulder_01/boulder_01', 1, 0, 2.2, -.25), 'rock_1': ('boulder_01/boulder_01', 1, 0, 1.5, -.2), 'rock_2': ('boulder_01/boulder_01', 1, 0, 1.12, -.15), 'rock_3': ('rock_moss_set_02_rock%02d', 7, 7, .85, -.15), 'rock_4': ('rock_moss_set_02_rock%02d', 7, 7, .6, -.12), 'rock_5': ('rock_moss_set_02_rock%02d', 7, 7, .42, -.05), 'trunk_2': ('dead_tree_trunk_02/dead_tree_trunk_02', 1, 0, 1.05, .1)}      # sculpted -> photographed: name, how many, from, size, how deep
 def places():
     clear('Vat'); m = M(); made = {n: body(n) for n in m['meshes']}; n = 0
     for p in m['places']:
@@ -95,7 +97,7 @@ def places():
         if k.startswith(('gold', 'ember', 'blue', 'reed', 'fallen', 'rust')): a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     for x, y, z in m['lamps']:
         for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'): spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, label='Den').static_mesh_component.set_cast_shadow(False)
-        a = folder(actors.spawn_actor_from_class(unreal.PointLight, P(x, y, z + .02)), 'Vat', 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=42., attenuation_radius=1100., use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5)
+        a = folder(actors.spawn_actor_from_class(unreal.PointLight, P(x, y, z + .02)), 'Vat', 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=24., attenuation_radius=1100., use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5)
     say('places', n)
 def trees():
     clear('Cay'); m = M(); S = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'; mat = lambda n: lib.load_asset(chat.HOME + '/' + n); n = 0
@@ -136,11 +138,11 @@ def scatter():
     clear('DuoiTan'); g = graph(); a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(0, 0, 200)), 'DuoiTan', 'DuoiTan'); b = a.get_actor_bounds(False)[1]; q = a.get_actor_scale3d(); a.set_actor_scale3d(V(q.x * 6200 / b.x, q.y * 6200 / b.y, q.z * 2500 / b.z)); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,)); say('scatter', b)
 def light():
     clear('Anh'); S = lambda c, p=V(0, 0, 0), r=unreal.Rotator(), n=None: folder(actors.spawn_actor_from_class(c, p, r), 'Anh', n)
-    a = S(unreal.DirectionalLight, V(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(V(-.50, .74, -.52)), 'MatTroi'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(6.); put(c, atmosphere_sun_light=True, use_temperature=True, temperature=4700., light_source_angle=1.6, volumetric_scattering_intensity=1.5)
-    S(unreal.SkyAtmosphere, n='KhiQuyen'); a = S(unreal.SkyLight, V(0, 0, 1000), n='AnhTroi'); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); put(a.light_component, real_time_capture=True, light_color=unreal.Color(r=255, g=236, b=214)); a.light_component.set_intensity(4.)
+    a = S(unreal.DirectionalLight, V(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(V(-.46, .64, -.66)), 'MatTroi'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(6.); put(c, atmosphere_sun_light=True, use_temperature=True, temperature=4700., light_source_angle=3.5, volumetric_scattering_intensity=1.5)
+    S(unreal.SkyAtmosphere, n='KhiQuyen'); a = S(unreal.SkyLight, V(0, 0, 1000), n='AnhTroi'); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); put(a.light_component, real_time_capture=True, light_color=unreal.Color(r=255, g=236, b=214)); a.light_component.set_intensity(8.)
     f = S(unreal.ExponentialHeightFog, V(0, 0, 0), n='Suong').component; put(f, fog_density=.018, fog_height_falloff=.35, enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.55, volumetric_fog_extinction_scale=1.2, volumetric_fog_distance=9000., fog_inscattering_luminance=unreal.LinearColor(.05, .042, .034, 1))
     v = S(unreal.PostProcessVolume, n='MauPhim'); put(v, unbound=True); s = v.settings
-    for k, x in dict(auto_exposure_min_brightness=1., auto_exposure_max_brightness=1., auto_exposure_bias=1., color_saturation=unreal.Vector4(.86, .86, .86, 1), color_contrast=unreal.Vector4(1.08, 1.08, 1.08, 1), bloom_intensity=.6, vignette_intensity=.45, ambient_occlusion_intensity=.7, ambient_occlusion_radius=120., lumen_final_gather_quality=1.5).items(): put(s, **{'override_' + k: True, k: x})
+    for k, x in dict(auto_exposure_min_brightness=1., auto_exposure_max_brightness=1., auto_exposure_bias=.75, color_saturation=unreal.Vector4(.86, .86, .86, 1), color_contrast=unreal.Vector4(1.02, 1.02, 1.02, 1), bloom_intensity=.6, vignette_intensity=.3, ambient_occlusion_intensity=.7, ambient_occlusion_radius=120., lumen_final_gather_quality=1.5).items(): put(s, **{'override_' + k: True, k: x})
     put(v, settings=s); say('light')
 def cameras():
     """the three pictures of the owner: [name, eye, looks at, field of view]"""

@@ -115,9 +115,9 @@ def oak(x, y, H, seed, lift=None):
     return b
 def snag(seed, H=9.):      # a dead thin conifer: a pole and drooping stubs
     rs = np.random.RandomState(seed + 500); b = Body(); m = 26; t = np.linspace(0, 1, m); p = np.stack([np.sin(t * 3 + seed) * .12, np.cos(t * 2.3 + seed) * .1, t * H - .2], 1); r = .13 * (1 - t) ** .8 + .012; limb(b, 'bark', p, r, 12, (.42, .42, .42), .14, .5, .5, None, seed)
-    for z in np.sort(rs.uniform(.12, .97, 62)):
-        i = int(z * (m - 1)); a = rs.rand() * 6.28; L = (1.05 - z) * rs.uniform(.35, 1.5) + .15; q = wander(rs, p[i], [np.cos(a), np.sin(a), .1], L, 7, .13, -.05); limb(b, 'bark', q, np.linspace(max(.02 * (1.2 - z), .009), .003, 8), 5, (.4, .4, .4), 0, .5)
-        for f in rs.uniform(.3, 1, rs.randint(1, 5)): j = int(f * 7); limb(b, 'bark', wander(rs, q[j], [np.cos(a + rs.choice([-1, 1]) * .8), np.sin(a + rs.normal()), -.25], L * .35, 4, .25, -.04), np.linspace(.007, .002, 5), 4, (.38, .38, .38), 0, .5)
+    for z in np.sort(rs.uniform(.14, .98, 84)):
+        i = int(z * (m - 1)); a = rs.rand() * 6.28; L = (1.05 - z) * rs.uniform(.5, 1.75) + .2; q = wander(rs, p[i], [np.cos(a), np.sin(a), .1], L, 7, .13, -.05); limb(b, 'bark', q, np.linspace(max(.036 * (1.2 - z), .014), .006, 8), 5, (.4, .4, .4), 0, .5)
+        for f in rs.uniform(.3, 1, rs.randint(3, 7)): j = int(f * 7); limb(b, 'bark', wander(rs, q[j], [np.cos(a + rs.choice([-1, 1]) * .8), np.sin(a + rs.normal()), -.25], L * .42, 4, .25, -.04), np.linspace(.012, .005, 5), 4, (.38, .38, .38), 0, .5)
     return b
 def scrub(seed, H=2.2):      # a small bare thorn bush
     rs = np.random.RandomState(seed + 900); b = Body()
@@ -270,11 +270,18 @@ def waters():
     b = Body(); s = STREAM[::2]; i = len(s) - int(np.argmin(np.linalg.norm(s[::-1, :2] - [13.8, -6.2], axis=1))); s = s[:i]; t = unit(np.gradient(s[:, :2], axis=0)); q = np.stack([-t[:, 1], t[:, 0]], 1); n = 17; v = np.linspace(-1, 1, n); w = s[:, 3] + .8; P = s[:, None, :2] + q[:, None] * (v[None] * w[:, None])[..., None]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s[:, :2], axis=0), axis=1))]; fall = np.abs(np.gradient(s[:, 2], L)); fall = np.convolve(np.pad(fall, 6, 'edge'), np.ones(13) / 13, 'valid'); z = s[:, 2][:, None] + (n2(P[..., 0], P[..., 1], 1.3, 60)) * np.clip(fall, .02, .12)[:, None] * 1.6
     deep = z - lie(P[..., 0], P[..., 1]); foam = np.clip(smooth(.012, .09, fall)[:, None] * .7 + smooth(.22, .03, deep) * .45 + .3 * np.exp(-((L[:, None] - L[np.argmin(np.linalg.norm(s[:, :2] - [-.2, 4.6], axis=1))]) / 2.5) ** 2), 0, 1); C = np.stack([foam, np.clip(deep, 0, 1), smooth(9, 0, L[-1] - L)[:, None] * np.ones(n), np.ones_like(foam)], -1); m = len(s); V = np.concatenate([P, z[..., None]], -1); ii, jj = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); k = (ii * n + jj).ravel(); F = np.concatenate([np.stack([k, k + n + 1, k + 1], 1), np.stack([k, k + n, k + n + 1], 1)]); nz = np.cross(V.reshape(-1, 3)[F[0, 1]] - V.reshape(-1, 3)[F[0, 0]], V.reshape(-1, 3)[F[0, 2]] - V.reshape(-1, 3)[F[0, 0]])[2]; F = F if nz > 0 else F[:, ::-1]; U = np.stack([np.repeat(L[:, None], n, 1), v[None] * w[:, None]], -1); b.add('stream', V.reshape(-1, 3), np.tile([0, 0, 1.], (m * n, 1)), F, C.reshape(-1, 4), U.reshape(-1, 2)); return b
 
+def in_the_way(x, y, tall=7.5):      # does a tree here stand before one of the owner's three views?
+    bad = np.zeros(np.shape(x), bool)
+    for yaw, pit, dist_, tx, ty, f in json.load(open(HERE + '/may.json'))['cam']:
+        fw = np.array([np.sin(yaw) * np.cos(pit), np.cos(yaw) * np.cos(pit), -np.sin(pit)]); r = np.array([np.cos(yaw), -np.sin(yaw), 0]); u = np.cross(r, fw); e = np.array([tx, ty, 0]) * 3.2 - fw * dist_ * 3.2; g = lie(x, y); v = []
+        for h in (0, tall): p = np.stack([x, y, g + h], -1) - e; d = np.maximum(p @ fw, .1); v.append((.5 + f * (p @ r) / d, .5 - f * (p @ u) / d * 1344 / 756))
+        bad |= (v[0][0] > -.03) & (v[0][0] < 1.03) & (v[0][1] > .72) & (v[1][1] < .84)
+    return bad
 def stand_all(places, lamps, a, trees_):
     global R; R = np.random.RandomState(77)
     def stand(name, x, y, yaw=0., size=1., dz=0., tilt=0.): places.append(dict(mesh=name, x=float(x), y=float(y), z=float(lie(at(x), at(y))[0] + dz), yaw=float(np.degrees(yaw)), size=float(size), tilt=float(tilt)))
     places.append(dict(mesh='bridge', x=-.2, y=4.6, z=float(max(lie(at(-2.4), at(2.1))[0], lie(at(2), at(7.2))[0])), yaw=0., size=1., tilt=0.))
-    for x, y, a in ((-5.75, 1.15, -.1), (-14.6, -18.5, 3.0), (15.9, 19.9, .2), (-21.4, 9.6, -1.2)): stand('lamp', x, y, a); z = places[-1]['z']; c, s = np.cos(a), np.sin(a); places.append(dict(mesh='lantern', x=x + .82 * c, y=y + .82 * s, z=z + 1.95, yaw=float(np.degrees(a)), size=1., tilt=0.)); lamps.append([x + .82 * c, y + .82 * s, z + 2.12])
+    for x, y, a in ((-5.75, 1.15, -.1), (-14.6, -18.5, 3.0), (15.9, 19.9, .2)): stand('lamp', x, y, a); z = places[-1]['z']; c, s = np.cos(a), np.sin(a); places.append(dict(mesh='lantern', x=x + .82 * c, y=y + .82 * s, z=z + 1.95, yaw=float(np.degrees(a)), size=1., tilt=0.)); lamps.append([x + .82 * c, y + .82 * s, z + 2.12])
     stand('bench', -16.8, -19.6, 2.45); stand('sign', -10.6, -7.1, .2); [stand('milestone_%d' % (i % 2), x, y, a) for i, (x, y, a) in enumerate(((-14.8, -7, .5), (-1.9, -4.2, .9), (4.8, 4.7, .3), (-30, 11, .2)))]
     for i, (p, q, s) in enumerate((((-20.8, -4.6), (-16.2, -7.9), 1.1), ((3., -5.9), (7.2, -1.9), 1.1), ((8.4, 1.4), (12, 5.5), 1.1), ((5.6, 19), (9.4, 12.9), 1.3), ((2, -21.6), (6.5, -19.3), 1.), ((18.5, 5.6), (21, 2.6), .8))): c = (np.array(p) + q) / 2; d = np.array(q) - p; stand('trunk_%d' % (i % 3), *c, np.arctan2(d[1], d[0]), s, .3 if i == 1 else -.03)
     for i, (x, y, k, s) in enumerate(((15.8, 3.3, 0, 1.15), (17.3, 1.4, 1, .75), (16.8, -9, 1, .85), (17.4, -10.3, 3, 1), (27.6, 5.4, 0, 1.2), (30, 4.6, 1, 1), (-6.6, -11.2, 0, 1.15), (-4.8, -11.9, 2, 1), (.3, -3.9, 1, .85), (-1.6, 10.7, 1, 1.05), (-.4, 9.7, 3, 1), (-16.2, 8.7, 2, 1), (-7.8, -.1, 2, .85), (-17.8, -23, 2, .95), (-21.4, -24.3, 1, .9), (4.4, -.4, 3, 1), (9.2, -4.4, 3, 1.1), (1.6, .2, 4, 1.2), (12.4, -4.2, 4, 1.2), (19.5, -14.6, 3, 1.1), (22.4, 2.4, 3, 1.2), (24.4, 4, 2, .9), (19.2, -21.2, 1, 1.1), (-10.5, 21, 2, 1), (-7.4, 17.6, 3, 1.1), (-3.4, 15.6, 3, 1), (-13.8, 23.6, 1, .9))): stand('rock_%d' % k, x, y, i * 1.9, s, [.35, .3, .2, .12, .1, .05][k] * s)
@@ -288,7 +295,7 @@ def stand_all(places, lamps, a, trees_):
     gold = [(-28.9, 22.2), (-1.2, 23), (-14.3, 12.3), (-25.4, -16.3), (27.6, 10.5), (-10.4, -26), (7.6, -28.6), (-31.1, -18.8), (10, 24.5), (18.9, -27.5), (28, -20), (-19.5, 27), (26, -27.5), (-32, 8.6), (15, 29.5), (-36, -10)]; fir = [(-18.5, 24.7), (-8.1, 28.8), (23.4, -17.5), (26, -18.8), (21, -27.2), (.9, -28.3), (-5, -30.6), (-18.8, -27.4), (-21.6, -29.5), (-5.6, 24.2), (24, 16.6), (30.4, 8.9), (15.8, -34), (-12, 35.9), (1.6, 34.6), (-30.4, -20.5), (17.6, 25.6), (-27.4, -23), (30, 15), (-40, -12)]; dead = [(-6.8, -18), (-20.3, 14.6), (-26, -5.2), (20.6, -18.6), (6.9, 25.8), (23.8, 29.5), (-29.6, -12.4), (-3.1, 32), (-16.5, -27), (-28, -9.4)]
     for i, (x, y) in enumerate(dead): stand('snag_%d' % (i % 3), x, y, i * 2.1, R.uniform(.75, 1.05), -.1)
     trees = np.array(gold + fir + dead + [q[:2] for q in OAKS.values()] + [q[1][0, :2] for q in ()]); rim = []; more = []
-    c = R.uniform(-61, 61, (26000, 2)); r = np.hypot(c[:, 0], c[:, 1] * 1.02); ok = (r > 27.5) & (R.rand(len(c)) < smooth(26, 34, r)) & (np.min([dist(l, c[:, 0], c[:, 1])[0] for l in ROADS], 0) > 3) & (dist(STREAM, c[:, 0], c[:, 1])[0] > 3.2) & ~inside(LAKE, c[:, 0], c[:, 1]) & (dist(LAKE, c[:, 0], c[:, 1])[0] > 2.2)
+    c = R.uniform(-61, 61, (26000, 2)); r = np.hypot(c[:, 0], c[:, 1] * 1.02); ok = ~in_the_way(c[:, 0], c[:, 1]) & (r > 27.5) & (R.rand(len(c)) < smooth(26, 34, r)) & (np.min([dist(l, c[:, 0], c[:, 1])[0] for l in ROADS], 0) > 3) & (dist(STREAM, c[:, 0], c[:, 1])[0] > 3.2) & ~inside(LAKE, c[:, 0], c[:, 1]) & (dist(LAKE, c[:, 0], c[:, 1])[0] > 2.2)
     for x, y in c[ok]:      # the forest round about, thicker outwards
         q = np.vstack([trees] + ([np.array(rim)] if rim else []))
         if np.linalg.norm(q - [x, y], axis=1).min() < R.uniform(2.3, 3.5): continue
