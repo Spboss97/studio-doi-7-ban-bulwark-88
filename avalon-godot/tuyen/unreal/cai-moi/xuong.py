@@ -66,7 +66,7 @@ ks = np.unique(np.r_[np.arange(0, len(R) - 1, 4), len(R) - 1]); DI = np.zeros((l
 for a_, k in enumerate(ks):
     v = pose4(k); g0 = R[k].reshape(H, M_, 3).astype(float); g_ = g0.copy()
     for it in range(5):
-        p, n_ = through(g_, v); p[:1] = np.minimum(p[:1], 0); it == 0 and worst.__setitem__(0, max(worst[0], p.max())); up_ = np.clip(p + .008, 0, .05)
+        p, n_ = through(g_, v); p[:1] = np.minimum(p[:1], 0); it == 0 and worst.__setitem__(0, max(worst[0], p.max())); up_ = np.clip(p + .008 + .010 * smooth(12, 6, np.arange(H))[:, None], 0, .05)
         if up_.max() < .001: break
         w_ = grey_dilation(up_, (3, 3)); q_ = g_ + n_ * np.maximum(gaussian_filter(w_, 1.), up_)[..., None] - g0; g_ = g0 + q_ * np.minimum(1, .065 / (np.linalg.norm(q_, axis=-1, keepdims=True) + 1e-9))
     DI[a_] = g_ - g0
