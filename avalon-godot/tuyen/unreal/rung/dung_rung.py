@@ -133,7 +133,7 @@ def graph():
     set2 = X(*[('rock_moss_set_02/rock_moss_set_02_rock%02d' % i, 1) for i in (7, 8, 9, 10, 12)]); lay(.42, 'Gravel', .4, 2, set2, (.15, .5), (-6, 0), 14, more=(('Z', -125., 9e9),)); lay(.035, 'Leaf', .2, 2, set2, (.2, .6), (-8, -2), 10, more=(off, dry)); lay(.035, 'Earth', .3, 2, set2, (.2, .55), (-8, -2), 10, more=(off, dry))
     lib.save_asset(path); return g
 def scatter():
-    clear('DuoiTan'); g = graph(); a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(0, 0, 200)), 'DuoiTan', 'DuoiTan'); b = a.get_actor_bounds(False)[1]; a.set_actor_scale3d(V(6200 / max(b.x, 1), 6200 / max(b.y, 1), 2500 / max(b.z, 1))); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,)); say('scatter', b)
+    clear('DuoiTan'); g = graph(); a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(0, 0, 200)), 'DuoiTan', 'DuoiTan'); b = a.get_actor_bounds(False)[1]; q = a.get_actor_scale3d(); a.set_actor_scale3d(V(q.x * 6200 / b.x, q.y * 6200 / b.y, q.z * 2500 / b.z)); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,)); say('scatter', b)
 def light():
     clear('Anh'); S = lambda c, p=V(0, 0, 0), r=unreal.Rotator(), n=None: folder(actors.spawn_actor_from_class(c, p, r), 'Anh', n)
     a = S(unreal.DirectionalLight, V(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(V(-.50, .74, -.52)), 'MatTroi'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(6.); put(c, atmosphere_sun_light=True, use_temperature=True, temperature=4700., light_source_angle=1.6, volumetric_scattering_intensity=1.5)
