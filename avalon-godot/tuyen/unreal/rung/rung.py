@@ -144,7 +144,7 @@ def put_rock(b, seed, half, M=np.eye(3), pos=(0, 0, 0), col=(.5, .5, .5), **k):
 def cliff(line, seed, foot, tall, back=1):      # tall blocks standing shoulder to shoulder along an edge, cracks between, broken ones at the foot; `back` = which side the high ground is on
     rs = np.random.RandomState(seed); b = Body(); s = 0.; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1))]
     while s < l[-1]:
-        w = rs.uniform(.7, 1.5); i = min(np.searchsorted(l, s + w / 2), len(line) - 2); p = line[i, :2]; t = unit(line[i + 1, :2] - line[i, :2]); q = np.array([-t[1], t[0]]) * back; up = float(ground(at(p[0] + q[0] * 1.6), at(p[1] + q[1] * 1.6))[0]); low = float(ground(at(p[0] - q[0] * 1.8), at(p[1] - q[1] * 1.8))[0]); T = np.array([[t[0], q[0], 0], [t[1], q[1], 0], [0, 0, 1.]]); h = up - low; out = rs.uniform(-.2, .28); parts = [1.] if h < 1.3 or rs.rand() < .45 else [(c := rs.uniform(.4, .66)), 1 - c]; z = low - .45
+        w = rs.uniform(.7, 1.5); i = min(np.searchsorted(l, s + w / 2), len(line) - 2); p = line[i, :2]; t = unit(line[i + 1, :2] - line[i, :2]); q = np.array([-t[1], t[0]]) * back; up = float(ground(at(p[0] + q[0] * 1.6), at(p[1] + q[1] * 1.6))[0]); low = float(ground(at(p[0] - q[0] * 1.8), at(p[1] - q[1] * 1.8))[0]); T = np.array([[t[0] * back, q[0], 0], [t[1] * back, q[1], 0], [0, 0, 1.]]); h = up - low; out = rs.uniform(-.2, .28); parts = [1.] if h < 1.3 or rs.rand() < .45 else [(c := rs.uniform(.4, .66)), 1 - c]; z = low - .45
         for j, f in enumerate(parts): e = f * (h + .45) + (rs.uniform(.02, .3) if j == len(parts) - 1 else .06); c = p + q * (.45 - out + j * rs.uniform(.05, .3)); put_rock(b, rs.randint(9999), (w * .57, rs.uniform(.75, 1.05), e / 2), T @ rot(rs.normal() * .1), (c[0], c[1], z + e / 2), np.full(3, rs.uniform(.42, .56)), n=24, cuts=9, rough=.08); z += e - .06
         for _ in range(rs.randint(0, 3)): c = p - q * rs.uniform(.9, 2.3) + t * rs.normal() * .4; k = rs.uniform(.16, .5); put_rock(b, rs.randint(9999), (k, k * .85, k * .7), rot(rs.rand() * 6), (c[0], c[1], float(ground(at(c[0]), at(c[1]))[0]) + k * .2), np.full(3, .5), n=14)
         s += w * .93
@@ -228,7 +228,7 @@ def bridge(a=np.arctan2(5.4, 4.7), L=6., W=1.3):
 def ruin():      # what is left of a small stone house, on the ground it stands on
     b = Body(); C = [np.array(q, float) for q in ((9.6, -26.6), (15.2, -22.6), (20.4, -26.2), (15.6, -32.2))]; walls = [(C[0], C[1], [(0, 1.1), (.1, 2.9), (.34, 2.5), (.42, 1.2), (.6, .55), (.72, .5), (.86, 2.6), (1, 2.9)]), (C[1], C[2], [(0, 2.9), (.12, 1.6), (.3, .6), (.55, .5), (.75, 1.3), (1, 1.7)]), (C[2], C[3], [(0, 1.7), (.3, 1.2), (.6, 2.2), (1, 2.6)]), (C[3], C[0], [(0, 2.6), (.25, 2.9), (.5, 2.3), (.72, .5), (.86, .4), (1, 1.4)])]; M, P, H = [], [], []
     for a, c, prof in walls:
-        t = unit(c - a); L = np.linalg.norm(c - a); q = np.array([-t[1], t[0]]); T = np.array([[t[0], q[0], 0], [t[1], q[1], 0], [0, 0, 1.]]); pz = float(lie(at((a[0] + c[0]) / 2), at((a[1] + c[1]) / 2))[0]) - .35
+        t = unit(c - a); L = np.linalg.norm(c - a); q = np.array([-t[1], t[0]]); T = np.array([[t[0] * back, q[0], 0], [t[1] * back, q[1], 0], [0, 0, 1.]]); pz = float(lie(at((a[0] + c[0]) / 2), at((a[1] + c[1]) / 2))[0]) - .35
         for k in range(14):
             h = .245; z = pz + k * h
             for y in (-.17, .17):

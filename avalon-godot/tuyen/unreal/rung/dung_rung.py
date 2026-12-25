@@ -42,7 +42,7 @@ def scans():
             if isinstance(o, unreal.StaticMesh): o.set_material(0, m); put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     lib.save_directory(MAU, False, True); lib.save_directory(chat.HOME, False, True); say('scans')
 def mats():      # the stuffs whose code changes most, without the photographed plants
-    chat.all_(); chat.ground(); chat.stream(True); lib.save_directory(chat.HOME, False, True)
+    chat.all_(); chat.ground(); chat.stream(True); chat.flame(); lib.save_directory(chat.HOME, False, True)
 def crowns():      # the leaves and barks of the grown trees
     R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'
     def leaves(name, part, tint, lum, grey=.93): d = R + part; return chat.card(name, (d + '_CA', d + '_NT', None), tint, grey, 0, lum)
@@ -98,6 +98,7 @@ def places():
     for x, y, z in m['lamps']:
         for q in ('wooden_lantern_01', 'wooden_lantern_01_door', 'wooden_lantern_01_handle'): spawn(mesh_of('wooden_lantern_01/' + q), P(x, y, z - .2), 20, 1.25, label='Den').static_mesh_component.set_cast_shadow(False)
         a = folder(actors.spawn_actor_from_class(unreal.PointLight, P(x, y, z + .02)), 'Vat', 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=24., attenuation_radius=1100., use_temperature=True, temperature=2150., source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5)
+        f = spawn(lib.load_asset('/Engine/BasicShapes/Sphere'), P(x, y, z), 0, .11, label='Lua').static_mesh_component; f.set_material(0, lib.load_asset(chat.HOME + '/M_Lua')); f.set_cast_shadow(False)
     say('places', n)
 def trees():
     clear('Cay'); m = M(); S = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'; mat = lambda n: lib.load_asset(chat.HOME + '/' + n); n = 0
@@ -126,10 +127,10 @@ def graph():
         sel.set_editor_property('mesh_entries', l); g.add_edge(t, 'Out', e, 'In'); y[0] += 1
     X = lambda *l: [(mesh_of(q), w) for q, w in l]; B = lambda *l: [(body(q), w) for q, w in l]; off = ('Path', -1, .12); dry = ('Z', -66., 9e9); g1 = 'grass_medium_01/grass_medium_01_'; g2 = 'grass_medium_02/grass_medium_02_'
     lay(3., 'Moss', .30, 2, X((g2 + 'c', 3), (g2 + 'd', 3), (g2 + 'e', 2), (g2 + 'b', 2), (g1 + 'tall_a', 3), (g1 + 'tall_b', 3)), (.7, 1.5), (-2, 0), more=(off, dry))
-    lay(1., 'Leaf', .25, 2, X((g1 + 'large_a', 2), (g1 + 'large_b', 2), (g1 + 'mid_a', 2), (g1 + 'tall_c', 3), (g1 + 'tall_a', 3)), (.7, 1.5), (-2, 0), more=(off, dry))
-    lay(.62, 'Leaf', .3, 2, B(('fallen_0', 1), ('fallen_1', 1), ('fallen_2', 1)), (.7, 1.25), (0, 1), more=(('Path', -1, .4), dry)); lay(.06, 'Path', .5, 2, B(('fallen_0', 1), ('fallen_1', 1)), (.5, .9), (0, 1))
+    lay(1.8, 'Leaf', .2, 2, X((g1 + 'large_a', 2), (g1 + 'large_b', 2), (g1 + 'mid_a', 2), (g1 + 'tall_c', 3), (g1 + 'tall_a', 3)), (.7, 1.5), (-2, 0), more=(off, dry))
+    lay(1.5, 'Leaf', .2, 2, B(('fallen_0', 1), ('fallen_1', 1), ('fallen_2', 1)), (.7, 1.25), (0, 1), more=(('Path', -1, .4), dry)); lay(.06, 'Path', .5, 2, B(('fallen_0', 1), ('fallen_1', 1)), (.5, .9), (0, 1)); lay(.3, 'Earth', .3, 2, B(('fallen_0', 1), ('fallen_2', 1)), (.6, 1.1), (0, 1), more=(dry,))
     lay(.12, 'Moss', .3, 2, X(('fern_02/fern_02_a', 2), ('fern_02/fern_02_b', 2), ('fern_02/fern_02_c', 2), ('fern_02/fern_02_d', 1)), (.7, 1.3), (-3, 0), more=(off, dry), shade=True); lay(.05, 'Leaf', .3, 2, X(('fern_02/fern_02_b', 1), ('fern_02/fern_02_c', 1), ('weed_plant_02/weed_plant_02_a', 2), ('celandine_01/celandine_01_a', 1)), (.7, 1.3), (-3, 0), more=(off, dry), shade=True)
-    lay(.075, 'Leaf', .3, 2, B(('rust_0', 2), ('rust_1', 2), ('rust_2', 2), ('scrub_0', 1), ('scrub_1', 1)), (.5, 1.1), (-3, 0), more=(off, dry), shade=True); lay(.05, 'Earth', .4, 2, B(('rust_0', 1), ('rust_1', 1), ('scrub_0', 1), ('scrub_2', 1)), (.4, .9), (-3, 0), more=(off, dry), shade=True)
+    lay(.2, 'Leaf', .2, 2, B(('rust_0', 2), ('rust_1', 2), ('rust_2', 2), ('scrub_0', 1), ('scrub_1', 1)), (.5, 1.1), (-3, 0), more=(off, dry), shade=True); lay(.1, 'Earth', .3, 2, B(('rust_0', 1), ('rust_1', 1), ('scrub_0', 1), ('scrub_2', 1)), (.4, .9), (-3, 0), more=(off, dry), shade=True)
     twig = X(('dry_branches_medium_01/dry_branches_medium_01_a', 2), ('dry_branches_medium_01/dry_branches_medium_01_b', 3), ('dry_branches_medium_01/dry_branches_medium_01_c', 3), ('bark_debris_01/bark_debris_01_a', 1), ('bark_debris_01/bark_debris_01_c', 1), ('single_root/single_root', 1), ('root_cluster_02/root_cluster_02_a', 1), ('root_cluster_02/root_cluster_02_f', 1), ('shrub_01/shrub_01', 1)); lay(.24, 'Leaf', .15, 2, twig, (.7, 1.5), (-3, 0), more=(off, dry)); lay(.2, 'Earth', .3, 2, twig, (.7, 1.5), (-3, 0), more=(off, dry))
     pebble = X(('stone_01/stone_01', 3), ('rock_07/rock_07', 2), ('rock_09/rock_09', 2)); lay(.7, 'Earth', .25, 2, pebble, (.6, 2.), (-3, 0), 20); lay(.3, 'Leaf', .2, 2, pebble, (.6, 1.8), (-3, 0), 20, more=(dry,)); lay(.2, 'Path', .3, 2, pebble, (.3, .8), (-3, -1), 20); lay(5., 'Gravel', .3, 2, pebble, (.8, 2.6), (-4, 0), 25, more=(('Z', -125., 9e9),))
     set2 = X(*[('rock_moss_set_02/rock_moss_set_02_rock%02d' % i, 1) for i in (7, 8, 9, 10, 12)]); lay(.42, 'Gravel', .4, 2, set2, (.15, .5), (-6, 0), 14, more=(('Z', -125., 9e9),)); lay(.035, 'Leaf', .2, 2, set2, (.2, .6), (-8, -2), 10, more=(off, dry), shade=True); lay(.035, 'Earth', .3, 2, set2, (.2, .55), (-8, -2), 10, more=(off, dry), shade=True)
@@ -139,6 +140,7 @@ def scatter():
 def light():
     clear('Anh'); S = lambda c, p=V(0, 0, 0), r=unreal.Rotator(), n=None: folder(actors.spawn_actor_from_class(c, p, r), 'Anh', n)
     a = S(unreal.DirectionalLight, V(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(V(-.46, .64, -.66)), 'MatTroi'); c = a.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(5.); put(c, atmosphere_sun_light=True, use_temperature=True, temperature=5000., light_source_angle=6., volumetric_scattering_intensity=1.5)
+    a = S(unreal.DirectionalLight, V(0, 0, 3000), unreal.MathLibrary.make_rot_from_x(V(.25, -.35, -1)), 'SangNen'); q = a.light_component; q.set_mobility(unreal.ComponentMobility.MOVABLE); q.set_intensity(1.3); q.set_cast_shadow(False) if hasattr(q, 'set_cast_shadow') else q.set_editor_property('cast_shadows', False); put(q, atmosphere_sun_light=False, use_temperature=True, temperature=6200., volumetric_scattering_intensity=0., specular_scale=0.)      # light from everywhere, no shadows: the dark stays readable
     S(unreal.SkyAtmosphere, n='KhiQuyen'); a = S(unreal.SkyLight, V(0, 0, 1000), n='AnhTroi'); a.light_component.set_mobility(unreal.ComponentMobility.MOVABLE); put(a.light_component, real_time_capture=True, light_color=unreal.Color(r=255, g=236, b=214)); a.light_component.set_intensity(15.)
     f = S(unreal.ExponentialHeightFog, V(0, 0, 0), n='Suong').component; put(f, fog_density=.018, fog_height_falloff=.35, enable_volumetric_fog=True, volumetric_fog_scattering_distribution=.55, volumetric_fog_extinction_scale=1.2, volumetric_fog_distance=9000., fog_inscattering_luminance=unreal.LinearColor(.05, .042, .034, 1))
     v = S(unreal.PostProcessVolume, n='MauPhim'); put(v, unbound=True); s = v.settings
