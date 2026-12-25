@@ -104,11 +104,11 @@ def oak(x, y, H, seed, lift=None):
                 for f0 in rs.uniform(.15, .8, rs.randint(2, 4) if deep == 0 else rs.randint(0, 3)): i = int(f0 * n); root(q[i], a + rs.choice([-1, 1]) * rs.uniform(.4, 1.), rr[i] * .72, L * (1 - f0) * rs.uniform(.6, 1.1) + .4, deep + 1)
         root((x + np.cos(a) * r0 * 1.1, y + np.sin(a) * r0 * 1.1, z0 + .3 * k * g), a, .19 * k * g, rs.uniform(2., 3.9) * k * g, 0)
     def grow(p, d, L, r, deep):      # boughs bend in elbows; every order is about half as long as the last and leaves it sideways and upwards
-        n = max(5, int(L / (.17 if deep < 2 else .12))); q = bough(rs, p, d, L, n, (.55, .8, 1., 1.2, 1.3)[deep], (.10, .16, .2, .15, .1)[deep], (.2, .05, -.2, -.5, -.9)[deep]); f = np.linspace(0, 1, n + 1); rr = np.maximum(r * (1 - f * (.7 if deep < 3 else .75)), .007); limb(b, 'bark', q, rr, (24, 14, 8, 5, 4)[deep], bark, .18 if deep < 2 else .1, .8, 1., None, L)
+        n = max(5, int(L / (.17 if deep < 2 else .12))); q = bough(rs, p, d, L, n, (.55, .8, 1., 1.2, 1.3)[deep], (.10, .16, .2, .15, .1)[deep], (.2, .05, -.2, -.5, -.9)[deep]); f = np.linspace(0, 1, n + 1); rr = np.maximum(r * (1 - f * (.62 if deep < 3 else .7)), .011); limb(b, 'bark', q, rr, (24, 14, 8, 5, 4)[deep], bark, .18 if deep < 2 else .1, .8, 1., None, L)
         if deep >= 4 or L < .3: return
-        kids = (4, 5, 4, 3)[deep]; e = unit(q[-1] - q[-2]); way = rs.choice([-1, 1])
+        kids = (3, 4, 3, 2)[deep]; e = unit(q[-1] - q[-2]); way = rs.choice([-1, 1])
         for j, f0 in enumerate(np.r_[1., np.linspace(.28, .9, kids) + rs.uniform(-.07, .07, kids)]):
-            i = min(n, int(round(f0 * n))); d0 = unit(q[i] - q[max(i - 1, 0)]); side = unit(np.cross(d0, [0, 0, 1.]) * way + rs.normal(size=3) * .45); way = -way; a = .3 if j == 0 else rs.uniform(.6, 1.05); grow(q[i], d0 * np.cos(a) + side * np.sin(a) + [0, 0, .14], L * (rs.uniform(.5, .68) if j == 0 else rs.uniform(.42, .62) * (1.15 - .4 * f0)), max(rr[i] * (.92 if j == 0 else rs.uniform(.5, .68)), .008), deep + 1)
+            i = min(n, int(round(f0 * n))); d0 = unit(q[i] - q[max(i - 1, 0)]); side = unit(np.cross(d0, [0, 0, 1.]) * way + rs.normal(size=3) * .45); way = -way; a = .3 if j == 0 else rs.uniform(.6, 1.05); grow(q[i], d0 * np.cos(a) + side * np.sin(a) + [0, 0, .14], L * (rs.uniform(.5, .68) if j == 0 else rs.uniform(.42, .62) * (1.15 - .4 * f0)), max(rr[i] * (.92 if j == 0 else rs.uniform(.5, .68)), .012), deep + 1)
     ml = rs.randint(4, 6); a0 = rs.rand() * 6.28
     for i in range(ml):      # two go up out of the top, the others leave the trunk lower and reach out
         a = a0 + i * 2 * np.pi / ml + rs.normal() * .2; low = i % 5 in (1, 3, 4); j = int((rs.uniform(.58, .78) if low else rs.uniform(.84, .9)) * (m - 1)); el = rs.uniform(.25, .6) if low else rs.uniform(.75, 1.15); grow(tr[j] + np.array([np.cos(a), np.sin(a), 0]) * r0 * .15, [np.cos(a) * np.cos(el), np.sin(a) * np.cos(el), np.sin(el)], rs.uniform(3.4, 4.4) * k * (.86 if low else 1.), r0 * (rs.uniform(.38, .48) if low else rs.uniform(.56, .68)), 0)
@@ -288,6 +288,15 @@ def stand_all(places, lamps, a, trees_):
     for x, y in ((-18.9, -12.1), (-17.4, -11.8), (-11.3, -12.8), (13, 13.1), (5.7, 5.5), (17.6, -.6), (-13.9, 10.3)): [stand('gold_%d' % (j % 2), x + R.normal() * .4, y + R.normal() * .4, R.rand() * 6, R.uniform(.8, 1.25)) for j in range(3)]
     for x, y in ((-18.9, -3), (-17.6, -2), (1.3, -15.7), (13.4, 1), (-22.4, 14), (-12.6, 4.4), (-7.2, 7.6), (9.8, -1), (-20.7, -5.6), (3.2, -16.5)): [stand('ember_%d' % (j % 3), x + R.normal() * .75, y + R.normal() * .75, R.rand() * 6, R.uniform(.8, 1.3), .02) for j in range(5)]
     for x, y in ((-24.2, -16.4), (-6.6, -19.3), (2.2, -19), (15.6, -9.6), (2.9, -9.2), (19.2, 9.6)): [stand('blue_%d' % (j % 2), x + R.normal() * .45, y + R.normal() * .45, R.rand() * 6, R.uniform(.8, 1.3)) for j in range(5)]
+    for line, tall in ((BRINK[0][1], 2.4), (UP[0][1], 2.9)):      # great stones heaped against the cliffs: a row at the foot, a row leaning on the face, some on the edge
+        q = np.array(line)[:, :2]; w = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; u = 0.
+        while u < w[-1] - .3:
+            p = np.array([np.interp(u, w, q[:, 0]), np.interp(u, w, q[:, 1])]); p2 = np.array([np.interp(u + .3, w, q[:, 0]), np.interp(u + .3, w, q[:, 1])]); o = np.array([-(p2 - p)[1], (p2 - p)[0]]) / np.linalg.norm(p2 - p); a, b = p + o * 1.8, p - o * 1.8
+            if lie(at(a[0]), at(a[1]))[0] > lie(at(b[0]), at(b[1]))[0]: o = -o
+            foot = float(lie(at((p + o * 1.8)[0]), at((p + o * 1.8)[1]))[0])
+            for out, up, big, chance in ((R.uniform(.9, 1.5), -.25, R.uniform(1.3, 2.1), .8), (R.uniform(.15, .5), tall * R.uniform(.32, .5), R.uniform(1.6, 2.3), .85), (R.uniform(-.7, -.2), tall * .82, R.uniform(1.2, 1.9), .7)):
+                if R.rand() < chance: c = p + o * out + R.normal(size=2) * .2; stand('rock_3', *c, R.rand() * 6.28, big); places[-1]['z'] = foot + up; places[-1]['tilt'] = float(R.normal() * 9)
+            u += R.uniform(1.3, 2.)
     n = 0
     xs, ys = R.uniform(9, 52, 9000), R.uniform(-21, 5, 9000); hs = lie(xs, ys); ok = (hs - LEVEL > -.35) & (hs - LEVEL < .12) & (n2(xs, ys, .25, 80) > .03)
     for x, y in np.stack([xs, ys], 1)[ok][:210]:      # reeds along the shore
