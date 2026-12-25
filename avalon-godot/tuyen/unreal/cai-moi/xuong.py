@@ -40,6 +40,7 @@ def plain(q):      # the common clothes
     return near(V, fin) if n[:4] in ('slee', 'roll') else near(V, ARM)
 CLIP or pickle.dump([plain(q) for q in pickle.load(open(D + '/dan.pkl', 'rb'))], open(D + '/dan_w.pkl', 'wb'))
 if 'nhe' in sys.argv: sys.exit()      # only these
+if 'can' in sys.argv: X_ = pickle.load(open(D + '/xuong.pkl', 'rb')); X_['W'] = WT; pickle.dump(X_, open(D + '/xuong_.pkl', 'wb')); os.replace(D + '/xuong_.pkl', D + '/xuong.pkl'); print('weights only, %.0fs' % (time.time() - T0)); sys.exit()      # new weights for the clothes, the cloak as it was
 def pose(V, w, f): M = AN[f] @ np.linalg.inv(G0); B = np.einsum('vb,bij->vij', w, M); return np.einsum('vij,vj->vi', B[:, :3, :3], V) + B[:, :3, 3]
 # what the cloak lies on, moving
 col = [(q['V'], q['F'], WT[i]) for i, q in enumerate(W) if i in WT and q['name'] in ('coat', 'lame', 'flap', 'skirt', 'sleeve_l', 'sleeve_r')]; z_ = np.load(D + '/vo.npz'); o = thin((z_['V'], z_['F']), .5); allV = np.concatenate([a for a, _, _ in col]); allW = np.concatenate([w for *_, w in col]); cV, cF = o; cW = allW[cKDTree(allV).query(cV)[1]]; print('lies on', len(cF), flush=True)
