@@ -18,7 +18,7 @@ class Draw:
         else: p.set_pin_value({True: 'true', False: 'false'}.get(v, str(v)) if isinstance(v, bool) else str(v))
     def node(s, name, **a):
         lib, f = name.rsplit('.', 1); n = s.seat(s.G.add_call_function_node(LIB.get(lib, lib + ':') + f)); assert n, 'no function ' + name
-        for k, v in a.items(): s.feed(n, k, v)
+        for k, v in sorted(a.items(), key=lambda kv: not isinstance(kv[1], V)): s.feed(n, k, v)      # wires first: a sign such as < has no kind of its own until one is joined, and forgets a number written before
         return n
     def f(s, name, out='ReturnValue', **a): return V(pin(s.node(name, **a), out, True))
     def step(s, n):

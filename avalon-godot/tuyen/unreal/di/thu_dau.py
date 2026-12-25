@@ -34,10 +34,10 @@ class Try:
             run(True, t > 1.5)
             if armed and name != 'gay' and far > 720: w('  FAULT armed with no foe near')
             if t > 1.2 and 'di' not in s.done: s.done.add('di'); ev('stowed on %s' % piece.get_attach_socket_name()); s.take('di', 135 if name != 'cung' else 60)
-            if far < (430 if name == 'cung' else 230): s.mode = 'fight'; s.t_ = g; ev('fight begins')
+            if far < (560 if name == 'cung' else 250): s.mode = 'fight'; s.t_ = g; ev('fight begins')
             if t > 14: w('  FAULT no wolf came'); s.mode = 'leave'; s.t_ = g
         elif s.mode == 'fight':
-            p.set_editor_property('Danh', g - s.t_ > .9 or name == 'cung'); n = V('Dem')
+            p.set_editor_property('Danh', g - s.t_ > .9); n = V('Dem')
             if armed and not hand and name != 'gay': w('  FAULT armed but on %s' % piece.get_attach_socket_name())
             if armed and 'the' not in s.done and g - s.t_ > .75: s.done.add('the'); s.take('the', 205)
             if n != s.dem: s.dem = n; s.blow = (g + V('Luc') - .03, n); s.count += 1
