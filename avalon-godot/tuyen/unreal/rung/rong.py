@@ -26,7 +26,7 @@ BAY = np.vstack([SHORE[:, :2], [(900, 900), (900, -900)]])      # the coast, and
 HIGH = [('hard', curve([(-50, 107), (-43, 104.4), (-35, 103.6), (-27, 103), (-19, 103.8), (-9, 104), (3, 107), (15, 109), (28, 114), (39, 121)])), ('soft', np.array([(62, 150), (40, 175), (-60, 175), (-92, 150), (-72, 118)]))]
 LOOP = curve([(-104, 38), (-114, 12), (-116, -24), (-105, -56), (-84, -78), (-60, -98), (-28, -107), (4, -110), (34, -111), (58, -105), (69, -89), (71, -68), (67, -46), (64.5, -30), (66, -16), (74, 2), (86, 22), (91, 46), (87, 70), (70, 86), (50, 91), (28, 90), (4, 87), (-14, 86.5), (-25.8, 85.6), (-40, 84), (-60, 80), (-80, 68), (-96, 52)], close=True)
 WAYS = [LOOP] + [curve(q) for q in ([(-66, 31), (-77, 34.5), (-90, 38), (-104, 38)], [(64, 60), (71, 65.5), (79, 70), (87, 70)], [(-66, -45), (-73, -54), (-79, -65), (-84, -78)], [(4, -66), (4.5, -80), (3, -96), (4, -110)],
-    [(69, -89), (75, -86.5), (80, -82), (84, -77.5)], [(87, 70), (92, 76), (97, 81.5), (101, 84)], [(-84, -78), (-88.5, -81), (-93, -84), (-98, -87)], [(36, -111), (37.5, -116), (38, -121), (38, -126)], [(-60, 80), (-67, 91), (-69, 102), (-62, 113), (-53, 118), (-47, 120)], [(-104, 38), (-110, 44), (-116, 50), (-119, 54)], [(-114, 12), (-118, 15), (-122, 18), (-126, 21)], [(89.5, 34), (96, 31), (104, 26), (111, 18), (114, 9)], [(-28, -107), (-34, -112), (-41, -116.5), (-47, -119.5)], [(4, -110), (-3, -116), (-9, -125), (-13, -134), (-12, -144), (-9, -153)], [(46, -253), (51, -254), (57, -254), (64, -250)])]
+    [(69, -89), (75, -86.5), (80, -82), (84, -77.5)], [(87, 70), (92, 76), (97, 81.5), (101, 84)], [(-84, -78), (-88.5, -81), (-93, -84), (-98, -87)], [(36, -111), (37.5, -116), (38, -121), (38, -126)], [(-60, 80), (-67, 91), (-69, 102), (-62, 113), (-53, 118), (-47, 120)], [(-104, 38), (-110, 44), (-116, 50), (-119, 54)], [(-114, 12), (-118, 15), (-122, 18), (-126, 21)], [(89.5, 34), (96, 31), (104, 26), (111, 18), (114, 9)], [(-28, -107), (-34, -112), (-41, -116.5), (-47, -119.5)], [(4, -110), (-3, -116), (-9, -125), (-13, -134), (-12, -144), (-9.6, -153), (-7.7, -161), (-4.8, -169)], [(46, -253), (51, -254), (57, -254), (64, -250)])]
 EVEN = {9: 17., 10: 12., 12: 9., 14: 9., 15: 5.}
 PLACE = dict(tower=(-122, 60, 13, 13), nave=(-128, 23, 13, 8.5), stones=(-101, -89, 16, 7), dragon=(-50, -123, 16, 5), camp=(38, -131, 17, 4.5), elder=(105, 90, 15, 11.5), hollow=(-84, 98, 13, 8.5))      # x, y, how wide it lies flat, how high
 r.STREAM = np.vstack([NORTH, r.STREAM]); r.ROADS = r.ROADS + WAYS
@@ -296,7 +296,7 @@ def sea():
     """the sea all round the land: finely woven in the bay and about the headland, wide outside. uv = (metres from the water's edge, depth in metres)"""
     b = Body()
     def sheet(X, Y, take):
-        rad = np.hypot(X, Y); c, sh = coast(X, Y), head(X, Y); land_ = (np.abs(X) < HALF - .3) & (Y > LOW + .3) & (Y < HALF - .3); deep = np.where(land_, SEA - lie(X, Y), 40.); d = np.where((X > 95) & (np.abs(Y - 14) < 95) & (rad < 176), c, np.where(Y < -140, np.maximum(3.9 - sh, rad - 161), rad - 161)); d = np.clip(np.where((X > 95) & (Y > -60) & (Y < 90) & (rad >= 176), np.minimum(c, 60), d), -9, 60); ok = (d > -2.6) | (deep > -.3); n = X.shape[1]; i, j = np.meshgrid(np.arange(X.shape[0] - 1), np.arange(n - 1), indexing='ij'); k = (i * n + j).ravel(); o = (ok & (rad > 95)).ravel(); q = [k, k + 1, k + n, k + n + 1]; mx, my = X.ravel()[q].mean(0), Y.ravel()[q].mean(0); k = k[(o[q].any(0)) & take(mx, my)]; F = np.concatenate([np.stack([k, k + 1, k + n + 1], 1), np.stack([k, k + n + 1, k + n], 1)]); u, inv = np.unique(F, return_inverse=True); F = inv.reshape(-1, 3); V = np.stack([X, Y, np.full(X.shape, SEA)], -1).reshape(-1, 3)[u]; b.add('sea', V, np.tile([0, 0, 1.], (len(V), 1)), F, (1, 1, 1), np.stack([d.ravel()[u], deep.ravel()[u]], 1))
+        rad = np.hypot(X, Y); c, sh = coast(X, Y), head(X, Y); land_ = (np.abs(X) < HALF - .3) & (Y > LOW + .3) & (Y < HALF - .3); deep = np.where(land_, SEA - lie(X, Y), 40.); d = np.where((X > 95) & (np.abs(Y - 14) < 95) & (rad < 176), c, np.where(Y < 0, np.minimum(3.9 - sh, rad - 161), rad - 161)); d = np.clip(np.where((X > 95) & (Y > -60) & (Y < 90) & (rad >= 176), np.minimum(c, 60), d), -9, 60); ok = (d > -2.6) | (deep > -.3); n = X.shape[1]; i, j = np.meshgrid(np.arange(X.shape[0] - 1), np.arange(n - 1), indexing='ij'); k = (i * n + j).ravel(); o = (ok & (rad > 95)).ravel(); q = [k, k + 1, k + n, k + n + 1]; mx, my = X.ravel()[q].mean(0), Y.ravel()[q].mean(0); k = k[(o[q].any(0)) & take(mx, my)]; F = np.concatenate([np.stack([k, k + 1, k + n + 1], 1), np.stack([k, k + n + 1, k + n], 1)]); u, inv = np.unique(F, return_inverse=True); F = inv.reshape(-1, 3); V = np.stack([X, Y, np.full(X.shape, SEA)], -1).reshape(-1, 3)[u]; b.add('sea', V, np.tile([0, 0, 1.], (len(V), 1)), F, (1, 1, 1), np.stack([d.ravel()[u], deep.ravel()[u]], 1))
     boxes = ((100, 172, -48, 80), (-104, 120, -312, -128)); hit = lambda x, y: np.any([(x > a) & (x < c) & (y > e) & (y < g) for a, c, e, g in boxes], 0)
     for a, c, e, g in boxes: v, w = np.linspace(a, c, int((c - a) / .45)), np.linspace(e, g, int((g - e) / .45)); sheet(*np.meshgrid(v, w), (lambda x, y: x > 0 * x - 1e9) if a > 0 else (lambda x, y: ~((x > 100) & (y > -48))))
     def far(k):
@@ -572,10 +572,10 @@ def stand_all(places, lamps, trees_):
         a = (i + R.uniform(-.25, .25)) * 2 * np.pi / n; k = R.uniform(150.5, 154); x, y = np.cos(a) * k, np.sin(a) * k; th = np.arctan2(-y, x)
         if coast(at(x), at(y))[0] > -9 or (y < 0 and abs(x + 11) < 21): continue
         put(('mount', 'mount', 'canyon', 'face')[R.randint(4)], x, y, -np.arctan2(np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(.85, 1.25), -1.2)
-    for i in range(48):      # and on the outer side, over the sea
-        th = i * np.pi / 24 + R.normal() * .03; x, y = np.cos(th) * 165.5, np.sin(th) * 165.5
+    for i in range(64):      # and on the outer side, over the sea
+        th = i * np.pi / 32 + R.normal() * .03; x, y = np.cos(th) * 162.5, np.sin(th) * 162.5
         if coast(at(x), at(y))[0] > -9 or (y < 0 and abs(x + 11) < 24): continue
-        put(('mount', 'canyon', 'mount', 'face')[i % 4], x, y, -np.arctan2(-np.cos(th), -np.sin(th)) + R.normal() * .2, R.uniform(1., 1.4), z=SEA - 1.5)
+        put(('mount', 'canyon', 'mount', 'face')[i % 4], x, y, -np.arctan2(-np.cos(th), -np.sin(th)) + R.normal() * .25, R.uniform(1.5, 2.3), z=SEA - 2.5 + 6 * R.rand())
     for i in range(130): a = R.rand() * 6.28; k = R.uniform(141, 151); x, y = np.cos(a) * k, np.sin(a) * k; clear(at(x), at(y), 1)[0] and not (y < 0 and abs(x + 11) < 15) and coast(at(x), at(y))[0] < -12 and not inside(TARN, at(x), at(y))[0] and put('rock_%d' % R.choice([0, 1, 1, 3, 3]), x, y, a * 5, R.uniform(1., 2.2), -.15)
     g = R.uniform(-150, 150, (900, 2)); g = g[(np.max(np.abs(g), 1) > 62) & (np.hypot(*g.T) < 148)]; ok = clear(g[:, 0], g[:, 1], .8) & (lie(g[:, 0], g[:, 1]) > MERE_Z + .3) & (coast(g[:, 0], g[:, 1]) < -24); near = np.min([np.hypot(g[:, 0] - c[0], g[:, 1] - c[1]) - c[2] for c in PLACE.values()], 0)
     for i, (x, y) in enumerate(g[ok & (near > -2)][:230]): put('rock_%d' % R.choice([1, 2, 3, 3, 4, 4, 5]), x, y, R.rand() * 6, R.uniform(.8, 1.8), -.08)
@@ -598,7 +598,7 @@ def oakheart():
     for p in m['places']:
         n = names[p['mesh']]; a = np.array(p['at'], float); one = n.startswith(('ground', 'cobble', 'rails', 'stairs', 'drywall', 'falling')); x, y = a[:, 9] + VAT[0], -a[:, 11] + VAT[1]; k = np.ones(len(a), bool)
         if not one:
-            tall = n.startswith(('autumn', 'birch', 'spruce', 'burnt')); k = (head(x, y) > (10. if tall else 7.)) & (np.hypot(x, y) > (167 if tall else 163.5)) & (np.hypot(x - YARD[0], y - YARD[1]) > (15 if tall else 12)) & (dist(QUAY, x, y)[0] > 9) & (np.min([dist(l, x, y)[0] for l in WAYS[-2:]], 0) > (3 if tall else 1.8)); gone += int((~k).sum())
+            tall = n.startswith(('autumn', 'birch', 'spruce', 'burnt')); k = (head(x, y) > (10. if tall else 7.)) & ((np.hypot(x, y) > (167 if tall else 163.5)) | (n.startswith(('gate', 'stake', 'fence', 'palisade')) & (y < -145))) & (np.hypot(x - YARD[0], y - YARD[1]) > (15 if tall else 12)) & (dist(QUAY, x, y)[0] > 9) & (np.min([dist(l, x, y)[0] for l in WAYS[-2:]], 0) > (6.2 if tall else 0 if n.startswith(('gate', 'stake', 'palisade')) else 2.4)); gone += int((~k).sum())
         a = a[k]; a[:, 9] += VAT[0]; a[:, 10] += BASE; a[:, 11] -= VAT[1]; p['at'] = a.tolist()
     q = unit(QB - QA); n = np.array([q[1], -q[0]]); mid = (QA + QB) / 2
     for name, w in (('barrel', 16), ('crate', 14)):
@@ -607,7 +607,7 @@ def oakheart():
     entry = lambda n: next(p for p in m['places'] if names[p['mesh']] == n)['at']; turned = lambda x, y, z, a, s=1.: [s * np.cos(a), 0, s * -np.sin(a), 0, s, 0, s * np.sin(a), 0, s * np.cos(a), float(x), float(z), float(-y)]
     small = entry('gate_small'); i = int(np.argmin([v[11] for v in small])); entry('gate_big').append(small.pop(i))      # the north gate, where the new road comes in, is a great one now
     n = 0
-    for q, lo, hi in ((WAYS[14], 9., 40.), (WAYS[15], 1., 9.)):      # low fences either side of both new roads
+    for q, lo, hi in ((WAYS[14], 9., 47.), (WAYS[15], 1., 9.)):      # low fences either side of both new roads
         l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q[:, :2], axis=0), axis=1))]; t = np.arange(lo, hi, 2.4); c = np.stack([np.interp(t, l, q[:, i]) for i in (0, 1)], 1); d = unit(np.gradient(c, axis=0)); o = np.c_[-d[:, 1], d[:, 0]]
         for s in (-1, 1):
             e = c + o * s * 3.5
