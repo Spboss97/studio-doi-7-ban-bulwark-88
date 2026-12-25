@@ -407,7 +407,7 @@ def mole(seed, w=3.2):
     stones(b, P, np.array(H), np.array(M), .5); return b
 def cliffs(i, n):
     """a stretch of the coast: the wall of beds before the land's edge"""
-    l = line(); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; d = unit(np.gradient(np.take(l, np.arange(k[0] - 40, k[0] - 40 + len(k) + 80), axis=0, mode='wrap'), axis=0))[40:-40]; p = l[k]; o = np.c_[d[:, 1], -d[:, 0]]; tp = gaussian_filter1d(np.max([lie(*(p - o * w).T) for w in (1.4, 2.2, 3.)], 0), 3, mode='nearest'); cl = solid(*(p - o * .5).T)[1]; w = smooth(SEA + 1.2, SEA + 3.4, tp) * smooth(.25, .6, cl); b = Body(); on = np.flatnonzero(w > .02)
+    l = line(); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; d = unit(np.gradient(np.take(l, np.arange(k[0] - 40, k[0] - 40 + len(k) + 80), axis=0, mode='wrap'), axis=0))[40:-40]; p = l[k]; o = np.c_[d[:, 1], -d[:, 0]]; tp = gaussian_filter1d(np.max([lie(*(p - o * w).T) for w in (1.4, 2.2, 3.)], 0), 3, mode='nearest'); cl = solid(*(p - o * .5).T)[1]; w = smooth(SEA + .5, SEA + 1.7, tp) * smooth(.06, .28, cl); b = Body(); on = np.flatnonzero(w > .02)
     for g in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
         if len(g) > 12: q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), np.full(len(g), SEA - 3.6), SEA); b.join(q)
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
