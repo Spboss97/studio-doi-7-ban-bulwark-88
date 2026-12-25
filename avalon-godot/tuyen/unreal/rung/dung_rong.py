@@ -10,13 +10,14 @@ def M():
     f = SRC + '/rong.json'; t = os.path.getmtime(f)
     if _M.get('t') != t: _M.update(t=t, m=json.load(open(f)))
     return _M['m']
+def bark(): chat.rock('M_VoThongBa', 'bark_willow_02', size=1.1, moss=-1., tint=(.40, .335, .28, 1), bite=1.4, dry=1.); lib.save_asset(chat.HOME + '/M_VoThongBa')
 def seawater(): chat.sea(); lib.save_asset(chat.HOME + '/M_Bien')
 mat = lambda n: lib.load_asset(chat.HOME + '/' + n)
 def stuff(): nhap.surfaces(say); nhap.models(['lambis_shell'], say); chat.ground(); chat.rock('M_Da', moss=.52, tint=(.92, .90, .86, 1)); chat.rock('M_DaXay', size=1.5, moss=.42, tint=(.95, .92, .84, 1)); chat.vale(); fir_stuff(); lib.save_directory(chat.HOME, False, True); say('stuff')
 def fir_stuff():      # the photographed firs
     T = d.MAU + 'fir_tree_01/fir_tree_01/Textures/fir_tree_01_'; cut = next(p.split('.')[0] for p in lib.list_assets(d.MAU + 'fir_tree_01/fir_tree_01/Textures') if 'twig_diff' in p)
     chat.card('M_ThongThat', (cut, T + 'twig_nor_gl', None), (.20, .215, .085, 1), .55, 0, .95)
-    chat.rock('M_VoThongBa', 'bark_willow_02', size=1.1, moss=-1., tint=(.62, .52, .44, 1), bite=1.4, dry=1.)
+    chat.rock('M_VoThongBa', 'bark_willow_02', size=1.1, moss=-1., tint=(.40, .335, .28, 1), bite=1.4, dry=1.)
     for n in 'abc':
         o = fir(n); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); [o.set_material(i, mat('M_ThongThat')) for i, q in enumerate(o.static_materials) if 'twig' in str(q.material_slot_name)]
         [o.set_material(i, mat('M_VoThongBa')) for i, q in enumerate(o.static_materials) if 'trunk' in str(q.material_slot_name)]      # their trunks have no unwrapping that survives the import
