@@ -105,8 +105,8 @@ def parts(bp):
     return part
 def wolf():
     bp = fresh('BP_Soi', unreal.Character); at = AT + '/Soi/Con'; got = [lib.load_asset(p) for p in lib.list_assets(at, True)]; mesh = next(q for q in got if isinstance(q, unreal.SkeletalMesh)); clip = {q.get_name()[3:]: q for q in got if isinstance(q, unreal.AnimSequence)}; o = unreal.get_default_object(bp.generated_class())
-    for k, v in dict(skeletal_mesh_asset=mesh, animation_mode=unreal.AnimationMode.ANIMATION_SINGLE_NODE, relative_location=unreal.Vector(-42, 0, -62), relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90), bounds_scale=1.6).items(): o.mesh.set_editor_property(k, v)
-    o.capsule_component.set_editor_property('capsule_half_height', 60.); o.capsule_component.set_editor_property('capsule_radius', 46.); o.set_editor_property('use_controller_rotation_yaw', False)
+    for k, v in dict(skeletal_mesh_asset=mesh, animation_mode=unreal.AnimationMode.ANIMATION_SINGLE_NODE, relative_location=unreal.Vector(-62, 0, -64), relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90), bounds_scale=1.6).items(): o.mesh.set_editor_property(k, v)
+    o.capsule_component.set_editor_property('capsule_half_height', 63.); o.capsule_component.set_editor_property('capsule_radius', 62.); o.set_editor_property('use_controller_rotation_yaw', False)
     for k, v in dict(max_walk_speed=520., max_acceleration=1600., braking_deceleration_walking=5200., orient_rotation_to_movement=True, rotation_rate=unreal.Rotator(roll=0, pitch=0, yaw=420), run_physics_with_no_controller=True).items(): o.character_movement.set_editor_property(k, v)
     [c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_CAMERA, unreal.CollisionResponseType.ECR_IGNORE) for c in (o.mesh, o.capsule_component)]      # the camera sees past it
     seq = E.get_object_reference_type(unreal.AnimSequence); vals = {}
@@ -120,7 +120,7 @@ def wolf():
     def each(d):
         look = lambda: d.f('M.FindLookAtRotation', Start=d.f('A.K2_GetActorLocation'), Target=d.f('A.K2_GetActorLocation', self=him(d))); turn = lambda: d.do('A.K2_SetActorRotation', NewRotation=d.f('M.RInterpTo', Current=d.f('A.K2_GetActorRotation'), Target=d.f('M.MakeRotator', Yaw=d.f('M.BreakRotator', out='Yaw', InRot=look())), DeltaTime=d.f('G.GetWorldDeltaSeconds'), InterpSpeed=7.), bTeleportPhysics=False)
         def warn(): d.when(d.less(far(d), SEE), lambda: d.cast('BP_Cai', him(d), lambda c: (d.set('Yen', d.now, of=c, cls=CAI), d.set('Dich', d.me, of=c, cls=CAI))))
-        def act(): d.when(d.less(d.get('Ban'), d.now), lambda: d.when(d.less(far(d), 205.), lambda: (turn(), d.when(d.less(d.get('Cho'), d.now), lambda: d.own('Cong'), lambda: d.own('La_idle'))), lambda: d.when(d.less(far(d), d.get('Thay')), lambda: (d.do('P.AddMovementInput', WorldDirection=d.f('M.GetForwardVector', InRot=look()), ScaleValue=1.), d.own('La_run')), lambda: d.own('La_idle'))))
+        def act(): d.when(d.less(d.get('Ban'), d.now), lambda: d.when(d.less(far(d), 215.), lambda: (turn(), d.when(d.less(d.get('Cho'), d.now), lambda: d.own('Cong'), lambda: d.own('La_idle'))), lambda: d.when(d.less(far(d), d.get('Thay')), lambda: (d.do('P.AddMovementInput', WorldDirection=d.f('M.GetForwardVector', InRot=look()), ScaleValue=1.), d.own('La_run')), lambda: d.own('La_idle'))))
         d.when(d.get('Chet'), None, lambda: d.seq(warn, act))
     fn(bp, 'Nhip', each); tick(bp, 'Nhip'); e = E.add_event_override(bp, 'ReceiveAnyDamage', unreal.IntPoint(0, 900)); d = Man(bp, E.find_event_graph(bp), E.find_then_pin(e)); d.n = 400
     def die(): d.set('Chet', True); play(d, 'die', False); d.do('/Script/Engine.CharacterMovementComponent.DisableMovement', self=d.get('CharacterMovement')); d.do('K.SetCollisionEnabled', self=d.get('CapsuleComponent'), NewType='NoCollision'); d.do('A.SetLifeSpan', InLifespan=9.)

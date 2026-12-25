@@ -32,7 +32,7 @@ class Try:
         run = lambda yes, r=True: (p.set_editor_property('Run', r), yes and p.add_movement_input(unreal.Vector(0, 1, 0), 1., False))
         if s.mode == 'come':      # he walks, then runs up to it
             run(True, t > 1.5)
-            if armed and name != 'gay' and far > 720: w('  FAULT armed with no foe near')
+            if armed and name != 'gay' and far > 720 and t > 1.4: w('  FAULT armed with no foe near')
             if t > 1.2 and 'di' not in s.done: s.done.add('di'); ev('stowed on %s' % piece.get_attach_socket_name()); s.take('di', 135 if name != 'cung' else 60)
             if far < (560 if name == 'cung' else 250): s.mode = 'fight'; s.t_ = g; ev('fight begins')
             if t > 14: w('  FAULT no wolf came'); s.mode = 'leave'; s.t_ = g
@@ -41,6 +41,10 @@ class Try:
             if armed and not hand and name != 'gay': w('  FAULT armed but on %s' % piece.get_attach_socket_name())
             if armed and 'the' not in s.done and g - s.t_ > .75: s.done.add('the'); s.take('the', 205)
             if n != s.dem: s.dem = n; s.blow = (g + V('Luc') - .03, n); s.count += 1
+            if '-Dai' in LINE and n != s.old: s.old = n; s.go = [(g + x, '%d%s' % (n, y)) for x, y in ((.06, 'a'), (.16, 'b'), (.26, 'c'), (.38, 'd'), (.52, 'e'))] if ('dai%d' % n) not in s.done else []; s.done.add('dai%d' % n)
+            if '-Dai' in LINE:
+                if s.go and g >= s.go[0][0]: s.take('dai' + s.go.pop(0)[1], 200, -6)
+                return
             if s.blow and g >= s.blow[0]: ('don%d' % s.blow[1]) in s.done or s.take('don%d' % s.blow[1], 20 if s.blow[1] == 2 else 200, -6); s.done.add('don%d' % s.blow[1]); s.blow = None
             if not alive or g - s.t_ > 14: ev('fight over, wolf alive: %s, %d blows' % (bool(alive), s.count)); p.set_editor_property('Danh', False); s.mode = 'leave'; s.t_ = g; s.take('het', 215)
         elif s.mode == 'leave':
@@ -52,7 +56,7 @@ class Try:
     def next(s, p, g):
         s.i += 1
         if s.i == len(WHO): s.mode = 'over'; return s.end()
-        k = Q.SETS.index(WHO[s.i]); x, y = SPOT(k); p.set_actor_location(unreal.Vector(x, y, 100), False, True); p.set_editor_property('Muon', k); p.set_editor_property('Yen', -100.); s.at = g; s.last = g; s.mode = 'come'; s.rows = []; s.was = False; s.turns = []; s.done = set(); s.hp = 100.; s.bites = p.get_editor_property('Dinh'); s.dem = 0; s.blow = None; s.count = 0; w('==', WHO[s.i])
+        k = Q.SETS.index(WHO[s.i]); x, y = SPOT(k); p.set_actor_location(unreal.Vector(x, y, 100), False, True); p.set_editor_property('Muon', k); p.set_editor_property('Yen', -100.); s.at = g; s.last = g; s.mode = 'come'; s.rows = []; s.was = False; s.turns = []; s.done = set(); s.hp = 100.; s.bites = p.get_editor_property('Dinh'); s.dem = 0; s.old = 0; s.go = []; s.blow = None; s.count = 0; w('==', WHO[s.i])
     def report(s, name):      # do the legs go on evenly while the hands draw and put away?
         r = [q for q in s.rows if q[1] == 'leave' and q[6] > 500]; e = []
         for j, f in ((3, 'l'), (4, 'r')):

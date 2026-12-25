@@ -35,6 +35,7 @@ def build():
     if lib.does_asset_exist(AT + '/BP_Cai'): say('old one away: %s' % lib.delete_asset(AT + '/BP_Cai')); unreal.SystemLibrary.collect_garbage()
     bp = lib.duplicate_asset(T + 'BP_ThirdPersonCharacter', AT + '/BP_Cai'); d = unreal.get_default_object(bp.generated_class()); body = C.one('Than/body', unreal.SkeletalMesh)
     for k, v in dict(skeletal_mesh_asset=body, anim_class=lib.load_asset(AT + '/Dong_tac/Cai_ABP_Danh').generated_class(), relative_location=unreal.Vector(0, 0, -91), bounds_scale=1.5, forced_lod_model=1).items(): d.mesh.set_editor_property(k, v)
+    d.mesh.set_collision_response_to_channel(unreal.CollisionChannel.ECC_WORLD_DYNAMIC, unreal.CollisionResponseType.ECR_IGNORE)      # his own arrow does not catch on the arm that holds the bow
     d.capsule_component.set_editor_property('capsule_half_height', 92.); m = d.character_movement
     for k, v in dict(max_walk_speed=WALK, max_acceleration=1500., braking_deceleration_walking=1400.).items(): m.set_editor_property(k, v)
     hs = SO.k2_gather_subobject_data_for_blueprint(bp); byname = {str(SL.get_variable_name(SL.get_data(h))): h for h in hs}
