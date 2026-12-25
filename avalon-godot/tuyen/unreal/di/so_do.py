@@ -49,12 +49,29 @@ def func(bp, name):
     g = E.add_function_graph(bp, name); G = GE.get_graph_editor(g); d = Draw(bp, g, E.find_then_pin(next(n for n in G.list_all_nodes() if isinstance(n, unreal.K2Node_FunctionEntry)))); return d
 def var(bp, name, kind, value=None):
     ok = E.add_member_variable(bp, name, turn_type(kind)); E.set_blueprint_variable_instance_editable(bp, name, True); return ok
-def both(ab, hip='abdomen'):      # a blow takes the whole man while he stands; while he goes, only what is above the hips
-    g = E.find_graph(ab, 'AnimGraph'); G = GE.get_graph_editor(g); N = {n.get_name(): n for n in G.list_all_nodes()}; slot = next(n for n in N.values() if isinstance(n, unreal.AnimGraphNode_Slot)); rig = next(n for n in N.values() if isinstance(n, unreal.AnimGraphNode_ControlRig)); O = lambda n: E.list_output_pins(n)[0]; pose = lambda n: next(p for p in E.list_input_pins(n) if str(p.get_pin_name()) in ('Source', 'Pose')); src = pose(slot).list_connected_pins()[0]
-    def make(name): L = [x for x in G.list_available_nodes([]) if name(x)]; assert L, 'no such node'; n = G.create_node_from_name(L[0], unreal.Vector2D(0, 900), []); assert n, L[0]; return n
+SETS = ('kiem', 'riu', 'cung', 'dao', 'gay')
+def stance(ab, guard, hip='abdomen', arms=('rCollar', 'lCollar')):
+    """guard: his clip on guard for each of SETS. The blueprint gets Di (0 he stands .. 1 he goes), Cam (0 empty hands .. 1 armed), Bo (which set), Phai, Trai (which arms hold it).
+    Standing he takes the whole guard, going only the arms that hold; a blow takes the whole man while he stands, and while he goes only what is above the hips: the legs never stop"""
+    for n, t in (('Di', 'real'), ('Cam', 'real'), ('Phai', 'real'), ('Trai', 'real'), ('Bo', 'int')): var(ab, n, t)
+    E.compile_blueprint(ab); g = E.find_graph(ab, 'AnimGraph'); G = GE.get_graph_editor(g); N = G.list_all_nodes(); slot = next(n for n in N if isinstance(n, unreal.AnimGraphNode_Slot)); rig = next(n for n in N if isinstance(n, unreal.AnimGraphNode_ControlRig)); O = lambda n: E.list_output_pins(n)[0]; pose = lambda n: next(p for p in E.list_input_pins(n) if str(p.get_pin_name()) in ('Source', 'Pose')); src = pose(slot).list_connected_pins()[0]; seat = [0]
+    def make(name):
+        L = [x for x in G.list_available_nodes([]) if name(x)]; assert L, 'no such node'; seat[0] += 1; n = G.create_node_from_name(L[0], unreal.Vector2D(-1500 + 330 * (seat[0] % 8), 900 + 300 * (seat[0] // 8)), []); assert n, L[0]; return n
     def keep(p):      # a pose kept to be used more than once -> how to use it
         old = {x for x in G.list_available_nodes([]) if 'CachedPoses|Use' in x}; n = make(lambda x: 'CachedPoses|NewSave' in x); join(p, pose(n)); new = [x for x in G.list_available_nodes([]) if 'CachedPoses|Use' in x and x not in old]; assert new, 'nothing to use, only %s' % old; return lambda: O(make(lambda x: x == new[0]))
-    pose(slot).break_pin_links(); rigin = pose(rig); rigin.break_pin_links(); base = keep(src); join(base(), pose(slot)); blow = keep(O(slot))
-    lay = make(lambda x: x.lower().replace(' ', '').endswith('layeredblendperbone')); q = lay.get_editor_property('node'); fil = unreal.BranchFilter(); fil.set_editor_property('bone_name', hip); fil.set_editor_property('blend_depth', 0); ls = unreal.InputBlendPose(); ls.set_editor_property('branch_filters', [fil]); q.set_editor_property('layer_setup', [ls]); q.set_editor_property('mesh_space_rotation_blend', True); lay.set_editor_property('node', q)
-    P = [p for p in E.list_input_pins(lay)]; names = [str(p.get_pin_name()) for p in P]; join(base(), P[names.index('BasePose')]); join(blow(), next(p for p, k in zip(P, names) if k.startswith('BlendPoses'))); two = make(lambda x: x == 'Animation|Blends|TwoWayBlend'); join(blow(), pin(two, 'A')); join(O(lay), pin(two, 'B')); v = G.add_get_member_variable_node('GroundSpeed'); m = G.add_call_function_node('/Script/Engine.KismetMathLibrary:MapRangeClamped'); join(pin(v, 'GroundSpeed', True), pin(m, 'Value')); [pin(m, k).set_pin_value(str(x)) for k, x in dict(InRangeA=8., InRangeB=70., OutRangeA=0., OutRangeB=1.).items()]; join(pin(m, 'ReturnValue', True), pin(two, 'Alpha')); join(O(two), rigin)
-    ok = E.compile_blueprint(ab); return ok, [n.get_name() for n in G.list_nodes_with_errors()], names
+    val = lambda n: pin(G.add_get_member_variable_node(n), n, True)
+    def mix(a, b, k): n = make(lambda x: x == 'Animation|Blends|TwoWayBlend'); join(a, pin(n, 'A')); join(b, pin(n, 'B')); join(val(k), pin(n, 'Alpha')); return O(n)
+    def layer(base, parts, mesh):      # parts: (pose, bone, weight)
+        n = make(lambda x: x == 'Animation|Blends|Layeredblendperbone')
+        for _ in parts[1:]: G.add_node_pin(n)
+        q = n.get_editor_property('node'); ls = []
+        for _, bone, _w in parts: f = unreal.BranchFilter(); f.set_editor_property('bone_name', bone); f.set_editor_property('blend_depth', 0); l = unreal.InputBlendPose(); l.set_editor_property('branch_filters', [f]); ls.append(l)
+        q.set_editor_property('layer_setup', ls); q.set_editor_property('mesh_space_rotation_blend', mesh); n.set_editor_property('node', q); join(base, pin(n, 'BasePose'))
+        for i, (p, _, w) in enumerate(parts): join(p, pin(n, 'BlendPoses_%d' % i)); w and join(val(w), pin(n, 'BlendWeights_%d' % i))
+        return O(n), [str(f.get_editor_property('bone_name')) for l in n.get_editor_property('node').get_editor_property('layer_setup') for f in l.get_editor_property('branch_filters')]
+    pose(slot).break_pin_links(); rigin = pose(rig); rigin.break_pin_links(); base = keep(src); many = make(lambda x: x == 'Animation|Blends|BlendPosesbyint'); ins = lambda: [p for p in E.list_input_pins(many) if str(p.get_pin_name()).startswith('BlendPose')]
+    while len(ins()) < len(guard): k = len(ins()); G.add_node_pin(many); assert len(ins()) > k, 'no more poses: %s' % [str(p.get_pin_name()) for p in E.list_all_pins(many)]
+    for p, clip in zip(ins(), guard):
+        n = make(lambda x: x.startswith('Animation|Sequences|') and x.replace(' ', '').endswith(clip.get_name())); q = n.get_editor_property('node'); got = q.get_editor_property('sequence') if q else None; assert got == clip, 'plays %s, not %s' % (got, clip.get_name()); join(O(n), p)
+    join(val('Bo'), pin(many, 'ActiveChildIndex')); on = keep(O(many)); going, a = layer(base(), [(on(), arms[0], 'Phai'), (on(), arms[1], 'Trai')], False); held = keep(mix(base(), mix(on(), going, 'Di'), 'Cam')); join(held(), pose(slot)); blow = keep(O(slot)); up, b = layer(held(), [(blow(), hip, None)], True); join(mix(blow(), up, 'Di'), rigin)
+    return E.compile_blueprint(ab), [n.get_name() for n in G.list_nodes_with_errors()], a, b
