@@ -611,10 +611,11 @@ def stand_all(places, lamps, trees_):
         if max(abs(x), abs(y)) < 62 or not p['mesh'].startswith(('sign', 'lamp', 'milestone', 'bench', 'rock', 'trunk', 'menhir', 'boat', 'stump', 'woodpile')) or p['z'] < SEA: continue
         for _ in range(4):
             q = [dist(w, at(p['x']), at(p['y'])) for w in WAYS]; d = np.array([v[0][0] for v in q]); k = int(np.argmin(d))
-            if d[k] >= 1.95: break
+            far = 1.95 + (.55 * p['size'] if p['mesh'].startswith('rock') else 0.)
+            if d[k] >= far: break
             c = WAYS[k][q[k][1][0], :2]; o = np.array([p['x'], p['y']]) - c
             if np.hypot(*o) < .05: o = np.array([1., .3])
-            o = c + unit(o) * 2.05; p['z'] += float(lie(at(o[0]), at(o[1]))[0] - lie(at(p['x']), at(p['y']))[0]); p['x'], p['y'] = float(o[0]), float(o[1])
+            o = c + unit(o) * (far + .1); p['z'] += float(lie(at(o[0]), at(o[1]))[0] - lie(at(p['x']), at(p['y']))[0]); p['x'], p['y'] = float(o[0]), float(o[1])
         if (p['x'], p['y']) != (x, y):
             for l in lamps:
                 if p['mesh'] == 'lamp' and np.hypot(l[0] - x, l[1] - y) < 1.5: l[0] += p['x'] - x; l[1] += p['y'] - y; l[2] += float(lie(at(p['x']), at(p['y']))[0] - lie(at(x), at(y))[0])
