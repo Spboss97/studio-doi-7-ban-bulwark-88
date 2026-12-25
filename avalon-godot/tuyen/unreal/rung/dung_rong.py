@@ -10,6 +10,7 @@ def M():
     f = SRC + '/rong.json'; t = os.path.getmtime(f)
     if _M.get('t') != t: _M.update(t=t, m=json.load(open(f)))
     return _M['m']
+def seawater(): chat.sea(); lib.save_asset(chat.HOME + '/M_Bien')
 mat = lambda n: lib.load_asset(chat.HOME + '/' + n)
 def stuff(): nhap.surfaces(say); nhap.models(['lambis_shell'], say); chat.ground(); chat.rock('M_Da', moss=.52, tint=(.92, .90, .86, 1)); chat.rock('M_DaXay', size=1.5, moss=.42, tint=(.95, .92, .84, 1)); chat.vale(); fir_stuff(); lib.save_directory(chat.HOME, False, True); say('stuff')
 def fir_stuff():      # the photographed firs
