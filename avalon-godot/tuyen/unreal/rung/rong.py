@@ -35,7 +35,7 @@ def coast(x, y): d, _ = dist(SHORE, x, y); return np.where(inside(BAY, x, y), d,
 def head(x, y): d, _ = dist(HEAD, x, y); return np.where(inside(HEAD, x, y), d, -d)      # metres in from the foot of the headland's bank
 def rim(x, y, sh=None):
     """the headland's edge: rocky bluffs with a ledge, and between them coves with a beach -> how far in from its broken line, how much of a cove (0..1), where the water meets it"""
-    sh = head(x, y) if sh is None else sh; q = smooth(9, 26, dist(QUAY, x, y)[0]); s = sh + q * (5.5 * n2(x, y, .055, 91) + 1.7 * n2(x, y, .21, 92)); c = smooth(.07, .19, n2(x, y, .019, 93)) * q * smooth(-158, -178, y); return s, c, mix(mix(.9, 0., q), 3., c), q
+    sh = head(x, y) if sh is None else sh; q = smooth(9, 26, dist(QUAY, x, y)[0]); s = sh + q * (5.5 * n2(x, y, .055, 91) + 1.7 * n2(x, y, .21, 92)); c = smooth(.07, .19, n2(x, y, .019, 93)) * q * smooth(-158, -178, y); return s, c, mix(mix(.9, 0., q), 3., smooth(.6, .97, c)), q
 def round_(x, y): a = np.arctan2(y, x); u, v = np.cos(a) * 160, np.sin(a) * 160; return 162.3 - np.clip(9 * (n2(u, v, .035, 97) + .12), 0, 7) - 1.6 * (n2(u, v, .14, 98) + .4)      # how far out the great circle reaches
 def solid(x, y):
     """metres in from the sea's edge, anywhere: the great circle, the headland, the crow's land; less than 0 in the water -> that, and how much of a sheer cliff the edge is"""
@@ -407,7 +407,7 @@ def mole(seed, w=3.2):
     stones(b, P, np.array(H), np.array(M), .5); return b
 def cliffs(i, n):
     """a stretch of the coast: the wall of beds before the land's edge"""
-    l = line(); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; d = unit(np.gradient(np.take(l, np.arange(k[0] - 40, k[0] - 40 + len(k) + 80), axis=0, mode='wrap'), axis=0))[40:-40]; p = l[k]; o = np.c_[d[:, 1], -d[:, 0]]; tp = gaussian_filter1d(np.max([lie(*(p - o * w).T) for w in (1.4, 2.2, 3.)], 0), 3, mode='nearest'); cl = solid(*(p - o * .5).T)[1]; w = smooth(SEA + .5, SEA + 1.7, tp) * smooth(.06, .28, cl); b = Body(); on = np.flatnonzero(w > .02)
+    l = line(); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; d = unit(np.gradient(np.take(l, np.arange(k[0] - 40, k[0] - 40 + len(k) + 80), axis=0, mode='wrap'), axis=0))[40:-40]; p = l[k]; o = np.c_[d[:, 1], -d[:, 0]]; tp = gaussian_filter1d(np.max([lie(*(p - o * w).T) for w in (1.4, 2.2, 3.)], 0), 3, mode='nearest'); cl = solid(*(p - o * .5).T)[1]; q_ = rim(*(p - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(p[:, 1] < -165, q_, cl)); b = Body(); on = np.flatnonzero(w > .02)
     for g in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
         if len(g) > 12: q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), np.full(len(g), SEA - 3.6), SEA); b.join(q)
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
