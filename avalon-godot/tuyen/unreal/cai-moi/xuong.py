@@ -21,6 +21,8 @@ def dress(q):
     if n in ('lame', 'rim') or (n == 'stud' and np.abs(c[0]) > .17): r = near(V, [ix[s + 'ForeArm'], *fin], k=40, s=.06); return solid(V, r) if n == 'stud' else r
     if n in ('scarf', ): t = smooth(1.60, 1.50, V[:, 2]); return one(V, 'neck') * (1 - t * .8)[:, None] + near(V, [*ARM, *HEAD], k=60, s=.08) * (t * .8)[:, None]
     r = near(V, [*fin, *HEAD], k=30, s=.05); return solid(V, r) if n in ('buckle', 'stud') else r
+CLIP = next((a[3:] for a in sys.argv if a.startswith('di=')), None)      # di=NAME: the cloak through one motion (di_NAME.npz -> di_NAME_ao.npy), nothing else
+if CLIP: c_ = np.load(D + '/di_%s.npz' % CLIP); AN = c_['anim'].astype(float); SPEED = float(c_['speed']); ROUND = bool(c_['round'])
 WT = {}
 for i, q in enumerate(W):
     if q['name'] not in ('cape', 'capetrim', 'emblem'): WT[i] = dress(q)
@@ -36,24 +38,25 @@ def plain(q):      # the common clothes
             r[:, r.max(0) > 0] = u; r /= r.sum(1, keepdims=True)
         return r
     return near(V, fin) if n[:4] in ('slee', 'roll') else near(V, ARM)
-pickle.dump([plain(q) for q in pickle.load(open(D + '/dan.pkl', 'rb'))], open(D + '/dan_w.pkl', 'wb'))
+CLIP or pickle.dump([plain(q) for q in pickle.load(open(D + '/dan.pkl', 'rb'))], open(D + '/dan_w.pkl', 'wb'))
 if 'nhe' in sys.argv: sys.exit()      # only these
 def pose(V, w, f): M = AN[f] @ np.linalg.inv(G0); B = np.einsum('vb,bij->vij', w, M); return np.einsum('vij,vj->vi', B[:, :3, :3], V) + B[:, :3, 3]
 # what the cloak lies on, moving
 col = [(q['V'], q['F'], WT[i]) for i, q in enumerate(W) if i in WT and q['name'] in ('coat', 'lame', 'flap', 'skirt', 'sleeve_l', 'sleeve_r')]; z_ = np.load(D + '/vo.npz'); o = thin((z_['V'], z_['F']), .5); allV = np.concatenate([a for a, _, _ in col]); allW = np.concatenate([w for *_, w in col]); cV, cF = o; cW = allW[cKDTree(allV).query(cV)[1]]; print('lies on', len(cF), flush=True)
 g = np.load(D + '/cape.npy'); h, m = g.shape[:2]; f = np.array([[r * m + q, r * m + q + 1, (r + 1) * m + q + 1, (r + 1) * m + q] for r in range(0, h - 1) for q in range(m - 1)]); ri = np.unique(np.r_[np.arange(0, h, 2), h - 1]); ci = np.unique(np.r_[np.arange(0, m, 2), m - 1]); g2 = g[ri][:, ci]; H, M_ = g2.shape[:2]; f2 = np.array([[r * M_ + q, r * M_ + q + 1, (r + 1) * M_ + q + 1, (r + 1) * M_ + q] for r in range(H - 1) for q in range(M_ - 1)])
 V0 = g2.reshape(-1, 3); top = near(V0, [*ARM, *HEAD], k=80, s=.10); pin = np.repeat(np.where(np.arange(H) < 3, 1., 0.), M_)
-sc = bpy.context.scene; n = len(AN) - 1; pre = 50; tot = n + pre
+sc = bpy.context.scene; n = len(AN) - 1; pre = 50; tot = n + pre; when = lambda k: (k - pre) % n
+if CLIP: sc.render.fps = 30; pre = 45 if not ROUND else max(2, -(-70 // n)) * n; tot = n + pre; when = (lambda k: (k - pre) % n) if ROUND else (lambda k: max(0, k - pre))
 def moving(o, fn, name):      # a mesh that follows the bones, read from a file so that the cloth is not begun anew
-    p = os.path.abspath('%s/%s.pc2' % (D, name)); f_ = open(p, 'wb'); import struct; f_.write(struct.pack('<12siiffi', b'POINTCACHE2', 1, len(o.data.vertices), 1., 1., tot + 1)); [f_.write(fn((k - pre) % n).astype('<f4').tobytes()) for k in range(tot + 1)]; f_.close(); q = o.modifiers.new('m', 'MESH_CACHE'); q.cache_format = 'PC2'; q.filepath = p; q.frame_start = 1; q.interpolation = 'LINEAR'; q.play_mode = 'SCENE'
+    p = os.path.abspath('%s/%s.pc2' % (D, name)); f_ = open(p, 'wb'); import struct; f_.write(struct.pack('<12siiffi', b'POINTCACHE2', 1, len(o.data.vertices), 1., 1., tot + 1)); [f_.write(fn(when(k)).astype('<f4').tobytes()) for k in range(tot + 1)]; f_.close(); q = o.modifiers.new('m', 'MESH_CACHE'); q.cache_format = 'PC2'; q.filepath = p; q.frame_start = 1; q.interpolation = 'LINEAR'; q.play_mode = 'SCENE'
 co = obj(cV, cF, 'hit'); moving(co, lambda f: pose(cV, cW, f), 'vo'); co.modifiers.new('c', 'COLLISION'); co.collision.thickness_outer = .008; co.collision.cloth_friction = 3; co.collision.damping = .6
 cl = obj(V0, f2, 'cape'); vg = cl.vertex_groups.new(name='pin'); vg.add([int(i) for i in np.flatnonzero(pin)], 1., 'REPLACE'); moving(cl, lambda f: pose(V0, top, f), 'ao'); q = cl.modifiers.new('cloth', 'CLOTH'); s = q.settings; s.quality = 6; s.mass = .35; s.tension_stiffness = s.compression_stiffness = 20; s.shear_stiffness = 8; s.bending_stiffness = 1.5; s.tension_damping = s.compression_damping = 8; s.air_damping = 1.6; s.vertex_group_mass = 'pin'; q.collision_settings.distance_min = .005; q.collision_settings.collision_quality = 3; q.collision_settings.use_self_collision = False
 q.point_cache.frame_start = 1; q.point_cache.frame_end = tot + 1; sc.frame_start = 1; sc.frame_end = tot + 1; bpy.ops.object.effector_add(type='WIND'); e = bpy.context.object; e.rotation_euler = (np.radians(-78), 0, np.radians(-18)); e.field.noise = 0; res = []
 for k in range(tot + 1):      # wind from the front, breathing, in whole waves over the loop
-    fr = (k - pre) % n; a = 2 * np.pi * fr / n; e.field.strength = 4 + 4 * np.sin(5 * a) + 3 * np.sin(11 * a + 1) + 2 * np.sin(23 * a + 2); sc.frame_set(k + 1); ev = cl.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); r = np.empty(len(V0) * 3, 'f4'); ev.vertices.foreach_get('co', r); r = r.reshape(-1, 3)
+    fr = (k - pre) % n; a = 2 * np.pi * fr / n; e.field.strength = 4 + 4 * np.sin(5 * a) + 3 * np.sin(11 * a + 1) + 2 * np.sin(23 * a + 2) if not CLIP else 3 + 9 * SPEED * (1 + .28 * np.sin(2 * a) + .18 * np.sin(3 * a + 1)) + 1.5 * np.sin(a); sc.frame_set(k + 1); ev = cl.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); r = np.empty(len(V0) * 3, 'f4'); ev.vertices.foreach_get('co', r); r = r.reshape(-1, 3)
     if k >= pre: res.append(r.copy())
     if k % 60 == 0: print('%.0fs' % (time.time() - T0), k, r[:, 2].min(), flush=True)
-R = np.array(res); j = 40
+R = np.array(res); j = 40 if not CLIP else n // 4 if ROUND else 0
 for i in range(j): t = smooth(0, 1, (i + 1) / j); R[n - j + 1 + i] = R[n - j + 1 + i] * (1 - t) + (R[0] + (R[n] * 0)) * t if i == j - 1 else R[n - j + 1 + i] * (1 - t) + R[0] * t
 # whatever he wears beneath may not come through: at every moment the cloak is lifted off it
 und = [(i, q) for i, q in enumerate(W) if i in WT and q['name'] in ('coat', 'lame', 'rim', 'stud', 'strap', 'buckle', 'belt', 'pouch', 'lid', 'flap', 'trim', 'skirt', 'hem')]; uV = np.concatenate([q['V'][::max(1, len(q['V']) // 2500)] for i, q in und]); uW = np.concatenate([WT[i][::max(1, len(q['V']) // 2500)] for i, q in und]); ok = (uV[:, 1] > -.05) & (uV[:, 2] < 1.52); uV, uW = uV[ok], uW[ok]; o4 = np.argsort(-uW, 1)[:, :4]; w4 = np.take_along_axis(uW, o4, 1); w4 /= w4.sum(1, keepdims=True); I0 = np.linalg.inv(G0)
@@ -62,7 +65,7 @@ print('under it', len(uV), flush=True); lift = np.zeros((len(R), H, M_)); inner 
 from scipy.ndimage import grey_dilation
 def through(g, v):      # how far things stand out through the sheet, and its outward normal
     n_ = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1)); n_ = unit(gaussian_filter(unit(n_), (1.5, 1.5, 0), mode='nearest')); n_ *= np.sign((n_ * (g - [0, -.10, 0]))[..., :2].sum()) or 1; d, j_ = cKDTree(g.reshape(-1, 3)).query(v, distance_upper_bound=.06); ok = np.isfinite(d); j_ = j_[ok]; e_ = v[ok] - g.reshape(-1, 3)[j_]; s_ = (e_ * n_.reshape(-1, 3)[j_]).sum(1); side = np.linalg.norm(e_ - s_[:, None] * n_.reshape(-1, 3)[j_], axis=1); k_ = side < np.where(inner.reshape(-1)[j_], .03, .012); p = np.full(H * M_, -1.); np.maximum.at(p, j_[k_], s_[k_]); return p.reshape(H, M_), n_
-ks = np.unique(np.r_[np.arange(0, len(R) - 1, 4), len(R) - 1]); DI = np.zeros((len(ks), H, M_, 3))
+ks = np.unique(np.r_[np.arange(0, len(R) - 1, 1 if CLIP and n < 100 else 4), len(R) - 1]); DI = np.zeros((len(ks), H, M_, 3))
 for a_, k in enumerate(ks):
     v = pose4(k); g0 = R[k].reshape(H, M_, 3).astype(float); g_ = g0.copy()
     for it in range(5):
@@ -70,9 +73,10 @@ for a_, k in enumerate(ks):
         if up_.max() < .001: break
         w_ = grey_dilation(up_, (3, 3)); q_ = g_ + n_ * np.maximum(gaussian_filter(w_, 1.), up_)[..., None] - g0; g_ = g0 + q_ * np.minimum(1, .065 / (np.linalg.norm(q_, axis=-1, keepdims=True) + 1e-9))
     DI[a_] = g_ - g0
-DI[-1] = DI[0]; DI = gaussian_filter(np.concatenate([DI[-7:-1], DI, DI[1:7]]), (.7, .5, .5, 0), mode='nearest')[6:-6]; lift = np.linalg.norm(DI, axis=-1); t_ = np.interp(np.arange(len(R)), ks, np.arange(len(ks))); i_ = np.minimum(t_.astype(int), len(ks) - 2); R = (R + (DI[i_] * (1 - t_ + i_)[:, None, None, None] + DI[i_ + 1] * (t_ - i_)[:, None, None, None]).reshape(len(R), -1, 3)).astype('f4'); R[-1] = R[0]
+DI[-1] = DI[-1] if CLIP and not ROUND else DI[0]; DI = gaussian_filter(np.concatenate([DI[-7:-1], DI, DI[1:7]] if not CLIP or ROUND else [np.repeat(DI[:1], 6, 0), DI, np.repeat(DI[-1:], 6, 0)]), (.7, .5, .5, 0), mode='nearest')[6:-6]; lift = np.linalg.norm(DI, axis=-1); t_ = np.interp(np.arange(len(R)), ks, np.arange(len(ks))); i_ = np.minimum(t_.astype(int), len(ks) - 2); R = (R + (DI[i_] * (1 - t_ + i_)[:, None, None, None] + DI[i_ + 1] * (t_ - i_)[:, None, None, None]).reshape(len(R), -1, 3)).astype('f4'); R[-1] = R[-1] if CLIP and not ROUND else R[0]
 for k in range(1, len(R), 9): worst[1] = max(worst[1], through(R[k].reshape(H, M_, 3), pose4(k))[0].max())
 g2 = R[0].reshape(H, M_, 3) if 0 else g2; res_ = through(R[1].reshape(H, M_, 3), pose4(1))[0]; print('still', int((res_ > .001).sum()), 'of', H * M_, 'places', [(int(a), int(b), round(float(res_[a, b] * 1000))) for a, b in np.argwhere(res_ > .003)][:12]); print('%.0fs through the cloak: before %.1f mm, after %.1f mm, lifted at most %.1f mm' % (time.time() - T0, worst[0] * 1000, worst[1] * 1000, lift.max() * 1000), flush=True)
+if CLIP: np.save(D + '/di_%s_ao.npy' % CLIP, R.reshape(len(R), H, M_, 3).astype('f4')); sys.exit()
 # the scarf lies upon the cloak: it is lifted as much as the cloak was, and stands a little off it
 sc_ = next(q for q in W if q['name'] == 'scarf'); sv = sc_['V'].astype(float); ch = np.linalg.inv((AN[ks] @ np.linalg.inv(G0))[:, ix['chest'], :3, :3]); dm = np.quantile(np.linalg.norm(DI, axis=-1), .8, axis=0) / np.maximum(np.linalg.norm(DI, axis=-1).mean(0), 1e-6); dm = (np.einsum('kij,kabj->kabi', ch, DI).mean(0) * np.clip(dm, 1, 2)[..., None]).reshape(-1, 3); gn = np.cross(np.gradient(g2, axis=0), np.gradient(g2, axis=1)); gn = unit(gn); gn *= np.sign((gn * (g2 - [0, -.10, 0]))[..., :2].sum()); gn = gn.reshape(-1, 3); d_, j_ = cKDTree(g2.reshape(-1, 3)).query(sv, k=8); wj = 1 / (d_ + .01); wj /= wj.sum(1, keepdims=True); sh = ((dm + gn * .007)[j_] * wj[..., None]).sum(1) * smooth(.10, .035, d_[:, 0])[:, None]; e = np.unique(np.sort(np.r_[sc_['F'][:, :2], sc_['F'][:, 1:]], 1), axis=0); dg = np.maximum(np.bincount(e.ravel(), minlength=len(sv)), 1)[:, None]
 for _ in range(25): z_ = np.zeros_like(sh); np.add.at(z_, e[:, 0], sh[e[:, 1]]); np.add.at(z_, e[:, 1], sh[e[:, 0]]); sh = sh * .4 + .6 * z_ / dg

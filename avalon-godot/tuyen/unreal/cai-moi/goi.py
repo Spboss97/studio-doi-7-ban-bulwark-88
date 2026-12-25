@@ -69,7 +69,8 @@ for i, n_ in enumerate(Q['mats']):
     a = np.maximum(*a); J4, W4 = top4(Q['W%d' % i][u]); MESH.setdefault(TEX[n_], []).append((V, N, np.c_[U[:, 0], U[:, 1]], inv.reshape(-1, 3), np.c_[a, shade, np.zeros(len(V)), np.ones(len(V))], J4, W4))      # red: open to the light; green: under the roots of the hair
 print('body', {k: sum(len(p[3]) for p in v) for k, v in MESH.items()}, flush=True)
 # --- glTF: x right, y up, z towards us
-T = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]]); ax3 = lambda v: v @ T[:3, :3].T; G0 = T @ G0; AN = T @ AN; G0[:, :3, 3] *= TALL; AN[:, :, :3, 3] *= TALL; root = N_; names.append('root'); par = [root if p < 0 else p for p in par] + [-1]; G0 = np.concatenate([G0, np.eye(4)[None]]); AN = np.concatenate([AN, np.tile(np.eye(4), (len(AN), 1, 1, 1))], 1)
+T = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]]); ax3 = lambda v: v @ T[:3, :3].T; G0 = T @ G0; AN = T @ AN; G0[:, :3, 3] *= TALL; AN[:, :, :3, 3] *= TALL; root = N_; names.append('root'); par = [names.index('pelvis_01') if names[i].startswith('abdomen') and p < 0 else root if p < 0 else p for i, p in enumerate(par)] + [-1];      # the trunk hangs on the hips, or it would not go with them
+G0 = np.concatenate([G0, np.eye(4)[None]]); AN = np.concatenate([AN, np.tile(np.eye(4), (len(AN), 1, 1, 1))], 1)
 from scipy.spatial.transform import Rotation
 def local(G): I = np.linalg.inv(G); return np.stack([I[..., p, :, :] @ G[..., i, :, :] if p >= 0 else G[..., i, :, :] for i, p in enumerate(par)], -3)
 L0, LA = local(G0), local(AN)
