@@ -5,6 +5,12 @@ NOISE = 'struct F { float h(float3 p) { p = frac(p * 0.1031); p += dot(p, p.zyx 
 S = 'GetMaterialSharedSampler(%sSampler, View.MaterialTextureBilinearWrapedSampler)'
 def tex(t, uv): return 'Texture2DSample(%s, %s, %s)' % (t, S % t, uv)
 def bump(t, uv): return 'float3(%s.rg * 2 - 1, 0)' % tex(t, uv)
+def plain_tex(path):      # a streamed ("virtual") picture cannot be read by code nodes: a plain copy of it can
+    o = lib.load_asset(path); assert o, path
+    if not o.get_editor_property('virtual_texture_streaming'): return o
+    to = HOME + '/Anh/' + o.get_name()
+    if not lib.does_asset_exist(to): o = lib.duplicate_asset(path, to); o.set_editor_property('virtual_texture_streaming', False); lib.save_loaded_asset(o)
+    return lib.load_asset(to)
 class Mat:
     """a material being made: nodes by name, code in between"""
     def __init__(s, name, **props):
@@ -15,7 +21,7 @@ class Mat:
     def get(s, n):
         if n not in s.at: s.at[n] = {'W': lambda: s.node('WorldPosition'), 'N': lambda: s.node('VertexNormalWS'), 'T': lambda: s.node('Time'), 'U': lambda: s.node('TextureCoordinate'), 'V': lambda: s.node('VertexColor'), 'A': lambda: s.at.setdefault('A', s.get('V')), 'C': lambda: s.node('CameraPositionWS'), 'O': lambda: s.node('ObjectPositionWS'), 'I': lambda: s.node('PerInstanceRandom'), 'Q': lambda: s.node('PixelDepth'), 'D': lambda: s.node('SceneDepth')}[n]()
         return s.at[n]
-    def texture(s, n, path, kind='Color'): o = lib.load_asset(path); assert o, path; s.at[n] = s.node('TextureObject', texture=o, sampler_type=getattr(unreal.MaterialSamplerType, 'SAMPLERTYPE_' + kind.upper())); return s
+    def texture(s, n, path, kind='Color'): o = plain_tex(path); s.at[n] = s.node('TextureObject', texture=o, sampler_type=getattr(unreal.MaterialSamplerType, 'SAMPLERTYPE_' + kind.upper())); return s
     def surface(s, n, chat, rough='arm'): s.texture(n + 'c', CHAT + chat + '/Diffuse'); s.texture(n + 'n', CHAT + chat + '/nor_dx', 'Normal'); s.texture(n + 'a', CHAT + chat + '/' + rough, 'Masks'); return s
     def scalar(s, n, v): s.at[n] = s.node('ScalarParameter', parameter_name=n, default_value=v); return s
     def colour(s, n, v): s.at[n] = s.node('VectorParameter', parameter_name=n, default_value=unreal.LinearColor(*v)); return s

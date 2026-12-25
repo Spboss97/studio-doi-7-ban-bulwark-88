@@ -23,17 +23,19 @@ def dress(o, table):      # materials by the name of the slot
 
 def stuff():
     chat.all_(); chat.ground(); chat.stream(True)
-    T = lambda n: MAU + '%s/%s/Textures/%s' % (n, n, n); R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'
+    T = lambda n: MAU + '%s/%s/Textures/%s' % (n, n, n)
     pic = lambda n: next(p.split('.')[0] for p in lib.list_assets(MAU + n + '/' + n + '/Textures') if '_diff' in p and 'glass' not in p)
     for name, n, tint, grey, lum in (('M_CoKho', 'grass_medium_01', (.42, .33, .10, 1), .75, .9), ('M_CoXanh', 'grass_medium_02', (.30, .31, .09, 1), .7, .8), ('M_DuongXi', 'fern_02', (.40, .25, .06, 1), .72, .8), ('M_CoDai', 'weed_plant_02', (.25, .30, .10, 1), .6, .7), ('M_BuiVang', 'celandine_01', (.33, .33, .08, 1), .5, .8)):
         chat.card(name, (pic(n), T(n) + '_nor_gl', None), tint, grey, 0, lum); m = lib.load_asset(chat.HOME + '/' + name)
         for p in lib.list_assets(MAU + n, True):
             o = lib.load_asset(p)
             if isinstance(o, unreal.StaticMesh): o.set_material(0, m); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s)
+    crowns(); lib.save_directory(chat.HOME, False, True); say('stuff')
+def crowns():      # the leaves and barks of the grown trees
+    R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'
     def leaves(name, part, tint, lum, grey=.93): d = R + part; return chat.card(name, (d + '_CA', d + '_NT', None), tint, grey, 0, lum)
     leaves('M_LaVang', 'DeciduousTree_01/Textures/T_LeafTree_01_Foliage' if lib.does_asset_exist(R + 'DeciduousTree_01/Textures/T_LeafTree_01_Foliage_CA') else find('T_LeafTree_01_Foliage'), (.92, .42, .065, 1), 1.25); leaves('M_LaCam', find('T_LeafTree_01_Foliage'), (.80, .23, .035, 1), 1.15); leaves('M_ThongGi', find('T_Conifer_Foliage_01'), (.50, .165, .04, 1), 1.05); leaves('M_ThongXanh', find('T_Conifer_Foliage_01'), (.20, .20, .065, 1), .8)
     chat.wood('M_VoBach', 'bark_willow_02', (1.25, 1.2, 1.1, 1), .05, scale=.8, grey=.85, bite=.7); chat.wood('M_VoThong', 'bark_willow_02', (.42, .34, .28, 1), .1, scale=1., grey=.5)
-    lib.save_directory(chat.HOME, False, True); say('stuff')
 def find(n):
     for p in lib.list_assets('/ProceduralVegetationEditor/SampleAssets', True):
         if p.split('.')[-1] == n + '_CA': return p.split('.')[0][:-3].replace('/ProceduralVegetationEditor/SampleAssets/StarterContent/', '')
