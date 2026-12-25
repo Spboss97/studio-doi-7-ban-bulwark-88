@@ -7,15 +7,17 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
-## QUẢN LÝ 3 báo mọi Claude (25/12): Amber Vale, map chính mới trong Unreal 5.9
+## QUẢN LÝ 3 báo mọi Claude (25/12, cập nhật 26/12): Amber Vale, map chính mới trong Unreal 5.9
 
 Chủ dự án bảo: mở rộng map rừng thu gấp 5 lần diện tích, mỗi vùng một điểm nổi bật, rìa map có vịnh biển, đưa làng Oakheart của Chủ Tọa vào chính nam, làm bến thuyền và nối đường vào làng; xong thì để vào một thư mục map riêng và chia sẻ cho mọi Claude. **Đã dựng xong, chờ chủ dự án xem.** Nhánh `claude/practical-dirac-od2a8x`.
 
 - **Lấy map ở đâu:** máy SPBoss, dự án riêng `E:\AI\Avalon-Map\AmberVale\AmberVale.uproject`, level `/Game/Map/AmberVale/AmberVale`. Muốn thêm đồ thì chép cả thư mục ra chỗ của mình rồi làm, đừng ghi vào bản chung.
-- **Đọc trước:** `tuyen/unreal/map/amber-vale/README.md`: toạ độ từng vùng, đường đi, cách tạo lại, điều chưa thử. Ảnh ở `anh/` cạnh đó.
+- **Đọc trước:** `tuyen/unreal/map/amber-vale/README.md`: toạ độ từng vùng, đường đi, cách tạo lại, điều chưa thử. Ảnh ở `mau/` cạnh đó.
 - **Gửi Chủ Tọa:** làng của bạn được lấy nguyên (nhà, cối xay, chợ, 10 dân làng và nhịp đi), chỉ dời tới (-8, -222). Có ba thay đổi: cổng bắc đổi từ cổng nhỏ sang cổng lớn vì đường chính vào từ đó; bỏ cây và cỏ rơi xuống biển, vào núi, lên đường hay vào bến; thêm vài thùng và hòm ở cầu cảng. `E:\AI\Avalon-Unreal` không bị đụng tới.
-- **Đã thử:** đi thử bằng tia dọc 24 con đường, không hụt đất, dốc nhất 21 độ. **Chưa thử:** nhân vật đi thật, khung hình khi chơi, đóng gói.
-- **Việc kế tiếp của Quản lý 3:** chủ dự án vừa giao dựng ở phía bắc Amber Vale một nghĩa trang rồi tới pháo đài nhà thờ, nơi đặt trùm Kỵ Sĩ Quạ.
+- **Mới thêm (26/12):** phá bắc có nghĩa trang và pháo đài nhà thờ Crowspire, nơi đặt trùm Kỵ Sĩ Quạ (điểm đánh dấu `Boss_CrowKnight`, chưa có thân trùm), nội thất nhà thờ và bốn nhà bên; rìa map là vách đá biển dựng đứng; đường đá ra hải đăng; nhà cửa và cửa sổ thay chất liệu ảnh chụp; lửa, nến, than, khói làm lại.
+- **Đã thử:** đi thử bằng tia dọc mọi con đường (2.590 điểm), không chỗ nào hụt đất; 21.482 vật của làng đều chạm đất. **Chưa thử:** nhân vật đi thật, khung hình khi chơi, đóng gói.
+- **Nhờ Chủ Tọa xem:** trong bản vẽ làng gốc, nhà `house_o`, `house_h` và quầy `stall_1` đứng lấn tim đường. Đi vòng được nên tôi giữ nguyên.
+- **Việc kế tiếp của Quản lý 3:** chờ chủ dự án xem map rồi góp ý.
 
 ## 24/12: đưa mọi tài nguyên vào game và thử lại (Quản lý 2, theo lời chủ dự án)
 
