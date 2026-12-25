@@ -1,9 +1,27 @@
 """Cai to be played, inside Unreal: BP_Cai (Unreal's own third-person hero with Cai's body, his clothes and hair on the same bones; walks, with Shift he runs) and GM_Cai (the game that begins with him)"""
-import os, sys, traceback, unreal
+import os, sys, json, traceback, unreal
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [ROOT + '/cai-moi', ROOT]; import dung_cai as C; from dung_cai import lib, actors, levels, say, TO, PARTS, GEAR, HIDES
 AT = TO + '/Di'; T = '/Game/ThirdPerson/Blueprints/'; E = unreal.BlueprintEditorLibrary; SO = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); SL = unreal.SubobjectDataBlueprintFunctionLibrary; WALK, RUN = 300., 600.
 def pin(n, k, out=False): p = E.find_output_pin(n, k) if out else E.find_input_pin(n, k); assert p, '%s has no pin %s' % (n.get_name(), k); return p
 def join(a, b): assert a.try_create_connection(b), 'cannot join'
+CARRIED = ('kiem', 'bao_kiem', 'riu', 'cung', 'day', 'moc'); OTHERS = ('thuong', 'gay')      # what he has on him; what he may have in their stead
+def stuffs():      # steel, shafts and gems; the leather and linen are those of his clothes
+    P = unreal.MaterialProperty; out = {n: lib.load_asset(TO + '/Mat/C_' + n) for n in ('leather', 'linen')}
+    for n, metal, tone, rough, body in (('steel', 1, 1.9, .30, 'float g = f.b(float3(W.xy * 1.7, W.z * .25)); return %s;'), ('haft', 0, 1.0, .58, 'float g = f.b(float3(W.xy * 2.6, W.z * .16)); return %s;'), ('gem', 0, 1.2, .15, 'float g = .5; return %s;')):
+        m, X = C.new('C_' + n); vc = X(unreal.MaterialExpressionVertexColor, -900, -250); at = X(unreal.MaterialExpressionLocalPosition, -900, 100) if hasattr(unreal, 'MaterialExpressionLocalPosition') else X(unreal.MaterialExpressionTextureCoordinate, -900, 100); pre = '' if hasattr(unreal, 'MaterialExpressionLocalPosition') else 'float3 W = float3(P.x * 16, 0, P.y * 16); '; pre = pre or 'float3 W = P; '
+        c = C.custom(m, C.NOISE + pre + body % ('pow(max(V.rgb, 0), 2.2) * %f * lerp(.62, 1.3, g)' % tone + (' * lerp(1, 1.35, V.a)' if n == 'steel' else '')), ['V', 'P'], 3, -500, 0); C.link(vc, '', c, 'V'); C.link(at, '', c, 'P'); C.mel.connect_material_property(c, '', P.MP_BASE_COLOR)
+        r = C.custom(m, C.NOISE + pre + body % ('%f + .30 * (g - .45)' % rough), ['V', 'P'], 1, -500, 300); C.link(vc, '', r, 'V'); C.link(at, '', r, 'P'); C.mel.connect_material_property(r, '', P.MP_ROUGHNESS); C.number(X, metal, P.MP_METALLIC, 500)
+        if n == 'gem': g = C.custom(m, 'return pow(max(V.rgb, 0), 2.2) * float3(1, .72, .35) * 3;', ['V'], 3, -500, 600); C.link(vc, '', g, 'V'); C.mel.connect_material_property(g, '', P.MP_EMISSIVE_COLOR)
+        out[n] = C.done(m, n); lib.save_loaded_asset(m, False)
+    return out
+def weapons(body, part):      # the weapons of the game before (vu_khi.py), each on its bone where it rests -> [(piece, bone)]
+    J = json.load(open(HERE + '/vu_khi.json')); C.D.bring([(HERE + '/' + n + '.glb', AT + '/Vu_khi/' + n) for n in CARRIED + OTHERS]); S = stuffs(); a = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector()); c = a.skeletal_mesh_component; c.set_skinned_asset_and_update(body); own = [str(c.get_bone_name(i)) for i in range(c.get_num_bones())]; out = []
+    for n in CARRIED + ('thuong',):
+        m = C.one('Di/Vu_khi/' + n, unreal.StaticMesh); [m.set_material(i, S[str(q.material_slot_name).split('.')[0]]) for i, q in enumerate(m.static_materials)]; lib.save_loaded_asset(m, False); q = J[n]; bone = q['bone'] + '_01' if q['bone'] + '_01' in own else q['bone']; assert bone in own, bone
+        R = q['turn']; X, Z = (unreal.Vector(k * R[0][i], -k * R[1][i], k * R[2][i]) for i, k in ((0, 1), (2, 1))); w = unreal.Transform(unreal.Vector(100 * q['at'][0], -100 * q['at'][1], 100 * q['at'][2]), unreal.MathLibrary.make_rot_from_zx(Z, X)); rel = unreal.MathLibrary.make_relative_transform(w, c.get_socket_transform(bone, unreal.RelativeTransformSpace.RTS_COMPONENT)); o = part(unreal.StaticMeshComponent, n)
+        for k, v in dict(static_mesh=m, relative_location=rel.translation, relative_rotation=rel.rotation.rotator(), visible=n in CARRIED, hidden_in_game=n not in CARRIED).items(): o.set_editor_property(k, v)
+        o.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); b = m.get_bounds(); out.append((n, bone)); say('%s on %s, %d stuffs, half its size %s' % (n, bone, len(m.static_materials), b.box_extent))
+    actors.destroy_actor(a); return out
 def build():
     G_ = AT + '/GM_Cai'
     if lib.does_asset_exist(G_): g0 = lib.load_asset(G_); unreal.get_default_object(g0.generated_class()).set_editor_property('default_pawn_class', unreal.load_asset(T + 'BP_ThirdPersonCharacter').generated_class()); E.compile_blueprint(g0); lib.save_loaded_asset(g0, False)      # the game lets go of the old one first
@@ -24,12 +42,13 @@ def build():
         g = next(q for q in (lib.load_asset(p) for p in lib.list_assets(TO + '/Toc', True)) if isinstance(q, unreal.GroomAsset) and n in q.get_name()); o = part(unreal.GroomComponent, n)
         for k, v in dict(groom_asset=g, relative_location=rel.translation, relative_rotation=rel.rotation.rotator(), cast_shadow=n != 'mi').items(): o.set_editor_property(k, v)
         o.set_editor_property('override_materials', [lib.load_asset(TO + '/Mat/C_' + n)])
+    rest = weapons(body, part)
     E.compile_blueprint(bp); get = unreal.BlueprintGraphEditor.get_graph_editor
     # when he is made: every piece follows his bones, the hair sits on his head
     G = get(E.find_graph(bp, 'UserConstructionScript')); last = E.find_then_pin(next(n for n in G.list_all_nodes() if isinstance(n, unreal.K2Node_FunctionEntry))); mesh = pin(G.add_get_member_variable_node('Mesh'), 'Mesh', True)
     for n in PARTS[1:]: f = G.add_call_function_node('/Script/Engine.SkinnedMeshComponent:SetLeaderPoseComponent'); join(pin(G.add_get_member_variable_node(n), n, True), E.find_self_pin(f)); join(mesh, pin(f, 'NewLeaderBoneComponent')); join(last, E.find_execute_pin(f)); last = E.find_then_pin(f)
-    for n in ('toc', 'may', 'mi'):
-        f = G.add_call_function_node('/Script/Engine.SceneComponent:K2_AttachToComponent'); join(pin(G.add_get_member_variable_node(n), n, True), E.find_self_pin(f)); join(mesh, pin(f, 'Parent')); pin(f, 'SocketName').set_pin_value('head'); [pin(f, k).set_pin_value('KeepRelative') for k in ('LocationRule', 'RotationRule', 'ScaleRule')]; join(last, E.find_execute_pin(f)); last = E.find_then_pin(f)
+    for n, bone in [(n, 'head') for n in ('toc', 'may', 'mi')] + rest:
+        f = G.add_call_function_node('/Script/Engine.SceneComponent:K2_AttachToComponent'); join(pin(G.add_get_member_variable_node(n), n, True), E.find_self_pin(f)); join(mesh, pin(f, 'Parent')); pin(f, 'SocketName').set_pin_value(bone); [pin(f, k).set_pin_value('KeepRelative') for k in ('LocationRule', 'RotationRule', 'ScaleRule')]; join(last, E.find_execute_pin(f)); last = E.find_then_pin(f)
     # Shift (or the variable Run, for tests): he runs
     G = get(E.find_event_graph(bp)); G.add_member_variable('Run', E.get_basic_type_by_name('bool'), 'false'); E.set_blueprint_variable_instance_editable(bp, 'Run', True); E.compile_blueprint(bp); t = E.add_event_override(bp, 'ReceiveTick', unreal.IntPoint(-400, 1600)); F = G.add_call_function_node; pc = F('/Script/Engine.Pawn:GetController'); ca = F('/Script/Engine.GameplayStatics:GetPlayerController'); key = F('/Script/Engine.PlayerController:IsInputKeyDown'); either = F('/Script/Engine.KismetMathLibrary:BooleanOR'); pick = F('/Script/Engine.KismetMathLibrary:SelectFloat'); G.remove_nodes([pc])
     join(pin(ca, 'ReturnValue', True), E.find_self_pin(key)); pin(key, 'Key').set_pin_value('LeftShift'); join(pin(key, 'ReturnValue', True), pin(either, 'A')); join(pin(G.add_get_member_variable_node('Run'), 'Run', True), pin(either, 'B')); join(pin(either, 'ReturnValue', True), pin(pick, 'bPickA')); pin(pick, 'A').set_pin_value(str(RUN)); pin(pick, 'B').set_pin_value(str(WALK))
