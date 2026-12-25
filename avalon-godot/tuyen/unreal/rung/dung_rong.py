@@ -103,7 +103,9 @@ def north():
     """the crow's land has an air of its own: colder, darker, mist lying among the graves and in the gorge; and the place where the Crow Knight waits"""
     clear('PhaBac'); S = lambda c, p, n: folder(actors.spawn_actor_from_class(c, p), 'PhaBac', n); v = S(unreal.PostProcessVolume, P(0, 295, 40), 'KhongKhiPhaBac'); b = v.get_actor_bounds(False)[1]; v.set_actor_scale3d(V(16000 / max(b.x, 1), 13000 / max(b.y, 1), 14000 / max(b.z, 1))); put(v, unbound=False, blend_radius=1800., priority=2.); s = v.settings
     for k, x in dict(auto_exposure_bias=.45, color_saturation=unreal.Vector4(.66, .70, .78, 1), color_gain=unreal.Vector4(.94, .98, 1.06, 1), color_contrast=unreal.Vector4(1.08, 1.08, 1.08, 1), vignette_intensity=.45).items(): put(s, **{'override_' + k: True, k: x})
-    put(v, settings=s); C = getattr(unreal, 'LocalFogVolume', None)
+    put(v, settings=s); w = S(unreal.PostProcessVolume, P(0, 343, 36), 'KhongKhiGiaoDuong'); w.set_actor_scale3d(V(17.5 / 160 * v.get_actor_scale3d().x, 25.5 / 130 * v.get_actor_scale3d().y, 11. / 140 * v.get_actor_scale3d().z)); put(w, unbound=False, blend_radius=120., priority=3.); q = w.settings      # inside the church: candlelight, its colours full
+    for k, x in dict(auto_exposure_bias=.6, color_saturation=unreal.Vector4(.92, .92, .94, 1), color_gain=unreal.Vector4(1.03, 1., .96, 1), bloom_intensity=.8).items(): put(q, **{'override_' + k: True, k: x})
+    put(w, settings=q); C = getattr(unreal, 'LocalFogVolume', None)
     for x, y, z, r, a in ((2, 187, 15, 26, .55), (-26, 196, 15, 18, .5), (30, 180, 15, 18, .5), (-60, 250, 4, 26, .8), (66, 262, 4, 26, .8), (0, 380, 4, 26, .7), (0, 292, 23, 17, .22)):
         if not C: say('no LocalFogVolume'); break
         f = S(C, P(x, y, z), 'SuongMo'); f.set_actor_scale3d(V(r / 5., r / 5., r / 11.)); c = f.get_component_by_class(unreal.LocalFogVolumeComponent); put(c, radial_fog_extinction=a, height_fog_extinction=a, height_fog_falloff=600., fog_albedo=unreal.LinearColor(.62, .68, .76, 1))
