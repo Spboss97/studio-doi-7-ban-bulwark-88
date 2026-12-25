@@ -81,12 +81,12 @@ def wander(rs, p, d, L, n, bend, up=.0, kink=.0):      # a way that turns as it 
         d = d + rs.normal(size=3) * bend * .55 + drift + [0, 0, up]; d = d + (rs.normal(size=3) * kink if rs.rand() < .3 else 0); d /= np.linalg.norm(d); o.append(o[-1] + d * s)
         if rs.rand() < .25: drift = rs.normal(size=3) * bend * .35
     return np.array(o)
-def bough(rs, p, d, L, n, wild, up, sag=0.):      # a way that turns as it goes, the same whatever the number of its steps
+def bough(rs, p, d, L, n, wild, up, low=-9.):      # a way that turns as it goes, the same whatever the number of its steps
     d = np.asarray(d, float) / np.linalg.norm(d); o = [np.asarray(p, float)]; s = L / n; turn = rs.normal(size=3) * wild * .55
     for i in range(n):
-        d = d + rs.normal(size=3) * wild * np.sqrt(s) * .55 + turn * s + [0, 0, (up - sag * i / n) * s]
+        d = d + rs.normal(size=3) * wild * np.sqrt(s) * .55 + turn * s + [0, 0, up * s]
         if rs.rand() < s * .9: d = d + rs.normal(size=3) * wild * .62; turn = rs.normal(size=3) * wild * .55      # an elbow
-        d /= np.linalg.norm(d); o.append(o[-1] + d * s)
+        d /= np.linalg.norm(d); d[2] += max(low - d[2], 0) * .5; d /= np.linalg.norm(d); o.append(o[-1] + d * s)
     return np.array(o)
 def oak(x, y, H, seed, lift=None):
     """an old bare oak, its roots lying on the very ground it stands on"""
@@ -104,7 +104,7 @@ def oak(x, y, H, seed, lift=None):
                 for f0 in rs.uniform(.15, .8, rs.randint(2, 4) if deep == 0 else rs.randint(0, 3)): i = int(f0 * n); root(q[i], a + rs.choice([-1, 1]) * rs.uniform(.4, 1.), rr[i] * .72, L * (1 - f0) * rs.uniform(.6, 1.1) + .4, deep + 1)
         root((x + np.cos(a) * r0 * 1.1, y + np.sin(a) * r0 * 1.1, z0 + .3 * k * g), a, .19 * k * g, rs.uniform(2., 3.9) * k * g, 0)
     def grow(p, d, L, r, deep):      # boughs bend in elbows; every order is about half as long as the last and leaves it sideways and upwards
-        n = max(5, int(L / (.17 if deep < 2 else .12))); q = bough(rs, p, d, L, n, (.62, .8, 1., 1.2, 1.3)[deep], (.10, .16, .2, .15, .1)[deep]); f = np.linspace(0, 1, n + 1); rr = np.maximum(r * (1 - f * (.7 if deep < 3 else .75)), .007); limb(b, 'bark', q, rr, (24, 14, 8, 5, 4)[deep], bark, .18 if deep < 2 else .1, .8, 1., None, L)
+        n = max(5, int(L / (.17 if deep < 2 else .12))); q = bough(rs, p, d, L, n, (.55, .8, 1., 1.2, 1.3)[deep], (.10, .16, .2, .15, .1)[deep], (.2, .05, -.2, -.5, -.9)[deep]); f = np.linspace(0, 1, n + 1); rr = np.maximum(r * (1 - f * (.7 if deep < 3 else .75)), .007); limb(b, 'bark', q, rr, (24, 14, 8, 5, 4)[deep], bark, .18 if deep < 2 else .1, .8, 1., None, L)
         if deep >= 4 or L < .3: return
         kids = (4, 5, 4, 3)[deep]; e = unit(q[-1] - q[-2]); way = rs.choice([-1, 1])
         for j, f0 in enumerate(np.r_[1., np.linspace(.28, .9, kids) + rs.uniform(-.07, .07, kids)]):
