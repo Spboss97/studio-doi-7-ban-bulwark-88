@@ -80,7 +80,7 @@ def plain(name, rough, metal, glow=0.):
     return m.done()
 def stream(still=False):
     """Unreal's own water (Single Layer Water, as the Water plugin has it): it dims what lies under it by depth. The stream has white water where it falls or squeezes under the bridge, carried along by two waves that take turns; the lake lies still under a light wind."""
-    m = Mat('M_Ho' if still else 'M_Suoi', shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER, tangent_space_normal=False)
+    m = Mat('M_Ho' if still else 'M_Suoi', blend_mode=unreal.BlendMode.BLEND_OPAQUE, shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER, tangent_space_normal=False)
     if still: code = NOISE + 'float2 p = W.xy * .01; float t = T * .2; float e = .07; float a = f.b(float3(p * .9 + t * .5, t)), b = f.b(float3((p + float2(e, 0)) * .9 + t * .5, t)), c = f.b(float3((p + float2(0, e)) * .9 + t * .5, t)); float q = f.n(float3(p * 5 - t, t * 2)), r = f.n(float3((p + float2(.03, 0)) * 5 - t, t * 2)), s = f.n(float3((p + float2(0, .03)) * 5 - t, t * 2)); Nor = normalize(float3((a - b) * .5 + (q - r) * .07, (a - c) * .5 + (q - s) * .07, 1)); Rou = .06; Opa = 0; Sca = float3(.0042, .0052, .0055); Abs = float3(.0075, .0050, .0045); return float3(.05, .06, .06);'
     else: code = NOISE + '''float v = lerp(.6, 2.2, saturate(V.r * 1.3)); float a = frac(T * .5), b = frac(T * .5 + .5), k = abs(1 - 2 * a); float2 u = U; float2 A = float2(u.x - a * v * 2, u.y), B = float2(u.x - b * v * 2 + 3.7, u.y);
         #define G(p, z) f.b(float3((p).x * 1.6, (p).y * 4.4, z))
