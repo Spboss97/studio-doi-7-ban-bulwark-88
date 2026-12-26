@@ -152,7 +152,7 @@ def strip_(j):
         for n in W: g = W[n].copy(); g[far] = mix(W[n][far], o[n], t[far]); W[n] = g
     W = paint(W, steep); return h[c].astype('<f4'), {n: q[c].astype('<f4') for n, q in W.items()}
 def land(pool, part=None):      # part: only the rows between these y (from, to, from, to ...), the rest is kept; files of a smaller land first grow to the north
-    e = np.linspace(0, NY, 61).astype(int)
+    e = np.linspace(0, NY, 181 if part else 61).astype(int)
     if part:
         for f in ['r_cao'] + ['r_lop_' + n for n in ('Path', 'Gravel', 'Moss', 'Leaf', 'Earth', 'Sand')]:
             o = np.fromfile(OUT + '/%s.f32' % f, '<f4')
@@ -879,9 +879,9 @@ def main():
     book = OUT + '/so_rong.json'; meshes = json.load(open(book)) if os.path.exists(book) else {}; todo = [j for j in jobs if not only or any(j[0].startswith(o) for o in only)]
     part = next((o for o in only if o.startswith('dat:')), None)
     if not only or 'dat' in only or part:
-        with Pool(min(10, os.cpu_count())) as pool: land(pool, part and [float(v) for v in part[4:].split(',')]); say('land')
+        with Pool(int(os.environ.get('NAN', 0)) or min(10, os.cpu_count())) as pool: land(pool, part and [float(v) for v in part[4:].split(',')]); say('land')
     if todo:
-        with Pool(min(10, os.cpu_count())) as pool: meshes.update(pool.map(make, todo, 1)); say('bodies')
+        with Pool(int(os.environ.get('NAN', 0)) or min(10, os.cpu_count())) as pool: meshes.update(pool.map(make, todo, 1)); say('bodies')
     stand_all(places := [], lamps := [], trees_ := [], fires := [], windows := [], burns := []); lodges = [p for p in places if p['mesh'].startswith('cabin')]; import nha_trong as NT; places[:] = [p for p in places if not p['mesh'].startswith('cabin') and not (p['y'] < -128 and p['mesh'].startswith(('dune', 'scrub', 'rust', 'rock_', 'stump', 'fallen', 'trunk')) and NT.filled(p['x'], p['y'], .5 * p['size'] + .2))]; oakheart(); json.dump(meshes, open(book, 'w')); old = json.load(open(OUT + '/rung.json')); meshes = {j[0]: meshes.get(j[0], 0) for j in jobs}
     json.dump(dict(meshes={**old['meshes'], **meshes}, new=list(meshes), solid=SOLID, places=places, trees=trees_, lamps=lamps, fires=fires, burns=burns + [[p['x'], p['y'], p['z'] + .1, 0, p['size'], True] for p in places if p['mesh'] == 'fire'] + [[*BEACON, SEA + 1.1 + 9.42, 2, 1.05, False]], lodges=lodges, windows=windows, level=LEVEL, half=HALF, top=TOP, n=N, ny=NY, low=LOW, zs=20., radius=RAD), open(OUT + '/rong.json', 'w'), default=float); say('%d new bodies, %d places, %d trees, %d lamps, %.1f M triangles new; the circle %.0f m2 = %.2f times the old map' % (len(meshes), len(places), len(trees_), len(lamps), sum(meshes.values()) / 1e6, np.pi * RAD ** 2, np.pi * RAD ** 2 / 126 ** 2))
 if __name__ == '__main__': main()
