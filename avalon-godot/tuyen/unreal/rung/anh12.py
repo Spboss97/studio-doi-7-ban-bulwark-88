@@ -1,0 +1,5 @@
+# anh12.py: the twelve places the player marked, and slopes all round
+M = json.load(open('E:/AI/Avalon-Rung/Nguon/rong.json')); at = lambda k, i=0: [p for p in M['places'] if p['mesh'].startswith(k)][i]; b, c = at('timber_long'), at('timber_bridge'); l = [at('lintel', i) for i in range(5)]; n = [p for p in M['places'] if p['mesh'].startswith('needle')]
+r = math.radians(b['yaw']); d, o = (math.cos(r), math.sin(r)), (-math.sin(r), math.cos(r))
+import math
+shot([('k_cau', b['x'] - d[0] * 8.5 + o[0] * 3, b['y'] - d[1] * 8.5 + o[1] * 3, 2.2, b['x'], b['y'], 1.2, 70), ('k_cau2', c['x'] + 7, c['y'] + 4, 2.4, c['x'], c['y'], 1., 70), ('k_trai', 38, -128, 1.8, 30, -146, 6, 75), ('k_haidang', 92, -276, 2.6, 96.5, -282.5, 0, 85), ('k_vung', -30, -272, 4, -30, -285, 0, 80), ('k_duong', -4, -118, 1.7, -13, -135, .5, 75), ('k_damda', -101, -89, 2., l[0]['x'], l[0]['y'], 3., 85), ('k_suon1', 0, 128, 3, 40, 150, 8, 80), ('k_suon2', -112, -10, 2, -160, 5, 12, 80), ('k_suon3', 90, 60, 3, 150, 60, 12, 80), ('k_mom', n[0]['x'] - 20, n[0]['y'] + 20, 5, n[0]['x'], n[0]['y'], 4, 70), ('k_bac', -40, 170, 3, -90, 185, 8, 85)])
