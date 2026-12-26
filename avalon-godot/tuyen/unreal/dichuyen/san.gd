@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --path GAME -s res://tuyen/unreal/dichuyen/san.gd -- WORK=dir GLB=cai.glb CANH=di|soi|trum [CHUP=from,to,every OUT=dir] [KHONG=1: he never dodges]
 const FPS := 60.0
 var cfg := {}; var cai: Node3D; var foes: Array[Con] = []; var scene := "di"; var n := 0; var clock := 0.0; var cam: Camera3D; var cam_at := Vector3(0, 2, -5); var cam_to := Vector3(0, 1.2, 0); var title: Label; var note: Label; var lost := false
-var hits := 0; var given := 0; var dodged := 0; var early := 0; var log_ := {"slide": 0.0, "slide_n": 0, "reach": 0.0, "under": 0.0, "near": 9.0, "blade": 9.0, "vmax": 0.0, "jerk": 0.0, "crossed": 0.0}; var was := [Vector3.INF, Vector3.INF]; var hipwas := Vector3.INF; var hv := Vector3.ZERO; var kinds := {}; var bad := []
+var dice := RandomNumberGenerator.new(); var hits := 0; var given := 0; var dodged := 0; var early := 0; var log_ := {"slide": 0.0, "slide_n": 0, "reach": 0.0, "under": 0.0, "near": 9.0, "blade": 9.0, "vmax": 0.0, "jerk": 0.0, "crossed": 0.0}; var was := [Vector3.INF, Vector3.INF]; var hipwas := Vector3.INF; var hv := Vector3.ZERO; var kinds := {}; var bad := []
 
 class Con:
 	var a: Node3D; var id := ""; var p := Vector3.ZERO; var yaw := 0.0; var mood := "come"; var t := 0.0; var blow := ""; var strike := 0.0; var long := 0.0; var done := true; var wait := 1.0; var size := 0.6; var reach := 1.9; var hp := 5; var dir := Vector3.ZERO; var pace := 0.0; var spin := 1.0; var turn := 0
@@ -13,11 +13,11 @@ class Con:
 func _initialize() -> void: go.call_deferred()
 func go() -> void:
 	for q in OS.get_cmdline_user_args(): var s := q.split("=", true, 1); cfg[s[0]] = s[1] if s.size() > 1 else "1"
-	scene = cfg.get("CANH", "di"); seed(7); Engine.max_fps = 0; _ground(); _cai()
+	scene = cfg.get("CANH", "di"); seed(7); dice.seed = int(cfg.get("GIONG", "7")); Engine.max_fps = 0; _ground(); _cai()
 	match scene:
 		"soi": for q in [Vector3(-3, 0, 9), Vector3(1, 0, 10.5), Vector3(5, 0, 9.5)]: _foe("soi", q)
 		"trum": _foe("phu_03", Vector3(0, 0, 11))
-	for f in foes: f.a.rng.seed = 5
+	for f in foes: f.a.rng.seed = 5 + dice.seed
 	var pic: bool = cfg.has("CHUP"); var w := PackedInt32Array(Array(String(cfg.get("CHUP", "0,0,2")).split(",")).map(func(v): return int(v))); var last: int = w[1] if pic else int(cfg.get("DAI", {"di": "1560", "soi": "1500", "trum": "2100"}[scene])); if not pic: RenderingServer.render_loop_enabled = false
 	while n <= last:
 		_step(1.0 / FPS); var shoot := pic and n >= w[0] and (n - w[0]) % w[2] == 0
@@ -73,7 +73,7 @@ func _ground() -> void:
 	for i in 40: var m := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radial_segments = 9; sm.rings = 5; m.mesh = sm; m.material_override = stone; var an := r.randf() * TAU; var d := r.randf_range(21, 45); m.position = Vector3(sin(an) * d, 0.1, cos(an) * d + (4 if scene == "di" else 0)); m.scale = Vector3(r.randf_range(0.8, 3), r.randf_range(0.7, 2.6), r.randf_range(0.8, 3)); m.rotation.y = r.randf() * TAU; root.add_child(m)
 	if scene == "di": for z in POSTS: var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.16; c.bottom_radius = 0.2; c.height = 1.5; m.mesh = c; m.position = z + Vector3(0, 0.75, 0); var wm := StandardMaterial3D.new(); wm.albedo_color = Color(0.35, 0.24, 0.15); m.material_override = wm; root.add_child(m)
 	var cl := CanvasLayer.new(); root.add_child(cl); title = Label.new(); note = Label.new()
-	for q in [[title, 30, 24], [note, 20, 66]]: q[0].position = Vector2(30, q[2]); q[0].add_theme_font_size_override("font_size", q[1]); q[0].add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); q[0].add_theme_constant_override("outline_size", 6); cl.add_child(q[0])
+	for q in [[title, 46, 20], [note, 34, 78]]: q[0].position = Vector2(30, q[2]); q[0].add_theme_font_size_override("font_size", q[1]); q[0].add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); q[0].add_theme_constant_override("outline_size", 6); cl.add_child(q[0])
 
 func _foe(id: String, at: Vector3) -> void: var f := Con.new(); f.set_up(root, id, at); f.yaw = PI; foes.append(f)
 
@@ -92,7 +92,7 @@ func _play(dt: float) -> void:
 	alive.sort_custom(func(a, b): return a.p.distance_to(cai.at) + (0 if a.mood == "blow" else 1.5) < b.p.distance_to(cai.at) + (0 if b.mood == "blow" else 1.5)); var f: Con = alive[0]; var big := f.id.begins_with("phu"); var v: Vector3 = f.p - cai.at; v.y = 0; var d := v.length(); var u := v.normalized(); var s := Vector3(u.z, 0, -u.x)
 	if d > 8.5 and clock < 2.5: k.go = u; k.walk = clock < 1.2; mood = "Tiến lại gần"; return
 	cai.foe = f.a; if not cai.in_hand: k.draw = true
-	ring_t -= dt; if ring_t <= 0: ring_t = randf_range(1.6, 3.0); ring = -ring
+	ring_t -= dt; if ring_t <= 0: ring_t = dice.randf_range(1.6, 3.0); ring = -ring
 	if f.eta() < 9 and d < f.reach + 1.3:      # a blow is coming
 		if f.eta() < (0.23 if big else 0.20) and f.eta() > 0 and not cfg.has("KHONG"):
 			if cai.state in ["free", "blow"]:
@@ -133,7 +133,7 @@ func _think(f: Con, dt: float) -> void:
 			f.yaw = cai.turn_(f.yaw, y, (2.2 if big else 4.5) * dt); var near := f.reach * (0.88 if big else 1.25)
 			if d < near + 0.3 and f.wait <= 0 and not busy and absf(wrapf(y - f.yaw, -PI, PI)) < 0.35:      # one at a time
 				f.mood = "blow"; f.t = 0; f.done = false; f.blow = ["attack1", "attack2", "attack3"][f.turn % (3 if big else 2)]; f.turn += 1; f.a.play(f.blow); f.strike = f.a.mark_of(f.blow); f.long = f.a.length_of(f.blow); f.dir = v.normalized()
-			elif busy or (f.wait > 0 and d < 5): f.spin = f.spin if randf() > 0.004 else -f.spin; var ring_ := 4.2 if not big else 4.6; go = (Vector3(v.z, 0, -v.x).normalized() * f.spin * (0.7 if d > 2.5 else 0.2) - v.normalized() * clampf(ring_ - d, -1, 1)); sp = 1.3
+			elif busy or (f.wait > 0 and d < 5): f.spin = f.spin if dice.randf() > 0.004 else -f.spin; var ring_ := 4.2 if not big else 4.6; go = (Vector3(v.z, 0, -v.x).normalized() * f.spin * (0.7 if d > 2.5 else 0.2) - v.normalized() * clampf(ring_ - d, -1, 1)); sp = 1.3
 			else: go = v.normalized(); sp = 1.75 if big else (4.5 if d > 5 else 2.2)
 		"blow":
 			if f.strike - f.t > 0.30: f.yaw = cai.turn_(f.yaw, y, (2.6 if big else 6.0) * dt); f.dir = Vector3(sin(f.yaw), 0, cos(f.yaw))      # it stops turning before it strikes: that is when to go aside
@@ -144,7 +144,7 @@ func _think(f: Con, dt: float) -> void:
 				elif in_: hits += 1; cai.hurt(f.p)
 				else: early += 1
 			if f.t >= f.long: f.mood = "rest"; f.t = 0
-		"rest": if f.t > (1.1 if big else 0.8): f.mood = "come"; f.t = 0; f.wait = randf_range(0.5, 1.3) if big else randf_range(0.8, 2.0)
+		"rest": if f.t > (1.1 if big else 0.8): f.mood = "come"; f.t = 0; f.wait = dice.randf_range(0.5, 1.3) if big else dice.randf_range(0.8, 2.0)
 	if sp > 0: go.y = 0; f.p += go.normalized() * sp * dt; f.pace = lerpf(f.pace, sp, 0.1)
 	else: f.pace = lerpf(f.pace, 0, 0.15)
 	f.a.pace = f.pace
@@ -162,6 +162,7 @@ func _camera(dt: float) -> void:
 	else: var u: Vector3 = (c - cam_at); u.y = 0; u = u.normalized().slerp(cai.ahead(cai.yaw), 0.35 * dt * 3).normalized(); want = c - u * 4.3 + Vector3(0, 1.9, 0); look = c + Vector3(0, 1.0, 0)
 	if n == 0 and not lost: lost = true; cam_at = c + Vector3(-1.5, 1.9, -4); cam_to = look
 	if scene == "di" and not cfg.has("SAU"): want = c + Vector3(-3.6, 1.7, -2.6 if c.z < 12 else -3.2)
+	want += cai.vel * 0.27      # so a fast run does not leave the camera behind
 	cam_at = cam_at.lerp(want, 1 - exp(-3.2 * dt)); cam_to = cam_to.lerp(look, 1 - exp(-7 * dt)); cam.look_at_from_position(cam_at, cam_to)
 	if cfg.has("GAN"): var q := Array(String(cfg.GAN).split(",")).map(func(v): return float(v)); cam.look_at_from_position(c + Vector3(q[0], q[1], q[2]), c + Vector3(0, 0.85, 0))
 
@@ -177,6 +178,9 @@ func _measure() -> void:
 			log_.reach = maxf(log_.reach, gap); if gap > 0.05: bad.append("%.2fs %s foot %s short %.0f mm  t %.2f %s far %.2f" % [clock, cai.state, s, gap * 1000, cai.t, "air" if f.air else "down", f.p.distance_to(cai.at)])
 		else: was[i] = Vector3.INF
 		log_.under = minf(log_.under, minf(toe.y, ank.y - 0.05))
+	if cai.state != "roll" and n > 30:      # the cloak: how high does its hem fly, against the shoulders
+		var hem := 0.0; for c in 14: hem += sk.get_bone_global_pose(cai.B["cape_14_%02d" % c]).origin.y / 14.0
+		var up: float = hem - sk.get_bone_global_pose(cai.B.chest).origin.y; log_.hem = maxf(log_.get("hem", -9.0), up); log_["hem_n"] = log_.get("hem_n", 0) + int(up > -0.15)
 	if cai.in_hand: var tp: Vector3 = cai.tip(); if tp.y < log_.blade: log_.blade = tp.y; log_["blade_at"] = "%.2f %s" % [clock, cai.state]
 	for f in foes: if f.hp > 0: log_.near = minf(log_.near, Vector2(f.p.x - cai.at.x, f.p.z - cai.at.z).length() - f.size)
 	var hh: float = sk.get_bone_global_pose(cai.B.pelvis).origin.y; if cai.state != "roll" and hh < log_.get("hip_low", 9.0): log_.hip_low = hh; log_.hip_low_at = "%.2f %s" % [clock, cai.state]

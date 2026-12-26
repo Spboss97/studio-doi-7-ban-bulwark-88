@@ -129,7 +129,7 @@ func _dodge_feet() -> void:
 	going = false; var y: float = act.yaw
 	if state == "roll": return
 	var lead := 0 if act.dir.dot(feet[0].p - feet[1].p) > 0 else 1; if feet[1 - lead].air: lead = 1 - lead
-	_lift(lead, _home(lead, act.to, y) + act.dir * 0.05, y, 0.27, 0.0, 0.07); _lift(1 - lead, _home(1 - lead, act.to, y), y, 0.34, 0.05, 0.10)
+	_lift(lead, _home(lead, act.to, y) + act.dir * 0.05, y, 0.34, 0.0, 0.07); _lift(1 - lead, _home(1 - lead, act.to, y), y, 0.34, 0.06, 0.10)
 
 func _legs(dt: float) -> void:
 	var sp := vel.length(); var walks: bool = state == "free" and (sp > 0.25 or ask.go.length() > 0.2 and sp > 0.05); moving = move_toward(moving, 1.0 if walks else 0.0, dt * 5)
@@ -142,7 +142,7 @@ func _legs(dt: float) -> void:
 			going = true; var d := vel.normalized(); var back := 0 if (feet[0].p - feet[1].p).dot(d) < 0 else 1; if feet[1 - back].air: back = 1 - back
 			if feet[0].air and feet[1].air: back = 0 if feet[0].u < feet[1].u else 1; var o := feet[1 - back]; o.own = true; o.to = o.p + vel * 0.08; o.to.y = 0; o.ty = yaw; o.T = 0.08 / maxf(1 - o.u, 0.2)      # both in the air: the one is set down, the other goes on
 			duty = 0.64; phase = fposmod(duty - 0.5 * back + 0.001, 1.0); var b := feet[back]; b.own = false; b.wait = 0.0; feet[1 - back].wait = 0.0; _off(b); b.ph0 = duty + 0.001; b.ph = duty + 0.001
-		rate = lerpf(rate, (1.35 + 0.38 * sp) * 0.5, 1 - exp(-12 * dt)); duty = lerpf(duty, lerpf(0.64, 0.37, ease_((sp - 1.9) / 2.4)), 1 - exp(-10 * dt)); phase = fposmod(phase + rate * dt, 1.0)
+		rate = lerpf(rate, (1.35 + 0.38 * sp) * 0.5, 1 - exp(-20 * dt)); duty = lerpf(duty, lerpf(0.64, 0.37, ease_((sp - 1.9) / 2.4)), 1 - exp(-10 * dt)); phase = fposmod(phase + rate * dt, 1.0)
 	elif going:
 		going = false
 		for i in 2: if feet[i].air: var f := feet[i]; var left: float = maxf(0.10, (1 - f.u) * 0.30); f.own = true; f.k0 = f.u; f.T = left / maxf(1 - f.u, 0.2); f.to = _home(i, at + vel * 0.12, yaw); f.ty = yaw
@@ -162,7 +162,7 @@ func _legs(dt: float) -> void:
 		elif not f.air and f.wait <= 0 and state == "free" and not feet[1 - i].air:      # standing: a foot that lies wrong is set right
 			var h := _home(i, at, yaw); if f.age > 0.12 and (f.p.distance_to(h) > 0.09 or absf(wrapf(f.yaw - yaw, -PI, PI)) > 0.5): _lift(i, h, yaw, 0.26, 0.0, 0.05)
 	for i in 2:      # nobody leaves a foot behind
-		var f := feet[i]; if state == "roll" or f.air or f.p.distance_to(at + Basis(Vector3.UP, hy) * Vector3(0.09 if i == 0 else -0.09, 0, 0)) < (0.74 if state == "free" else 0.66) or (state == "free" and feet[1 - i].air and feet[1 - i].u < 0.55 and f.p.distance_to(at) < 0.84): continue
+		var f := feet[i]; if state == "roll" or f.air or f.p.distance_to(at + Basis(Vector3.UP, hy) * Vector3(0.09 if i == 0 else -0.09, 0, 0)) < (0.74 if state == "free" else 0.66) or (state == "free" and feet[1 - i].air and feet[1 - i].u < 0.55 and f.p.distance_to(at) < 0.77): continue
 		if going:
 			_off(f); f.ph0 = minf(fposmod(phase + 0.5 * i, 1.0), 0.6)
 			if fposmod(phase + 0.5 * i, 1.0) < 0.12: _lift(i, _home(i, at + vel * 0.2, yaw), yaw, 0.2)
@@ -291,22 +291,27 @@ func tip() -> Vector3: return skel.global_transform * sword.transform * Vector3(
 class Cape:
 	static func turned(a: Vector3, b: Vector3) -> Basis: a = a.normalized(); b = b.normalized(); var c := a.cross(b); var s := c.length(); return Basis.IDENTITY if s < 1e-6 else Basis(c / s, atan2(s, a.dot(b)))
 	const R := 15; const N := 14
-	var sk: Skeleton3D; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var chest := 0; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var two := PackedFloat32Array(); var wide := PackedFloat32Array(); var ready_ := false; var caps := []; var wind := Vector3(0.35, 0, 0.2); var clock := 0.0
+	static var K_S := float(OS.get_environment("K_S") if OS.has_environment("K_S") else "0.65"); static var K_Y := float(OS.get_environment("K_Y") if OS.has_environment("K_Y") else "0.7"); static var K_D := float(OS.get_environment("K_D") if OS.has_environment("K_D") else "0.955"); static var K_C := float(OS.get_environment("K_C") if OS.has_environment("K_C") else "0.2")
+	var sk: Skeleton3D; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var chest := 0; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var two := PackedFloat32Array(); var wide := PackedFloat32Array(); var ready_ := false; var caps := []; var wind := Vector3(0.35, 0, 0.2); var last := Vector3.INF; var yaw0 := 0.0; var clock := 0.0
 	func about(s: Skeleton3D, B: Dictionary) -> void:
 		sk = s; chest = B.chest; var g := s.get_bone_global_rest(chest).affine_inverse()
 		for r in R: for c in N: var b: int = B["cape_%02d_%02d" % [r, c]]; ids.append(b); off.append(g * s.get_bone_global_rest(b))
 		for i in R * N: var c := i % N; down.append(off[i].origin.distance_to(off[i - N].origin) if i >= N else 0.0); side.append(off[i].origin.distance_to(off[i - 1].origin) if c > 0 else 0.0); wide.append(off[i].origin.distance_to(off[i - 3].origin) if c > 2 else 0.0); two.append(off[i].origin.distance_to(off[i - 2 * N].origin) if i >= 2 * N else 0.0)
 		p.resize(R * N); o.resize(R * N)
-		for q in [["chest", "neck", 0.180], ["abdomen2", "chest", 0.180], ["pelvis", "abdomen2", 0.185], ["lThigh", "lShin", 0.098], ["rThigh", "rShin", 0.098], ["lShin", "lFoot", 0.072], ["rShin", "rFoot", 0.072], ["lShldr", "lForeArm", 0.065], ["rShldr", "rForeArm", 0.065]]: caps.append([B[q[0]], B[q[1]], q[2]])
+		for q in [["neck", "head", 0.125], ["chest", "neck", 0.180], ["abdomen2", "chest", 0.180], ["pelvis", "abdomen2", 0.185], ["lThigh", "lShin", 0.098], ["rThigh", "rShin", 0.098], ["lShin", "lFoot", 0.072], ["rShin", "rFoot", 0.072]]: caps.append([B[q[0]], B[q[1]], q[2]])
 	func step(dt: float) -> void:
 		var W := sk.global_transform; var G := W * sk.get_bone_global_pose(chest)
 		if not ready_: ready_ = true; for i in R * N: p[i] = G * off[i].origin; o[i] = p[i]
-		var C := []; for q in caps: C.append([W * sk.get_bone_global_pose(q[0]).origin, W * sk.get_bone_global_pose(q[1]).origin, q[2]])
+		var cur := atan2(W.basis.z.x, W.basis.z.z); var C := []; for q in caps: C.append([W * sk.get_bone_global_pose(q[0]).origin, W * sk.get_bone_global_pose(q[1]).origin, q[2]])
 		clock += dt; var h := dt * 0.5; var gust := wind * (0.7 + 0.5 * sin(clock * 1.3)) * 2.0
+		if last != Vector3.INF:      # most of his own movement and turning goes to the cloak at once: only the rest throws it about
+			var turn := Basis(Vector3.UP, wrapf(cur - yaw0, -PI, PI) * K_Y); var go := (G.origin - last) * K_S
+			for i in range(2 * N, R * N): p[i] = last + turn * (p[i] - last) + go; o[i] = last + turn * (o[i] - last) + go
+		last = G.origin; yaw0 = cur
 		for sub in 2:
 			for i in R * N:
 				if i < 2 * N: var w: Vector3 = G * off[i].origin; o[i] = w; p[i] = p[i].lerp(w, 1.0 if sub else 0.5); continue
-				var v := (p[i] - o[i]) * 0.955; o[i] = p[i]; p[i] += v.limit_length(0.12) + (Vector3(0, -9.8, 0) + gust) * h * h
+				var v := (p[i] - o[i]) * K_D; o[i] = p[i]; p[i] += v.limit_length(0.12) + (Vector3(0, -9.8, 0) + gust) * h * h
 			for it in 4:
 				for i in range(2 * N, R * N):
 					var d := p[i] - p[i - N]; var l := maxf(d.length(), 1e-5); var e := d * (1.0 - down[i] / l)
@@ -320,7 +325,7 @@ class Cape:
 						var q := p[i]
 						for c in C:
 							var ab: Vector3 = c[1] - c[0]; var k := clampf((q - c[0]).dot(ab) / maxf(ab.length_squared(), 1e-6), 0, 1); var m: Vector3 = c[0] + ab * k; var d := q - m; var l := d.length(); if l < c[2] and l > 1e-5: q = m + d * (c[2] / l)
-						q.y = maxf(q.y, 0.015); p[i] = q
+						q.y = maxf(minf(q.y, p[N + i % N].y - K_C * 0.07 * (i / N - 1)), 0.015); p[i] = q      # never over his shoulders
 		var inv := G.affine_inverse()
 		for i in R * N:
 			var a := inv * p[i]; var up := i - N if i >= N else i; var dn := i + N if i + N < R * N else i; var d0 := off[dn].origin - off[up].origin; var d1 := inv * p[dn] - inv * p[up]; var rot := Quaternion(turned(d0, d1)) * off[i].basis.get_rotation_quaternion(); sk.set_bone_pose_position(ids[i], a); sk.set_bone_pose_rotation(ids[i], rot)
