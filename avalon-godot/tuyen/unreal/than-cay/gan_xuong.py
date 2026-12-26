@@ -30,7 +30,7 @@ for o in sc.objects:
 # moves
 rest = np.array([np.array(arm.bones[n].matrix_local) for n in NAME]); inv = np.linalg.inv(rest); rig.animation_data_create(); [setattr(b, 'rotation_mode', 'QUATERNION') for b in rig.pose.bones]; sc.render.fps = 30
 for name in [k[:-2] for k in MV.files if k.endswith('_R')]:
-    R, t = MV[name + '_R'], MV[name + '_t'] * K; n = len(R); M = np.tile(np.eye(4), (n, len(B), 1, 1)); M[..., :3, :3] = R; M[..., :3, 3] = t; act = bpy.data.actions.new(name); act.use_fake_user = True; slot = act.slots.new('OBJECT', rig.name); bag = anim_utils.action_ensure_channelbag_for_slot(act, slot); act.use_frame_range = True; act.frame_start, act.frame_end = 0, n - 1; act.use_cyclic = name in ('idle', 'walk', 'run', 'stun')
+    R, t = MV[name + '_R'], MV[name + '_t'] * K; n = len(R); M = np.tile(np.eye(4), (n, len(B), 1, 1)); M[..., :3, :3] = R; M[..., :3, 3] = t; act = bpy.data.actions.new(name); act.use_fake_user = True; slot = act.slots.new('OBJECT', rig.name); bag = anim_utils.action_ensure_channelbag_for_slot(act, slot); act.use_frame_range = True; act.frame_start, act.frame_end = 0, n - 1; act.use_cyclic = name in ('idle', 'walk', 'run', 'stun', 'p2_idle', 'p2_walk')
     for i, b in enumerate(NAME):
         local = M[:, i] if PAR[i] < 0 else np.linalg.inv(M[:, PAR[i]]) @ M[:, i]; X = inv[i] @ local @ rest[i]; q = np.array([Matrix(x).to_quaternion() for x in X]); [q.__setitem__(f, -q[f]) for f in range(1, n) if q[f] @ q[f - 1] < 0]; path = 'pose.bones["%s"].' % b
         for prop, val in [('rotation_quaternion', q)] + ([('location', X[:, :3, 3])] if b == 'pelvis' else []):

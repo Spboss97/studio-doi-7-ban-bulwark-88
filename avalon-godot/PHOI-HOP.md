@@ -15,6 +15,8 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 - Xương: 65 cái, tên theo kiểu Unreal (`root pelvis spine_01..03 upperarm_l ...`), đủ 5 ngón mỗi tay, hàm, ba chuỗi râu, dải rêu trước bụng. `xuong.py` xương và trọng số, `dong_tac.py` động tác, `gan_xuong.py` gắn và xuất, `quay.py` quay phim.
 - 10 động tác, 30 hình một giây, đứng tại chỗ: `idle walk run attack1` (vuốt) `attack2` (đập đất) `attack3` (giậm chân) `howl hit stun die`. Tốc độ để chân không trượt: đi 0,93 m/giây, chạy 2,6 m/giây. Lúc chạm: vuốt 0,72 giây, đập đất 0,95 giây, giậm 0,78 giây.
 - Đã mở `.glb` bằng Godot 4.8: xương khớp số gốc. **Chưa thử:** trong Unreal; chưa đặt vào map hay gắn luật chiến đấu.
+- Thêm 13 động tác (tổng 23). Giai đoạn 1: `skill_roots` rễ xuyên đất, `skill_spores` mưa bào tử, `skill_throw` ném khối rêu, `skill_vines` dây leo trói, `skill_heal` hút nhựa hồi máu. Chuyển giai đoạn: `phase2` (4,8 giây, bùng cháy ở 2,47 giây). Giai đoạn 2: `p2_idle p2_walk p2_combo p2_leap p2_beam p2_spin p2_charge p2_forest`.
+- Giai đoạn 2 dùng bộ texture than hồng riêng (`than-cay/anh_p2.py`): nấm và mắt đổi màu, vỏ cây cháy trong kẽ. Khung bắt đầu và kết thúc của từng chiêu ghi trong `xem-boss/boss/than-cay.json`. Sát thương, máu và lúc chuyển giai đoạn **chưa đặt**.
 - **Theo lời chủ dự án: mỗi lần làm xong một boss thì có một trang xem.** Bộ làm trang: `tuyen/xem-boss/` (đọc `README.md`), trang Thần Cây: `tuyen/xem-boss/ra/Than-Cay/Xem-Than-Cay.html`.
 - Godot bỏ các đường chuyển động đứng yên đúng tư thế gốc: khi đổi động tác, gọi `reset_bone_poses()` hoặc dùng AnimationTree.
 
