@@ -11,7 +11,7 @@ Nặn từ đầu theo 8 ảnh mẫu của chủ dự án: mỗi mảnh vỏ, m�
 python dung.py <thư mục tạm> <thư mục ra> <số tiến trình>
 python lam_blend.py <thư mục bpy hoặc thư mục trống> <ra>/Model/BoCap.glb <ra>/Model/BoCap.blend
 ```
-Cần numba, scikit-image, xatlas, fast-simplification, scipy, pillow. Dừng giữa chừng thì chạy lại, nó làm tiếp.
+Cần numba, scikit-image, xatlas, fast-simplification, scipy, pillow (cài vào `thu-vien` cạnh `dung.py` cũng được). Dừng giữa chừng thì chạy lại, nó làm tiếp.
 
 | Tệp | Việc |
 |---|---|
