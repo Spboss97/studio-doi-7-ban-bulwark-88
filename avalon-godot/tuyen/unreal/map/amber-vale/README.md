@@ -37,7 +37,7 @@ Người làm: Quản lý 3, 25/12/2026, theo lời chủ dự án. Mọi Claude
 | Bến thuyền Oakheart | 69, -258 | cầu cảng, hai cầu gỗ, ba thuyền buồm, cần cẩu |
 | Đường đá ra hải đăng | 74, -262 → 96, -282 | đê đá xây rộng 3,2 m, có đèn, sân tròn quanh hải đăng |
 | Nghĩa trang Crowspire | 2, 187 | cổng sắt, bia mộ, huyệt mở, nhà mồ, quạ |
-| Pháo đài Crowspire | 0, 292 | ba cầu đá, sân tròn đấu trùm, nhà thờ gothic, hai dãy nhà |
+| Pháo đài Crowspire | 0, 292 | ba cầu đá, cầu gỗ vào cổng, sân tròn đấu trùm, nhà thờ gothic, hai dãy nhà, tháp thang và tường thành đi được |
 
 **Trùm Kỵ Sĩ Quạ:** điểm đánh dấu là actor `Boss_CrowKnight` (TargetPoint, nhãn `Boss`, `CrowKnight`) ở (0, 300, 24,7), giữa sân tròn. Chưa có thân trùm.
 
@@ -47,13 +47,22 @@ Người làm: Quản lý 3, 25/12/2026, theo lời chủ dự án. Mọi Claude
 
 Đường vòng nối mọi vùng. Đường xuống làng đi từ (4, -110) qua đèo núi tới cổng bắc (-8, -161). Cổng đông nam nối đường lát đá ra bến thuyền.
 
+## Pháo đài: đường lên cao (26/12)
+
+Không còn tháp đứng một mình. Mọi tháp dính vào nhà thờ hoặc vào tường thành, và đều có cửa cùng bậc thang đi được. Toạ độ dưới đây là toạ độ map (x đông, y bắc).
+
+- **Hai tháp thang** ở (±21,5; 321): vào từ thềm sau sân tròn, thang xoắn lên cầu vòm nối sang hành lang trong hai tháp chuông của nhà thờ, rồi lên tầng vòm trên đỉnh tháp thang.
+- **Hai tháp nhỏ sau cung thánh** ở (±13,4; 361): dính vào thân nhà thờ, có cửa và thang riêng.
+- **Vòng tường thành**: 27 tháp góc rỗng, đi xuyên qua được từ đoạn tường này sang đoạn kia; trong 10 tháp có thang lên đỉnh. Hai cầu thang đá dẫn từ sân lên mặt tường.
+- Mã: `rung/qua.py`, các hàm `stair_tower`, `turret`, `drum`, `corner`, `wall_stair`.
+
 ## Tạo lại
 
 Mã ở `tuyen/unreal/rung/`: `rong.py` nặn đất và vật, `chat.py` vật liệu, `qua.py` nặn pháo đài, `trong.py` nội thất, `vach.py` vách biển, `det.py` vẽ các ảnh chất liệu riêng (thảm quạ, nhung thêu, gỗ chạm, gáy sách), `hoa.py` nặn và chia chỗ hoa nhỏ (hoa chuông, hoa lanh xanh, cúc, anh túc, thạch nam, hồng dại, cỏ vàng, nấm cam), `la.py` ghép ảnh lá, `noi.py` tìm vật lơ lửng, `anh12.py` chụp mười hai chỗ hay lỗi, `dung_rong.py` dựng trong Unreal. Làng lấy đúng mã và dữ liệu của Chủ Tọa (`lang.py`, `do_vat.py`, `dung_lang.py`), chỉ dời chỗ, không sửa.
 
 ## Nếu thấy nhà hay cầu bị vỡ hình
 
-Ván cầu xếp như ngói, nhà mất mái, lan can mất đoạn: lưới gốc vẫn đủ, chỉ là Unreal không đọc được dữ liệu Nanite. Kho Zen dùng chung trên SPBoss (cổng 8558) bị một dự án Unreal khác tắt rồi bật lại mỗi lần nó chạy; vật nào đang nạp dở lúc đó thì hỏng tới khi mở lại Unreal. Trong `ue.log` có dòng `Too many Nanite DDC retries`. Vì thế map này có kho riêng: mục `[Zen.AutoLaunch]` trong `Config/DefaultEngine.ini`, dữ liệu ở `E:\AI\Avalon-Zen\Data`, cổng 8570. Chép map sang chỗ khác thì giữ nguyên mục đó. Đừng xóa thư mục `Avalon-Zen`. **Cách khai `DataPath=` này sắp được thay:** nó làm Unreal xóa kho của dự án khác khi kho đó đang nghỉ (xem mục đầu `PHOI-HOP.md`); đừng chép nó sang dự án mới.
+Ván cầu xếp như ngói, nhà mất mái, lan can mất đoạn: lưới gốc vẫn đủ, chỉ là Unreal không đọc được dữ liệu Nanite. Kho Zen dùng chung trên SPBoss (cổng 8558) bị một dự án Unreal khác tắt rồi bật lại mỗi lần nó chạy; vật nào đang nạp dở lúc đó thì hỏng tới khi mở lại Unreal. Trong `ue.log` có dòng `Too many Nanite DDC retries`. Vì thế map này có kho riêng ở `E:\AI\Avalon-Zen\Kho`, cổng 8571, khai ở hai chỗ: `[Zen.AutoLaunch]` trong `Config/DefaultEngine.ini` và `AvalonZenCache` trong `Config/DefaultEditorSettings.ini`. Chép map sang chỗ khác thì mang theo cả hai tệp. Đừng xóa thư mục `Avalon-Zen`. Đừng dùng dòng `DataPath=`: nó làm Unreal xóa kho của dự án khác khi kho đó đang nghỉ (xem mục đầu `PHOI-HOP.md`).
 
 ## Đồ tải về, đều miễn phí
 
@@ -71,8 +80,12 @@ Năm ảnh `avalon_carpet`, `avalon_velvet`, `avalon_carved`, `avalon_spines`, `
 
 ## Đã thử và chưa thử
 
+- **Lối đi trong pháo đài (26/12, tối):** đi thử bằng máy trên lưới vật (kiểm nền, khoảng trống trên đầu, vật cản): sân lên thềm, thang, cầu vòm, hành lang, tầng cao, hai tháp nhỏ, hai cầu thang lên tường, mặt tường thành phía trước, đông, bắc và tây, thang trong tháp góc. Cả 27 chặng trên bản cuối đều thông cho người cao 1,75 m; chỉ một điểm ở thang tháp góc số 1 sát trần đúng 1,75 m. Trong Unreal thả tia lại 8 chỗ ở hai tháp thang và 324 điểm mặt tường phía đông, bắc, tây: chỗ nào cũng có nền. Chưa có nhân vật đi thật.
+- **Vách biển (26/12, tối):** bỏ hai khối vách đứng trơ giữa biển và ba mép vách bị kéo méo (`vach.py`, `rong.py`); công cụ dò là `rung/treo.py`. Nó còn báo vài rãnh nhỏ khuất sau lưng vách, đã xem hình thấy kín.
+- **Cầu gỗ vào pháo đài:** đất ở bốn đầu cầu được hạ dưới mặt ván; trước đó có chỗ nhô lên 0,92 m.
+- **Cây cháy ở làng:** 61 thân, gốc và khúc gỗ được nặn lại, vật liệu riêng `M_GoChay`; không cái nào hở đất.
 - **Đã thử trong Unreal 5.9 (26/12, sau đợt sửa):** thả tia theo 24 con đường (2590 điểm, mỗi 60 cm): không chỗ nào hụt đất. Hai cầu gỗ và các cổng làng đi lọt. Mọi vật đều có lưới và vật liệu. Soi 6219 vật lớn và 243 nghìn cỏ lá: trừ cầu và cần cẩu, còn vài chỗ hở nhỏ, đa số dưới 30 cm; phép đo báo năm cây dừa và thông hở 50–75 cm, hai cây dừa đã chụp gần thì gốc chạm đất. Chụp 18 sườn đá quanh map (vài góc bị cây che một phần): không thấy chỗ rách.
-- **Hoa nhỏ:** 52.796 cây, không va chạm, tắt vẽ từ 90 đến 160 m. Cửa sổ dựng vẫn giữ gần 30 khung hình mỗi giây (đang bị chặn ở 30).
+- **Hoa nhỏ:** 52.985 cây, không va chạm, tắt vẽ từ 90 đến 160 m. Cửa sổ dựng vẫn giữ gần 30 khung hình mỗi giây (đang bị chặn ở 30).
 - **Mái thủng của nhà trong làng** là thiết kế gốc của Chủ Tọa, không phải lỗi.
 - **Còn vướng, đã biết:** đường nhánh vào Broken Nave đụng chân tường đổ; đường vào Elder Oak dừng ở bàn đá. Trong bản vẽ làng gốc, nhà `house_o`, `house_h` và quầy `stall_1` lấn tim đường; đi vòng được nên giữ nguyên.
 - **Chưa thử:** chưa có nhân vật đi thật, chưa đo khung hình khi chơi, chưa đóng gói bản chạy. Cửa sổ dựng bị chặn ở 30 khung hình mỗi giây.
