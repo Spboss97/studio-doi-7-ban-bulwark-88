@@ -34,6 +34,7 @@ NEXT = {}
 for a in 'lr':
     NEXT.update({a + 'Collar': a + 'Shldr', a + 'Shldr': a + 'ForeArm', a + 'ForeArm': a + 'Hand', a + 'Thigh': a + 'Shin', a + 'Shin': a + 'Foot'})
     for f in H.values(): NEXT.update({a + f + '1': a + f + '2', a + f + '2': a + f + '3', a + f + '3': a + f + '3-'})
+OUT = {'l': (0.14, 0.319), 'r': (-0.14, -0.290)}      # how far his knees and the soles of his boots look outwards as he was made (tangent): measured on the boots, 17.7 and 16.2 degrees
 clips = {}; D = sys.argv[3]; ali = None
 for f in sorted(glob.glob(D + '/*.npz')):
     z = np.load(f); sn = list(z['names']); R0, T = z['rest'], z['pose']; at = lambda q: sn.index(MAP[q]); sp = lambda q: R0[at(q)][:3, 3]; nrm = lambda M: M[..., :3, :3] / np.linalg.norm(M[..., :3, :3], axis=-2, keepdims=True)
@@ -48,6 +49,8 @@ for f in sorted(glob.glob(D + '/*.npz')):
             c = s[0]; A1 = frame(P(c + 'Mid1') - P(c + 'Hand'), P(c + 'Index1') - P(c + 'Pinky1')); B1 = frame(sp(c + 'Mid1') - sp(c + 'Hand'), sp(c + 'Index1') - sp(c + 'Pinky1')); Hh = B1 @ A1.T
             if s[1:] == 'Hand': A = Hh
             else: q = NEXT[s]; d0, d1 = (P(q[:-1]) - P(q[:-2] + '2'), sp(q[:-1]) - sp(q[:-2] + '2')) if q.endswith('-') else (P(q) - P(s), sp(q) - sp(s)); A = swing(Hh @ d0, d1) @ Hh
+        if s[1:] in ('Thigh', 'Shin'): A = frame(sp(NEXT[s]) - sp(s), np.array([0, 0, 1.])) @ frame(P(NEXT[s]) - P(s), np.array([OUT[s[0]][0], 0, 1.])).T      # and his knees look straight ahead
+        if s[1:] in ('Foot', 'Toe'): A = Ro.from_euler('y', -np.arctan(OUT[s[0]][1])).as_matrix()      # Cai stands with his feet turned out, Mixamo's man does not: that must not be added twice
         ali[s] = A
     n = len(T); Wm = {}; loc = np.zeros((n, len(some), 4)); L = {i: np.linalg.inv(rest(parent[i])) @ rest(i) if parent[i] >= 0 else rest(i) for i in order}; k = (P('lThigh')[1] - 0.03) / sp('lThigh')[1]; h0 = T[0][at('pelvis_01')][:3, 3]; hip = np.zeros((n, 3)); inv_name = {ix[s]: s for s in some}
     for i in order:

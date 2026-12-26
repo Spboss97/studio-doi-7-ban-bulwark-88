@@ -36,7 +36,8 @@ func setup(sk: Skeleton3D, mau: Dictionary, parts: Dictionary) -> void:
 	var G := func(n): return skel.get_bone_global_rest(B[n])
 	L1 = G.call("lThigh").origin.distance_to(G.call("lShin").origin); L2 = G.call("lShin").origin.distance_to(G.call("lFoot").origin)
 	for s in "lr":
-		var a: Transform3D = G.call(s + "Foot"); var b: Vector3 = G.call(s + "Toe").origin; ball[s] = {"up": Vector3(0, a.origin.y - 0.0, 0), "back": a.origin - Vector3(b.x, 0, b.z), "basis": a.basis, "toe": G.call(s + "Toe").basis, "h": b.y}
+		var a: Transform3D = G.call(s + "Foot"); var b: Vector3 = G.call(s + "Toe").origin; var str_ := Basis(Vector3.UP, -0.19 if s == "l" else 0.16)      # as he was made his boots look 17 degrees outwards: 7 are enough
+		ball[s] = {"up": Vector3(0, a.origin.y - 0.0, 0), "back": str_ * (a.origin - Vector3(b.x, 0, b.z)), "basis": str_ * a.basis, "toe": str_ * G.call(s + "Toe").basis, "h": b.y}
 	for n in parts: _hang(n, parts[n], mau.rest[n])
 	hipy = clips.idle_tay.hip[0].y; for i in 2: var f := _home(i, at, yaw); feet.append({"p": f, "yaw": yaw, "air": false, "u": 0.0, "p0": f, "y0": yaw, "to": f, "ty": yaw, "T": 0.3, "own": false, "h": 0.08, "wait": 0.0, "pitch0": 0.0, "age": 0.0})
 	cape = Cape.new(); cape.about(skel, B)
@@ -45,6 +46,7 @@ func _hang(n: String, thing: Node3D, r: Dictionary) -> void:      # Blender (x l
 	var m := Basis(Vector3(r.turn[0][0], r.turn[1][0], r.turn[2][0]), Vector3(r.turn[0][1], r.turn[1][1], r.turn[2][1]), Vector3(r.turn[0][2], r.turn[1][2], r.turn[2][2])); var c := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
 	var w := Transform3D(c * m * c.inverse(), Vector3(r.at[0], r.at[2], -r.at[1])); var loc: Transform3D = skel.get_bone_global_rest(B[r.bone]).affine_inverse() * w
 	if n == "kiem": sword = thing; sword_rest = loc; skel.add_child(thing); sword_now = loc; return
+	if n == "bao_kiem": case_ = thing; case_rest = loc; skel.add_child(thing); thing.transform = loc; return
 	var ba := BoneAttachment3D.new(); skel.add_child(ba); ba.bone_name = r.bone; ba.add_child(thing); thing.transform = loc
 
 static func ease_(x: float) -> float: x = clampf(x, 0, 1); return x * x * (3 - 2 * x)
@@ -158,7 +160,7 @@ func _legs(dt: float) -> void:
 			elif f.air and ph < f.ph0 - 0.02: f.u = 1.0
 			if f.air:
 				if f.u < 1.0: f.u = clampf((ph - f.ph0) / (1 - f.ph0), 0, 0.999)
-				var left := (1 - ph) / rate if f.u < 1 else 0.0; var side := Basis(Vector3.UP, hy) * Vector3(0.085 if i == 0 else -0.085, 0, 0); var go := ahead(hy); f.h = lerpf(0.07, 0.17, ease_((sp - 1.5) / 3.0)); _swing(i, f, at + vel * (left + duty / rate * lerpf(0.5, 0.36, ease_((sp - 1.8) / 2.5))) + side + go * 0.02, hy + (0.10 if i == 0 else -0.10))
+				var left := (1 - ph) / rate if f.u < 1 else 0.0; var side := Basis(Vector3.UP, hy) * Vector3(0.085 if i == 0 else -0.085, 0, 0); var go := ahead(hy); f.h = lerpf(0.07, 0.17, ease_((sp - 1.5) / 3.0)); _swing(i, f, at + vel * (left + duty / rate * lerpf(0.5, 0.36, ease_((sp - 1.8) / 2.5))) + side + go * 0.02, hy)
 		elif not f.air and f.wait <= 0 and state == "free" and not feet[1 - i].air:      # standing: a foot that lies wrong is set right
 			var h := _home(i, at, yaw); if f.age > 0.12 and (f.p.distance_to(h) > 0.09 or absf(wrapf(f.yaw - yaw, -PI, PI)) > 0.5): _lift(i, h, yaw, 0.26, 0.0, 0.05)
 	for i in 2:      # nobody leaves a foot behind
@@ -272,7 +274,7 @@ func _pose(dt: float) -> void:
 		for i in 2: _foot(i, inv * _ankle(i), dt)
 	_blade(dt)
 	if skirt: skirt.step(dt)
-	cape.skirt = skirt; cape.sheath = [skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.05, 0), skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.90, 0)] if sword else []
+	cape.skirt = skirt
 	cape.step(dt)
 
 ## Mixamo's motion as it is, legs and all: only the cloth and the sword are ours
@@ -284,12 +286,19 @@ func learn(d: Dictionary) -> void:
 		for i in int(c.n): hips.append(Vector3(c.hip[i * 3], c.hip[i * 3 + 1], c.hip[i * 3 + 2]))
 		for i in int(c.n) * mx_bones.size(): rot.append(Quaternion(c.rot[i * 4], c.rot[i * 4 + 1], c.rot[i * 4 + 2], c.rot[i * 4 + 3]).normalized())
 		mx[k] = {"n": int(c.n), "hip": hips, "rot": rot, "speed": Vector3(c.speed[0], 0, c.speed[1]), "feet": c.feet}
+var mx_was := ""; var mx_from := []; var mx_k := 1.0
 func act_out(c: String, x: float, dt: float, loop: bool, hold: bool) -> void:
+	if c != mx_was:
+		if mx_was != "": mx_from = [skel.global_transform * skel.get_bone_global_pose(B.pelvis_01).origin]; for b in mx_bones: mx_from.append(skel.get_bone_pose_rotation(b)); mx_k = 0.0
+		mx_was = c
+	mx_k = minf(mx_k + dt / 0.22, 1.0); var e := ease_(mx_k)
 	var k: Dictionary = mx[c]; var n: int = k.n; x = fposmod(x, n - 1) if loop else clampf(x, 0, n - 1.001); var a := int(x); var f := x - a; var m := mx_bones.size(); transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	for i in m: skel.set_bone_pose_rotation(mx_bones[i], k.rot[a * m + i].slerp(k.rot[(a + 1) * m + i], f))
-	skel.set_bone_pose_position(B.pelvis_01, _in_root(k.hip[a].lerp(k.hip[a + 1], f))); in_hand = hold; _blade(dt)
+	for i in m: 
+		var q: Quaternion = k.rot[a * m + i].slerp(k.rot[(a + 1) * m + i], f); skel.set_bone_pose_rotation(mx_bones[i], mx_from[i + 1].slerp(q, e) if e < 1 else q)
+	var hp: Vector3 = k.hip[a].lerp(k.hip[a + 1], f); if e < 1: hp.y = lerpf(mx_from[0].y, hp.y, e)
+	skel.set_bone_pose_position(B.pelvis_01, _in_root(hp)); in_hand = hold; _blade(dt)
 	if skirt: skirt.step(dt)
-	cape.skirt = skirt; cape.sheath = [skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.05, 0), skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.90, 0)]; cape.step(dt)
+	cape.skirt = skirt; cape.step(dt)
 
 func pb0(pb: Basis) -> Basis: return pb      # the clips give the hips' turn in the skeleton's room
 func _in_root(p: Vector3) -> Vector3: return skel.get_bone_global_pose(B.root).affine_inverse() * p
@@ -331,9 +340,19 @@ func _tumble(hip: Vector3) -> void:      # the roll: he folds up, goes over once
 		var inv := transform.affine_inverse(); var k := ease_(t / 0.12) if t < 0.12 else 1.0 - ease_((t - 0.46) / 0.13)
 		for i in 2: var s: String = "lr"[i]; var g := inv * _ankle(i); var now := skel.get_bone_global_pose(B[s + "Foot"]); leg(s, g.origin.lerp(now.origin, k), Vector3(0.1 - 0.2 * i, 0.2, 1) if t > 0.44 else spin * Vector3(0, 0.3, 1)); set_world(s + "Foot", Basis(g.basis.get_rotation_quaternion().slerp(now.basis.get_rotation_quaternion(), k)))
 
+var case_: Node3D; var case_rest: Transform3D; var case_turn := Quaternion.IDENTITY
+func _case(dt: float) -> Transform3D:      # the scabbard hangs on a strap: when he goes over, it lies along his thigh and does not stand up in the air. -> its place
+	var pg := skel.get_bone_global_pose(B.pelvis); var a := pg * sword_rest; var up := pg.basis * skel.get_bone_global_rest(B.pelvis).basis.inverse() * Vector3.UP; var w := 1.0 - ease_((up.y - 0.45) / 0.45); var d0 := a.basis.y.normalized(); var d := d0
+	if w > 0: var th := (skel.get_bone_global_pose(B.lShin).origin - skel.get_bone_global_pose(B.lThigh).origin).normalized(); var sh := (skel.get_bone_global_pose(B.lFoot).origin - skel.get_bone_global_pose(B.lShin).origin).normalized(); d = d0.slerp((th + sh * 0.55).normalized(), w * 0.95).normalized()
+	var low := 0.04 - (a.origin.y + d.y * 0.90)
+	if low > 0 and a.origin.y > 0.05: d.y = clampf((0.04 - a.origin.y) / 0.90, -1, 1); var k := sqrt(maxf(1 - d.y * d.y, 0)) / maxf(Vector2(d.x, d.z).length(), 1e-4); d.x *= k; d.z *= k      # nor does it go into the ground
+	case_turn = case_turn.slerp(Quaternion(between(d0, d)), 1 - exp(-22 * dt)); var q := Basis(case_turn); var t_ := Transform3D(q, a.origin - q * a.origin)
+	if case_: case_.transform = t_ * pg * case_rest
+	return t_ * a
 func _blade(dt: float) -> void:      # the sword glides from its place into the hand and back
 	if sword == null: return
-	glide = minf(glide + dt / 0.09, 1.0); var a := skel.get_bone_global_pose(B.pelvis) * sword_rest; var h := skel.get_bone_global_pose(B.rHand) * held; sword.transform = (h.interpolate_with(a, glide) if not in_hand else a.interpolate_with(h, glide)).orthonormalized()
+	var hung := _case(dt); cape.sheath = [hung * Vector3(0, 0.05, 0), hung * Vector3(0, 0.90, 0)]
+	glide = minf(glide + dt / 0.09, 1.0); var a := hung; var h := skel.get_bone_global_pose(B.rHand) * held; sword.transform = (h.interpolate_with(a, glide) if not in_hand else a.interpolate_with(h, glide)).orthonormalized()
 func tip() -> Vector3: return skel.global_transform * sword.transform * Vector3(0, 0.86, 0)
 
 ## The cloak: 15 rows of 14 points on threads, the top row on his shoulders.
@@ -341,10 +360,10 @@ class Cape:
 	static func turned(a: Vector3, b: Vector3) -> Basis: a = a.normalized(); b = b.normalized(); var c := a.cross(b); var s := c.length(); return Basis.IDENTITY if s < 1e-6 else Basis(c / s, atan2(s, a.dot(b)))
 	const R := 15; const N := 16; const HOLD := [1.0, 1.0, 0.40, 0.30, 0.22, 0.16, 0.12, 0.09, 0.065, 0.045, 0.03, 0.02, 0.014, 0.01, 0.01]
 	static var K_S := float(OS.get_environment("K_S") if OS.has_environment("K_S") else "0.65"); static var K_Y := float(OS.get_environment("K_Y") if OS.has_environment("K_Y") else "0.7"); static var K_D := float(OS.get_environment("K_D") if OS.has_environment("K_D") else "0.955"); static var K_C := float(OS.get_environment("K_C") if OS.has_environment("K_C") else "0.2")
-	var sk: Skeleton3D; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var chest := 0; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var two := PackedFloat32Array(); var wide := PackedFloat32Array(); var ready_ := false; var caps := []; var skirt: Skirt; var sheath := []; var test := {"deep": 0.0, "n": 0, "frames": 0}; var wind := Vector3(0.35, 0, 0.2); var last := Vector3.INF; var yaw0 := 0.0; var clock := 0.0
+	var sk: Skeleton3D; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var chest := 0; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var two := PackedFloat32Array(); var wide := PackedFloat32Array(); var ready_ := false; var caps := []; var pel := 0; var off2: Array[Transform3D] = []; var skirt: Skirt; var sheath := []; var test := {"deep": 0.0, "n": 0, "frames": 0}; var wind := Vector3(0.35, 0, 0.2); var last := Vector3.INF; var yaw0 := 0.0; var clock := 0.0
 	func about(s: Skeleton3D, B: Dictionary) -> void:
-		sk = s; chest = B.chest; var g := s.get_bone_global_rest(chest).affine_inverse()
-		for r in R: for c in N: var b: int = B["cape_%02d_%02d" % [r, c]]; ids.append(b); off.append(g * s.get_bone_global_rest(b))
+		sk = s; chest = B.chest; pel = B.pelvis; var gp := s.get_bone_global_rest(pel).affine_inverse(); var g := s.get_bone_global_rest(chest).affine_inverse()
+		for r in R: for c in N: var b: int = B["cape_%02d_%02d" % [r, c]]; ids.append(b); off.append(g * s.get_bone_global_rest(b)); off2.append(gp * s.get_bone_global_rest(b))
 		for i in R * N: var c := i % N; down.append(off[i].origin.distance_to(off[i - N].origin) if i >= N else 0.0); side.append(off[i].origin.distance_to(off[i - 1].origin) if c > 0 else 0.0); wide.append(off[i].origin.distance_to(off[i - 3].origin) if c > 2 else 0.0); two.append(off[i].origin.distance_to(off[i - 2 * N].origin) if i >= 2 * N else 0.0)
 		p.resize(R * N); o.resize(R * N)
 		for q in [["neck", "head", 0.125], ["chest", "neck", 0.180], ["abdomen2", "chest", 0.180], ["pelvis", "abdomen2", 0.185], ["lThigh", "lShin", 0.098], ["rThigh", "rShin", 0.098], ["lShin", "lFoot", 0.072], ["rShin", "rFoot", 0.072]]: caps.append([B[q[0]], B[q[1]], q[2]])
@@ -354,6 +373,7 @@ class Cape:
 		var cur := atan2(W.basis.z.x, W.basis.z.z); var C := []; for q in caps: C.append([W * sk.get_bone_global_pose(q[0]).origin, W * sk.get_bone_global_pose(q[1]).origin, q[2]])
 		if not sheath.is_empty(): C.append([W * sheath[0], W * sheath[1], 0.045])
 		var T := _round(W)      # the skirt as it hangs now
+		var upw := (G.basis * sk.get_bone_global_rest(chest).basis.inverse() * Vector3.UP).normalized(); var tipped := 1.0 - smoothstep(0.35, 0.85, upw.y); var GP := W * sk.get_bone_global_pose(pel); var fall := Vector3(0, -9.8, 0).lerp(-upw * 9.8, tipped * 0.85)      # bent low or head over heels: it stays on his back
 		clock += dt; var h := dt * 0.5; var gust := wind * (0.7 + 0.5 * sin(clock * 1.3)) * 2.0
 		if last != Vector3.INF:      # most of his own movement and turning goes to the cloak at once: only the rest throws it about
 			var turn := Basis(Vector3.UP, wrapf(cur - yaw0, -PI, PI) * K_Y); var go := (G.origin - last) * K_S
@@ -362,7 +382,8 @@ class Cape:
 		for sub in 2:
 			for i in R * N:
 				if i < 2 * N: var w: Vector3 = G * off[i].origin; o[i] = w; p[i] = p[i].lerp(w, 1.0 if sub else 0.5); continue
-				var v := (p[i] - o[i]) * K_D; o[i] = p[i]; p[i] += v.limit_length(0.12) + (Vector3(0, -9.8, 0) + gust) * h * h; p[i] = p[i].lerp(G * off[i].origin, HOLD[i / N])      # it lies on his back above, and hangs free below
+				var v := (p[i] - o[i]) * K_D; o[i] = p[i]; p[i] += v.limit_length(0.12) + (fall + gust * (1.0 - tipped)) * h * h; var ro := i / N; var home: Vector3 = G * off[i].origin; if tipped > 0: home = home.lerp(GP * off2[i].origin, tipped * smoothstep(3.0, 9.0, ro))
+				p[i] = p[i].lerp(home, maxf(HOLD[ro], tipped * 0.30))      # it lies on his back above, and hangs free below
 			for it in 4:
 				for i in range(2 * N, R * N):
 					var d := p[i] - p[i - N]; var l := maxf(d.length(), 1e-5); var e := d * (1.0 - down[i] / l)
@@ -378,7 +399,7 @@ class Cape:
 						for c in C:
 							var ab: Vector3 = c[1] - c[0]; var k := clampf((q - c[0]).dot(ab) / maxf(ab.length_squared(), 1e-6), 0, 1); var m: Vector3 = c[0] + ab * k; var d := q - m; var l := d.length(); if l < c[2] and l > 1e-5: q = m + d * (c[2] / l)
 						if not T.is_empty(): q = _off(q, T, 0.045)
-						q.y = maxf(minf(q.y, p[N + i % N].y - K_C * 0.07 * (i / N - 1)), 0.015); p[i] = q      # never over his shoulders
+						q.y = maxf(minf(q.y, p[N + i % N].y - K_C * 0.07 * (i / N - 1) + tipped * 2.0), 0.015); p[i] = q      # never over his shoulders
 		test.frames += 1
 		if not T.is_empty(): for i in range(2 * N, R * N): var dp := p[i].distance_to(_off(p[i], T, 0.004)); if dp > 0.004: test.n += 1; test.deep = maxf(test.deep, dp)
 		var inv := G.affine_inverse()
