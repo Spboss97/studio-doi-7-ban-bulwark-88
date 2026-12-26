@@ -120,8 +120,9 @@ def scatter():
             a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(x, y, 500)), 'DuoiTan', 'DuoiTan_%d%d' % (i, j)); b = a.get_actor_bounds(False)[1]; q = a.get_actor_scale3d(); a.set_actor_scale3d(V(q.x * w / 2 / b.x, q.y * w / 2 / b.y, q.z * 4000 / b.z)); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,))
     say('scatter %.0f s' % (time.time() - t))
 PHOTOS = ('periwinkle_plant', 'dandelion_01', 'flower_heliophila', 'flower_gazania', 'flower_ursinia', 'flower_empodium', 'flower_stinkkruid')
-def flower_stuff():      # the sculpted flowers (hoa.py) and the photographed ones
-    global KIND; table = {'leaf': mat('M_La'), 'leafage': mat('M_LaBui')}; names = sorted({f[:-4] for f in os.listdir(SRC) if f.endswith('.glb') and f.split('_')[0] in ('chuong', 'luu', 'cuc', 'anh', 'thach', 'co', 'nam', 'hong') and f[:-4].split('_')[-1].isdigit()})
+def flower_stuff(): d.say = say; _flower_stuff()
+def _flower_stuff():      # the sculpted flowers (hoa.py) and the photographed ones
+    chat.leaf('M_Hoa', .30); chat.leaf('M_CoVang', .10); d.plants(); lib.save_directory(chat.HOME, False, True); table = {'leaf': mat('M_La'), 'leafage': mat('M_LaBui'), 'petal': mat('M_Hoa'), 'straw': mat('M_CoVang')}; names = sorted({f[:-4] for f in os.listdir(SRC) if f.endswith('.glb') and f.split('_')[0] in ('chuong', 'luu', 'cuc', 'anh', 'thach', 'co', 'nam', 'hong') and f[:-4].split('_')[-1].isdigit()})
     for n in names:
         nhap.bring([(SRC + '/%s.glb' % n, NAN + n)])
         for p in lib.list_assets(NAN + n, True):

@@ -36,7 +36,7 @@ def stuff():
 def plants():
     T = lambda n: MAU + '%s/%s/Textures/%s' % (n, n, n)
     pic = lambda n: next(p.split('.')[0] for p in lib.list_assets(MAU + n + '/' + n + '/Textures') if '_diff' in p and 'glass' not in p)
-    for name, n, tint, grey, lum in (('M_CoKho', 'grass_medium_01', (1.0, .82, .42, 1), .22, .72), ('M_CoXanh', 'grass_medium_02', (.86, .84, .52, 1), .15, .66), ('M_DuongXi', 'fern_02', (1.12, .82, .42, 1), .18, .72), ('M_CoDai', 'weed_plant_02', (.80, .84, .60, 1), .12, .68), ('M_BuiVang', 'celandine_01', (.90, .88, .55, 1), .12, .72)):
+    for name, n, tint, grey, lum in (('M_CoKho', 'grass_medium_01', (1.0, .86, .50, 1), .22, 2.3), ('M_CoXanh', 'grass_medium_02', (.90, .92, .58, 1), .15, 1.9), ('M_DuongXi', 'fern_02', (1.12, .86, .46, 1), .18, .9), ('M_CoDai', 'weed_plant_02', (.84, .90, .62, 1), .12, 1.35), ('M_BuiVang', 'celandine_01', (.96, .94, .60, 1), .12, .95)):
         chat.card(name, (pic(n), T(n) + '_nor_gl', None), tint, grey, 0, lum, .35, .7, .66, .2); m = lib.load_asset(chat.HOME + '/' + name)
         for p in lib.list_assets(MAU + n, True):
             o = lib.load_asset(p)
