@@ -456,15 +456,17 @@ def painted(n, x, y):      # how much of one layer lies there
     if n not in _P: _P[n] = np.fromfile(OUT + '/r_lop_%s.f32' % n, '<f4').reshape(NY, N)
     k = (N - 1) / (2 * HALF); return map_coordinates(_P[n], [(TOP - np.asarray(y, float)) * k, (np.asarray(x, float) + HALF) * k], order=1, mode='nearest')
 _SHUT = []
-def shut(lie):      # along the whole coast: 0 where the wall of beds begins or stops, 1 from five metres on
+def girdle(lie):      # along the whole coast: line, way out, brow, how much of the wall of beds stands there, and 0 where it begins or stops, 1 from five metres on. Gaps under three metres are walled
     if not _SHUT:
-        l = line(); m = len(l); d = unit(np.gradient(np.take(l, np.arange(-40, m + 40), axis=0, mode='wrap'), axis=0))[40:-40]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(l - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); cl = solid(*(l - o * .5).T)[1]; q = rim(*(l - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(l[:, 1] < -165, q, cl)); off = np.r_[w, w, w] <= .06; i = np.arange(3 * m); a = np.maximum.accumulate(np.where(off, i, -10 ** 6)); c = np.minimum.accumulate(np.where(off, i, 10 ** 6)[::-1])[::-1]; _SHUT.append(smooth(0, 5., np.minimum(i - a, c - i)[m:2 * m] * .25 - .4))
+        from scipy.ndimage import grey_closing
+        l = line(); m = len(l); d = unit(np.gradient(np.take(l, np.arange(-40, m + 40), axis=0, mode='wrap'), axis=0))[40:-40]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(l - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); tp = np.maximum(gaussian_filter1d(tp, 3, mode='wrap'), gaussian_filter1d(tp, 1, mode='wrap')); cl = solid(*(l - o * .5).T)[1]; q = rim(*(l - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(l[:, 1] < -165, q, cl)); w = grey_closing(w, 13, mode='wrap')
+        off = np.r_[w, w, w] <= .06; i = np.arange(3 * m); a = np.maximum.accumulate(np.where(off, i, -10 ** 6)); c = np.minimum.accumulate(np.where(off, i, 10 ** 6)[::-1])[::-1]; _SHUT.append((l, o, tp, w, smooth(0, 5., np.minimum(i - a, c - i)[m:2 * m] * .25 - .4)))
     return _SHUT[0]
 def cliffs(i, n):
     """a stretch of the coast: the wall of beds before the land's edge"""
-    l = line(); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; d = unit(np.gradient(np.take(l, np.arange(k[0] - 40, k[0] - 40 + len(k) + 80), axis=0, mode='wrap'), axis=0))[40:-40]; p = l[k]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(p - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); tp = np.maximum(gaussian_filter1d(tp, 3, mode='nearest'), gaussian_filter1d(tp, 1, mode='nearest')); cl = solid(*(p - o * .5).T)[1]; q_ = rim(*(p - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(p[:, 1] < -165, q_, cl)); b = Body(); on = np.flatnonzero(w > .02); fold = shut(lie)[k]
+    l, o, tp, w, fold = girdle(lie); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; p, o, tp, w, fold = [q[k] for q in (l, o, tp, w, fold)]; b = Body(); on = np.flatnonzero(w > .02)
     for g in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
-        if len(g) > 12: bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), mix(SEA - 3.6, SEA - 9., w[g]), SEA, lambda x, y: lie(x, y) - (1 - w[g]) * (tp[g] + 3.6 - SEA), fold=fold[g], grassy=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest'))); b.join(q)
+        if len(g) > 12: bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), mix(SEA - 3.6, SEA - 9., w[g]), SEA, lambda x, y: lie(x, y) - (1 - w[g]) * (tp[g] + 3.6 - SEA), fold=fold[g], land=lie, grassy=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest'))); b.join(q)
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
     return b
 CHUNKS = 28
