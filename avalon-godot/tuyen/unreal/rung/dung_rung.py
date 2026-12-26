@@ -55,7 +55,7 @@ def crowns():      # the leaves and barks of the grown trees: photographs with t
     R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'; T = ('/Game/Rung/La/T_LaCay_C', '/Game/Rung/La/T_LaCay_N', None); C = R + find('T_Conifer_Foliage_01'); C = (C + '_CA', C + '_NT', None)
     chat.card('M_LaVang', T, (.94, .90, .82, 1), 0, 0, .74, .6, .85, .58, .5); chat.card('M_LaCam', T, (1.0, .56, .40, 1), .08, 0, .74, .6, .85, .58, .6); chat.card('M_LaXanh', T, (.52, .80, .40, 1), .10, 0, .62, .5, .85, .58, .35)      # gold, fire, late green
     chat.card('M_ThongXanh', C, (.95, .96, .92, 1), .10, 0, 1.05, .45, .5, .6, .15); chat.card('M_ThongGi', C, (1.35, .92, .60, 1), .20, 0, 1.05, .45, .5, .6, .3); chat.loose('M_LaThat'); chat.loose('M_LaThatSang', .5); chat.loose('M_LaBui', 0., 5.)
-    chat.wood('M_VoBach', 'japanese_sycamore', (.92, .90, .86, 1), .05, scale=.7, grey=.15, bite=1.2); chat.wood('M_VoThong', 'pine_bark', (.80, .78, .76, 1), .08, scale=.8, grey=.15, bite=1.5)
+    chat.wood('M_VoBach', 'japanese_sycamore', (.62, .60, .56, 1), .05, scale=.7, grey=.15, bite=1.2); chat.wood('M_VoThong', 'pine_bark', (.80, .78, .76, 1), .08, scale=.8, grey=.15, bite=1.5)
 def find(n):
     for p in lib.list_assets('/ProceduralVegetationEditor/SampleAssets', True):
         if p.split('.')[-1] == n + '_CA': return p.split('.')[0][:-3].replace('/ProceduralVegetationEditor/SampleAssets/StarterContent/', '')
