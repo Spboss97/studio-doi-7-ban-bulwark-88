@@ -67,7 +67,7 @@ def bodies(only=None):
         for p in lib.list_assets(NAN + n, True):
             o = lib.load_asset(p)
             if not isinstance(o, unreal.StaticMesh): continue
-            dress(o, table); s = o.get_editor_property('nanite_settings'); put(s, enabled=n != 'stream'); o.set_editor_property('nanite_settings', s); k += 1
+            dress(o, table); s = o.get_editor_property('nanite_settings'); put(s, enabled=n != 'stream'); n.startswith(('fallen', 'rust', 'ember')) and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); k += 1
             if n in ('bridge', 'ruin', 'gate', 'palisade_a', 'palisade_b', 'cliff_a', 'cliff_b') or n.startswith(('oak_', 'rock_', 'trunk_')): put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     lib.save_directory(NAN, False, True); say('bodies', k, [str(q.material_slot_name) for q in body('ruin').static_materials])
 def body(n):
