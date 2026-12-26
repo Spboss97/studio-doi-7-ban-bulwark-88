@@ -151,7 +151,7 @@ def strip(j):
         for n in W: g = W[n].copy(); g[far] = mix(W[n][far], o[n], t[far]); W[n] = g
     W = paint(W, steep); return h[c].astype('<f4'), {n: q[c].astype('<f4') for n, q in W.items()}
 def land(pool, part=None):      # part: only the rows between these y (from, to, from, to ...), the rest is kept; files of a smaller land first grow to the north
-    e = np.linspace(0, NY, 97).astype(int)
+    e = np.linspace(0, NY, 61).astype(int)
     if part:
         for f in ['r_cao'] + ['r_lop_' + n for n in ('Path', 'Gravel', 'Moss', 'Leaf', 'Earth', 'Sand')]:
             o = np.fromfile(OUT + '/%s.f32' % f, '<f4')
@@ -755,6 +755,8 @@ def stand_all(places, lamps, trees_, fires, windows, burns):
                 if p['mesh'] == 'lamp' and np.hypot(l[0] - x, l[1] - y) < 1.5: l[0] += p['x'] - x; l[1] += p['y'] - y; l[2] += float(lie(at(p['x']), at(p['y']))[0] - lie(at(x), at(y))[0])
     settle(places, trees_)
 WIDTH = dict(rock_0=1.7, rock_1=1.2, rock_2=.85, rock_3=.55, rock_4=.5, rock_5=.4, trunk=1.5, stump=.5, crag=2.4, gold_rock=.9, dune=.35, hibiscus=.7, broadleaf=.6, reed=.3, blue=.2, gold=.25, caps=.4, relic=.35, bench=.8, woodpile=.9, netrack=1.2, ember=.3, rust=.4, scrub=.4, menhir=.5, milestone=.3, sign=.2, lamp=.2, coral=.4, q_tomb=.45, q_gnarl=1., q_grave=.9, q_crypt=2.6, arcade=2.5, altar=.8, star=.2, shell=.2)
+HARD = dict(cabin=3.6, stilts=3., lamp=.35, sign=.35, bench=.9, milestone=.35, altar=1.6, menhir=.7, woodpile=1.2, well=1.2, timber_=5., q_tomb=.7, q_grave=.7, q_crypt=2.6, fire=1.1, netrack=1.4, tower=5.)      # how far from its middle a thing fills the ground
+p_small = lambda n: n.startswith('rock_') and n[5] in '2345'
 def settle(places, trees_):
     """nothing hangs over a slope: what lies loose goes down to the lowest ground under its foot; small plants on a wall of rock are left out"""
     key = lambda n: n if n in WIDTH else next((k for k in sorted(WIDTH, key=len, reverse=True) if n.startswith(k + '_') or n == k), None); a = np.arange(8) * np.pi / 4; l = [p for p in places if key(p['mesh'])]; x, y, w = [np.array([f(p) for p in l]) for f in (lambda p: p['x'], lambda p: p['y'], lambda p: WIDTH[key(p['mesh'])] * p['size'])]; c = lie(x, y); g = np.sort(lie(x[:, None] + np.cos(a) * w[:, None], y[:, None] + np.sin(a) * w[:, None]), 1); down = np.minimum(g[:, 1] - c, 0); steep = (g[:, -2] - g[:, 1]) / (2 * w); n = gone = 0; out = set()
@@ -762,8 +764,17 @@ def settle(places, trees_):
         if not -.75 < p['z'] - c[i] < .75 or p['mesh'].startswith('q_crow'): continue      # laid at a height of its own
         big = p['mesh'].startswith(('rock', 'chalk', 'stump', 'trunk', 'q_gnarl')); most = .8 if big else .7
         if steep[i] > most and not p['mesh'].startswith(('lamp', 'sign', 'bench', 'milestone', 'menhir', 'altar', 'arcade', 'crag', 'q_grave', 'q_crypt', 'woodpile', 'netrack')): out.add(id(p)); continue
+        if p['mesh'][:5] == 'rock_' and p['mesh'][5] in '2345' and steep[i] > .5: out.add(id(p)); continue      # a loose stone would have rolled down
         if down[i] < -.05: p['z'] += float(max(down[i], -1.1 * w[i] - .2)) * (1. if not big else 1.05); n += 1
-    places[:] = [p for p in places if id(p) not in out]
+    # loose stones: none on a road, none in a house, a tomb, a lamp or a bench; every one bedded in the lowest ground under it
+    stone = [i for i, p in enumerate(l) if p['mesh'].startswith(('rock_', 'gold_rock', 'chalk')) and id(p) not in out and c[i] > SEA - .2]; small = {i for i in stone if p_small(l[i]['mesh'])}; road = np.min([dist(q, x[stone], y[stone])[0] for q in [*WAYS, *Q.NW]], 0) if stone else []
+    hard = [(p['x'], p['y'], next(v for k, v in HARD.items() if p['mesh'].startswith(k)) * p['size']) for p in places if p['mesh'].startswith(tuple(HARD))]; from scipy.spatial import cKDTree; T = cKDTree(np.array(hard)[:, :2]); R_ = np.array(hard)[:, 2]; bed = 0
+    for i, r_ in zip(stone, road):
+        p = l[i]; k = T.query_ball_point((x[i], y[i]), 8.); touch = any(np.hypot(hard[j][0] - x[i], hard[j][1] - y[i]) < R_[j] + w[i] * .55 for j in k)
+        if i in small and (r_ < 1.25 + w[i] or touch): out.add(id(p)); continue
+        low = float(g[i, 0]) - .10 * w[i]
+        if p['z'] > low: p['z'] = low; bed += 1
+    print('loose stones: %d, bedded %d' % (len(stone), bed)); places[:] = [p for p in places if id(p) not in out]
     for p in places:
         if p['mesh'].startswith('q_crow') and p['z'] - lie(at(p['x']), at(p['y']))[0] > .5 and p['y'] < 215:      # a crow goes with the stone it sits on
             t = min((q for q in l if q['mesh'].startswith('q_tomb')), key=lambda q: np.hypot(q['x'] - p['x'], q['y'] - p['y'])); i = l.index(t); p['z'] += float(t['z'] - (c[i] - .05))
