@@ -11,13 +11,14 @@ def stuffs(): nhap.surfaces(say); chat.noithat(); lib.save_directory(chat.HOME, 
 def awnings(): chat.awning(); say('awning')
 def small_stuffs(): chat.smalls(); say('little things')
 def farm_stuffs(): chat.farm(); lib.save_directory(chat.HOME, False, True); say('farm stuffs')
-MORE = []
+MORE = []; MORE_ONLY = True      # False: dress again what is there already
 def bring(names, table, solid=(), leafy=(), most=75):      # in small bites: between two jobs the editor clears its memory
     t = time.time(); k = 0; lost = set(); table = {a: mat(b) for a, b in table.items()}; assert all(table.values()), [a for a, b in table.items() if not b]
     book = SRC + '/nha-da-nhap.json'; had = json.load(open(book)) if os.path.exists(book) else {}
     for n in names:
         f = SRC + '/%s.glb' % n; sign = '%d' % os.path.getmtime(f); fresh = had.get(n) != sign or not lib.does_directory_exist(NAN + n)
         if fresh and time.time() - t > most: say('MORE to do from ' + n); MORE.append(n); break
+        if not fresh and MORE_ONLY: continue
         if fresh: nhap.bring([(f, NAN + n)])
         for p in lib.list_assets(NAN + n, True):
             o = lib.load_asset(p)
