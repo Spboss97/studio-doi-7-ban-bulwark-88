@@ -44,8 +44,8 @@ if __name__ == '__main__':
     # blades
     V, N, G_near = g['v'], g['n'], g['near']; A = np.linalg.norm(np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]), axis=1) * (g['far'][f].mean(1) < .72); q = RNG.choice(len(f), blades, p=A / A.sum()); W = RNG.dirichlet((1, 1, 1), blades); P = (V[f[q]] * W[..., None]).sum(1); K = (N[f[q]] * W[..., None]).sum(1); K /= np.linalg.norm(K, axis=1, keepdims=True); d = K * RNG.uniform(.35, 1., (blades, 1)) + np.array([0, 0, -.75]) + RNG.normal(size=(blades, 3)) * .28; d /= np.linalg.norm(d, axis=1, keepdims=True); S = np.cross(d, RNG.normal(size=(blades, 3))); S /= np.linalg.norm(S, axis=1, keepdims=True); L = RNG.uniform(.022, .062, (blades, 1)) * np.where(RNG.random((blades, 1)) < .08, 1.6, 1); r = .0034 * RNG.uniform(.7, 1.5, (blades, 1)); mid = P + d * L * .55; tip = P + d * L + np.array([0, 0, -.25]) * L
     bv = np.stack([P - S * r, P + S * r, mid - S * r * .8, mid + S * r * .8, tip], 1).reshape(-1, 3); a = np.arange(blades)[:, None] * 5; bf = np.concatenate([a + [0, 1, 3], a + [0, 3, 2], a + [2, 3, 4]]); al = np.tile([0, 0, .55, .55, 1.], blades); tone = np.repeat(RNG.random(blades), 5); np.savez(out + '/la.npz', v=bv.astype('f4'), f=bf.astype('i4'), n=np.repeat(K, 5, 0).astype('f4'), uv=np.stack([np.tile([0, 1, .1, .9, .5], blades), al], 1).astype('f4'), h=al.astype('f4'), luck=tone.astype('f4'), near=np.repeat((G_near[f[q]] * W).sum(1), 5).astype('f4'))
-    parts = {k: ([], [], [], 0) for k in ('cap', 'gills', 'stem', 'tooth')}; count = {k: 0 for k in parts}
-    def put(k, vv, ff, uu): parts[k][0].append(vv); parts[k][1].append(ff + count[k]); parts[k][2].append(uu); count[k] += len(vv)
+    parts = {k: ([], [], [], 0) for k in ('cap', 'gills', 'stem', 'tooth')}; count = {k: 0 for k in parts}; WHO = {k: [] for k in parts}; BASE = []
+    def put(k, vv, ff, uu): parts[k][0].append(vv); parts[k][1].append(ff + count[k]); parts[k][2].append(uu); count[k] += len(vv); WHO[k].append(np.full(len(vv), len(BASE) - 1))
     allv = np.concatenate([V[::3], v[::4]]); alln = np.concatenate([N[::3], n[::4]])
     L_ = spots(); [L_.append(((s * x, y, z), R)) for s in (-1, 1) for x, y, z, R in ((.42, -1.42, 8.2, .15), (.30, -1.50, 8.12, .07), (.54, -1.36, 8.2, .06), (1.45, .15, 8.2, .08))]; allv = np.concatenate([allv, hv[::3]]); alln = np.concatenate([alln, hn[::3]])
     for j, (p, R) in enumerate(L_):
@@ -53,12 +53,14 @@ if __name__ == '__main__':
         if p[1] < 0 and p[2] < 7.5 or abs(p[0]) > 2.0 and p[2] > 6.3:
             c_ = (np.abs(allv[:, 0] - p[0]) < .10) & (np.abs(allv[:, 2] - p[2]) < .10); i = np.flatnonzero(c_)[allv[c_, 1].argmin()] if c_.any() else i
         b_, k = allv[i], alln[i]; tl = np.array([k[0] * .30, min(k[1], .3) * .30]); Hh = R * RNG.uniform(1.10, 1.40); b_ = b_ + k * [.05, .10, 0] + (k * .10 if p[1] > .3 else 0)
+        BASE.append(b_)
         for name, vv, ff, uu in mushroom(R, Hh, b_ - k * .03, tl, j): put(name, vv, ff, uu)
         for e in range(2 if R > .15 else 1):      # little ones at the foot
             q_ = b_ + RNG.normal(size=3) * R * [.9, .9, .4]; i2 = near(allv, q_); r2 = R * RNG.uniform(.2, .34)
+            BASE.append(allv[i2])
             for name, vv, ff, uu in mushroom(r2, r2 * 1.5, allv[i2], tl + RNG.normal(size=2) * .2, j * 9 + e): put(name, vv, ff, uu)
     for s, z, fz, xs in ((1, 7.335, -1, np.linspace(-.17, .17, 8)), (-1, 6.995, 1, np.linspace(-.17, .17, 8))):      # teeth
         for i, x in enumerate(xs):
             big = i in (1, 6); l = (.115 if big else .062) * RNG.uniform(.85, 1.1); r = .023 if not big else .026; vv, ff, uu = lathe([(r, -.03), (r * 1.05, .2 * l), (r * .8, .6 * l), (r * .35 if not big else r * .3, .93 * l), (.001, l)], 14); vv[:, 1] *= .8; vv[:, 2] *= fz; ff = ff if fz > 0 else ff[:, ::-1]; put('tooth', vv + [x, -1.60 + 1.3 * x * x, z - .10 * (abs(x) / .17) ** 2 * s * .5], ff, uu)
-    for k, (a_, b_, u_, _) in parts.items(): vv, ff = np.concatenate(a_), np.concatenate(b_); np.savez(out + '/%s.npz' % k, v=vv, f=ff, uv=np.concatenate(u_), n=normals(vv, ff)); print(k, len(vv))
+    for k, (a_, b_, u_, _) in parts.items(): vv, ff = np.concatenate(a_), np.concatenate(b_); np.savez(out + '/%s.npz' % k, v=vv, f=ff, uv=np.concatenate(u_), who=np.concatenate(WHO[k]), base=np.array(BASE), n=normals(vv, ff)); print(k, len(vv))
     print('all %.0fs' % (time.time() - t))

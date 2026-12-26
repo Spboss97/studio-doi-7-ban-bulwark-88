@@ -12,7 +12,10 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 - Bộ nặn: `tuyen/unreal/than-cay/`. `than.py` thân, `dau.py` đầu và gạc và râu, `reu.py` rêu và nấm và răng, `anh_chat.py` ảnh texture, `canh.py` ráp trong Blender, vẽ ảnh, xuất `.glb`. Tất cả là hình nặn mới, không dùng Pixal3D.
 - 12 chất liệu, mỗi loại một bộ texture riêng: vỏ gỗ, gỗ mặt, vuốt, rêu, lá rêu, mũ nấm, phiến nấm, thân nấm, răng, miệng, mắt, lõi sáng.
 - Bản nhẹ cho Unreal khoảng 955 nghìn tam giác, cao 3,7 m. Tệp `.blend` và `.glb` không nằm trong kho vì nặng; chạy lại bộ nặn là ra.
-- **Chưa có:** xương, động tác. **Chưa thử:** trong Unreal và trong Godot.
+- Xương: 65 cái, tên theo kiểu Unreal (`root pelvis spine_01..03 upperarm_l ...`), đủ 5 ngón mỗi tay, hàm, ba chuỗi râu, dải rêu trước bụng. `xuong.py` xương và trọng số, `dong_tac.py` động tác, `gan_xuong.py` gắn và xuất, `quay.py` quay phim.
+- 10 động tác, 30 hình một giây, đứng tại chỗ: `idle walk run attack1` (vuốt) `attack2` (đập đất) `attack3` (giậm chân) `howl hit stun die`. Tốc độ để chân không trượt: đi 0,93 m/giây, chạy 2,6 m/giây. Lúc chạm: vuốt 0,72 giây, đập đất 0,95 giây, giậm 0,78 giây.
+- Đã mở `.glb` bằng Godot 4.8: xương khớp số gốc. **Chưa thử:** trong Unreal; chưa đặt vào map hay gắn luật chiến đấu.
+- Godot bỏ các đường chuyển động đứng yên đúng tư thế gốc: khi đổi động tác, gọi `reset_bone_poses()` hoặc dùng AnimationTree.
 
 ## 25/12: đưa quái có sẵn sang Unreal, hợp với rừng thu (Quản lý 2, theo lời chủ dự án)
 

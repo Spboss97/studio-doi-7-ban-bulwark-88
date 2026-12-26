@@ -13,10 +13,10 @@ def frames(C, up=(0, -1, 0)):
     for i in range(len(C)): a = a - T[i] * (a @ T[i]); a /= np.linalg.norm(a) + 1e-9; A[i] = a
     return T, A, np.cross(T, A)
 class Clay:
-    def __init__(s): s.a, s.b, s.ra, s.rb, s.n, s.s0, s.kind, s.sid = [], [], [], [], [], [], [], []; s.count = 0
+    def __init__(s): s.a, s.b, s.ra, s.rb, s.n, s.s0, s.kind, s.sid = [], [], [], [], [], [], [], []; s.count = 0; s.tag = ''; s.tags = []
     def strand(s, P, R, kind=0):      # kind 0 rope with grain, 1 smooth, 2 heart (under the ropes)
         P = np.asarray(P, float); R = np.broadcast_to(np.asarray(R, float), len(P)); _, A, _ = frames(P); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-        s.a.append(P[:-1]); s.b.append(P[1:]); s.ra.append(R[:-1]); s.rb.append(R[1:]); s.n.append(A[:-1]); s.s0.append(l[:-1]); s.kind.append(np.full(len(P) - 1, kind)); s.sid.append(np.full(len(P) - 1, s.count)); s.count += 1
+        s.a.append(P[:-1]); s.b.append(P[1:]); s.ra.append(R[:-1]); s.rb.append(R[1:]); s.n.append(A[:-1]); s.s0.append(l[:-1]); s.kind.append(np.full(len(P) - 1, kind)); s.sid.append(np.full(len(P) - 1, s.count)); s.count += 1; s.tags.append(s.tag)
     def bundle(s, P, n, rs, twist=.6, weave=.10, heart=.86, m=0, ends=(.55, .55), part=(0, 1), up=(0, -1, 0), loose=0.):
         """P rows: x y z, half width across, half depth; n ropes of radius rs wound around"""
         P = np.asarray(P, float); L = np.linalg.norm(np.diff(P[:, :3], axis=0), axis=1).sum(); m = m or int(np.clip(L / .07, 14, 90)); Q = cat(P, m); C, W, D = Q[:, :3], Q[:, 3], Q[:, 4]; T, A, B = frames(C, up); t = np.linspace(0, 1, m)

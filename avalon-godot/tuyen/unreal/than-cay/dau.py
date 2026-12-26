@@ -10,7 +10,7 @@ def antlers():      # way (x, forwards, z, thickness) of the right side; the lef
             [(1.66, -.25, 8.12, .06), (1.92, -.18, 8.26, .05), (2.02, -.12, 8.48, .038), (1.94, -.1, 8.62, .013)],
             [(.86, 1.36, 8.56, .05), (1.0, 1.46, 8.66, .04), (1.04, 1.5, 8.80, .012)], [(1.95, -.8, 8.30, .045), (2.12, -.7, 8.26, .03), (2.24, -.66, 8.34, .011)]]
 def head():
-    c = Clay(); st = lambda P, R, k=3, m=20: c.strand(cat([(p[0], -p[1], p[2]) for p in P], m), np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(R)), R), k)
+    c = Clay(); c.tag = 'face'; st = lambda P, R, k=3, m=20: c.strand(cat([(p[0], -p[1], p[2]) for p in P], m), np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(R)), R), k)
     st([(0, 1.02, 7.98), (0, 1.16, 7.70), (0, 1.12, 7.25)], [.34, .37, .30]); st([(0, .7, 7.7), (0, 1.1, 7.6)], [.40, .36]); st([(0, .9, 7.6), (0, 1.08, 7.12)], [.34, .30])
     for s in (-1, 1):
         X = lambda *P: [(s * p[0],) + tuple(p[1:]) for p in P]
@@ -28,14 +28,17 @@ def head():
         for i in range(6): u = i / 5; st(X((.20 + .16 * u, 1.62 - .16 * u, 7.50), (.25 + .14 * u, 1.55 - .2 * u, 7.33), (.27 + .12 * u, 1.45 - .22 * u, 7.10)), [.014, .030, .016], 3, 12)
         e = X((.40, 1.10, 7.66), (.56, 1.04, 7.80), (.74, .95, 7.92), (.90, .86, 8.06)); st(e, [.055, .05, .035, .012], 3); st(X((.40, 1.12, 7.50), (.55, 1.10, 7.56), (.72, 1.0, 7.74), (.90, .86, 8.06)), [.05, .042, .032, .012], 3)      # ear
         for u in np.linspace(.15, .85, 6): st(X((.40, 1.07, 7.66 - .16 * u), (.56, 1.02, 7.80 - .24 * u), (.73, .945, 7.92 - .18 * u), (.90, .86, 8.06)), [.03, .024, .02, .01], 3)
+        c.tag = 'horn'
         for k, A in enumerate(antlers()):
             A = np.array(A); A[:, :3] += RNG.normal(size=(len(A), 3)) * .018; A[1:, 2] += .012 * s; n = 13 if k == 0 else 10 if k == 1 else 8; w = A[:, 3]; rs = w.max() * .36
             Q = cat(A, 60); wob = 1 + .10 * np.sin(np.linspace(0, 17, 60) + k); c.bundle(np.stack([s * Q[:, 0], -Q[:, 1], Q[:, 2], Q[:, 3] * wob, Q[:, 3] * wob], 1), n, 1., s * 2.2, .09, .84, m=60, ends=(1, 1)) if False else None
             C = np.stack([s * Q[:, 0], -Q[:, 1], Q[:, 2]], 1); T, N, B = frames(C, (0, 0, 1)); R = Q[:, 3] * wob; c.strand(C, R * .84, 2); t = np.linspace(0, 1, 60)
             for i in range(n): th = 6.283 * i / n + RNG.uniform(-.2, .2) + s * 2.4 * t + .2 * np.sin(t * 8 + i); q = R * (.80 + .07 * np.sin(t * 9 + 2 * i)); c.strand(C + (N * np.cos(th)[:, None] + B * np.sin(th)[:, None]) * q[:, None], R * RNG.uniform(.26, .42), 0)
         for i in range(9): u = i / 8; st(X((.05 + .08 * u, 1.62 - .15 * u, 7.80), (.16 + .1 * u, 1.50 - .25 * u, 7.98), (.32 + .1 * u, 1.36 - .15 * u, 8.08), (.60, 1.15, 8.18)), [.02, .045, .055, .03], 0)      # roots of the antlers
+        c.tag = 'face'
     [st(X_, [.012, .026, .012], 3, 14) for s in (-1, 1) for X_ in ([(s * .10, 1.74, 7.79), (s * .24, 1.68, 7.90), (s * .36, 1.50, 7.95)], [(s * .30, 1.60, 7.47), (s * .38, 1.48, 7.45), (s * .43, 1.32, 7.52)], [(s * .12, 1.68, 7.60), (s * .22, 1.68, 7.555), (s * .34, 1.57, 7.575)], [(s * .02, 1.72, 7.70), (s * .035, 1.66, 7.82), (s * .06, 1.58, 7.92)])]
     st([(0, 1.58, 7.78), (0, 1.745, 7.62), (0, 1.835, 7.495), (0, 1.80, 7.45)], [.05, .06, .078, .05])      # nose
+    c.tag = 'beard'
     # beard: roots along jaw and cheek, out, then down over the chest
     for ring, (N_, R0, down, out) in enumerate(((15, .060, 0, .85), (17, .062, .10, 1.05), (17, .058, .24, 1.3), (11, .052, .3, 1.55))):
         for i in range(N_):
@@ -55,4 +58,4 @@ def cut(D, lo, h):      # sockets, nostrils and the open mouth
     hole((0, -1.62, 7.165), (.215, .26, .170), .02)
     for s in (-1, 1): hole((s * .205, -1.72, 7.640), (.125, .22, .046), .012, s * .30); hole((s * .062, -1.84, 7.425), (.034, .05, .024), .012, -s * .3)
 if __name__ == '__main__':
-    h = float(sys.argv[1]); t = time.time(); c = head(); m = grain(skin(c, h, .011, cut), .62); np.savez(sys.argv[2], **m); print('head %.0fs' % (time.time() - t), len(m['v']), m['v'].min(0).round(2), m['v'].max(0).round(2))
+    h = float(sys.argv[1]); t = time.time(); c = head(); m = grain(skin(c, h, .011, cut), .62); np.savez(sys.argv[2], tags=np.array(c.tags), **m); print('head %.0fs' % (time.time() - t), len(m['v']), m['v'].min(0).round(2), m['v'].max(0).round(2))
