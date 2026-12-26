@@ -459,14 +459,19 @@ _SHUT = []
 def girdle(lie):      # along the whole coast: line, way out, brow, how much of the wall of beds stands there, and 0 where it begins or stops, 1 from five metres on. Gaps under three metres are walled
     if not _SHUT:
         from scipy.ndimage import grey_closing
-        l = line(); m = len(l); d = unit(np.gradient(np.take(l, np.arange(-40, m + 40), axis=0, mode='wrap'), axis=0))[40:-40]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(l - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); tp = np.maximum(gaussian_filter1d(tp, 3, mode='wrap'), gaussian_filter1d(tp, 1, mode='wrap')); cl = solid(*(l - o * .5).T)[1]; q = rim(*(l - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(l[:, 1] < -165, q, cl)); w = grey_closing(w, 13, mode='wrap')
-        off = np.r_[w, w, w] <= .06; i = np.arange(3 * m); a = np.maximum.accumulate(np.where(off, i, -10 ** 6)); c = np.minimum.accumulate(np.where(off, i, 10 ** 6)[::-1])[::-1]; _SHUT.append((l, o, tp, w, smooth(0, 5., np.minimum(i - a, c - i)[m:2 * m] * .25 - .4)))
+        l = line(); m = len(l); d = unit(np.gradient(np.take(l, np.arange(-40, m + 40), axis=0, mode='wrap'), axis=0))[40:-40]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(l - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); tp = np.maximum(gaussian_filter1d(tp, 3, mode='wrap'), gaussian_filter1d(tp, 1, mode='wrap')); cl = solid(*(l - o * .5).T)[1]; q = rim(*(l - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(l[:, 1] < -165, q, cl)); w = grey_closing(w, 13, mode='wrap'); H_ = [lie(*(l - o * u).T) for u in (0., .75, 1.5)]; own = grey_closing(((H_[0] < SEA + .4) & (H_[2] - H_[1] > .9)).astype(np.uint8), 13, mode='wrap') > 0; own &= gaussian_filter1d(own * 1., 6, mode='wrap') > .3      # own: a slope that goes down into the water by itself wants no wall before it; the walls on either side run on into it
+        off = np.r_[w, w, w] <= .06; w = np.where(own, 0, w); i = np.arange(3 * m); a = np.maximum.accumulate(np.where(off, i, -10 ** 6)); c = np.minimum.accumulate(np.where(off, i, 10 ** 6)[::-1])[::-1]; _SHUT.append((l, o, tp, w, smooth(0, 5., np.minimum(i - a, c - i)[m:2 * m] * .25 - .4), own))
     return _SHUT[0]
 def cliffs(i, n):
     """a stretch of the coast: the wall of beds before the land's edge"""
-    l, o, tp, w, fold = girdle(lie); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; p, o, tp, w, fold = [q[k] for q in (l, o, tp, w, fold)]; b = Body(); on = np.flatnonzero(w > .02)
+    l, o, tp, w, fold, own = girdle(lie); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; p, o, tp, w, fold, own = [q[k] for q in (l, o, tp, w, fold, own)]; b = Body(); on = np.flatnonzero(w > .02)
     for g in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
-        if len(g) > 12: bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), mix(SEA - 3.6, SEA - 9., w[g]), SEA, lambda x, y: lie(x, y) - (1 - w[g]) * (tp[g] + 3.6 - SEA), fold=fold[g], land=lie, grassy=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest'))); b.join(q)
+        if len(g) > 12:
+            bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); A = dict(p=p[g], t=tp[g], w=w[g], f=fold[g], s=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest')))
+            for e, at_, back in ((g[0] - 1, 0, 1), (g[-1] + 1, -1, -1)):      # beside such a slope: straight on, four and a half metres into it
+                if not 0 <= e < len(p) or not own[e]: continue
+                far = 9 * back + (at_ if back > 0 else -1); q = A['p'][at_]; d = unit((q - A['p'][far])[None])[0]; u = np.arange(1, 19)[:, None] * .25; more = dict(p=q + d * u, t=np.full(18, A['t'][at_]), w=np.ones(18), f=np.ones(18), s=np.full(18, A['s'][at_])); A = {n_: np.concatenate([more[n_][::-1], A[n_]] if back > 0 else [A[n_], more[n_]]) for n_ in A}
+            t_, w_ = A['t'], A['w']; b.join(V.wall(A['p'], mix(SEA - 3.4, t_ + .12, w_), mix(SEA - 3.6, SEA - 9., w_), SEA, lambda x, y: lie(x, y) - (1 - w_) * (t_ + 3.6 - SEA), fold=A['f'], land=lie, grassy=A['s']))
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
     return b
 CHUNKS = 28
@@ -766,6 +771,7 @@ def stand_all(places, lamps, trees_, fires, windows, burns):
             for l in lamps:
                 if p['mesh'] == 'lamp' and np.hypot(l[0] - x, l[1] - y) < 1.5: l[0] += p['x'] - x; l[1] += p['y'] - y; l[2] += float(lie(at(p['x']), at(p['y']))[0] - lie(at(x), at(y))[0])
     settle(places, trees_)
+    for n_, x, y, a_, k_, z_ in (('rock_0', 154.2, -45.9, .4, 1.15, -4.7), ('rock_1', 152.9, -47.0, 2.1, 1.3, -4.2), ('rock_1', 155.7, -46.2, 4., 1.25, -5.1), ('rock_2', 154.1, -47.8, 1.2, 1.2, -5.0), ('rock_0', 157.5, -47.0, 3., .9, -5.5)): put(n_, x, y, a_, k_, z=z_)      # boulders before the step where the sand of the bay ends
 WIDTH = dict(rock_0=1.7, rock_1=1.2, rock_2=.85, rock_3=.55, rock_4=.5, rock_5=.4, trunk=1.5, stump=.5, crag=2.4, gold_rock=.9, dune=.35, hibiscus=.7, broadleaf=.6, reed=.3, blue=.2, gold=.25, caps=.4, relic=.35, bench=.8, woodpile=.9, netrack=1.2, ember=.3, rust=.4, scrub=.4, menhir=.5, milestone=.3, sign=.2, lamp=.2, coral=.4, q_tomb=.45, q_gnarl=1., q_grave=.9, q_crypt=2.6, arcade=2.5, altar=.8, star=.2, shell=.2)
 HARD = dict(cabin=3.6, stilts=3., lamp=.35, sign=.35, bench=.9, milestone=.35, altar=1.6, menhir=.7, woodpile=1.2, well=1.2, timber_=5., q_tomb=.7, q_grave=.7, q_crypt=2.6, fire=1.1, netrack=1.4, tower=5.)      # how far from its middle a thing fills the ground
 p_small = lambda n: n.startswith('rock_') and n[5] in '2345'

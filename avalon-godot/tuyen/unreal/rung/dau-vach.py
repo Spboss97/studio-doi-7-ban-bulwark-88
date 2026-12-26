@@ -2,7 +2,7 @@
 import sys; sys.path[:0]=['.','..']
 import numpy as np, rong as W, time, khoi, rung as r
 t=time.time()
-l,o,tp,w,g=W.girdle(W.lie); m=len(l); e=np.flatnonzero((g<.02)&(np.roll(g,1)>=.02)|(g<.02)&(np.roll(g,-1)>=.02)); print(m,'ends',[(round(a),round(b)) for a,b in l[e]])
+l,o,tp,w,g,own=W.girdle(W.lie); m=len(l); e=np.flatnonzero((g<.02)&(np.roll(g,1)>=.02)|(g<.02)&(np.roll(g,-1)>=.02)); print(m,'ends',[(round(a),round(b)) for a,b in l[e]])
 for i in map(int,sys.argv[1:]):
     b=W.cliffs(i,W.CHUNKS); P=np.concatenate([q[0] for q in b.p.get('cliff',[])]); F=len(P); k=np.arange(i*m//28-1,(i+1)*m//28+1)%m
     # how much of what lies within 1.6 m of an end still stands out of the land
