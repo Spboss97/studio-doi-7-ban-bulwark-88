@@ -771,6 +771,12 @@ def stand_all(places, lamps, trees_, fires, windows, burns):
             for l in lamps:
                 if p['mesh'] == 'lamp' and np.hypot(l[0] - x, l[1] - y) < 1.5: l[0] += p['x'] - x; l[1] += p['y'] - y; l[2] += float(lie(at(p['x']), at(p['y']))[0] - lie(at(x), at(y))[0])
     settle(places, trees_)
+    foot, a_ = 0, np.arange(8) * np.pi / 4      # a trunk stands on the lowest ground under its foot; none on a wall of rock
+    for l_, k_ in ((trees_, lambda t: True), (places, lambda p: p['mesh'].startswith(('palm', 'reed')))):
+        T_ = [t for t in l_ if k_(t)]; x_, y_ = np.array([t['x'] for t in T_]), np.array([t['y'] for t in T_]); r_ = .42 * np.array([t.get('size', 1.) for t in T_]); L_ = lie(x_[:, None] + np.cos(a_) * r_[:, None], y_[:, None] + np.sin(a_) * r_[:, None]); low = L_.min(1); bad = {id(t) for t, d_ in zip(T_, L_.max(1) - low) if d_ > 1.1}
+        for t, z_ in zip(T_, low):
+            if t['z'] > z_ - .04: t['z'] = float(z_ - .08); foot += 1
+        l_[:] = [t for t in l_ if id(t) not in bad]; print('trunks set down', foot, 'taken off the rock', len(bad))
     for n_, x, y, a_, k_, z_ in (('rock_0', 154.2, -45.9, .4, 1.15, -4.7), ('rock_1', 152.9, -47.0, 2.1, 1.3, -4.2), ('rock_1', 155.7, -46.2, 4., 1.25, -5.1), ('rock_2', 154.1, -47.8, 1.2, 1.2, -5.0), ('rock_0', 157.5, -47.0, 3., .9, -5.5)): put(n_, x, y, a_, k_, z=z_)      # boulders before the step where the sand of the bay ends
 WIDTH = dict(rock_0=1.7, rock_1=1.2, rock_2=.85, rock_3=.55, rock_4=.5, rock_5=.4, trunk=1.5, stump=.5, crag=2.4, gold_rock=.9, dune=.35, hibiscus=.7, broadleaf=.6, reed=.3, blue=.2, gold=.25, caps=.4, relic=.35, bench=.8, woodpile=.9, netrack=1.2, ember=.3, rust=.4, scrub=.4, menhir=.5, milestone=.3, sign=.2, lamp=.2, coral=.4, q_tomb=.45, q_gnarl=1., q_grave=.9, q_crypt=2.6, arcade=2.5, altar=.8, star=.2, shell=.2)
 HARD = dict(cabin=3.6, stilts=3., lamp=.35, sign=.35, bench=.9, milestone=.35, altar=1.6, menhir=.7, woodpile=1.2, well=1.2, timber_=5., q_tomb=.7, q_grave=.7, q_crypt=2.6, fire=1.1, netrack=1.4, tower=5.)      # how far from its middle a thing fills the ground
