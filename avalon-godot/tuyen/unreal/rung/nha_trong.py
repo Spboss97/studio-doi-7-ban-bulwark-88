@@ -91,7 +91,7 @@ def home(s, how):
     x0, x1 = S * .95, S * (ai - .90); c = g('cup', 'painted_wooden_cabinet'); 
     if c: w = (SIZE[c][3] - SIZE[c][0]); xc = S * (ai - .92 - w / 2); s.on(c, 'N', xc, 0.); zc = SIZE[c][5]; spread(s, g('ontop', ['brass_pot_02', 'wooden_bowl_01', 'metal_jug']), xc - w / 2 + .06, xc + w / 2 - .06, ci - .30, zc, .06); x1 = xc - S * w / 2
     if g('rack', True) and abs(x1 - x0) > .6: shelf(s, 'N', *sorted((x0 + S * .05, x1 - S * .05)), (1.45, 1.80), g('rackthings', [['wooden_bowl_02', 'metal_jug', 'ceramic_vase_02', 'wooden_bowl_01'], ['brass_pot_01', 'planter_pot_clay', 'wooden_bowl_02', 'carved_wooden_plate']])); k0 = g('under', 'wine_barrel_01'); k0 and s.put(k0, (x0 + x1) / 2 + S * .02, ci - .42, 0, U(0, 1), .8 if k0 == 'wine_barrel_01' else .8 if k0 == 'planter_box_02' else 1.)
-    for i, key in enumerate(g('pans', ['brass_pan_01', 'brass_pan_01'])): p = s.HE(-s.hw / 2 - .16 - .22 * i, .035, 1.55); s.put(key, p[0], p[1], p[2] - s.z, -S * np.pi / 2, .9, 0, 0) if 0 else s.do.append([key, float(p[0] - S * .0), float(p[1]), float(p[2]), float(-S * np.pi / 2), .9, -90., 0.])
+    for i, key in enumerate(g('pans', ['brass_pan_01', 'brass_pan_01'])): p = s.HE(-s.hw / 2 - .16 - .22 * i, .035, 1.55); s.put(key, p[0], p[1], p[2] - s.z, -S * np.pi / 2, .9, 0, 0) if 0 else s.do.append([key, float(p[0] - S * .0), float(p[1]), float(p[2]), float(-S * np.pi / 2), .9, 90., 0.])
     mantel(s, g('mantel', ['wooden_candlestick', 'metal_jug', None, 'ceramic_vase_04'])); logbasket(s, -(s.hw / 2 + .34) if s.hy > -.6 else s.hw / 2 + .34); s.put('wooden_bucket_01', *s.HE(-(s.hw / 2 + .3) if s.hy <= -.6 else s.hw / 2 + .30, .45, 0)[:2], 0, 1.); g('broom', True) and s.do.append(['wooden_broom', float(s.HE(s.hw / 2 + .55, .10, 0)[0]), float(s.HE(s.hw / 2 + .55, .1, 0)[1]), .13 + s.z, -S * np.pi / 2, 1., 0., 6.])
     g('mat') and carpet(s, tx, ty, l + 1.0, d + 1.5, *g('mat')); g('drape') and windows(s, *g('drape'), g('front', (S * 2.2,)))
     if getattr(s, 'st', None): x = s.st[0] + s.st[1] * 2.45; [f(s, x, s.ci - .5) for f in (g('stairs', lambda s, x, y: (sack(s.b, (x, y, s.z), .6, .23, 1), sack(s.b, (x + s.st[1] * .52, y + .05, s.z), .55, .22, 2), s.solid(x + s.st[1] * .25, y, 1., .45, .6))),)]
@@ -473,6 +473,33 @@ def spots():
     m = json.load(open(W.OUT + '/rong.json')); C = [(p['x'], p['y'], p['z'], p['yaw'], p['size']) for p in m.get('lodges') or m['places'] if p['mesh'].startswith('cabin')]
     for k, v in LODGE.items(): p = min(C, key=lambda q: np.hypot(q[0] - v[0], q[1] - v[1]) if k != 'lodge_5' else np.hypot(q[0] - 101.15, q[1] + 68.03)); p = (*p[:3], p[3] + 180., p[4]) if k == 'lodge_1' else p; a = np.radians(p[3]); s = p[4]; q = lie(p[0] + 1.0 * s * np.cos(a) + np.sin(a) * 2.9 * s, p[1] + 1.0 * s * np.sin(a) - np.cos(a) * 2.9 * s)[0]; o[k] = (*p, ((float(q) - p[2]) / s if k != 'lodge_5' else 0., 0.))
     a = np.arctan2(W.L.STAIR[1], W.L.STAIR[0]) + np.pi / 2; q = lie(MILLP[0], MILLP[1])[0]; o['mill_foot'] = (MILLP[0], MILLP[1], 3.0 + W.BASE, np.degrees(a), 1., (min(float(q) - 2.5, 0.), .1)); return o
+def filled(x, y, more=0., stalls=False):      # is this ground wanted by a new building, a field, a lane, a pen, the flower field's fence?
+    import dong as G
+    x, y = np.asarray(x, float), np.asarray(y, float); m = np.asarray(more, float); a = np.hypot(x - G.MILL[0], y - G.MILL[1]); t = np.arctan2(y - G.MILL[1], x - G.MILL[0]); p = G.PEN
+    return (taken(x, y, 0., 1.6, skip=('none',) if stalls else ('sap',)) < m) | (G.tilled(x, y) > -m) | (np.minimum(np.minimum(x - p[0], p[1] - x), np.minimum(y - p[2], p[3] - y)) > -m) | (np.abs(a - G.ring(t)) < .35 + m)
+def settle(m, names):
+    """the chair's village makes room (rong.oakheart's list, in the forest's places): his houses, stalls, their smoke and dark windows go, for these here; what stood where they stand is taken away; his people move behind the counters"""
+    import dong as G; keep, gone = [], 0
+    for p in m['places']:
+        n = names[p['mesh']]; e = np.array(p['at'], float); x, y = e[:, 9], -e[:, 11]; size = np.linalg.norm(e[:, :3], axis=1)
+        if n.startswith(('house', 'stall')) or n == 'mill' or n == 'cart': gone += len(e); continue
+        if n.startswith(('cobble', 'gate', 'stake', 'rails', 'palisade', 'mill', 'forge', 'well', 'stairs', 'drywall', 'falling', 'ground')): keep.append(p); continue
+        more = .9 if n.startswith(('autumn', 'birch', 'spruce')) else 2.0 if n.startswith('burnt') else .10 if n.startswith(('tuft', 'leaves')) else .55 if n.startswith(('barrel', 'crate', 'bench', 'woodpile', 'lamp')) else .9 if n.startswith(('fence', 'shrub', 'log', 'stump', 'rock')) else .4
+        if n.startswith(('autumn', 'birch', 'spruce')): more = 2.4
+        off = filled(x, y, more, True); r_ = np.hypot(x - G.MILL[0], y - G.MILL[1])
+        if n.startswith('fence'): off |= r_ < 19.5
+        elif n.startswith(('autumn', 'birch', 'spruce', 'burnt', 'log', 'stump', 'shrub', 'barrel', 'crate', 'woodpile')): off |= r_ < 15.6
+        gone += int(off.sum()); p['at'] = e[~off].tolist(); p['at'] and keep.append(p)
+    m['places'] = keep; m['panes'] = {}; m['smoke'] = [q for q in m['smoke'] if q[1] < 6 and not filled(q[0], -q[2], .5)]; m['lamps'] = [q for q in m['lamps'] if not filled(q[0], -q[2], .55, True)]
+    S = spots(); f = os.path.dirname(os.path.abspath(__file__)) + '/Nguon/nha.json'; H = json.load(open(f)) if os.path.exists(f) else {}; one = {w['who']: w for w in m['people'][::-1]}
+    def stands(who, clip, k, at, look, new=False):      # at, look: in the frame of the building
+        x, y, z, t = S[k][:4]; c, s = np.cos(np.radians(t)), np.sin(np.radians(t)); d = (look[0] * c - look[1] * s, look[0] * s + look[1] * c); w = dict(who=who, clip=clip, eye=[x + at[0] * c - at[1] * s, z, -(y + at[0] * s + at[1] * c)], yaw=float(np.degrees(np.arctan2(-d[1], d[0]))) - 90, rate=.93 if new else 1.); (m['people'].append(w) if new else (one[who].clear(), one[who].update(w)))
+    [stands(w, c, k, (.25, 1.0), (0, -1), new) for w, c, k, new in (('grocer', 'idle', 'sap_fruit', False), ('herbalist', 'work', 'sap_herb', False), ('peddler', 'talk', 'sap_odds', False), ('farmer', 'idle', 'sap_veg', True), ('woman', 'idle', 'sap_bread', True))]
+    for k, who, new in (('arms', 'armourer', False), ('potion', 'herbalist', True), ('grocer', 'grocer', True), ('draper', 'wenna', True), ('tavern', 'bram', True)):      # behind each counter somebody waits
+        c = next((d for d in H.get(k, {}).get('dat', []) if d[0] in ('counter', 'bar')), None)
+        if c: e = 1 if c[1] > 0 else -1; stands(who, 'idle', k, (c[1] + e * .72, c[2]), (-e, 0), new) if k != 'tavern' else stands(who, 'idle', k, (c[1], c[2] + .72), (0, -1), new)
+    bad = [(w['who'], round(w['eye'][0], 1), round(-w['eye'][2], 1)) for w in m['people'] if 'way' not in w and w['who'] in ('bram', 'granny', 'wenna', 'smith') and w['rate'] != .93 and bool(filled(w['eye'][0], -w['eye'][2], .3, True))]; walk = [(w['who'], round(v[0], 1), round(-v[2], 1)) for w in m['people'] if 'way' in w for v in w['way'] if bool(taken(v[0], -v[2], .4, skip=('none',)) < 0)]
+    print('made room: %d things gone, %d people, %d lamps, %d smokes; in the way:' % (gone, len(m['people']), len(m['lamps']), len(m['smoke'])), bad, walk[:12])
 def build(j):
     k, p, out = j; t = time.time()
     if k.startswith('la_cua'): b = leaf(int(k[-1])); b.glb(out + '/%s.glb' % k, k); return k, None, '%s %d' % (k, b.count())

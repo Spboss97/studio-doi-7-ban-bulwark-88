@@ -78,6 +78,7 @@ SIZE = dict(chuong=(.85, 1.25), luu=(1.1, 1.75), cuc=(1.15, 1.85), anh=(.95, 1.4
 def plant():
     rs = np.random.RandomState(88); M = json.load(open(OUT + '/rong.json')); from scipy.spatial import cKDTree
     hard = [(p['x'], p['y'], next(v for k, v in W.HARD.items() if p['mesh'].startswith(k)) * p['size']) for p in M['places'] if p['mesh'].startswith(tuple(W.HARD))] + [(p['x'], p['y'], W.WIDTH.get(p['mesh'], .9) * p['size'] * .8) for p in M['places'] if p['mesh'].startswith(('rock_', 'gold_rock', 'chalk', 'crag', 'stump', 'trunk'))] + [(t['x'], t['y'], .45) for t in M['trees']]
+    hard += [(p['x'], p['y'], 4.) for p in M.get('lodges', [])]; import nha_trong as NT, dong as G; room = lambda x, y: ~NT.filled(x, y, .2, True) & (np.hypot(x - G.MILL[0], y - G.MILL[1]) > G.ring(np.arctan2(y - G.MILL[1], x - G.MILL[0])))
     V = W.HERE + '/lang/Nguon/lang.json'
     if os.path.exists(V):
         m = json.load(open(V)); names = [q['name'] for q in m['meshes']]; wide = dict(house=5.2, mill=4.5, stall=2., gate=2.2, well=1.6, cart=1.6, hay=1.4, log=1., barrel=.6, crate=.7, rock=1., stone=.8, autumn=.5, birch=.4, spruce=.5, burnt=.5, stump=.6, table=1.3, anvil=1., drywall=.8)
@@ -89,7 +90,7 @@ def plant():
         d, i = T.query(np.c_[x, y], k=8); return (d - H[i, 2]).min(1) > more
     def good(x, y, most=.5):
         h = W.lie(x, y); s = np.hypot(W.lie(x + .3, y) - h, W.lie(x, y + .3) - h) / .3; f, _ = W.solid(x, y); st = W.dist(r.STREAM, x, y); wet = (st[0] < r.STREAM[st[1], 3] + .35) & (h < r.STREAM[st[1], 2] + .25)
-        tarn = W.inside(W.TARN, x, y) & (h < W.TARN_Z + .12); mere = (np.hypot(x - 100, y + 68) < 34) & (h < W.MERE_Z + .15); old = W.inside(r.LAKE, x, y); return (s < most) & (h > W.SEA + 1.1) & (f > 1.3) & ~wet & ~tarn & ~mere & ~old & (W.painted('Path', x, y) < .16) & (W.painted('Sand', x, y) < .42) & (W.painted('Gravel', x, y) < .55) & free(x, y)
+        tarn = W.inside(W.TARN, x, y) & (h < W.TARN_Z + .12); mere = (np.hypot(x - 100, y + 68) < 34) & (h < W.MERE_Z + .15); old = W.inside(r.LAKE, x, y); return (s < most) & (h > W.SEA + 1.1) & (f > 1.3) & ~wet & ~tarn & ~mere & ~old & (W.painted('Path', x, y) < .16) & (W.painted('Sand', x, y) < .42) & (W.painted('Gravel', x, y) < .55) & free(x, y) & room(x, y)
     got = {}
     def lay(kind, x, y):
         if not len(x): return
