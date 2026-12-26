@@ -35,6 +35,8 @@ def surfaces(say):
         o = lib.load_asset(p)
         if not isinstance(o, unreal.Texture2D): continue
         k = o.get_name(); C = unreal.TextureCompressionSettings
-        if 'nor' in k: o.set_editor_property('compression_settings', C.TC_NORMALMAP); o.set_editor_property('srgb', False)
-        elif k != 'Diffuse': o.set_editor_property('compression_settings', C.TC_MASKS); o.set_editor_property('srgb', False)
+        want = C.TC_NORMALMAP if 'nor' in k else None if k == 'Diffuse' else C.TC_MASKS
+        if want is None: continue
+        if o.get_editor_property('compression_settings') != want: o.set_editor_property('compression_settings', want)      # only what is wrong: every setting rebuilds the picture, and hundreds at once eat all the memory
+        if o.get_editor_property('srgb'): o.set_editor_property('srgb', False)
     lib.save_directory('/Game/Rung/Chat', False, True); say('surfaces', len(l))

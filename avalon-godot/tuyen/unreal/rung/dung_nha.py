@@ -9,7 +9,7 @@ mat = lambda n: lib.load_asset(chat.HOME + '/' + n)
 H = lambda: json.load(open(SRC + '/nha.json')); G = lambda: json.load(open(SRC + '/dong.json'))
 def stuffs(): nhap.surfaces(say); chat.noithat(); lib.save_directory(chat.HOME, False, True); say('indoor stuffs')
 def awnings(): chat.awning(); say('awning')
-def farm_stuffs(): nhap.surfaces(say); chat.farm(); lib.save_directory(chat.HOME, False, True); say('farm stuffs')
+def farm_stuffs(): chat.farm(); lib.save_directory(chat.HOME, False, True); say('farm stuffs')
 def bring(names, table, solid=(), leafy=(), most=420):
     t = time.time(); k = 0; lost = set(); table = {a: mat(b) for a, b in table.items()}; assert all(table.values()), [a for a, b in table.items() if not b]
     book = SRC + '/nha-da-nhap.json'; had = json.load(open(book)) if os.path.exists(book) else {}
