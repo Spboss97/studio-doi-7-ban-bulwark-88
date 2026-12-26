@@ -9,6 +9,7 @@ mat = lambda n: lib.load_asset(chat.HOME + '/' + n)
 H = lambda: json.load(open(SRC + '/nha.json')); G = lambda: json.load(open(SRC + '/dong.json'))
 def stuffs(): nhap.surfaces(say); chat.noithat(); lib.save_directory(chat.HOME, False, True); say('indoor stuffs')
 def awnings(): chat.awning(); say('awning')
+def small_stuffs(): chat.smalls(); say('little things')
 def farm_stuffs(): chat.farm(); lib.save_directory(chat.HOME, False, True); say('farm stuffs')
 MORE = []
 def bring(names, table, solid=(), leafy=(), most=75):      # in small bites: between two jobs the editor clears its memory
