@@ -126,7 +126,7 @@ def graph(where='/Game/Rung', dry_=-66., low=-125.):
     src, s = g.add_node_of_type(unreal.PCGGetLandscapeSettings); put(s, unbounded=False); s.sampling_properties = put(s.sampling_properties, get_layer_weights=True); src.set_node_position(-1600, 0) if hasattr(src, 'set_node_position') else None; y = [0]
     def lay(per, layer, low, high, meshes, size, offset=(0, 0), lean=4., near=None, z=None, more=(), upright=False, shade=False):
         a, s = g.add_node_of_type(unreal.PCGSurfaceSamplerSettings); put(s, points_per_squared_meter=per, looseness=1., point_extents=V(12, 12, 12), seed=y[0] * 31 + 5, unbounded=False, apply_density_to_points=False); g.add_edge(src, 'Out', a, 'Surface'); pin = 'Out'
-        for name, lo, hi in ((layer, low, high),) + tuple(more):
+        for name, lo, hi in ((layer, low, high),) + tuple(more) + ((('Sand', -1, .35),) if where != '/Game/Rung' else ()):      # nothing grows or lies on bare rock
             f, s = g.add_node_of_type(unreal.PCGAttributeFilteringRangeSettings); t = s.target_attribute; t.import_text('PCGBegin(%s)PCGEnd' % ('$Position.Z' if name == 'Z' else name)); s.set_editor_property('target_attribute', t); assert '$Density' not in s.target_attribute.export_text()
             for w, v in (('min_threshold', lo), ('max_threshold', hi)): q = s.get_editor_property(w); c = q.attribute_types; put(c, type=unreal.PCGMetadataTypes.DOUBLE if name == 'Z' else unreal.PCGMetadataTypes.FLOAT, double_value=float(v), float_value=float(v)); put(q, use_constant_threshold=True, attribute_types=c, inclusive=True); s.set_editor_property(w, q)
             put(s, warn_on_data_missing_attribute=False); g.add_edge(a, pin, f, 'In'); a, pin = f, 'InsideFilter'

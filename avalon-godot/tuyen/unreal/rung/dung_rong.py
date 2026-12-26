@@ -38,7 +38,7 @@ def bodies(only=None):
         for p in lib.list_assets(NAN + n, True):
             o = lib.load_asset(p)
             if not isinstance(o, unreal.StaticMesh): continue
-            dress(o, table); s = o.get_editor_property('nanite_settings'); still = n in WATER + AIR or n.startswith(('lua_', 'tia')); put(s, enabled=not still); not still and n.startswith(('palm', 'hibiscus', 'dune', 'broadleaf')) and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); k += 1
+            dress(o, table); s = o.get_editor_property('nanite_settings'); still = n in WATER + AIR or n.startswith(('lua_', 'tia')); put(s, enabled=not still); not still and n.startswith(('palm', 'hibiscus', 'dune', 'broadleaf', 'fallen', 'rust', 'ember')) and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); k += 1
             if n.startswith(tuple(m['solid'])): put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     lib.save_directory(NAN, False, True); say('bodies', k, 'of', len(l))
 def begin():
@@ -97,6 +97,11 @@ def point(at, power, wide, name, warm=2150.):
     a = folder(actors.spawn_actor_from_class(unreal.PointLight, at), name, 'DenSang'); c = a.point_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=wide, use_temperature=True, temperature=warm, source_radius=6., soft_source_radius=12., volumetric_scattering_intensity=2.5, cast_shadows=False, max_draw_distance=9000., max_distance_fade_range=2000.); return c
 def window(at, to, w, h, name, down=55., power=7., reach=7.5):      # what falls out of a lit window: a soft patch on the ground, a shaft in the mist. The high windows of the church throw it far and steep
     r = unreal.MathLibrary.make_rot_from_x(V(to.x - at.x, to.y - at.y, -down * unreal.MathLibrary.vector_distance(at, to) / 100.)); a = folder(actors.spawn_actor_from_class(unreal.RectLight, at, r), name, 'SangCuaSo'); c = a.rect_light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE); put(c, intensity_units=unreal.LightUnits.CANDELAS, intensity=power, attenuation_radius=reach * 100., source_width=w * 100., source_height=h * 100., barn_door_angle=70., barn_door_length=12., use_temperature=True, temperature=2300., volumetric_scattering_intensity=3., cast_shadows=reach > 12, max_draw_distance=6500., max_distance_fade_range=1500.); return a
+def clothe(a, o, k, hue, slots):      # leaves and bark of a grown tree
+    c = a.get_component_by_class(unreal.MeshComponent); q = slots.get(o.get_name()) or slots.setdefault(o.get_name(), [str(e) for e in c.get_material_slot_names()])
+    for i, e in enumerate(q): c.set_material(i, mat((('M_LaCam' if hue > .70 else 'M_LaXanh' if hue < .10 else 'M_LaVang') if k == 'gold' else ('M_ThongXanh' if hue > .45 else 'M_ThongGi')) if 'Foliage' in e else ('M_VoBach' if k == 'gold' else 'M_VoThong')))
+GROWN = lambda k: [lib.load_asset('/Game/Rung/Cay/SM_%s_%d' % (k, i)) for i in range(6) if lib.does_asset_exist('/Game/Rung/Cay/SM_%s_%d' % (k, i))]
+tall = lambda o: (lambda b: b.box_extent.z * 2 if hasattr(b, 'box_extent') else b.max.z - b.min.z)(o.get_bounds())
 def trees():
     clear('Cay'); m = M(); t0 = time.time(); grown = lambda k: [lib.load_asset('/Game/Rung/Cay/SM_%s_%d' % (k, i)) for i in range(6) if lib.does_asset_exist('/Game/Rung/Cay/SM_%s_%d' % (k, i))]; birch, spruce = grown('Birch'), grown('Fir'); snag = [body('snag_%d' % i) for i in range(3)]; oaks = [body('oakg_%d' % i) for i in range(4)]; real = {n: fir(n) for n in 'abc'}; off = {n: ((o.get_bounding_box().max + o.get_bounding_box().min) * .5) for n, o in real.items()}; slots = {}; n = 0
     for t in m['trees']:
@@ -104,8 +109,7 @@ def trees():
         if k == 'fir' and math.hypot(t['x'], t['y']) > 62 and t['n'] % 3: g = 'cbcca'[t['n'] % 5]; s = z * (.62 if g == 'a' else .72); a = math.radians(t['yaw']); c = off[g]; spawn(real[g], P(t['x'], t['y'], t['z']) - V((c.x * math.cos(a) - c.y * math.sin(a)) * s, (c.x * math.sin(a) + c.y * math.cos(a)) * s, 0), t['yaw'], s, 'Cay', 'fir'); n += 1; continue
         l = {'gold': birch, 'fir': spruce, 'snag': snag, 'oakg': oaks}[k]; o = l[t['n'] % len(l)]; a = spawn(o, P(t['x'], t['y'], t['z']), t['yaw'], z * {'gold': .72, 'fir': .44, 'snag': 1., 'oakg': 1.}[k], 'Cay', k); n += 1
         if k in ('snag', 'oakg'): continue
-        c = a.get_component_by_class(unreal.MeshComponent); q = slots.get(o.get_name()) or slots.setdefault(o.get_name(), [str(e) for e in c.get_material_slot_names()])
-        for i, e in enumerate(q): c.set_material(i, mat((('M_LaCam' if t['hue'] > .72 else 'M_LaVang') if k == 'gold' else ('M_ThongXanh' if t['hue'] > .8 else 'M_ThongGi')) if 'Foliage' in e else ('M_VoBach' if k == 'gold' else 'M_VoThong')))
+        clothe(a, o, k, t['hue'], slots)
     say('trees', n, '%.0f s' % (time.time() - t0))
 def scatter():
     clear('DuoiTan'); t = time.time(); g = d.graph(HOME, chat.SEA + 25., chat.SEA - 30.); k = 4; w = 32000. / k
@@ -139,12 +143,24 @@ def village():
             q = str(q.material_slot_name); q = next((e for e in sorted([*new, 'dark'], key=len, reverse=True) if e in q.lower()), None)
             if q == 'dark': names[k].startswith('house') and o.set_material(j, mat('M_CuaSo'))
             elif q: o.set_material(j, mat(new[q]))
+    birch, slots, turf = GROWN('Birch'), {}, []; [turf.append(o) for g in ('grass_medium_01', 'grass_medium_02') for q in lib.list_assets(d.MAU + g, True) for o in [lib.load_asset(q)] if isinstance(o, unreal.StaticMesh)]
+    def ours(name, o):      # the forest's own bushes, leaves and grass for the chair's drawn ones, as tall or as wide
+        j = int(name[-1]) if name[-1].isdigit() else 0; q = body('fallen_%d' % (j % 3)) if name.startswith('leaves_') else body('rust_%d' % (j % 3)) if name.startswith('shrub_') else turf[j * 3 % len(turf)] if name.startswith('tuft_') and turf else None
+        if not q: return None
+        a, b = o.get_bounding_box(), q.get_bounding_box(); return q, ((a.max.x - a.min.x) / (b.max.x - b.min.x) if name.startswith('leaves_') else (a.max.z - a.min.z) / max(b.max.z - b.min.z, 1.)) * (1.15 if name.startswith('tuft_') else 1.)
     for p in m['places']:
         i, at = p['mesh'], p['at']; name = names[i]
+        if name.startswith(('autumn_', 'birch_', 'spruce_')) and mesh[i] and birch:
+            for j, e in enumerate(at):
+                q = L.D.place(e); w = q.translation; h = (mesh[i].get_bounding_box().max.z) * q.scale3d.z; r = (j * 37 + i * 11) % 100 / 100.
+                if name.startswith('spruce_'): o = fir('cbc'[j % 3]); b = o.get_bounding_box(); s = h / (b.max.z - b.min.z); c = (b.max + b.min) * .5; spawn(o, w - V(c.x * s, c.y * s, 8), 0, s, 'Lang', 'fir')
+                else: o = birch[(j + i) % len(birch)]; a = spawn(o, w - V(0, 0, 8), r * 360, h / tall(o), 'Lang', 'gold'); clothe(a, o, 'gold', r, slots)
+                count += 1
+            continue
         if mesh[i] is None: say('no mesh', name); continue
         if name.startswith(('gate', 'stairs', 'well', 'stall')): put(mesh[i].get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)      # one walks through a gate, not against its box
         if len(at) == 1: q = L.D.place(at[0]); a = actors.spawn_actor_from_object(mesh[i], q.translation); a.set_actor_transform(q, False, False); a.set_actor_label(name); count += 1; name.startswith(('falling', 'smoke')) and quiet(a); [window(q.transform_location(L.U3(e[:3])), q.transform_location(L.U3([e[0] + e[3], e[1], e[2] + e[4]])), e[5], e[6], 'Lang') for e in m.get('panes', {}).get(name, [])]; continue
-        a = actors.spawn_actor_from_class(unreal.Actor, V()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(mesh[i]); c.add_instances([L.D.place(q) for q in at], False, True); count += len(at)
+        a = actors.spawn_actor_from_class(unreal.Actor, V()); a.set_actor_label(name); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); new = ours(name, mesh[i]) if len(at) > 1 else None; T = [L.D.place(q) for q in at]; c.set_static_mesh(new[0] if new else mesh[i]); c.add_instances([unreal.Transform(q.translation, q.rotation.rotator(), q.scale3d * new[1]) for q in T] if new else T, False, True); count += len(at)
         if name.startswith(('tuft', 'leaves')): c.set_cast_shadow(False)
         if name.startswith(('tuft', 'leaves', 'falling', 'autumn', 'birch', 'spruce', 'shrub', 'embers')): c.set_collision_profile_name('NoCollision')
     say('its places', count, '%.0f s' % (time.time() - t))
