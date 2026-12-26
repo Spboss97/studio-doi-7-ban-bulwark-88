@@ -32,7 +32,7 @@ def pieces(f):      # name -> place, bones, weights, triangles
             if m not in ('leather', 'linen', 'wool', 'skin_limb', 'skin_face', 'skin_torso'):      # the things of trang_bi.py: named by where they sit
                 if q.sum() < 400 and m in ('bone', 'glow', 'feather', 'fur'): continue
                 m = 'leather'
-            shield = m == 'leather' and s.get('lForeArm', 0) > .999 and hi[1] - lo[1] > .30
+            shield = m == 'leather' and max(s.get('khien', 0), s.get('lForeArm', 0)) > .999 and hi[1] - lo[1] > .30
             k = 'shield' if shield else 'skirt_' + m if top == 'vay' else 'cape' if top == 'cape' else 'trousers' if blue else 'hand' if m == 'skin_limb' else 'bracer' if m == 'leather' and arm > .8 else 'sleeve' if m == 'linen' else 'pouch' if m == 'leather' and lo[1] > .95 and hi[1] < 1.1 and hi[0] - lo[0] < .1 else 'pads' if m == 'leather' and lo[1] > 1.3 else 'boot' if m == 'leather' and hi[1] < .6 else 'helm' if m == 'leather' and s.get('head', 0) > .9 else 'vest' if m == 'leather' and q.sum() > 15000 else 'scarf' if m == 'wool' and lo[1] > 1.4 else 'head' if m in ('skin_face', 'skin_torso') else None
             if k: f_ = F[q[F[:, 0]]]; r = np.cumsum(q) - 1; o = out.setdefault(k, []); o.append((P[q], J[q], W[q], r[f_], N[q]))
     res = {}
@@ -78,7 +78,7 @@ if __name__ == '__main__':
         V, out, tr = through(np.einsum('jab,jbc->jac', M[f][at], ib))
         for (a, b), r in out.items(): out[a, b] = np.where(base[a, b] > 0, 0, r)      # what already crosses as he was made is not a fault of the motion
         for k in V: r = -V[k][sub[k]][:, 1] - .01; out[k, 'GROUND'] = np.where(r > 0, r, 0)
-        for nme, m4, a, b in (('scabbard', M[f][-2], .04, .90), ('blade', M[f][-1], .02, .86)):
+        for nme, m4, a, b in (('scabbard', M[f][-2], .04, .755), ('blade', M[f][-1], .02, .715)):
             if nme == 'blade' and np.linalg.norm(M[f][-1][:, 3] - M[f][-2][:, 3]) < .05: continue      # it is in the scabbard
             for k, v in [q for q in bar(m4, a, b, V, tr).items() if not (nme == 'blade' and q[0] == 'hand')]: out[nme, k] = np.array([v])
         for k, r in out.items(): t = tot.setdefault(k, [0, 0, 0., 0, 0, 0]); n = int((r > 0).sum()); t[0] += n > len(r) * .003; t[1] += n; t[4] = max(t[4], n / len(r)); t[5] += n / len(r); (t.__setitem__(2, r.max()), t.__setitem__(3, f)) if r.max() > t[2] else None

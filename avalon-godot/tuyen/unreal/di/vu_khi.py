@@ -19,7 +19,8 @@ def short(ps, *k):      # shafts made to his size: only the bare wood between gr
     for p in ps: p.v[:, 1] = f(p.v[:, 1])
     return ps
 AXE = short(arms.riu_tieu(), (-.50, -.31), (-.11, -.11), (.11, .11), (.58, .32)); SPEAR = short(arms.giao_dan(), (-1.05, -.60), (-.16, -.16), (.12, .12), (.86, .55)); STAFF = short(arms.gay_chuong(), (-1.12, -1.12), (-.17, -.17), (.13, .13), (.66, .22))
-THINGS = dict(kiem=arms.kiem_linh(), bao_kiem=sheath(), dao=arms.dao_san(), bao_dao=sheath(.046, .425, .030, .0105, (.14,), x0=.004), ong_ten=quiver(), mui_ten=arms.mui_ten(), riu=AXE, thuong=SPEAR, cung=arms.cung_san() + string(), gay=STAFF); STUFF_ = {STRING: 'string', METAL: 'steel', WOOD: 'haft', LEATHER: 'leather', CLOTH: 'linen', STONE: 'gem', GLOW: 'gem', BONE: 'haft', FEATHER: 'linen'}
+SWORD = short(arms.kiem_linh(), (.10, .10), (.86, .715))      # the longer one struck his thigh and boots when he rolled: the scabbard is 70 cm now
+THINGS = dict(kiem=SWORD, bao_kiem=sheath(y1=.738), dao=arms.dao_san(), bao_dao=sheath(.046, .425, .030, .0105, (.14,), x0=.004), ong_ten=quiver(), mui_ten=arms.mui_ten(), riu=AXE, thuong=SPEAR, cung=arms.cung_san() + string(), gay=STAFF); STUFF_ = {STRING: 'string', METAL: 'steel', WOOD: 'haft', LEATHER: 'leather', CLOTH: 'linen', STONE: 'gem', GLOW: 'gem', BONE: 'haft', FEATHER: 'linen'}
 TURN = np.array([[0, 0, 1.], [-1, 0, 0], [0, 1, 0]])      # built: shaft y, edge x -> shaft z, edge -y
 def glb(name, parts, out=None):
     """parts: (V, N, uv, colour, stuff names, F); written with y up as glTF wants"""

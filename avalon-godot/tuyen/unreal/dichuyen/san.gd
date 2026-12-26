@@ -58,6 +58,7 @@ func _cai() -> void:
 	cai = load("res://tuyen/unreal/dichuyen/di_cai.gd").new(); root.add_child(cai); cai.setup(sk, JSON.parse_string(FileAccess.get_file_as_string(W + "/mau.json")), parts); cai.strikes.connect(_he_hits)
 	var vj: String = String(cfg.GLB).get_base_dir() + "/vay.json"
 	if FileAccess.file_exists(vj): var vd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(vj)); cai.skirt = cai.Skirt.new(); cai.skirt.about(sk, cai.B, vd); if vd.has("cape_on"): cai.cape.lies_on(vd.cape_on, cai.B)
+	if cai.skel.find_bone("khien") >= 0: cai.shield_up(JSON.parse_string(FileAccess.get_file_as_string(vj)).shield)
 	# the hair: thin ribbons that go with the head
 	var raw := FileAccess.get_file_as_bytes((G if FileAccess.file_exists(G + "/toc.raw") else W) + "/toc.raw").to_float32_array(); var K := 9; var N := raw.size() / 3 / K; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 3; var id := 0
 	for i in N:

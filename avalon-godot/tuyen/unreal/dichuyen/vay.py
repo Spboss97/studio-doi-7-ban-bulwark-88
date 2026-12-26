@@ -11,7 +11,7 @@ parts = []
 for f in sorted(glob.glob(D + '/gear_*.glb')):
     if 'strap' in f and 'deo' not in sys.argv: continue      # the strap for axe and bow only when he carries them (deo)
     g = G(f); assert [g.j['nodes'][i]['name'] for i in g.j['skins'][0]['joints']] == name, f
-    for p in g.j['meshes'][0]['primitives']: parts.append((os.path.basename(f)[:-4], g.j['materials'][p['material']]['name'], g.a(p['indices']).copy(), {k: g.a(v).copy() for k, v in p['attributes'].items()}))
+    for p in g.j['meshes'][0]['primitives']: parts.append((os.path.basename(f)[:-4], g.j['materials'][p['material']]['name'], g.a(p['indices']).reshape(-1, 3).copy(), {k: g.a(v).copy() for k, v in p['attributes'].items()}))
 # --- the charm lies on top of whatever he wears at the hips, thin coat or thick plates
 charm = [A for s, m, F, A in parts if s == 'gear_charm']
 if charm:
@@ -37,21 +37,53 @@ for (s, m, F, A), k in zip(parts, mine):
     P = A['POSITION'][k].astype(float); P = np.repeat(P.mean(0)[None], len(P), 0) if s == 'gear_charm' else P      # a charm swings as one
     J_old.append(A['JOINTS_0'][k]); W_old.append(A['WEIGHTS_0'][k]); r = np.clip((y0 - P[:, 1]) / (y0 - low) * (NR - 1), 0, NR - 1 - 1e-6); a = ang(P) / (2 * np.pi) * NC; r0, a0 = r.astype(int), a.astype(int) % NC; fr, fa = r - r0, a - np.floor(a); a1 = (a0 + 1) % NC
     Jn = np.stack([b0 + r0 * NC + a0, b0 + r0 * NC + a1, b0 + (r0 + 1) * NC + a0, b0 + (r0 + 1) * NC + a1], 1); Wn = np.stack([(1 - fr) * (1 - fa), (1 - fr) * fa, fr * (1 - fa), fr * fa], 1); A['JOINTS_0'] = A['JOINTS_0'].astype('<u2'); A['JOINTS_0'][k] = Jn; A['WEIGHTS_0'][k] = Wn
-# --- the shirt at the armholes goes with the vest's edge, and lies under it, or it tears through when he reaches out
+# --- shirt and sleeves were three layers that ran into each other (now one, ao_lien.py) at the shoulder: there all of them go as one, by the place alone and not by the piece, or each tears through the next when he lifts an arm
 from scipy.spatial import cKDTree
-HARD = ('leather', 'steel', 'mail', 'scale', 'wood', 'fur'); vs = [p[3] for p in parts if p[0] == 'gear_chest' and p[1] in HARD]; vs = {k: np.concatenate([a[k] for a in vs]) for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')}; vk = (vs['POSITION'][:, 1] > 1.12) & (vs['JOINTS_0'] < len(name)).all(1); VP, VN, VJ, VW = [vs[k][vk] for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')]; kv = cKDTree(VP)
+from scipy.sparse import csr_matrix
+SKN = [({k: body.a(v) for k, v in p['attributes'].items()}) for p in j['meshes'][0]['primitives'] if j['materials'][p['material']]['name'] in ('under', 'skin_limb', 'skin_torso')]; SV, SJ, SW_ = [np.concatenate([a[k] for a in SKN]) for k in ('POSITION', 'JOINTS_0', 'WEIGHTS_0')]; q = SV[:, 1] > .95; SV, SJ, SW_ = SV[q].astype(float), SJ[q].astype(int), SW_[q]
+_, u_ = np.unique((SV / .011).round().astype(int), axis=0, return_index=True); SV, SJ, SW_ = SV[u_], SJ[u_], SW_[u_]; ST = np.zeros((len(SV), len(name)), np.float32); [np.add.at(ST, (np.arange(len(SV)), SJ[:, c_]), SW_[:, c_]) for c_ in range(4)]; skt = cKDTree(SV); elbow = {s_: (rest[ix[s_ + 'Shldr'], :3, 3], rest[ix[s_ + 'ForeArm'], :3, 3]) for s_ in 'lr'}
 for (s, m, F, A), k in zip(parts, mine):
     if s != 'gear_chest' or m != 'linen': continue
-    P = A['POSITION'].astype(float); q = np.where((P[:, 1] > 1.12) & ~k)[0]; d, i = kv.query(P[q], k=6); near = np.clip((.055 - d[:, 0]) / .045, 0, 1); near = near * near * (3 - 2 * near)
-    u_, w_i = np.unique(P.round(4), axis=0, return_inverse=True); w_i = w_i.ravel(); f_ = w_i[np.asarray(F).reshape(-1, 3)]; e_ = np.sort(np.concatenate([f_[:, [0, 1]], f_[:, [1, 2]], f_[:, [2, 0]]]), 1); e_, c_n = np.unique(e_, axis=0, return_counts=True); rim_ = u_[np.unique(e_[c_n == 1])]; rim_ = rim_[(rim_[:, 1] > 1.12) & (kv.query(rim_)[0] < .06)]; print('open edge', len(rim_))      # the cut edge itself never leaves the vest
-    e_n = np.clip((.06 - cKDTree(rim_).query(P[q])[0]) / .04, 0, 1) if len(rim_) else 0 * near; near = np.maximum(near, e_n * e_n * (3 - 2 * e_n))
-    q, i, near, d = q[near > 0], i[near > 0], near[near > 0], d[near > 0]; W_ = np.zeros((len(q), len(name)))
-    for e in range(6): [np.add.at(W_, (np.arange(len(q)), VJ[i[:, e]][:, c]), VW[i[:, e]][:, c] / 6 * near) for c in range(4)]
-    [np.add.at(W_, (np.arange(len(q)), A['JOINTS_0'][q][:, c].astype(int)), A['WEIGHTS_0'][q][:, c] * (1 - near)) for c in range(4)]
-    o_ = np.argsort(-W_, 1)[:, :4]; w_ = np.take_along_axis(W_, o_, 1); w_ /= w_.sum(1, keepdims=True); A['JOINTS_0'][q] = o_; A['WEIGHTS_0'][q] = w_; n_ = VN[i[:, 0]]; h_ = ((P[q] - VP[i[:, 0]]) * n_).sum(1); under_ = (h_ < 0) & (h_ > -.03) & (d[:, 0] < .02); P[q] -= n_ * (np.where(under_, np.clip(.014 + h_, 0, .014), 0))[:, None]; A['POSITION'] = P.astype('<f4'); print('shirt with the vest', len(q), int(under_.sum()))
+    P = A['POSITION'].astype(float); q = np.where((P[:, 1] > 1.07) & ~k)[0]; d, i = skt.query(P[q], k=72); g = np.exp(-((d - d[:, :1] * .7) / .034) ** 2); g /= g.sum(1, keepdims=True); W_ = np.asarray(csr_matrix((g.ravel(), i.ravel(), np.arange(0, i.size + 1, 72)), (len(q), len(ST))) @ ST); t = np.zeros(len(q))
+    for s_, (a_, b_) in elbow.items(): x_ = P[q] * [1 if s_ == 'l' else -1, 1, 1]; u = (P[q] - a_) @ (b_ - a_) / ((b_ - a_) ** 2).sum(); t = np.maximum(t, np.where(x_[:, 0] > .05, np.clip((u - .45) / .4, 0, 1), 0))      # from the middle of the upper arm on the sleeve goes as it did
+    t = t * t * (3 - 2 * t); W_ *= (1 - t)[:, None]; [np.add.at(W_, (np.arange(len(q)), A['JOINTS_0'][q][:, c_].astype(int)), A['WEIGHTS_0'][q][:, c_] * t) for c_ in range(4)]
+    o_ = np.argsort(-W_, 1)[:, :4]; w_ = np.take_along_axis(W_, o_, 1); w_ /= w_.sum(1, keepdims=True); A['JOINTS_0'][q] = o_; A['WEIGHTS_0'][q] = w_; print('shirt as one', len(q))
+# --- the shirt at the armholes goes with the vest's edge, and lies under it, or it tears through when he reaches out
+from scipy.spatial import cKDTree
+HARD = ('leather', 'steel', 'mail', 'scale', 'wood', 'fur'); arms_ = [ix['lShldr'], ix['rShldr']]
+def cloth_of(slots, low, on_arm):      # the hard things there: those that hang on the arm, or those that do not
+    vs = [p[3] for p in parts if p[0] in slots and p[1] in HARD]; vs = {k: np.concatenate([a[k] for a in vs]) for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')}; h = np.where(np.isin(vs['JOINTS_0'], arms_), vs['WEIGHTS_0'], 0).sum(1); k = (vs['POSITION'][:, 1] > low) & (vs['JOINTS_0'] < len(name)).all(1) & ((h > .3) == on_arm); k[k] = ((vs['POSITION'][k] - SV[skt.query(vs['POSITION'][k])[1]]) * vs['NORMAL'][k]).sum(1) > 0; return [vs[q][k].astype(float) if q != 'JOINTS_0' else vs[q][k].astype(int) for q in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')]
+ease = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))
+for (s, m, F, A), k in zip(parts, mine):
+    if s != 'gear_chest' or m != 'linen' or not (A['POSITION'][:, 1] > 1.12).any(): continue
+    P = A['POSITION'].astype(float); q = np.where((P[:, 1] > 1.12) & ~k)[0]; W_ = np.zeros((len(q), len(name))); [np.add.at(W_, (np.arange(len(q)), A['JOINTS_0'][q][:, c].astype(int)), A['WEIGHTS_0'][q][:, c]) for c in range(4)]; free = np.ones(len(q))
+    for (VP, VN, VJ, VW), full, end, gap in ((cloth_of(('gear_chest',), 1.12, False), .020, .060, .012), (cloth_of(('gear_chest', 'gear_shoulders'), 1.30, True), .022, .050, .010)):      # first the coat, then, where the coat has no say, the plates on the arm
+        if len(VP) < 300: continue
+        kv = cKDTree(VP); d, i = kv.query(P[q], k=12); n_ = VN[i].mean(1); n_ /= np.maximum(np.linalg.norm(n_, axis=1, keepdims=True), 1e-6); h_ = ((P[q] - VP[i].mean(1)) * n_).sum(1); near = ease((end - d[:, 0]) / (end - full)) * ease((.016 - h_) / .012) * free; free = free - near      # what faces the coat from outside, as the sleeve does beside the ribs, is not under it
+        T_ = np.zeros_like(W_); [np.add.at(T_, (np.arange(len(q)), VJ[i[:, e]][:, c]), VW[i[:, e]][:, c] / 12) for e in range(12) for c in range(4)]; W_ = W_ * (1 - near)[:, None] + T_ * near[:, None]
+        n1 = VN[i[:, 0]]; h1 = ((P[q] - VP[i[:, 0]]) * n1).sum(1); room = np.maximum(skt.query(P[q])[0] - .006, 0); push = np.where((h1 < .004) & (h1 > -.03) & (d[:, 0] < .02), np.clip(gap + h1, 0, gap), 0); P[q] -= n1 * np.minimum(push, room)[:, None]; print('shirt with it', int((near > .02).sum()), int((push > 0).sum()))
+        if full == .020: bare = (d[:, 0] > .022) | (h1 > -.001) | (near < .9); deep = np.zeros(len(P), bool); deep[q] = cKDTree(P[q][bare]).query(P[q])[0] > .040; F[:] = np.where(deep[F].all(1)[:, None], F[:, :1], F); print('never seen under the coat', int(deep.sum()))      # that much of the shirt nobody sees: gone, so it cannot come through
+    o_ = np.argsort(-W_, 1)[:, :4]; w_ = np.take_along_axis(W_, o_, 1); w_ /= w_.sum(1, keepdims=True); A['JOINTS_0'][q] = o_; A['WEIGHTS_0'][q] = w_; A['POSITION'] = P.astype('<f4')
+# --- the top of the trousers, never seen under the skirt, lies close to him, or it comes through the linen when he lifts a knee
+LG = np.concatenate([body.a(p['attributes']['POSITION']) for p in j['meshes'][0]['primitives'] if j['materials'][p['material']]['name'] in ('under', 'skin_limb', 'skin_torso')]).astype(float); lgt = cKDTree(LG)
+for s, m, F, A in parts:
+    if s != 'gear_boots' or m != 'wool': continue
+    P = A['POSITION'].astype(float); q = np.where(P[:, 1] > .70)[0]; d, i = lgt.query(P[q], k=6); away = P[q] - LG[i].mean(1); away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6); r_ = np.minimum(np.maximum(d[:, 0] - .004, 0), .022) * ease((P[q][:, 1] - .70) / .08); P[q] -= away * r_[:, None]; A['POSITION'] = P.astype('<f4'); print('trousers closer by', np.percentile(r_, [50, 90, 100]).round(4))
 root = next(i for i, n in enumerate(nodes) if n.get('name') == 'pelvis'); L = ib[ix['pelvis']]; new = []
 for r in range(NR):
     for q in range(NC): M = np.eye(4); M[:3, 3] = ring[r, q]; l = L @ M; from_ = l[:3, :3]; t = np.trace(from_); w = np.sqrt(max(1 + t, 1e-9)) / 2; qx = [(from_[2, 1] - from_[1, 2]) / (4 * w), (from_[0, 2] - from_[2, 0]) / (4 * w), (from_[1, 0] - from_[0, 1]) / (4 * w), w] if w > .1 else None; assert qx; nodes.append(dict(name='vay_%02d_%02d' % (r, q), translation=l[:3, 3].tolist(), rotation=[float(v) for v in qx])); nodes[root].setdefault('children', []).append(len(nodes) - 1); sk['joints'].append(len(nodes) - 1); new.append(np.linalg.inv(M))
+# --- the shield gets a bone of its own, so that it can be slung on his back: where it lies there
+SHIELD = [A for s, m, F, A in parts if s == 'gear_shield']; back_ = None
+if SHIELD:
+    fa = ix['lForeArm']; kb = len(sk['joints']); nodes.append(dict(name='khien')); nodes[sk['joints'][fa]].setdefault('children', []).append(len(nodes) - 1); sk['joints'].append(len(nodes) - 1); new.append(ib[fa])
+    Q = np.concatenate([A['POSITION'] for A in SHIELD]).astype(float); A_, B_ = rest[fa, :3, 3], rest[ix['lHand'], :3, 3]
+    for A in SHIELD: A['JOINTS_0'] = np.tile(np.array([kb, 0, 0, 0], '<u2'), (len(A['POSITION']), 1)); A['WEIGHTS_0'] = np.tile(np.array([1, 0, 0, 0], '<f4'), (len(A['POSITION']), 1))
+    y_ = (A_ - B_) / np.linalg.norm(A_ - B_); far_ = Q.mean(0) - (A_ + B_) / 2; z_ = far_ - y_ * (far_ @ y_); z_ /= np.linalg.norm(z_); R0 = np.stack([np.cross(y_, z_), y_, z_], 1); tilt = np.radians(-14); yb = np.array([np.sin(tilt), np.cos(tilt), 0]); zb = np.array([0, 0, -1.]); R1 = np.stack([np.cross(yb, zb), yb, zb], 1); R = R1 @ R0.T
+    q0 = (Q - Q.mean(0)) @ R.T; hi_, lo_ = q0.max(0), q0.min(0); mid = np.array([0, min(1.50 - hi_[1], 1.27), 0]); C_ = np.concatenate([A['POSITION'][A['POSITION'][:, 1] > .95] for s, m, F, A in parts if s in ('gear_chest', 'gear_shoulders', 'gear_scarf') and m not in ('fur', 'feather')]).astype(float); C_ = C_[C_[:, 2] < 0]; cell = lambda v: [tuple(c_) for c_ in np.round(v[:, :2] / .02).astype(int).tolist()]; front, rear = {}, {}
+    for c_, z in zip(cell(C_), C_[:, 2]): front[c_] = min(front.get(c_, 9), z)
+    for c_, z in zip(cell(q0 + mid), q0[:, 2]): rear[c_] = max(rear.get(c_, -9), z)
+    mid[2] = np.percentile([front[c_] - z for c_, z in rear.items() if c_ in front], 3) - .022; M_ = np.eye(4); M_[:3, :3] = R; M_[:3, 3] = mid - R @ Q.mean(0); inner = float(np.percentile(list(rear.values()), 60)) + mid[2]
+    back_ = dict(back=(M_ @ rest[fa]).tolist(), mid=[0, float(mid[1]), inner + .004], wide=float(min(hi_[0], -lo_[0]) * .92), high=float(min(hi_[1], -lo_[1]) * .92)); print('shield on his back at', mid.round(3), 'size', (hi_ - lo_).round(2))
 def put(a, comp, typ, **more): a = np.ascontiguousarray(a); blob.extend(b'\0' * (-len(blob) % 4)); views.append(dict(buffer=0, byteOffset=len(blob), byteLength=a.nbytes)); acc.append(dict(bufferView=len(views) - 1, componentType=comp, count=a.size if typ == 'SCALAR' else len(a), type=typ, **more)); blob.extend(a.tobytes()); return len(acc) - 1
 sk['inverseBindMatrices'] = put(np.concatenate([ib, new]).transpose(0, 2, 1).astype('<f4').reshape(-1, 16), 5126, 'MAT4')
 for m in sorted({p[1] for p in parts}):      # one piece for each stuff
@@ -63,7 +95,7 @@ j['buffers'] = [dict(byteLength=len(blob))]; t = json.dumps(j).encode(); t += b'
 B = np.concatenate([A['POSITION'] for (s, m, F, A) in parts if s == 'gear_boots']).astype(float); thick = {}
 for s in 'lr':
     a, b = rest[ix[s + 'Thigh'], :3, 3], rest[ix[s + 'Shin'], :3, 3]; u = (B - a) @ (b - a) / ((b - a) @ (b - a)); d = np.linalg.norm(B - a - np.clip(u, 0, 1)[:, None] * (b - a), axis=1); side = np.sign(B[:, 0]) == np.sign(a[0]); thick[s] = [round(float(np.percentile(d[(np.abs(u - k) < .06) & side & (d < .2)], 90)), 4) if ((np.abs(u - k) < .06) & side & (d < .2)).sum() > 20 else None for k in np.linspace(0, 1, 6)]
-print('legs, trousers and all', thick)
+thick = {s_: [None if t_ is None else round(t_ + .014, 4) for t_ in q_] for s_, q_ in thick.items()}; print('legs, trousers and all', thick)
 hull = {}
 for n_ in ['head', 'neck', 'chest', 'abdomen2', 'abdomen', 'pelvis', 'lThigh', 'rThigh', 'lShin', 'rShin', 'lShldr', 'rShldr', 'lCollar', 'rCollar', 'lForeArm', 'rForeArm']:
     Pn = [A['POSITION'][(np.where(A['JOINTS_0'] == ix[n_], A['WEIGHTS_0'], 0).sum(1) > .6)] for (s, m, F, A) in parts if s not in ('gear_cloak', 'gear_scarf', 'gear_shield') and m not in ('bone', 'glow', 'feather')]; Pn = np.concatenate(Pn).astype(float)
@@ -85,4 +117,4 @@ for r in range(6):
         for g_ in ('lCollar', 'rCollar'):
             if g_ in w: b = w[g_] * COL; w['chest'] = w.get('chest', 0) + w[g_] - b; w[g_] = b
         z = sum(w.values()); c_ = rest[ix['cape_%02d_%02d' % (r, q)], :3, 3]; n_ = UN[i].mean(0); n_ /= np.linalg.norm(n_) + 1e-9; n_ *= np.sign(n_ @ (c_ - np.array([0, 1.30, 0.]))) or 1; gap = ((c_ - UP[i]) @ n_).min(); on.append([[[n, round(v / z, 4)] for n, v in w.items() if v / z > .02], np.round(n_ * np.clip(.022 - gap, 0, PUSH), 4).tolist(), np.round(n_, 4).tolist()])
-json.dump(dict(cape_on=on, hull=hull, rows=NR, cols=NC, ring=np.round(ring, 5).tolist(), outer=np.round(np.clip(ext, 0, .05), 4).tolist(), inner=np.round(np.clip(inn, .004, .04), 4).tolist(), thick=thick, test=np.round(V[pick], 5).tolist(), test_l=np.round(np.where(Jo == ix['lThigh'], Wo, 0).sum(1), 4).tolist(), test_r=np.round(np.where(Jo == ix['rThigh'], Wo, 0).sum(1), 4).tolist()), open(D + '/vay.json', 'w')); print('cai.glb', len(blob) >> 20, 'MB', len(sk['joints']), 'bones')
+json.dump(dict(shield=back_, cape_on=on, hull=hull, rows=NR, cols=NC, ring=np.round(ring, 5).tolist(), outer=np.round(np.clip(ext, 0, .05), 4).tolist(), inner=np.round(np.clip(inn, .004, .04), 4).tolist(), thick=thick, test=np.round(V[pick], 5).tolist(), test_l=np.round(np.where(Jo == ix['lThigh'], Wo, 0).sum(1), 4).tolist(), test_r=np.round(np.where(Jo == ix['rThigh'], Wo, 0).sum(1), 4).tolist()), open(D + '/vay.json', 'w')); print('cai.glb', len(blob) >> 20, 'MB', len(sk['joints']), 'bones')
