@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vua Vong Linh · Bản 03</title>
+<style>
+:root{color-scheme:dark;--accent:#82e5d5;--light:#eee4d7;--edge:#ead3b225}
+*{box-sizing:border-box}body{margin:0;background:#111519;color:var(--light);font:14px/1.45 "Segoe UI",sans-serif;display:grid;grid-template-columns:1fr 309px;height:100dvh;overflow:hidden}
+#stage{position:relative;min-width:0;background:radial-gradient(ellipse farthest-corner at 48% 40%,#46535c,#1b272f 59%,#0a1017 90%);overflow:hidden}
+canvas{display:block;touch-action:none;position:absolute;inset:0}
+aside{border-left:1px solid var(--edge);padding:24px 22px 16px;background:#171a1e;overflow:auto;scrollbar-width:thin;z-index:2}
+header small,h3,#note{font-size:10.5px;text-transform:uppercase;letter-spacing:2.1px;font-weight:650;color:var(--accent)}
+h1{font:normal 36px/1.18 "Times New Roman",serif;letter-spacing:-.8px;margin:7px 0 5px}
+p{font-size:13px;color:#b8b9bc;margin:5px 0 8px}
+section{border-top:1px solid var(--edge);margin:19px 0 0;padding-top:16px}
+h3{margin:0 0 10px}
+select,button{font:inherit;border:1px solid var(--edge);border-radius:6px;padding:8px 9px;background:#22252b;color:#ede5de;cursor:pointer}
+select{width:100%;max-width:100%}
+button:hover,select:hover{background:#35373e;border-color:#82e5d577}button.on,#play{color:#0d2420;border-color:transparent;background:var(--accent);font-weight:600}button:disabled{opacity:.45}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.row>*{flex:auto}.row>select{width:auto}.row>small{flex:none;color:#c3b7a7;font-variant-numeric:tabular-nums}
+input{width:100%;accent-color:var(--accent);cursor:pointer;margin:6px 0;min-width:45px}
+#clock{font-variant-numeric:tabular-nums;text-align:right;min-width:75px}
+#note,#status{position:absolute;z-index:1;left:24px;bottom:20px;pointer-events:none;text-shadow:0 1px 6px #000}#note{color:#ddd4c8;letter-spacing:.4px;text-transform:none;font-size:12px;font-weight:400}#status{top:48%;bottom:auto;left:0;width:100%;text-align:center;font-size:16px}
+#actionNote{min-height:38px}#joint{font-family:Consolas,monospace;font-size:14px}#mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#mode button{font-size:13px;padding:6px}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+a{color:var(--accent);text-decoration:none;font-size:12px}a:hover{text-decoration:underline}
+@media(max-width:750px){body{display:flex;flex-direction:column}aside{padding:14px 18px 30px;flex:1}#stage{flex:0 0 54dvh}#note{bottom:8px;left:14px;font-size:11px}header{display:none}section{margin-top:5px;padding-top:8px}#views{grid-template-columns:repeat(4,1fr)}}
+.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.tools button{font-size:13px;padding:7px 4px}.knob{display:grid;grid-template-columns:70px 1fr 40px;align-items:center;gap:6px;font-size:12px;margin:3px 0}.knob output{text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}#pin{width:auto;min-width:0;vertical-align:middle}#hud{position:absolute;z-index:3;top:17px;left:18px;border-left:2px solid var(--accent);background:#13141699;padding:8px 14px;pointer-events:none;font-size:13px}#moving{display:block;color:#c3c3c3;font-size:11px}
+</style></head>
+<body>
+<main id="stage"><div id="status">Đang nạp bản 03 · 390 MB…</div><div id="hud"><span id="target">Chưa chạm vào Vua</span><span id="moving"></span></div><div id="note">Nhấn để đánh · Kéo để xoay · Lăn để thu phóng · Chuột phải để dịch chuyển</div></main>
+<aside><header><small>Hiệp sĩ bất tử &nbsp; / &nbsp; 03</small><h1>Vua Vong Linh</h1><p>2.957.076 tam giác &nbsp; · &nbsp; 224 xương &nbsp; · &nbsp; 25 động tác</p></header>
+<section><h3>Tác động lực</h3>
+<div class="tools"><button class="on" data-tool="strike">Đánh</button><button data-tool="pull">Kéo thả</button><button data-tool="look">Nhìn theo</button></div>
+<p id="tip">Nhấn vào bất kỳ chỗ nào trên người Vua.</p>
+<div class="tools"><button data-kick="Head">Đầu</button><button data-kick="Chest">Ngực</button><button data-kick="Hand_L">Tay trái</button></div>
+<label class="knob">Lực<input type="range" min="15" max="200" value="100" id="force"><output>100%</output></label>
+<label class="knob">Gió<input type="range" min="0" max="160" value="0" id="wind"><output>0%</output></label>
+<label class="knob">Giảm chấn<input type="range" min="40" max="180" value="100" id="damp"><output>100%</output></label>
+<div class="row"><label><input type="checkbox" id="pin" checked> Giữ chân trụ</label><button id="calm" style="flex:none">Đặt lại</button></div></section>
+<section><h3>Chuyển động</h3>
+<select id="clip" aria-label="Chọn chuyển động"></select>
+<div class="row"><button id="play">Tạm dừng</button><select id="speed" aria-label="Tốc độ"><option value=".25">0,25×</option><option value=".5">0,5×</option><option selected value="1">1×</option><option value="1.5">1,5×</option></select><small id="clock">0 / 150</small></div>
+<input id="time" type="range" aria-label="Khung hình" value="0" min="0" max="150" step="1">
+<p id="actionNote"></p>
+<div id="mode"><button id="bones">Xương</button><button id="wire">Lưới</button><button id="vfx" class="on">Hiệu ứng</button></div></section>
+<section><h3>Góc nhìn</h3><div id="views"></div></section>
+<section><h3>Thử từng khớp</h3>
+<select id="joint" aria-label="Tên xương"></select>
+<div class="row"><select id="axis" aria-label="Trục"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><input id="bend" aria-label="Góc xoay riêng" type="range" min="-30" max="30" step="1" value="0"><small id="deg">0°</small></div>
+<div class="row"><button id="focus">Cận khớp</button><button id="clear">Đặt lại góc</button></div>
+<p id="detail"></p>
+</section><section class="row"><a href="QA/Rig.csv">Bảng xương</a><a href="QA/Skills.csv">Kỹ năng</a><a href="Model/VongLinh.glb" download>GLB ↓</a></section><p style="font-size:11px">Một phần khung người bên trong lấy từ “Knight Artorias” của Catholomew trên Sketchfab (CC-BY-NC 4.0, không dùng cho mục đích thương mại).</p>
+</aside>
+<script src="Preview/info.js"></script><script src="Preview/viewer.js"></script>
+</body></html>

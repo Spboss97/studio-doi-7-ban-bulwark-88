@@ -1957,3 +1957,8 @@ Thêm 5 động tác Challenge, ImpactLeft, ImpactRight, TailImpact, WingImpact 
 ### 26/12, Quản lý 2: Huyết Giáp sửa 3 động tác, lửa mới
 
 Sửa Fall, S19_Storm, S20_Inferno; viết lại lửa ở trang xem (`tuyen/unreal/huyet-giap/trang/lua.src.js`). Tên, độ dài và khung ra đòn không đổi. Chưa đưa vào Unreal, chưa thử trong game.
+
+### Vua Vong Linh bản 03 (Quản lý 2)
+- Thư mục `tuyen/unreal/vua-vong-linh/`: bộ xương mới 224 khớp, 25 động tác giải lại (chân không trượt, S08 xoay thật một vòng, S17/S20 bay và đáp, Gục xuống có quỵ gối), hiệu ứng riêng cho 20 kỹ năng, trang xem. Đọc `README.md` ở đó.
+- Khung hình gây sát thương và tên động tác không đổi. Đã thử `.glb` trong Godot 4.8: 25 động tác, xương lệch nhiều nhất 3,7 mm. Chưa đưa vào game, chưa đưa vào Unreal, hiệu ứng mới chỉ có trên trang web.
+- Lưu ý giấy phép: một phần khung người bên trong là mẫu CC-BY-NC (không thương mại), phải thay trước khi bán game.

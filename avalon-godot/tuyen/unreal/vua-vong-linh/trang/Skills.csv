@@ -1,0 +1,22 @@
+Clip,Tên,Số khung (30 fps),Bắt đầu,Kết thúc,Thiết kế kỹ năng
+S01_RakeL,Liệt trảo trái,54,18,29,Quét móng trái vào giữa.
+S02_RakeR,Liệt trảo phải,58,21,32,Quét móng phải vào giữa.
+S03_Rend,Song trảo,70,27,43,Hai tay chụp từ hai bên.
+S04_Lance,Xuyên tim,51,18,25,Đâm thẳng bằng tay phải.
+S05_Hex,Ấn tử,91,34,67,Đưa tay trái ra trước và giữ ấn.
+S06_Scream,Tiếng hú vực sâu,93,30,70,"Ngửa đầu, mở hàm và dang hai tay."
+S07_Harvest,Thu hồn,108,37,82,Kéo hai tay về trước ngực.
+S08_Tempest,Lốc linh hồn,87,35,60,Dang tay và xoay người quét ngang.
+S09_Crusher,Búa phán quyết,82,29,42,Giáng cả hai nắm tay từ trên cao.
+S10_Frost,Hàn khí,99,37,78,Xòe móng và đẩy luồng khí lạnh ra trước.
+S11_Lift,Nâng mộ,91,32,62,Nâng hai tay từ dưới lên.
+S12_Cleave,Chém chéo,70,25,36,Hạ móng trái chéo qua thân.
+S13_Swat,Gạt khiên,48,15,25,Gạt từ giữa ra ngoài.
+S14_Guard,Hộ cốt,104,23,78,Khép tay chặn đòn phía trước.
+S15_Kick,Đạp giáp,57,22,32,Nhấc gối và duỗi chân phải.
+S16_Command,Lệnh vong quân,75,24,55,Chỉ mục tiêu bằng ngón trỏ trái.
+S17_Ascend,Thăng thiên,126,43,89,Bay lên và mở rộng hai tay.
+S18_Snare,Trói hồn,87,30,62,Chụp bằng tay phải rồi kéo về.
+S19_Stomp,Chấn mộ,70,32,43,Giậm chân trái và hạ trọng tâm.
+S20_Eclipse,Nhật thực,142,62,111,"Lơ lửng, tụ lực trên đầu rồi tung hai tay."
+
