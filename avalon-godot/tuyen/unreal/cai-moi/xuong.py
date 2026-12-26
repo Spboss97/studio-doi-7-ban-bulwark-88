@@ -11,9 +11,10 @@ one = lambda V, n: np.tile(np.eye(nb)[ix[n]], (len(V), 1))
 def solid(V, w): return np.tile(w.mean(0) / w.mean(0).sum(), (len(V), 1))      # a stiff thing keeps its shape
 def dress(q):
     n, V = q['name'], q['V']; c = V.mean(0); s = 'l' if c[0] > 0 else 'r'
-    if n in ('leg_l', 'leg_r', 'hips'): return near(V, ARM)
-    if n[:4] in ('boot', 'sole', 'cuff'): return near(V, ARM)
-    if c[2] < .42: return solid(V, near(V, ARM)) if n in ('buckle', 'stud') else near(V, ARM)
+    far_ = [*ARM, *(i for i in LEG if names[i][0] == ('r' if s == 'l' else 'l'))]      # a boot has nothing to do with the other leg: where the calves nearly touch, a point bound to both is drawn out like a thorn
+    if n == 'hips': return near(V, ARM)
+    if n in ('leg_l', 'leg_r') or n[:4] in ('boot', 'sole', 'cuff'): return near(V, far_)
+    if c[2] < .42: return solid(V, near(V, far_)) if n in ('buckle', 'stud') else near(V, far_)
     if n in ('skirt', 'hem', 'flap', 'trim'):
         t = smooth(1.00, .80, V[:, 2]) * .92; g = smooth(-.055, .055, V[:, 0]); r = one(V, 'pelvis') * (1 - t)[:, None]; r[:, ix['lThigh']] += t * g; r[:, ix['rThigh']] += t * (1 - g); return r
     if n in ('belt', 'pouch', 'lid') or (n in ('buckle', 'stud') and c[2] < 1.08 and abs(c[0]) < .25): return one(V, 'pelvis') * .75 + one(V, 'abdomen') * .25

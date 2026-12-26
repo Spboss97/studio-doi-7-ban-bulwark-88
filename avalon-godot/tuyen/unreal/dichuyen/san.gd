@@ -48,6 +48,8 @@ func _cai() -> void:
 			for i in m.mesh.get_surface_count(): var mt := StandardMaterial3D.new(); var was_: Material = m.mesh.surface_get_material(i); var nm := was_.resource_name if was_ else ""; mt.vertex_color_use_as_albedo = true; mt.vertex_color_is_srgb = true; mt.metallic = 0.7 if k == "kiem" else 0.0; mt.roughness = 0.35 if k == "kiem" else 0.8; m.set_surface_override_material(i, mt)
 		parts[k] = o
 	cai = load("res://tuyen/unreal/dichuyen/di_cai.gd").new(); root.add_child(cai); cai.setup(sk, JSON.parse_string(FileAccess.get_file_as_string(W + "/mau.json")), parts); cai.strikes.connect(_he_hits)
+	var vj: String = String(cfg.GLB).get_base_dir() + "/vay.json"
+	if FileAccess.file_exists(vj): cai.skirt = cai.Skirt.new(); cai.skirt.about(sk, cai.B, JSON.parse_string(FileAccess.get_file_as_string(vj)))
 	# the hair: thin ribbons that go with the head
 	var raw := FileAccess.get_file_as_bytes(W + "/toc.raw").to_float32_array(); var K := 9; var N := raw.size() / 3 / K; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 3; var id := 0
 	for i in N:
@@ -152,7 +154,7 @@ func _think(f: Con, dt: float) -> void:
 func _step(dt: float) -> void:
 	clock += dt; _play(dt); cai.step(dt); for f in foes: _think(f, dt)
 	for f in foes:      # bodies do not go into each other
-		if f.hp > 0: var v: Vector3 = cai.at - f.p; v.y = 0; var least := f.size + 0.34; if v.length() < least: var o := v.normalized() * (least - v.length()); cai.at += o * 0.4; f.p -= o * 0.6
+		if f.hp > 0: var v: Vector3 = cai.at - f.p; v.y = 0; var least: float = f.size + 0.34 + (0.0 if f.size > 1 else 0.75 * absf(v.normalized().dot(Vector3(sin(f.yaw), 0, cos(f.yaw))))); if v.length() < least: var o := v.normalized() * (least - v.length()); cai.at += o * 0.4; f.p -= o * 0.6
 		for g in foes: if g != f and g.hp > 0 and f.hp > 0: var v: Vector3 = f.p - g.p; if v.length() < 1.1: f.p += v.normalized() * (1.1 - v.length()) * 0.5
 		f.a.position = f.p; f.a.rotation.y = f.yaw
 	_camera(dt); note.text = mood; if scene != "di": note.text += "\nTrúng đòn: %d    Né được: %d    Đánh trúng: %d" % [hits, dodged + early, given]
@@ -164,7 +166,7 @@ func _camera(dt: float) -> void:
 	if scene == "di" and not cfg.has("SAU"): want = c + Vector3(-3.6, 1.7, -2.6 if c.z < 12 else -3.2)
 	want += cai.vel * 0.27      # so a fast run does not leave the camera behind
 	cam_at = cam_at.lerp(want, 1 - exp(-3.2 * dt)); cam_to = cam_to.lerp(look, 1 - exp(-7 * dt)); cam.look_at_from_position(cam_at, cam_to)
-	if cfg.has("GAN"): var q := Array(String(cfg.GAN).split(",")).map(func(v): return float(v)); cam.look_at_from_position(c + Vector3(q[0], q[1], q[2]), c + Vector3(0, 0.85, 0))
+	if cfg.has("GAN"): var q := Array(String(cfg.GAN).split(",")).map(func(v): return float(v)); cam.look_at_from_position(c + Vector3(q[0], q[1], q[2]), c + Vector3(0, float(cfg.get("CAO", "0.85")), 0))
 
 # ---- the measures -------------------------------------------------------------------------------------------------------------
 func _measure() -> void:
@@ -179,8 +181,16 @@ func _measure() -> void:
 		else: was[i] = Vector3.INF
 		log_.under = minf(log_.under, minf(toe.y, ank.y - 0.05))
 	if cai.state != "roll" and n > 30:      # the cloak: how high does its hem fly, against the shoulders
-		var hem := 0.0; for c in 14: hem += sk.get_bone_global_pose(cai.B["cape_14_%02d" % c]).origin.y / 14.0
+		var hem := 0.0; for c in 16: hem += sk.get_bone_global_pose(cai.B["cape_14_%02d" % c]).origin.y / 16.0
 		var up: float = hem - sk.get_bone_global_pose(cai.B.chest).origin.y; log_.hem = maxf(log_.get("hem", -9.0), up); log_["hem_n"] = log_.get("hem_n", 0) + int(up > -0.15)
+	if cai.skirt and n % 6 == 0 and n > 30 and cai.state != "roll": cai.skirt.measure()
+	if cai.state != "roll":      # the joints: how far each goes from standing, in degrees
+		for i in 2:
+			var s: String = "lr"[i]; var g := func(b): return sk.get_bone_global_pose(cai.B[s + b]).basis * sk.get_bone_global_rest(cai.B[s + b]).basis.inverse()
+			var pv: Basis = sk.get_bone_global_pose(cai.B.pelvis).basis * sk.get_bone_global_rest(cai.B.pelvis).basis.inverse(); var hip_: Basis = pv.inverse() * g.call("Thigh"); var an: Basis = g.call("Shin").inverse() * g.call("Foot"); var to_: Basis = g.call("Foot").inverse() * g.call("Toe")
+			var d_: Vector3 = hip_ * Vector3.DOWN; var fr: Vector3 = an * Vector3.BACK; var ae := an.orthonormalized().get_euler(EULER_ORDER_YXZ); var tw_ := between_(hip_ * Vector3.DOWN) * hip_; var V := {"hip_fwd": atan2(d_.z, -d_.y), "hip_out": asin(clampf(d_.x * (1 if i == 0 else -1), -1, 1)), "hip_twist": atan2(tw_.z.x, tw_.z.z) * (1 if i == 0 else -1), "ankle_down" if cai.feet[i].air else "ankle_stand": ae.x, "ankle_turn": ae.y, "ankle_roll": ae.z, "toe": asin(clampf((to_ * Vector3.BACK).y, -1, 1))}
+			for k in V: var j: Array = joints.get_or_add(k, [9e9, -9e9, "", ""]); var x := rad_to_deg(V[k]); if x < j[0]: j[0] = roundf(x); j[2] = "%.2f %s" % [clock, cai.state]
+			for k in V: var j: Array = joints[k]; var x := rad_to_deg(V[k]); if x > j[1]: j[1] = roundf(x); j[3] = "%.2f %s" % [clock, cai.state]
 	if cai.in_hand: var tp: Vector3 = cai.tip(); if tp.y < log_.blade: log_.blade = tp.y; log_["blade_at"] = "%.2f %s" % [clock, cai.state]
 	for f in foes: if f.hp > 0: log_.near = minf(log_.near, Vector2(f.p.x - cai.at.x, f.p.z - cai.at.z).length() - f.size)
 	var hh: float = sk.get_bone_global_pose(cai.B.pelvis).origin.y; if cai.state != "roll" and hh < log_.get("hip_low", 9.0): log_.hip_low = hh; log_.hip_low_at = "%.2f %s" % [clock, cai.state]
@@ -188,7 +198,11 @@ func _measure() -> void:
 	if hipwas != Vector3.INF: hv = (hip - hipwas) * FPS
 	hipwas = hip; log_.vmax = maxf(log_.vmax, cai.vel.length())
 	if cfg.has("SO") and n % int(cfg.SO) == 0: print("%.2f %-5s %-28s sp %.2f yaw %.2f feet L %s R %s hip %.2f foes %s" % [clock, cai.state, mood, cai.vel.length(), cai.yaw, "air" if cai.feet[0].air else "---", "air" if cai.feet[1].air else "---", hip.y, foes.map(func(f): return "%s %.1fm %s" % [f.mood, f.p.distance_to(cai.at), f.hp])])
+var joints := {}
+func between_(a: Vector3) -> Basis: return cai.between(a, Vector3.DOWN)
 func _tell() -> void:
+	for k in joints: print("KQ joint %-10s %4d (%s) .. %4d (%s)" % [k, joints[k][0], joints[k][2], joints[k][1], joints[k][3]])
+	if cai.skirt: print("KQ skirt ", cai.skirt.test, " cloak in skirt ", cai.cape.test)
 	var gaps := []; var same := 0; var st: Array = cai.steps
 	for i in range(1, st.size()): gaps.append(st[i][0] - st[i - 1][0]); same += int(st[i][1] == st[i - 1][1])
 	print("KQ ", scene, " ", log_); print("KQ steps %d, same foot twice %d; time between steps ms %s" % [st.size(), same, gaps.map(func(g): return int(g * 1000))]); print("KQ hit by foes %d, passed through safely %d, foe missed %d, he hit %d; states %s" % [hits, dodged, early, given, kinds]); for b in bad: print("KQ ! ", b)
