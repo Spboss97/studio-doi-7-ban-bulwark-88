@@ -779,6 +779,12 @@ def settle(places, trees_):
         if i in small and (r_ < 1.25 + w[i] or touch): out.add(id(p)); continue
         low = float(g[i, 0]) - .10 * w[i]
         if p['z'] > low: p['z'] = low; bed += 1
+    ins_ = 0
+    for i, p in enumerate(l):      # a boulder, a stump, a fallen trunk of any size stays out of houses, wells, tombs and off the bridges
+        if id(p) in out or not p['mesh'].startswith(('rock_', 'gold_rock', 'chalk', 'stump', 'trunk', 'snag', 'q_gnarl', 'scrub', 'rust')): continue
+        if any(R_[j] > .9 and np.hypot(hard[j][0] - x[i], hard[j][1] - y[i]) < R_[j] + min(w[i], 3.5) * .85 for j in T.query_ball_point((x[i], y[i]), 10.)): out.add(id(p)); ins_ += 1
+    house = [(q['x'], q['y'], 4.4 * q['size']) for q in places if q['mesh'].startswith('cabin')]; n_ = len(trees_); trees_[:] = [t for t in trees_ if not any(np.hypot(t['x'] - a_, t['y'] - b_) < k_ for a_, b_, k_ in house)]
+    print('out of houses and things: %d, trees %d' % (ins_, n_ - len(trees_)))
     print('loose stones: %d, bedded %d' % (len(stone), bed)); places[:] = [p for p in places if id(p) not in out]
     for p in places:
         if p['mesh'].startswith('q_crow') and p['z'] - lie(at(p['x']), at(p['y']))[0] > .5 and p['y'] < 215:      # a crow goes with the stone it sits on
