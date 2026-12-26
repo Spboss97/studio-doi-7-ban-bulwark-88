@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thần Cây · Avalon</title>
+<style>
+:root{color-scheme:dark;--accent:#8fe3c0;--ink:#e6e9e4;--edge:#cfe8dc26}*{box-sizing:border-box}
+body{margin:0;background:#12161a;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 312px;height:100dvh;overflow:hidden}
+#stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#565d63,#2b3036 58%,#15191d 92%)}canvas{display:block}#stage>canvas{position:absolute;inset:0;touch-action:none}
+aside{border-left:1px solid var(--edge);padding:22px 20px 18px;background:#171c1f;overflow:auto;scrollbar-width:thin}
+header a{font-size:12px}h1{font:normal 36px/1.2 Georgia,"Times New Roman",serif;margin:8px 0 2px}p{font-size:13px;color:#b4bcb8;margin:5px 0 8px}
+section{border-top:1px solid var(--edge);margin-top:17px;padding-top:14px}h2{font-size:14px;font-weight:600;margin:0 0 9px;color:var(--accent)}
+select,button{font:inherit;color:var(--ink);background:#22292c;border:1px solid var(--edge);border-radius:6px;padding:8px 9px;cursor:pointer}select{width:100%}button:hover,select:hover{background:#2e373a}button.on,#play{background:var(--accent);color:#10201a;border-color:transparent;font-weight:600}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;align-items:center;gap:7px;margin:8px 0}.row>*{flex:1 1 auto;min-width:0}.row>select{width:auto}.row>output{flex:none;min-width:62px;text-align:right;color:#c3cbc7;font-variant-numeric:tabular-nums;font-size:13px}#deg{min-width:36px}
+input{width:100%;accent-color:var(--accent);margin:5px 0;cursor:pointer}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#actionNote{min-height:38px}
+#maps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}#maps:empty{display:none}figure{margin:0}#maps canvas{width:100%;border-radius:4px}figcaption{font-size:11px;color:#b4bcb8;text-align:center}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}#note{position:absolute;left:22px;bottom:16px;font-size:12px;color:#d3d9d5;text-shadow:0 1px 5px #000;pointer-events:none}#status{position:absolute;top:47%;width:100%;text-align:center;font-size:16px;pointer-events:none}
+@media(max-width:750px){body{display:flex;flex-direction:column}#stage{flex:0 0 54dvh}aside{flex:1;border:0;padding:12px 16px 28px}#note{display:none}}
+</style></head><body>
+<main id="stage"><div id="status" role="status">Đang nạp mô hình…</div><div id="note">Kéo để xoay · Lăn để thu phóng · Chuột phải để dịch chuyển</div></main>
+<aside><header><a href="../Xem-Boss.html">← Tất cả boss</a><h1>Thần Cây</h1><p>Boss rừng rêu<br><span id="facts"></span></p></header>
+<section><h2>Chuyển động</h2><select id="clip" aria-label="Chọn chuyển động"></select>
+<div class="row"><button id="play">Tạm dừng</button><select id="speed" aria-label="Tốc độ"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select><output id="clock"></output></div>
+<input id="time" type="range" min="0" max="100" step="1" value="0" aria-label="Khung hình"><p id="actionNote"></p>
+<div class="three"><button id="bones">Xương</button><button id="wire">Lưới</button><button id="vfx" class="on">Hiệu ứng</button></div></section>
+<section><h2>Góc nhìn</h2><div id="views" class="two"></div></section>
+<section><h2>Texture từng loại</h2><select id="part" aria-label="Chất liệu"></select><div id="maps"></div></section>
+<section><h2>Thử từng khớp</h2><select id="joint" aria-label="Khớp"></select>
+<div class="row"><select id="axis" aria-label="Trục"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><input id="bend" type="range" min="-40" max="40" value="0" aria-label="Góc xoay"><output id="deg">0°</output></div>
+<div class="two"><button id="focus">Nhìn gần</button><button id="clear">Đặt lại</button></div><p id="detail"></p></section>
+</aside><script src="du-lieu/xem.js"></script></body></html>

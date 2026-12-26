@@ -1,0 +1,15 @@
+{"id":"Than-Cay","name":"Thần Cây","kind":"Boss rừng rêu","file":"ThanCay","accent":"#8fe3c0","glow":"#35e6e0",
+"clips":[
+["idle","Đứng thở","Cơ bản","Thở chậm, vai và ngón tay cử động, rêu râu đung đưa."],
+["walk","Đi bộ","Cơ bản","0,93 m mỗi giây; mỗi bước làm tung bụi.",{"fx":"steps","marks":[0,24]}],
+["run","Chạy","Cơ bản","2,6 m mỗi giây, thân chúi về trước.",{"fx":"steps","marks":[0,14]}],
+["hit","Trúng đòn","Cơ bản","Giật người về sau rồi gượng lại."],
+["stun","Choáng","Cơ bản","Gục đầu, lảo đảo hai bên."],
+["die","Gục xuống","Cơ bản","Khuỵu xuống, chống vuốt; ánh sáng trong ngực và mắt tắt dần.",{"fx":"fade","from":45,"to":100}],
+["attack1","Vuốt rễ","Kỹ năng","Vung tay phải quét ngang trước mặt.",{"fx":"claw","from":17,"to":27,"bones":["index_03_r","middle_03_r","ring_03_r","pinky_03_r"]}],
+["attack2","Đập đất","Kỹ năng","Giơ hai tay lên cao rồi giáng xuống, đất nứt sáng.",{"fx":"slam","from":28,"to":62,"bones":["middle_02_l","middle_02_r"],"size":4.2}],
+["attack3","Giậm chân","Kỹ năng","Nhấc chân phải rồi giậm mạnh, sóng đất lan quanh chân.",{"fx":"slam","from":23,"to":52,"bones":["ball_r"],"size":3.4}],
+["howl","Gầm rừng","Kỹ năng","Co người lại rồi dang tay gầm, sóng âm xanh tỏa từ miệng.",{"fx":"roar","from":28,"to":66,"bones":["jaw"]}]],
+"views":[["Toàn thân",null,[0.55,0.1,0.85]],["Mặt trước",null,[0,0.03,1]],["Mặt bên",null,[1,0.03,0]],["Sau lưng",null,[0,0.08,-1]],["Khuôn mặt","head",[0.15,0.02,1],3.4],["Bàn tay","middle_01_l",[0.6,0.05,0.8],4.2],["Bàn chân","ball_l",[0.6,0.35,0.8],3.6],["Ngực","spine_02",[0.1,0.05,1],5]],
+"parts":[["vo_go","Vỏ gỗ"],["go_mat","Gỗ mặt"],["vuot","Vuốt"],["reu","Rêu"],["la_reu","Lá rêu"],["mu_nam","Mũ nấm"],["phien_nam","Phiến nấm"],["than_nam","Thân nấm"],["rang","Răng"],["mieng","Miệng"],["mat","Mắt"],["loi_sang","Lõi sáng"]],
+"joints":{"head":"Đầu","jaw":"Hàm","neck_01":"Cổ","pelvis":"Hông","spine_01":"Lưng dưới","spine_02":"Lưng giữa","spine_03":"Lưng trên"},"first":"jaw"}
