@@ -240,7 +240,7 @@ def altar(seed):      # two stones, a slab, candles
     b = Body(); put_rock(b, 311 + seed, (.24, .42, .4), pos=(-.65, 0, .3), n=16); put_rock(b, 317 + seed, (.24, .42, .4), pos=(.65, 0, .3), n=16); put_rock(b, 331 + seed, (1.25, .62, .13), pos=(0, 0, .8), n=26, cuts=10); rs = np.random.RandomState(seed)
     for i in range(9): x, y, h = rs.uniform(-.95, .95), rs.uniform(-.4, .4), rs.uniform(.08, .24); limb(b, 'leaf', [(x, y, .88), (x, y, .92 + h / 2), (x, y, .92 + h)], [.035, .032, .03], 10, (.86, .8, .66), 0, end=True); Q.wick(b, (x, y, .92 + h), .03)
     return b
-def cabin(seed, L=6., W=4.4):      # a log house: walls of round logs, a shake roof, a stone chimney, light in the window
+def cabin(seed, L=6., W=4.4, open_=False):      # open_: no boards in the doorway, a leaf of its own hangs there. A log house: walls of round logs, a shake roof, a stone chimney, light in the window
     rs = np.random.RandomState(seed); b = Body(); q, h0 = .135, .25; n = 9; door, win = (.5, 1.5), (-2., -1.1)
     for k in range(n):
         z = h0 + k * q * 1.86
@@ -263,14 +263,14 @@ def cabin(seed, L=6., W=4.4):      # a log house: walls of round logs, a shake r
         for c in range(9): u = (c + .5) / 9; y = sg * (W / 2 + .5) * (1 - u); z = top + rise + .09 - abs(y) * np.tan(ang); b.beam('plank', (-L / 2 - .55, y, z), (L / 2 + .55, y, z), sl / 9 * 1.03, .03, np.array(WOOD) * .62, up=(0, sg * np.sin(ang), np.cos(ang)))      # boards under the shakes: no daylight between them
     M = np.array(M); d = np.linalg.det(M) < 0; M[d, :, 0] *= -1; b.stamp('plank', khoi.BOX, M, P, np.array(H), np.array(C)); pole(b, (-L / 2 - .7, 0, top + rise + .2), (L / 2 + .7, 0, top + rise + .2), .1, np.array(WOOD) * .8)
     for y in (-W / 2, W / 2): [pole(b, (x, y, top), (x, y * .02, top + rise + .1), .07, WOOD, n=8) for x in (-L / 2 - .5, L / 2 + .5)]
-    for i in range(5): b.beam('plank', (door[0] + .1 + i * .2, -W / 2 + .02, .22), (door[0] + .1 + i * .2, -W / 2 + .02, 2.2), .05, .19, np.array(WOOD) * rs.uniform(.7, 1.), up=(1, 0, 0))
+    for i in range(0 if open_ else 5): b.beam('plank', (door[0] + .1 + i * .2, -W / 2 + .02, .22), (door[0] + .1 + i * .2, -W / 2 + .02, 2.2), .05, .19, np.array(WOOD) * rs.uniform(.7, 1.), up=(1, 0, 0))
     [pole(b, (x, -W / 2 - .04, .1), (x, -W / 2 - .04, 2.4), .07, WOOD, n=8) for x in door]; pole(b, (door[0] - .15, -W / 2 - .05, 2.42), (door[1] + .15, -W / 2 - .05, 2.42), .08, WOOD, n=8)
     z0, z1 = h0 + 2.6 * q * 1.86, h0 + 6.6 * q * 1.86; b.box('pane', ((win[0] + win[1]) / 2, -W / 2 + .06, (z0 + z1) / 2), ((win[1] - win[0]) / 2, .01, (z1 - z0) / 2), (.62, .27, .08)); [b.beam('plank', p0, p1, .06, .06, np.array(WOOD) * .8) for p0, p1 in (((win[0], -W / 2 - .03, z0), (win[1], -W / 2 - .03, z0)), ((win[0], -W / 2 - .03, z1), (win[1], -W / 2 - .03, z1)), ((win[0], -W / 2 - .03, z0), (win[0], -W / 2 - .03, z1)), ((win[1], -W / 2 - .03, z0), (win[1], -W / 2 - .03, z1)), (((win[0] + win[1]) / 2, -W / 2 - .02, z0), ((win[0] + win[1]) / 2, -W / 2 - .02, z1)), ((win[0], -W / 2 - .02, (z0 + z1) / 2), (win[1], -W / 2 - .02, (z0 + z1) / 2)))]
     M, P, H = [], [], []
     for k in range(17):      # chimney
         w = .62 if k < 7 else .4; z = -.1 + k * .28
         for i in range(8): a = i * np.pi / 4 + k * .4; M.append(rot(a)); P.append((L / 2 + .55 + np.cos(a) * w * .6, .6 + np.sin(a) * w * .6, z)); H.append((.17, .25 if k < 7 else .17, .138))
-    for i in range(26): a = i / 26 * (2 * L + 2 * W); p = (-L / 2 + a, -W / 2) if a < L else (L / 2, -W / 2 + a - L) if a < L + W else (L / 2 - (a - L - W), W / 2) if a < 2 * L + W else (-L / 2, W / 2 - (a - 2 * L - W)); M.append(rot(rs.rand() * 6)); P.append((*p, .02)); H.append((.24, .2, .17))
+    for i in range(26): a = i / 26 * (2 * L + 2 * W); p = (-L / 2 + a, -W / 2) if a < L else (L / 2, -W / 2 + a - L) if a < L + W else (L / 2 - (a - L - W), W / 2) if a < 2 * L + W else (-L / 2, W / 2 - (a - 2 * L - W)); M.append(rot(rs.rand() * 6)); P.append((*p, -.12 if open_ else .02)); H.append((.24, .2, .17))
     [(M.append(rot(rs.normal() * .1)), P.append((1. + rs.normal() * .05, -W / 2 - .45 - i * .4, .1 - i * .06)), H.append((.55, .2, .09))) for i in range(2)]; stones(b, P, np.array(H), np.array(M), .45); return b
 def stilts(seed, A=8., B=6.6, h=2.6):      # a platform over the water that carries a house
     rs = np.random.RandomState(seed); b = Body(); [pole(b, (x, y, -h - 1.6), (x + rs.normal() * .05, y, .02), .14, np.array(WOOD) * .8, seed=x + y) for x in np.linspace(-A / 2 + .3, A / 2 - .3, 4) for y in (-B / 2 + .3, 0, B / 2 - .3)]; [pole(b, (-A / 2, y, -.08), (A / 2, y, -.08), .11, np.array(WOOD) * .85, seed=y) for y in (-B / 2 + .3, 0, B / 2 - .3)]
