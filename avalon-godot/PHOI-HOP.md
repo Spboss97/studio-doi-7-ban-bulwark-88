@@ -1950,3 +1950,6 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 - Chủ dự án giao làm lại xương, sửa cánh dính và làm lại chuyển động cho rồng ở `E:\AI\Rong-Huyet-Giap`. Bản mới: `E:\AI\Avalon-Quai\Rong-Huyet-Giap-Moi` (bản gốc giữ nguyên). Cách làm và số đo: `tuyen/unreal/huyet-giap/README.md`.
 - 215 xương, 28 động tác, tên và khung ra đòn như cũ. Đi 1,29 m/s, chạy 6,08 m/s.
 - Chưa đưa vào game, chưa thử trong Unreal.
+
+### 26/12, Quản lý 2: Huyết Giáp thêm phản ứng vật lý
+Thêm 5 động tác Challenge, ImpactLeft, ImpactRight, TailImpact, WingImpact (tổng 33, vẫn 215 xương). Trang xem nhận lực trực tiếp: đánh, kéo thả, nhìn theo, gió. Nguồn ở `tuyen/unreal/huyet-giap/`, bản dựng ở `E:\AI\Avalon-Quai\Rong-Huyet-Giap-Moi`. Chưa thử trong Unreal.

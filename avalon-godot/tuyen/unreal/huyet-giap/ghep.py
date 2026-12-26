@@ -41,6 +41,6 @@ rows = [[k, rig['parents'][k], int(used[i]), round(float(moved[i]), 5), *np.roun
 with open(os.path.join(out, 'QA', 'Rig.csv'), 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f); w.writerow(['Bone', 'Parent', 'Vertices', 'Motion_range', 'X_cm', 'Y_cm', 'Z_cm']); w.writerows(rows)
 z = open(glb, 'rb').read(); n = 6 << 20; tri = sum(J['accessors'][p['indices']]['count'] // 3 for p in prims)
 for i in range(0, len(z), n): open(os.path.join(out, 'Preview', 'part%d.js' % (i // n)), 'w').write('window.readDrake("' + base64.b64encode(z[i:i + n]).decode() + '");')
-open(os.path.join(out, 'Preview', 'info.js'), 'w', encoding='utf8').write('window.HG=' + json.dumps(dict(bytes=len(z), joints=[r[:3] for r in rows], hulls=json.load(open(here + '/khung-hinh.json')), triangles=tri), separators=(',', ':')))
+open(os.path.join(out, 'Preview', 'info.js'), 'w', encoding='utf8').write('window.HG=' + json.dumps(dict(bytes=len(z), joints=[r[:3] for r in rows], hulls=json.load(open(here + '/khung-hinh.json')), triangles=tri, web=[[w[0], [names[k] for k in w[5]], [round(float(x), 5) for x in w[6]]] for w in rig['web']]), separators=(',', ':')))
 if os.path.isdir(here + '/trang'): [shutil.copyfile(os.path.join(here, 'trang', a), os.path.join(out, b_)) for a, b_ in (('Xem-Rong.html', 'Xem-Rong.html'), ('viewer.js', 'Preview/viewer.js'), ('Skills.csv', 'QA/Skills.csv'))]
 print('bones', N, 'without skin', [k for k, u in zip(names, used) if not u], 'moves', len(clips), 'triangles', tri, 'glb', round(len(z) / 1e6, 1), 'MB')

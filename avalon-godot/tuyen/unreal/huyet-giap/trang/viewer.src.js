@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {makeForces} from './luc.src.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -65,12 +66,19 @@ async function main(){
  lines.rotation.x=-Math.PI/2;lines.position.y=-.012;scene.add(lines)
  let m=new T.AnimationMixer(model),cur,ix=0,elapsed=0,run=!qa,frames=150,dirty,tracking=null
  const info=['Thở tại chỗ','Đi bộ','Chạy','Cất cánh','Bay','Hạ cánh','Trúng đòn','Gục xuống']
- for(let [a,b,label] of [[0,8,'Cơ bản'],[8,28,'Kỹ năng']]){
+ const hurt=['Thách đấu: dậm chân, gầm, chồm lên','Trúng đòn bên trái','Trúng đòn bên phải','Trúng đuôi','Trúng cánh trái']
+ for(let [a,b,label] of [[0,8,'Cơ bản'],[28,33,'Phản ứng'],[8,28,'Kỹ năng']]){
   let group=document.createElement('optgroup');group.label=label
-  for(let j=a;j<b;j++)group.append(new Option(j<8?info[j]:('0'+(j-7)).slice(-2)+' · '+catalog[j-8][1],j))
+  for(let j=a;j<b;j++)group.append(new Option(j<8?info[j]:j>27?hurt[j-28]:('0'+(j-7)).slice(-2)+' · '+catalog[j-8][1],j))
   $('clip').append(group)
  }
  for(let [name] of joints)$('joint').append(new Option(name,name))
+ const pct=id=>+$(id).value/100,forces=makeForces({nodes,model,scene,camera:cam,canvas:renderer.domElement,orbit:ctl,web:HG.web,ui:{force:()=>pct('force'),wind:()=>pct('wind'),damp:()=>pct('damp'),pin:()=>$('pin').checked,target:s=>$('target').textContent=s,moving:n=>$('moving').textContent=n?n+' khớp đang phản ứng':'Đang đứng yên theo hoạt ảnh'}})
+ const tips={strike:'Nhấn vào bất kỳ chỗ nào trên rồng.',pull:'Giữ một chỗ trên rồng, kéo rồi thả.',look:'Di chuột, rồng nhìn theo.'}
+ for(const e of document.querySelectorAll('[data-tool]'))e.onclick=()=>{forces.setMode(e.dataset.tool);$('tip').textContent=tips[e.dataset.tool];for(const q of document.querySelectorAll('[data-tool]'))q.classList.toggle('on',q===e)}
+ for(const e of document.querySelectorAll('[data-kick]'))e.onclick=()=>forces.kick(e.dataset.kick)
+ const knobs=()=>{for(const id of ['force','wind','damp'])$(id).nextElementSibling.value=$(id).value+'%'};for(const id of ['force','wind','damp'])$(id).oninput=knobs
+ $('calm').onclick=()=>{forces.reset();$('force').value=$('damp').value=100;$('wind').value=0;$('pin').checked=true;knobs()}
  let bone=nodes.Jaw,prevRot=null
  function undo(){if(prevRot)bone.quaternion.copy(prevRot);prevRot=null}
  function setBone(name){
@@ -82,7 +90,7 @@ async function main(){
  setBone('Jaw')
  function play(v){run=v;$('play').textContent=v?'Tạm dừng':'Phát'}
  function choose(j){
-  undo();ix=j;elapsed=0;tracking=null
+  forces.reset();undo();ix=j;elapsed=0;tracking=null
   if(cur)cur.stop()
   cur=m.clipAction(g.animations[j]).reset()
   cur.clampWhenFinished=true;cur.setLoop(T.LoopOnce,1);cur.play();frames=Math.round(cur.getClip().duration*30)
@@ -129,7 +137,7 @@ async function main(){
  const fx=makeFX(scene,nodes)
  let last=performance.now()
  function draw(now){
-  let delta=Math.min(.12,(now-last)/1000);last=now;undo()
+  let delta=Math.min(.12,(now-last)/1000);last=now;forces.back();undo()
   let duration=cur.getClip().duration
   if(run)elapsed=(elapsed+delta*Number($('speed').value))%duration
   $('clock').textContent=Math.round(elapsed*30)+' / '+frames
@@ -137,7 +145,7 @@ async function main(){
   cur.paused=false;cur.time=Math.min(duration-1e-6,elapsed);m.update(0)
   prevRot=bone.quaternion.clone()
   bone.rotateOnAxis({x:vec(1,0,0),y:vec(0,1,0),z:vec(0,0,1)}[$('axis').value],Number($('bend').value)*Math.PI/180)
-  model.updateMatrixWorld()
+  forces.apply(delta)
   bone.getWorldPosition(marker.position);marker.visible=sk.visible||+$('bend').value!==0
   marker.scale.setScalar(cam.position.distanceTo(marker.position)*.0034)
   if(tracking){cam.position.add(marker.position.clone().sub(ctl.target));ctl.target.copy(marker.position)}
@@ -147,6 +155,7 @@ async function main(){
   if(!qa)requestAnimationFrame(draw)
  }
  draw(performance.now());status.remove()
+ if(qa)window.thu={forces,nodes,cam,draw:ms=>draw(last+ms),ground:()=>{let y=9;for(const k in nodes)y=Math.min(y,nodes[k].getWorldPosition(vec()).y);return y},go(j,time){if(j!==ix)choose(j);elapsed=time},still(ms){last+=ms;forces.back();undo();cur.time=Math.min(cur.getClip().duration-1e-6,elapsed);m.update(0);prevRot=bone.quaternion.clone();forces.apply(ms/1000)}}
  if(qa)window.testDrake=(j,f,name)=>{
   if(j!==ix){choose(j);all()}
   elapsed=f*cur.getClip().duration

@@ -28,7 +28,7 @@ def so3log(M):
 def so3exp(w):
     a = np.sqrt(w @ w) + 1e-12; x, y, z = w / a; s, c = np.sin(a), np.cos(a); C = 1 - c; return np.array([[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]])
 @nb.njit(cache=True)
-def chains(Rb, Pb, Lt, par, ext, off, tip, hz, ze, kap, drag, nrm, wind, rad, cycles, sub):
+def chains(Rb, Pb, Lt, par, ext, off, tip, hz, ze, kap, drag, nrm, wind, rad, cycles, sub, blow):
     """bones that hang on moving parents: Rb,Pb the outside parents by picture; Lt the wanted turn against the parent; tip the way to the bone's own end"""
     F, n = Lt.shape[0], Lt.shape[1]; R = np.zeros((n, 3, 3)); P = np.zeros((n, 3)); W = np.zeros((n, 3)); VJ = np.zeros((n, 3)); oR = np.zeros((F, n, 3, 3)); dt = 1. / 30 / sub; first = True; N = F - 1
     def base(f, u, e): A, B = Rb[f, e], Rb[min(f + 1, N), e]; return A @ so3exp(so3log(A.T @ B) * u), Pb[f, e] * (1 - u) + Pb[min(f + 1, N), e] * u
@@ -51,7 +51,7 @@ def chains(Rb, Pb, Lt, par, ext, off, tip, hz, ze, kap, drag, nrm, wind, rad, cy
                     x = p + Q @ off[i]; v = (x - P[i]) / dt; a = (v - VJ[i]) / dt; m = np.sqrt(a @ a)
                     if m > 60: a = a * (60 / m)
                     VJ[i] = v; P[i] = x; L = Lt[f, i] @ so3exp(so3log(Lt[f, i].T @ Lt[f + 1, i]) * u); G = Q @ L; e = so3log(G @ R[i].T); w0 = 6.2831853 * hz[i]; r = R[i] @ tip[i]; l = np.sqrt(r @ r); d = r / l
-                    tq = w0 * w0 * e - 2 * ze[i] * w0 * (W[i] - wp) - kap[i] / l * np.cross(d, a)
+                    tq = w0 * w0 * e - 2 * ze[i] * w0 * (W[i] - wp) - kap[i] / l * np.cross(d, a) + np.cross(d, blow[f, i]) / max(l, .35)
                     if drag[i] > 0:
                         nn = R[i] @ nrm[i]; vt = v + np.cross(W[i], r) * .7 - wind; vn = vt @ nn; tq = tq - drag[i] * vn * min(abs(vn), 14.) * np.cross(d, nn)
                     if rad[i] > 0:
@@ -98,7 +98,11 @@ def solve(g, c, face=None, loop=False, wind=0.):
         if names and e == I['Sternum']: pass
     Lt = np.stack(np.broadcast_arrays(*[np.broadcast_to(l, (F, 3, 3)) for l in Lt]), 1).copy(); w = np.array([[0., 0., wind]])[0]
     if loop: Lt[-1] = Lt[0]
-    oR = chains(R[:, exts].copy(), X[:, exts].copy(), Lt, par, ext, g.off[ix].copy(), np.array(tipv, float), np.array([o[0] for o in opt], float), np.array([o[1] for o in opt], float), np.array([o[2] for o in opt], float), np.array([o[3] for o in opt], float), np.array([o[4] for o in opt], float), w, np.array([o[5] for o in opt], float), 5 if loop else 1, 8)
+    blow = np.zeros((F, len(ix), 3))      # a blow: (bone, picture, length in pictures, metres a second it would give). It runs up the chain to the body, weaker at each joint; the way down is the chain's own whip
+    for k, f0, n_, dv in c.get('blows', ()):
+        i, q_ = pos[I[k]], 1.
+        while i >= 0: blow[f0:f0 + n_, i] += np.array(dv, float) * q_ * 30 / n_; i = par[i]; q_ *= .72
+    oR = chains(R[:, exts].copy(), X[:, exts].copy(), Lt, par, ext, g.off[ix].copy(), np.array(tipv, float), np.array([o[0] for o in opt], float), np.array([o[1] for o in opt], float), np.array([o[2] for o in opt], float), np.array([o[3] for o in opt], float), np.array([o[4] for o in opt], float), w, np.array([o[5] for o in opt], float), 5 if loop else 1, 8, blow)
     if loop:      # the last thousandth of a turn that a ring does not close
         for i in range(len(ix)): e = Ro.from_matrix(oR[0, i] @ oR[-1, i].T).as_rotvec(); oR[:, i] = Ro.from_rotvec(np.linspace(0, 1, F)[:, None] * e).as_matrix() @ oR[:, i]
     if 'rest' in c:      # at both ends a move sits exactly in the pose the next one starts from
