@@ -18,16 +18,17 @@ func go() -> void:
 		"soi": for q in [Vector3(-3, 0, 9), Vector3(1, 0, 10.5), Vector3(5, 0, 9.5)]: _foe("soi", q)
 		"trum": _foe("phu_03", Vector3(0, 0, 11))
 	for f in foes: f.a.rng.seed = 5 + dice.seed
-	var pic: bool = cfg.has("CHUP"); var w := PackedInt32Array(Array(String(cfg.get("CHUP", "0,0,2")).split(",")).map(func(v): return int(v))); var last: int = w[1] if pic else int(cfg.get("DAI", {"di": "1560", "soi": "1500", "trum": "2100"}[scene])); if not pic: RenderingServer.render_loop_enabled = false
+	var pic: bool = cfg.has("CHUP"); var w := PackedInt32Array(Array(String(cfg.get("CHUP", "0,0,2")).split(",")).map(func(v): return int(v))); var last: int = w[1] if pic else int(cfg.get("DAI", {"di": "1560", "soi": "1500", "trum": "2100", "mau": "2700"}[scene])); if not pic: RenderingServer.render_loop_enabled = false
 	while n <= last:
 		_step(1.0 / FPS); var shoot := pic and n >= w[0] and (n - w[0]) % w[2] == 0
 		if pic: RenderingServer.render_loop_enabled = shoot
 		await process_frame
-		if not shoot: _measure()
+		if not shoot and scene != "mau": _measure()
 		if shoot: root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [cfg.OUT, n], 0.93)
 		n += 1
 		if calm > 5.5: break
-	_tell(); quit()
+	if scene != "mau": _tell()
+	quit()
 
 func _cai() -> void:
 	var d := GLTFDocument.new(); var s := GLTFState.new(); d.append_from_file(cfg.GLB, s); var got := d.generate_scene(s); var sk: Skeleton3D = got.find_children("*", "Skeleton3D", true, false)[0]; var mesh: MeshInstance3D = got.find_children("*", "MeshInstance3D", true, false)[0]; var W: String = cfg.WORK; var G: String = String(cfg.GLB).get_base_dir()
@@ -72,7 +73,7 @@ func _ground() -> void:
 			im.set_pixel(x, y, c)
 	im.generate_mipmaps(); var gm := StandardMaterial3D.new(); gm.albedo_texture = ImageTexture.create_from_image(im); gm.uv1_scale = Vector3(35, 35, 1); gm.roughness = 1; gm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; g.material_override = gm; root.add_child(g)
 	var r := RandomNumberGenerator.new(); r.seed = 11; var stone := StandardMaterial3D.new(); stone.albedo_color = Color(0.42, 0.41, 0.38); stone.roughness = 0.95
-	for i in 40: var m := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radial_segments = 9; sm.rings = 5; m.mesh = sm; m.material_override = stone; var an := r.randf() * TAU; var d := r.randf_range(21, 45); m.position = Vector3(sin(an) * d, 0.1, cos(an) * d + (4 if scene == "di" else 0)); m.scale = Vector3(r.randf_range(0.8, 3), r.randf_range(0.7, 2.6), r.randf_range(0.8, 3)); m.rotation.y = r.randf() * TAU; root.add_child(m)
+	if scene != "mau": for i in 40: var m := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radial_segments = 9; sm.rings = 5; m.mesh = sm; m.material_override = stone; var an := r.randf() * TAU; var d := r.randf_range(21, 45); m.position = Vector3(sin(an) * d, 0.1, cos(an) * d + (4 if scene == "di" else 0)); m.scale = Vector3(r.randf_range(0.8, 3), r.randf_range(0.7, 2.6), r.randf_range(0.8, 3)); m.rotation.y = r.randf() * TAU; root.add_child(m)
 	if scene == "di": for z in POSTS: var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.16; c.bottom_radius = 0.2; c.height = 1.5; m.mesh = c; m.position = z + Vector3(0, 0.75, 0); var wm := StandardMaterial3D.new(); wm.albedo_color = Color(0.35, 0.24, 0.15); m.material_override = wm; root.add_child(m)
 	var cl := CanvasLayer.new(); root.add_child(cl); title = Label.new(); note = Label.new()
 	for q in [[title, 46, 20], [note, 34, 78]]: q[0].position = Vector2(30, q[2]); q[0].add_theme_font_size_override("font_size", q[1]); q[0].add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); q[0].add_theme_constant_override("outline_size", 6); cl.add_child(q[0])
@@ -151,7 +152,19 @@ func _think(f: Con, dt: float) -> void:
 	else: f.pace = lerpf(f.pace, 0, 0.15)
 	f.a.pace = f.pace
 
+const SHOW := [["Breathing Idle", 1, 2.0, 0], ["Walking", 1, 3.2, 0], ["Running", 1, 2.6, 0], ["Fast Run", 1, 2.3, 0], ["Walking Backwards", 1, 2.4, 0], ["Left Strafe Walking", 1, 2.1, 0], ["Left Strafe", 1, 1.4, 0], ["Sprinting Forward Roll", 0, 0, 0], ["Stand To Roll", 0, 0, 0], ["Dodging", 0, 0, 0], ["Sword And Shield Idle", 1, 1.6, 1], ["Sword And Shield Slash", 0, 0, 1], ["Sword And Shield Block", 0, 0, 1], ["Great Sword Slash", 0, 0, 1], ["Great Sword Slide Attack", 0, 0, 1], ["Head Hit", 0, 0, 0], ["Knocked Down", 0, 0, 0], ["Dying", 0, 0, 0]]
+var turn_ := 0; var turn_t := 0.0
+func _show(dt: float) -> void:      # CANH=mau: Mixamo's motions one after the other, as they are (MAU=n: only from the n-th)
+	if turn_t == 0.0 and n == 0: turn_ = int(cfg.get("MAU", "0")); cai.learn(JSON.parse_string(FileAccess.get_file_as_string(cfg.WORK + "/mixamo.json")))
+	if turn_ >= SHOW.size(): calm = 9.0; return
+	var q: Array = SHOW[turn_]; var k: Dictionary = cai.mx[q[0]]; var long: float = q[2] if q[1] else (k.n - 1) / 30.0; title.text = "Mixamo: " + q[0]; note.text = ""
+	if q[1]: cai.at += Basis(Vector3.UP, cai.yaw) * k.speed * dt
+	cai.act_out(q[0], turn_t * 30, dt, q[1] == 1, q[3] == 1); turn_t += dt
+	if turn_t >= long:
+		turn_ += 1; turn_t = 0.0
+		if not q[1]: var g: Vector3 = k.hip[k.n - 1] - k.hip[0]; g.y = 0; cai.at += Basis(Vector3.UP, cai.yaw) * g
 func _step(dt: float) -> void:
+	if scene == "mau": clock += dt; _show(dt); _camera(dt); return
 	clock += dt; _play(dt); cai.step(dt); for f in foes: _think(f, dt)
 	for f in foes:      # bodies do not go into each other
 		if f.hp > 0: var v: Vector3 = cai.at - f.p; v.y = 0; var least: float = f.size + 0.34 + (0.0 if f.size > 1 else 0.75 * absf(v.normalized().dot(Vector3(sin(f.yaw), 0, cos(f.yaw))))); if v.length() < least: var o := v.normalized() * (least - v.length()); cai.at += o * 0.4; f.p -= o * 0.6
@@ -163,6 +176,7 @@ func _camera(dt: float) -> void:
 	if cai.foe != null and is_instance_valid(cai.foe): var v: Vector3 = cai.foe.global_position - c; v.y = 0; var u := v.normalized(); var s := Vector3(u.z, 0, -u.x); var big := scene == "trum"; want = c - u * (4.6 if big else 4.0) - s * (1.5 if big else 1.0) + Vector3(0, 2.3 if big else 2.1, 0); look = c.lerp(cai.foe.global_position, 0.4) + Vector3(0, 1.25 if big else 0.9, 0)
 	else: var u: Vector3 = (c - cam_at); u.y = 0; u = u.normalized().slerp(cai.ahead(cai.yaw), 0.35 * dt * 3).normalized(); want = c - u * 4.3 + Vector3(0, 1.9, 0); look = c + Vector3(0, 1.0, 0)
 	if n == 0 and not lost: lost = true; cam_at = c + Vector3(-1.5, 1.9, -4); cam_to = look
+	if scene == "mau": c = cai.skel.global_transform * cai.skel.get_bone_global_pose(cai.B.pelvis).origin; c.y = 0; look = c + Vector3(0, 0.95, 0); want = c + Vector3(-2.9, 1.35, 1.9)
 	if scene == "di" and not cfg.has("SAU"): want = c + Vector3(-3.6, 1.7, -2.6 if c.z < 12 else -3.2)
 	want += cai.vel * 0.27      # so a fast run does not leave the camera behind
 	cam_at = cam_at.lerp(want, 1 - exp(-3.2 * dt)); cam_to = cam_to.lerp(look, 1 - exp(-7 * dt)); cam.look_at_from_position(cam_at, cam_to)

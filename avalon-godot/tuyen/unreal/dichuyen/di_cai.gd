@@ -275,6 +275,22 @@ func _pose(dt: float) -> void:
 	cape.skirt = skirt; cape.sheath = [skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.05, 0), skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.90, 0)] if sword else []
 	cape.step(dt)
 
+## Mixamo's motion as it is, legs and all: only the cloth and the sword are ours
+var mx := {}; var mx_bones: PackedInt32Array
+func learn(d: Dictionary) -> void:
+	for n in d.bones: mx_bones.append(B[n])
+	for k in d.clips:
+		var c: Dictionary = d.clips[k]; var hips := PackedVector3Array(); var rot: Array[Quaternion] = []
+		for i in int(c.n): hips.append(Vector3(c.hip[i * 3], c.hip[i * 3 + 1], c.hip[i * 3 + 2]))
+		for i in int(c.n) * mx_bones.size(): rot.append(Quaternion(c.rot[i * 4], c.rot[i * 4 + 1], c.rot[i * 4 + 2], c.rot[i * 4 + 3]).normalized())
+		mx[k] = {"n": int(c.n), "hip": hips, "rot": rot, "speed": Vector3(c.speed[0], 0, c.speed[1]), "feet": c.feet}
+func act_out(c: String, x: float, dt: float, loop: bool, hold: bool) -> void:
+	var k: Dictionary = mx[c]; var n: int = k.n; x = fposmod(x, n - 1) if loop else clampf(x, 0, n - 1.001); var a := int(x); var f := x - a; var m := mx_bones.size(); transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	for i in m: skel.set_bone_pose_rotation(mx_bones[i], k.rot[a * m + i].slerp(k.rot[(a + 1) * m + i], f))
+	skel.set_bone_pose_position(B.pelvis_01, _in_root(k.hip[a].lerp(k.hip[a + 1], f))); in_hand = hold; _blade(dt)
+	if skirt: skirt.step(dt)
+	cape.skirt = skirt; cape.sheath = [skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.05, 0), skel.get_bone_global_pose(B.pelvis) * sword_rest * Vector3(0, 0.90, 0)]; cape.step(dt)
+
 func pb0(pb: Basis) -> Basis: return pb      # the clips give the hips' turn in the skeleton's room
 func _in_root(p: Vector3) -> Vector3: return skel.get_bone_global_pose(B.root).affine_inverse() * p
 func _foot(i: int, g: Transform3D, dt: float) -> void:
