@@ -16,6 +16,16 @@ def spawn(o, p, yaw=0., size=1., name='Vat', label=None, pitch=0., roll=0.):
     a = actors.spawn_actor_from_object(o, p, unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw)); a.set_actor_scale3d(V(size, size, size) if not isinstance(size, tuple) else V(*size)); return folder(a, name, label)
 def mesh_of(p):
     n, m = p.split('/'); d = MAU + '%s/%s/StaticMeshes/' % (n, n); return lib.load_asset(d + (m if lib.does_asset_exist(d + m) else m + '_LOD0'))
+def centre():
+    """the makers lay the pieces of a set side by side, so most stand metres away from their own origin; laid on a slope they came to hang in the air or sink. Every piece is brought over its own origin (once: a second run finds nothing)"""
+    A, T = unreal.GeometryScript_AssetUtils, unreal.GeometryScript_MeshTransforms; k = 0
+    for q in lib.list_assets(MAU, True):
+        o = lib.load_asset(q)
+        if not isinstance(o, unreal.StaticMesh) or 'lantern' in o.get_name(): continue
+        b = o.get_bounding_box(); x, y = (b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2; r = max(b.max.x - b.min.x, b.max.y - b.min.y) / 2
+        if math.hypot(x, y) < max(2., .12 * r): continue
+        m = unreal.DynamicMesh(); A.copy_mesh_from_static_mesh(o, m, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD()); T.translate_mesh(m, V(-x, -y, 0)); c = unreal.GeometryScriptCopyMeshToAssetOptions(); put(c, enable_recompute_normals=False, enable_recompute_tangents=False, enable_remove_degenerates=False, replace_materials=False, emit_transaction=False); A.copy_mesh_to_static_mesh(m, o, c, unreal.GeometryScriptMeshWriteLOD()); k += 1
+    lib.save_directory(MAU, False, True); say('brought over their own origin', k)
 def dress(o, table):      # materials by the name of the slot
     for i, s in enumerate(o.static_materials):
         n = str(s.material_slot_name)
@@ -34,7 +44,7 @@ def plants():
     crowns(); lib.save_directory(chat.HOME, False, True); say('stuff')
 def pics(n):      # colour and bumps of a photographed model
     l = lib.list_assets(MAU + n, True); g = lambda *k: next(p.split('.')[0] for p in l if '/Textures/' in p and any(q in p for q in k)); return g('_diff'), g('_nor'), None
-SCAN = {'stone_01': (.85, (.62, .60, .57, 1), .35), 'rock_07': (.9, (.62, .60, .57, 1), .35), 'rock_09': (.9, (.60, .58, .55, 1), .35), 'rock_moss_set_01': (.35, (.95, .93, .88, 1), .55), 'rock_moss_set_02': (.35, (.95, .93, .88, 1), .5), 'boulder_01': (.6, (.8, .78, .74, 1), .6), 'rock_face_01': (.6, (.8, .79, .75, 1), .55), 'rock_face_02': (.6, (.8, .79, .75, 1), .55), 'namaqualand_cliff_02': (.72, (.78, .78, .75, 1), .6), 'mountainside': (.6, (.85, .84, .8, 1), .55), 'dead_tree_trunk_02': (.45, (.8, .68, .55, 1), .35), 'dead_tree_trunk': (.45, (.8, .68, .55, 1), .35)}
+SCAN = {'stone_01': (.7, (1.25, 1.12, .95, 1), .3), 'rock_07': (.7, (1.35, 1.2, 1., 1), .3), 'rock_09': (.7, (1.3, 1.16, .98, 1), .3), 'rock_moss_set_01': (.4, (1.12, 1.04, .92, 1), .5), 'rock_moss_set_02': (.4, (1.15, 1.06, .93, 1), .45), 'boulder_01': (.6, (1.05, .98, .87, 1), .55), 'rock_face_01': (.6, (.8, .79, .75, 1), .55), 'rock_face_02': (.6, (.8, .79, .75, 1), .55), 'namaqualand_cliff_02': (.72, (.78, .78, .75, 1), .6), 'mountainside': (.6, (.85, .84, .8, 1), .55), 'dead_tree_trunk_02': (.45, (.8, .68, .55, 1), .35), 'dead_tree_trunk': (.45, (.8, .68, .55, 1), .35)}
 def scans():
     for n, (grey, tint, moss) in SCAN.items():
         m = chat.scan('M_Q_' + n, pics(n), grey, tint, moss)

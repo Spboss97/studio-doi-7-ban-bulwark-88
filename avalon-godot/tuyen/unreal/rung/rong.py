@@ -235,7 +235,7 @@ def menhir(seed, h=1.9, runes=True):      # a standing stone, signs cut into one
             for j in range(rs.randint(2, 4)):
                 a = rs.choice([0, .8, 1.57, 2.35]); d = np.array([np.cos(a), 0, np.sin(a)]) * .11; o = c + [rs.normal() * .05, 0, rs.normal() * .05]; near_ = V[np.argsort(np.linalg.norm(V[:, [0, 2]] - o[[0, 2]], axis=1) + 9 * (V[:, 1] > 0))[:6], 1].mean(); b.beam('shine', o - d + [0, near_ - .004, 0], o + d + [0, near_ - .004, 0], .03, .022, (.25, .70, 1.))
     return b
-def lintel(seed): b = Body(); put_rock(b, 300 + seed, (1.75, .42, .3), n=26, cuts=12); return b
+def lintel(seed): b = Body(); put_rock(b, 300 + seed, (2.4, .46, .3), n=30, cuts=12); return b
 def altar(seed):      # two stones, a slab, candles
     b = Body(); put_rock(b, 311 + seed, (.24, .42, .4), pos=(-.65, 0, .3), n=16); put_rock(b, 317 + seed, (.24, .42, .4), pos=(.65, 0, .3), n=16); put_rock(b, 331 + seed, (1.25, .62, .13), pos=(0, 0, .8), n=26, cuts=10); rs = np.random.RandomState(seed)
     for i in range(9): x, y, h = rs.uniform(-.95, .95), rs.uniform(-.4, .4), rs.uniform(.08, .24); limb(b, 'leaf', [(x, y, .88), (x, y, .92 + h / 2), (x, y, .92 + h)], [.035, .032, .03], 10, (.86, .8, .66), 0, end=True); Q.wick(b, (x, y, .92 + h), .03)
@@ -451,11 +451,15 @@ def mole(seed, w=3.2):
             M.append(rot(a + np.pi / 2)); P.append((cx + np.cos(a) * rr, cy + np.sin(a) * rr, z + (.06 if k == 0 else -.30 - (k - 1) * .33))); H.append((np.pi * rr / n * .985, .27, .15 if k == 0 else .162))
     t = np.arange(-.2, end + .5, .4); ribbon(b, at2(t), w / 2 - .22, top(t) - .045, -6.5); disc(b, BEACON, 4.42, z - .045, -6.5)      # solid within: mortar in the joints, no water
     stones(b, P, np.array(H), np.array(M), .5); return b
+_P = {}
+def painted(n, x, y):      # how much of one layer lies there
+    if n not in _P: _P[n] = np.fromfile(OUT + '/r_lop_%s.f32' % n, '<f4').reshape(NY, N)
+    k = (N - 1) / (2 * HALF); return map_coordinates(_P[n], [(TOP - np.asarray(y, float)) * k, (np.asarray(x, float) + HALF) * k], order=1, mode='nearest')
 def cliffs(i, n):
     """a stretch of the coast: the wall of beds before the land's edge"""
     l = line(); m = len(l); k = np.arange(i * m // n - 1, (i + 1) * m // n + 1) % m; d = unit(np.gradient(np.take(l, np.arange(k[0] - 40, k[0] - 40 + len(k) + 80), axis=0, mode='wrap'), axis=0))[40:-40]; p = l[k]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(p - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); tp = np.maximum(gaussian_filter1d(tp, 3, mode='nearest'), gaussian_filter1d(tp, 1, mode='nearest')); cl = solid(*(p - o * .5).T)[1]; q_ = rim(*(p - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(p[:, 1] < -165, q_, cl)); b = Body(); on = np.flatnonzero(w > .02)
     for g in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
-        if len(g) > 12: q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), mix(SEA - 3.6, SEA - 9., w[g]), SEA, lambda x, y: lie(x, y) - (1 - w[g]) * (tp[g] + 3.6 - SEA)); b.join(q)
+        if len(g) > 12: bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); q = V.wall(p[g], mix(SEA - 3.4, tp[g] + .12, w[g]), mix(SEA - 3.6, SEA - 9., w[g]), SEA, lambda x, y: lie(x, y) - (1 - w[g]) * (tp[g] + 3.6 - SEA), grassy=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest'))); b.join(q)
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
     return b
 CHUNKS = 28

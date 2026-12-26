@@ -2,11 +2,8 @@
 import importlib, chup, unreal, json, math
 from dung_rung import P as E
 importlib.reload(chup)
-W = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); act = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); LAND = [a for a in act.get_all_level_actors() if isinstance(a, unreal.LandscapeProxy)]
-def g(x, y):
-    p = lambda z: unreal.Vector(x * 100, -y * 100, z); h = unreal.SystemLibrary.line_trace_multi(W, p(9000), p(-6000), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, False); z = None
-    for q in h or []:
-        t = q.to_tuple()
-        if any(isinstance(e, unreal.LandscapeProxy) for e in t if e is not None): z = t[4].z / 100 if hasattr(t[4], 'z') else z
-    return -5. if z is None else max(z, -5.)
+import array
+act = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); M = json.load(open('E:/AI/Avalon-Rung/Nguon/rong.json')); F_ = array.array('f'); F_.frombytes(open('E:/AI/Avalon-Rung/Nguon/r_cao.f32', 'rb').read()); k_ = (M['n'] - 1) / (2 * M['half'])
+def ground(x, y): r, c = (M['top'] - y) * k_, (x + M['half']) * k_; i, j = int(r), int(c); u, v = r - i, c - j; q = lambda i, j: F_[min(max(i, 0), M['ny'] - 1) * M['n'] + min(max(j, 0), M['n'] - 1)]; return (q(i, j) * (1 - v) + q(i, j + 1) * v) * (1 - u) + (q(i + 1, j) * (1 - v) + q(i + 1, j + 1) * v) * u
+g = lambda x, y: max(ground(x, y), -5.)
 def shot(l, settle=6): chup.shoot([(n, E(x, y, g(x, y) + u), E(X, Y, g(X, Y) + U), f) for n, x, y, u, X, Y, U, f in l], size=(1280, 720), settle=settle)
