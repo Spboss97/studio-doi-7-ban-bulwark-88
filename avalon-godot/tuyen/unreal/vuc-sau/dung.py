@@ -4,7 +4,7 @@ import sys, os, subprocess, time, glob; from concurrent.futures import ThreadPoo
 W, O = sys.argv[1:3]; n = int(sys.argv[3]) if len(sys.argv) > 3 else 4; div = sys.argv[4] if len(sys.argv) > 4 else '1'; H = os.path.dirname(os.path.abspath(__file__)); d = {k: os.path.join(W, k) for k in ('hv', 'tho', 'uv', 'png', 'xong')}
 for v in [*d.values(), O]: os.makedirs(v, exist_ok=True)
 E = dict(os.environ, HV=d['hv'], THO=d['tho'], OMP_NUM_THREADS='1', NUMBA_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', PYTHONIOENCODING='utf-8')
-RUN = 'import sys, runpy; sys.path[:0] = %r; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")' % [H, os.path.join(H, 'thu-vien')]      # a boxed-in python (Windows, embedded) does not look here by itself
+RUN = 'import sys, runpy; sys.path[:0] = %r; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")' % [H, os.environ.get('THU_VIEN', os.path.join(H, 'thu-vien'))]      # a boxed-in python (Windows, embedded) does not look here by itself
 def go(name, *a):
     mark = os.path.join(d['xong'], name); t = time.time()
     if os.path.exists(mark): return

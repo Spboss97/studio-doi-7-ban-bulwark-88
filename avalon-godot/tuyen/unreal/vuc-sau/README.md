@@ -11,7 +11,7 @@ Nặn từ đầu theo 8 ảnh mẫu của chủ dự án. Thân, xúc tu, vây,
 python dung.py <thư mục tạm> <thư mục ra> <số tiến trình>
 python lam_blend.py <thư mục bpy hoặc thư mục trống> <ra>/Model/VucSau.glb <ra>/Model/VucSau.blend
 ```
-Cần numba, scikit-image, xatlas, fast-simplification, scipy, pillow (cài vào `thu-vien` cạnh `dung.py` cũng được). Dừng giữa chừng thì chạy lại, nó làm tiếp.
+Cần numba, scikit-image, xatlas, fast-simplification, scipy, pillow (cài vào `thu-vien` cạnh `dung.py`, hoặc chỉ chỗ khác bằng biến `THU_VIEN`). Dừng giữa chừng thì chạy lại, nó làm tiếp.
 
 | Tệp | Việc |
 |---|---|
