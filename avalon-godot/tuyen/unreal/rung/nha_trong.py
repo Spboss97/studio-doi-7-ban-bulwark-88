@@ -500,6 +500,19 @@ def settle(m, names):
     for k, who, new in (('arms', 'armourer', False), ('potion', 'herbalist', True), ('grocer', 'grocer', True), ('draper', 'wenna', True), ('tavern', 'bram', True)):      # behind each counter somebody waits
         c = next((d for d in H.get(k, {}).get('dat', []) if d[0] in ('counter', 'bar')), None)
         if c: e = 1 if c[1] > 0 else -1; stands(who, 'idle', k, (c[1] + e * .72, c[2]), (-e, 0), new) if k != 'tavern' else stands(who, 'idle', k, (c[1], c[2] + .72), (0, -1), new)
+    def aside(x, z, room):      # a step to the side for who would walk through a wall or a stall
+        y = -z
+        for _ in range(60):
+            f = lambda a, b: float(taken(np.array([a]), np.array([b]), 0., 0., skip=('none',))[0]); d = f(x, y)
+            if d >= room: break
+            g = np.array([f(x + .05, y) - f(x - .05, y), f(x, y + .05) - f(x, y - .05)]); n = np.hypot(*g); g = g / n if n > 1e-6 else np.array([1., 0.]); x, y = x + g[0] * .06, y + g[1] * .06
+        return x, -y
+    for w in m['people']:
+        if w['rate'] == .93: continue
+        if 'way' in w:
+            for v in w['way']: v[0], v[2] = aside(v[0], v[2], .6)
+            w['eye'][0], w['eye'][2] = w['way'][0][0], w['way'][0][2]
+        elif w['who'] in ('granny', 'bram', 'wenna'): w['eye'][0], w['eye'][2] = aside(w['eye'][0], w['eye'][2], .75)
     bad = [(w['who'], round(w['eye'][0], 1), round(-w['eye'][2], 1)) for w in m['people'] if 'way' not in w and w['who'] in ('bram', 'granny', 'wenna', 'smith') and w['rate'] != .93 and bool(filled(w['eye'][0], -w['eye'][2], .3, True))]; walk = [(w['who'], round(v[0], 1), round(-v[2], 1)) for w in m['people'] if 'way' in w for v in w['way'] if bool(taken(v[0], -v[2], .4, skip=('none',)) < 0)]
     print('made room: %d things gone, %d people, %d lamps, %d smokes; in the way:' % (gone, len(m['people']), len(m['lamps']), len(m['smoke'])), bad, walk[:12])
 def build(j):
