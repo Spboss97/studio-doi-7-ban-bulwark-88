@@ -20,7 +20,7 @@ rest = ax(x.POS) * S_; bind = ax(x.OFF) * S_; ib = np.tile(np.eye(4, dtype='f4')
 nodes = [dict(name=k, translation=bind[i].tolist()) for i, k in enumerate(x.NAMES)] + [dict(name='SK_Scorpion', skin=0, mesh=0)]
 for i, a in enumerate(x.PAR):
     if a >= 0: nodes[a].setdefault('children', []).append(i)
-Z = np.load(M); clips = [k[2:] for k in Z.files if k.startswith('q_')]; from dong_tac import CLIPS; clips = [k for k in CLIPS if k in clips]; anims = []; moved = np.zeros(x.N); hull = {}; dirs = x.unit(np.random.default_rng(2).normal(size=(120, 3)).T).T; dirs /= np.linalg.norm(dirs, axis=1, keepdims=True); ext = [np.concatenate(c)[np.unique((np.concatenate(c) @ dirs.T).argmax(0))] - x.POS[i] if c else np.zeros((1, 3)) for i, c in enumerate(cloud)]
+Z = np.load(M); clips = [k[2:] for k in Z.files if k.startswith('q_')]; from chieu import CLIPS; clips = [k for k in CLIPS if k in clips]; anims = []; moved = np.zeros(x.N); hull = {}; dirs = x.unit(np.random.default_rng(2).normal(size=(120, 3)).T).T; dirs /= np.linalg.norm(dirs, axis=1, keepdims=True); ext = [np.concatenate(c)[np.unique((np.concatenate(c) @ dirs.T).argmax(0))] - x.POS[i] if c else np.zeros((1, 3)) for i, c in enumerate(cloud)]
 from scipy.spatial.transform import Rotation as R
 for c in clips:
     q = Z['q_' + c].astype('f4') / 32767; q /= np.linalg.norm(q, axis=2, keepdims=True); g = np.concatenate([ax(q[..., :3]), q[..., 3:]], -1); b = Z['b_' + c]; F = len(q); tm = acc((np.arange(F) / 30).astype('f4'), 'SCALAR', 5126, lim=True); a = dict(name=c, channels=[], samplers=[])

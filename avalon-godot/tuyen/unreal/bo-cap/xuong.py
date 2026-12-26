@@ -50,7 +50,7 @@ def arm_to(d, turn=(0, 0, 0), stiff=.10):      # move the grip by d from rest (b
     key = ('a', tuple(np.round(d, 3)), tuple(turn), stiff)
     if key in _memo: return _memo[key]
     goal = GRIP + d; Q0 = R.from_euler('xzy', [turn[0], -turn[1], turn[2]], degrees=True).as_matrix(); lim = np.radians([[40, 25, 60], [40, 40, 50], [35, 35, 55], [35, 35, 50], [40, 45, 45]])
-    def cost(a): a = a.reshape(5, 3); P, Q = run(AP, a); return np.concatenate([4 * (P[-1] - goal), 1.6 * (Q - Q0).ravel(), (stiff * a / lim * 1.5).ravel(), 5 * np.maximum(0, np.abs(a) - lim).ravel(), 3 * np.maximum(0, .55 - P[2:5, 0]), 2 * np.maximum(0, .55 - P[1:5, 2])])
+    def cost(a): a = a.reshape(5, 3); P, Q = run(AP, a); return np.concatenate([4 * (P[-1] - goal), 1.6 * (Q - Q0).ravel(), (stiff * a / lim * 1.5).ravel(), 5 * np.maximum(0, np.abs(a) - lim).ravel(), 3 * np.maximum(0, .55 - P[2:5, 0]), 2 * np.maximum(0, .55 - P[1:5, 2]), 5 * np.maximum(0, P[2:5, 1] - AP[2:5, 1] - V(.02, .04, .10)), 3 * np.maximum(0, P[2:4, 0] - AP[2:4, 0] - .25)])
     q = least_squares(cost, np.zeros(15), max_nfev=80); P, _ = run(AP, q.x.reshape(5, 3)); miss = np.linalg.norm(P[-1] - goal); _memo[key] = q.x
     if miss > .22: print('   claw misses', np.round(d, 2), turn, 'by', round(miss, 2))
     return q.x

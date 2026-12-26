@@ -154,7 +154,7 @@ async function main(){
   marker.scale.setScalar(cam.position.distanceTo(marker.position)*.0034)
   if(tracking){cam.position.add(marker.position.clone().sub(ctl.target));ctl.target.copy(marker.position)}
   ctl.update();floor.visible=cam.position.y>.35;lines.visible=cam.position.y>0;if(run)lines.material.uniforms.go.value+=delta*Number($('speed').value)*(speeds[cur.getClip().name]||0)
-  const mood=flames.draw(elapsed,$('vfx').classList.contains('on'),cam);for(const q of glowing){const g=ix>5?mood.gold:0;q.emissive.setRGB(1+1.8*g,1-.12*g,1-.5*g);q.emissiveIntensity=(/Eye/.test(q.name)?2.4:1.5)*(1+.5*g)}
+  const mood=flames.draw(elapsed,$('vfx').classList.contains('on'),cam);for(const q of glowing){const g=ix>5?mood.gold:0;q.color.setRGB(1+.7*g,1-.35*g,1-.5*g);q.emissive.setRGB(1+2.6*g,1-.30*g,1-.5*g);q.emissiveIntensity=(/Eye/.test(q.name)?2.4:1.5)*(1+.5*g)}
   dim+=(mood.dim-dim)*(qa?1:Math.min(1,delta*8));lights.forEach((q,i)=>q.intensity=lights0[i]*(1-dim));scene.environmentIntensity=.60*(1-.8*dim);shade.style.opacity=dim
   floor.position.x=nodes.Body.getWorldPosition(vec()).x;floor.position.z=nodes.Body.position.z+.1;const up=Math.max(0,nodes.Body.position.y-1.2);floor.material.uniforms.k.value=Math.max(0,1-up*.3-(nodes.Body.position.y<0?1:0))
   renderer.render(scene,cam)

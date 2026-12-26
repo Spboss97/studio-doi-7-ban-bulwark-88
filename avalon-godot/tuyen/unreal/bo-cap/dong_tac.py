@@ -1,7 +1,6 @@
-"""The moves of the scorpion, 30 pictures a second, in the pictures' units (front = -y).   dong_tac.py <out .npz> [names]   needs HV like than.py
+"""The moves of the scorpion, 30 pictures a second, in the pictures' units (front = -y).   dong_tac.py <out .npz> [names]   needs HV like than.py and THO = folder of skins; several can run at once on different names, gop.py joins them
 A move is keys for the body, tail, arms and feet; feet that stand do not slip, a blow speeds up until it lands, joints nearer the body lead the ones further out."""
-import sys, os, json, csv, numpy as np, xuong as x; from xuong import V, R, IX, N; from scipy.interpolate import PchipInterpolator
-from multiprocessing import Pool
+import sys, os, json, csv, numpy as np, xuong as x, va_cham; from xuong import V, R, IX, N; from scipy.interpolate import PchipInterpolator
 FPS = 30; FEET = [(i, s) for s in ('_L', '_R') for i in range(4)]; HOME = {(i, s): x.LEG[i][4] * x.SIDE[s] * V(1, 1, 0) for i, s in FEET}; BP = x.POS[1]; EVEN = {(0, '_L'), (1, '_R'), (2, '_L'), (3, '_R')}; sm = lambda u: np.clip(u, 0, 1) ** 2 * (3 - 2 * np.clip(u, 0, 1))
 d_ = x.unit(V(1.08, -5.03, 1.0) - x.POS[IX['Claw_L']]); CLAW_AX = x.unit(np.cross(d_, V(0, 0, 1)))
 def keys(K, F, lead=None):      # K: [(frame, vector, hit)]; lead: how early each number moves inside a stretch
@@ -60,7 +59,7 @@ class Clip:
         for q in FEET:
             p = np.repeat(HOME[q][None], F + 1, 0)
             if s.tread:      # walking on the spot: the ground runs under it
-                T, stride, st, high = s.tread; ph = ((f / T) + (0 if q in EVEN else .5) + .06 * q[0]) % 1; on = ph < st; u = np.where(on, ph / st, (ph - st) / (1 - st)); v = st / (1 - st); h00 = 2 * u ** 3 - 3 * u ** 2 + 1; h10 = u ** 3 - 2 * u ** 2 + u; h01 = 1 - h00; h11 = u ** 3 - u ** 2; yy = np.where(on, u - .5, h00 * .5 + h01 * -.5 + (h10 + h11) / v); p = p + np.stack([0 * yy, yy * stride, np.where(on, 0, high * np.sin(np.pi * u) ** 2)], 1)
+                T, stride, st, high = s.tread; ph = ((f / T) + (0 if q in EVEN else .5) + .06 * q[0]) % 1; on = ph < st; u = np.where(on, ph / st, (ph - st) / (1 - st)); v = st / (1 - st); h00 = 2 * u ** 3 - 3 * u ** 2 + 1; h10 = u ** 3 - 2 * u ** 2 + u; h01 = 1 - h00; h11 = u ** 3 - u ** 2; yy = np.where(on, u - .5, h00 * .5 + h01 * -.5 + (h10 + h11) / v); p = p + np.stack([0 * yy, yy * stride + (.42, .22, .16, .12)[q[0]], np.where(on, 0, high * np.sin(np.pi * u) ** 2)], 1)
             cur = HOME[q]; last = 0
             for a, b, e, h in sorted(s.steps[q], key=lambda k: k[0]):
                 assert a >= last - 1e-6, (s.name, q, 'steps cross', a, last); u = np.clip((f - a) / (b - a), 0, 1); w = sm(u); m = f >= a; p[m] = cur + (e - cur) * w[m, None]; p[:, 2] = np.where(m & (f <= b), h * np.sin(np.pi * u) ** 2 * (1 + .25 * np.cos(np.pi * u)), np.where(m, 0, p[:, 2])); cur, last = e, b
@@ -72,7 +71,7 @@ class Clip:
         F = s.F; f = np.arange(F + 1.); t = f / FPS; b = keys(s.B, F); arch = np.linspace(.0, .24, x.NT); tl = keys(s.Tl, F, np.r_[arch, arch]); al = {q: keys(s.A[q], F, np.repeat([.0, .05, .10, .14, .18], 3)) for q in x.SIDE}; cl = {q: keys(s.C[q], F)[:, 0] for q in x.SIDE}; face = keys(s.face, F)
         L = F / FPS; per = lambda sec: 2 * np.pi * max(1, round(L / sec)) * f / F; free = np.ones(F + 1)      # small life of its own; whole turns in a clip, so ends meet; still at the blows
         for a, e in s.hits: free *= 1 - .9 * sm((f - a + 8) / 7) * sm((e + 7 - f) / 6)
-        life = s.alive * free; ends = sm(f / 8) * sm((F - f) / 8) if not s.loop else 1.; br = per(3.3)
+        alive = 1 - sm((f - 20) / 60) if s.name == 'Die' else np.ones(F + 1); life = alive * free; ends = sm(f / 8) * sm((F - f) / 8) if not s.loop else 1.; br = per(3.3)
         for k in range(x.NT): tl[:, k] += np.radians(.55 * np.sin(br - .28 * k) * life * (1 + k / 12)); tl[:, x.NT + k] += np.radians((.35 + .10 * k) * np.sin(per(5.2) - .33 * k) * life)
         b[:, 2] += .035 * np.sin(br) * life; b[:, 3] += .35 * np.sin(br + .8) * life
         for q, h in (('_L', 0.), ('_R', 1.9)): al[q] = al[q].copy(); al[q][:, 0] += np.radians(.8 * np.sin(br - .5 - h * .3) * life); al[q][:, 12] += np.radians(1.4 * np.sin(br - 1.1 - h * .4) * life); cl[q] = cl[q] + (1.2 + 1.2 * np.sin(per(2.6) + h)) * life
@@ -88,15 +87,24 @@ class Clip:
                 i = n % (F + 1); A = V(acc[i, 1] * .010 - acc[i, 2] * .006, acc[i, 0] * .010 - aw[i] * .030) * w0
                 for _ in range(4): vs += (A - w0 * w0 * xs - 2 * z * w0 * vs) / FPS / 4; xs += vs / FPS / 4
                 c = np.clip(xs, -.10, .10) * free[i] * (ends[i] if not s.loop else 1); tl[i, j] += c[0]; tl[i, x.NT + j] += c[1]
-        feet = s.feet(); airs = {q: keys(s.air[q], F) if s.air[q] else np.zeros((F + 1, 4)) for q in FEET}
-        q4 = np.zeros((F + 1, N, 4)); pos = np.zeros((F + 1, N, 3)); far = 0; tips = np.zeros((F + 1, 8, 3)); planted = np.zeros((F + 1, 8), bool)
-        for i in range(F + 1):
-            Bp = BP + b[i, :3]; Br = R.from_euler('zxy', [b[i, 4], b[i, 3], b[i, 5]], degrees=True).as_matrix(); rv = np.zeros((N, 3)); a = x.tail_rv(tl[i])
+        def turns(i):
+            rv = np.zeros((N, 3)); a = x.tail_rv(tl[i])
             for k, n in enumerate(x.CHAIN): rv[IX[n]] = a[k]
             for q, m in x.SIDE.items():
                 M = V(1, m[0], m[0])
                 for k, n in enumerate(x.ARM): rv[IX[n + q]] = al[q][i, 3 * k:3 * k + 3] * M
-                rv[IX['Claw' + q]] = CLAW_AX * np.radians(cl[q][i]) * M; h = 0 if m[0] > 0 else 1; lv = s.alive
+                rv[IX['Claw' + q]] = CLAW_AX * np.radians(cl[q][i]) * M
+            return rv
+        rot = lambda b: R.from_euler('zxy', [b[4], b[3], b[5]], degrees=True).as_matrix(); va_cham.fix(turns, b, al, tl, s.loop, s.name, rot)
+        if s.name != 'Die':      # end just where it began
+            g = sm((f - max(0, F - 14)) / min(14, F))
+            for v in (tl, al['_L'], al['_R'], b): r = v[-1] - v[0]; r = (r + 180) % 360 - 180 if v is b else r; v -= np.outer(g, r)
+        feet = s.feet(); airs = {q: keys(s.air[q], F) if s.air[q] else np.zeros((F + 1, 4)) for q in FEET}
+        q4 = np.zeros((F + 1, N, 4)); pos = np.zeros((F + 1, N, 3)); far = 0; tips = np.zeros((F + 1, 8, 3)); planted = np.zeros((F + 1, 8), bool)
+        for i in range(F + 1):
+            Bp = BP + b[i, :3]; Br = rot(b[i]); rv = turns(i)
+            for q, m in x.SIDE.items():
+                h = 0 if m[0] > 0 else 1; lv = alive[i]
                 rv[IX['Palp1' + q]] = V(np.radians(3.5 * np.sin(per(1.4)[i] + 2 * h) * lv - 9 * face[i, 1]), 0, np.radians(4 * np.sin(per(2.)[i] + h) * lv + 6 * face[i, 1]) * m[0]); rv[IX['Palp2' + q]] = V(np.radians(5 * np.sin(per(1.4)[i] + 2 * h - .9) * lv - 10 * face[i, 1]), 0, 0); rv[IX['Fang' + q]] = V(np.radians(3 * np.sin(per(1.05)[i] + np.pi * h) * lv - 13 * face[i, 0]), 0, np.radians(5 * face[i, 0]) * m[0]); rv[IX['Comb' + q]] = V(np.radians(2 * np.sin(per(1.7)[i] + h) * lv), 0, np.radians(3 * np.sin(per(2.3)[i] + h) * lv) * m[0])
             Rw, P = x.fk(rv, Bp, Br)
             for k, (l, q) in enumerate(FEET):
@@ -111,8 +119,7 @@ from chieu import CLIPS
 def one(n): c = CLIPS[n](); return n, c.solve(), c.hits
 if __name__ == '__main__':
     out = sys.argv[1]; want = [n for n in CLIPS if len(sys.argv) < 3 or any(a in n for a in sys.argv[2:])]
-    with Pool(4) as p: res = p.map(one, want, 1)
+    res = [one(n) for n in want]
     D = {}
-    if os.path.exists(out) and len(want) < len(CLIPS): D = dict(np.load(out))
     for n, (q, t, info), hits in res: D['q_' + n] = np.round(q * 32767).astype('i2'); D['b_' + n] = t[:, 1].astype('f4'); print(info)
     np.savez_compressed(out, **D)

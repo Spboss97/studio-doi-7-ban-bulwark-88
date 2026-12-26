@@ -33,7 +33,7 @@ if __name__ == '__main__':
             s = slice(i, i + 300000); q, a, yy, xx = k[s], w[s], y[s], x[s]; P = np.einsum('ij,ijk->ik', a, v[q]); Ns = unit(np.einsum('ij,ijk->ik', a, N[q])); bend = (a * b_[q]).sum(1); g, d = grad(p.f, P, .0024, 1); G = unit(g); P = P - Ns * np.clip(d, -.03, .03)[:, None]; low = (G * Ns).sum(1) < .15; G[low] = unit(G[low] + Ns[low] * 1.2)
             col, ro, me, em = p.c(P, G, bend); ao = shade(B, lo, h, P, Ns); W = who[yy, xx]; Tn = unit(T[W] - Ns * (T[W] * Ns).sum(1, keepdims=True)); Bn = unit(np.cross(Ns, Tn)); Bn *= np.sign((Bn * Bt[W]).sum(1))[:, None]; M[yy, xx] = np.stack([(G * Tn).sum(1), (G * Bn).sum(1), np.maximum((G * Ns).sum(1), .05)], 1); C[yy, xx] = col * (.45 + .55 * ao)[:, None]; R[yy, xx] = np.stack([ao, ro, me], 1); L[yy, xx] = em
         done[y, x] = True
-    j = distance_transform_edt(~done, return_distances=False, return_indices=True); im = lambda a, k, g=0: Image.fromarray((np.clip((np.where(a > .0031308, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - .055, 12.92 * a) if g else a)[tuple(j)], 0, 1) * 255 + .5).astype('u1')).save('%s/%s_%s.png' % (O, S, k), compress_level=1)
+    j = distance_transform_edt(~done, return_distances=False, return_indices=True); im = lambda a, k, g=0: Image.fromarray((np.clip((np.where(a > .0031308, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - .055, 12.92 * a) if g else a)[tuple(j)], 0, 1) * 255 + .5).astype('u1')).save('%s/%s_%s.png' % (O, S, k), compress_level=6)
     im(C, 'mau', 1); M /= np.linalg.norm(M, axis=2, keepdims=True); M[..., 1] *= -1; im(M * .5 + .5, 'noi'); im(R, 'nham')      # v runs down the picture, so the green one is turned
     if S in ('ngoc_doc', 'mat'): im(L, 'sang', 1)
     print(S, n, '%.0fs' % (time.time() - t), 'pixels', int(done.sum()))
