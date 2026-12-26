@@ -60,6 +60,14 @@ for f in sorted(glob.glob(D + '/*.npz')):
             if s == 'pelvis_01': w[:, :3, 3] = P(s) + (T[:, q, :3, 3] - R0[q][:3, 3]) * k; hip = w[:, :3, 3]
             loc[:, some.index(s)] = Ro.from_matrix(np.swapaxes(p[:, :3, :3], 1, 2) @ w[:, :3, :3]).as_quat()
         Wm[i] = w
+    if 'Roll' in os.path.basename(f):      # as captured, the arms fly about in the rolls: elbow and shoulder leap 50-70 degrees between two frames
+        r_ = np.arange(-6, 7)
+        for s in some:
+            sg = {'Collar': 1.5, 'Shldr': 2.0, 'ForeArm': 2.0, 'Hand': 2.0}.get(s[1:])
+            if not sg: continue
+            q = loc[:, some.index(s)].copy()
+            for t in range(1, n): q[t] *= 1 if q[t] @ q[t - 1] >= 0 else -1
+            pad = q[np.clip(np.arange(n)[:, None] + r_, 0, n - 1)]; w_ = np.exp(-(r_ / sg) ** 2 / 2); new = (pad * w_[None, :, None]).sum(1); loc[:, some.index(s)] = new / np.linalg.norm(new, axis=1, keepdims=True)
     # Cai's ball of the foot and heel must be as high over the ground as Mixamo's were
     def low(get, base, foot, toe): F_, T_ = get(foot), get(toe); return np.minimum(F_[:, 1, 3] - base(foot)[1], T_[:, 1, 3] - base(toe)[1])
     mine = np.minimum(low(lambda s: Wm[ix[s]], P, 'lFoot', 'lToe'), low(lambda s: Wm[ix[s]], P, 'rFoot', 'rToe')); his = np.minimum(low(lambda s: T[:, at(s)], sp, 'lFoot', 'lToe'), low(lambda s: T[:, at(s)], sp, 'rFoot', 'rToe')); fix = his * k - mine; hip = hip + np.stack([0 * fix, fix, 0 * fix], 1)
