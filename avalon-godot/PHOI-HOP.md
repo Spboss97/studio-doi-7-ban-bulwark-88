@@ -1953,3 +1953,7 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
 
 ### 26/12, Quản lý 2: Huyết Giáp thêm phản ứng vật lý
 Thêm 5 động tác Challenge, ImpactLeft, ImpactRight, TailImpact, WingImpact (tổng 33, vẫn 215 xương). Trang xem nhận lực trực tiếp: đánh, kéo thả, nhìn theo, gió. Nguồn ở `tuyen/unreal/huyet-giap/`, bản dựng ở `E:\AI\Avalon-Quai\Rong-Huyet-Giap-Moi`. Chưa thử trong Unreal.
+
+### 26/12, Quản lý 2: Huyết Giáp sửa 3 động tác, lửa mới
+
+Sửa Fall, S19_Storm, S20_Inferno; viết lại lửa ở trang xem (`tuyen/unreal/huyet-giap/trang/lua.src.js`). Tên, độ dài và khung ra đòn không đổi. Chưa đưa vào Unreal, chưa thử trong game.

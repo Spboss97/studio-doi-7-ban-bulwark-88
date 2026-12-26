@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {makeForces} from './luc.src.js'
+import {makeFire} from './lua.src.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -89,6 +90,7 @@ async function main(){
  }
  setBone('Jaw')
  function play(v){run=v;$('play').textContent=v?'Tạm dừng':'Phát'}
+ const flames=makeFire(scene,nodes,catalog);let reach=[]
  function choose(j){
   forces.reset();undo();ix=j;elapsed=0;tracking=null
   if(cur)cur.stop()
@@ -97,6 +99,7 @@ async function main(){
   $('clip').value=j;$('time').max=frames
   const row=catalog[j-8]
   $('actionNote').textContent=row?(row.slice(5).join(',').replaceAll('"','')+'  ·  '+row[3]+'–'+row[4]):cur.getClip().name+'  ·  '+frames+' khung ở 30 hình/giây.'
+  reach=flames.bake(j>7&&j<28?j-7:0,frames,t=>{cur.paused=false;cur.time=Math.min(cur.getClip().duration-1e-6,t);m.update(0);model.updateMatrixWorld()});cur.time=0
   m.update(0);model.updateMatrixWorld()
  }
  choose(0);play(run)
@@ -111,6 +114,7 @@ async function main(){
     let p=vec().fromArray(cloud,i).multiplyScalar(.001),z=p.dot(dir),x=p.dot(right),y=p.dot(up)
     a=Math.max(a,z+x/s);b=Math.max(b,z-x/s);c=Math.max(c,z+y/t);h=Math.max(h,z-y/t)
   }
+  for(const q of reach){const z=q.dot(dir),x=q.dot(right),y=q.dot(up);a=Math.max(a,z+x/s);b=Math.max(b,z-x/s);c=Math.max(c,z+y/t);h=Math.max(h,z-y/t)}      // keep the fire in the picture
   place(right.multiplyScalar((a-b)*s/2).addScaledVector(up,(c-h)*t/2),d,Math.max(a+b,c+h)*.5)
  }
  function all(){fit([.52,.105,.85])}
@@ -150,7 +154,7 @@ async function main(){
   marker.scale.setScalar(cam.position.distanceTo(marker.position)*.0034)
   if(tracking){cam.position.add(marker.position.clone().sub(ctl.target));ctl.target.copy(marker.position)}
   floor.visible=cam.position.y>.35;lines.visible=cam.position.y>0;if(run)lines.material.uniforms.go.value+=delta*Number($('speed').value)*(speeds[cur.getClip().name]||0)
-  fx(ix,elapsed,$('vfx').classList.contains('on'))
+  fx(ix,elapsed,$('vfx').classList.contains('on'));flames.draw(elapsed,$('vfx').classList.contains('on'))
   ctl.update();renderer.render(scene,cam)
   if(!qa)requestAnimationFrame(draw)
  }
@@ -182,7 +186,8 @@ function makeFX(scene,nodes){
   fire.intensity=0;cloud.visible=on&&p>-.12&&p<1.23
   if(!cloud.visible)return
   let mouth=get('Muzzle',0,-.26,.39),dir=vec(0,-.35,1).normalize().applyQuaternion(nodes.Muzzle.getWorldQuaternion(new T.Quaternion()))
-  let breath=[1,11,16,19,20].includes(j),s=1-Math.max(0,p-1)*4,fade=Math.min(1,(p+.12)*8,s)
+  if([1,11,16,19,20].includes(j)){cloud.visible=false;return}      // these breathe fire: lua.src.js
+  let breath=false,s=1-Math.max(0,p-1)*4,fade=Math.min(1,(p+.12)*8,s)
   let wind=j==2||j==8||j==14, center=get('Spine')
   let src={3:mouth,4:get('Talon2_L'),5:get('Talon2_R'),6:get('Tail15'),9:get('Head',0,1.84,-.26),10:get('Hook1_L'),12:get('Tail15'),15:get('Claw2_R'),18:mouth}[j]
   if(breath){fire.position.copy(mouth);fire.intensity=20*fade}
