@@ -119,13 +119,14 @@ def h1(i, k): v = np.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - np.floo
 def crags(x, y, h, st):
     """a steep slope is rock, not clay: ribs and gullies down it, beds that stand out as steps, split into blocks. Flat ground, roads, water's edge, the old map and the fortress stay as they are"""
     g = gaussian_filter(h, 5, mode='nearest'); gy, gx = np.gradient(g, st); S = np.hypot(gx, gy); k = smooth(.62, 1.05, S)
-    if not (k > .01).any(): return h
-    road = np.min([dist(q, x, y)[0] for q in [*WAYS, *Q.NW]], 0); k = k * smooth(2.4, 5.5, road) * smooth(60, 67, np.maximum(np.abs(x), np.abs(y))) * smooth(1.6, 4.5, dist(line(), x, y)[0]) * (solid(x, y)[0] > 0) * smooth(1.2, 3.5, np.minimum(dist(NORTH, x, y)[0], dist(EAST, x, y)[0]))
+    m = (k > .01) & (np.maximum(np.abs(x), np.abs(y)) > 60)
+    if not m.any(): return h
+    full, x, y, h, S, k = h.copy(), x[m], y[m], h[m], S[m], k[m]; road = np.min([dist(q, x, y)[0] for q in [*WAYS, *Q.NW]], 0); k = k * smooth(2.4, 5.5, road) * smooth(60, 67, np.maximum(np.abs(x), np.abs(y))) * smooth(1.6, 4.5, dist(line(), x, y)[0]) * (solid(x, y)[0] > 0) * smooth(1.2, 3.5, np.minimum(dist(NORTH, x, y)[0], dist(EAST, x, y)[0]))
     if y.max() > 160: k = k * smooth(3., 9., -Q.gorge(x, y))
     a, b, c = n2(x, y, .10, 311), n2(x, y, .27, 312), n2(x, y, .8, 317); amp = k * np.minimum(S, 1.8); z = h + (5.5 * (.15 - np.abs(a)) + 2.6 * (.13 - np.abs(b)) + .8 * (.12 - np.abs(c)) + .16 * n2(x, y, 2.3, 313)) * amp
     def beds(z, T, warp, block, s):      # broken beds: how high, how far they stand out and where they break changes along the wall
         u = (z + warp + block) / T; i = np.floor(u); f = u - i; e = .30 + .35 * h1(i, s); p = np.where(f < e, .20 * f / e, .20 + .80 * smooth(0, 1, (f - e) / (1 - e))); return T * (p - f) * (.35 + .65 * h1(i, s + 1))
-    w1, w2 = n2(x + 1.5 * b, y + 1.5 * a, .16, 316), n2(x, y, .62, 318); big = beds(z, 4.1, 5.5 * n2(x, y, .045, 314) + 1.2 * b, 1.5 * np.floor(w1 * 7) / 7, 1.); small = beds(z, 1.15, 2.6 * n2(x, y, .09, 315), .8 * np.floor(w2 * 6) / 6, 5.) * smooth(-.12, .22, n2(x, y, .13, 319)); return np.where(k > 0, z + (big * .8 + small * .75) * k, h)
+    w1, w2 = n2(x + 1.5 * b, y + 1.5 * a, .16, 316), n2(x, y, .62, 318); big = beds(z, 4.1, 5.5 * n2(x, y, .045, 314) + 1.2 * b, 1.5 * np.floor(w1 * 7) / 7, 1.); small = beds(z, 1.15, 2.6 * n2(x, y, .09, 315), .8 * np.floor(w2 * 6) / 6, 5.) * smooth(-.12, .22, n2(x, y, .13, 319)); full[m] = np.where(k > 0, z + (big * .8 + small * .75) * k, h); return full
 def drain():
     """hollows in the sand that lie below the sea but have no way to it would show the water through the beach: filled"""
     f = OUT + '/r_cao.f32'; h = np.fromfile(f, '<f4').reshape(NY, N); c = (N - 1) / (2 * HALF); q = h[::2, ::2] < SEA + .10; l, _ = label(q); n = np.bincount(l.ravel()); i, j = np.mgrid[0:q.shape[0], 0:q.shape[1]]; x, y = j * 2 / c - HALF, TOP - i * 2 / c; mere = (x > 76) & (x < 136) & (y > -98) & (y < -30); bad = q & (n < 60000)[l] & ~mere; m = np.repeat(np.repeat(binary_dilation(bad, iterations=2), 2, 0), 2, 1)[:NY, :N]; h[m] = np.maximum(h[m], SEA + .26); h.tofile(f); _H.clear(); print('hollows filled: %d cells' % m.sum())
