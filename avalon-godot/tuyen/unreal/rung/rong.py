@@ -472,6 +472,7 @@ def cliffs(i, n):
             bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); A = dict(p=p[g], t=tp[g], w=w[g], f=fold[g], s=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest')))
             for e, at_, back in ((g[0] - 1, 0, 1), (g[-1] + 1, -1, -1)):      # beside such a slope: round a quarter of a circle and into it, seven metres, so that its end lies deep in the land and never stands free in the sea
                 if not 0 <= e < len(p) or not own[e]: continue
+                j_ = A['f'][::back] < .9999; j_ = len(j_) if j_.all() else int(np.argmin(j_)); A['f'] = A['f'].copy(); A['f'][::back][:j_] = 1.      # the wall itself must not sink where this carries it on
                 far = 9 * back + (at_ if back > 0 else -1); q = A['p'][at_]; d = unit((q - A['p'][far])[None])[0]; a_ = np.arange(1, 29)[:, None] * .25 / 4.5; more = dict(p=q + d * 4.5 * np.sin(a_) - o[g[at_]] * 4.5 * (1 - np.cos(a_)), t=np.full(28, A['t'][at_]), w=np.ones(28), f=np.ones(28), s=np.full(28, A['s'][at_])); A = {n_: np.concatenate([more[n_][::-1], A[n_]] if back > 0 else [A[n_], more[n_]]) for n_ in A}
             t_, w_ = A['t'], A['w']; b.join(V.wall(A['p'], mix(SEA - 3.4, t_ + .12, w_), mix(SEA - 3.6, SEA - 9., w_), SEA, lambda x, y: lie(x, y) - (1 - w_) * (t_ + 3.6 - SEA), fold=A['f'], land=lie, grassy=A['s']))
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
