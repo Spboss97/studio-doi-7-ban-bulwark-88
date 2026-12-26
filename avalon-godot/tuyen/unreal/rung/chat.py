@@ -210,7 +210,7 @@ float3 wood = lerp(dot(b, float3(.3, .6, .1)).xxx, b, .75) * float3(1.05, .88, .
 float rim = smoothstep(0, .35, bare) * smoothstep(1, .55, bare); wood = lerp(wood, float3(.055, .027, .014), rim * .8);
 float3 o = lerp(coal, lerp(float3(.20, .19, .18), float3(.40, .385, .365), f.b(W * .3)) * (1 - crack * .5), ash * .78); o = lerp(o, wood, bare);
 Nor = normalize(float3(lerp(na.xy * 1.5 + dn * 2.2 * far, nb.xy * 1.3, bare), 1)); Rou = lerp(lerp(.46 + .25 * crack, .95, ash), .82, bare); Occ = lerp(1 - crack * .6, r1.r, .5);
-float hot = V.z * (1 - bare) * smoothstep(.45, .68, f.b(W * .045 + float3(0, 0, T * .04))); Glow = lerp(float3(1, .05, .002), float3(1, .30, .03), hot) * hot * crack * 5. * (.65 + .6 * f.n(float3(W.xy * .02, T * .6)));
+float hot = V.z * (1 - bare) * smoothstep(.54, .76, f.b(W * .045 + float3(0, 0, T * .04))); Glow = lerp(float3(1, .05, .002), float3(1, .30, .03), hot) * hot * smoothstep(.45, 1., crack) * 2.4 * (.65 + .6 * f.n(float3(W.xy * .02, T * .6)));
 return o;''' % (tex('Ac', 'u'), tex('Bc', 'U.yx * .55'), bump('An', 'u'), bump('Bn', 'U.yx * .55'), tex('Aa', 'u')), ['W', 'N', 'U', 'V', 'T', 'C', 'Ac', 'An', 'Aa', 'Bc', 'Bn', 'Ba'], 3, (('Nor', 3), ('Rou', 1), ('Occ', 1), ('Glow', 3)))
     m.out(c, 'BASE_COLOR').out(c, 'NORMAL', 'Nor').out(c, 'ROUGHNESS', 'Rou').out(c, 'AMBIENT_OCCLUSION', 'Occ').out(c, 'EMISSIVE_COLOR', 'Glow'); return m.done()
 def vale():
