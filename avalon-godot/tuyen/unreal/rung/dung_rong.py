@@ -27,10 +27,11 @@ def leafs(): nhap.surfaces(say); d.say = say; d.leaf_in(); d.plants(); fir_stuff
 def land_stuff(): chat.ground(); chat.cliff(); lib.save_directory(chat.HOME, False, True); say('land and cliffs')
 def houses(): nhap.surfaces(say); chat.houses(); lib.save_directory(chat.HOME, False, True); say('what houses are made of')
 def furniture(): nhap.surfaces(say); chat.furniture(); lib.save_directory(chat.HOME, False, True); say('the furniture of Crowspire')
+def burnt(): nhap.surfaces(say); chat.charred(); lib.save_directory(chat.HOME, False, True); say('burnt wood')
 def fire(): nhap.surfaces(say); chat.fire(); chat.flame(); chat.glass(); lib.save_directory(chat.HOME, False, True); say('what burns')
 def crow(): chat.crow(); lib.save_directory(chat.HOME, False, True); say('the stuffs of the cliffs and the fortress')
 def bodies(only=None):
-    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', litter='M_LaThat', leafage='M_LaBui', redleaf='M_LaThatSang', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', blaze='M_LuaKhoi', spark='M_TanLua', than='M_Than', melt='M_SapChay', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', litter='M_LaThat', leafage='M_LaBui', redleaf='M_LaThatSang', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', blaze='M_LuaKhoi', spark='M_TanLua', than='M_Than', melt='M_SapChay', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', charwood='M_GoChay', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
     l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
     for n in l:
         if time.time() - t > 400: say('more to do from ' + n); break
@@ -177,9 +178,9 @@ def village():
             elif q: o.set_material(j, mat(new[q]))
     birch, slots, turf = GROWN('Birch'), {}, []; [turf.append(o) for g in ('grass_medium_01', 'grass_medium_02') for q in lib.list_assets(d.MAU + g, True) for o in [lib.load_asset(q)] if isinstance(o, unreal.StaticMesh)]
     def ours(name, o):      # the forest's own bushes, leaves and grass for the chair's drawn ones, as tall or as wide
-        j = int(name[-1]) if name[-1].isdigit() else 0; q = body('fallen_%d' % (j % 3)) if name.startswith('leaves_') else body('rust_%d' % (j % 3)) if name.startswith('shrub_') else turf[j * 3 % len(turf)] if name.startswith('tuft_') and turf else None
+        j = int(name[-1]) if name[-1].isdigit() else 0; q = body('fallen_%d' % (j % 3)) if name.startswith('leaves_') else body('rust_%d' % (j % 3)) if name.startswith('shrub_') else turf[j * 3 % len(turf)] if name.startswith('tuft_') and turf else body('chay_%d' % (j % 4)) if name.startswith('burnt_') else body('goc_chay_0') if name == 'stump' else body('than_chay_0') if name == 'log' else None
         if not q: return None
-        a, b = o.get_bounding_box(), q.get_bounding_box(); return q, ((a.max.x - a.min.x) / (b.max.x - b.min.x) if name.startswith('leaves_') else (a.max.z - a.min.z) / max(b.max.z - b.min.z, 1.)) * (1.15 if name.startswith('tuft_') else 1.)
+        a, b = o.get_bounding_box(), q.get_bounding_box(); return q, ((a.max.x - a.min.x) / (b.max.x - b.min.x) if name.startswith(('leaves_', 'log')) else (a.max.z - a.min.z) / max(b.max.z - b.min.z, 1.)) * (1.15 if name.startswith('tuft_') else 1.)
     for p in m['places']:
         i, at = p['mesh'], p['at']; name = names[i]
         if name.startswith(('autumn_', 'birch_', 'spruce_')) and mesh[i] and birch:

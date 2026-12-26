@@ -44,13 +44,17 @@ def gorge_wall(i):
 def tier(u, v):      # how high the courts lie
     z = np.where(u < 0, WEST, EAST); a = (v > -42) & (v < -14) & (u < 36) & ~((u > 28) & (v > -16 - (u - 28))); z = np.where(a | ((u >= 28) & (u < 36) & (v < -24)), MID, z); z = np.where((v <= -42) & (u < 28), LOWER, z); z = np.where((u >= 36) & (v < -25), YARD, z)
     z = np.where((np.abs(u) > 19) & (np.abs(u) < 28) & (v > -22) & (v < -5), LAND, z); rad = np.hypot(u, v); up = inside(PLAT, u, v); bowl = np.where((rad < 20.2) & ((v > -4) | (rad < 15.5) | (np.abs(u) < 14)), ARENA, TERR); bowl = np.where((v < -6) & (np.abs(u) < 19), ARENA, bowl); return np.where(up, bowl, z)
+def landing(x, y, h):      # the land at the far end of each bridge: level with its deck where it stops, and well under its beams before that
+    for (a, c), z0, z1 in ((F1, LOWER, LOWER), (W1, MID, MID - .8), (W2, WEST, WEST), (E1, YARD, YARD + .1)):
+        d = c - a; L = np.linalg.norm(d); d = d / L; px, py = x - CC[0] - a[0], y - CC[1] - a[1]; t = px * d[0] + py * d[1]; s = np.abs(py * d[0] - px * d[1]); k = smooth(8.5, 3.4, s) * smooth(L * .5, L * .6, t) * smooth(L + 9, L + 2.5, t); h = mix(h, z0 + (z1 - z0) * np.clip(t / L, 0, 1) + mix(-.95, -.04, smooth(L - 1., L - .1, t)), k)
+    return h
 def ground(x, y):
     """the northern land -> height, distance to a road, distance outside the castle's edge, metres in from the coast"""
     dn = shore_in(x, y); u, v = x - CC[0], y - CC[1]; q = [dist(l, x, y) for l in NW]; D = np.stack([k[0] for k in q]); dr = D.min(0); near = 1 / (D + .35) ** 3; Z = sum(m * w[k[1]] for m, w, k in zip(near, nways(), q)) / near.sum(0); rad = np.hypot(x, y)
     h = loose(x, y); g = np.exp(-(((x - GRAVE[0]) / 27) ** 6 + ((y - GRAVE[1]) / 14.5) ** 6)); h = mix(h, 14.7 + 1.1 * n2(x, y, .09, 82) + .03 * (GRAVE[1] - y) * 1., g); h = h + smooth(34, 10, dn) * (8 + 22 * n2(x, y, .045, 73)) * smooth(160, 185, y) + 13 * np.exp(-(np.hypot(x + 106, y - 214) / 17) ** 2) + 12 * np.exp(-(np.hypot(x - 106, y - 236) / 19) ** 2)
     h = mix(Z, h, smooth(2.2, 8.5, dr)); fine = n2(x, y, .62, 5) * .3 + n2(x, y, 2.3, 9) * .07; h = h + fine * (1 - .7 * np.exp(-(dr / 1.9) ** 4))
     de, _ = dist(EDGE, x, y); de = np.where(inside(RING + CC, x, y), -de, de); wob = 2.6 * n2(x, y, .16, 83) + 1.2 * n2(x, y, .5, 84); gw = 15.5 + 8 * n2(x, y, .035, 85) + wob; floor = -1.5 + 5 * n2(x, y, .06, 86) + 1.2 * n2(x, y, .4, 87); t = tier(u, v)
-    far_ = gorge(x, y); deep = np.where(de > 9, mix(h, floor, smooth(0., 1., far_)), floor); lip = np.minimum(t, 15.6) - .9 - .5 * np.maximum(de, 0) + wob * .3; h = np.where(de > 0, mix(lip, deep, smooth(.2, 1.1, de)), t - .36 + n2(x, y, 1.2, 88) * .1)
+    h = landing(x, y, h); far_ = gorge(x, y); deep = np.where(de > 9, mix(h, floor, smooth(0., 1., far_)), floor); lip = np.minimum(t, 15.6) - .9 - .5 * np.maximum(de, 0) + wob * .3; h = np.where(de > 0, mix(lip, deep, smooth(.2, 1.1, de)), t - .36 + n2(x, y, 1.2, 88) * .1)
     h = np.where((de > 0) & (de < 9) & (de >= 1.1), floor, h); bank = smooth(157, 168, rad); h = mix(h, mix(mix(-14., h, smooth(-1., 0., dn)), h, 0) - 5 * smooth(-3, -16, dn), bank); return h, dr, de, dn
 def layers(x, y, h, dr, de, dn, steep, Z):      # the stuffs of the ground there
     f = lambda s, o: n2(x, y, s, o); path = smooth(2.3, 1., dr + f(.7, 40) * 1.7); path = np.maximum(path, np.exp(-(((x - GRAVE[0]) / 25) ** 6 + ((y - GRAVE[1]) / 13) ** 6)) * smooth(.02, .2, f(.3, 45)) * .7); path = np.maximum(path, (de < 0) * .55); grav = np.maximum(smooth(.9, 1.7, steep), smooth(.02, .22, f(.13, 46)) * .8); grav = np.maximum(grav, (de < 16) * (h < 9) * .9); W = {}; rest = np.ones_like(h)
@@ -127,13 +131,13 @@ def balustrade(b, a, c, za, zc, piers=True, seed=0, tall=1.):      # a pierced s
 def merlons(b, a, c, z, th=.3, low=.55, tall=1.15, w=1., gap=.72, y=0.):      # a battlement along a line, standing on its outer side
     a, c = np.asarray(a, float), np.asarray(c, float); L = np.linalg.norm(c - a); d = (c - a) / L; o = np.array([d[1], -d[0]]); M = rot(np.arctan2(d[1], d[0])); n = max(1, int(round(L / (w + gap)))); s = L / n; t = (np.arange(n) + .5) * s; p = lambda t, zz: np.c_[a[0] + d[0] * t + o[0] * (y - th), a[1] + d[1] * t + o[1] * (y - th), np.full(len(t), zz)]
     m, l = fill(0, L, np.random.RandomState(int(L * 10)), .7, 1.2); lay(b, p(m, z + low / 2), np.c_[l * .985, np.full(len(l), th), np.full(len(l), low / 2)], M); k = (s - gap) / 2; lay(b, p(t, z + low + (tall - low) / 2 * 1.), (k, th * .96, (tall - low) / 2), M); lay(b, p(t, z + tall + .06), (k + .06, th + .08, .08), M, .52); return b
-def curtain(b, a, c, court, foot, top, gate=None, th=1.7, seed=0, butt=5.4):
+def curtain(b, a, c, court, foot, top, gate=None, th=1.7, seed=0, butt=5.4, ends=(0., 0.)):      # ends: how much of its battlement the towers at both ends take up
     """a wall with a walk on it. court: the ground inside, foot: how far down outside, gate: (how far along, half width, spring above the court)"""
     a, c = np.asarray(a, float), np.asarray(c, float); L = np.linalg.norm(c - a); d = (c - a) / L; ang = np.arctan2(d[1], d[0]); q = Body(); hole = [(gate[0], gate[1], court - .1, court + gate[2])] if gate else []
     panel(L, foot, top, hole, seed=seed, b=q); inner = panel(L, court - .5, top, [(L - h[0], *h[1:]) for h in hole], seed=seed + 1); q.join(inner, rot(np.pi), (L, th, 0))
     m, l = fill(0, L, np.random.RandomState(seed), .8, 1.3); [lay(q, np.c_[m, np.full(len(m), y), np.full(len(m), top + .03)], np.c_[l * .985, np.full(len(m), (th - .6) / 4 * .98), np.full(len(m), .09)], col=.40) for y in (.6 + (th - .6) * .25 - .3, .6 + (th - .6) * .75 - .3, th - .15)]
     for z, w, h in ((top - .16, .16, .14), (court + .1 if court - foot > 3 else top - 2.2, .1, .1)): m, l = fill(0, L, np.random.RandomState(seed + 3), 1., 1.6); keep = np.ones(len(m), bool) if not gate or z > court + gate[2] + 2 else np.abs(m - gate[0]) > gate[1] + .8; lay(q, np.c_[m, np.full(len(m), -w / 2), np.full(len(m), z)][keep], np.c_[l * .99, np.full(len(m), w / 2 + .1), np.full(len(m), h)][keep], col=.48)
-    e = np.arange(.35, L, .7); lay(q, np.c_[e, np.full(len(e), -.13), np.full(len(e), top - .42)], (.13, .2, .15), col=.46); merlons(q, (0, 0), (L, 0), top + .1, y=.24)      # corbels under the battlement
+    e = np.arange(.35, L, .7); lay(q, np.c_[e, np.full(len(e), -.13), np.full(len(e), top - .42)], (.13, .2, .15), col=.46); merlons(q, (ends[0], 0), (L - ends[1], 0), top + .1, y=.24)      # corbels under the battlement
     for x in np.arange(butt / 2, L, butt):
         if gate and abs(x - gate[0]) < gate[1] + 1.2: continue
         for z0, z1, o in ((foot, foot + (top - foot) * .45, .75), (foot + (top - foot) * .45, top - 1.1, .45)): panel(x + .5, z0, z1, s0=x - .5, seed=seed + int(x * 7), y=-o, th=.32, b=q, bl=(.4, .7))
@@ -186,14 +190,14 @@ def spire(b, x, y, z, w, h, sides=8, seed=0, col=(.17, .21, .31)):      # a stee
     beam(b, p[:-1] + [0, 0, .02], tip + (p[:-1] - tip) * .02, .14 + w * .012, .14 + w * .012, col=.34)
     for t in np.arange(.08, .95, 1.1 / h): q = p[:-1] + (tip - p[:-1]) * t; o = unit((q - [x, y, 0]) * [1, 1, 0]); lay(b, q + o * .1, .10 + .006 * w, rot(.7), .46)
     lay(b, [tip], (.16, .16, .22), col=.5); beam(b, tip, tip + [0, 0, 1.5], .07, .07, stuff='iron', col=.12); beam(b, tip + [-.38, 0, 1.], tip + [.38, 0, 1.], .07, .07, stuff='iron', col=.12); return b
-def square_tower(w, h, spire_h, foot=8., wins=((3.2, .55, 3.4),), seed=0, sides=8, belfry=True, stages=3, pin=3.4):      # a church tower: z = 0 its floor, faces -y; buttresses at its corners, a spire
+def square_tower(w, h, spire_h, foot=8., wins=((3.2, .55, 3.4),), seed=0, sides=8, belfry=True, stages=3, pin=3.4, doors={}, floors=()):      # a church tower: z = 0 its floor, faces -y; buttresses at its corners, a spire
     b = Body(); hh = w / 2; zs = [h * (i + 1) / stages for i in range(stages)]
     for i in range(4):
         q = Body(); holes = []
         for j in range(stages):
             z0, z1 = (0 if not j else zs[j - 1]), zs[j]; tall = z1 - z0; last = j == stages - 1; hw = w * (.10 if last else .085); 
             for c in ((-w * .15, w * .15) if last or w > 6 else (0.,)): holes.append((c + hh, hw if w > 6 or last else w * .13, z0 + tall * .18, z0 + tall * (.62 if last else .58), last))
-        panel(w, -foot, h, [k[:4] for k in holes], seed=seed + i, b=q); [window(q, c, a, s, t, lights=1 if a < .45 else 2, glass='louvre' if last and belfry else 'glass', seed=seed + i, deep=.45) for c, a, s, t, last in holes]
+        panel(w, -foot, h, [k[:4] for k in holes] + list(doors.get(i, ())), seed=seed + i, b=q); [doorway(q, *k, deep=.6) for k in doors.get(i, ())]; [window(q, c, a, s, t, lights=1 if a < .45 else 2, glass='louvre' if last and belfry else 'glass', seed=seed + i, deep=.45) for c, a, s, t, last in holes]
         for z in zs[:-1] + [0.]: m, l = fill(-.1, w + .1, np.random.RandomState(i), .9, 1.5); lay(q, np.c_[m, np.full(len(m), -.06), np.full(len(m), z)], np.c_[l * .99, np.full(len(m), .22), np.full(len(m), .13)], col=.5)
         for sx in (0, 1):      # stepped buttresses
             x = .38 if not sx else w - .38
@@ -201,7 +205,103 @@ def square_tower(w, h, spire_h, foot=8., wins=((3.2, .55, 3.4),), seed=0, sides=
             pinnacle(q, x, -.55, h * .62 + .1, 2.4, .5)
         m, l = fill(-.2, w + .2, np.random.RandomState(9), .7, 1.2); lay(q, np.c_[m, np.full(len(m), -.1), np.full(len(m), h + .1)], np.c_[l * .985, np.full(len(m), .32), np.full(len(m), .16)], col=.5); balustrade(q, (.3, .12), (w - .3, .12), h + .2, h + .2, piers=False)
         b.join(q, rot(i * np.pi / 2) , rot(i * np.pi / 2) @ np.array([-hh, -hh, 0]))
-    [pinnacle(b, sx * (hh - .2), sy * (hh - .2), h, pin + w * .28, .5 + w * .05) for sx in (-1, 1) for sy in (-1, 1)]; g = np.arange(-hh + .5, hh, 1.); X, Y = np.meshgrid(g, g); lay(b, np.c_[X.ravel(), Y.ravel(), np.full(X.size, h)], (.5, .5, .15), col=.36); lay(b, [(0, 0, h + .5)], (w * .42, w * .42, .5)); spire(b, 0, 0, h + .9, w * .86, spire_h, sides, seed); return b
+    [floor_(b, hh - .6, z) for z in floors]; [pinnacle(b, sx * (hh - .2), sy * (hh - .2), h, pin + w * .28, .5 + w * .05) for sx in (-1, 1) for sy in (-1, 1)]; g = np.arange(-hh + .5, hh, 1.); X, Y = np.meshgrid(g, g); lay(b, np.c_[X.ravel(), Y.ravel(), np.full(X.size, h)], (.5, .5, .15), col=.36); lay(b, [(0, 0, h + .5)], (w * .42, w * .42, .5)); spire(b, 0, 0, h + .9, w * .86, spire_h, sides, seed); return b
+
+def doorway(q, c, hw, sill, spring, deep=.9, y=0.):      # the dressed stones about a way through a wall, and its sill
+    ring_(q, c, hw, 0, spring, y, n=8, big=.26, out=.07); lay(q, [(c + sg * (hw + .13), y + .15, z) for sg in (-1, 1) for z in np.arange(sill + .25, spring, .5)], (.15, .24, .24), col=.5); lay(q, [(c, y + deep / 2 - .06, sill - .09)], (hw + .06, deep / 2 + .16, .1), col=.46); lay(q, [(c + sg * hw * 1.04, y + deep / 2 + .1, z) for sg in (-1, 1) for z in np.arange(sill + .3, spring, .6)], (.05, deep / 2 - .06, .29), col=.40)
+def floor_(b, r, z):      # boards on beams from wall to wall, their face at z
+    beam(b, [(x, -r, z - .22) for x in np.arange(-r + .6, r, 1.25)], [(x, r, z - .22) for x in np.arange(-r + .6, r, 1.25)], .26, .28, 'timber', .3); [b.beam('plank', (-r, y, z - .03), (r, y, z - .03), .235, .055, np.array(WOOD) * khoi.R.uniform(.8, 1.1)) for y in np.arange(-r + .12, r, .245)]
+def mirror(b):
+    for k, l in b.p.items(): b.p[k] = [(V * np.array([-1, 1, 1], 'f4'), N * np.array([-1, 1, 1], 'f4'), F[:, ::-1], C, U) for V, N, F, C, U in l]
+    return b
+def handrail(b, pts, tall=.95, posts=1.):      # wrought iron along a line
+    pts = np.asarray(pts, float); up = np.array([0, 0, tall]); c = (.10, .10, .11); b.tube('iron', pts + up, np.full(len(pts), .024), c, 7); b.tube('iron', pts + up * .52, np.full(len(pts), .013), c, 6); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]; t = np.linspace(0, L[-1], max(2, int(round(L[-1] / posts)) + 1)); q = np.stack([np.interp(t, L, pts[:, i]) for i in range(3)], 1); b.beam('iron', q - [0, 0, .06], q + up, .03, .03, c)
+STEPS = ((-1, -1), (-1, 1), (1, 1), (1, -1))      # the corners in the order in which one climbs past them
+def stair_tower(w, z0, k0, stops, doors, spire_h, foot, seed=0, flip=False, blind=(), bridge=None, bell=5.4):
+    """a tower one can climb: steps along its four walls about a pier of stone, up to a floor with open arches under the spire. z0, k0: where the steps begin and at which corner (STEPS);
+    stops: ((height, flights up to there), ...), the last one is the upper floor; doors: ((side, corner, height), ...), sides 0 to -y, 1 to +x, 2 to +y, 3 to -x; blind: ((side, up to this height), ...) without slits; bridge: (height, how long): from the door in side 3"""
+    b = Body(); hh = w / 2; wall = .9; ri = hh - wall; fw = 1.4 if w > 7 else 1.12; ci = ri - fw; cm = ri - fw / 2; Z = [z0]; k = k0; R_ = np.random.RandomState(seed + 40)
+    for z, n in stops: Z += list(np.linspace(Z[-1], z, n + 1)[1:])
+    Z = np.array(Z); top = Z[-1]; n = len(Z) - 1; cor = lambda j: np.array(STEPS[(k0 + j) % 4], float); h = top + bell; face_of = {0: 3, 1: 2, 2: 1, 3: 0}; along = lambda i, c: hh + {0: c[0], 1: c[1], 2: -c[0], 3: -c[1]}[i] * cm
+    H = {i: [] for i in range(4)}; D = {i: [] for i in range(4)}
+    for i, c, z in doors: D[i].append((along(i, STEPS[c]), .52, z, z + 1.62))
+    for j in range(n):      # a slit of light for every flight
+        i = face_of[(k0 + j) % 4]; z = (Z[j] + Z[j + 1]) / 2 + 1.0
+        if z < top - 1.4 and not any(i == s and z < q for s, q in blind): H[i].append((hh, .2, z, z + .95))
+    A = [(hh + e * w * .19, w * .125, top + 1., top + bell * .56) for e in (-1, 1)]
+    for i in range(4):
+        q = Body(); holes = D[i] + H[i] + A; panel(w, -foot, h, holes, seed=seed + i, b=q); panel(w - .62, z0 - .3, h, [(c - .31, a, s, t) for c, a, s, t in holes], seed=seed + 20 + i, y=0, th=.15, b=(e := Body()), bl=(.5, .95)); q.join(e, np.eye(3), (.31, .6, 0)); [doorway(q, *d) for d in D[i]]; [window(q, *d, lights=1, deep=.5, seed=i) for d in H[i]]; [(ring_(q, a[0], a[1], 0, a[3], 0., n=9, big=.26, out=.09), lay(q, [(a[0], .4, a[2] - .06)], (a[1] + .14, .58, .1), col=.5)) for a in A]
+        for z in (top - .15, top + bell * .56 + 1.9): m, l = fill(-.1, w + .1, np.random.RandomState(i), .9, 1.5); lay(q, np.c_[m, np.full(len(m), -.06), np.full(len(m), z)], np.c_[l * .99, np.full(len(m), .22), np.full(len(m), .13)], col=.5)
+        for x in (.36, w - .36):
+            for a, c, o in ((-foot, top * .45, .95 if w > 7 else .8), (top * .45, top - .3, .62), (top - .3, h - .9, .34)): panel(x + .36, a, c, s0=x - .36, y=-o, th=.36 if o > .5 else .24, seed=seed + int(a) + 60, b=q, bl=(.42, .75)); lay(q, [(x, -o + .22, c + .1)], (.44, .38, .13), np.array([[1, 0, 0], [0, .92, -.38], [0, .38, .92]]), .5)
+            pinnacle(q, x, -.36, top - .1, 2.3, .42)
+        m, l = fill(-.2, w + .2, np.random.RandomState(9), .7, 1.2); lay(q, np.c_[m, np.full(len(m), -.1), np.full(len(m), h + .1)], np.c_[l * .985, np.full(len(m), .32), np.full(len(m), .16)], col=.5); balustrade(q, (.3, .12), (w - .3, .12), h + .2, h + .2, piers=False); b.join(q, rot(i * np.pi / 2), rot(i * np.pi / 2) @ np.array([-hh, -hh, 0]))
+        e = panel(2 * ci, z0 - .3, top - .22, seed=seed + 30 + i, th=.14, bl=(.45, .85)); b.join(e, rot(i * np.pi / 2), rot(i * np.pi / 2) @ np.array([-ci, -ci, 0]))      # the pier within
+    box = lambda x0, x1, y0, y1, z, t=.15: lay(b, [((x0 + x1) / 2, (y0 + y1) / 2, z - t)], (abs(x1 - x0) / 2 * .995, abs(y1 - y0) / 2 * .995, t), col=.44, vary=.08)
+    def cell(c, z, t=.15): x, y = c * cm; box(x - fw / 2 - .06 * (x < 0), x + fw / 2 + .06 * (x > 0), y - fw / 2 - .06 * (y < 0), y + fw / 2 + .06 * (y > 0), z, t)
+    for i in range(-3, 4): m, l = fill(-ri - .05, ri + .05, R_, .7, 1.2); lay(b, np.c_[m, np.full(len(m), i * ri / 3.5), np.full(len(m), z0 - .12)], np.c_[l * .985, np.full(len(m), ri / 7 * .985), np.full(len(m), .12)], col=.40)      # the floor below
+    for j in range(n):
+        c, d = cor(j), cor(j + 1); u = (d - c) / 2; o = (c + d) / 2; m = max(3, int(round((Z[j + 1] - Z[j]) / .178))); r_ = (Z[j + 1] - Z[j]) / m; run = 2 * ci / (m - 1); j and cell(c, Z[j])
+        for i in range(m - 1): p = o * cm + u * (-ci + (i + .5) * run); half = np.abs(u) * (run / 2 + .02) + np.abs(o) * (fw / 2 + .05); lay(b, [(*p, Z[j] + (i + 1) * r_ - .15)], (*half, .15), col=.45, vary=.1)
+        q = np.array([[*(o * (ci + .10) + u * (-ci + t * 2 * ci)), Z[j] + (Z[j + 1] - Z[j]) * t] for t in (0., .5, 1.)]); b.tube('rope', q + [0, 0, .95], np.full(3, .022), (.40, .27, .16), 7); b.box('iron', q + [0, 0, .95], (.03, .03, .03), (.1, .1, .1))      # a rope along the pier to hold on to
+    e, c, a = cor(n), cor(n - 1), cor(n - 2); m, l = fill(-ci, ci, R_, .8, 1.3)      # the upper floor, open over the last two flights
+    for y in np.linspace(-ci, ci, 5)[:-1] + ci / 4: lay(b, np.c_[m, np.full(len(m), y), np.full(len(m), top - .12)], np.c_[l * .985, np.full(len(m), ci / 4 * .985), np.full(len(m), .12)], col=.42)
+    cell(e, top); cell(-c, top); cell(a, top)
+    for p, q in ((e, -c), (-c, a)): o = (p + q) / 2; u = np.abs(p - q) / 2; v = o * cm; box(v[0] - u[0] * ci - abs(o[0]) * (fw / 2 + .05), v[0] + u[0] * ci + abs(o[0]) * (fw / 2 + .05), v[1] - u[1] * ci - abs(o[1]) * (fw / 2 + .05), v[1] + u[1] * ci + abs(o[1]) * (fw / 2 + .05), top)
+    X3_ = lambda p: (float(p[0]), float(p[1]), top); u = (c - a) / 2; handrail(b, [X3_(a * ri * (1 - np.abs(u)) + a * ci * np.abs(u)), X3_(a * ci), X3_(c * ci), X3_(e * ci)])
+    g = np.arange(-hh + .5, hh, 1.); X, Y = np.meshgrid(g, g); lay(b, np.c_[X.ravel(), Y.ravel(), np.full(X.size, h)], (.5, .5, .15), col=.36); lay(b, [(0, 0, h + .5)], (w * .42, w * .42, .5)); spire(b, 0, 0, h + .9, w * .84, spire_h, 8, seed); [pinnacle(b, sx * (hh - .2), sy * (hh - .2), h, 2.4 + w * .25, .5 + w * .04) for sx in (-1, 1) for sy in (-1, 1)]
+    if bridge:      # out of side 3 over an arch to the next tower
+        z, L = bridge; y = next(cm * STEPS[c][1] for i, c, q in doors if i == 3 and abs(q - z) < .1); x0 = -hh - L; q = Body(); W_ = .84; r0 = (L - .5) / 2; sp = z - .75 - r0 * .62
+        for sg in (-1, 1):
+            e = panel(L + .3, sp - .8, z - .02, [((L + .3) / 2, r0, -99, sp)], seed=seed + 50 + sg, th=.2, bh=.34, bl=(.4, .8)); l = bow(r0, sp, 9, k=.76)
+            f = Body(); m, l_ = fill(0, L + .3, R_, .5, .9); t = m - (L + .3) / 2; low = sp + np.sqrt(np.maximum(r0 ** 2 * 1.02 - t ** 2, 0)) * .62 * 1.; low = np.minimum(low, z - .42); lay(f, np.c_[m, np.full(len(m), .2), (low + z - .05) / 2], np.c_[l_ * .985, np.full(len(m), .2), (z - .05 - low) / 2], col=.43)
+            a_ = np.linspace(np.pi, 0, 12); P = np.c_[(L + .3) / 2 + np.cos(a_) * (r0 + .12), np.full(12, .16), sp + np.sin(a_) * (r0 + .12) * .62]; beam(f, P[:-1], P[1:], .5, .26, up=(0, 1, 0), col=.5); lay(f, np.c_[m, np.full(len(m), .02), np.full(len(m), z - .05)], np.c_[l_ * .99, np.full(len(m), .24), np.full(len(m), .1)], col=.5); balustrade(f, (.1, .12), (L + .2, .12), z, z, piers=False); [lay(f, [(x, .1, v) for v in np.arange(sp - 1.1, sp + .1, .4)], (.16, .22, .19), col=.45) for x in (.1, L + .2)]
+            q.join(f, rot(0 if sg < 0 else np.pi), (x0 - .15, y - W_, 0) if sg < 0 else (-hh + .15, y + W_, 0))
+        m, l_ = fill(x0 - .15, -hh + .15, R_, .45, .8); lay(q, np.c_[m, np.full(len(m), y), np.full(len(m), z - .1)], np.c_[l_ * .985, np.full(len(m), W_ - .02), np.full(len(m), .1)], col=.42); a_ = np.linspace(np.pi, 0, 12); P = np.c_[(x0 - hh) / 2 + np.cos(a_) * (r0 + .1), np.full(12, y), sp + np.sin(a_) * (r0 + .1) * .62]; beam(q, P[:-1], P[1:], .2, W_ * 2 - .5, up=(0, 1, 0), col=.38); b.join(q)
+    return mirror(b) if flip else b
+WALK = 1.15      # how far in from the outer line of a wall one walks
+SIZE = {0: 2, 1: 2, 3: 1, 8: 1, 11: 2, 12: 1, 14: 1, 16: 1, 18: 2, 20: 1}
+def edge(i):      # a stretch of the outer ring -> which part it belongs to, the ground within, its foot, its top (None: only a rail)
+    a, c = RING[i % len(RING)], RING[(i + 1) % len(RING)]; i = i % len(RING); m = (a + c) / 2; k = 0 if m[1] < -44 and m[0] < 30 else 1 if m[0] > 30 and m[1] < 60 else 2 if m[1] > 45 else 3
+    if i in (4, 5, 6, 7, 21, 22, 23): return k, None, None, None
+    if i == 24: return k, LOWER, LOWER - 3.6, MID + .6
+    return (k, *((LOWER, LOWER - 3.6, LOWER + 4.6 + 1.6 * (i == 0)) if k == 0 else (EAST, EAST - 4.4, EAST + 7.2) if m[0] > 0 and k != 3 else (WEST, WEST - 4.4, WEST + 6.4)))
+def corner_plan(i):      # a tower of the ring -> size, radius, foot, floor (at the height of the walks that meet there), head
+    k = SIZE.get(i, 0); x, y = RING[i]; z = LOWER + 5. if y < -50 else MID + .4 if x < 0 and y < -10 else YARD + 3. if y < -30 else MID + 1.6 if (x > 0 and y < -13 and x < 60) else (EAST + 7.2 if x > 0 else WEST + 6.4); z = z + (1.6 if i < 2 else 0); R0, h, f = ((1.9, 9.5, 2.4), (2.8, 14., 3.6), (4.1, 16., 7.))[k]; w = [edge(i - 1)[3], edge(i)[3]]; w = [None if q is None else q + .13 for q in w]; l = [q for q in w if q is not None]; fl = max(l) if l else z; return k, R0, z - h, fl, max(z + f, fl + 3.05) if l else z + f, w
+def drum(b, R0, z0, z1, holes=(), th=.3, grow=None, seed=0, long=(.62, 1.02), col=.42):      # a round wall of stones, its outer side at R0; holes: (angle, half width, sill, spring)
+    rs = np.random.RandomState(seed); n = max(1, int(round((z1 - z0) / .44))); bh = (z1 - z0) / n; P, H, M = [], [], []
+    for k in range(n):
+        z = z0 + (k + .5) * bh; r_ = R0 + (grow(z) if grow else 0); cut = sorted(((a % (2 * np.pi)), float(arch(hw, sp, z)) / r_) for a, hw, sill, sp in holes if sill < z < sp + crown(hw)); spans = [(a + w, (cut[j + 1][0] - cut[j + 1][1]) if j + 1 < len(cut) else cut[0][0] - cut[0][1] + 2 * np.pi) for j, (a, w) in enumerate(cut)] or [((k % 2) * .5 / r_ + rs.rand() * .05,) * 2]; spans = spans if cut else [(spans[0][0], spans[0][0] + 2 * np.pi)]
+        for a, e in spans: m, l = fill(a * r_, e * r_, rs, *long); m = m / r_; P += list(np.c_[np.cos(m) * (r_ - th), np.sin(m) * (r_ - th), np.full(len(m), z)]); H += [(q * .985, th, bh / 2 * .975) for q in l]; M += [rot(q + np.pi / 2) for q in m]
+    return lay(b, P, H, np.array(M), col) if P else b
+def corner(i):
+    """a round tower of the ring, z = 0 the floor in it: the walks on the walls lead in at one door and out at the other, steps to its head in the greater ones"""
+    k, R0, foot, fl, head, w = corner_plan(i); b = Body(); rs = np.random.RandomState(300 + i); h, top = fl - foot, head - fl; p = RING[i]; n = len(RING); Ri = R0 - .8; doors = []; tall = 1.7
+    for side, q, z in ((-1, RING[i - 1], w[0]), (1, RING[(i + 1) % n], w[1])):
+        if z is None: continue
+        d = unit((q - p)[None])[0]; inn = np.array([-d[1], d[0]]) * side; t = np.sqrt(R0 ** 2 - WALK ** 2); c = d * t + inn * WALK; doors.append((np.arctan2(c[1], c[0]), d, inn, t, fl - z, side))
+    court_ = {4: (np.arctan2(2.5, 3.5), MID), 24: (.55, MID)}.get(i); holes = [(a, .56, 0., tall) for a, *_ in doors] + ([(court_[0], .56, 0., tall)] if court_ else []); far = lambda a: all(abs(np.angle(np.exp(1j * (a - q[0])))) * R0 > 1.25 for q in holes)
+    slit = [(rs.rand() * 6.28, rs.uniform(-h * .7, -2.2)) for _ in range(6)]; lit = [a for a in rs.rand(30) * 6.28 if far(a)][:3 if k else 1]; high = [(a, .17, v, v + .9) for j, a in enumerate(lit) for v in ([.9] if k < 2 else [1. + 1.1 * j, 4.2 + .5 * j])] if doors else []; drum(b, R0, -h, top, holes + high + [(a, .17, v, v + 1.) for a, v in slit], grow=lambda z: .55 * smooth(-h * .55, -h, z), seed=300 + i); b.box('dark', [(np.cos(a) * (R0 - .62), np.sin(a) * (R0 - .62), v + .65) for a, v in slit], (.36, .1, .85), (.02, .02, .02), np.array([rot(a + np.pi / 2) for a, v in slit]))
+    if doors: drum(b, R0 - .6, -.4, top - .1, holes + high, th=.1, seed=330 + i, long=(.4, .7), col=.40)
+    for a, hw, sill, sp in holes: q = Body(); doorway(q, 0, hw, sill, sp, deep=.8, y=.03); b.join(q, rot(a + np.pi / 2), (np.cos(a) * R0, np.sin(a) * R0, 0))
+    g = np.arange(-R0, R0, .7); X, Y = np.meshgrid(g + .35, g + .35); X, Y = X.ravel(), Y.ravel(); r_, an = np.hypot(X, Y), np.arctan2(Y, X)
+    if doors: q = r_ < R0 - .3; lay(b, np.c_[X[q], Y[q], np.full(q.sum(), -.12)], (.345, .345, .12), col=.38)
+    for a, d, inn, t, dz, side in doors:      # a walk that lies lower climbs to the door
+        if dz > .06: m = int(np.ceil(dz / .19)); e = lambda s, z, l: (d * s + inn * WALK, z, l); [lay(b, [(*(d * (t + .05 + s) + inn * (WALK - .02)), (z - dz) / 2 - .02)], (l / 2 + .01, .56, (z + dz) / 2 + .02), rot(np.arctan2(d[1], d[0])), .45, vary=.1) for s, z, l in [(.3, 0., .6)] + [(.6 + .3 * (j + .5), -dz * (j + 1) / m, .3) for j in range(m - 1)]]
+    if court_: a, z = court_; dz = fl - z; m = int(np.ceil(dz / .19)); o = np.array([np.cos(a), np.sin(a)]); [lay(b, [(*(o * (R0 - .05 + s)), (zz - dz - 1.6) / 2)], (l / 2 + .01, .7, (zz + dz + 1.6) / 2), rot(a), .45, vary=.1) for s, zz, l in [(.3, -.01, .6)] + [(.6 + .32 * (j + .5), -dz * (j + 1) / m, .32) for j in range(m)]]
+    hole = np.zeros(len(X), bool)
+    if k and doors:      # the steps to its head, turning the way that leaves the passage free
+        rise = top + .14; m = int(round(rise / .215)); da = np.radians((0, 17.5, 8.6)[k]); r0 = (0, .20, 1.85)[k]; r1 = Ri + .08; go = [q for q in doors if q[5] > 0] or doors; a0 = go[0][0] - (.62 if k == 1 else .34) - da / 2; A = a0 - da * np.arange(m); zz = rise * (np.arange(m) + 1) / m; lay(b, np.c_[np.cos(A) * (r0 + r1) / 2, np.sin(A) * (r0 + r1) / 2, zz - .11], (np.full((m, 3), 1.) * [(r1 - r0) / 2, da * r1 / 2 * 1.04, .11]), np.array([rot(a) for a in A]), .45, vary=.1); open_ = zz < rise - .1; open_ &= zz > rise - 2.35; A0, A1 = A[open_][0] + da / 2, A[-1] - da / 2 + .02; off = (A0 - an) % (2 * np.pi); hole = (off < A0 - A1) & (r_ < Ri + .1) & (r_ > r0 - .15)
+        if k == 1: [lay(b, [(0, 0, z)], (.17, .17, .21), rot(z), .47, vary=.06) for z in np.arange(.2, top + 1.1, .42)]
+        else: handrail(b, np.c_[np.cos(A) * (r0 + .06), np.sin(A) * (r0 + .06), zz], posts=.8)
+        t = np.linspace(A0, A1, 14); u = lambda a, r: np.array([np.cos(a) * r, np.sin(a) * r, top + .14]); l = [u(A0, Ri), u(A0, max(r0, .25))]; handrail(b, l + ([u(a, r0 + .02) for a in t[1:]] if k == 2 else []), posts=.8)
+    m = int(2 * np.pi * R0 / .62); a = np.arange(m) * 2 * np.pi / m; T = np.array([rot(q + np.pi / 2) for q in a]); lay(b, np.c_[np.cos(a) * (R0 + .12), np.sin(a) * (R0 + .12), np.full(m, top - .1)], (.14, .3, .28), T, .46); m = max(8, int(2 * np.pi * (R0 + .35) / 1.7)); a = np.arange(m * 2) * np.pi / m; T = np.array([rot(q + np.pi / 2) for q in a]); v = np.pi * (R0 + .35) / m / 2
+    lay(b, np.c_[np.cos(a) * (R0 + .1), np.sin(a) * (R0 + .1), np.full(2 * m, top + .42)], (v * .985, .32, .3), T, .43); o = np.arange(0, 2 * m, 2); lay(b, np.c_[np.cos(a[o]) * (R0 + .1), np.sin(a[o]) * (R0 + .1), np.full(m, top + 1.06)], (v * 1.12, .31, .36), T[o], .43); lay(b, np.c_[np.cos(a[o]) * (R0 + .1), np.sin(a[o]) * (R0 + .1), np.full(m, top + 1.48)], (v * 1.2, .4, .08), T[o], .52)
+    q = (r_ < R0 - .1) & ~hole; lay(b, np.c_[X[q], Y[q], np.full(q.sum(), top + .02)], (.34, .34, .12), col=.36); return b
+def wall_stair(b, i, t0):      # from the court up to the walk on a wall, along its inner side
+    k, court_, _, top = edge(i); a, c = RING[i], RING[(i + 1) % len(RING)]; d = unit((c - a)[None])[0]; inn = np.array([-d[1], d[0]]); ang = np.arctan2(d[1], d[0]); z0, z1 = court_ - .38, top + .12; m = int(round((z1 - z0) / .173)); L = m * .3; f = a + d * t0 + inn * (1.72 + .5 + .75); stair(b, f, ang, 1.5, z0, z1, run=.3, seed=i); q = Body(); w = 2.5; y0 = -1.25
+    for y, tt in ((y0, 0), (y0 + w, np.pi)): e = panel(1.9, z0 - .3, z1 - .2, seed=i + 5, th=.3); q.join(e, rot(tt), (0, y, 0) if not tt else (1.9, y, 0))
+    e = panel(w, z0 - .3, z1 - .2, seed=i + 6, th=.3); q.join(e, rot(np.pi / 2), (1.9, y0, 0)); lay(q, [(x, y, z1 - .1) for x in (.48, 1.43) for y in (y0 + w / 4, y0 + w * 3 / 4)], (.47, w / 4 * .985, .1), col=.42); balustrade(q, (0, y0 + w - .2), (1.9, y0 + w - .2), z1, z1, piers=False); balustrade(q, (1.75, y0 + .2), (1.75, y0 + w), z1, z1, piers=False); b.join(q, rot(ang), (*(f + d * (L + .1)), 0)); return b
 
 # ---- the castle ----
 X3 = lambda p, z=0.: (float(p[0]), float(p[1]), float(z))
@@ -230,13 +330,14 @@ def terraces():
     """what holds the courts up, the stairs between them"""
     b = Body(); retain(b, (-41, -42), (28, -42), LOWER, MID, gaps=((9.8, 16.2), (29.3, 36.7), (51.8, 58.2)), seed=1)
     for k, (x, w) in enumerate(((-28, 5.4), (-8, 6.4), (14, 5.4))): stair(b, (x, -42 - 7.4), np.pi / 2, w, LOWER, MID, seed=k)
-    retain(b, (28, -42), (28, -46.6), LOWER, MID, seed=2); retain(b, (36, -46), (36, -38.2), YARD, MID, seed=3); retain(b, (36, -33.2), (36, -24), YARD, MID, seed=4); stair(b, (36 + 6.7, -35.7), np.pi, 4., YARD, MID, seed=4)
+    retain(b, (28, -42), (28, -46.6), LOWER, MID, gaps=((2.9, 4.6),), seed=2); retain(b, (36, -46), (36, -38.2), YARD, MID, seed=3); retain(b, (36, -33.2), (36, -24), YARD, MID, seed=4); stair(b, (36 + 6.7, -35.7), np.pi, 4., YARD, MID, seed=4)
     retain(b, (36, -24), (28, -15.8), EAST, MID, seed=5)
     retain(b, (-19, -6), (-13, -17), MID, ARENA, seed=6); retain(b, (-13, -17), (13, -17), MID, ARENA, holes=((13, 1.35, MID - .1, MID + 2.3),), seed=7); retain(b, (13, -17), (19, -6), MID, ARENA, seed=8); ring_(b, 0, 1.35, 0, MID + 2.3, -17., big=.5, out=.2); ring_(b, 0, 1.85, 0, MID + 2.3, -17., big=.34, out=.1); door(b, 0, -16.75, MID, 1.35, 2.3); [lay(b, [(0, -18. - .4 * i, MID + .32 - .1 * i)], (3.2 + .4 * i, 1. + .4 * i, .12)) for i in range(3)]
     for s in (-1, 1):
         e = lambda *p: [(s * x, y) for x, y in p]; w = lambda q, *k, **o: retain(b, *(q if s > 0 else q[::-1]), *k, **o)
         stair(b, (s * 23.5, -22 - 4.9), np.pi / 2, 6.6, MID, LAND, seed=10 + s); stair(b, (s * 23.5, -14.4), np.pi / 2, 6.6, LAND, TERR, seed=20 + s); w(e((19, -22), (28, -22)), MID, LAND, gaps=((.6, 8.4),), rail=False, seed=11); w(e((28, -22), (28, -5.8)), EAST if s > 0 else WEST, LAND, seed=12); w(e((19, -14.4), (19, -22)), MID, LAND, seed=13)
-        w(e((28, -6), (28, 25)), EAST if s > 0 else WEST, TERR, seed=14, arcade=True); w(e((28, 25), (13.6, 25)), EAST if s > 0 else WEST, TERR, seed=15); lay(b, [(s * 27.4, -5.9, TERR + .5), (s * 19.6, -5.9, TERR + .5)], (.36, .36, .95), col=.46)
+        w(e((28, -6), (28, 25)), EAST if s > 0 else WEST, TERR, seed=14, arcade=True); w(e((28, 25), (13.6, 25)), EAST if s > 0 else WEST, TERR, gaps=((2.5, 10.5) if s > 0 else (3.9, 11.9),), seed=15); lay(b, [(s * 27.4, -5.9, TERR + .5), (s * 19.6, -5.9, TERR + .5)], (.36, .36, .95), col=.46)
+    for s in (-1, 1): m, l = fill(17.1, 25.9, np.random.RandomState(5), .8, 1.3); lay(b, np.c_[s * m, np.full(len(m), 24.9), np.full(len(m), TERR - .1)], np.c_[l * .99, np.full(len(m), .62), np.full(len(m), .11)], col=.46)      # the threshold of the stair towers
     P, H, M = [], [], []      # the seats round the arena
     for i in range(12):
         ro = 15.2 + .42 * (i + 1); z = ARENA + (TERR - ARENA) * (i + 1) / 12; n = int(ro * 3.4 / 1.5); a = np.linspace(-.26, np.pi + .26, n + 1); m = (a[1:] + a[:-1]) / 2; P += [(np.cos(q) * ro, np.sin(q) * ro, z - .17) for q in m]; H += [((ro * (a[1] - a[0])) / 2 * 1.0, .3, .16)] * n; M += [rot(q + np.pi / 2) for q in m]
@@ -251,20 +352,19 @@ def walls(part):
     """the outer ring: curtains between the towers. part 0 the front, 1 the east, 2 the back, 3 the west"""
     b = Body(); n = len(RING); l = []
     for i in range(n):
-        a, c = RING[i], RING[(i + 1) % n]; m = (a + c) / 2; k = 0 if m[1] < -44 and m[0] < 30 else 1 if m[0] > 30 and m[1] < 60 else 2 if m[1] > 45 else 3
+        a, c = RING[i], RING[(i + 1) % n]; k, court_, foot, top = edge(i)
         if k != part: continue
         if i in (5, 6, 7) or i in (21, 22, 23):      # an open rail over the depth
-            z = YARD if i in (5, 6, 7) else MID; L = np.linalg.norm(c - a); q = ()
+            z = YARD if i in (5, 6, 7) else MID; L = np.linalg.norm(c - a); q = ((L - 1.95, L),) if i == 23 else ()
             if i == 6: t = (W := (E1[0] - a) @ unit(c - a)); q = ((t - 2.3, t + 2.3),)
             if i == 23 - 1: t = (W1[0] - a) @ unit(c - a); q = ((t - 2.3, t + 2.3),)
             retain(b, a, c, z - 3.4, z, gaps=q, seed=30 + i); continue
-        if i == 4: retain(b, a, c, MID - 6, MID, seed=30 + i); continue
-        court_, foot, top = (LOWER, LOWER - 3.6, LOWER + 4.6) if k == 0 else (EAST, EAST - 4.4, EAST + 7.2) if m[0] > 0 and k != 3 else (WEST, WEST - 4.4, WEST + 6.4); gate = None
-        if i == 0: gate = (8., 1.9, 2.7); top += 1.6
+        if i == 4: retain(b, a, c, MID - 6, MID, gaps=((0., 1.95),), seed=30 + i); continue
+        gate = (8., 1.9, 2.7) if i == 0 else None
         if i == 19: gate = (float((W2[0] - a) @ unit(c - a)), 1.9, 2.7)
-        curtain(b, a, c, court_, foot, top, gate, seed=30 + i)
+        curtain(b, a, c, court_, foot, top, gate, seed=30 + i, ends=(corner_plan(i)[1] + .1, corner_plan((i + 1) % n)[1] + .1)); i in (10, 17) and wall_stair(b, i, 5.)
         if gate: x = a + unit(c - a) * gate[0]; grate(b, x, unit(c - a), court_, 1.9, 2.7)
-    if part == 1: curtain(b, (36, -24), (62, -26), EAST, YARD - .8, EAST + 6.6, (12., 1.8, 2.5), seed=70)
+    if part == 1: curtain(b, (36, -24), (62, -26), EAST, YARD - .8, EAST + 6.6, (12., 1.8, 2.5), seed=70, ends=(0., 2.95))
     if part == 3: curtain(b, (-28, -14), (-46, -14), WEST, WEST - .8, MID + 5., (7.5, 1.7, 2.6), seed=71)
     return b
 def grate(b, x, d, z, hw, sp):      # an iron grate drawn up into the gate's arch
@@ -349,7 +449,7 @@ def stone_bridge(L=22., w=4.4, drop=1.2, depth=17., spans=2):
 def wood_bridge(L=20., w=4.2, depth=15.):      # the front: planks on trestles, along +x, z = 0 both ends
     b = Body(); rs = np.random.RandomState(4); x = -.4
     while x < L + .4: t = rs.uniform(.26, .42); b.box('plank', (x + t / 2, rs.normal() * .05, .0 + rs.normal() * .008), (t / 2 * .97, w / 2 + rs.uniform(-.08, .1), .055), np.array(WOOD) * rs.uniform(.55, .9), rot(rs.normal() * .008)); x += t
-    for y in (-w / 2 + .3, 0, w / 2 - .3): pole(b, (-1., y, -.22), (L + 1., y, -.22), .15, np.array(WOOD) * .7, n=10, seed=y)
+    for y in (-w / 2 + .3, 0, w / 2 - .3): pole(b, (-1., y, -.25), (L + .7, y, -.25), .15, np.array(WOOD) * .7, n=10, seed=y)
     for x in np.linspace(L * .2, L * .8, 4):
         for s in (-1, 1): pole(b, (x, s * (w / 2 - .3), -.2), (x, s * (w / 2 + 1.1), -depth), .17, np.array(WOOD) * .65, n=10, seed=x + s); pole(b, (x, -s * (w / 2 - .1), -.8), (x, s * (w / 2 + .3), -depth * .4), .09, np.array(WOOD) * .65, n=8, seed=x - s)
         pole(b, (x, -w / 2 - .3, -.5), (x, w / 2 + .3, -.5), .15, np.array(WOOD) * .7, n=10, seed=x)
@@ -359,12 +459,13 @@ def wood_bridge(L=20., w=4.2, depth=15.):      # the front: planks on trestles, 
     return b
 
 # ---- the cathedral: z = 0 at the terrace before its doors, it looks to -y ----
-FOOT = 9.4
-def nave_bay(b=None, L=5.5, high=True):      # one bay of one side: x along it, outside at -y; the wall of the aisle stands at y = 0, of the nave at y = 5.4
+FOOT = 11.4
+def nave_bay(b=None, L=5.5, high=True, pier=True):      # one bay of one side: x along it, outside at -y; the wall of the aisle stands at y = 0, of the nave at y = 5.4
     b = b or Body(); window_ = lambda *a, **k: window(b, *a, **k); panel(L, -FOOT, 9.4, [(L / 2, 1.15, 1.8, 6.2)], b=b, seed=3); window_(L / 2, 1.15, 1.8, 6.2, seed=1); panel(L, 12.6, 21.2, [(L / 2, 1.25, 13.6, 18.6)], y=5.4, b=b, seed=4); window(b, L / 2, 1.25, 13.6, 18.6, y=5.4, seed=2)
     panel(L, -FOOT, -.4, [(L / 2, .5, -5.5, -3.6)], y=-.01, th=.05, b=Body()); window_(L / 2, .55, -5.6, -3.4, lights=1, y=-.05, deep=.1, seed=5)
     for z, y in ((0., 0.), (9.5, 0.), (21.3, 5.4), (12.7, 5.4)): m, l = fill(0, L, np.random.RandomState(2), .8, 1.3); lay(b, np.c_[m, np.full(len(m), y - .08), np.full(len(m), z)], np.c_[l * .99, np.full(len(m), .24), np.full(len(m), .14)], col=.5)
     slates(b, (0, -.2, 9.75), (L, -.2, 9.75), (L, 5.4, 12.9), (0, 5.4, 12.9), seed=5); balustrade(b, (0, .1), (L, .1), 9.6, 9.6, piers=False, tall=.8); balustrade(b, (0, 5.5), (L, 5.5), 21.4, 21.4, piers=False, tall=.8); slates(b, (0, 5.7, 21.5), (L, 5.7, 21.5), (L, 11., 31.5), (0, 11., 31.5), seed=6)
+    if not pier: return b      # a tower stands in its place
     for z0, z1, o in ((-FOOT, 3., 3.), (3., 8., 2.5), (8., 13.5, 2.)):      # the pier, stepped
         q = Body(); w = .62; panel(w, z0, z1, s0=-w, y=-o, b=q, seed=int(z0) + 9); s = panel(o + .3, z0, z1, seed=int(z0) + 5); q.join(s, rot(np.pi / 2), (w, -o, 0)); q.join(s, rot(-np.pi / 2), (-w, .3, 0)); lay(q, [(0, -o + .28, z1 + .12)], (w + .08, .5, .15), np.array([[1, 0, 0], [0, .9, -.43], [0, .43, .9]]), .5); b.join(q)
     lay(b, [(0, -.95, 13.6)], (.7, 1.15, .16), col=.5); pinnacle(b, 0, -1.2, 13.7, 5.2, 1.05); t = np.linspace(0, 1, 10); P = np.c_[0 * t, -.6 + 6. * t, 11.6 + 6.4 * np.sin(t * 1.45) / np.sin(1.45)]; beam(b, P[:-1], P[1:], .62, .55, up=(1, 0, 0), col=.45); T = np.c_[0 * t, -.6 + 6. * t, 13.9 + 5.4 * t]; beam(b, T[:-1], T[1:], .7, .3, up=(1, 0, 0), col=.5)      # the flying arch
@@ -416,6 +517,12 @@ def hall(seed, L=14., W=8.4, h=8.2, foot=1., lit=True):      # a long house of t
         g = Body(); f = lambda z: (max(0, (z - h) / rise * W / 2), W - max(0, (z - h) / rise * W / 2)); panel(W, -foot, h + rise, [(W / 2, 1., 4.2, 7.4)], span=f, b=g, seed=seed + 5 + e); window(g, W / 2, 1., 4.2, 7.4, lights=3, seed=seed); [beam(g, (W / 2 + k * (W / 2 + .1), .2, h), (W / 2, .2, h + rise + .4), .7, .26, col=.5) for k in (-1, 1)]; pinnacle(g, W / 2, .2, h + rise, 1.8, .4); [pinnacle(g, x, .1, h, 2.4, .5) for x in (0, W)]; b.join(g, rot(-np.pi / 2), (0, W / 2, 0)) if e else b.join(g, rot(np.pi / 2), (L, -W / 2, 0))
     slates(b, (.1, -W / 2 - .3, h - .1), (L - .1, -W / 2 - .3, h - .1), (L - .1, 0, h + rise), (.1, 0, h + rise), seed=seed); slates(b, (L - .1, W / 2 + .3, h - .1), (.1, W / 2 + .3, h - .1), (.1, 0, h + rise), (L - .1, 0, h + rise), seed=seed + 1); m, l = fill(0, L, np.random.RandomState(4), .5, .8); lay(b, np.c_[m, 0 * m, np.full(len(m), h + rise + .06)], np.c_[l * .97, np.full(len(m), .12), np.full(len(m), .1)], col=.3); return b
 
+def climb(s):      # the stair tower beside the front: from the outer court to the terrace, over a bridge into the front tower and the gallery with the organ, on up to the arches under its spire
+    low = (EAST if s > 0 else WEST) - .2 - TERR; k0, n = (2, 6) if s > 0 else (3, 5); return stair_tower(7.6, low, k0, ((0., n), (7.92, 5), (17.0, 5)), ((1, 2 if s > 0 else 3, low), (0, 0, 0.), (3, 1, 7.92)), 14., 11.4, seed=3 + s, flip=s < 0, blind=((0, -.5),), bridge=(7.92, 4.9))
+def turret(s):      # the stair turret in the corner between choir and apse: from the outer court to a floor above the roofs of the aisles
+    low = (EAST if s > 0 else WEST) - .2 - TERR; n = 21 if s > 0 else 20; return stair_tower(6., low, 2, ((13.6, n),), ((1, 2, low),), 11., 11.4, seed=13 + s, flip=s < 0, blind=((3, 9.4),), bell=4.8)
+def torch():      # an iron ring on a wall with a torch in it, along +x
+    b = Body(); b.beam('iron', (0, 0, 0), (.24, 0, .02), .04, .05, (.1, .1, .1)); a = np.linspace(0, 6.2832, 11); b.tube('iron', np.c_[.3 + np.cos(a) * .06, np.sin(a) * .06, np.full(11, .03)], np.full(11, .012), (.1, .1, .1), 5); limb(b, 'timber', [(.27, 0, -.28), (.31, 0, .05), (.34, 0, .3)], [.022, .03, .036], 9, WOOD, .06, end=True); q = Body(); limb(q, 'timber', [(.33, 0, .24), (.345, 0, .34), (.35, 0, .42)], [.05, .06, .035], 9, (.1, .08, .07), .2, end=True); q.p['than'] = q.p.pop('timber') + q.p.pop('cut', []); b.join(q); [fire_mesh(b, (.35 + .025 * np.cos(i * 2.1), .025 * np.sin(i * 2.1), .36), .13 - .02 * i, .34 - .06 * i) for i in range(3)]; return b
 # ---- the graveyard ----
 def plate(b, prof, t, stuff='gothic', col=.42, pos=(0, 0, 0), M=np.eye(3), e=.03):      # an outline (x, z) cut out of a slab t thick, its edge dulled
     p = np.asarray(prof, float); n = len(p); c = p.mean(0); q = c + (p - c) * (1 - e / np.linalg.norm(p - c, axis=1).mean()); L = [np.c_[q[:, 0], np.full(n, -t / 2), q[:, 1]], np.c_[p[:, 0], np.full(n, -t / 2 + e), p[:, 1]], np.c_[p[:, 0], np.full(n, t / 2 - e), p[:, 1]], np.c_[q[:, 0], np.full(n, t / 2), q[:, 1]]]; V = np.vstack(L + [[(c[0], -t / 2, c[1]), (c[0], t / 2, c[1])]]); i = np.arange(n); j = (i + 1) % n; F = [np.c_[np.full(n, 4 * n), i, j], np.c_[np.full(n, 4 * n + 1), 3 * n + j, 3 * n + i]] + [np.vstack([np.c_[k * n + i, (k + 1) * n + j, k * n + j], np.c_[k * n + i, (k + 1) * n + i, (k + 1) * n + j]]) for k in range(3)]; F = np.vstack(F)
@@ -488,7 +595,7 @@ def gnarl(seed, H=8.):      # an old bare tree, twisted
     return b
 
 # ---- what is made, where it stands ----
-BODY = dict(**{'lua_%d' % i: (blaze, i) for i in range(4)}, tia=(sparks,), q_court=(court,), q_terraces=(terraces,), q_seal=(seal,), q_church=(church_body,), q_bay=(nave_bay,), q_apse=(apse,), q_crossing=(crossing,), q_tower=(square_tower, 8.4, 34., 17.), q_spire_0=(square_tower, 5., 20., 12., 10.), q_spire_1=(square_tower, 3.2, 12., 8., 7., ((3.2, .55, 3.4),), 3, 8, True, 2, 2.4), q_round_0=(round_tower, 1, 1.9, 9.5, 2.4), q_round_1=(round_tower, 2, 2.8, 14., 3.6), q_round_2=(round_tower, 3, 4.1, 16., 7.),
+BODY = dict(**{'lua_%d' % i: (blaze, i) for i in range(4)}, tia=(sparks,), q_court=(court,), q_terraces=(terraces,), q_seal=(seal,), q_church=(church_body,), q_bay=(nave_bay,), q_bay_end=(nave_bay, None, 5.5, True, False), q_apse=(apse,), q_crossing=(crossing,), q_tower=(square_tower, 8.4, 34., 17., 11.4, ((3.2, .55, 3.4),), 0, 8, True, 3, 3.4, {1: ((6.3, .52, 7.92, 9.54),), 3: ((2.1, .52, 7.92, 9.54),)}, (7.92,)), q_climb_e=(climb, 1), q_climb_w=(climb, -1), q_turret_e=(turret, 1), q_turret_w=(turret, -1), q_torch=(torch,), q_spire_1=(square_tower, 3.2, 12., 8., 7., ((3.2, .55, 3.4),), 3, 8, True, 2, 2.4), **{'q_drum_%02d' % i: (corner, i) for i in range(len(RING))},
     q_wood=(wood_bridge, 22.5, 4.2, 15.), q_bridge_0=(stone_bridge, 22.42, 4.4, .8, 20., 2), q_bridge_1=(stone_bridge, 23.7, 4.4, 0., 20., 3), q_bridge_2=(stone_bridge, 22.71, 4.4, -.1, 18., 2), q_hall_0=(hall, 4), q_hall_1=(hall, 9, 11., 7., 6.6), q_braz_0=(brazier, True), q_braz_1=(brazier, False), q_lych=(lych,), q_fence=(ironfence,), q_flock=(flock,), **{'q_wall_%d' % i: (walls, i) for i in range(4)}, **{'q_col_%d' % i: (crow_column, i) for i in range(3)}, **{'q_banner_%d' % i: (banner_, i) for i in range(2)}, **{'q_statue_%d' % i: (statue, i) for i in range(2)}, **{'q_tomb_%d' % i: (tomb, i) for i in range(7)}, **{'q_grave_%d' % i: (grave, i) for i in range(2)}, **{'q_crypt_%d' % i: (crypt, 3 + i, 4.4 - .8 * i, 5.6 - 1.2 * i, 3.5 - .4 * i) for i in range(2)}, **{'q_candle_%d' % i: (candles, i) for i in range(3)}, **{'q_crow_%d' % i: (crowbird, i) for i in range(2)}, **{'q_gnarl_%d' % i: (gnarl, 5 + i, 7. + 1.6 * i) for i in range(3)})
 def q_make(name):
     if name.startswith('gorge_'): return gorge_wall(int(name[6:]))
@@ -498,12 +605,12 @@ def stand(put, lamp, lamps, fires, windows, burns, trees_, lie, R):
     C = lambda n, u, v, z, a=0., k=1., t=0.: put(n, u + CC[0], v + CC[1], a, k, 0., t, z); hy = lambda p: np.hypot(p[0], p[1])
     for n in ('court', 'terraces', *['wall_%d' % i for i in range(4)]): C('q_' + n, 0, 0, 0)
     C('q_seal', 0, 0, ARENA + .02); C('q_church', 0, 25, TERR); [C('q_tower', s * 8.6, 29.2, TERR) for s in (-1, 1)]; C('q_crossing', 0, 55.7, TERR + 21.2); C('q_apse', 0, 66.7, TERR)
-    for v in (33.6, 39.1, 44.6, 61.2): C('q_bay', -11, v + 5.5, TERR, -np.pi / 2); C('q_bay', 11, v, TERR, np.pi / 2)
-    for s in (-1, 1): C('q_spire_0', s * 21.5, 31, TERR - .4); C('q_spire_1', s * 26.6, 42, WEST + 4); C('q_spire_1', s * 16.6, 74, WEST + 7)
-    C('q_hall_0', -54, 34, WEST, .22); C('q_hall_1', 36, 32, EAST, -.1); C('q_hall_1', -40, 56, WEST, .9); C('q_hall_0', 40, 6, EAST, 1.75, .9); C('q_spire_1', -56.4, 31., WEST); C('q_spire_1', 35.2, 27.6, EAST + .4)
-    n = len(RING); size = {0: 2, 1: 2, 3: 1, 8: 1, 11: 2, 12: 1, 14: 1, 16: 1, 18: 2, 20: 1}
-    for i, p in enumerate(RING):
-        k = size.get(i, 0); y = p[1]; z = LOWER + 5. if y < -50 else MID + .4 if p[0] < 0 and y < -10 else YARD + 3. if y < -30 else MID + 1.6 if (p[0] > 0 and y < -13 and p[0] < 60) else (EAST + 7.2 if p[0] > 0 else WEST + 6.4); z = z + (1.6 if i < 2 else 0); C('q_round_%d' % k, *p, z, i * 1.3)
+    for v in (33.6, 39.1, 44.6, 61.2): C('q_bay' if v < 60 else 'q_bay_end', -11, v + 5.5, TERR, -np.pi / 2); C('q_bay', 11, v, TERR, np.pi / 2)
+    for n, s in (('e', 1), ('w', -1)): C('q_climb_' + n, s * 21.5, 29.1, TERR); C('q_turret_' + n, s * 13.4, 68.9, TERR)
+    glim = lambda u, v, z, p=9., r=7.: fires.append([u + CC[0], v + CC[1], z, p, r, 2900.]); [(glim(s * (21.5 + x), 29.1 + y, TERR + z), C('q_torch', s * (21.5 + x), 29.1 + y, TERR + z - .25, t if s > 0 else np.pi - t)) for s in (-1, 1) for x, y, z, t in ((1.66, 0, -6.6, 0.), (-1.66, 0, 2.2, np.pi), (0, 1.66, 7.6, np.pi / 2), (1.66, 0, 12.6, 0.))]; [(glim(s * (13.4 + x), 68.9 + y, TERR + z), C('q_torch', s * (13.4 + x), 68.9 + y, TERR + z - .25, t if s > 0 else np.pi - t)) for s in (-1, 1) for x, y, z, t in ((1.1, 0, -6.4, 0.), (0, 1.1, 1.8, np.pi / 2), (1.1, 0, 8.6, 0.))]; [glim(s * 8.6, 29.2, TERR + 11., 14., 8.) for s in (-1, 1)]
+    C('q_hall_0', -54, 34, WEST, .22); C('q_hall_1', 36, 32, EAST, -.1); C('q_hall_1', -40, 56, WEST, .9); C('q_hall_0', 40, 6, EAST, 1.75, .9); [C('q_spire_1', *(np.array(p) + rot(t)[:2, :2] @ np.array(o)), z, t) for p, t, o, z in (((-54, 34), .22, (-1.15, -2.95), WEST), ((36, 32), -.1, (-1.15, -2.6), EAST + .4), ((40, 6), 1.75, (-1.05, 2.7), EAST + .4), ((-40, 56), .9, (-1.15, 2.6), WEST))]
+    for i, p in enumerate(RING): k, _, _, fl, _, w = corner_plan(i); C('q_drum_%02d' % i, *p, fl)
+    for i in (0, 1, 11, 18): p = RING[i]; fl = corner_plan(i)[3]; C('q_braz_1', *p, fl, i, .7); burns.append([p[0] + CC[0], p[1] + CC[1], fl + 1.0, 2, .7, False]); fires.append([p[0] + CC[0], p[1] + CC[1], fl + 1.6, 16., 8.])
     a = lambda p: np.arctan2(p[1][1] - p[0][1], p[1][0] - p[0][0]); C('q_wood', *F1[0], LOWER, a(F1)); C('q_bridge_0', *W1[0], MID, a(W1)); C('q_bridge_1', *W2[0], WEST, a(W2)); C('q_bridge_2', *E1[0], YARD, a(E1))
     # the arena: nine stone crows about it, fires, banners
     for i in range(9): t = -.42 + i * (np.pi + .84) / 8; C('q_col_%d' % (i % 3), np.cos(t) * 12.7, np.sin(t) * 12.7, ARENA, t - np.pi / 2)
@@ -515,7 +622,7 @@ def stand(put, lamp, lamps, fires, windows, burns, trees_, lie, R):
     for u, v, z, t in ((-20, -60, LOWER, .4), (6, -60, LOWER, -.3), (-24, -38, MID, .2), (2, -31, MID, 0.), (-2.4, -31, MID, 0.), (24, -37, MID, -.3), (-34, -7, WEST, .8), (36, -14, EAST, -.8)): C('q_statue_%d' % (int(abs(u)) % 2), u, v, z, t)
     for i in range(46):      # the dead who were laid inside the walls
         s = -1 if i % 2 else 1; u, v = s * R.uniform(31, 60), R.uniform(12, 66)
-        if inside(RING * .9, at(u), at(v))[0] and all(np.hypot(u - p, v - q) > w for p, q, w in ((-47, 35, 10), (42, 32, 8.5), (-37, 60, 7), (39, 13, 8), (32, 22, 2), (54, 24, 2), (-44, 44, 2), (-30, 22, 2), (-26.6, 42, 3), (26.6, 42, 3))): C('q_tomb_%d' % R.choice([0, 1, 2, 3, 5]), u, v, (WEST if u < 0 else EAST) - .3, R.normal() * .25, R.uniform(.95, 1.25), R.normal() * 5)
+        if inside(RING * .9, at(u), at(v))[0] and all(np.hypot(u - p, v - q) > w for p, q, w in ((-47, 35, 10), (42, 32, 8.5), (-37, 60, 7), (39, 13, 8), (32, 22, 2), (54, 24, 2), (-44, 44, 2), (-30, 22, 2), (-26.6, 42, 3), (26.6, 42, 3), (-21.5, 29, 7), (21.5, 29, 7), (13.4, 69, 6.5), (-13.4, 69, 6.5))): C('q_tomb_%d' % R.choice([0, 1, 2, 3, 5]), u, v, (WEST if u < 0 else EAST) - .3, R.normal() * .25, R.uniform(.95, 1.25), R.normal() * 5)
     import trong; trong.stand(C, fires, windows, burns, R)
     # the graveyard
     X, Y = GRAVE; put('q_lych', 7.8, 174.6, .06, 1.); taken = [(17.6, 195., 5.), (-16.6, 184., 5.), (20.5, 180.6, 4.4), (-17.5, 196.6, 3.6)]; put('q_crypt_0', 17.6, 195., -.25, 1., -.1); put('q_crypt_0', -16.6, 184., 1.45, 1., -.1); put('q_crypt_1', 20.5, 180.8, -1.9, 1., -.1); put('q_crypt_1', -17.5, 197., .3, 1., -.1); way = lambda x, y: min(dist(l, at(x), at(y))[0][0] for l in NW)

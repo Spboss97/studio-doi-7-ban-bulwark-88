@@ -195,6 +195,24 @@ def houses():
     return dict(plank=aged('M_NhaVan', 'weathered_brown_planks', 'dark_wooden_planks', (0, 0), (1.5, 1.7), hue=.45, moss=.12), timber=aged('M_NhaXa', 'brown_planks_03', 'weathered_planks', (1, 1), (1.3, 1.5), hue=.35, moss=.12, bite=1.4), shingle=aged('M_NhaNgoi', 'medieval_wood', 'brown_planks_03', (1, 1), (1.9, 1.2), hue=.4, moss=.42, foot=0.), char=aged('M_NhaChay', 'dark_wooden_planks', 'weathered_planks', (0, 1), (1.2, 1.2), hue=.2, moss=-.4), thatch=aged('M_NhaRom', 'thatch_roof_angled', 'reed_roof_04', (1, 1), (1.5, 2.2), (1.5, 1.42, 1.3, 1), .55, .40, .5, 0., 1.6), cut=aged('M_NhaCat', 'oak_wood_planks', 'brown_planks_03', (0, 1), (1.1, 1.1), hue=.5, moss=-.5),
         plaster=wall('M_NhaVua', 'worn_plaster_wall', 'worn_mossy_plasterwall', (2.6, 2.2), (.92, .90, .86, 1), .55, .10, 1.2, 1.2, .9), mortar=wall('M_NhaHo', 'clay_plaster', 'worn_mossy_plasterwall', (1.6, 1.9), hue=.5, moss=.2), stone=wall('M_NhaDa', 'rock_face', 'mossy_rock', (1.3, 1.7), hue=.55, moss=.30, foot=.8, bite=1.2), cobble=wall('M_NhaLat', 'mossy_rock', 'rock_face', (1.6, 1.2), hue=.45, moss=.20, foot=0., grime=.3), bark=aged('M_NhaVo', 'bark_brown_02', 'bark_willow_02', (1, 1), (1.3, 1.1), hue=.5, moss=.32, foot=.4, bite=1.6))
 def by_house(): return dict(plank='M_NhaVan', timber='M_NhaXa', shingle='M_NhaNgoi', char='M_NhaChay', thatch='M_NhaRom', cut='M_NhaCat', plaster='M_NhaVua', mortar='M_NhaHo', stone='M_NhaDa', cobble='M_NhaLat', bark='M_NhaVo', coal='M_Than')
+def charred():
+    """wood after a fire (rong.py's singe: x bare wood, y ash, z glow): two photographed barks under a skin of charcoal that has shrunk into small plates, silver on their faces, grey ash where it could settle, brown wood where the bark fell off, a last glow deep in the cracks"""
+    m = Mat('M_GoChay').surface('A', 'pine_bark').surface('B', 'weathered_brown_planks'); c = m.code(NOISE + WEB + '''
+float2 u = U.yx * .62, w = float2(U.x * 2.9, U.y * 1.9) * 2.6 + (f.n(W * .06) - .5) * .7; float e = .035;
+float k = cw.w(w, 0), kx = cw.w(w + float2(e, 0), 0), ky = cw.w(w + float2(0, e), 0); float far = saturate(1 - length(W - C) / 2600.);
+float crack = smoothstep(.16, .02, k); float2 dn = float2(smoothstep(0, .22, k) - smoothstep(0, .22, kx), smoothstep(0, .22, k) - smoothstep(0, .22, ky));
+float3 a = %s.rgb, b = %s.rgb; float la = dot(a, float3(.3, .6, .1)); float3 na = %s, nb = %s; float3 r1 = %s.rgb;
+float bare = smoothstep(.42, .62, V.x * .75 + (f.b(W * .035) - .47) * .9 + (la - .12) * .9);
+float ash = smoothstep(.40, .75, V.y * .62 + (f.b(W * .05 + 7) - .45) * 1.1) * (1 - bare) * (.45 + .55 * saturate(N.z * .7 + .5));
+float plate = f.h(floor(W * .09)) ; float3 coal = lerp(float3(.012, .0115, .012), float3(.052, .050, .049), saturate(la * 2.4)) * lerp(.7, 1.5, f.b(W * .09));
+coal = lerp(coal, float3(.075, .040, .022), smoothstep(.50, .70, f.b(W * .021 + 31)) * .55); coal *= 1 - crack * .75;
+float3 wood = lerp(dot(b, float3(.3, .6, .1)).xxx, b, .75) * float3(1.05, .88, .74) * lerp(.55, 1.15, f.b(W * float3(.05, .05, .011)));
+float rim = smoothstep(0, .35, bare) * smoothstep(1, .55, bare); wood = lerp(wood, float3(.055, .027, .014), rim * .8);
+float3 o = lerp(coal, lerp(float3(.20, .19, .18), float3(.40, .385, .365), f.b(W * .3)) * (1 - crack * .5), ash * .78); o = lerp(o, wood, bare);
+Nor = normalize(float3(lerp(na.xy * 1.5 + dn * 2.2 * far, nb.xy * 1.3, bare), 1)); Rou = lerp(lerp(.46 + .25 * crack, .95, ash), .82, bare); Occ = lerp(1 - crack * .6, r1.r, .5);
+float hot = V.z * (1 - bare) * smoothstep(.45, .68, f.b(W * .045 + float3(0, 0, T * .04))); Glow = lerp(float3(1, .05, .002), float3(1, .30, .03), hot) * hot * crack * 5. * (.65 + .6 * f.n(float3(W.xy * .02, T * .6)));
+return o;''' % (tex('Ac', 'u'), tex('Bc', 'U.yx * .55'), bump('An', 'u'), bump('Bn', 'U.yx * .55'), tex('Aa', 'u')), ['W', 'N', 'U', 'V', 'T', 'C', 'Ac', 'An', 'Aa', 'Bc', 'Bn', 'Ba'], 3, (('Nor', 3), ('Rou', 1), ('Occ', 1), ('Glow', 3)))
+    m.out(c, 'BASE_COLOR').out(c, 'NORMAL', 'Nor').out(c, 'ROUGHNESS', 'Rou').out(c, 'AMBIENT_OCCLUSION', 'Occ').out(c, 'EMISSIVE_COLOR', 'Glow'); return m.done()
 def vale():
     """the stuffs that Amber Vale adds"""
     air(); return dict(lake=stream(True), sea=sea(), sandrock=rock('M_SaThach', 'rock_face', size=2.6, moss=-.4, tint=(1.95, 1.56, .90, 1), dry=1.), bone=rock('M_Xuong', 'rock_face', size=1.3, moss=.22, tint=(1.5, 1.38, 1.12, 1), bite=.6), coral=plain('M_SanHo', .7, 0., .10), drift=lib.load_asset(HOME + '/M_LaRoi'), fly=lib.load_asset(HOME + '/M_DomDom'))

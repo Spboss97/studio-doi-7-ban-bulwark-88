@@ -151,7 +151,7 @@ def cliff(line, seed, foot, tall, back=1):      # tall blocks standing shoulder 
     return b
 WOOD = (.44, .42, .40)
 def pole(b, p0, p1, r, col=WOOD, stuff='timber', n=14, tip=0., seed=0., rough=.07):
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float); m = 14; t = np.linspace(0, 1, m); L = np.linalg.norm(p1 - p0); rad = np.full(m, r) * (1.05 - .1 * t); side = unit(np.cross(p1 - p0, [.3, .5, .1])); P = p0 + (p1 - p0) * t[:, None] + side * (np.sin(t * 3 + seed) * .02 * L)[:, None]
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float); m = 14; t = np.linspace(0, 1, m); L = np.linalg.norm(p1 - p0); rad = np.full(m, r) * (1.05 - .1 * t); side = unit(np.cross(p1 - p0, [.3, .5, .1])); P = p0 + (p1 - p0) * t[:, None] + side * (np.sin(t * 3 + seed) * min(.02 * L, .07))[:, None]
     if tip: q = np.linspace(1 - tip / L, 1, 5)[1:]; P = np.vstack([P[t < 1 - tip / L], p0 + (p1 - p0) * np.r_[1 - tip / L, q][:, None]]); rad = np.r_[rad[t < 1 - tip / L], r * .95 * np.linspace(1, .06, 5)]
     limb(b, stuff, P, rad, n, col, rough, .55, .2, None, seed + r * 40, end=not tip)
 def band(b, p, r, col=(.42, .34, .24), k=5, d=(0, 0, 1)):      # rope wound round a pole
