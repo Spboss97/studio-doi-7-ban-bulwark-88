@@ -46,15 +46,9 @@ func _cai() -> void:
 	var d := GLTFDocument.new(); var s := GLTFState.new(); d.append_from_file(cfg.GLB, s); var got := d.generate_scene(s); var sk: Skeleton3D = got.find_children("*", "Skeleton3D", true, false)[0]; var mesh: MeshInstance3D = got.find_children("*", "MeshInstance3D", true, false)[0]; var W: String = cfg.WORK; var G: String = String(cfg.GLB).get_base_dir()
 	sk.get_parent().remove_child(sk); sk.owner = null; sk.transform = Transform3D.IDENTITY
 	for c in sk.get_children(): c.owner = null
-	var tex := func(f): var im := Image.load_from_file(G + "/" + f); im.generate_mipmaps(); return ImageTexture.create_from_image(im)
-	for i in mesh.mesh.get_surface_count():
-		var m := StandardMaterial3D.new(); var nm: String = mesh.mesh.surface_get_material(i).resource_name; m.resource_name = nm
-		if nm == "under": nm = "linen"
-		if nm in ["leather", "linen", "wool", "brass"]: m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.normal_enabled = true; m.normal_texture = tex.call(nm + "_n.png"); m.roughness = 0.85; m.metallic = 0.8 if nm == "brass" else 0.0; m.roughness = 0.4 if nm == "brass" else 0.85; m.cull_mode = BaseMaterial3D.CULL_DISABLED if nm in ["linen", "wool"] else BaseMaterial3D.CULL_BACK
-		elif nm == "lash": m.albedo_texture = tex.call("than_1.png"); m.albedo_color = Color(0.1, 0.07, 0.05); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		elif nm == "cornea": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(1, 1, 1, 0.04); m.roughness = 0.05
-		else: m.albedo_texture = tex.call({"eyewhite": "than_2.png", "iris": "than_3.png", "mouth": "than_4.jpg", "teeth": "than_4.jpg", "gums": "than_5.png", "skin_torso": "than_6.jpg", "skin_limb": "than_0.jpg", "skin_face": "than_7.jpg", "lip": "than_7.jpg"}[nm]); m.roughness = 0.55
-		mesh.set_surface_override_material(i, m)
+	var chat = load("res://tuyen/unreal/dichuyen/chat.gd").new(); chat.G = G
+	if FileAccess.file_exists(G + "/bo.json"): chat.light = Color(String(JSON.parse_string(FileAccess.get_file_as_string(G + "/bo.json")).light))
+	chat.dress(mesh)
 	mesh.extra_cull_margin = 3; var parts := {}
 	for k in ["kiem", "bao_kiem", "moc"]:
 		var d2 := GLTFDocument.new(); var s2 := GLTFState.new(); d2.append_from_file(ProjectSettings.globalize_path("res://tuyen/unreal/di/%s.glb" % k), s2); var o := d2.generate_scene(s2)
@@ -65,7 +59,7 @@ func _cai() -> void:
 	var vj: String = String(cfg.GLB).get_base_dir() + "/vay.json"
 	if FileAccess.file_exists(vj): var vd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(vj)); cai.skirt = cai.Skirt.new(); cai.skirt.about(sk, cai.B, vd); if vd.has("cape_on"): cai.cape.lies_on(vd.cape_on, cai.B)
 	# the hair: thin ribbons that go with the head
-	var raw := FileAccess.get_file_as_bytes(W + "/toc.raw").to_float32_array(); var K := 9; var N := raw.size() / 3 / K; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 3; var id := 0
+	var raw := FileAccess.get_file_as_bytes((G if FileAccess.file_exists(G + "/toc.raw") else W) + "/toc.raw").to_float32_array(); var K := 9; var N := raw.size() / 3 / K; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 3; var id := 0
 	for i in N:
 		var sh := r.randf_range(0.7, 1.25)
 		for k in K:

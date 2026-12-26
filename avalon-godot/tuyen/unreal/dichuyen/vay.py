@@ -15,21 +15,22 @@ for f in sorted(glob.glob(D + '/gear_*.glb')):
 # --- what belongs to the skirt: hangs from the hips and goes with nothing but hips and thighs
 own = [ix['pelvis'], ix['lThigh'], ix['rThigh']]; pel = rest[ix['pelvis'], :3, 3]; mine = []
 for s, m, F, A in parts:
-    P, J, W = A['POSITION'], A['JOINTS_0'], A['WEIGHTS_0']; ok = (np.where(np.isin(J, own), W, 0).sum(1) > .995) & (P[:, 1] < pel[1] + .16); ok &= s == 'gear_chest'; blue = (A['COLOR_0'][:, 0] < A['COLOR_0'][:, 2] * 1.2) if m == 'wool' else np.zeros(len(P), bool); mine.append(ok & ~blue)      # the top of the trousers is not the skirt
-V = np.concatenate([A['POSITION'][k] for (_, _, _, A), k in zip(parts, mine)]).astype(float); top, low = V[:, 1].max(), V[:, 1].min(); c = np.array([0., 0., np.median(V[:, 2])]); ang = lambda v: np.arctan2(v[:, 0] - c[0], v[:, 2] - c[2]) % (2 * np.pi)
-y0 = min(top, pel[1] + .02); Y = np.linspace(y0, low, NR); an, rr = ang(V), np.hypot(V[:, 0] - c[0], V[:, 2] - c[2]); ring = np.zeros((NR, NC, 3)); inn = np.zeros((NR, NC))
+    P, J, W = A['POSITION'], A['JOINTS_0'], A['WEIGHTS_0']; ok = (np.where(np.isin(J, own), W, 0).sum(1) > .995) & (P[:, 1] < pel[1] + .16); ok &= s == 'gear_chest'; ok = (P[:, 1] < pel[1] + .16) if s == 'gear_charm' else ok; blue = (A['COLOR_0'][:, 0] < A['COLOR_0'][:, 2] * 1.2) if m == 'wool' else np.zeros(len(P), bool); mine.append(ok & ~blue)      # the top of the trousers is not the skirt
+V = np.concatenate([A['POSITION'][k] for (s_, _, _, A), k in zip(parts, mine) if s_ != 'gear_charm']).astype(float); top, low = V[:, 1].max(), V[:, 1].min(); c = np.array([0., 0., np.median(V[:, 2])]); ang = lambda v: np.arctan2(v[:, 0] - c[0], v[:, 2] - c[2]) % (2 * np.pi)
+y0 = min(top, pel[1] + .02); Y = np.linspace(y0, low, NR); an, rr = ang(V), np.hypot(V[:, 0] - c[0], V[:, 2] - c[2]); ring = np.zeros((NR, NC, 3)); inn = np.zeros((NR, NC)); ext = np.zeros((NR, NC))
 for r in range(NR):
     for q in range(NC):
-        a = q * 2 * np.pi / NC; d = np.abs((an - a + np.pi) % (2 * np.pi) - np.pi); w = np.exp(-(d / .12) ** 2 - ((V[:, 1] - Y[r]) / .03) ** 2) + 1e-9; R = (rr * w).sum() / w.sum(); n = w > .15; ring[r, q] = c + [np.sin(a) * R, Y[r] - c[1], np.cos(a) * R]; inn[r, q] = R - np.percentile(rr[n], 4) if n.sum() > 8 else .02
+        a = q * 2 * np.pi / NC; d = np.abs((an - a + np.pi) % (2 * np.pi) - np.pi); w = np.exp(-(d / .12) ** 2 - ((V[:, 1] - Y[r]) / .03) ** 2) + 1e-9; R = (rr * w).sum() / w.sum(); n = w > .15; ring[r, q] = c + [np.sin(a) * R, Y[r] - c[1], np.cos(a) * R]; inn[r, q] = R - np.percentile(rr[n], 4) if n.sum() > 8 else .02; ext[r, q] = np.percentile(rr[n], 97) - R if n.sum() > 8 else 0      # how far cloth lies inward and plates stand outward of the ring
 print('skirt points', len(V), 'from', round(top, 3), 'to', round(low, 3), 'round', np.round(np.hypot(ring[..., 0], ring[..., 2] - c[2]).mean(1), 3))
 b0 = len(name); J_old, W_old = [], []
 for (s, m, F, A), k in zip(parts, mine):
     if not k.any(): continue
-    P = A['POSITION'][k].astype(float); J_old.append(A['JOINTS_0'][k]); W_old.append(A['WEIGHTS_0'][k]); r = np.clip((y0 - P[:, 1]) / (y0 - low) * (NR - 1), 0, NR - 1 - 1e-6); a = ang(P) / (2 * np.pi) * NC; r0, a0 = r.astype(int), a.astype(int) % NC; fr, fa = r - r0, a - np.floor(a); a1 = (a0 + 1) % NC
+    P = A['POSITION'][k].astype(float); P = np.repeat(P.mean(0)[None], len(P), 0) if s == 'gear_charm' else P      # a charm swings as one
+    J_old.append(A['JOINTS_0'][k]); W_old.append(A['WEIGHTS_0'][k]); r = np.clip((y0 - P[:, 1]) / (y0 - low) * (NR - 1), 0, NR - 1 - 1e-6); a = ang(P) / (2 * np.pi) * NC; r0, a0 = r.astype(int), a.astype(int) % NC; fr, fa = r - r0, a - np.floor(a); a1 = (a0 + 1) % NC
     Jn = np.stack([b0 + r0 * NC + a0, b0 + r0 * NC + a1, b0 + (r0 + 1) * NC + a0, b0 + (r0 + 1) * NC + a1], 1); Wn = np.stack([(1 - fr) * (1 - fa), (1 - fr) * fa, fr * (1 - fa), fr * fa], 1); A['JOINTS_0'] = A['JOINTS_0'].astype('<u2'); A['JOINTS_0'][k] = Jn; A['WEIGHTS_0'][k] = Wn
 # --- the shirt at the armholes goes with the vest's edge, and lies under it, or it tears through when he reaches out
 from scipy.spatial import cKDTree
-vs = next(p[3] for p in parts if p[0] == 'gear_chest' and p[1] == 'leather'); vk = (vs['POSITION'][:, 1] > 1.12); VP, VN, VJ, VW = [vs[k][vk] for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')]; kv = cKDTree(VP)
+HARD = ('leather', 'steel', 'mail', 'scale', 'wood', 'fur'); vs = [p[3] for p in parts if p[0] == 'gear_chest' and p[1] in HARD]; vs = {k: np.concatenate([a[k] for a in vs]) for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')}; vk = (vs['POSITION'][:, 1] > 1.12); VP, VN, VJ, VW = [vs[k][vk] for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')]; kv = cKDTree(VP)
 for (s, m, F, A), k in zip(parts, mine):
     if s != 'gear_chest' or m != 'linen': continue
     P = A['POSITION'].astype(float); q = np.where((P[:, 1] > 1.12) & ~k)[0]; d, i = kv.query(P[q], k=6); near = np.clip((.055 - d[:, 0]) / .045, 0, 1); near = near * near * (3 - 2 * near)
@@ -56,14 +57,15 @@ for s in 'lr':
 print('legs, trousers and all', thick)
 hull = {}
 for n_ in ['head', 'neck', 'chest', 'abdomen2', 'abdomen', 'pelvis', 'lThigh', 'rThigh', 'lShin', 'rShin', 'lShldr', 'rShldr', 'lCollar', 'rCollar', 'lForeArm', 'rForeArm']:
-    Pn = [A['POSITION'][(np.where(A['JOINTS_0'] == ix[n_], A['WEIGHTS_0'], 0).sum(1) > .6)] for (s, m, F, A) in parts if s not in ('gear_cloak', 'gear_scarf')]; Pn = np.concatenate(Pn).astype(float)
+    Pn = [A['POSITION'][(np.where(A['JOINTS_0'] == ix[n_], A['WEIGHTS_0'], 0).sum(1) > .6)] for (s, m, F, A) in parts if s not in ('gear_cloak', 'gear_scarf', 'gear_shield') and m not in ('bone', 'glow', 'feather')]; Pn = np.concatenate(Pn).astype(float)
     if n_ == 'head': Pn = np.concatenate([Pn, rest[ix['head'], :3, 3] + np.array([[0, .19, -.02], [0, .10, -.13], [.09, .1, -.02], [-.09, .1, -.02], [0, .15, -.10], [0, .15, .07]])])
     if len(Pn) < 8: continue
     dr = np.random.default_rng(3).normal(size=(26, 3)); hull[n_] = np.round(Pn[np.unique((Pn @ dr.T).argmax(0))], 4).tolist()
 rng = np.random.default_rng(1); pick = rng.choice(len(V), 900, False); Jo, Wo = np.concatenate(J_old)[pick], np.concatenate(W_old)[pick]
 # the upper rows of the cloak lie on vest and shoulders: they go with what lies under them
 from scipy.spatial import cKDTree
-under = [(A['POSITION'], A['JOINTS_0'], A['WEIGHTS_0'], A['NORMAL']) for (s, m, F, A), k in zip(parts, mine) if s == 'gear_chest' and m in ('leather', 'linen')]; UP, UJ, UW, UN = [np.concatenate([u[i] for u in under]) for i in range(4)]; ok = (UP[:, 1] > 1.25) & np.isin(UJ, [ix[n] for n in ('chest', 'neck', 'abdomen2', 'lCollar', 'rCollar', 'lShldr', 'rShldr')]).all(1) | ((UP[:, 1] > 1.25) & (UW.max(1) > .999)); UP, UJ, UW, UN = UP[ok], UJ[ok], UW[ok], UN[ok]; kd = cKDTree(UP); on = []
+under = [(A['POSITION'], A['JOINTS_0'], A['WEIGHTS_0'], A['NORMAL']) for (s, m, F, A), k in zip(parts, mine) if s == 'gear_chest' and m in HARD + ('linen',)]; UP, UJ, UW, UN = [np.concatenate([u[i] for u in under]) for i in range(4)]; ok = (UP[:, 1] > 1.25) & np.isin(UJ, [ix[n] for n in ('chest', 'neck', 'abdomen2', 'lCollar', 'rCollar', 'lShldr', 'rShldr')]).all(1) | ((UP[:, 1] > 1.25) & (UW.max(1) > .999)); UP, UJ, UW, UN = UP[ok], UJ[ok], UW[ok], UN[ok]; kd = cKDTree(UP); on = []
+PUSH = .022 if any(p[0] == 'gear_shoulders' for p in parts) else .060      # plate armour stands further out than the vest
 COL = 0.5      # of the collar bone's swing only half: the cloak hangs over it
 for r in range(6):
     for q in range(16):
@@ -73,5 +75,5 @@ for r in range(6):
                 if b > .02: arm = name[a][1:] == 'Shldr'; g_ = name[a][0] + 'Collar' if arm else name[a]; w[g_] = w.get(g_, 0) + float(b) * (1 - 0.3 if arm else 1); w[name[a]] = w.get(name[a], 0) + (float(b) * 0.3 if arm else 0)      # with the collar bone rather than with the arm
         for g_ in ('lCollar', 'rCollar'):
             if g_ in w: b = w[g_] * COL; w['chest'] = w.get('chest', 0) + w[g_] - b; w[g_] = b
-        z = sum(w.values()); c_ = rest[ix['cape_%02d_%02d' % (r, q)], :3, 3]; n_ = UN[i].mean(0); n_ /= np.linalg.norm(n_) + 1e-9; n_ *= np.sign(n_ @ (c_ - np.array([0, 1.30, 0.]))) or 1; gap = ((c_ - UP[i]) @ n_).min(); on.append([[[n, round(v / z, 4)] for n, v in w.items() if v / z > .02], np.round(n_ * np.clip(.022 - gap, 0, .022), 4).tolist(), np.round(n_, 4).tolist()])
-json.dump(dict(cape_on=on, hull=hull, rows=NR, cols=NC, ring=np.round(ring, 5).tolist(), inner=np.round(np.clip(inn, .004, .04), 4).tolist(), thick=thick, test=np.round(V[pick], 5).tolist(), test_l=np.round(np.where(Jo == ix['lThigh'], Wo, 0).sum(1), 4).tolist(), test_r=np.round(np.where(Jo == ix['rThigh'], Wo, 0).sum(1), 4).tolist()), open(D + '/vay.json', 'w')); print('cai.glb', len(blob) >> 20, 'MB', len(sk['joints']), 'bones')
+        z = sum(w.values()); c_ = rest[ix['cape_%02d_%02d' % (r, q)], :3, 3]; n_ = UN[i].mean(0); n_ /= np.linalg.norm(n_) + 1e-9; n_ *= np.sign(n_ @ (c_ - np.array([0, 1.30, 0.]))) or 1; gap = ((c_ - UP[i]) @ n_).min(); on.append([[[n, round(v / z, 4)] for n, v in w.items() if v / z > .02], np.round(n_ * np.clip(.022 - gap, 0, PUSH), 4).tolist(), np.round(n_, 4).tolist()])
+json.dump(dict(cape_on=on, hull=hull, rows=NR, cols=NC, ring=np.round(ring, 5).tolist(), outer=np.round(np.clip(ext, 0, .05), 4).tolist(), inner=np.round(np.clip(inn, .004, .04), 4).tolist(), thick=thick, test=np.round(V[pick], 5).tolist(), test_l=np.round(np.where(Jo == ix['lThigh'], Wo, 0).sum(1), 4).tolist(), test_r=np.round(np.where(Jo == ix['rThigh'], Wo, 0).sum(1), 4).tolist()), open(D + '/vay.json', 'w')); print('cai.glb', len(blob) >> 20, 'MB', len(sk['joints']), 'bones')

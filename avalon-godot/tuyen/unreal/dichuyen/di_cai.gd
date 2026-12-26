@@ -495,7 +495,7 @@ class Cape:
 ## The skirt: rings of points round his hips (vay.py). Each wants to hang where it hangs when he stands, keeps its length, and gives way to the thighs and the scabbard.
 class Skirt:
 	static var SOFT := int(OS.get_environment("SOFT") if OS.has_environment("SOFT") else "3")
-	var sk: Skeleton3D; var NR := 0; var NC := 0; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var pel := 0; var legs := []; var room := []; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var out := PackedVector3Array(); var ready_ := false; var last := Transform3D(); var was_at := Vector3.ZERO; var bar := []; var seat := Basis.IDENTITY; var rim := PackedFloat32Array()
+	var sk: Skeleton3D; var NR := 0; var NC := 0; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var pel := 0; var legs := []; var room := []; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var out := PackedVector3Array(); var ready_ := false; var last := Transform3D(); var was_at := Vector3.ZERO; var bar := []; var seat := Basis.IDENTITY; var thick_out := PackedFloat32Array(); var rim := PackedFloat32Array()
 	var data := {}; var test := {"new": 0.0, "old": 0.0, "new_n": 0, "old_n": 0, "frames": 0}; var tw := []; var thick := []
 	func about(s: Skeleton3D, B: Dictionary, d: Dictionary) -> void:
 		sk = s; data = d; NR = d.rows; NC = d.cols; pel = B.pelvis; var g := s.get_bone_global_rest(pel).affine_inverse(); var mid := Vector3.ZERO
@@ -510,6 +510,7 @@ class Skirt:
 			var q := s.get_bone_global_rest(ids[i]).origin; var n := q - mid; n.y = 0; out.append(n.normalized()); down.append(off[i].origin.distance_to(off[i - NC].origin) if i >= NC else 0.0); side.append(off[i].origin.distance_to(off[i - i % NC + (i % NC + 1) % NC].origin))
 		var ha := s.get_bone_global_rest(B.lThigh).origin; var hb := s.get_bone_global_rest(B.rThigh).origin
 		for i in NR * NC: var q := s.get_bone_global_rest(ids[i]).origin; rim.append(minf(0.155, q.distance_to(ha + (hb - ha) * clampf((q - ha).dot(hb - ha) / (hb - ha).length_squared(), 0, 1))))
+		for i in NR * NC: thick_out.append(0.034 + (maxf(0.0, float(d.outer[i / NC][i % NC]) - 0.026) if d.has("outer") else 0.0))      # plates on the skirt stand out: more room under the scabbard
 		for l in 2: legs[l].append(B["lr"[l] + "Foot"])
 		p.resize(NR * NC); o.resize(NR * NC)
 	func _push(q: Vector3, i: int, C: Array) -> Vector3:
@@ -526,7 +527,7 @@ class Skirt:
 			q = sm + sd.normalized() * rim[i]
 		if not bar.is_empty():      # it lies under the scabbard, not over it
 			var bb: Vector3 = bar[1] - bar[0]; var bm: Vector3 = bar[0] + bb * clampf((q - bar[0]).dot(bb) / bb.length_squared(), 0, 1); var bd := q - bm; var bo: Vector3 = seat * out[i]; var bh := bd.dot(bo); var flat := bd - bo * bh
-			if flat.length() < 0.05 and bh > -0.034 and bh < 0.09: q -= bo * (bh + 0.034)
+			if flat.length() < 0.05 and bh > -thick_out[i] and bh < 0.09: q -= bo * (bh + thick_out[i])
 		if q.y < 0.014: q.y = 0.014
 		return q
 	func step(dt: float) -> void:

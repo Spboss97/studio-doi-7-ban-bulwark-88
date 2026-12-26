@@ -29,13 +29,17 @@ def pieces(f):      # name -> place, bones, weights, triangles
             s = {}
             for g in np.unique(fam): s[g] = W[q][fam[J[q]] == g].sum() / q.sum()
             top = max(s, key=s.get); lo, hi = P[q].min(0), P[q].max(0); arm = s.get('rForeArm', 0) + s.get('lForeArm', 0) + s.get('lHand', 0) + s.get('rHand', 0); blue = m == 'wool' and C[q].mean(0)[0] < C[q].mean(0)[2] * 1.2
-            k = 'skirt_' + m if top == 'vay' else 'cape' if top == 'cape' else 'trousers' if blue else 'hand' if m == 'skin_limb' else 'bracer' if m == 'leather' and arm > .8 else 'sleeve' if m == 'linen' else 'pouch' if m == 'leather' and lo[1] > .95 and hi[1] < 1.1 and hi[0] - lo[0] < .1 else 'pads' if m == 'leather' and lo[1] > 1.3 else 'boot' if m == 'leather' and hi[1] < .6 else 'vest' if m == 'leather' and q.sum() > 15000 else 'scarf' if m == 'wool' and lo[1] > 1.4 else 'head' if m in ('skin_face', 'skin_torso') else None
+            if m not in ('leather', 'linen', 'wool', 'skin_limb', 'skin_face', 'skin_torso'):      # the things of trang_bi.py: named by where they sit
+                if q.sum() < 400 and m in ('bone', 'glow', 'feather', 'fur'): continue
+                m = 'leather'
+            shield = m == 'leather' and s.get('lForeArm', 0) > .999 and hi[1] - lo[1] > .30
+            k = 'shield' if shield else 'skirt_' + m if top == 'vay' else 'cape' if top == 'cape' else 'trousers' if blue else 'hand' if m == 'skin_limb' else 'bracer' if m == 'leather' and arm > .8 else 'sleeve' if m == 'linen' else 'pouch' if m == 'leather' and lo[1] > .95 and hi[1] < 1.1 and hi[0] - lo[0] < .1 else 'pads' if m == 'leather' and lo[1] > 1.3 else 'boot' if m == 'leather' and hi[1] < .6 else 'helm' if m == 'leather' and s.get('head', 0) > .9 else 'vest' if m == 'leather' and q.sum() > 15000 else 'scarf' if m == 'wool' and lo[1] > 1.4 else 'head' if m in ('skin_face', 'skin_torso') else None
             if k: f_ = F[q[F[:, 0]]]; r = np.cumsum(q) - 1; o = out.setdefault(k, []); o.append((P[q], J[q], W[q], r[f_], N[q]))
     res = {}
     for k, o in out.items(): c = np.cumsum([0] + [len(x[0]) for x in o]); res[k] = [np.concatenate([x[i] for x in o]) for i in range(3)] + [np.concatenate([x[3] + b for x, b in zip(o, c)]), np.concatenate([x[4] for x in o])]
     return nm, ib, res
 #        whose points    crossed by what: a line from the bone inside him to the point on his skin; what crosses it is inside him
-RAYS = [(a, b) for a in ('trousers', 'boot', 'vest', 'sleeve', 'bracer', 'hand', 'head', 'pads') for b in ('cape', 'skirt_linen', 'skirt_leather') if not (a in ('head', 'pads') and b != 'cape')] + [('skirt_linen', 'cape'), ('skirt_leather', 'cape'), ('pouch', 'cape'), ('hand', 'pouch'), ('hand', 'trousers'), ('hand', 'vest'), ('bracer', 'trousers'), ('bracer', 'pouch'), ('bracer', 'vest'), ('trousers', 'boot2'), ('sleeve', 'trousers')] + [('body', k) for k in ('trousers', 'boot', 'vest', 'sleeve', 'skirt_leather', 'skirt_linen', 'cape')]
+RAYS = [(a, b) for a in ('trousers', 'boot', 'vest', 'sleeve', 'bracer', 'hand', 'head', 'pads') for b in ('cape', 'skirt_linen', 'skirt_leather') if not (a in ('head', 'pads') and b != 'cape')] + [('skirt_linen', 'cape'), ('skirt_leather', 'cape'), ('pouch', 'cape'), ('hand', 'pouch'), ('hand', 'trousers'), ('hand', 'vest'), ('bracer', 'trousers'), ('bracer', 'pouch'), ('bracer', 'vest'), ('trousers', 'boot2'), ('sleeve', 'trousers')] + [(k, 'shield') for k in ('vest', 'skirt_leather', 'skirt_linen', 'trousers', 'cape', 'head', 'pads')] + [('body', k) for k in ('trousers', 'boot', 'vest', 'sleeve', 'skirt_leather', 'skirt_linen', 'cape')]
 if __name__ == '__main__':
     import bpy; from mathutils.bvhtree import BVHTree
     glb, run = sys.argv[1:3]; every = int(sys.argv[3]) if len(sys.argv) > 3 else 3; first = int(sys.argv[4]) if len(sys.argv) > 4 else 12

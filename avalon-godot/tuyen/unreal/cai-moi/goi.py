@@ -70,7 +70,8 @@ hair = np.load(D + '/toc.npz'); ht = cKDTree(hair['P'][:, :12].reshape(-1, 3));
 for i, n_ in enumerate(Q['mats']):
     if n_ not in TEX or (ONLY and 'body' not in ONLY): continue
     V, N, U, F = Q['V%d' % i], Q['N%d' % i], Q['U%d' % i], Q['I%d' % i]
-    todo = ([(n_, F[V[F][:, :, 2].min(1) > 1.40]), ('2_SkinHip', F[V[F][:, :, 2].min(1) <= 1.40])] if n_ == '2_SkinTorso' else [(n_, F)])
+    up_arm = V[F][:, :, 2].min(1) > 1.30 if n_ == '3_SkinArm' else None      # the under-garment has short sleeves: linen, not skin, where the shirt opens under the arm
+    todo = ([(n_, F[~up_arm]), ('2_SkinHip', F[up_arm])] if n_ == '3_SkinArm' else [(n_, F[V[F][:, :, 2].min(1) > 1.40]), ('2_SkinHip', F[V[F][:, :, 2].min(1) <= 1.40])] if n_ == '2_SkinTorso' else [(n_, F)])
     for n_, F in todo:
         V, N, U = Q['V%d' % i], Q['N%d' % i], Q['U%d' % i]; u, inv = np.unique(F, return_inverse=True); V, N, U = V[u], N[u], U[u]; root = cKDTree(hair['P'][:, 0]).query_ball_point(V, .006, return_length=True); shade = smooth(2, 16, root) * (.40 if n_ == '1_SkinFace' else 1) if n_ in ('2_SkinHead', '1_SkinFace', '2_SkinNeck') else np.zeros(len(V)); a = [0, 0]
         for allt in trees: a[trees.index(allt)] = dark(V, N, .05)
