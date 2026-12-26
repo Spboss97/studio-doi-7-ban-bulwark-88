@@ -7,6 +7,13 @@ Hai phiên Claude cùng làm game này. Đọc bảng này trước khi bắt đ
 | **MAP** | Map, quái trên map, tốc độ, bài thử, đóng gói `.exe` | `claude/fps`, rồi `main` |
 | **NHÂN VẬT** | Nhân vật, NPC, vũ khí, trang bị, túi đồ, hiệu ứng kỹ năng | `claude/relaxed-brown-dt1f3v`, MAP trộn vào `main` |
 
+## 26/12: Thần Cây rêu xanh nặn bằng Blender (Quản lý 2, theo ảnh mẫu của chủ dự án)
+
+- Bộ nặn: `tuyen/unreal/than-cay/`. `than.py` thân, `dau.py` đầu và gạc và râu, `reu.py` rêu và nấm và răng, `anh_chat.py` ảnh texture, `canh.py` ráp trong Blender, vẽ ảnh, xuất `.glb`. Tất cả là hình nặn mới, không dùng Pixal3D.
+- 12 chất liệu, mỗi loại một bộ texture riêng: vỏ gỗ, gỗ mặt, vuốt, rêu, lá rêu, mũ nấm, phiến nấm, thân nấm, răng, miệng, mắt, lõi sáng.
+- Bản nhẹ cho Unreal khoảng 955 nghìn tam giác, cao 3,7 m. Tệp `.blend` và `.glb` không nằm trong kho vì nặng; chạy lại bộ nặn là ra.
+- **Chưa có:** xương, động tác. **Chưa thử:** trong Unreal và trong Godot.
+
 ## 25/12: đưa quái có sẵn sang Unreal, hợp với rừng thu (Quản lý 2, theo lời chủ dự án)
 
 Lời chủ dự án: *"dừng dùng pixel3d"*, *"thử đưa quái có sẵn vào unreal xem, và nâng cấp quái cho hợp với môi trường mới đẹp hơn"*, *"dùng kho quái avalon và chọn con thích hợp"*.
