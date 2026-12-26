@@ -193,6 +193,11 @@ def weigh(p, stiff):
     one = isinstance(b, str); b = [b] if one else list(b); trunk = set(b) & {'hips', 'spine', 'chest'}
     if one and not trunk: W[:, IX[names_of(b[0], p.twin)[0]]] = 1; return W
     if set(b) <= {'claviL', 'armL', 'chest'} and 'armL' in b and 'chest' not in b: s = 'r' if p.twin else 'l'; f = .55 if 'claviL' in b else 0.; W[:, IX[s + 'Collar']] = f; W[:, IX[s + 'Shldr']] = 1 - f; return W      # plates on the shoulder do not bend
+    if trunk and 'armL' in b and np.abs(p.v[:, 0]).max() > .24:      # a coat with sleeves goes as the shirt under it goes, arms and all
+        L = [a_ for n_, _, a_ in GEAR['gear_chest'] if n_ == 'linen']; LP = np.concatenate([a_['POSITION'] for a_ in L]).astype(float); LJ, LW = [np.concatenate([a_[k_] for a_ in L]) for k_ in ('JOINTS_0', 'WEIGHTS_0')]; d, i = cKDTree(LP).query(p.v, k=24, workers=4); g = np.exp(-((d - d[:, :1]) / .018) ** 2); g /= g.sum(1, keepdims=True)
+        for k_ in range(24):
+            for c_ in range(4): np.add.at(W, (np.arange(n), LJ[i[:, k_], c_].astype(int)), LW[i[:, k_], c_] * g[:, k_])
+        t = smooth(.125, .195, np.abs(p.v[:, 0]))[:, None]; allow = [m for q in ['hips', 'spine', 'chest'] + [e for e in b if 'clavi' in e] for m in names_of(q, p.twin)]; return W * t + soften(p.v, allow) * (1 - t)      # his body in it goes as every other coat
     allow = [m for q in (['hips', 'spine', 'chest'] + [e for e in b if 'clavi' in e] if trunk else b) for m in names_of(q, p.twin)]; l = blocks(p); v = p.v.copy(); m = np.bincount(l); far = np.zeros(len(m))
     c = np.stack([np.bincount(l, p.v[:, i]) / m for i in range(3)], 1); np.maximum.at(far, l, np.linalg.norm(p.v - c[l], axis=1)); small = far < .075; v = np.where(small[l][:, None], c[l], v); W = soften(v, allow)
     if stiff and trunk: a = (smooth(1.17, 1.29, v[:, 1]) * .9)[:, None]; W = W * (1 - a); W[:, IX['chest']] += a[:, 0]
@@ -222,7 +227,11 @@ def pack(name, parts, light, slot, stiff, more=()):
 KEEP = dict(giap=[('gear_chest', 'linen', lambda P: P[:, 1] > -1), ('gear_chest', 'wool', lambda P: P[:, 1] < .72)], ung=[('gear_boots', 'wool', lambda P: P[:, 1] > .30)])      # what stays on under it: shirt and linen skirt; trousers
 SLOT = dict(giap='gear_chest', ung='gear_boots', gang='gear_bracers', choang='gear_cloak', mu='gear_head', khien='gear_shield', phu='gear_charm')
 STIFF = ('giap_tam', 'giap_bang', 'giap_vua', 'giap_la')
-def belt_spot(h, a, out_): d = A(np.sin(a), 0, np.cos(a)); o = A(0, 1.050, -.02); q = h.coat.hit((o + d * .4)[None], -d, out_)[0]; return q, d
+def hang(q, a):
+    """A charm on the front of the coat, below the belt, lying against whatever he wears there and leaning as the cloth leans."""
+    q.v = (q.v - [0, q.v[:, 1].max(), 0]) * .92; lo, hi = q.v.min(0), q.v.max(0); d = A(np.sin(a), 0, np.cos(a)); s_ = A(np.cos(a), 0, -np.sin(a)); o = A(0, 1.046, -.02)
+    C = np.concatenate([a_['POSITION'].astype(float) for n, _, a_ in GEAR['gear_chest']]) - o; w = max(hi[0], -lo[0]) + .006; C = C[(np.abs(C @ s_) < w) & (C @ d > 0)]; r = C @ d; far = lambda y: r[np.abs(C[:, 1] - y) < .010].max(); t, b = far(-.004), far(lo[1]); t_ = np.arctan2(max(b - t, 0), -lo[1])
+    n = d * np.cos(t_) + A(0, 1, 0) * np.sin(t_); up_ = np.cross(n, s_); R = np.stack([s_, up_, n], 1); y = np.linspace(lo[1], 0, 9); need = max(far(k * np.cos(t_)) - k * -np.sin(t_) for k in y) - lo[2] * np.cos(t_) + .003; q.map(R, o + d * need)
 def make(name, F):
     t0 = time.time(); kind = name.split('_')[0]; slot = SLOT[kind]; more = []
     for g, m, ok in KEEP.get(kind, []):
@@ -235,7 +244,7 @@ def make(name, F):
         if any(q.pair for q in h.M.parts): r = CaiMoi(F, True); f(r); parts += [q for q in r.M.parts if q.twin]
     else:
         f, meta = ns['LOOSE'][name]; q = join([e for e in f() if e is not None]); h = CaiMoi(F); J = h.J
-        if kind == 'phu': at, d = belt_spot(h, .30, .024); q.v -= [0, q.v[:, 1].max(), 0]; q.v = q.v * .92; q.map(frame(d), at + A(0, .004, 0)); q.bind = '@vay'
+        if kind == 'phu': hang(q, .30); q.bind = '@vay'
         else: q.v = q.v * .9; top = q.v[:, 1].max(); z = unit(h.bd2 * [1, .35, 1] + A(0, 0, .25)); z = unit(z - h.d2 * (z @ h.d2)); y = -h.d2; q.map(np.stack([np.cross(y, z), y, z], 1), J['fore'] + h.d2 * max(.14, top - .10) + z * .092); q.bind = '@b:ForeArm'
         q.tie, q.soft, q.twin = None, 0, False; parts = [q]
     if kind == 'giap':      # the shirt lies under the armour everywhere, never a corner of it outside

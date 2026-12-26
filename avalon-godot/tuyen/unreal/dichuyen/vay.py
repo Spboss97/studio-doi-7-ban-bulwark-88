@@ -12,6 +12,15 @@ for f in sorted(glob.glob(D + '/gear_*.glb')):
     if 'strap' in f and 'deo' not in sys.argv: continue      # the strap for axe and bow only when he carries them (deo)
     g = G(f); assert [g.j['nodes'][i]['name'] for i in g.j['skins'][0]['joints']] == name, f
     for p in g.j['meshes'][0]['primitives']: parts.append((os.path.basename(f)[:-4], g.j['materials'][p['material']]['name'], g.a(p['indices']).copy(), {k: g.a(v).copy() for k, v in p['attributes'].items()}))
+# --- the charm lies on top of whatever he wears at the hips, thin coat or thick plates
+charm = [A for s, m, F, A in parts if s == 'gear_charm']
+if charm:
+    Q = np.concatenate([A['POSITION'] for A in charm]).astype(float); cen = Q.mean(0); d_ = cen * [1, 0, 1] + [0, 0, .02]; d_ /= np.linalg.norm(d_); s_ = np.cross([0, 1, 0], d_); C_ = np.concatenate([A['POSITION'] for s, m, F, A in parts if s == 'gear_chest']).astype(float); C_ = C_[(np.abs((C_ - cen) @ s_) < np.abs((Q - cen) @ s_).max() + .004) & (C_ @ d_ > 0)]; need = []
+    for y_ in np.linspace(Q[:, 1].min(), Q[:, 1].max(), 12):
+        a_, b_ = np.abs(Q[:, 1] - y_) < .008, np.abs(C_[:, 1] - y_) < .008
+        if a_.any() and b_.any(): need.append((C_[b_] @ d_).max() - (Q[a_] @ d_).min())
+    for A in charm: A['POSITION'] = (A['POSITION'] + d_ * (max(need) + .003 if need else 0)).astype('<f4')
+    print('charm moved', round(max(need) + .003, 4) if need else 0)
 # --- what belongs to the skirt: hangs from the hips and goes with nothing but hips and thighs
 own = [ix['pelvis'], ix['lThigh'], ix['rThigh']]; pel = rest[ix['pelvis'], :3, 3]; mine = []
 for s, m, F, A in parts:
@@ -30,7 +39,7 @@ for (s, m, F, A), k in zip(parts, mine):
     Jn = np.stack([b0 + r0 * NC + a0, b0 + r0 * NC + a1, b0 + (r0 + 1) * NC + a0, b0 + (r0 + 1) * NC + a1], 1); Wn = np.stack([(1 - fr) * (1 - fa), (1 - fr) * fa, fr * (1 - fa), fr * fa], 1); A['JOINTS_0'] = A['JOINTS_0'].astype('<u2'); A['JOINTS_0'][k] = Jn; A['WEIGHTS_0'][k] = Wn
 # --- the shirt at the armholes goes with the vest's edge, and lies under it, or it tears through when he reaches out
 from scipy.spatial import cKDTree
-HARD = ('leather', 'steel', 'mail', 'scale', 'wood', 'fur'); vs = [p[3] for p in parts if p[0] == 'gear_chest' and p[1] in HARD]; vs = {k: np.concatenate([a[k] for a in vs]) for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')}; vk = (vs['POSITION'][:, 1] > 1.12); VP, VN, VJ, VW = [vs[k][vk] for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')]; kv = cKDTree(VP)
+HARD = ('leather', 'steel', 'mail', 'scale', 'wood', 'fur'); vs = [p[3] for p in parts if p[0] == 'gear_chest' and p[1] in HARD]; vs = {k: np.concatenate([a[k] for a in vs]) for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')}; vk = (vs['POSITION'][:, 1] > 1.12) & (vs['JOINTS_0'] < len(name)).all(1); VP, VN, VJ, VW = [vs[k][vk] for k in ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0')]; kv = cKDTree(VP)
 for (s, m, F, A), k in zip(parts, mine):
     if s != 'gear_chest' or m != 'linen': continue
     P = A['POSITION'].astype(float); q = np.where((P[:, 1] > 1.12) & ~k)[0]; d, i = kv.query(P[q], k=6); near = np.clip((.055 - d[:, 0]) / .045, 0, 1); near = near * near * (3 - 2 * near)
