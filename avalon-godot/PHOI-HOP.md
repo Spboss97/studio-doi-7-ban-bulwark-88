@@ -1945,3 +1945,8 @@ Chủ dự án yêu cầu. Đã đo mọi động tác của 41 nhân vật; s�
   - Chỗ gọi: `world.gd` (`setting`), `menu.gd`. Bài thử: `_settings()` trong `pet_trial.gd`, chạy bằng `quest pets-tinh`.
   - Chưa ai thử trên máy thật: mở giữa trận, lúc nói chuyện, lúc mở cửa hàng, đổi toàn màn hình, tắt mở game xem còn nhớ không.
 - **Mọi người:** thêm phím mới thì ghi vào `Setting.KEYS`. Phím đã dùng thêm: Y, F10.
+## 26/12, Quản lý 2: rồng Huyết Giáp có xương và chuyển động mới
+
+- Chủ dự án giao làm lại xương, sửa cánh dính và làm lại chuyển động cho rồng ở `E:\AI\Rong-Huyet-Giap`. Bản mới: `E:\AI\Avalon-Quai\Rong-Huyet-Giap-Moi` (bản gốc giữ nguyên). Cách làm và số đo: `tuyen/unreal/huyet-giap/README.md`.
+- 215 xương, 28 động tác, tên và khung ra đòn như cũ. Đi 1,29 m/s, chạy 6,08 m/s.
+- Chưa đưa vào game, chưa thử trong Unreal.

@@ -1,0 +1,22 @@
+﻿Clip,Tên,Số khung (30 fps),Bắt đầu,Kết thúc,Thiết kế kỹ năng
+S01_Flame,Hơi thở hỏa ngục,108,29,77,Quét lửa hình nón từ trái qua phải.
+S02_Hurricane,Bão cánh,92,34,67,Vỗ cánh đẩy lùi mục tiêu phía trước.
+S03_Crush,Hàm nghiền,51,18,28,Ngoạm thẳng theo trục đầu.
+S04_CleaveL,Liệt trảo trái,58,22,35,Chém chéo bằng chân trước trái.
+S05_CleaveR,Liệt trảo phải,59,21,37,Chém chéo bằng chân trước phải.
+S06_TailSweep,Đuôi quét ngang,81,26,57,Quét vùng sau lưng từ phải sang trái.
+S07_Quake,Địa chấn,89,41,53,Chồm lên và giáng cả hai chân trước.
+S08_Roar,Long uy,96,32,64,Gầm gây choáng quanh thân.
+S09_Impale,Xuyên sừng,69,23,44,Hạ đầu rồi húc bằng sừng giữa.
+S10_WingCut,Lưỡi cánh,73,28,47,Gạt ngang bằng cạnh cánh trái.
+S11_Embers,Mưa than hồng,118,39,81,Ngửa cổ phun chùm tàn lửa.
+S12_TailPierce,Đuôi xuyên giáp,69,30,43,Co các đốt đuôi rồi đâm ra sau.
+S13_Dash,Lao săn mồi,64,22,47,Lướt thấp về trước.
+S14_Guard,Giáp long lân,98,26,73,Khép đôi cánh che đầu và ngực.
+S15_BackKick,Song cước,65,25,39,Đá bằng hai chân sau.
+S16_Fireball,Hỏa cầu,80,34,46,Nạp nhiệt trong họng và phóng một quả cầu.
+S17_Dive,Phi long bổ nhào,109,58,78,"Bật lên, cụp cánh và đáp bằng vuốt."
+S18_Rip,Ngoạm xé,93,29,67,Cắn giữ và giật mạnh đầu sang phải.
+S19_Storm,Hỏa luân,124,45,94,Tung cánh và quét lửa thành vòng quanh thân.
+S20_Inferno,Thiên hỏa diệt thế,154,54,115,Bay dựng đứng rồi dội lửa xuống mặt đất.
+

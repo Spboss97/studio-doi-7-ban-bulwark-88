@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huyết Giáp · Rồng ba sừng</title>
+<style>
+:root{color-scheme:dark;--accent:#f3c68e;--light:#eee4d7;--edge:#ead3b225}
+*{box-sizing:border-box}body{margin:0;background:#111519;color:var(--light);font:14px/1.45 "Segoe UI",sans-serif;display:grid;grid-template-columns:1fr 309px;height:100dvh;overflow:hidden}
+#stage{position:relative;min-width:0;background:radial-gradient(ellipse farthest-corner at 48% 40%,#525761,#282b33 59%,#15171e 90%);overflow:hidden}
+canvas{display:block;touch-action:none;position:absolute;inset:0}
+aside{border-left:1px solid var(--edge);padding:24px 22px 16px;background:#171a1e;overflow:auto;scrollbar-width:thin;z-index:2}
+header small,h3,#note{font-size:10.5px;text-transform:uppercase;letter-spacing:2.1px;font-weight:650;color:var(--accent)}
+h1{font:normal 36px/1.18 "Times New Roman",serif;letter-spacing:-.8px;margin:7px 0 5px}
+p{font-size:13px;color:#b8b9bc;margin:5px 0 8px}
+section{border-top:1px solid var(--edge);margin:19px 0 0;padding-top:16px}
+h3{margin:0 0 10px}
+select,button{font:inherit;border:1px solid var(--edge);border-radius:6px;padding:8px 9px;background:#22252b;color:#ede5de;cursor:pointer}
+select{width:100%;max-width:100%}
+button:hover,select:hover{background:#35373e;border-color:#ecc29277}button.on,#play{color:#271c13;border-color:transparent;background:var(--accent);font-weight:600}button:disabled{opacity:.45}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.row>*{flex:auto}.row>select{width:auto}.row>small{flex:none;color:#c3b7a7;font-variant-numeric:tabular-nums}
+input{width:100%;accent-color:var(--accent);cursor:pointer;margin:6px 0;min-width:45px}
+#clock{font-variant-numeric:tabular-nums;text-align:right;min-width:75px}
+#note,#status{position:absolute;z-index:1;left:24px;bottom:20px;pointer-events:none;text-shadow:0 1px 6px #000}#note{color:#ddd4c8;letter-spacing:.4px;text-transform:none;font-size:12px;font-weight:400}#status{top:48%;bottom:auto;left:0;width:100%;text-align:center;font-size:16px}
+#actionNote{min-height:38px}#joint{font-family:Consolas,monospace;font-size:14px}#mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#mode button{font-size:13px;padding:6px}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+a{color:var(--accent);text-decoration:none;font-size:12px}a:hover{text-decoration:underline}
+@media(max-width:750px){body{display:flex;flex-direction:column}aside{padding:14px 18px 30px;flex:1}#stage{flex:0 0 54dvh}#note{bottom:8px;left:14px;font-size:11px}header{display:none}section{margin-top:5px;padding-top:8px}#views{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<main id="stage"><div id="status">Đang nạp mô hình và sáu bản đồ 4K…</div><div id="note">Kéo để xoay · Lăn để thu phóng · Chuột phải để dịch chuyển</div></main>
+<aside><header><small>Rồng ba sừng &nbsp; / &nbsp; 01</small><h1>Huyết Giáp</h1><p>1.012.878 tam giác &nbsp; · &nbsp; 215 xương</p></header>
+<section><h3>Chuyển động</h3>
+<select id="clip" aria-label="Chọn chuyển động"></select>
+<div class="row"><button id="play">Tạm dừng</button><select id="speed" aria-label="Tốc độ"><option value=".25">0,25×</option><option value=".5">0,5×</option><option selected value="1">1×</option><option value="1.5">1,5×</option></select><small id="clock">0 / 150</small></div>
+<input id="time" type="range" aria-label="Khung hình" value="0" min="0" max="150" step="1">
+<p id="actionNote"></p>
+<div id="mode"><button id="bones">Xương</button><button id="wire">Lưới</button><button id="vfx" class="on">Hiệu ứng</button></div></section>
+<section><h3>Góc nhìn</h3><div id="views"></div></section>
+<section><h3>Thử từng khớp</h3>
+<select id="joint" aria-label="Tên xương"></select>
+<div class="row"><select id="axis" aria-label="Trục"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><input id="bend" aria-label="Góc xoay riêng" type="range" min="-30" max="30" step="1" value="0"><small id="deg">0°</small></div>
+<div class="row"><button id="focus">Cận khớp</button><button id="clear">Đặt lại góc</button></div>
+<p id="detail"></p>
+</section><section class="row"><a href="QA/Rig.csv">Bảng xương</a><a href="QA/Skills.csv">Kỹ năng</a><a href="Model/HuyetGiap.glb" download>GLB ↓</a></section><p style="font-size:11px">Cách chia xương ngón cánh theo mẫu “Alastor” của Vasian-Digital3D (CC-BY 4.0).</p>
+</aside>
+<script src="Preview/info.js"></script><script src="Preview/viewer.js"></script>
+</body></html>
