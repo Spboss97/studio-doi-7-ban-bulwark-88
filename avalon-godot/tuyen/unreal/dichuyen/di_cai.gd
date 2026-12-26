@@ -40,7 +40,7 @@ func setup(sk: Skeleton3D, mau: Dictionary, parts: Dictionary) -> void:
 		ball[s] = {"up": Vector3(0, a.origin.y - 0.0, 0), "back": str_ * (a.origin - Vector3(b.x, 0, b.z)), "basis": str_ * a.basis, "toe": str_ * G.call(s + "Toe").basis, "h": b.y}
 	for n in parts: _hang(n, parts[n], mau.rest[n])
 	hipy = clips.idle_tay.hip[0].y; for i in 2: var f := _home(i, at, yaw); feet.append({"p": f, "yaw": yaw, "air": false, "u": 0.0, "p0": f, "y0": yaw, "to": f, "ty": yaw, "T": 0.3, "own": false, "h": 0.08, "wait": 0.0, "pitch0": 0.0, "age": 0.0})
-	cape = Cape.new(); cape.about(skel, B)
+	cape = Cape.new(); cape.about(skel, B); cape.hands = [[B.lHand, _finger("l")], [B.rHand, _finger("r")]]
 
 func _hang(n: String, thing: Node3D, r: Dictionary) -> void:      # Blender (x left, y back, z up) -> here (x left, y up, z ahead)
 	var m := Basis(Vector3(r.turn[0][0], r.turn[1][0], r.turn[2][0]), Vector3(r.turn[0][1], r.turn[1][1], r.turn[2][1]), Vector3(r.turn[0][2], r.turn[1][2], r.turn[2][2])); var c := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -272,8 +272,8 @@ func _pose(dt: float) -> void:
 	if state == "roll": _tumble(hip)
 	else:
 		for i in 2: _foot(i, inv * _ankle(i), dt)
-	_blade(dt)
-	if skirt: skirt.step(dt)
+	_arms_out(dt); _blade(dt)
+	if skirt: skirt.bar = cape.sheath; skirt.step(dt)
 	cape.skirt = skirt
 	cape.step(dt)
 
@@ -296,9 +296,41 @@ func act_out(c: String, x: float, dt: float, loop: bool, hold: bool) -> void:
 	for i in m: 
 		var q: Quaternion = k.rot[a * m + i].slerp(k.rot[(a + 1) * m + i], f); skel.set_bone_pose_rotation(mx_bones[i], mx_from[i + 1].slerp(q, e) if e < 1 else q)
 	var hp: Vector3 = k.hip[a].lerp(k.hip[a + 1], f); if e < 1: hp.y = lerpf(mx_from[0].y, hp.y, e)
-	skel.set_bone_pose_position(B.pelvis_01, _in_root(hp)); in_hand = hold; _blade(dt)
-	if skirt: skirt.step(dt)
+	skel.set_bone_pose_position(B.pelvis_01, _in_root(hp)); _above(hp, dt); _arms_out(dt); in_hand = hold; _blade(dt)
+	if skirt: skirt.bar = cape.sheath; skirt.step(dt)
 	cape.skirt = skirt; cape.step(dt)
+
+var hull := []; var raised := 0.0; var arm_out := [Vector3.ZERO, Vector3.ZERO]
+func _above(hp: Vector3, dt: float) -> void:      # neither his back nor his head nor his knees in the ground
+	if skirt == null or not skirt.data.has("hull"): return
+	if hull.is_empty():
+		for n in skirt.data.hull:
+			var inv := skel.get_bone_global_rest(B[n]).affine_inverse(); var L := PackedVector3Array()
+			for q in skirt.data.hull[n]: L.append(inv * Vector3(q[0], q[1], q[2]))
+			hull.append([B[n], L])
+	var low := 0.0
+	for h in hull:
+		var g := skel.get_bone_global_pose(h[0]); if g.origin.y > 0.45: continue
+		for q in h[1]: low = minf(low, (g * q).y - 0.004)
+	raised = maxf(-low, raised * exp(-9 * dt)); if raised > 0.0005: skel.set_bone_pose_position(B.pelvis_01, _in_root(hp + Vector3(0, raised, 0)))
+func _arms_out(dt: float) -> void:      # hands and wrists stay outside the skirt and the pouches: the whole arm gives way
+	if skirt == null or not skirt.ready_: return
+	var T := cape._round(Transform3D.IDENTITY); if T.is_empty(): return
+	for i in 2:
+		var s: String = "lr"[i]; var e := skel.get_bone_global_pose(B[s + "ForeArm"]); var h := skel.get_bone_global_pose(B[s + "Hand"]); var hd := (h.origin - e.origin).normalized(); var need := Vector3.ZERO
+		for q in [[e.origin.lerp(h.origin, 0.72), 0.052], [h.origin - hd * 0.01, 0.045], [h * hand_mid(s), 0.040], [h * hand_tip(s), 0.026]]:
+			var p: Vector3 = cape._off(q[0], T, q[1] + 0.024)
+			if i == 0 and hung_.origin != Vector3.ZERO: var c0: Vector3 = hung_ * Vector3(0, -0.02, 0); var ab: Vector3 = hung_ * Vector3(0, 0.90, 0) - c0; var m: Vector3 = c0 + ab * clampf((p - c0).dot(ab) / ab.length_squared(), 0, 1); var v: Vector3 = p - m; var r: float = q[1] + 0.030; if v.length() < r: var sd := pel_side(); v += sd * maxf(0.0, 0.03 - v.dot(sd)); p = m + v.normalized() * r
+			var d: Vector3 = p - q[0]; if d.length() > need.length(): need = d
+		arm_out[i] = arm_out[i].lerp(need, 1 - exp(-(30 if need.length() > arm_out[i].length() else 8) * dt)); if arm_out[i].length() < 0.001: continue
+		var sh := skel.get_bone_global_pose(B[s + "Shldr"]).origin; limb(s + "Shldr", s + "ForeArm", s + "Hand", h.origin + arm_out[i].limit_length(0.16), e.origin - (sh + h.origin) * 0.5 + arm_out[i] * 0.5); set_world(s + "Hand", h.basis)
+func pel_side() -> Vector3: return (skel.get_bone_global_pose(B.pelvis).basis * skel.get_bone_global_rest(B.pelvis).basis.inverse() * Vector3.RIGHT).normalized()
+func hand_mid(s: String) -> Vector3: return _finger(s) * 0.5
+func hand_tip(s: String) -> Vector3: return _finger(s)
+var fingers := {}
+func _finger(s: String) -> Vector3:      # from the wrist to the finger tips, in the hand's own room
+	if not fingers.has(s): var h := skel.get_bone_global_rest(B[s + "Hand"]); fingers[s] = h.affine_inverse() * (h.origin + (h.origin - skel.get_bone_global_rest(B[s + "ForeArm"]).origin).normalized() * 0.165)
+	return fingers[s]
 
 func pb0(pb: Basis) -> Basis: return pb      # the clips give the hips' turn in the skeleton's room
 func _in_root(p: Vector3) -> Vector3: return skel.get_bone_global_pose(B.root).affine_inverse() * p
@@ -340,18 +372,29 @@ func _tumble(hip: Vector3) -> void:      # the roll: he folds up, goes over once
 		var inv := transform.affine_inverse(); var k := ease_(t / 0.12) if t < 0.12 else 1.0 - ease_((t - 0.46) / 0.13)
 		for i in 2: var s: String = "lr"[i]; var g := inv * _ankle(i); var now := skel.get_bone_global_pose(B[s + "Foot"]); leg(s, g.origin.lerp(now.origin, k), Vector3(0.1 - 0.2 * i, 0.2, 1) if t > 0.44 else spin * Vector3(0, 0.3, 1)); set_world(s + "Foot", Basis(g.basis.get_rotation_quaternion().slerp(now.basis.get_rotation_quaternion(), k)))
 
-var case_: Node3D; var case_rest: Transform3D; var case_turn := Quaternion.IDENTITY
+var hung_ := Transform3D(); var case_: Node3D; var case_rest: Transform3D; var case_turn := Quaternion.IDENTITY
 func _case(dt: float) -> Transform3D:      # the scabbard hangs on a strap: when he goes over, it lies along his thigh and does not stand up in the air. -> its place
 	var pg := skel.get_bone_global_pose(B.pelvis); var a := pg * sword_rest; var up := pg.basis * skel.get_bone_global_rest(B.pelvis).basis.inverse() * Vector3.UP; var w := 1.0 - ease_((up.y - 0.45) / 0.45); var d0 := a.basis.y.normalized(); var d := d0
 	if w > 0: var th := (skel.get_bone_global_pose(B.lShin).origin - skel.get_bone_global_pose(B.lThigh).origin).normalized(); var sh := (skel.get_bone_global_pose(B.lFoot).origin - skel.get_bone_global_pose(B.lShin).origin).normalized(); d = d0.slerp((th + sh * 0.55).normalized(), w * 0.95).normalized()
+	var T := cape._round(Transform3D.IDENTITY); var J := []; for s in "lr": for q in [["Thigh", "Shin", 0.125], ["Shin", "Foot", 0.112], ["Foot", "Toe", 0.075]]: J.append([skel.get_bone_global_pose(B[s + q[0]]).origin, skel.get_bone_global_pose(B[s + q[1]]).origin, q[2]])
+	var side_ := pg.basis * skel.get_bone_global_rest(B.pelvis).basis.inverse() * Vector3.RIGHT      # his left: Mixamo's and ours look along +z
+	for it in 4:
+		for s in [0.25, 0.40, 0.55, 0.70, 0.85, 0.92]:
+			var p: Vector3 = a.origin + d * s; var p0 := p
+			for c in J:
+				var ab: Vector3 = c[1] - c[0]; var m: Vector3 = c[0] + ab * clampf((p - c[0]).dot(ab) / ab.length_squared(), 0, 1); var v: Vector3 = p - m; if v.length() >= c[2]: continue
+				if v.dot(side_) < 0.01: v += side_ * (0.02 - v.dot(side_))
+				p = m + v.normalized() * c[2]
+			if not T.is_empty(): p = cape._off(p, T, 0.040)
+			if p != p0: d = (p - a.origin).normalized()
 	var low := 0.04 - (a.origin.y + d.y * 0.90)
 	if low > 0 and a.origin.y > 0.05: d.y = clampf((0.04 - a.origin.y) / 0.90, -1, 1); var k := sqrt(maxf(1 - d.y * d.y, 0)) / maxf(Vector2(d.x, d.z).length(), 1e-4); d.x *= k; d.z *= k      # nor does it go into the ground
-	case_turn = case_turn.slerp(Quaternion(between(d0, d)), 1 - exp(-22 * dt)); var q := Basis(case_turn); var t_ := Transform3D(q, a.origin - q * a.origin)
+	case_turn = case_turn.slerp(Quaternion(between(d0, d)), 1 - exp(-32 * dt)); var q := Basis(case_turn); var t_ := Transform3D(q, a.origin - q * a.origin)
 	if case_: case_.transform = t_ * pg * case_rest
 	return t_ * a
 func _blade(dt: float) -> void:      # the sword glides from its place into the hand and back
 	if sword == null: return
-	var hung := _case(dt); cape.sheath = [hung * Vector3(0, 0.05, 0), hung * Vector3(0, 0.90, 0)]
+	hung_ = _case(dt); var hung := hung_; cape.sheath = [hung * Vector3(0, 0.05, 0), hung * Vector3(0, 0.90, 0)]
 	glide = minf(glide + dt / 0.09, 1.0); var a := hung; var h := skel.get_bone_global_pose(B.rHand) * held; sword.transform = (h.interpolate_with(a, glide) if not in_hand else a.interpolate_with(h, glide)).orthonormalized()
 func tip() -> Vector3: return skel.global_transform * sword.transform * Vector3(0, 0.86, 0)
 
@@ -360,19 +403,38 @@ class Cape:
 	static func turned(a: Vector3, b: Vector3) -> Basis: a = a.normalized(); b = b.normalized(); var c := a.cross(b); var s := c.length(); return Basis.IDENTITY if s < 1e-6 else Basis(c / s, atan2(s, a.dot(b)))
 	const R := 15; const N := 16; const HOLD := [1.0, 1.0, 0.40, 0.30, 0.22, 0.16, 0.12, 0.09, 0.065, 0.045, 0.03, 0.02, 0.014, 0.01, 0.01]
 	static var K_S := float(OS.get_environment("K_S") if OS.has_environment("K_S") else "0.65"); static var K_Y := float(OS.get_environment("K_Y") if OS.has_environment("K_Y") else "0.7"); static var K_D := float(OS.get_environment("K_D") if OS.has_environment("K_D") else "0.955"); static var K_C := float(OS.get_environment("K_C") if OS.has_environment("K_C") else "0.2")
-	var sk: Skeleton3D; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var chest := 0; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var two := PackedFloat32Array(); var wide := PackedFloat32Array(); var ready_ := false; var caps := []; var pel := 0; var off2: Array[Transform3D] = []; var skirt: Skirt; var sheath := []; var test := {"deep": 0.0, "n": 0, "frames": 0}; var wind := Vector3(0.35, 0, 0.2); var last := Vector3.INF; var yaw0 := 0.0; var clock := 0.0
+	var sk: Skeleton3D; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var chest := 0; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var two := PackedFloat32Array(); var wide := PackedFloat32Array(); var ready_ := false; var caps := []; var pel := 0; var off2: Array[Transform3D] = []; var skirt: Skirt; var sheath := []; var hands := []; var test := {"deep": 0.0, "n": 0, "frames": 0}; var wind := Vector3(0.35, 0, 0.2); var last := Vector3.INF; var yaw0 := 0.0; var clock := 0.0
+	var lie := []
+	func lies_on(d: Array, B: Dictionary) -> void:      # the upper rows go with the shoulders under them (vay.py)
+		for i in d.size():
+			var L := []; var w0 := 0.0
+			var nv := Vector3(d[i][2][0], d[i][2][1], d[i][2][2])
+			for q in d[i][0]: w0 += q[1]; L.append([B[q[0]], q[1], sk.get_bone_global_rest(B[q[0]]).affine_inverse() * (sk.get_bone_global_rest(ids[i]).origin + Vector3(d[i][1][0], d[i][1][1], d[i][1][2])), sk.get_bone_global_rest(B[q[0]]).basis.inverse() * nv])      # and a little above it
+			lie.append([L, w0])
+	func _up(W: Transform3D, i: int) -> Vector3:      # which way is out of his back there
+		var a := Vector3.ZERO
+		for q in lie[i][0]: a += sk.get_bone_global_pose(q[0]).basis * q[3] * q[1]
+		return (W.basis * a).normalized()
+	func _lie(W: Transform3D, i: int) -> Vector3:
+		var a := Vector3.ZERO
+		for q in lie[i][0]: a += sk.get_bone_global_pose(q[0]) * q[2] * q[1]
+		return W * (a / lie[i][1])
 	func about(s: Skeleton3D, B: Dictionary) -> void:
 		sk = s; chest = B.chest; pel = B.pelvis; var gp := s.get_bone_global_rest(pel).affine_inverse(); var g := s.get_bone_global_rest(chest).affine_inverse()
 		for r in R: for c in N: var b: int = B["cape_%02d_%02d" % [r, c]]; ids.append(b); off.append(g * s.get_bone_global_rest(b)); off2.append(gp * s.get_bone_global_rest(b))
 		for i in R * N: var c := i % N; down.append(off[i].origin.distance_to(off[i - N].origin) if i >= N else 0.0); side.append(off[i].origin.distance_to(off[i - 1].origin) if c > 0 else 0.0); wide.append(off[i].origin.distance_to(off[i - 3].origin) if c > 2 else 0.0); two.append(off[i].origin.distance_to(off[i - 2 * N].origin) if i >= 2 * N else 0.0)
 		p.resize(R * N); o.resize(R * N)
-		for q in [["neck", "head", 0.125], ["chest", "neck", 0.180], ["abdomen2", "chest", 0.180], ["pelvis", "abdomen2", 0.185], ["lThigh", "lShin", 0.098], ["rThigh", "rShin", 0.098], ["lShin", "lFoot", 0.072], ["rShin", "rFoot", 0.072]]: caps.append([B[q[0]], B[q[1]], q[2]])
+		for q in [["neck", "head", 0.125], ["chest", "neck", 0.198], ["abdomen2", "chest", 0.198], ["pelvis", "abdomen2", 0.195], ["lThigh", "lShin", 0.098], ["rThigh", "rShin", 0.098], ["lShin", "lFoot", 0.085], ["rShin", "rFoot", 0.085], ["lShldr", "lForeArm", 0.082], ["rShldr", "rForeArm", 0.082], ["lForeArm", "lHand", 0.066], ["rForeArm", "rHand", 0.066]]: caps.append([B[q[0]], B[q[1]], q[2], q[0] in ["neck", "chest", "abdomen2", "pelvis"], sk.get_bone_global_rest(chest if q[0].substr(1) in ["Shldr", "ForeArm"] else B[q[0]]).basis.inverse() * Vector3.FORWARD])
 	func step(dt: float) -> void:
 		var W := sk.global_transform; var G := W * sk.get_bone_global_pose(chest)
 		if not ready_: ready_ = true; for i in R * N: p[i] = G * off[i].origin; o[i] = p[i]
-		var cur := atan2(W.basis.z.x, W.basis.z.z); var C := []; for q in caps: C.append([W * sk.get_bone_global_pose(q[0]).origin, W * sk.get_bone_global_pose(q[1]).origin, q[2]])
-		if not sheath.is_empty(): C.append([W * sheath[0], W * sheath[1], 0.045])
+		var cur := atan2(W.basis.z.x, W.basis.z.z); var C := []; for q in caps: C.append([W * sk.get_bone_global_pose(q[0]).origin, W * sk.get_bone_global_pose(q[1]).origin, q[2], q[3], (W.basis * sk.get_bone_global_pose(chest if String(sk.get_bone_name(q[0])).substr(1) in ["Shldr", "ForeArm"] else q[0]).basis * q[4]).normalized() if q[3] or String(sk.get_bone_name(q[0])).substr(1) in ["Shldr", "ForeArm"] else Vector3.ZERO])
+		for i in 2: var h := W * sk.get_bone_global_pose(hands[i][0]); C.append([h.origin, h * hands[i][1], 0.05, false, Vector3.ZERO])
+		if not sheath.is_empty(): C.append([W * sheath[0], W * sheath[1], 0.070, false, Vector3.ZERO])
 		var T := _round(W)      # the skirt as it hangs now
+		var H := PackedVector3Array(); for i in R * N: H.append(_lie(W, i) if i < lie.size() else G * off[i].origin)
+		var U := PackedVector3Array(); for i in lie.size(): U.append(_up(W, i))
+		if not lie.is_empty(): for i in range(lie.size(), R * N): H[i] += (H[lie.size() - N + i % N] - G * off[lie.size() - N + i % N].origin) * maxf(0.0, 1.0 - (i / N - 5) / 5.0)
 		var upw := (G.basis * sk.get_bone_global_rest(chest).basis.inverse() * Vector3.UP).normalized(); var tipped := 1.0 - smoothstep(0.35, 0.85, upw.y); var GP := W * sk.get_bone_global_pose(pel); var fall := Vector3(0, -9.8, 0).lerp(-upw * 9.8, tipped * 0.85)      # bent low or head over heels: it stays on his back
 		clock += dt; var h := dt * 0.5; var gust := wind * (0.7 + 0.5 * sin(clock * 1.3)) * 2.0
 		if last != Vector3.INF:      # most of his own movement and turning goes to the cloak at once: only the rest throws it about
@@ -381,8 +443,8 @@ class Cape:
 		last = G.origin; yaw0 = cur
 		for sub in 2:
 			for i in R * N:
-				if i < 2 * N: var w: Vector3 = G * off[i].origin; o[i] = w; p[i] = p[i].lerp(w, 1.0 if sub else 0.5); continue
-				var v := (p[i] - o[i]) * K_D; o[i] = p[i]; p[i] += v.limit_length(0.12) + (fall + gust * (1.0 - tipped)) * h * h; var ro := i / N; var home: Vector3 = G * off[i].origin; if tipped > 0: home = home.lerp(GP * off2[i].origin, tipped * smoothstep(3.0, 9.0, ro))
+				if i < 2 * N: var w := H[i]; o[i] = w; p[i] = p[i].lerp(w, 1.0 if sub else 0.5); continue
+				var v := (p[i] - o[i]) * K_D; o[i] = p[i]; p[i] += v.limit_length(0.12) + (fall + gust * (1.0 - tipped)) * h * h; var ro := i / N; var home := H[i]; if tipped > 0: home = home.lerp(GP * off2[i].origin, tipped * smoothstep(3.0, 9.0, ro))
 				p[i] = p[i].lerp(home, maxf(HOLD[ro], tipped * 0.30))      # it lies on his back above, and hangs free below
 			for it in 4:
 				for i in range(2 * N, R * N):
@@ -397,8 +459,14 @@ class Cape:
 					for i in range(2 * N, R * N):
 						var q := p[i]
 						for c in C:
-							var ab: Vector3 = c[1] - c[0]; var k := clampf((q - c[0]).dot(ab) / maxf(ab.length_squared(), 1e-6), 0, 1); var m: Vector3 = c[0] + ab * k; var d := q - m; var l := d.length(); if l < c[2] and l > 1e-5: q = m + d * (c[2] / l)
+							var ab: Vector3 = c[1] - c[0]; var k := clampf((q - c[0]).dot(ab) / maxf(ab.length_squared(), 1e-6), 0, 1); var m: Vector3 = c[0] + ab * k; var d := q - m; var l := d.length()
+							if l < c[2] and l > 1e-5:
+								if c[4] != Vector3.ZERO:      # he has it on his back, never in front; and an arm pushes it back, never forwards over itself
+									var hh := d.dot(c[4]); var least := 0.02 if c[3] else 0.01
+									if hh < least: d -= c[4] * (hh - least); l = maxf(d.length(), 1e-4)
+								q = m + d * (c[2] / l)
 						if not T.is_empty(): q = _off(q, T, 0.045)
+						if i < U.size(): var dn := (q - H[i]).dot(U[i]); if dn < 0.0: q -= U[i] * dn      # never deeper than the back and the shoulder blades under it
 						q.y = maxf(minf(q.y, p[N + i % N].y - K_C * 0.07 * (i / N - 1) + tipped * 2.0), 0.015); p[i] = q      # never over his shoulders
 		test.frames += 1
 		if not T.is_empty(): for i in range(2 * N, R * N): var dp := p[i].distance_to(_off(p[i], T, 0.004)); if dp > 0.004: test.n += 1; test.deep = maxf(test.deep, dp)
@@ -426,7 +494,8 @@ class Cape:
 
 ## The skirt: rings of points round his hips (vay.py). Each wants to hang where it hangs when he stands, keeps its length, and gives way to the thighs and the scabbard.
 class Skirt:
-	var sk: Skeleton3D; var NR := 0; var NC := 0; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var pel := 0; var legs := []; var room := []; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var out := PackedVector3Array(); var ready_ := false; var last := Transform3D()
+	static var SOFT := int(OS.get_environment("SOFT") if OS.has_environment("SOFT") else "3")
+	var sk: Skeleton3D; var NR := 0; var NC := 0; var ids := PackedInt32Array(); var off: Array[Transform3D] = []; var p := PackedVector3Array(); var o := PackedVector3Array(); var pel := 0; var legs := []; var room := []; var down := PackedFloat32Array(); var side := PackedFloat32Array(); var out := PackedVector3Array(); var ready_ := false; var last := Transform3D(); var was_at := Vector3.ZERO; var bar := []; var seat := Basis.IDENTITY; var rim := PackedFloat32Array()
 	var data := {}; var test := {"new": 0.0, "old": 0.0, "new_n": 0, "old_n": 0, "frames": 0}; var tw := []; var thick := []
 	func about(s: Skeleton3D, B: Dictionary, d: Dictionary) -> void:
 		sk = s; data = d; NR = d.rows; NC = d.cols; pel = B.pelvis; var g := s.get_bone_global_rest(pel).affine_inverse(); var mid := Vector3.ZERO
@@ -439,6 +508,9 @@ class Skirt:
 			room.append(rm)
 		for i in NR * NC:
 			var q := s.get_bone_global_rest(ids[i]).origin; var n := q - mid; n.y = 0; out.append(n.normalized()); down.append(off[i].origin.distance_to(off[i - NC].origin) if i >= NC else 0.0); side.append(off[i].origin.distance_to(off[i - i % NC + (i % NC + 1) % NC].origin))
+		var ha := s.get_bone_global_rest(B.lThigh).origin; var hb := s.get_bone_global_rest(B.rThigh).origin
+		for i in NR * NC: var q := s.get_bone_global_rest(ids[i]).origin; rim.append(minf(0.155, q.distance_to(ha + (hb - ha) * clampf((q - ha).dot(hb - ha) / (hb - ha).length_squared(), 0, 1))))
+		for l in 2: legs[l].append(B["lr"[l] + "Foot"])
 		p.resize(NR * NC); o.resize(NR * NC)
 	func _push(q: Vector3, i: int, C: Array) -> Vector3:
 		for l in 2:
@@ -446,11 +518,24 @@ class Skirt:
 			var n: Vector3 = c[2] * out[i]; n = (n - ab * n.dot(ab) / ab.length_squared()).normalized(); var ax := d - ab * d.dot(ab) / ab.length_squared(); var h := ax.dot(n)
 			if h < 0.0: ax -= n * (h - 0.02)      # it came through: back out by the side it belongs to
 			q = m + ax.normalized() * r
+		for l in 2:      # the calves, when he kneels or sits on them
+			var c: Array = C[l]; var ab: Vector3 = c[3] - c[1]; var k := clampf((q - c[1]).dot(ab) / ab.length_squared(), 0, 1); var d: Vector3 = q - (c[1] + ab * k); var dl := d.length(); if dl < 0.092 and dl > 1e-5: q += d * (0.092 / dl - 1.0)
+		var sa: Vector3 = C[1][0] - C[0][0]; var sm: Vector3 = C[0][0] + sa * clampf((q - C[0][0]).dot(sa) / sa.length_squared(), 0, 1); var sd := q - sm; var so: Vector3 = seat * out[i]; var sh := sd.dot(so)      # and the seat
+		if sd.length() < rim[i]:
+			if sh < 0.0: sd -= so * (sh - 0.02)
+			q = sm + sd.normalized() * rim[i]
+		if not bar.is_empty():      # it lies under the scabbard, not over it
+			var bb: Vector3 = bar[1] - bar[0]; var bm: Vector3 = bar[0] + bb * clampf((q - bar[0]).dot(bb) / bb.length_squared(), 0, 1); var bd := q - bm; var bo: Vector3 = seat * out[i]; var bh := bd.dot(bo); var flat := bd - bo * bh
+			if flat.length() < 0.05 and bh > -0.034 and bh < 0.09: q -= bo * (bh + 0.034)
+		if q.y < 0.014: q.y = 0.014
 		return q
 	func step(dt: float) -> void:
 		var G := sk.get_bone_global_pose(pel); var W := sk.global_transform      # all in the skeleton's room, so that running does not leave it behind; a part of the way back is given to it as wind
-		if not ready_: ready_ = true; last = W; for i in NR * NC: p[i] = G * off[i].origin; o[i] = p[i]
-		var back := (W.affine_inverse().basis * (W.origin - last.origin)); last = W; var C := []; for l in legs: C.append([sk.get_bone_global_pose(l[0]).origin, sk.get_bone_global_pose(l[1]).origin, sk.get_bone_global_pose(l[0]).basis * l[2]])
+		if not ready_: ready_ = true; last = W; was_at = G.origin; for i in NR * NC: p[i] = G * off[i].origin; o[i] = p[i]
+		var back := (W.affine_inverse().basis * (W.origin - last.origin)); last = W; var hop := G.origin - was_at; was_at = G.origin
+		if hop.length() > 0.12: back = Vector3.ZERO; for i in NR * NC: p[i] += hop; o[i] += hop      # one motion ends elsewhere than the next begins: the skirt goes along
+		var C := []; for l in legs: C.append([sk.get_bone_global_pose(l[0]).origin, sk.get_bone_global_pose(l[1]).origin, sk.get_bone_global_pose(l[0]).basis * l[2], sk.get_bone_global_pose(l[4]).origin])
+		seat = G.basis * sk.get_bone_global_rest(pel).basis.inverse()
 		var g := W.basis.inverse() * Vector3(0, -9.8, 0); var h := dt * 0.5; var T := PackedVector3Array()      # where each point would like to be: hanging from the hips, or, on the side to which a thigh is lifted, lying along that thigh
 		var pr := sk.get_bone_global_rest(pel); var P0 := G.basis * pr.basis.inverse()
 		for i in NR * NC:
@@ -471,7 +556,17 @@ class Skirt:
 					var j := i - i % NC + (i % NC + 1) % NC; var d2 := p[j] - p[i]; var l2 := maxf(d2.length(), 1e-5); var want := clampf(l2, side[i] * 0.75, side[i] * 1.18); var e2 := d2 * (0.5 * (1.0 - want / l2)); p[i] += e2; p[j] -= e2      # pleats: it may widen
 				for i in range(NC, NR * NC):
 					p[i] = _push(p[i], i, C); var up := (p[i] - p[i % NC]).dot(G.basis.y.normalized()) ; if up > 0.0: p[i] -= G.basis.y.normalized() * up      # it never folds up over the belt
-		var inv := G.affine_inverse(); var P := PackedVector3Array(); for i in NR * NC: P.append(inv * p[i])
+		var D := PackedVector3Array()      # what pushes at one place pushes round it too: no crumpled bits
+		for i in NR * NC: D.append(p[i] - T[i])
+		for it in SOFT:
+			var E := D.duplicate()
+			for i in range(NC, NR * NC):
+				var j := i - i % NC; var a := D[j + (i + 1) % NC]; var b := D[j + (i + NC - 1) % NC]; var c := D[i - NC]; var e := D[i + NC] if i + NC < NR * NC else D[i]
+				E[i] = D[i] * 0.4 + (a + b) * 0.2 + (c + e) * 0.1
+			for i in range(NC, NR * NC): E[i] = _push(T[i] + E[i], i, C) - T[i]      # and it stays out of the legs
+			D = E
+		var S := PackedVector3Array(); for i in NR * NC: S.append(T[i] + D[i])
+		var inv := G.affine_inverse(); var P := PackedVector3Array(); for i in NR * NC: P.append(inv * S[i])
 		for i in NR * NC:      # each bone lies along the cloth: down it and round it
 			var up := i - NC if i >= NC else i; var dn := i + NC if i + NC < NR * NC else i; var a := i - i % NC + (i % NC + 1) % NC; var b := i - i % NC + (i % NC + NC - 1) % NC
 			var f0 := _face(off[dn].origin - off[up].origin, off[a].origin - off[b].origin); var f1 := _face(P[dn] - P[up], P[a] - P[b]); sk.set_bone_pose_position(ids[i], P[i]); sk.set_bone_pose_rotation(ids[i], (f1 * f0.inverse() * off[i].basis).get_rotation_quaternion())

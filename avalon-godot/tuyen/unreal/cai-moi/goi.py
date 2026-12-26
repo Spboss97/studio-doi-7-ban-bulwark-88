@@ -52,30 +52,29 @@ ONLY = next((a[4:].split(',') for a in sys.argv if a.startswith('chi=')), None) 
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 for i, q in enumerate(W):
     if ONLY and slot(i, q) not in ONLY: continue
-    if i >= len(G_) and q['name'] == 'hips': continue      # under the tunic nothing of the trousers is needed, and what is not there cannot come through
     sewn = q['name'] == 'strapc'; allt = trees[int(i >= len(G_) and not sewn)]; MESH = PACK.setdefault(slot(i, q), {}); V, F = q['V'], q['F']; isc = sewn or q['name'] in ('cape', 'capetrim', 'emblem'); big_ = {'coat': 30000, 'cape': 42000, 'scarf': 26000, 'skirt': 26000, 'shirt': 16000, 'tunic': 30000, 'rope': 3000, 'ropeend': 600, 'trouser_l': 16000, 'trouser_r': 16000, 'lace': 160}.get(q['name'], 14000)
     if len(F) > big_: V2, F = thin((V, F), big_ / len(F)); wi = cKDTree(V).query(V2)[1]; V = V2
     else: wi = np.arange(len(V))
     if q['name'][:4] in ('trou', 'leg_'): F = F[V[F][:, :, 2].max(1) < .80]
-    if q['name'] == 'hips': F = F[V[F][:, :, 2].max(1) < .88]      # higher up they would come through the skirts when he lifts a thigh
+    if q['name'] == 'hips': F = F[V[F][:, :, 2].max(1) < 1.02]      # up to the belt: he has a seat to his trousers
     N = normals(V, F); ao = dark(V, N); L = cKDTree(V).query(V, k=min(10, len(V)))[1]; ao = ao[L].mean(1)[L].mean(1)[L].mean(1); ao = .55 + .45 * ao if isc else .6 + .4 * ao if q['name'] == 'skirt' else ao; col = q['col'] * (.42 + .58 * smooth(.05, .85, ao))[:, None]
     if q['stuff'] in ('linen', 'wool') and V[:, 2].min() < 1.: col = col * (1 - .28 * smooth(.78, .36, V[:, 2]))[:, None] + np.array([.16, .12, .08]) * .28 * smooth(.78, .36, V[:, 2])[:, None]      # dust at the hems
     J4, W4 = capew(V) if isc else top4((X['W'][i] if i < len(G_) else BW_[i - len(G_)])[wi]); s = SIZE[q['stuff']]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn = unit(fn); ax = np.argmax(np.abs(fn) * [1, 1, .8], 1); P3 = V[F]; uv = np.where((ax == 0)[:, None, None], P3[..., [1, 2]], np.where((ax == 1)[:, None, None], P3[..., [0, 2]], P3[..., [0, 1]])) / s; key = F * 3 + ax[:, None]; u, inv = np.unique(key, return_inverse=True); vi = u // 3; U = np.zeros((len(u), 2)); U[inv.reshape(-1)] = uv.reshape(-1, 2)
     MESH.setdefault(q['stuff'], []).append((V[vi], N[vi], U, inv.reshape(-1, 3), np.c_[col[vi], np.ones(len(vi))], J4[vi], W4[vi]))
 print('clothes', flush=True)
-# --- the body where it shows, or may show when things come off
+# --- the body, all of it; round chest and hips it wears a close under-garment of linen that never comes off ('under')
 MESH = PACK.setdefault('body', {}); allt = trees[1]
-TEX = {'3_SkinHand': 'skin_limb', '3_Fingernail': 'skin_limb', '3_SkinForearm': 'skin_limb', '5_Sclera': 'eyewhite', '5_Pupil': 'iris', '5_Iris': 'iris', '5_Lacrimal': 'skin_face0', '2_SkinNeck': 'skin_torso', '2_SkinHead': 'skin_torso', '2_SkinTorso': 'skin_torso', '1_SkinFace': 'skin_face', '1_Lip': 'lip', '1_Nostril': 'skin_face', '4_Tongue': 'mouth', '4_Teeth': 'teeth', '4_InnerMouth': 'mouth', '4_Gums': 'gums', '5_Cornea': 'cornea'}; TEX['5_Lacrimal'] = 'iris'
+TEX = {'3_SkinHand': 'skin_limb', '3_Fingernail': 'skin_limb', '3_SkinForearm': 'skin_limb', '5_Sclera': 'eyewhite', '5_Pupil': 'iris', '5_Iris': 'iris', '5_Lacrimal': 'skin_face0', '2_SkinNeck': 'skin_torso', '2_SkinHead': 'skin_torso', '2_SkinTorso': 'skin_torso', '1_SkinFace': 'skin_face', '1_Lip': 'lip', '1_Nostril': 'skin_face', '4_Tongue': 'mouth', '4_Teeth': 'teeth', '4_InnerMouth': 'mouth', '4_Gums': 'gums', '5_Cornea': 'cornea'}; TEX['5_Lacrimal'] = 'iris'; TEX.update({'3_SkinArm': 'skin_limb', '3_SkinLeg': 'skin_limb', '3_SkinFoot': 'skin_limb', '3_Toenail': 'skin_limb', '2_SkinHip': 'under', '2_Nipple': 'under'})
 for i, k in enumerate((0, 1, 2, 3, 4, 5, 6, 7)): f = glob.glob('%s/anh_%d.*' % (D, k))[0]; shutil.copy(f, '%s/than_%d%s' % (out, k, f[-4:]))
 hair = np.load(D + '/toc.npz'); ht = cKDTree(hair['P'][:, :12].reshape(-1, 3)); 
 for i, n_ in enumerate(Q['mats']):
     if n_ not in TEX or (ONLY and 'body' not in ONLY): continue
     V, N, U, F = Q['V%d' % i], Q['N%d' % i], Q['U%d' % i], Q['I%d' % i]
-    if n_ == '2_SkinTorso': F = F[V[F][:, :, 2].min(1) > 1.40]
-    if n_ == '3_SkinForearm': F = F[[np.linalg.norm(c - G0[names.index(('l' if c[0] > 0 else 'r') + 'Hand'), :3, 3]) < (.13 if c[2] < 0 else .20) for c in V[F].mean(1)]]
-    u, inv = np.unique(F, return_inverse=True); V, N, U = V[u], N[u], U[u]; root = cKDTree(hair['P'][:, 0]).query_ball_point(V, .006, return_length=True); shade = smooth(2, 16, root) * (.40 if n_ == '1_SkinFace' else 1) if n_ in ('2_SkinHead', '1_SkinFace', '2_SkinNeck') else np.zeros(len(V)); a = [0, 0]
-    for allt in trees: a[trees.index(allt)] = dark(V, N, .05)
-    a = np.maximum(*a); J4, W4 = top4(Q['W%d' % i][u]); MESH.setdefault(TEX[n_], []).append((V, N, np.c_[U[:, 0], U[:, 1]], inv.reshape(-1, 3), np.c_[a, shade, np.zeros(len(V)), np.ones(len(V))], J4, W4))      # red: open to the light; green: under the roots of the hair
+    todo = ([(n_, F[V[F][:, :, 2].min(1) > 1.40]), ('2_SkinHip', F[V[F][:, :, 2].min(1) <= 1.40])] if n_ == '2_SkinTorso' else [(n_, F)])
+    for n_, F in todo:
+        V, N, U = Q['V%d' % i], Q['N%d' % i], Q['U%d' % i]; u, inv = np.unique(F, return_inverse=True); V, N, U = V[u], N[u], U[u]; root = cKDTree(hair['P'][:, 0]).query_ball_point(V, .006, return_length=True); shade = smooth(2, 16, root) * (.40 if n_ == '1_SkinFace' else 1) if n_ in ('2_SkinHead', '1_SkinFace', '2_SkinNeck') else np.zeros(len(V)); a = [0, 0]
+        for allt in trees: a[trees.index(allt)] = dark(V, N, .05)
+        a = np.maximum(*a); hid = np.array([any(tr_.ray_cast(p, d_, .07)[0] is not None for tr_ in trees) for p, d_ in zip((V + N * .0005).tolist(), N.tolist())], float) if n_[0] in '23' and n_ not in ('2_SkinHead', '2_SkinNeck', '3_SkinHand', '3_Fingernail') else np.zeros(len(V)); L = cKDTree(V).query(V, k=min(9, len(V)))[1]; hid = np.minimum(hid, hid[L].mean(1)); V = V - N * (.007 * hid)[:, None]; J4, W4 = top4(Q['W%d' % i][u]); MESH.setdefault(TEX[n_], []).append((V, N, np.c_[U[:, 0], U[:, 1]], inv.reshape(-1, 3), np.c_[np.outer(.45 + .55 * a, [.80, .75, .63]), np.ones(len(V))] if TEX[n_] == 'under' else np.c_[a, shade, np.zeros(len(V)), np.ones(len(V))], J4, W4))      # red: open to the light; green: under the roots of the hair
 print('body', {k: sum(len(p[3]) for p in v) for k, v in MESH.items()}, flush=True)
 # --- glTF: x right, y up, z towards us
 T = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]]); ax3 = lambda v: v @ T[:3, :3].T; G0 = T @ G0; AN = T @ AN; G0[:, :3, 3] *= TALL; AN[:, :, :3, 3] *= TALL; root = N_; names.append('root'); par = [names.index('pelvis_01') if names[i].startswith('abdomen') and p < 0 else root if p < 0 else p for i, p in enumerate(par)] + [-1];      # the trunk hangs on the hips, or it would not go with them

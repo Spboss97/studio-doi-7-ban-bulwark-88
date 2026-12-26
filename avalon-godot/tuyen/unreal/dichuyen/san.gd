@@ -25,10 +25,22 @@ func go() -> void:
 		await process_frame
 		if not shoot and scene != "mau": _measure()
 		if shoot: root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [cfg.OUT, n], 0.93)
+		if cfg.has("XUONG"): _bones()
 		n += 1
 		if calm > 5.5: break
 	if scene != "mau": _tell()
 	quit()
+
+var bone_file: FileAccess
+func _bones() -> void:      # every bone, the scabbard and the blade, picture by picture, for cham.py
+	if bone_file == null:
+		bone_file = FileAccess.open(cfg.XUONG, FileAccess.WRITE); var nm := []; for i in cai.skel.get_bone_count(): nm.append(cai.skel.get_bone_name(i))
+		var j := FileAccess.open(String(cfg.XUONG) + ".json", FileAccess.WRITE); j.store_string(JSON.stringify(nm)); j.close()
+	var W: Transform3D = cai.skel.global_transform; var a := PackedFloat32Array(); var L := []
+	for i in cai.skel.get_bone_count(): L.append(W * cai.skel.get_bone_global_pose(i))
+	L.append(W * cai.hung_); L.append(W * cai.sword.transform)
+	for m: Transform3D in L: a.append_array(PackedFloat32Array([m.basis.x.x, m.basis.y.x, m.basis.z.x, m.origin.x, m.basis.x.y, m.basis.y.y, m.basis.z.y, m.origin.y, m.basis.x.z, m.basis.y.z, m.basis.z.z, m.origin.z]))
+	bone_file.store_buffer(a.to_byte_array())
 
 func _cai() -> void:
 	var d := GLTFDocument.new(); var s := GLTFState.new(); d.append_from_file(cfg.GLB, s); var got := d.generate_scene(s); var sk: Skeleton3D = got.find_children("*", "Skeleton3D", true, false)[0]; var mesh: MeshInstance3D = got.find_children("*", "MeshInstance3D", true, false)[0]; var W: String = cfg.WORK; var G: String = String(cfg.GLB).get_base_dir()
@@ -37,6 +49,7 @@ func _cai() -> void:
 	var tex := func(f): var im := Image.load_from_file(G + "/" + f); im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 	for i in mesh.mesh.get_surface_count():
 		var m := StandardMaterial3D.new(); var nm: String = mesh.mesh.surface_get_material(i).resource_name; m.resource_name = nm
+		if nm == "under": nm = "linen"
 		if nm in ["leather", "linen", "wool", "brass"]: m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.normal_enabled = true; m.normal_texture = tex.call(nm + "_n.png"); m.roughness = 0.85; m.metallic = 0.8 if nm == "brass" else 0.0; m.roughness = 0.4 if nm == "brass" else 0.85; m.cull_mode = BaseMaterial3D.CULL_DISABLED if nm in ["linen", "wool"] else BaseMaterial3D.CULL_BACK
 		elif nm == "lash": m.albedo_texture = tex.call("than_1.png"); m.albedo_color = Color(0.1, 0.07, 0.05); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		elif nm == "cornea": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(1, 1, 1, 0.04); m.roughness = 0.05
@@ -50,7 +63,7 @@ func _cai() -> void:
 		parts[k] = o
 	cai = load("res://tuyen/unreal/dichuyen/di_cai.gd").new(); root.add_child(cai); cai.setup(sk, JSON.parse_string(FileAccess.get_file_as_string(W + "/mau.json")), parts); cai.strikes.connect(_he_hits)
 	var vj: String = String(cfg.GLB).get_base_dir() + "/vay.json"
-	if FileAccess.file_exists(vj): cai.skirt = cai.Skirt.new(); cai.skirt.about(sk, cai.B, JSON.parse_string(FileAccess.get_file_as_string(vj)))
+	if FileAccess.file_exists(vj): var vd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(vj)); cai.skirt = cai.Skirt.new(); cai.skirt.about(sk, cai.B, vd); if vd.has("cape_on"): cai.cape.lies_on(vd.cape_on, cai.B)
 	# the hair: thin ribbons that go with the head
 	var raw := FileAccess.get_file_as_bytes(W + "/toc.raw").to_float32_array(); var K := 9; var N := raw.size() / 3 / K; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 3; var id := 0
 	for i in N:
