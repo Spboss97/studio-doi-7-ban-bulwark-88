@@ -53,7 +53,7 @@ Mã ở `tuyen/unreal/rung/`: `rong.py` nặn đất và vật, `chat.py` vật 
 
 ## Nếu thấy nhà hay cầu bị vỡ hình
 
-Ván cầu xếp như ngói, nhà mất mái, lan can mất đoạn: lưới gốc vẫn đủ, chỉ là Unreal không đọc được dữ liệu Nanite. Kho Zen dùng chung trên SPBoss (cổng 8558) bị một dự án Unreal khác tắt rồi bật lại mỗi lần nó chạy; vật nào đang nạp dở lúc đó thì hỏng tới khi mở lại Unreal. Trong `ue.log` có dòng `Too many Nanite DDC retries`. Vì thế map này có kho riêng: mục `[Zen.AutoLaunch]` trong `Config/DefaultEngine.ini`, dữ liệu ở `E:\AI\Avalon-Zen\Data`, cổng 8570. Chép map sang chỗ khác thì giữ nguyên mục đó. Đừng xóa thư mục `Avalon-Zen`.
+Ván cầu xếp như ngói, nhà mất mái, lan can mất đoạn: lưới gốc vẫn đủ, chỉ là Unreal không đọc được dữ liệu Nanite. Kho Zen dùng chung trên SPBoss (cổng 8558) bị một dự án Unreal khác tắt rồi bật lại mỗi lần nó chạy; vật nào đang nạp dở lúc đó thì hỏng tới khi mở lại Unreal. Trong `ue.log` có dòng `Too many Nanite DDC retries`. Vì thế map này có kho riêng: mục `[Zen.AutoLaunch]` trong `Config/DefaultEngine.ini`, dữ liệu ở `E:\AI\Avalon-Zen\Data`, cổng 8570. Chép map sang chỗ khác thì giữ nguyên mục đó. Đừng xóa thư mục `Avalon-Zen`. **Cách khai `DataPath=` này sắp được thay:** nó làm Unreal xóa kho của dự án khác khi kho đó đang nghỉ (xem mục đầu `PHOI-HOP.md`); đừng chép nó sang dự án mới.
 
 ## Đồ tải về, đều miễn phí
 
