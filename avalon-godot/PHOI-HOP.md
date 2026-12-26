@@ -1963,6 +1963,11 @@ Sửa Fall, S19_Storm, S20_Inferno; viết lại lửa ở trang xem (`tuyen/unr
 - Khung hình gây sát thương và tên động tác không đổi. Đã thử `.glb` trong Godot 4.8: 25 động tác, xương lệch nhiều nhất 3,7 mm. Chưa đưa vào game, chưa đưa vào Unreal, hiệu ứng mới chỉ có trên trang web.
 - Lưu ý giấy phép: một phần khung người bên trong là mẫu CC-BY-NC (không thương mại), phải thay trước khi bán game.
 
+### Chúa Tể Vực Sâu (Quản lý 2, 26/12)
+- Trùm biển sâu mới, nặn từ đầu theo ảnh mẫu của chủ dự án: `tuyen/unreal/vuc-sau/` (đọc `README.md`). 196 xương, 11 bộ texture riêng, 26 động tác gồm 20 kỹ năng (S18 chuyển pha, S19 và S20 thuộc giai đoạn hai).
+- Khung ra đòn: `trang/Skills.csv`. Tệp `.glb` lớn nên không để trong kho; bản dựng ở `E:\AI\Avalon-Quai\Chua-Te-Vuc-Sau`, hoặc dựng lại bằng `dung.py`.
+- Đã thử trong Godot 4.8 (xương và động tác khớp). Chưa đặt vào game, chưa đưa vào Unreal, chưa có máu và sát thương; hiệu ứng mới chỉ có trên trang xem.
+
 ### Bọ Cạp Lăng Mộ (Quản lý 2, 26/12)
 - Trùm sa mạc mới, nặn từ đầu theo ảnh mẫu của chủ dự án: `tuyen/unreal/bo-cap/` (đọc `README.md`). 623.596 tam giác, 66 xương, 9 bộ texture riêng, 26 động tác gồm 20 kỹ năng (10 chiêu sau thuộc giai đoạn hai, chuyển giai đoạn ở S10).
 - Khung ra đòn: `trang/Skills.csv`. Tệp `.glb` lớn nên không để trong kho; bản dựng ở `E:\AI\Avalon-Quai\Bo-Cap-Lang-Mo`, hoặc dựng lại bằng `dung.py`.

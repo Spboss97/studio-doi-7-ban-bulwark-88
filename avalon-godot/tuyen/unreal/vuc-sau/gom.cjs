@@ -1,0 +1,3 @@
+// viewer.src.js + three -> trang/viewer.js.   node gom.cjs <folder with node_modules>
+const fs=require('fs'),D=__dirname,rows=fs.readFileSync(D+'/trang/Skills.csv','utf8').trim().split(/\r?\n/).slice(1).map(l=>{const c=(l.match(/("[^"]*"|[^,]+)/g)).map(x=>x.replace(/^"|"$/g,''));return [c[0],c[1],+c[2],+c[3],+c[4],c[5]]})
+require(process.argv[2]+'/node_modules/esbuild').buildSync({entryPoints:[D+'/trang/viewer.src.js'],bundle:true,minify:true,nodePaths:[process.argv[2]+'/node_modules'],define:{SKILLS:JSON.stringify(rows),SPEED:JSON.stringify({Walk:1.15,Run:3.7})},outfile:D+'/trang/viewer.js'})
