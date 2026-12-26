@@ -461,6 +461,7 @@ def girdle(lie):      # along the whole coast: line, way out, brow, how much of 
     if not _SHUT:
         from scipy.ndimage import grey_closing
         l = line(); m = len(l); d = unit(np.gradient(np.take(l, np.arange(-40, m + 40), axis=0, mode='wrap'), axis=0))[40:-40]; o = np.c_[d[:, 1], -d[:, 0]]; tp = np.max([lie(*(l - o * w).T) for w in (-1.2, -.8, -.4, 0., .25, .5, .75)], 0); tp = np.maximum(gaussian_filter1d(tp, 3, mode='wrap'), gaussian_filter1d(tp, 1, mode='wrap')); cl = solid(*(l - o * .5).T)[1]; q = rim(*(l - o * .5).T)[3]; w = smooth(SEA + .55, SEA + 1.0, tp) * smooth(.15, .4, np.where(l[:, 1] < -165, q, cl)); w = grey_closing(w, 13, mode='wrap'); H_ = [lie(*(l - o * u).T) for u in (0., .75, 1.5)]; own = grey_closing(((H_[0] < SEA + .4) & (H_[2] - H_[1] > .9)).astype(np.uint8), 13, mode='wrap') > 0; own &= gaussian_filter1d(own * 1., 6, mode='wrap') > .3      # own: a slope that goes down into the water by itself wants no wall before it; the walls on either side run on into it
+        for k in range(1, 40): tp = np.maximum(tp, np.maximum(np.roll(tp, k), np.roll(tp, -k)) - .5 * k)      # no step in the brow steeper than two to one: the skin would be dragged long there
         off = np.r_[w, w, w] <= .06; w = np.where(own, 0, w); i = np.arange(3 * m); a = np.maximum.accumulate(np.where(off, i, -10 ** 6)); c = np.minimum.accumulate(np.where(off, i, 10 ** 6)[::-1])[::-1]; _SHUT.append((l, o, tp, w, smooth(0, 5., np.minimum(i - a, c - i)[m:2 * m] * .25 - .4), own))
     return _SHUT[0]
 def cliffs(i, n):
@@ -469,9 +470,9 @@ def cliffs(i, n):
     for g in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
         if len(g) > 12:
             bare_ = np.max([painted('Sand', *(p[g] - o[g] * u).T) for u in (1., 2., 3.)], 0); A = dict(p=p[g], t=tp[g], w=w[g], f=fold[g], s=smooth(.55, .15, gaussian_filter1d(bare_, 4, mode='nearest')))
-            for e, at_, back in ((g[0] - 1, 0, 1), (g[-1] + 1, -1, -1)):      # beside such a slope: straight on, four and a half metres into it
+            for e, at_, back in ((g[0] - 1, 0, 1), (g[-1] + 1, -1, -1)):      # beside such a slope: round a quarter of a circle and into it, seven metres, so that its end lies deep in the land and never stands free in the sea
                 if not 0 <= e < len(p) or not own[e]: continue
-                far = 9 * back + (at_ if back > 0 else -1); q = A['p'][at_]; d = unit((q - A['p'][far])[None])[0]; u = np.arange(1, 19)[:, None] * .25; more = dict(p=q + d * u, t=np.full(18, A['t'][at_]), w=np.ones(18), f=np.ones(18), s=np.full(18, A['s'][at_])); A = {n_: np.concatenate([more[n_][::-1], A[n_]] if back > 0 else [A[n_], more[n_]]) for n_ in A}
+                far = 9 * back + (at_ if back > 0 else -1); q = A['p'][at_]; d = unit((q - A['p'][far])[None])[0]; a_ = np.arange(1, 29)[:, None] * .25 / 4.5; more = dict(p=q + d * 4.5 * np.sin(a_) - o[g[at_]] * 4.5 * (1 - np.cos(a_)), t=np.full(28, A['t'][at_]), w=np.ones(28), f=np.ones(28), s=np.full(28, A['s'][at_])); A = {n_: np.concatenate([more[n_][::-1], A[n_]] if back > 0 else [A[n_], more[n_]]) for n_ in A}
             t_, w_ = A['t'], A['w']; b.join(V.wall(A['p'], mix(SEA - 3.4, t_ + .12, w_), mix(SEA - 3.6, SEA - 9., w_), SEA, lambda x, y: lie(x, y) - (1 - w_) * (t_ + 3.6 - SEA), fold=A['f'], land=lie, grassy=A['s']))
     if not b.p: b.box('cliff', (0, 0, -60), (.1, .1, .1), (.5, .5, .5))
     return b
