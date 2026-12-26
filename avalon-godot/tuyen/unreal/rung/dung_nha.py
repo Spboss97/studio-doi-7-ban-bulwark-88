@@ -10,12 +10,13 @@ H = lambda: json.load(open(SRC + '/nha.json')); G = lambda: json.load(open(SRC +
 def stuffs(): nhap.surfaces(say); chat.noithat(); lib.save_directory(chat.HOME, False, True); say('indoor stuffs')
 def awnings(): chat.awning(); say('awning')
 def farm_stuffs(): chat.farm(); lib.save_directory(chat.HOME, False, True); say('farm stuffs')
-def bring(names, table, solid=(), leafy=(), most=420):
+MORE = []
+def bring(names, table, solid=(), leafy=(), most=75):      # in small bites: between two jobs the editor clears its memory
     t = time.time(); k = 0; lost = set(); table = {a: mat(b) for a, b in table.items()}; assert all(table.values()), [a for a, b in table.items() if not b]
     book = SRC + '/nha-da-nhap.json'; had = json.load(open(book)) if os.path.exists(book) else {}
     for n in names:
         f = SRC + '/%s.glb' % n; sign = '%d' % os.path.getmtime(f); fresh = had.get(n) != sign or not lib.does_directory_exist(NAN + n)
-        if fresh and time.time() - t > most: say('MORE to do from ' + n); break
+        if fresh and time.time() - t > most: say('MORE to do from ' + n); MORE.append(n); break
         if fresh: nhap.bring([(f, NAN + n)])
         for p in lib.list_assets(NAN + n, True):
             o = lib.load_asset(p)
@@ -82,6 +83,10 @@ def dong():
         for i, o in enumerate(l): q = at[i::len(l)]; q and sheet(o, [unreal.Transform(P(*p[:3]), unreal.Rotator(0, 0, p[3]), V(p[4], p[4], p[4])) for p in q], 'Dong', 'hoa_' + k, 14000, False, k.startswith(('chuong', 'hong', 'anh', 'co')))
         n += len(at)
     say('farm', n, '%.0f s' % (time.time() - t))
+def bites(tell, name, stage, *a):      # a long stage as a chain of short jobs of nghe.py
+    global say; say = d.say = R.say = tell; MORE.clear(); globals()[stage](*a); i = int(name.rsplit('_', 1)[1]) + 1 if name.rsplit('_', 1)[-1].isdigit() else 1; base = name.rsplit('_', 1)[0] if i > 1 else name; unreal.SystemLibrary.collect_garbage()
+    if MORE and i < 40: n = '%s_%02d' % (base, i); f = HERE + '/lenh/' + n; open(f + '.tmp', 'w').write('import dung_nha as w\nw.bites(say, %r, %r, *%r)\n' % (n, stage, a)); os.replace(f + '.tmp', f + '.py')
+    else: say('ALL DONE')
 def go(tell, *names):
     global say; say = d.say = R.say = tell
     for n in names: t = time.time(); (globals()[n[0]](*n[1:]) if isinstance(n, tuple) else globals()[n]()); say('   %s %.1f s' % (n, time.time() - t))
