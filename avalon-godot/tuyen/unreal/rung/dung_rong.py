@@ -10,25 +10,27 @@ def M():
     f = SRC + '/rong.json'; t = os.path.getmtime(f)
     if _M.get('t') != t: _M.update(t=t, m=json.load(open(f)))
     return _M['m']
-def bark(): chat.rock('M_VoThongBa', 'bark_willow_02', size=1.1, moss=-1., tint=(.40, .335, .28, 1), bite=1.4, dry=1.); lib.save_asset(chat.HOME + '/M_VoThongBa')
+def bark(): chat.rock('M_VoThongBa', 'pine_bark', size=1.7, moss=-1., tint=(.80, .78, .76, 1), bite=1.6, dry=1.); lib.save_asset(chat.HOME + '/M_VoThongBa')
 def seawater(): chat.sea(); lib.save_asset(chat.HOME + '/M_Bien')
 mat = lambda n: lib.load_asset(chat.HOME + '/' + n)
 def stuff(): nhap.surfaces(say); nhap.models(['lambis_shell'], say); chat.ground(); chat.rock('M_Da', moss=.52, tint=(.92, .90, .86, 1)); chat.rock('M_DaXay', size=1.5, moss=.42, tint=(.95, .92, .84, 1)); chat.vale(); fir_stuff(); lib.save_directory(chat.HOME, False, True); say('stuff')
 def fir_stuff():      # the photographed firs
     T = d.MAU + 'fir_tree_01/fir_tree_01/Textures/fir_tree_01_'; cut = next(p.split('.')[0] for p in lib.list_assets(d.MAU + 'fir_tree_01/fir_tree_01/Textures') if 'twig_diff' in p)
-    chat.card('M_ThongThat', (cut, T + 'twig_nor_gl', None), (.20, .215, .085, 1), .55, 0, .95)
-    chat.rock('M_VoThongBa', 'bark_willow_02', size=1.1, moss=-1., tint=(.40, .335, .28, 1), bite=1.4, dry=1.)
+    chat.card('M_ThongThat', (cut, T + 'twig_nor_gl', None), (.82, .90, .70, 1), .12, 0, .80, .4, .5, .6, .15)
+    chat.rock('M_VoThongBa', 'pine_bark', size=1.7, moss=-1., tint=(.80, .78, .76, 1), bite=1.6, dry=1.)
     for n in 'abc':
         o = fir(n); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s); [o.set_material(i, mat('M_ThongThat')) for i, q in enumerate(o.static_materials) if 'twig' in str(q.material_slot_name)]
         [o.set_material(i, mat('M_VoThongBa')) for i, q in enumerate(o.static_materials) if 'trunk' in str(q.material_slot_name)]      # their trunks have no unwrapping that survives the import
     lib.save_directory(d.MAU + 'fir_tree_01', False, True)
 fir = lambda n: lib.load_asset(d.MAU + 'fir_tree_01/fir_tree_01/StaticMeshes/fir_tree_01_%s_LOD0' % n)
+def leafs(): nhap.surfaces(say); d.say = say; d.leaf_in(); d.plants(); fir_stuff(); lib.save_directory(chat.HOME, False, True); say('leaves and barks')
+def land_stuff(): chat.ground(); chat.cliff(); lib.save_directory(chat.HOME, False, True); say('land and cliffs')
 def houses(): nhap.surfaces(say); chat.houses(); lib.save_directory(chat.HOME, False, True); say('what houses are made of')
 def furniture(): nhap.surfaces(say); chat.furniture(); lib.save_directory(chat.HOME, False, True); say('the furniture of Crowspire')
 def fire(): nhap.surfaces(say); chat.fire(); chat.flame(); chat.glass(); lib.save_directory(chat.HOME, False, True); say('what burns')
 def crow(): chat.crow(); lib.save_directory(chat.HOME, False, True); say('the stuffs of the cliffs and the fortress')
 def bodies(only=None):
-    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', blaze='M_LuaKhoi', spark='M_TanLua', than='M_Than', melt='M_SapChay', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
+    m = M(); names = dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', lake='M_Ho', sea='M_Bien', sandrock='M_SaThach', bone='M_Xuong', coral='M_SanHo', drift='M_LaRoi', fly='M_DomDom', cliff='M_VachBien', litter='M_LaThat', leafage='M_LaBui', redleaf='M_LaThatSang', gothic='M_DaGothic', slate='M_NgoiDen', soil='M_DatMo', glass='M_KinhMau', daylight='M_KinhTrong', louvre='M_LaChop', dark='M_Toi', wax='M_Sap', feather='M_LongQua', cloth='M_CoVai', flame='M_NgonLua', blaze='M_LuaKhoi', spark='M_TanLua', than='M_Than', melt='M_SapChay', flock='M_DanQua', pane='M_CuaSo', carpet='M_ThamQua', banner='M_NhungTheu', carved='M_GoCham', spine='M_GaySach', oak='M_GoSoi', marble='M_CamThach', black='M_DaDen', velvet='M_NhungDo', hide='M_DaThuoc', brass='M_DongThau', forged='M_SatRen', pewter='M_Thiec', steel='M_Thep'); table = {k: mat(v) for k, v in names.items()}
     l = [n for n in m['new'] if not only or any(n.startswith(o) for o in only)]; t = time.time(); k = 0; flat = ('brook', 'pond', 'sea_', 'drift', 'fly')
     for n in l:
         if time.time() - t > 400: say('more to do from ' + n); break

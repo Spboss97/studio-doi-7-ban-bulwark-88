@@ -22,11 +22,12 @@ def dress(o, table):      # materials by the name of the slot
         if n in table: o.set_material(i, table[n])
 
 def stuff():
-    chat.all_(); chat.ground(); chat.stream(True)
+    chat.all_(); chat.ground(); chat.stream(True); plants()
+def plants():
     T = lambda n: MAU + '%s/%s/Textures/%s' % (n, n, n)
     pic = lambda n: next(p.split('.')[0] for p in lib.list_assets(MAU + n + '/' + n + '/Textures') if '_diff' in p and 'glass' not in p)
-    for name, n, tint, grey, lum in (('M_CoKho', 'grass_medium_01', (.42, .33, .10, 1), .75, .9), ('M_CoXanh', 'grass_medium_02', (.30, .31, .09, 1), .7, .8), ('M_DuongXi', 'fern_02', (.40, .25, .06, 1), .72, .8), ('M_CoDai', 'weed_plant_02', (.25, .30, .10, 1), .6, .7), ('M_BuiVang', 'celandine_01', (.33, .33, .08, 1), .5, .8)):
-        chat.card(name, (pic(n), T(n) + '_nor_gl', None), tint, grey, 0, lum); m = lib.load_asset(chat.HOME + '/' + name)
+    for name, n, tint, grey, lum in (('M_CoKho', 'grass_medium_01', (1.0, .82, .42, 1), .22, .72), ('M_CoXanh', 'grass_medium_02', (.86, .84, .52, 1), .15, .66), ('M_DuongXi', 'fern_02', (1.12, .82, .42, 1), .18, .72), ('M_CoDai', 'weed_plant_02', (.80, .84, .60, 1), .12, .68), ('M_BuiVang', 'celandine_01', (.90, .88, .55, 1), .12, .72)):
+        chat.card(name, (pic(n), T(n) + '_nor_gl', None), tint, grey, 0, lum, .35, .7, .66, .2); m = lib.load_asset(chat.HOME + '/' + name)
         for p in lib.list_assets(MAU + n, True):
             o = lib.load_asset(p)
             if isinstance(o, unreal.StaticMesh): o.set_material(0, m); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s)
@@ -43,17 +44,24 @@ def scans():
     lib.save_directory(MAU, False, True); lib.save_directory(chat.HOME, False, True); say('scans')
 def mats():      # the stuffs whose code changes most, without the photographed plants
     chat.all_(); chat.ground(); chat.stream(True); chat.flame(); lib.save_directory(chat.HOME, False, True)
-def crowns():      # the leaves and barks of the grown trees
-    R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'
-    def leaves(name, part, tint, lum, grey=.93): d = R + part; return chat.card(name, (d + '_CA', d + '_NT', None), tint, grey, 0, lum)
-    leaves('M_LaVang', 'DeciduousTree_01/Textures/T_LeafTree_01_Foliage' if lib.does_asset_exist(R + 'DeciduousTree_01/Textures/T_LeafTree_01_Foliage_CA') else find('T_LeafTree_01_Foliage'), (.80, .47, .10, 1), 1.2); leaves('M_LaCam', find('T_LeafTree_01_Foliage'), (.72, .32, .07, 1), 1.1); leaves('M_ThongGi', find('T_Conifer_Foliage_01'), (.42, .21, .075, 1), 1.); leaves('M_ThongXanh', find('T_Conifer_Foliage_01'), (.17, .19, .08, 1), .8)
-    chat.wood('M_VoBach', 'bark_willow_02', (1.25, 1.2, 1.1, 1), .05, scale=.8, grey=.85, bite=.7); chat.wood('M_VoThong', 'bark_willow_02', (.42, .34, .28, 1), .1, scale=1., grey=.5)
+def leaf_out():      # the engine's own leaf picture -> La/goc_C.tga, for la.py
+    t = unreal.AssetExportTask(); put(t, object=lib.load_asset('/ProceduralVegetationEditor/SampleAssets/StarterContent/' + find('T_LeafTree_01_Foliage') + '_CA'), filename=HERE + '/La/goc_C.tga', automated=True, prompt=False, replace_identical=True); os.makedirs(HERE + '/La', exist_ok=True); say('leaf picture', unreal.Exporter.run_asset_export_task(t))
+def leaf_in():      # what la.py made
+    nhap.bring([(HERE + '/La/%s.png' % n, '/Game/Rung/La') for n in ('T_LaRoi_C', 'T_LaRoi_N', 'T_LaCay_C', 'T_LaCay_N')])
+    for n in ('T_LaRoi_N', 'T_LaCay_N'): put(lib.load_asset('/Game/Rung/La/' + n), srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP)
+    for n in ('T_LaRoi_C', 'T_LaCay_C'): put(lib.load_asset('/Game/Rung/La/' + n), scale_mips_for_alpha_coverage=True, alpha_coverage_thresholds=unreal.Vector4(0, 0, 0, .33)) if hasattr(unreal.Texture, 'scale_mips_for_alpha_coverage') else None
+    lib.save_directory('/Game/Rung/La', False, True); say('leaves in', len(lib.list_assets('/Game/Rung/La')))
+def crowns():      # the leaves and barks of the grown trees: photographs with their own colours
+    R = '/ProceduralVegetationEditor/SampleAssets/StarterContent/'; T = ('/Game/Rung/La/T_LaCay_C', '/Game/Rung/La/T_LaCay_N', None); C = R + find('T_Conifer_Foliage_01'); C = (C + '_CA', C + '_NT', None)
+    chat.card('M_LaVang', T, (.94, .90, .82, 1), 0, 0, .74, .6, .85, .58, .5); chat.card('M_LaCam', T, (1.0, .56, .40, 1), .08, 0, .74, .6, .85, .58, .6); chat.card('M_LaXanh', T, (.52, .80, .40, 1), .10, 0, .62, .5, .85, .58, .35)      # gold, fire, late green
+    chat.card('M_ThongXanh', C, (.95, .96, .92, 1), .10, 0, 1.05, .45, .5, .6, .15); chat.card('M_ThongGi', C, (1.35, .92, .60, 1), .20, 0, 1.05, .45, .5, .6, .3); chat.loose('M_LaThat'); chat.loose('M_LaThatSang', .5); chat.loose('M_LaBui', 0., 5.)
+    chat.wood('M_VoBach', 'japanese_sycamore', (.92, .90, .86, 1), .05, scale=.7, grey=.15, bite=1.2); chat.wood('M_VoThong', 'pine_bark', (.80, .78, .76, 1), .08, scale=.8, grey=.15, bite=1.5)
 def find(n):
     for p in lib.list_assets('/ProceduralVegetationEditor/SampleAssets', True):
         if p.split('.')[-1] == n + '_CA': return p.split('.')[0][:-3].replace('/ProceduralVegetationEditor/SampleAssets/StarterContent/', '')
     raise Exception(n)
 def bodies(only=None):
-    m = M(); table = {k: lib.load_asset(chat.HOME + '/' + v) for k, v in dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi').items()}
+    m = M(); table = {k: lib.load_asset(chat.HOME + '/' + v) for k, v in dict(bark='M_VoSoi', timber='M_Coc', plank='M_Van', cut='M_Cat', rope='M_Thung', iron='M_Sat', glow='M_Den', rock='M_Da', block='M_DaXay', leaf='M_La', shine='M_LaSang', stream='M_Suoi', litter='M_LaThat', leafage='M_LaBui', redleaf='M_LaThatSang').items()}
     l = [n for n in m['meshes'] if not only or any(n.startswith(o) for o in only)]; nhap.bring([(SRC + '/%s.glb' % n, NAN + n) for n in l]); k = 0
     for n in l:
         for p in lib.list_assets(NAN + n, True):
