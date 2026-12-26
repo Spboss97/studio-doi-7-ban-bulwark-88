@@ -272,7 +272,7 @@ func _pose(dt: float) -> void:
 	if state == "roll": _tumble(hip)
 	else:
 		for i in 2: _foot(i, inv * _ankle(i), dt)
-	hung_ = _case(dt); _arms_out(dt); _blade(dt)
+	hung_ = _case(dt); _arms_out(dt); _elbows(dt); _blade(dt)
 	if skirt: skirt.bar = cape.sheath; skirt.step(dt)
 	cape.skirt = skirt
 	cape.step(dt)
@@ -286,17 +286,18 @@ func learn(d: Dictionary) -> void:
 		for i in int(c.n): hips.append(Vector3(c.hip[i * 3], c.hip[i * 3 + 1], c.hip[i * 3 + 2]))
 		for i in int(c.n) * mx_bones.size(): rot.append(Quaternion(c.rot[i * 4], c.rot[i * 4 + 1], c.rot[i * 4 + 2], c.rot[i * 4 + 3]).normalized())
 		mx[k] = {"n": int(c.n), "hip": hips, "rot": rot, "speed": Vector3(c.speed[0], 0, c.speed[1]), "feet": c.feet}
-var mx_was := ""; var mx_from := []; var mx_k := 1.0
+var mx_raw := []; var mx_was := ""; var mx_from := []; var mx_k := 1.0
 func act_out(c: String, x: float, dt: float, loop: bool, hold: bool) -> void:
 	if c != mx_was:
-		if mx_was != "": mx_from = [skel.global_transform * skel.get_bone_global_pose(B.pelvis_01).origin]; for b in mx_bones: mx_from.append(skel.get_bone_pose_rotation(b)); mx_k = 0.0
+		if mx_was != "": mx_from = [skel.global_transform * skel.get_bone_global_pose(B.pelvis_01).origin]; mx_from.append_array(mx_raw); mx_k = 0.0
 		mx_was = c
 	mx_k = minf(mx_k + dt / 0.22, 1.0); var e := ease_(mx_k)
 	var k: Dictionary = mx[c]; var n: int = k.n; x = fposmod(x, n - 1) if loop else clampf(x, 0, n - 1.001); var a := int(x); var f := x - a; var m := mx_bones.size(); transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	if mx_raw.size() != m: mx_raw.resize(m)      # the pose as given, before arms and elbows were put right: the next motion starts from this
 	for i in m: 
-		var q: Quaternion = k.rot[a * m + i].slerp(k.rot[(a + 1) * m + i], f); skel.set_bone_pose_rotation(mx_bones[i], mx_from[i + 1].slerp(q, e) if e < 1 else q)
+		var q: Quaternion = k.rot[a * m + i].slerp(k.rot[(a + 1) * m + i], f); q = mx_from[i + 1].slerp(q, e) if e < 1 else q; mx_raw[i] = q; skel.set_bone_pose_rotation(mx_bones[i], q)
 	var hp: Vector3 = k.hip[a].lerp(k.hip[a + 1], f); if e < 1: hp.y = lerpf(mx_from[0].y, hp.y, e)
-	skel.set_bone_pose_position(B.pelvis_01, _in_root(hp)); _above(hp, dt); hung_ = _case(dt); _arms_out(dt); in_hand = hold; both_hands = c.begins_with("Great Sword"); _blade(dt); _shield(dt)
+	skel.set_bone_pose_position(B.pelvis_01, _in_root(hp)); _above(hp, dt); hung_ = _case(dt); _arms_out(dt); _elbows(dt); in_hand = hold; both_hands = c.begins_with("Great Sword"); _blade(dt); _shield(dt)
 	if skirt: skirt.bar = cape.sheath; skirt.step(dt)
 	cape.skirt = skirt; cape.step(dt)
 
@@ -308,10 +309,10 @@ func shield_up(d: Dictionary) -> void:
 func _shield(dt: float) -> void:
 	if shield < 0: return
 	back_k = move_toward(back_k, 1.0 if both_hands else 0.0, dt / 0.35); if clock_s == 0.0 and both_hands: back_k = 1.0
-	clock_s += dt; var arm := skel.get_bone_global_pose(B.lForeArm); var on := skel.get_bone_global_pose(B.chest) * back_rest; var e := ease_(back_k); cape.plate = []
-	if e <= 0: skel.set_bone_pose_position(shield, Vector3.ZERO); skel.set_bone_pose_rotation(shield, Quaternion.IDENTITY); return
+	clock_s += dt; var fa := skel.get_bone_global_pose(B.lForeArm); var arm := Transform3D(fore0[0], fa.origin) if fore0[0] != Basis.IDENTITY else fa; var on := skel.get_bone_global_pose(B.chest) * back_rest; var e := ease_(back_k); cape.plate = []
+	if e <= 0: skel.set_bone_pose_position(shield, Vector3.ZERO); skel.set_bone_pose_rotation(shield, (fa.basis.orthonormalized().inverse() * arm.basis.orthonormalized()).get_rotation_quaternion()); return
 	var g := arm.orthonormalized().interpolate_with(on.orthonormalized(), e); g.origin += (skel.get_bone_global_pose(B.chest).basis * skel.get_bone_global_rest(B.chest).basis.inverse() * Vector3(0.34, 0.20, -0.10)) * sin(e * PI)      # round the left shoulder, not through it
-	var l := arm.orthonormalized().affine_inverse() * g; skel.set_bone_pose_position(shield, l.origin); skel.set_bone_pose_rotation(shield, l.basis.get_rotation_quaternion())
+	var l := fa.orthonormalized().affine_inverse() * g; skel.set_bone_pose_position(shield, l.origin); skel.set_bone_pose_rotation(shield, l.basis.get_rotation_quaternion())
 	if e > 0.8: var c := skel.get_bone_global_pose(B.chest); var up := (c.basis * skel.get_bone_global_rest(B.chest).basis.inverse()).orthonormalized(); cape.plate = [c * (skel.get_bone_global_rest(B.chest).affine_inverse() * plate[0]), up * Vector3.BACK * -1.0, up * Vector3.UP, plate[1], plate[2]]
 var clock_s := 0.0
 
@@ -335,10 +336,25 @@ func _arms_out(dt: float) -> void:      # hands and wrists stay outside the skir
 		var s: String = "lr"[i]; var e := skel.get_bone_global_pose(B[s + "ForeArm"]); var h := skel.get_bone_global_pose(B[s + "Hand"]); var hd := (h.origin - e.origin).normalized(); var need := Vector3.ZERO
 		for q in [[e.origin.lerp(h.origin, 0.55), 0.060], [e.origin.lerp(h.origin, 0.78), 0.058], [h.origin - hd * 0.01, 0.050], [h * hand_mid(s), 0.050], [h * hand_tip(s), 0.034]]:
 			var p: Vector3 = cape._off(q[0], T, q[1] + 0.024)
-			if i == 0 and hung_.origin != Vector3.ZERO: var c0: Vector3 = hung_ * Vector3(0, -0.02, 0); var ab: Vector3 = hung_ * Vector3(0, CASE, 0) - c0; var m: Vector3 = c0 + ab * clampf((p - c0).dot(ab) / ab.length_squared(), 0, 1); var v: Vector3 = p - m; var r: float = q[1] + 0.030; if v.length() < r: var sd := pel_side(); v += sd * maxf(0.0, 0.03 - v.dot(sd)); p = m + v.normalized() * r
+			if i == 0 and hung_.origin != Vector3.ZERO: var c0: Vector3 = hung_ * Vector3(0, -0.02, 0); var ab: Vector3 = hung_ * Vector3(0, CASE, 0) - c0; var m: Vector3 = c0 + ab * clampf((p - c0).dot(ab) / ab.length_squared(), 0, 1); var v: Vector3 = p - m; var r: float = q[1] + 0.030; var far := v.length(); if far < r + NEAR: var sd := pel_side(); v += sd * maxf(0.0, 0.03 - v.dot(sd)); p = p.lerp(m + v.normalized() * maxf(r, far), smoothstep(0.0, 1.0, clampf((r + NEAR - far) / NEAR, 0, 1)))
 			var d: Vector3 = p - q[0]; if d.length() > need.length(): need = d
-		arm_out[i] = arm_out[i].lerp(need, 1.0 if need.length() > arm_out[i].length() else 1 - exp(-8 * dt)); if arm_out[i].length() < 0.001: continue
+		var w := 26.0; arm_v[i] = (arm_v[i] + (need - arm_out[i]) * w * w * dt) / (1 + 2 * w * dt + w * w * dt * dt); arm_out[i] += arm_v[i] * dt; if arm_out[i].length() < 0.001: continue
 		var sh := skel.get_bone_global_pose(B[s + "Shldr"]).origin; limb(s + "Shldr", s + "ForeArm", s + "Hand", h.origin + arm_out[i].limit_length(0.16), e.origin - (sh + h.origin) * 0.5 + arm_out[i] * 0.5); set_world(s + "Hand", h.basis)
+const NEAR := 0.05
+var arm_v := [Vector3.ZERO, Vector3.ZERO]; var fore0 := [Basis.IDENTITY, Basis.IDENTITY]; var hinge_ := {}; var roll_ := [0.0, 0.0]; var roll_up := [0.0, 0.0]; var wrung := [0.0, 0.0]
+static func about(a: Vector3, b: Vector3, n: Vector3) -> float: a -= n * a.dot(n); b -= n * b.dot(n); return 0.0 if a.length() < 1e-5 or b.length() < 1e-5 else atan2(n.dot(a.cross(b)), a.dot(b))
+func _elbows(dt: float) -> void:      # the elbow is a hinge and bends one way only; the hand's turn is spread along the forearm
+	for i in 2:
+		var s: String = "lr"[i]; var a := skel.get_bone_global_pose(B[s + "Shldr"]); var e := skel.get_bone_global_pose(B[s + "ForeArm"]); var h := skel.get_bone_global_pose(B[s + "Hand"]); var U := (e.origin - a.origin).normalized(); var W := (h.origin - e.origin).normalized(); fore0[i] = e.basis
+		if not hinge_.has(s):
+			var a0 := skel.get_bone_global_rest(B[s + "Shldr"]); var e0 := skel.get_bone_global_rest(B[s + "ForeArm"]); var h0 := skel.get_bone_global_rest(B[s + "Hand"]); var x0 := (e0.origin - a0.origin).cross(h0.origin - e0.origin).normalized()
+			hinge_[s] = [a0.basis.inverse() * x0, e0.basis.inverse() * x0, (e0.basis.inverse() * (h0.origin - e0.origin)).normalized(), (e0.basis.inverse() * h0.basis).get_rotation_quaternion()]
+		var q: Array = hinge_[s]; var x := U.cross(W); var k := smoothstep(0.17, 0.55, x.length()) if U.dot(W) > 0 else 1.0; var soft := 1 - exp(-22 * dt)
+		roll_[i] = lerpf(roll_[i], about(e.basis * q[1], x, W) * k, soft); roll_up[i] = lerpf(roll_up[i], about(a.basis * q[0], x, U) * k * 0.5, soft)
+		set_world(s + "Shldr", Basis(U, roll_up[i]) * a.basis); set_world(s + "ForeArm", Basis(W, roll_[i]) * e.basis); set_world(s + "Hand", h.basis)
+		if not B.has(s + "Xoan1"): continue
+		var d: Quaternion = (skel.get_bone_global_pose(B[s + "ForeArm"]).basis.inverse() * h.basis).get_rotation_quaternion() * q[3].inverse(); var t := 2 * atan2(Vector3(d.x, d.y, d.z).dot(q[2]), d.w); t += TAU * roundf((wrung[i] - t) / TAU); if absf(t) > 3.6: t = wrapf(t, -PI, PI)
+		wrung[i] = t; skel.set_bone_pose_rotation(B[s + "Xoan1"], Quaternion(q[2], t * 0.5)); skel.set_bone_pose_rotation(B[s + "Xoan2"], Quaternion(q[2], t))
 func pel_side() -> Vector3: return (skel.get_bone_global_pose(B.pelvis).basis * skel.get_bone_global_rest(B.pelvis).basis.inverse() * Vector3.RIGHT).normalized()
 func hand_mid(s: String) -> Vector3: return _finger(s) * 0.5
 func hand_tip(s: String) -> Vector3: return _finger(s)
@@ -505,7 +521,8 @@ class Cape:
 	func _round(W: Transform3D) -> Array:      # how far out the skirt stands, by height and by side, seen from the hips
 		if skirt == null or skirt.p.is_empty(): return []
 		var F: Transform3D = W * sk.get_bone_global_pose(skirt.pel) * Transform3D(sk.get_bone_global_rest(skirt.pel).basis.inverse(), Vector3.ZERO); F.basis = F.basis.orthonormalized(); var inv: Transform3D = F.affine_inverse() * W; var NR := skirt.NR; var NC := skirt.NC; var far := PackedFloat32Array(); far.resize(NR * 24); far.fill(0.0); var hi := -9.0; var lo := 9.0; var pts := PackedVector3Array()
-		for i in NR * NC: var q: Vector3 = inv * skirt.p[i]; pts.append(q); if i < NC: hi = maxf(hi, q.y)
+		var S0: Transform3D = skirt.seen if skirt.seen != Transform3D.IDENTITY else sk.get_bone_global_pose(skirt.pel); S0 = S0 * Transform3D(sk.get_bone_global_rest(skirt.pel).basis.inverse(), Vector3.ZERO); S0.basis = S0.basis.orthonormalized(); var was := S0.affine_inverse()      # by the hips as they were when the skirt last moved
+		for i in NR * NC: var q: Vector3 = was * skirt.p[i]; pts.append(q); if i < NC: hi = maxf(hi, q.y)
 		for q in pts: lo = minf(lo, q.y)
 		for k in 3 * pts.size():      # the points, and halfway to the next one down and round
 			var i := k / 3; var q := pts[i]
@@ -558,7 +575,9 @@ class Skirt:
 			if flat.length() < 0.05 and bh > -thick_out[i] and bh < 0.09: q -= bo * (bh + thick_out[i])
 		if q.y < 0.014: q.y = 0.014
 		return q
+	var seen := Transform3D.IDENTITY
 	func step(dt: float) -> void:
+		seen = sk.get_bone_global_pose(pel)
 		var G := sk.get_bone_global_pose(pel); var W := sk.global_transform      # all in the skeleton's room, so that running does not leave it behind; a part of the way back is given to it as wind
 		if not ready_: ready_ = true; last = W; was_at = G.origin; for i in NR * NC: p[i] = G * off[i].origin; o[i] = p[i]
 		var back := (W.affine_inverse().basis * (W.origin - last.origin)); last = W; var hop := G.origin - was_at; was_at = G.origin

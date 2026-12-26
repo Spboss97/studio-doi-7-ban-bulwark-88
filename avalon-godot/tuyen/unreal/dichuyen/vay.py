@@ -85,6 +85,21 @@ if SHIELD:
     mid[2] = np.percentile([front[c_] - z for c_, z in rear.items() if c_ in front], 3) - .022; M_ = np.eye(4); M_[:3, :3] = R; M_[:3, 3] = mid - R @ Q.mean(0); inner = float(np.percentile(list(rear.values()), 60)) + mid[2]
     back_ = dict(back=(M_ @ rest[fa]).tolist(), mid=[0, float(mid[1]), inner + .004], wide=float(min(hi_[0], -lo_[0]) * .92), high=float(min(hi_[1], -lo_[1]) * .92)); print('shield on his back at', mid.round(3), 'size', (hi_ - lo_).round(2))
 def put(a, comp, typ, **more): a = np.ascontiguousarray(a); blob.extend(b'\0' * (-len(blob) % 4)); views.append(dict(buffer=0, byteOffset=len(blob), byteLength=a.nbytes)); acc.append(dict(bufferView=len(views) - 1, componentType=comp, count=a.size if typ == 'SCALAR' else len(a), type=typ, **more)); blob.extend(a.tobytes()); return len(acc) - 1
+# --- the forearm turns along its whole length, not all at once at the wrist: two more bones, half and all of the hand's turn
+TW = {}
+for s_ in 'lr':
+    fa = ix[s_ + 'ForeArm']; TW[s_] = len(sk['joints'])
+    for e_ in '12': nodes.append(dict(name=s_ + 'Xoan' + e_)); nodes[sk['joints'][fa]].setdefault('children', []).append(len(nodes) - 1); sk['joints'].append(len(nodes) - 1); new.append(ib[fa])
+def wring(P, J, W):
+    J, W = J.astype(int), W.astype(float); full = np.zeros((len(P), 12)); jj = np.zeros((len(P), 12), int); full[:, :4] = W; jj[:, :4] = J
+    for s_ in 'lr':
+        fa = ix[s_ + 'ForeArm']; E_, H_ = rest[fa, :3, 3], rest[ix[s_ + 'Hand'], :3, 3]; f_ = np.clip((((P - E_) @ (H_ - E_)) / ((H_ - E_) @ (H_ - E_)) - .10) / .82, 0, 1); on_ = J == fa; w_ = np.where(on_, W, 0).sum(1); full[:, :4][on_] = 0; k_ = 4 if s_ == 'l' else 8
+        for c_, (b_, g_) in enumerate(((fa, np.clip(1 - 2 * f_, 0, 1)), (TW[s_], 1 - np.abs(2 * f_ - 1)), (TW[s_] + 1, np.clip(2 * f_ - 1, 0, 1)))): jj[:, k_ + c_] = b_; full[:, k_ + c_] = w_ * g_
+    o_ = np.argsort(-full, 1, kind='stable')[:, :4]; w_ = np.take_along_axis(full, o_, 1); return np.where(w_ > 0, np.take_along_axis(jj, o_, 1), 0).astype('<u2'), (w_ / w_.sum(1, keepdims=True)).astype('<f4')
+for s, m, F, A in parts:
+    if s != 'gear_shield': A['JOINTS_0'], A['WEIGHTS_0'] = wring(A['POSITION'].astype(float), A['JOINTS_0'], A['WEIGHTS_0'])
+for p_ in prims:
+    at = p_['attributes']; J_, W_ = wring(body.a(at['POSITION']).astype(float), body.a(at['JOINTS_0']), body.a(at['WEIGHTS_0'])); at['JOINTS_0'] = put(J_, 5123, 'VEC4'); at['WEIGHTS_0'] = put(W_, 5126, 'VEC4')
 sk['inverseBindMatrices'] = put(np.concatenate([ib, new]).transpose(0, 2, 1).astype('<f4').reshape(-1, 16), 5126, 'MAT4')
 for m in sorted({p[1] for p in parts}):      # one piece for each stuff
     ps = [p for p in parts if p[1] == m]; o = np.cumsum([0] + [len(p[3]['POSITION']) for p in ps]); A = {k: np.concatenate([p[3][k] for p in ps]) for k in ps[0][3]}; j['materials'].append(dict(name=m)); at = {}
@@ -98,7 +113,7 @@ for s in 'lr':
 thick = {s_: [None if t_ is None else round(t_ + .014, 4) for t_ in q_] for s_, q_ in thick.items()}; print('legs, trousers and all', thick)
 hull = {}
 for n_ in ['head', 'neck', 'chest', 'abdomen2', 'abdomen', 'pelvis', 'lThigh', 'rThigh', 'lShin', 'rShin', 'lShldr', 'rShldr', 'lCollar', 'rCollar', 'lForeArm', 'rForeArm']:
-    Pn = [A['POSITION'][(np.where(A['JOINTS_0'] == ix[n_], A['WEIGHTS_0'], 0).sum(1) > .6)] for (s, m, F, A) in parts if s not in ('gear_cloak', 'gear_scarf', 'gear_shield') and m not in ('bone', 'glow', 'feather')]; Pn = np.concatenate(Pn).astype(float)
+    Pn = [A['POSITION'][(np.where(np.isin(A['JOINTS_0'], [ix[n_]] + ([TW[n_[0]], TW[n_[0]] + 1] if n_[1:] == 'ForeArm' else [])), A['WEIGHTS_0'], 0).sum(1) > .6)] for (s, m, F, A) in parts if s not in ('gear_cloak', 'gear_scarf', 'gear_shield') and m not in ('bone', 'glow', 'feather')]; Pn = np.concatenate(Pn).astype(float)
     if n_ == 'head': Pn = np.concatenate([Pn, rest[ix['head'], :3, 3] + np.array([[0, .19, -.02], [0, .10, -.13], [.09, .1, -.02], [-.09, .1, -.02], [0, .15, -.10], [0, .15, .07]])])
     if len(Pn) < 8: continue
     dr = np.random.default_rng(3).normal(size=(26, 3)); hull[n_] = np.round(Pn[np.unique((Pn @ dr.T).argmax(0))], 4).tolist()
