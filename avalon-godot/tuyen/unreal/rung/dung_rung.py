@@ -27,9 +27,11 @@ def centre():
         m = unreal.DynamicMesh(); A.copy_mesh_from_static_mesh(o, m, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD()); T.translate_mesh(m, V(-x, -y, 0)); c = unreal.GeometryScriptCopyMeshToAssetOptions(); put(c, enable_recompute_normals=False, enable_recompute_tangents=False, enable_remove_degenerates=False, replace_materials=False, emit_transaction=False); A.copy_mesh_to_static_mesh(m, o, c, unreal.GeometryScriptMeshWriteLOD()); k += 1
     lib.save_directory(MAU, False, True); say('brought over their own origin', k)
 def dress(o, table):      # materials by the name of the slot
-    for i, s in enumerate(o.static_materials):
+    l = list(o.static_materials); new = False
+    for s in l:
         n = str(s.material_slot_name)
-        if n in table: o.set_material(i, table[n])
+        if n in table and s.material_interface != table[n]: s.set_editor_property('material_interface', table[n]); new = True
+    if new: o.set_editor_property('static_materials', l)      # all at once: every single set_material builds the whole body again
 
 def stuff():
     chat.all_(); chat.ground(); chat.stream(True); plants()

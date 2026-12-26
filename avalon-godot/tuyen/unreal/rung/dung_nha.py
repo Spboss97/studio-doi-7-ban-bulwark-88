@@ -23,7 +23,8 @@ def bring(names, table, solid=(), leafy=(), most=75):      # in small bites: bet
             o = lib.load_asset(p)
             if not isinstance(o, unreal.StaticMesh): continue
             lost |= {str(s.material_slot_name) for s in o.static_materials} - set(table); dress(o, table); go_ = n.endswith('_go'); s = o.get_editor_property('nanite_settings'); want = not go_
-            if fresh: put(s, enabled=want); n.startswith(tuple(leafy)) and leafy and put(s, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s)
+            leaf = bool(leafy) and n.startswith(tuple(leafy)); area = unreal.NaniteShapePreservation.PRESERVE_AREA
+            if s.enabled != want or leaf and s.shape_preservation != area: put(s, enabled=want); leaf and put(s, shape_preservation=area); o.set_editor_property('nanite_settings', s)      # only what differs: each setting builds the body again
             if go_ or n.startswith(tuple(solid)): put(o.get_editor_property('body_setup'), collision_trace_flag=unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
             k += 1
         lib.save_directory(NAN + n, False, True); had[n] = sign; json.dump(had, open(book, 'w'))
