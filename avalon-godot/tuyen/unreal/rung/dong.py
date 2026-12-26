@@ -13,9 +13,14 @@ WHEAT = dict(a=(57.6, 72.2, -213.6, -196.4), b=(74.6, 81.6, -212.4, -198.)); VEG
 LANE = [([(43, -176.5), (48.5, -174.5), (53, -177.5), (55, -184), (55.2, -200), (55, -216), (55, -231), (55.6, -240), (58, -247)], 1.25), ([(55, -194.4), (70, -194.3), (81.5, -195.2)], .85), ([(55, -215.8), (68, -215.8), (80.5, -215.4)], .85), ([(73.4, -194.4), (73.4, -215.6)], .8)]
 MILL = np.array([11.7, -196.3]); STAIR = np.array(W.L.STAIR); GATE = np.arctan2(STAIR[1], STAIR[0]); FORGE = np.arctan2(-207.6 + 196.3, 19.7 - 11.7)
 def ring(a): d = np.abs((np.asarray(a) - FORGE + np.pi) % (2 * np.pi) - np.pi); return mix(9.7, 15.2, smooth(.30, .62, d))      # the fence of the flower field: inside the smithy's yard it draws in
+_F = {}
+def _fine(l):      # a lane as many points: how far from it is measured from point to point
+    k = str(l)
+    if k not in _F: q = np.array(l, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; u = np.r_[np.arange(0, t[-1], .2), t[-1]]; _F[k] = np.stack([np.interp(u, t, q[:, 0]), np.interp(u, t, q[:, 1])], 1)
+    return _F[k]
 def tilled(x, y):      # for the land's painter: bare earth on lanes, beds, in the pens (1 there, 0 half a metre outside)
     o = np.full(np.shape(x), -9.)
-    for l, w in LANE: o = np.maximum(o, w - W.dist(np.array(l, float), x, y)[0])
+    for l, w in LANE: o = np.maximum(o, w - W.dist(_fine(l), x, y)[0])
     for q in (*WHEAT.values(), VEG, STY, RUN, (59.8, 72.2, -191.4, -183.4)): o = np.maximum(o, np.minimum(np.minimum(x - q[0], q[1] - x), np.minimum(y - q[2], q[3] - y)) + .25)
     return o
 # ---- earth ----
