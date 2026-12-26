@@ -1,5 +1,5 @@
 """Amber Vale put together inside Unreal, out of rong.py's numbers and the parts of dung_rung.py: level /Game/Map/AmberVale/AmberVale. The first map (/Game/Rung/AmberFord) is not touched. go(say, stages...) as there.
-Stages: stuff, bodies(only), begin, ground, water, places, trees, scatter, light, village (the chair's Oakheart, lang/)."""
+Stages: flower_stuff, flowers (hoa.py), stuff, bodies(only), begin, ground, water, places, trees, scatter, light, village (the chair's Oakheart, lang/)."""
 import json, math, os, sys, time, traceback
 import unreal
 import chat, nhap, dung_rung as d
@@ -119,6 +119,37 @@ def scatter():
             if j >= 0 and math.hypot(max(abs(x) - w / 2, 0), max(abs(y) - w / 2, 0)) > 15500: continue
             a = folder(actors.spawn_actor_from_class(unreal.PCGVolume, V(x, y, 500)), 'DuoiTan', 'DuoiTan_%d%d' % (i, j)); b = a.get_actor_bounds(False)[1]; q = a.get_actor_scale3d(); a.set_actor_scale3d(V(q.x * w / 2 / b.x, q.y * w / 2 / b.y, q.z * 4000 / b.z)); c = a.get_component_by_class(unreal.PCGComponent); c.set_graph(g); c.call_method('GenerateLocal', (True,))
     say('scatter %.0f s' % (time.time() - t))
+PHOTOS = ('periwinkle_plant', 'dandelion_01', 'flower_heliophila', 'flower_gazania', 'flower_ursinia', 'flower_empodium', 'flower_stinkkruid')
+def flower_stuff():      # the sculpted flowers (hoa.py) and the photographed ones
+    global KIND; table = {'leaf': mat('M_La'), 'leafage': mat('M_LaBui')}; names = sorted({f[:-4] for f in os.listdir(SRC) if f.endswith('.glb') and f.split('_')[0] in ('chuong', 'luu', 'cuc', 'anh', 'thach', 'co', 'nam', 'hong') and f[:-4].split('_')[-1].isdigit()})
+    for n in names:
+        nhap.bring([(SRC + '/%s.glb' % n, NAN + n)])
+        for p in lib.list_assets(NAN + n, True):
+            o = lib.load_asset(p)
+            if isinstance(o, unreal.StaticMesh): dress(o, table); s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s)
+        lib.save_directory(NAN + n, False, True)
+    nhap.models(PHOTOS, say, 300)
+    for n in PHOTOS:
+        for p in lib.list_assets(d.MAU + n, True):
+            o = lib.load_asset(p)
+            if isinstance(o, unreal.StaticMesh): s = o.get_editor_property('nanite_settings'); put(s, enabled=True, shape_preservation=unreal.NaniteShapePreservation.PRESERVE_AREA); o.set_editor_property('nanite_settings', s)
+        lib.save_directory(d.MAU + n, False, True)
+    say('flowers', len(names), '+', len(PHOTOS))
+def flowers():
+    """the beds and the single flowers of hoa.json, each kind one body laid many times; what would stand in or on something is left out: a ray from above has to meet the land first"""
+    clear('Hoa'); t = time.time(); l = json.load(open(SRC + '/hoa.json')); w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); n = gone = 0; sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem); fn = unreal.SubobjectDataBlueprintFunctionLibrary; none = unreal.DrawDebugTrace.NONE
+    for kind, at in sorted(l.items()):
+        if kind[0] == '@': meshes = [o for o in map(lib.load_asset, sorted(lib.list_assets(d.MAU + kind[1:], True))) if isinstance(o, unreal.StaticMesh)]
+        else: meshes = [body(k) for k in ((kind,) if kind != 'gold' else ('gold_0', 'gold_1'))]
+        sets = [[] for _ in meshes]
+        for i, (x, y, z, a, s) in enumerate(at):
+            p = P(x, y, z); hit = unreal.SystemLibrary.line_trace_single(w, p + V(0, 0, 260), p - V(0, 0, 60), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], none, True); r = hit.to_tuple() if hit else None
+            if r and r[0] and (r[4].z > p.z + 14): gone += 1; continue
+            sets[i % len(meshes)].append(unreal.Transform(p, unreal.Rotator(0, 0, a), V(s, s, s))); n += 1
+        for o, T in zip(meshes, sets):
+            if not T or not o: continue
+            a = folder(actors.spawn_actor_from_class(unreal.Actor, V()), 'Hoa', kind); h = sub.k2_gather_subobject_data_for_instance(a); new, why = sub.add_new_subobject(unreal.AddNewSubobjectParams(parent_handle=h[0], new_class=unreal.InstancedStaticMeshComponent)); c = fn.get_object(sub.k2_find_subobject_data_from_handle(new)); c.set_static_mesh(o); c.set_collision_profile_name('NoCollision'); c.set_cast_shadow(kind.startswith(('chuong', 'hong', 'co', 'thach', 'gold', 'anh'))); c.add_instances(T, False, True); c.set_editor_property('instance_end_cull_distance', 9000 if kind.startswith(('nam', 'luu', 'cuc', '@')) else 16000)
+    say('flowers', n, 'left out', gone, '%.0f s' % (time.time() - t))
 def light(): d.light(); north()
 def north():
     """the crow's land has an air of its own: colder, darker, mist lying among the graves and in the gorge; and the place where the Crow Knight waits"""

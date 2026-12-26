@@ -32,7 +32,7 @@ def wall(line, top, foot, sea=None, lie=None, grassy=1., **k):      # grassy: wh
     P, tone, o = face(line, top, foot, sea, **k); n = len(line); q = P[:, 0]
     if lie:      # the turf on the edge lies on the land behind it, whichever way that falls, and dives under it at the end
         back = []
-        for u, dz in ((2.4, -.9), (2., -.25), (1.6, -.02), (1.2, .06), (.8, .09), (.4, .10), (.0, .06)): p = line - o * u; z = gaussian_filter1d(lie(*p.T), 1.2, mode='nearest') + dz; back.append(np.c_[p, mix(top + .02, z, smooth(.1, 1.2, u))])
+        for u, dz in ((2.4, -.9), (2., -.25), (1.6, -.02), (1.2, .06), (.8, .09), (.4, .10), (.0, .06)): p = line - o * u; z = np.minimum(gaussian_filter1d(lie(*p.T), 1.2, mode='nearest') + dz, top + .35 - .25 * u); back.append(np.c_[p, mix(top + .02, z, smooth(.1, 1.2, u))])
         P = np.concatenate([np.stack(back, 1), P], 1); tone = np.concatenate([np.repeat(tone[:, :1], len(back), 1) * .8, tone], 1); return sheet(Body(), P, warm(P, tone), turf=len(back), grassy=grassy * smooth(1.6, 3.4, np.asarray(top) - (sea if sea is not None else -1e3)))
     back = [np.c_[q[:, :2] - o * w, q[:, 2] + dz] for w, dz in ((3.2, -1.1), (2.2, -.30), (1.1, .0), (.45, .06))]; P = np.concatenate([np.stack(back, 1), P], 1); tone = np.concatenate([np.repeat(tone[:, :1], 4, 1) * .8, tone], 1); return sheet(Body(), P, warm(P, tone), turf=4)
 def needle(seed, H=19., R0=4.6):      # a stack left standing in the sea: a tall leaning tooth of the same beds
