@@ -258,8 +258,9 @@ def cabin(seed, L=6., W=4.4):      # a log house: walls of round logs, a shake r
             u = (c + .5) / 13; x = -L / 2 - .65 + rs.rand() * .1
             while x < L / 2 + .6:
                 w = rs.uniform(.16, .34); y = sg * (W / 2 + .55) * (1 - u); z = top + rise + .16 - abs(y) * np.tan(ang); T = np.array([[1, 0, 0], [0, np.cos(ang) * -sg, np.sin(ang) * sg], [0, np.sin(ang), np.cos(ang)]]); T[:, 0] *= np.sign(np.linalg.det(T)); lift = rs.uniform(.0, .03)
-                if rs.rand() > .025: M.append(T @ np.linalg.qr(np.eye(3) + rs.normal(size=(3, 3)) * .02)[0] * 1.); P.append((x + w / 2, y, z + lift)); H.append((w / 2 * .97, sl / 13 * .72, .022)); C.append(np.array((.40, .37, .34)) * rs.uniform(.6, 1.1))
+                if rs.rand() > -1: M.append(T @ np.linalg.qr(np.eye(3) + rs.normal(size=(3, 3)) * .02)[0] * 1.); P.append((x + w / 2, y, z + lift)); H.append((w / 2 * .97, sl / 13 * .72, .022)); C.append(np.array((.40, .37, .34)) * rs.uniform(.6, 1.1))
                 x += w
+        for c in range(9): u = (c + .5) / 9; y = sg * (W / 2 + .5) * (1 - u); z = top + rise + .09 - abs(y) * np.tan(ang); b.beam('plank', (-L / 2 - .55, y, z), (L / 2 + .55, y, z), sl / 9 * 1.03, .03, np.array(WOOD) * .62, up=(0, sg * np.sin(ang), np.cos(ang)))      # boards under the shakes: no daylight between them
     M = np.array(M); d = np.linalg.det(M) < 0; M[d, :, 0] *= -1; b.stamp('plank', khoi.BOX, M, P, np.array(H), np.array(C)); pole(b, (-L / 2 - .7, 0, top + rise + .2), (L / 2 + .7, 0, top + rise + .2), .1, np.array(WOOD) * .8)
     for y in (-W / 2, W / 2): [pole(b, (x, y, top), (x, y * .02, top + rise + .1), .07, WOOD, n=8) for x in (-L / 2 - .5, L / 2 + .5)]
     for i in range(5): b.beam('plank', (door[0] + .1 + i * .2, -W / 2 + .02, .22), (door[0] + .1 + i * .2, -W / 2 + .02, 2.2), .05, .19, np.array(WOOD) * rs.uniform(.7, 1.), up=(1, 0, 0))
