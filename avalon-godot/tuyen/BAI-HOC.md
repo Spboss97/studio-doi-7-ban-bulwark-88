@@ -126,3 +126,9 @@ Trong game: phím **F** hiện FPS, bấm tiếp để chọn tối đa 60, tố
 ## Từ điển có khóa là node đã xóa (24/12)
 
 `for b in tu_dien` mà khóa là node đã bị `free` thì có thể **lặp vô tận** (đo được: 128 khóa, vòng lặp không dừng) hoặc bỏ sót khóa. Game đứng hình, không báo lỗi. Hãy dùng `get_instance_id()` làm khóa, hoặc xóa khóa ngay khi vật thể biến mất. Mã chơi thật đã rà ngày 24/12, không có chỗ nào mắc.
+
+## Thế đỡ và sáu món vũ khí của Cai (26/12)
+- Hết đòn phải hoà dần về thế đứng. Thiếu một lần hoà là tay nhảy 37 cm trong một khung hình; kiếm che được lỗi này vì đòn của nó kết thúc gần thế đứng.
+- Điểm bắt đầu hoà là tư thế gốc của động tác, không phải tư thế đã né áo, nếu không phần né bị cộng hai lần.
+- Lấy vũ khí sau lưng: nắm vào cán ở đúng chỗ tay chạm tới, vòng qua vai rồi mới trượt về chỗ cầm. Nối thẳng hai vị trí thì cán xuyên người.
+- Thử từng món với áo giáp có khiên: khiên chỉ cầm cùng kiếm.

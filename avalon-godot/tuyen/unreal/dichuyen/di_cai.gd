@@ -8,9 +8,18 @@ const L_FWD := 2.7; const L_SIDE := 2.1; const L_BACK := 1.75            # with 
 const ACC := 13.0; const STOP := 15.0; const TURN := 9.5; const TURN_FAST := 5.2      # radians a second; slower when he sprints
 const ROLL := {"long": 0.74, "far": 3.7, "safe": [0.02, 0.45]}; const SIDE := {"long": 0.46, "far": 2.2, "safe": [0.03, 0.27]}
 const KEEP_ASK := 0.24           # a key pressed too early is remembered this long
-const BLOWS := ["slash1", "slash2", "stab"]; const REACH := 1.75; const LUNGE := 1.05
+const BLOWS := ["slash1", "slash2", "stab"]; const LUNGE := 1.05
+## What he fights with. tip: how far the end is from the fist; reach: where he wants the foe when he strikes; guard: where the weapon is held against a blow
+## (at: the middle of the main fist, from the breastbone; to: where the shaft looks; r, l: where along the shaft the two hands are; turn: -1 when the left thumb looks the other way)
+const KITS := {
+	"kiem": {"main": "kiem", "hand": "r", "tip": 0.715, "reach": 1.62, "guard": {"at": Vector3(-0.12, -0.05, 0.37), "to": Vector3(0.50, 0.86, 0.02), "r": 0.0, "l": -0.088, "turn": 1}},
+	"dao": {"main": "dao_r", "second": "dao_l", "hand": "r", "tip": 0.40, "reach": 1.35, "guard": {"at": Vector3(-0.115, 0.06, 0.35), "to": Vector3(0.62, 0.78, 0.04), "at2": Vector3(0.115, 0.06, 0.39), "to2": Vector3(-0.62, 0.78, 0.04)}},
+	"riu": {"main": "riu", "hand": "r", "both": [-0.26, 0.26], "tip": 0.36, "reach": 1.55, "guard": {"at": Vector3(-0.19, 0.06, 0.36), "to": Vector3(0.93, 0.36, 0.0), "r": -0.20, "l": 0.16, "turn": -1}},
+	"thuong": {"main": "thuong", "hand": "r", "both": [-0.42, 0.30], "tip": 0.55, "reach": 1.85, "guard": {"at": Vector3(-0.23, 0.05, 0.36), "to": Vector3(0.94, 0.34, 0.0), "r": -0.20, "l": 0.24, "turn": -1}},
+	"gay": {"main": "gay", "hand": "r", "both": [-0.90, 0.50], "tip": 0.29, "reach": 1.65, "always": true, "guard": {"at": Vector3(-0.22, 0.12, 0.36), "to": Vector3(-0.72, 0.69, 0.0), "r": 0.0, "l": -0.42, "turn": 1}},
+	"cung": {"main": "cung", "hand": "l", "tip": 0.58, "reach": 7.0, "far": true, "guard": {"at": Vector3(0.05, 0.02, 0.40), "to": Vector3(-0.42, 0.90, 0.0), "l": 0.0}}}
 
-var ask := {"go": Vector3.ZERO, "walk": false, "sprint": false, "roll": false, "side": false, "hit": false, "draw": false, "stow": false}
+var ask := {"go": Vector3.ZERO, "walk": false, "sprint": false, "roll": false, "side": false, "hit": false, "draw": false, "stow": false, "block": false}
 var foe: Node3D                  # whom he has in his eye
 var at := Vector3.ZERO; var yaw := 0.0; var vel := Vector3.ZERO; var state := "free"; var t := 0.0; var armed := 0.0; var safe := false; var combo := 0
 signal strikes(blow: String)
@@ -32,23 +41,32 @@ func setup(sk: Skeleton3D, mau: Dictionary, parts: Dictionary) -> void:
 		var ff: Array = c.feet.map(func(f): return [Vector3(f[0][0], 0, f[0][1]), Vector3(f[1][0], 0, f[1][1])]); var top := 0
 		for i in n: if ff[i][0].z > ff[top][0].z: top = i
 		clips[k] = {"n": n, "hip": hips, "rot": rot, "feet": ff, "lead": float(top) / (n - 1)}
-	strike = mau.strike; held = Transform3D(Basis(Quaternion(mau.held.quat[0], mau.held.quat[1], mau.held.quat[2], mau.held.quat[3])), Vector3(mau.held.at[0], mau.held.at[1], mau.held.at[2]))
+	strike = mau.strike; kit = mau.get("kit", "kiem"); K = KITS[kit]; nock = mau.get("nock", {}); take_t = mau.take; draw_t = mau.draws; var fist := func(h: Dictionary) -> Transform3D: return Transform3D(Basis(Quaternion(h.quat[0], h.quat[1], h.quat[2], h.quat[3])), Vector3(h.at[0], h.at[1], h.at[2]))
+	hold_in = {"r": fist.call(mau.held)}; var h: Dictionary = mau.held; hold_in["l"] = fist.call(mau.held_l) if mau.get("held_l") else fist.call({"quat": [h.quat[0], -h.quat[1], -h.quat[2], h.quat[3]], "at": [-h.at[0], h.at[1], h.at[2]]}); held = hold_in[K.hand]
 	var G := func(n): return skel.get_bone_global_rest(B[n])
 	L1 = G.call("lThigh").origin.distance_to(G.call("lShin").origin); L2 = G.call("lShin").origin.distance_to(G.call("lFoot").origin)
 	for s in "lr":
 		var a: Transform3D = G.call(s + "Foot"); var b: Vector3 = G.call(s + "Toe").origin; var str_ := Basis(Vector3.UP, -0.19 if s == "l" else 0.16)      # as he was made his boots look 17 degrees outwards: 7 are enough
 		ball[s] = {"up": Vector3(0, a.origin.y - 0.0, 0), "back": str_ * (a.origin - Vector3(b.x, 0, b.z)), "basis": str_ * a.basis, "toe": str_ * G.call(s + "Toe").basis, "h": b.y}
-	for n in parts: _hang(n, parts[n], mau.rest[n])
+	for n in parts: _hang(n, parts[n], mau.rest.get(n, {}))
+	if kit != "kiem": both_hands = true      # the shield goes with the sword only, else it hangs on his back
+	if K.has("always"): in_hand = true; armed = 1.0
 	hipy = clips.idle_tay.hip[0].y; for i in 2: var f := _home(i, at, yaw); feet.append({"p": f, "yaw": yaw, "air": false, "u": 0.0, "p0": f, "y0": yaw, "to": f, "ty": yaw, "T": 0.3, "own": false, "h": 0.08, "wait": 0.0, "pitch0": 0.0, "age": 0.0})
 	cape = Cape.new(); cape.about(skel, B); cape.hands = [[B.lHand, _finger("l")], [B.rHand, _finger("r")]]
 
 func _hang(n: String, thing: Node3D, r: Dictionary) -> void:      # Blender (x left, y back, z up) -> here (x left, y up, z ahead)
+	if r.is_empty(): skel.add_child(thing); if n == K.main: sword = thing; rest_bone = B.chest
+	if r.is_empty(): return
 	var m := Basis(Vector3(r.turn[0][0], r.turn[1][0], r.turn[2][0]), Vector3(r.turn[0][1], r.turn[1][1], r.turn[2][1]), Vector3(r.turn[0][2], r.turn[1][2], r.turn[2][2])); var c := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
 	var w := Transform3D(c * m * c.inverse(), Vector3(r.at[0], r.at[2], -r.at[1])); var loc: Transform3D = skel.get_bone_global_rest(B[r.bone]).affine_inverse() * w
-	if n == "kiem": sword = thing; sword_rest = loc; skel.add_child(thing); sword_now = loc; return
+	if n == K.main: sword = thing; sword_rest = loc; rest_bone = B[r.bone]; skel.add_child(thing); sword_now = loc; return
+	if n == K.get("second", ""): sword2 = thing; sword2_rest = loc; skel.add_child(thing); return
+	if n in ["bao_dao_l", "bao_dao_r"]: tubes[0 if n.ends_with("l") else 1] = [B[r.bone], loc * Vector3(0, 0, 0), loc * Vector3(0, 0.43, 0), 0.0]
+	if n == "ong_ten": tubes[1] = [B[r.bone], loc * Vector3(0, 0.12, 0), loc * Vector3(0, 0.80, 0), 0.030]
 	if n == "bao_kiem": case_ = thing; case_rest = loc; skel.add_child(thing); thing.transform = loc; return
 	var ba := BoneAttachment3D.new(); skel.add_child(ba); ba.bone_name = r.bone; ba.add_child(thing); thing.transform = loc
 
+var kit := "kiem"; var K := {}; var nock := {}; var take_t := 0.30; var draw_t := 0.77; var hold_in := {}; var rest_bone := 0; var sword2: Node3D; var sword2_rest: Transform3D; var sword2_now: Transform3D; var tubes := [[], []]
 static func ease_(x: float) -> float: x = clampf(x, 0, 1); return x * x * (3 - 2 * x)
 static func bump(x: float, a: float, b: float, c: float, d: float) -> float: return ease_((x - a) / (b - a)) * (1.0 - ease_((x - c) / (d - c)))
 static func ahead(y: float) -> Vector3: return Vector3(sin(y), 0, cos(y))
@@ -65,8 +83,8 @@ func begin(s: String, d := {}) -> void: state = s; t = 0.0; act = d
 func step(dt: float) -> void:
 	clock += dt; t += dt; for k in early: if ask[k]: early[k] = clock
 	var hot := func(k): return clock - early[k] < KEEP_ASK
-	if (ask.draw or (ask.hit and not in_hand)) and drawn_t < 0 and not in_hand: drawn_t = 0.0
-	if ask.stow and in_hand and stow_t < 0 and state == "free": stow_t = 0.0
+	if (ask.draw or ((ask.hit or ask.block) and not in_hand)) and drawn_t < 0 and not in_hand: drawn_t = 0.0
+	if ask.stow and in_hand and not K.has("always") and stow_t < 0 and state == "free": stow_t = 0.0
 	safe = false; var can_dodge: bool = state == "free" or (state == "blow" and (t > act.strike + 0.12 or t < 0.08)); var can_hit: bool = in_hand and drawn_t < 0 and (state == "free" or (state == "blow" and t > act.strike + 0.15) or (state in ["roll", "side"] and t > act.long - 0.14))
 	if can_dodge and (hot.call("roll") or hot.call("side")):
 		var kind := "roll" if hot.call("roll") else "side"; early.roll = -9.0; early.side = -9.0; var dir: Vector3 = ask.go.normalized() if ask.go.length() > 0.2 else -ahead(yaw); var k: Dictionary = ROLL if kind == "roll" else SIDE
@@ -78,14 +96,18 @@ func step(dt: float) -> void:
 		"free": _free(dt)
 		"roll", "side": _dodge(dt)
 		"blow": _blow_go(dt)
+		"parry":      # the blow fell on his guard: it drives him back half a step, the guard stays up
+			vel = vel.move_toward(Vector3.ZERO, 7 * dt); at += vel * dt; if is_instance_valid(foe): yaw = turn_(yaw, toward(to_foe()), TURN * 0.5 * dt)
+			if t > 0.34: begin("free")
 		"hurt":
 			vel = vel.move_toward(Vector3.ZERO, 12 * dt); at += vel * dt
 			if t > 0.45: begin("free")
 	if state == "free" and t > 0.5: combo = 0
+	block_k = move_toward(block_k, 1.0 if ask.block and in_hand and drawn_t < 0 and stow_t < 0 and state in ["free", "parry"] else 0.0, dt / 0.18); jolt = maxf(jolt - dt / 0.34, 0.0)
 	_legs(dt); _pose(dt)
 
 func _free(dt: float) -> void:
-	var go: Vector3 = ask.go; var much := minf(go.length(), 1.0)
+	var go: Vector3 = ask.go; var much := minf(go.length(), 1.0) * (1.0 - 0.45 * block_k)
 	if locked():
 		yaw = turn_(yaw, toward(to_foe()), TURN * 0.8 * dt); var want := Vector3.ZERO
 		if much > 0.1: var d := go.normalized(); var c := d.dot(ahead(yaw)); var top := lerpf(L_SIDE, L_FWD, c) if c > 0 else lerpf(L_SIDE, L_BACK, -c); want = d * top * much
@@ -99,6 +121,12 @@ func _free(dt: float) -> void:
 		vel = vel.move_toward(ahead(yaw) * sp, 26 * dt)
 	at += vel * dt
 
+var block_k := 0.0; var jolt := 0.0
+func guards(from: Vector3) -> bool: var d := from - at; return block_k > 0.6 and absf(wrapf(toward(d) - yaw, -PI, PI)) < 1.15      # only what comes from ahead
+func parry(from: Vector3, heavy := false) -> void:
+	_snap(); begin("parry"); jolt = 1.0; var d := at - from; d.y = 0; d = d.normalized(); vel = d * (2.3 if heavy else 1.5); going = false; var end := at + d * (0.34 if heavy else 0.15); var i := 0 if (feet[0].p - feet[1].p).dot(d) > 0 else 1
+	if feet[1 - i].air: i = 1 - i
+	_lift(i, _home(i, end, yaw) + d * 0.08, yaw, 0.17, 0.0, 0.05); if heavy: _lift(1 - i, _home(1 - i, end, yaw), yaw, 0.18, 0.17, 0.05)
 func hurt(from: Vector3) -> void:
 	_snap(); begin("hurt"); var d := at - from; d.y = 0; vel = d.normalized() * 2.6; going = false; var end := at + d.normalized() * 0.28; var i := 0 if (feet[0].p - feet[1].p).dot(d) > 0 else 1
 	if feet[1 - i].air: i = 1 - i
@@ -108,11 +136,11 @@ func _dodge(dt: float) -> void:
 	var k: Dictionary = ROLL if state == "roll" else SIDE; safe = t > k.safe[0] and t < k.safe[1]; var x: float = clampf(t / act.long, 0, 1); var gone: float = act.far * lerpf(ease_(x), 1.0 - pow(1.0 - x, 1.9), 0.55) if state == "side" else act.far * (0.5 * x + 0.5 * ease_(x * 1.1)); var d: float = gone - act.gone; act.gone = gone; vel = act.dir * d / dt; at += act.dir * d
 	if state == "roll": yaw = turn_(yaw, act.yaw, 16 * dt)
 	elif is_instance_valid(foe): yaw = turn_(yaw, toward(to_foe()), TURN * 0.6 * dt)
-	if t >= act.long: vel = act.dir * minf(vel.length(), JOG * 0.6) if ask.go.length() > 0.2 else Vector3.ZERO; begin("free")
+	if t >= act.long: vel = act.dir * minf(vel.length(), JOG * 0.6) if ask.go.length() > 0.2 else Vector3.ZERO; _snap(); begin("free")
 
 func _blow(b: String) -> void:
 	_snap(); var st: float = strike[b]; var long: float = (clips[b].n - 1) / 30.0; var far := 0.35; var dir: Vector3 = ask.go.normalized() if ask.go.length() > 0.2 else ahead(yaw)
-	if is_instance_valid(foe): var d := to_foe().length(); far = clampf(d - REACH + 0.25, 0.0, LUNGE) if d < REACH + LUNGE + 0.6 else 0.5; dir = to_foe().normalized()
+	if is_instance_valid(foe): var d := to_foe().length(); far = clampf(d - K.reach + 0.25, 0.0, 0.0 if K.has("far") else LUNGE) if d < K.reach + LUNGE + 0.6 else 0.5; dir = to_foe().normalized()
 	begin("blow", {"name": b, "strike": st, "long": long, "far": far, "dir": dir, "gone": 0.0, "done": false})
 	var y := toward(dir); var end: Vector3 = at + dir * far; var f: Array = clips[b].feet[mini(roundi(st * 30), clips[b].n - 1)]; var want := [end + Basis(Vector3.UP, y) * f[0], end + Basis(Vector3.UP, y) * f[1]]; var need := [feet[0].p.distance_to(want[0]), feet[1].p.distance_to(want[1])]; var first := 0 if need[0] > need[1] else 1
 	if feet[1 - first].air: first = 1 - first
@@ -122,7 +150,7 @@ func _blow_go(dt: float) -> void:
 	if is_instance_valid(foe) and t < act.strike - 0.08: yaw = turn_(yaw, toward(to_foe()), TURN * dt)      # he turns only before it falls
 	var gone: float = act.far * ease_(t / act.strike); at += act.dir * (gone - act.gone); vel = act.dir * (gone - act.gone) / dt; act.gone = gone
 	if not act.done and t >= act.strike: act.done = true; strikes.emit(act.name); var q: Array = act.second; if not feet[q[0]].air and feet[q[0]].p.distance_to(q[1]) > 0.10: _lift(q[0], q[1], q[2], 0.24, 0.0, 0.07)
-	if t >= act.long: begin("free")
+	if t >= act.long: _snap(); begin("free")
 
 # ---- the feet -----------------------------------------------------------------------------------------------------------------
 func _lift(i: int, to: Vector3, y: float, T: float, wait := 0.0, h := 0.09) -> void: var f := feet[i]; f.to = to; f.ty = y; f.T = maxf(T, 0.12); f.wait = wait; f.h = h; f.own = true; f.air = f.air and wait <= 0; if wait <= 0: _off(f)
@@ -184,7 +212,9 @@ func _stand(f: Dictionary, sp: float) -> void:
 	f.pitch = land + off
 
 # ---- the body -----------------------------------------------------------------------------------------------------------------
-func _snap() -> void: up_from = []; for b in bones: up_from.append(skel.get_bone_pose_rotation(b)); up_k = 0.0
+var raw := {}
+func _snap() -> void:      # what the next motion starts from. The arms: as the motion had them, before they gave way to his clothes (that is done anew every time)
+	up_from = []; up_k = 0.0; for b in bones: up_from.append(raw[b] if raw.has(b) and state != "roll" else skel.get_bone_pose_rotation(b))
 func sample(c: String, x: float, loop := false) -> Array:      # -> turns of all bones, place of the hips. x in frames
 	var k: Dictionary = clips[c]; var n: int = k.n; if loop: x = fposmod(x, n - 1)
 	x = clampf(x, 0, n - 1.001); var a := int(x); var f := x - a; var m := bones.size(); var out := []; out.resize(m)
@@ -218,8 +248,8 @@ func _ankle(i: int, lift := 0.0) -> Transform3D:      # where the ankle is when 
 
 func _pose(dt: float) -> void:
 	transform = Transform3D(Basis(Vector3.UP, yaw), at); idle_t += dt; var sp := vel.length(); var inv := transform.affine_inverse()
-	if drawn_t >= 0: drawn_t += dt; if not in_hand and drawn_t >= 0.30: in_hand = true; glide = 0.0
-	if drawn_t > 0.77: drawn_t = -1.0; _snap()
+	if drawn_t >= 0: drawn_t += dt; if not in_hand and drawn_t >= take_t: in_hand = true; glide = 0.0
+	if drawn_t > draw_t: drawn_t = -1.0; _snap()
 	if stow_t >= 0:
 		stow_t += dt
 		if in_hand and stow_t >= 0.50: in_hand = false; glide = 0.0
@@ -235,11 +265,13 @@ func _pose(dt: float) -> void:
 		"blow": P = sample(act.name, t * 30)
 		"hurt": P = sample("hit_kiem", t * 30)
 		"side": P = mix(P, sample("dash_kiem", 4 + t * 12), 0.55 * bump(t, 0, 0.10, 0.26, 0.46)); down = 0.13 * bump(t, 0, 0.12, 0.22, 0.46)
+	down += 0.045 * ease_(block_k) + 0.03 * bump(1 - jolt, 0, 0.12, 0.2, 1.0) * float(jolt > 0)
 	if drawn_t >= 0:      # drawing goes on over walking: the trunk and arms only
-		var R := sample("rut", drawn_t * 30); var w := bump(drawn_t, 0, 0.08, 0.68, 0.77); var hipq: Quaternion = P[0][0]; P = mix(P, R, w); P[0][0] = hipq
-	if stow_t >= 0: var R := sample("rut", (0.77 - stow_t) * 30); var w := bump(stow_t, 0, 0.1, 0.68, 0.8); var hipq: Quaternion = P[0][0]; P = mix(P, R, w); P[0][0] = hipq
+		var R := sample("rut", drawn_t * 30); var w := bump(drawn_t, 0, 0.08, draw_t - 0.24, draw_t); var hipq: Quaternion = P[0][0]; P = mix(P, R, w); P[0][0] = hipq
+	if stow_t >= 0: var R := sample("rut", (draw_t - stow_t) * 30); var w := bump(stow_t, 0, 0.1, 0.68, 0.8); var hipq: Quaternion = P[0][0]; P = mix(P, R, w); P[0][0] = hipq
 	up_k = minf(up_k + dt / 0.13, 1.0)
 	for i in bones.size(): skel.set_bone_pose_rotation(bones[i], up_from[i].slerp(P[0][i], ease_(up_k)) if up_k < 1 else P[0][i])
+	for n in ["Shldr", "ForeArm", "Hand"]: for s in "lr": raw[B[s + n]] = skel.get_bone_pose_rotation(B[s + n])
 	# he leans into his speeding up and slowing down, and into a turn
 	var acc := (vel - last_vel) / dt; last_vel = vel; if state != "free": acc = Vector3.ZERO
 	var goal := acc.limit_length(14) * 0.012 + vel * 0.012; if state == "side": goal = act.dir * 0.30 * bump(t, 0, 0.1, 0.2, 0.42)
@@ -272,7 +304,7 @@ func _pose(dt: float) -> void:
 	if state == "roll": _tumble(hip)
 	else:
 		for i in 2: _foot(i, inv * _ankle(i), dt)
-	hung_ = _case(dt); _arms_out(dt); _elbows(dt); _blade(dt)
+	hung_ = _case(dt); _arms_out(dt); _clear_of_him(dt); _both(dt); _guard_up(dt); _elbows(dt); _blade(dt); _shield(dt)
 	if skirt: skirt.bar = cape.sheath; skirt.step(dt)
 	cape.skirt = skirt
 	cape.step(dt)
@@ -308,13 +340,28 @@ func shield_up(d: Dictionary) -> void:
 	var m: Array = d.back; back_rest = skel.get_bone_global_rest(B.chest).affine_inverse() * Transform3D(Basis(Vector3(m[0][0], m[1][0], m[2][0]), Vector3(m[0][1], m[1][1], m[2][1]), Vector3(m[0][2], m[1][2], m[2][2])), Vector3(m[0][3], m[1][3], m[2][3])); plate = [Vector3(d.mid[0], d.mid[1], d.mid[2]), d.wide, d.high]
 func _shield(dt: float) -> void:
 	if shield < 0: return
+	if kit in ["riu", "thuong", "cung"]: skel.set_bone_pose_scale(shield, Vector3.ONE * 0.0001); return      # his back already carries the weapon: no shield with these
 	back_k = move_toward(back_k, 1.0 if both_hands else 0.0, dt / 0.35); if clock_s == 0.0 and both_hands: back_k = 1.0
 	clock_s += dt; var fa := skel.get_bone_global_pose(B.lForeArm); var arm := Transform3D(fore0[0], fa.origin) if fore0[0] != Basis.IDENTITY else fa; var on := skel.get_bone_global_pose(B.chest) * back_rest; var e := ease_(back_k); cape.plate = []
+	if shield_k > 0 and block_k > 0: var gg := arm.orthonormalized().interpolate_with(shield_at.orthonormalized(), shield_k); var ll := fa.orthonormalized().affine_inverse() * gg; skel.set_bone_pose_position(shield, ll.origin); skel.set_bone_pose_rotation(shield, ll.basis.get_rotation_quaternion()); return
+	if rim_s.is_empty(): var back := (skel.get_bone_global_rest(B.chest) * back_rest).affine_inverse(); for x in [-1.0, -0.7, 0.0, 0.7, 1.0]: for y in [-1.0, -0.7, 0.0, 0.7, 1.0]: if absf(x) + absf(y) >= 1.0 and absf(x * y) < 0.6: rim_s.append(back * (plate[0] + Vector3(x * plate[1], y * plate[2], 0) / 0.92)); rim_s.append(back * (plate[0] + Vector3(x * plate[1], y * plate[2], -0.05) / 0.92))
+	if e <= 0:      # when he rolls, its rim turns up from the ground
+		var g0 := arm.orthonormalized(); var piv := fa.origin.lerp(skel.get_bone_global_pose(B.lHand).origin, 0.5); var R := Basis.IDENTITY
+		for n in 6:
+			var low := 0.015; var at_ := Vector3.ZERO; for q in rim_s: var w: Vector3 = piv + R * (g0 * q - piv); if w.y < low: low = w.y; at_ = w - piv
+			if at_ == Vector3.ZERO: break
+			var ax := at_.cross(Vector3.UP); if ax.length() < 1e-3: break
+			R = Basis(ax.normalized(), clampf((0.018 - low) / ax.length(), 0, 0.4)) * R
+		rim_q = rim_q.slerp(R.get_rotation_quaternion(), 1 - exp(-40 * dt))
+		if rim_q.get_angle() > 0.002:
+			var g1 := Transform3D(Basis(rim_q) * g0.basis, piv + Basis(rim_q) * (g0.origin - piv)); var deep := 0.0
+			for q in rim_s: deep = maxf(deep, 0.012 - (g1 * (q as Vector3)).y)
+			g1.origin.y += minf(deep, 0.12); var l1 := fa.orthonormalized().affine_inverse() * g1; skel.set_bone_pose_position(shield, l1.origin); skel.set_bone_pose_rotation(shield, l1.basis.get_rotation_quaternion()); return
 	if e <= 0: skel.set_bone_pose_position(shield, Vector3.ZERO); skel.set_bone_pose_rotation(shield, (fa.basis.orthonormalized().inverse() * arm.basis.orthonormalized()).get_rotation_quaternion()); return
 	var g := arm.orthonormalized().interpolate_with(on.orthonormalized(), e); g.origin += (skel.get_bone_global_pose(B.chest).basis * skel.get_bone_global_rest(B.chest).basis.inverse() * Vector3(0.34, 0.20, -0.10)) * sin(e * PI)      # round the left shoulder, not through it
 	var l := fa.orthonormalized().affine_inverse() * g; skel.set_bone_pose_position(shield, l.origin); skel.set_bone_pose_rotation(shield, l.basis.get_rotation_quaternion())
 	if e > 0.8: var c := skel.get_bone_global_pose(B.chest); var up := (c.basis * skel.get_bone_global_rest(B.chest).basis.inverse()).orthonormalized(); cape.plate = [c * (skel.get_bone_global_rest(B.chest).affine_inverse() * plate[0]), up * Vector3.BACK * -1.0, up * Vector3.UP, plate[1], plate[2]]
-var clock_s := 0.0
+var clock_s := 0.0; var rim_s := []; var rim_q := Quaternion.IDENTITY
 
 var hull := []; var raised := 0.0; var arm_out := [Vector3.ZERO, Vector3.ZERO]
 func _above(hp: Vector3, dt: float) -> void:      # neither his back nor his head nor his knees in the ground
@@ -332,15 +379,19 @@ func _above(hp: Vector3, dt: float) -> void:      # neither his back nor his hea
 func _arms_out(dt: float) -> void:      # hands and wrists stay outside the skirt and the pouches: the whole arm gives way
 	if skirt == null or not skirt.ready_: return
 	var T := cape._round(Transform3D.IDENTITY); if T.is_empty(): return
+	var tb := skel.get_bone_global_pose(B.abdomen2); var tr_ := skel.get_bone_global_rest(B.abdomen2); var trunk := Transform3D(tb.basis * tr_.basis.inverse(), tb.origin)
+	tube_k = move_toward(tube_k, 0.0 if state == "blow" or block_k > 0.3 else 1.0, dt / 0.15)
 	for i in 2:
 		var s: String = "lr"[i]; var e := skel.get_bone_global_pose(B[s + "ForeArm"]); var h := skel.get_bone_global_pose(B[s + "Hand"]); var hd := (h.origin - e.origin).normalized(); var need := Vector3.ZERO
 		for q in [[e.origin.lerp(h.origin, 0.55), 0.060], [e.origin.lerp(h.origin, 0.78), 0.058], [h.origin - hd * 0.01, 0.050], [h * hand_mid(s), 0.050], [h * hand_tip(s), 0.034]]:
 			var p: Vector3 = cape._off(q[0], T, q[1] + 0.024)
-			if i == 0 and hung_.origin != Vector3.ZERO: var c0: Vector3 = hung_ * Vector3(0, -0.02, 0); var ab: Vector3 = hung_ * Vector3(0, CASE, 0) - c0; var m: Vector3 = c0 + ab * clampf((p - c0).dot(ab) / ab.length_squared(), 0, 1); var v: Vector3 = p - m; var r: float = q[1] + 0.030; var far := v.length(); if far < r + NEAR: var sd := pel_side(); v += sd * maxf(0.0, 0.03 - v.dot(sd)); p = p.lerp(m + v.normalized() * maxf(r, far), smoothstep(0.0, 1.0, clampf((r + NEAR - far) / NEAR, 0, 1)))
+			var bl: Vector3 = trunk.affine_inverse() * p; if absf(bl.y - 0.06) < 0.27:      # nor into his belly and chest: he is wider than deep
+				var rx: float = 0.165 + q[1]; var rz: float = 0.140 + q[1]; var fl := Vector2(bl.x / rx, bl.z / rz); var fa := fl.length(); if fa < 1.12 and fa > 0.05 and bl.z > -0.02: var g := 1.12 - fa; g = 1.0 - fa if fa < 0.88 else g * g / 0.48; bl.z += g * rz * clampf(1.4 - absf(fl.x), 0.0, 1.0); p = trunk * bl
+			var hangs: bool = not tubes[i].is_empty() and tube_k > 0.0; if (i == 0 and case_ != null) or hangs: var c0: Vector3 = skel.get_bone_global_pose(tubes[i][0]) * tubes[i][1] if hangs else hung_ * Vector3(0, -0.02, 0); var ab: Vector3 = (skel.get_bone_global_pose(tubes[i][0]) * tubes[i][2] if hangs else hung_ * Vector3(0, CASE, 0)) - c0; var m: Vector3 = c0 + ab * clampf((p - c0).dot(ab) / ab.length_squared(), 0, 1); var v: Vector3 = p - m; var r: float = (q[1] + 0.030 + (float(tubes[i][3]) if hangs else 0.0)) * (ease_(tube_k) if hangs else 1.0); var far := v.length(); if far < r + NEAR: var sd := pel_side() * (1.0 if i == 0 else -1.0); v += sd * maxf(0.0, 0.03 - v.dot(sd)); p = p.lerp(m + v.normalized() * maxf(r, far), smoothstep(0.0, 1.0, clampf((r + NEAR - far) / NEAR, 0, 1)))
 			var d: Vector3 = p - q[0]; if d.length() > need.length(): need = d
 		var w := 26.0; arm_v[i] = (arm_v[i] + (need - arm_out[i]) * w * w * dt) / (1 + 2 * w * dt + w * w * dt * dt); arm_out[i] += arm_v[i] * dt; if arm_out[i].length() < 0.001: continue
 		var sh := skel.get_bone_global_pose(B[s + "Shldr"]).origin; limb(s + "Shldr", s + "ForeArm", s + "Hand", h.origin + arm_out[i].limit_length(0.16), e.origin - (sh + h.origin) * 0.5 + arm_out[i] * 0.5); set_world(s + "Hand", h.basis)
-const NEAR := 0.05
+const NEAR := 0.05; var tube_k := 1.0
 var arm_v := [Vector3.ZERO, Vector3.ZERO]; var fore0 := [Basis.IDENTITY, Basis.IDENTITY]; var hinge_ := {}; var roll_ := [0.0, 0.0]; var roll_up := [0.0, 0.0]; var wrung := [0.0, 0.0]
 static func about(a: Vector3, b: Vector3, n: Vector3) -> float: a -= n * a.dot(n); b -= n * b.dot(n); return 0.0 if a.length() < 1e-5 or b.length() < 1e-5 else atan2(n.dot(a.cross(b)), a.dot(b))
 func _elbows(dt: float) -> void:      # the elbow is a hinge and bends one way only; the hand's turn is spread along the forearm
@@ -421,6 +472,7 @@ func _clear(o: Vector3, d: Vector3, J: Array, side_: Vector3, T: Array) -> Vecto
 const CASE := 0.755      # from the fist to the tip of the scabbard
 var hung_ := Transform3D(); var case_: Node3D; var case_rest: Transform3D; var case_turn := Quaternion.IDENTITY
 func _case(dt: float) -> Transform3D:      # the scabbard hangs on a strap: when he goes over, it lies along his thigh and does not stand up in the air. -> its place
+	if case_ == null: return skel.get_bone_global_pose(rest_bone) * sword_rest
 	var pg := skel.get_bone_global_pose(B.pelvis); var a := pg * sword_rest; var up := pg.basis * skel.get_bone_global_rest(B.pelvis).basis.inverse() * Vector3.UP; var w := 1.0 - ease_((up.y - 0.45) / 0.45); var d0 := a.basis.y.normalized(); var d := d0
 	if w > 0: var th := (skel.get_bone_global_pose(B.lShin).origin - skel.get_bone_global_pose(B.lThigh).origin).normalized(); var sh := (skel.get_bone_global_pose(B.lFoot).origin - skel.get_bone_global_pose(B.lShin).origin).normalized(); d = d0.slerp((th + sh * 0.55).normalized(), w * 0.95).normalized()
 	if skirt and thick_leg == 0.0: for q in skirt.thick_out: thick_leg = maxf(thick_leg, q + 0.004)
@@ -435,9 +487,114 @@ func _case(dt: float) -> Transform3D:      # the scabbard hangs on a strap: when
 	return t_ * a
 func _blade(dt: float) -> void:      # the sword glides from its place into the hand and back
 	if sword == null: return
-	var hung := hung_; cape.sheath = [hung * Vector3(0, 0.05, 0), hung * Vector3(0, CASE, 0)]
-	glide = minf(glide + dt / 0.09, 1.0); var a := hung; var h := skel.get_bone_global_pose(B.rHand) * held; sword.transform = (h.interpolate_with(a, glide) if not in_hand else a.interpolate_with(h, glide)).orthonormalized()
-func tip() -> Vector3: return skel.global_transform * sword.transform * Vector3(0, 0.715, 0)
+	var hung := hung_; cape.sheath = [hung * Vector3(0, 0.05, 0), hung * Vector3(0, CASE, 0)] if case_ != null else []
+	for q in tubes: if not q.is_empty(): cape.sheath.append(skel.get_bone_global_pose(q[0]) * q[1]); cape.sheath.append(skel.get_bone_global_pose(q[0]) * q[2])
+	glide = minf(glide + dt / (0.09 if case_ != null or sword2 else 0.20), 1.0); var a := hung; var h: Transform3D = skel.get_bone_global_pose(B[K.hand + "Hand"]) * held * Transform3D(Basis.IDENTITY, Vector3(0, -slide, 0)); var over := case_ == null and sword2 == null and not K.has("always")
+	if not over: sword.transform = (h.interpolate_with(a, glide) if not in_hand else a.interpolate_with(h, glide)).orthonormalized()
+	else:      # from the back: his fist takes the shaft where it is, it comes over the shoulder with the hand and slides down to its right place in the air; back again the same way
+		var w := ease_(glide) if in_hand else 0.0; if in_hand and stow_t >= 0: w *= 1.0 - ease_((stow_t - 0.22) / 0.28)
+		var ay := a.basis.y.normalized(); var s0 := clampf((h.origin - a.origin).dot(ay), LOW.get(kit, -0.45) + 0.08, K.tip - 0.12); var T := Transform3D(Basis(a.basis.orthonormalized().get_rotation_quaternion().slerp(h.basis.orthonormalized().get_rotation_quaternion(), w)), h.origin)
+		if in_hand and stow_t < 0:
+			if not was_held: grab_s = s0; grab = a.origin + ay * s0 - h.origin
+			T.origin = h.origin - T.basis.y * grab_s * (1 - w) + grab * (1 - ease_(glide * 2.0))
+		elif in_hand: T.origin = h.origin - T.basis.y * s0 * (1 - w)
+		else:
+			if was_held: grab = a.basis.orthonormalized().inverse() * (sword.transform.origin - a.origin)
+			T.origin = a.origin + a.basis.orthonormalized() * grab * (1 - ease_(glide))
+		if w > 0.0 and w < 1.0 and LOW.has(kit): var J := _him("r"); J.resize(2); var n := _off_him(T, h.origin, J, 0.0); var an: float = n[0].length(); if an > 1e-3: var R := Basis(n[0] / an, an); T = Transform3D(R * T.basis, h.origin + R * (T.origin - h.origin))
+		was_held = in_hand
+		sword.transform = T
+	if sword2: var a2 := skel.get_bone_global_pose(rest_bone) * sword2_rest; var h2: Transform3D = skel.get_bone_global_pose(B.lHand) * hold_in.l; sword2.transform = (h2.interpolate_with(a2, glide) if not in_hand else a2.interpolate_with(h2, glide)).orthonormalized()
+	if kit == "cung": _string()
+func tip() -> Vector3: return skel.global_transform * sword.transform * Vector3(0, K.tip, 0)
+
+## Both hands on one shaft: the left one closes on it wherever his motion brings it near.
+var both_w := 0.0; var slide := 0.0; var side_y := -1.0
+func _reach(s: String, hand: Transform3D, hint: Vector3) -> void: limb(s + "Shldr", s + "ForeArm", s + "Hand", hand.origin, hint); set_world(s + "Hand", hand.basis)
+func _both(dt: float) -> void:
+	slide = 0.0; if not K.has("both") or not in_hand or glide < 1.0: both_w = 0.0; return
+	var W := skel.get_bone_global_pose(B.rHand) * held; var l := skel.get_bone_global_pose(B.lHand); var c: Vector3 = l * hold_in.l.origin; var z := W.basis.y.normalized(); var y := clampf((c - W.origin).dot(z), K.both[0], K.both[1]); if both_w <= 0: side_y = -1.0 if y < 0.0 else 1.0
+	y = side_y * maxf(side_y * y, 0.10)
+	var on := W.origin + z * y; var want := 1.0 - smoothstep(0.09, 0.24, c.distance_to(on)); if drawn_t >= 0 or stow_t >= 0: want = minf(want, 0.0)
+	both_w = move_toward(both_w, want, dt / 0.12); if both_w <= 0: return
+	var a: Vector3 = (l.basis * hold_in.l.basis.y).normalized(); var turn := Basis.IDENTITY.slerp(between(a, z * (1.0 if a.dot(z) >= 0 else -1.0)), both_w); var b := (turn * l.basis).orthonormalized(); var e := skel.get_bone_global_pose(B.lForeArm).origin; var sh := skel.get_bone_global_pose(B.lShldr).origin
+	_reach("l", Transform3D(b, l.origin.lerp(on - b * hold_in.l.origin, both_w)), e - (sh + l.origin) * 0.5)
+
+## What he holds goes round him, not through him: the wrist gives way.
+const LOW := {"kiem": -0.12, "dao": -0.09, "riu": -0.30, "thuong": -0.59, "gay": -1.07}
+var was_held := false; var grab := Vector3.ZERO; var grab_s := 0.0; var veer := [Vector3.ZERO, Vector3.ZERO]; var veer_v := [Vector3.ZERO, Vector3.ZERO]; var shove := [Vector3.ZERO, Vector3.ZERO]; var shove_v := [Vector3.ZERO, Vector3.ZERO]
+func _him(s: String) -> Array:
+	var g := func(n: String) -> Vector3: return skel.get_bone_global_pose(B[n]).origin
+	var hd := skel.get_bone_global_pose(B.head); var up := (hd.basis * skel.get_bone_global_rest(B.head).basis.inverse() * Vector3.UP).normalized(); var J := [[hd.origin + up * 0.06, hd.origin + up * 0.13, 0.125], [g.call("abdomen"), g.call("neck"), 0.175], [g.call("lThigh"), g.call("lShin"), 0.125], [g.call("rThigh"), g.call("rShin"), 0.125]]
+	for q in ["l", "r"]: J.append([g.call(q + "Shldr"), g.call(q + "ForeArm"), 0.075]); J.append([g.call(q + "ForeArm"), g.call(q + "ForeArm").lerp(g.call(q + "Hand"), 0.45), 0.065])
+	return J
+func _off_him(T: Transform3D, piv: Vector3, J: Array, soft: float) -> Array:      # -> [turn as a vector, shift] that frees the shaft
+	var R := Basis.IDENTITY; var mv := Vector3.ZERO; var lo: float = LOW[kit]; var hi: float = K.tip
+	for n in 5:
+		var any := false
+		for j in J:
+			var o := piv + mv; var ab := Geometry3D.get_closest_points_between_segments(o + R * (T * Vector3(0, lo, 0) - piv), o + R * (T * Vector3(0, hi, 0) - piv), j[0], j[1]); var v: Vector3 = ab[0] - ab[1]; var d := v.length(); var rad: float = j[2] + 0.02
+			if d >= rad + soft or d < 1e-4: continue
+			var gap := (rad + soft - d); gap = gap if d < rad else gap * gap / maxf(soft, 1e-4); any = true
+			var u := v / d; var a: Vector3 = ab[0] - o; var ax := a.cross(u); var l := a.length(); var k := smoothstep(0.08, 0.25, l) * ax.length() / maxf(l, 1e-4)
+			if ax.length() > 1e-4: R = Basis(ax.normalized(), clampf(gap / maxf(l, 0.12) * k, 0, 0.5)) * R
+			mv += u * gap * (1 - k) * 0.6
+		if not any: break
+	var q := R.get_rotation_quaternion(); if q.w < 0: q = -q
+	return [q.get_axis() * q.get_angle() if q.get_angle() > 1e-4 else Vector3.ZERO, mv.limit_length(0.14)]
+func _clear_of_him(dt: float) -> void:
+	if not LOW.has(kit) or skel == null: return
+	for i in 2:
+		var s: String = "lr"[i]; if s != K.hand and not (i == 0 and sword2): continue
+		var h := skel.get_bone_global_pose(B[s + "Hand"]); var W: Transform3D = h * hold_in[s]; var need := [Vector3.ZERO, Vector3.ZERO]; if in_hand and glide >= 1.0 and state != "roll" and block_k < 0.9: need = _off_him(W, W.origin, _him(s), 0.03)
+		var w := 44.0; var q := 1 + 2 * w * dt + w * w * dt * dt; var tv: Vector3 = (need[0] as Vector3).limit_length(1.0) * (1 - block_k); var ts: Vector3 = need[1] * (1 - block_k)
+		veer_v[i] = (veer_v[i] + (tv - veer[i]) * w * w * dt) / q; veer[i] += veer_v[i] * dt; shove_v[i] = (shove_v[i] + (ts - shove[i]) * w * w * dt) / q; shove[i] += shove_v[i] * dt
+		var an: float = veer[i].length(); if an < 1e-3 and shove[i].length() < 1e-3: continue
+		var R := Basis(veer[i] / an, an) if an > 1e-3 else Basis.IDENTITY; var e := skel.get_bone_global_pose(B[s + "ForeArm"]).origin; var sh := skel.get_bone_global_pose(B[s + "Shldr"]).origin; _reach(s, Transform3D((R * h.basis).orthonormalized(), W.origin + R * (h.origin - W.origin) + shove[i]), e - (sh + h.origin) * 0.5)
+
+## On guard against a blow: the weapon stands across him, the hands follow it.
+var rolls := {}
+const ELBOW := {"l": Vector3(0.55, -0.80, -0.20), "r": Vector3(-0.55, -0.80, -0.20)}
+func _wrist(s: String, hand: Transform3D) -> float:      # how far this place would bend his wrist
+	var sh := skel.get_bone_global_pose(B[s + "Shldr"]).origin; var la := sh.distance_to(skel.get_bone_global_pose(B[s + "ForeArm"]).origin); var lb := skel.get_bone_global_pose(B[s + "ForeArm"]).origin.distance_to(skel.get_bone_global_pose(B[s + "Hand"]).origin); var v := hand.origin - sh; var d := clampf(v.length(), absf(la - lb) * 1.05, (la + lb) * 0.9985); v = v.normalized(); var x := (la * la - lb * lb + d * d) / (2 * d); var h: Vector3 = ELBOW[s]; h = (h - v * h.dot(v)).normalized(); var E := sh + v * x + h * sqrt(maxf(la * la - x * x, 0)); var f := (hand.origin - E).normalized()
+	var e0 := skel.get_bone_global_rest(B[s + "ForeArm"]); var h0 := skel.get_bone_global_rest(B[s + "Hand"]); var ax := (h0.basis.inverse() * (h0.origin - e0.origin)).normalized(); var bend := f.angle_to((hand.basis * ax).normalized())
+	var x0 := (e0.origin - skel.get_bone_global_rest(B[s + "Shldr"]).origin).cross(h0.origin - e0.origin).normalized(); var U := (E - sh).normalized(); var hinge0 := (h0.basis.inverse() * x0).normalized(); var tw := about((hand.basis * hinge0).normalized(), U.cross(f), f); return bend + 0.45 * absf(tw) + 3.0 * maxf(v.length() * 0.0 + (hand.origin - sh).length() - (la + lb), 0.0)
+func _shaft(to: Vector3, roll: float) -> Basis: var y := to.normalized(); var z := Vector3.BACK; z = (z - y * z.dot(y)).normalized(); return Basis(y, roll) * Basis(y.cross(z), y, z)
+func _best(s: String, grip: Vector3, to: Vector3) -> Basis:      # a round shaft may lie in the fist turned any way: the way that is easiest for the wrist
+	var key := s + str(to); if not rolls.has(key):
+		var least := 9e9; for i in 72: var b: Basis = _shaft(to, i * TAU / 72) * hold_in[s].basis.orthonormalized().inverse(); var w := _wrist(s, Transform3D(b, grip - b * hold_in[s].origin)); if w < least: least = w; rolls[key] = i * TAU / 72
+	return _shaft(to, rolls[key])
+func _guard_up(dt: float) -> void:
+	var k := ease_(block_k); if k <= 0 or sword == null: return
+	var g: Dictionary = K.guard; var c := skel.get_bone_global_pose(B.chest).origin + Vector3.UP * 0.10; var hit := jolt * jolt * ease_((1 - jolt) / 0.2); var push := Vector3(0, -0.035, -0.085) * hit; var tilt := Basis(Vector3.RIGHT, -0.20 * hit)
+	var both: bool = K.has("both") or kit == "kiem"
+	if shield >= 0 and kit == "kiem": _shield_guard(c + push, k)
+	else:
+		var m: String = K.hand; var P: Vector3 = c + g.at + push; var to: Vector3 = tilt * (g.to as Vector3).normalized(); var R := _best(m, c + g.at, g.to); R = tilt * R; _place(m, P, R, k); slide = float(g.get(m, 0.0)) * k
+		if g.has("at2"): _place("l", c + g.at2 + push, tilt * _best("l", c + g.at2, g.to2), k)
+		elif both:
+			var on: Vector3 = P + to * (g.l - g.r); var d: Vector3 = g.to * float(g.turn); _place("l", on, tilt * _best("l", c + g.at + (g.to as Vector3).normalized() * (g.l - g.r), d), k)
+			for f in FINGERS: var q := skel.get_bone_pose_rotation(B["r" + f]); skel.set_bone_pose_rotation(B["l" + f], skel.get_bone_pose_rotation(B["l" + f]).slerp(Quaternion(q.x, -q.y, -q.z, q.w), k))
+const FINGERS := ["Thumb1", "Thumb2", "Thumb3", "Index1", "Index2", "Index3", "Mid1", "Mid2", "Mid3", "Ring1", "Ring2", "Ring3", "Pinky1", "Pinky2", "Pinky3"]
+func _place(s: String, grip: Vector3, R: Basis, k: float) -> void:      # the fist closes round the shaft at grip
+	var now := skel.get_bone_global_pose(B[s + "Hand"]); var b: Basis = R * hold_in[s].basis.orthonormalized().inverse(); var want := Transform3D(b, grip - b * hold_in[s].origin); var e := skel.get_bone_global_pose(B[s + "ForeArm"]).origin; var sh := skel.get_bone_global_pose(B[s + "Shldr"]).origin; var old := (e - (sh + now.origin) * 0.5).normalized()
+	_reach(s, Transform3D(now.basis.orthonormalized().slerp(b, k), now.origin.lerp(want.origin, k)), old.lerp(ELBOW[s], k))
+var shield_k := 0.0; var shield_at: Transform3D
+func _shield_guard(c: Vector3, k: float) -> void:      # the forearm lies across him, the shield upright before it
+	var now := skel.get_bone_global_pose(B.lHand); var to := c + Vector3(-0.02, 0.02, 0.33); var e0 := skel.get_bone_global_pose(B.lForeArm).origin; var sh := skel.get_bone_global_pose(B.lShldr).origin; var old := (e0 - (sh + now.origin) * 0.5).normalized(); var rel := skel.get_bone_global_pose(B.lForeArm).basis.inverse() * now.basis
+	limb("lShldr", "lForeArm", "lHand", now.origin.lerp(to, k), old.lerp(Vector3(0.9, -0.42, 0.10), k)); set_world("lHand", skel.get_bone_global_pose(B.lForeArm).basis * rel)
+	var E := skel.get_bone_global_pose(B.lForeArm).origin; var H := skel.get_bone_global_pose(B.lHand).origin; shield_k = k; var mid := E.lerp(H, 0.62) + Vector3(0, 0, 0.062); shield_at = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.0), mid) * Transform3D(Basis.IDENTITY, -plate[0]) * skel.get_bone_global_rest(B.chest) * back_rest
+
+## The bow: its string goes with his fingers, an arrow lies on it until he lets go.
+var line := []; var arrow: Node3D; var flying := []
+func _string() -> void:
+	var w := 0.0; var z := -0.076; var name_: String = act.get("name", "") if state == "blow" else ""
+	if name_ != "" and nock.get(name_) != null: var n: float = nock[name_]; var let_go: float = act.strike; w = smoothstep(n - 0.05, n + 0.06, t) * float(t < let_go)
+	var mid := Vector3(0, 0, z); if w > 0: mid = mid.lerp(sword.transform.affine_inverse() * (skel.get_bone_global_pose(B.rHand) * hold_in.r.origin), w)
+	if line.is_empty():
+		for i in 2: var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.0014; c.bottom_radius = 0.0014; c.height = 1.0; c.radial_segments = 5; c.rings = 1; var k := StandardMaterial3D.new(); k.albedo_color = Color("d8cfb8"); m.mesh = c; m.material_override = k; sword.add_child(m); line.append(m)
+	for i in 2: var e := Vector3(0, 0.60 * (i * 2 - 1), z); var d := e - mid; var y := d.normalized(); line[i].transform = Transform3D(Basis(Vector3.RIGHT, d, Vector3.RIGHT.cross(y)), (e + mid) * 0.5)
+	if arrow: arrow.visible = w > 0.5; if arrow.visible: var y := -mid.normalized(); arrow.transform = sword.transform * Transform3D(Basis(Vector3.RIGHT, y, Vector3.RIGHT.cross(y)), mid)
 
 ## The cloak: 15 rows of 14 points on threads, the top row on his shoulders.
 class Cape:
@@ -471,7 +628,7 @@ class Cape:
 		if not ready_: ready_ = true; for i in R * N: p[i] = G * off[i].origin; o[i] = p[i]
 		var cur := atan2(W.basis.z.x, W.basis.z.z); var C := []; for q in caps: C.append([W * sk.get_bone_global_pose(q[0]).origin, W * sk.get_bone_global_pose(q[1]).origin, q[2], q[3], (W.basis * sk.get_bone_global_pose(chest if String(sk.get_bone_name(q[0])).substr(1) in ["Shldr", "ForeArm"] else q[0]).basis * q[4]).normalized() if q[3] or String(sk.get_bone_name(q[0])).substr(1) in ["Shldr", "ForeArm"] else Vector3.ZERO])
 		for i in 2: var h := W * sk.get_bone_global_pose(hands[i][0]); C.append([h.origin, h * hands[i][1], 0.05, false, Vector3.ZERO])
-		if not sheath.is_empty(): C.append([W * sheath[0], W * sheath[1], 0.070, false, Vector3.ZERO])
+		for z in range(0, sheath.size(), 2): C.append([W * sheath[z], W * sheath[z + 1], 0.070, false, Vector3.ZERO])
 		var T := _round(W)      # the skirt as it hangs now
 		var H := PackedVector3Array(); for i in R * N: H.append(_lie(W, i) if i < lie.size() else G * off[i].origin)
 		var U := PackedVector3Array(); for i in lie.size(): U.append(_up(W, i))
@@ -570,8 +727,8 @@ class Skirt:
 		if sd.length() < rim[i]:
 			if sh < 0.0: sd -= so * (sh - 0.02)
 			q = sm + sd.normalized() * rim[i]
-		if not bar.is_empty():      # it lies under the scabbard, not over it
-			var bb: Vector3 = bar[1] - bar[0]; var bm: Vector3 = bar[0] + bb * clampf((q - bar[0]).dot(bb) / bb.length_squared(), 0, 1); var bd := q - bm; var bo: Vector3 = seat * out[i]; var bh := bd.dot(bo); var flat := bd - bo * bh
+		for z in range(0, bar.size(), 2):      # it lies under the scabbard, not over it
+			var bb: Vector3 = bar[z + 1] - bar[z]; var bm: Vector3 = bar[z] + bb * clampf((q - bar[z]).dot(bb) / bb.length_squared(), 0, 1); var bd := q - bm; var bo: Vector3 = seat * out[i]; var bh := bd.dot(bo); var flat := bd - bo * bh
 			if flat.length() < 0.05 and bh > -thick_out[i] and bh < 0.09: q -= bo * (bh + thick_out[i])
 		if q.y < 0.014: q.y = 0.014
 		return q

@@ -1,5 +1,5 @@
 """Does anything go through anything? Every picture of a run, on the real surfaces.
-godot ... XUONG=run.f32 (san.gd writes all bones), then: python cham.py cai.glb run.f32 [every] [first]  -> for each pair, how many pictures, how deep, where the worst is
+godot ... XUONG=run.f32 (san.gd writes all bones), then: python cham.py cai.glb run.f32 [every] [first] [weapon]  -> for each pair, how many pictures, how deep, where the worst is
 A point is through a cloth when it stands on the far side of the nearest piece of it; it is inside a limb when it is behind its skin."""
 import sys, json, struct, os, numpy as np
 from scipy.spatial import cKDTree
@@ -63,7 +63,7 @@ if __name__ == '__main__':
             out[a, b] = r
         return V, out, tr
     def bar(T4, a, b, V, tr):      # a straight thing (scabbard, blade): how much of it lies in a limb
-        p, q = T4[:, :3] @ [0, a, 0] + T4[:, 3], T4[:, :3] @ [0, b, 0] + T4[:, 3]; d = (q - p) / np.linalg.norm(q - p); res = {}
+        p, q = (T4[:, :3] @ (e if len(np.shape(e)) else [0, e, 0]) + T4[:, 3] for e in (a, b)); d = (q - p) / np.linalg.norm(q - p); res = {}
         for k in ('trousers', 'boot', 'hand', 'bracer', 'sleeve', 'vest', 'head', 'cape', 'skirt_linen', 'skirt_leather'):
             if k not in V: continue
             t = tr.get(k) or tr.setdefault(k, BVHTree.FromPolygons(V[k].tolist(), poly[k])); u, hs, L = 0., [], np.linalg.norm(q - p)
@@ -73,14 +73,16 @@ if __name__ == '__main__':
                 u += h[3]; hs.append(u); u += .002
             res[k] = hs[-1] - hs[0] + .001 if hs else 0
         return res
+    kit = sys.argv[5] if len(sys.argv) > 5 else 'kiem'      # name, whose place, from, to
+    BARS = dict(kiem=[('scabbard', -2, .04, .755), ('blade', -1, .02, .715)], dao=[('blade', -1, .02, .40), ('blade left', -2, .02, .40)], riu=[('shaft', -1, -.31, .36), ('axe edge', -1, (0, .17, .145), (0, .36, .145))], thuong=[('shaft', -1, -.60, .55)], cung=[('bow', -1, -.58, -.08), ('bow up', -1, .08, .58)], gay=[('shaft', -1, -1.06, .60)])[kit]
     I = np.broadcast_to(np.eye(4)[:3], (len(nm), 3, 4)); base = through(I)[1]; tot = {}
     for f in range(first, len(M), every):
         V, out, tr = through(np.einsum('jab,jbc->jac', M[f][at], ib))
         for (a, b), r in out.items(): out[a, b] = np.where(base[a, b] > 0, 0, r)      # what already crosses as he was made is not a fault of the motion
         for k in V: r = -V[k][sub[k]][:, 1] - .01; out[k, 'GROUND'] = np.where(r > 0, r, 0)
-        for nme, m4, a, b in (('scabbard', M[f][-2], .04, .755), ('blade', M[f][-1], .02, .715)):
-            if nme == 'blade' and np.linalg.norm(M[f][-1][:, 3] - M[f][-2][:, 3]) < .05: continue      # it is in the scabbard
-            for k, v in [q for q in bar(m4, a, b, V, tr).items() if not (nme == 'blade' and q[0] == 'hand')]: out[nme, k] = np.array([v])
+        for nme, m4, a, b in [(n_, M[f][i_], a_, b_) for n_, i_, a_, b_ in BARS]:
+            if kit == 'kiem' and nme == 'blade' and np.linalg.norm(M[f][-1][:, 3] - M[f][-2][:, 3]) < .05: continue      # it is in the scabbard
+            for k, v in [q for q in bar(m4, a, b, V, tr).items() if not (nme != 'scabbard' and q[0] == 'hand')]: out[nme, k] = np.array([v])
         for k, r in out.items(): t = tot.setdefault(k, [0, 0, 0., 0, 0, 0]); n = int((r > 0).sum()); t[0] += n > len(r) * .003; t[1] += n; t[4] = max(t[4], n / len(r)); t[5] += n / len(r); (t.__setitem__(2, r.max()), t.__setitem__(3, f)) if r.max() > t[2] else None
     n = len(range(first, len(M), every)); print('%-30s %9s %8s %7s %6s  worst at' % ('whose skin <- what is in it', 'pictures', 'mean %', 'most %', 'mm'))
     for (a, b), t in sorted(tot.items(), key=lambda x: -x[1][5]):
