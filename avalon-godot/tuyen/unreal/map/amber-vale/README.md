@@ -15,7 +15,7 @@ Người làm: Quản lý 3, 25/12/2026, theo lời chủ dự án. Mọi Claude
 - Mũi đất phía nam có làng Oakheart, dài thêm khoảng 130 m.
 - Mọi toạ độ dưới đây tính bằng mét: x sang phải (đông), y lên trên (bắc), z là độ cao. Trong Unreal: `(x, -y, z) * 100`.
 - Phá bắc có nghĩa trang và pháo đài Crowspire, từ y = 160 tới y = 380, ngăn với đất liền bằng một khe núi sâu.
-- Rìa map là vách đá dựng đứng, xếp tầng như vách đá biển thật; chỉ vịnh cát và một vũng nhỏ là đi xuống biển được.
+- Rìa map là vách đá dựng đứng, xếp tầng như vách đá biển thật; chỉ vịnh cát và một vũng nhỏ là đi xuống biển được. Sườn dốc trong đất liền là đá có gân và bậc vỡ, không phủ cỏ hay sỏi.
 - Mặt biển z = -5. Hồ gương 14,9. Hồ ngập -4,4.
 
 ## Các vùng
@@ -49,20 +49,30 @@ Người làm: Quản lý 3, 25/12/2026, theo lời chủ dự án. Mọi Claude
 
 ## Tạo lại
 
-Mã ở `tuyen/unreal/rung/`: `rong.py` nặn đất và vật, `chat.py` vật liệu, `qua.py` nặn pháo đài, `trong.py` nội thất, `vach.py` vách biển, `det.py` vẽ các ảnh chất liệu riêng (thảm quạ, nhung thêu, gỗ chạm, gáy sách), `dung_rong.py` dựng trong Unreal. Làng lấy đúng mã và dữ liệu của Chủ Tọa (`lang.py`, `do_vat.py`, `dung_lang.py`), chỉ dời chỗ, không sửa.
+Mã ở `tuyen/unreal/rung/`: `rong.py` nặn đất và vật, `chat.py` vật liệu, `qua.py` nặn pháo đài, `trong.py` nội thất, `vach.py` vách biển, `det.py` vẽ các ảnh chất liệu riêng (thảm quạ, nhung thêu, gỗ chạm, gáy sách), `hoa.py` nặn và chia chỗ hoa nhỏ (hoa chuông, hoa lanh xanh, cúc, anh túc, thạch nam, hồng dại, cỏ vàng, nấm cam), `la.py` ghép ảnh lá, `noi.py` tìm vật lơ lửng, `anh12.py` chụp mười hai chỗ hay lỗi, `dung_rong.py` dựng trong Unreal. Làng lấy đúng mã và dữ liệu của Chủ Tọa (`lang.py`, `do_vat.py`, `dung_lang.py`), chỉ dời chỗ, không sửa.
+
+## Nếu thấy nhà hay cầu bị vỡ hình
+
+Ván cầu xếp như ngói, nhà mất mái, lan can mất đoạn: lưới gốc vẫn đủ, chỉ là Unreal không đọc được dữ liệu Nanite. Kho Zen dùng chung trên SPBoss (cổng 8558) bị một dự án Unreal khác tắt rồi bật lại mỗi lần nó chạy; vật nào đang nạp dở lúc đó thì hỏng tới khi mở lại Unreal. Trong `ue.log` có dòng `Too many Nanite DDC retries`. Vì thế map này có kho riêng: mục `[Zen.AutoLaunch]` trong `Config/DefaultEngine.ini`, dữ liệu ở `E:\AI\Avalon-Zen\Data`, cổng 8570. Chép map sang chỗ khác thì giữ nguyên mục đó. Đừng xóa thư mục `Avalon-Zen`.
 
 ## Đồ tải về, đều miễn phí
 
-Tất cả từ Poly Haven, giấy phép CC0, được dùng trong game thương mại. Đợt này thêm:
+Tất cả từ Poly Haven và ambientCG, giấy phép CC0, được dùng trong game thương mại:
 
 - Đất và cảnh: `fir_tree_01`, `lambis_shell`, `coast_sand_01`, `aerial_beach_01`, `sandstone_cracks`. Hai cái cuối đã tải nhưng chưa dùng.
 - Nhà cửa: `thatch_roof_angled`, `reed_roof_04`, `worn_plaster_wall`, `clay_plaster`, `worn_mossy_plasterwall`, `weathered_planks`, `medieval_wood`, `oak_wood_planks`, `dark_wooden_planks`, `rough_linen`, `plastered_stone_wall`, `castle_wall_varriation` (cái cuối chưa dùng).
 - Đồ trong nhà thờ: `oak_veneer_01`, `marble_01`, `velour_velvet`, `brown_leather`, `metal_plate`, `metal_plate_02`.
 
+- Cây, lá và đất, thay toàn bộ ngày 26/12 (Poly Haven): `forest_ground_04`, `stony_dirt_path`, `leaves_forest_ground`, `dry_decay_leaves`, `forrest_ground_01`, `leafy_grass`, `ganges_river_pebbles`, `marble_cliff_03`, `rock_face_03`, `japanese_sycamore`, `pine_bark`, `jolcham_oak_bark_01`. Đã tải nhưng chưa dùng: `mud_forest`, `rocky_trail`, `marble_cliff_05`, `tree_bark_03`, `trident_maple_bark`.
+- Hoa nhỏ chụp thật, thêm ngày 26/12 (Poly Haven): `periwinkle_plant`, `dandelion_01`, `flower_heliophila`, `flower_gazania`, `flower_ursinia`, `flower_empodium`; `flower_stinkkruid` đã nhập nhưng chưa trồng.
+- Ảnh lá thật (ambientCG): `LeafSet007`, `008`, `011`, `012`, `015`, `021`, `024`, `027`, ghép thành hai tấm `T_LaRoi_C` (lá rụng) và `T_LaCay_C` (lá trên cây) bằng `la.py`.
+
 Năm ảnh `avalon_carpet`, `avalon_velvet`, `avalon_carved`, `avalon_spines`, `avalon_window` (kính màu) do dự án tự vẽ bằng `det.py`, không lấy của ai.
 
 ## Đã thử và chưa thử
 
-- **Đã thử trong Unreal 5.9:** thả tia theo 24 con đường (2590 điểm, mỗi 60 cm): không chỗ nào hụt đất. Dốc nhất 21 độ. Hai cầu gỗ và các cổng làng đi lọt. Mọi vật đều có lưới và vật liệu. Không cây nào lơ lửng hay mọc dưới biển.
+- **Đã thử trong Unreal 5.9 (26/12, sau đợt sửa):** thả tia theo 24 con đường (2590 điểm, mỗi 60 cm): không chỗ nào hụt đất. Hai cầu gỗ và các cổng làng đi lọt. Mọi vật đều có lưới và vật liệu. Soi 6219 vật lớn và 243 nghìn cỏ lá: trừ cầu và cần cẩu, còn vài chỗ hở nhỏ, đa số dưới 30 cm; phép đo báo năm cây dừa và thông hở 50–75 cm, hai cây dừa đã chụp gần thì gốc chạm đất. Chụp 18 sườn đá quanh map (vài góc bị cây che một phần): không thấy chỗ rách.
+- **Hoa nhỏ:** 52.796 cây, không va chạm, tắt vẽ từ 90 đến 160 m. Cửa sổ dựng vẫn giữ gần 30 khung hình mỗi giây (đang bị chặn ở 30).
+- **Mái thủng của nhà trong làng** là thiết kế gốc của Chủ Tọa, không phải lỗi.
 - **Còn vướng, đã biết:** đường nhánh vào Broken Nave đụng chân tường đổ; đường vào Elder Oak dừng ở bàn đá. Trong bản vẽ làng gốc, nhà `house_o`, `house_h` và quầy `stall_1` lấn tim đường; đi vòng được nên giữ nguyên.
 - **Chưa thử:** chưa có nhân vật đi thật, chưa đo khung hình khi chơi, chưa đóng gói bản chạy. Cửa sổ dựng bị chặn ở 30 khung hình mỗi giây.
