@@ -12,7 +12,7 @@ def beds(x, y, z, t):
     """how far the rock stands out at a place: its beds, their joints, the weather -> metres, tone"""
     zz = z + 1.6 * n2(x, y, .018, 201) + .10 * n2(x, y, .5, 202) + .012 * x; i = np.searchsorted(BED, zz); i = np.clip(i, 1, 399); f = (zz - BED[i - 1]) / (BED[i] - BED[i - 1]); d = np.minimum(f, 1 - f) * (BED[i] - BED[i - 1]); o = PUSH[i] - .17 * np.exp(-(d / .055) ** 2); wide = 1.6 + 4.2 * h1(i, 3.); u = t / wide + h1(i, 9.) * 7 + .9 * n2(x, y, .45, 203) + .35 * n3(x, y, z, .9, 204); c = np.floor(u); g = (u - c); e = np.minimum(g, 1 - g) * wide
     o = o + ((h1(c, i * 1.) - .5) * .24 - .22 * np.exp(-(e / .06) ** 2)) * np.clip(n3(x, y, z, .16, 205) * 4 + .6, .1, 1); tone = TONE[i] * (.93 + .14 * h1(c, i + .5)); tone = np.where(FLINT[i], tone * .80, tone) * (1 - .35 * np.exp(-(d / .06) ** 2)) * (1 - .3 * np.exp(-(e / .06) ** 2)); return o, tone
-def face(line, top, foot, sea=None, near=1.25, bold=1., st=.22, sz=.19):
+def face(line, top, foot, sea=None, near=1.25, bold=1., st=.22, sz=.19, fold=None):      # fold: 1 where the wall stands, 0 where it ends - there it turns back into the land and is shut
     """-> grid of points (along, down), tone. near: the least it stands before the line"""
     d = np.gradient(line, axis=0); d = gaussian_filter1d(unit(d), 3., axis=0, mode='nearest'); d = unit(d); o = np.c_[d[:, 1], -d[:, 0]]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))] + line[0, 0] * 0; x, y = line.T
     H = np.maximum(top - foot, .5); m = int(np.ceil(H.max() / sz)) + 1; k = np.linspace(0, 1, m); z = top[:, None] - H[:, None] * k[None]; X, Y, T = [np.repeat(q[:, None], m, 1) for q in (x, y, t)]
@@ -22,6 +22,7 @@ def face(line, top, foot, sea=None, near=1.25, bold=1., st=.22, sz=.19):
     else: far = far + 1.7 * np.exp(-(z - foot[:, None]) / 1.3)
     if sea is not None: far = far + 1.15 * np.maximum(sea - 2.2 - z, 0) + .5 * n3(X, Y, z, .5, 220) * smooth(sea - 2, sea - 4, z)      # and rubble at the foot, under water, that carries what fell
     far = np.maximum(near + far, near); P = np.stack([X + o[:, :1] * far, Y + o[:, 1:] * far, z], -1); e, tone = beds(P[..., 0], P[..., 1], z, T); e = e * smooth(.1, .9, s) + .75 * n3(*np.moveaxis(P, -1, 0), .33, 216, 4) + .10 * n3(*np.moveaxis(P, -1, 0), 1.9, 217, 3); P[..., :2] += o[:, None] * e[..., None]
+    if fold is not None: g = np.asarray(fold, float)[:, None]; u = ((P[..., :2] - line[:, None]) * o[:, None]).sum(-1); P[..., :2] += o[:, None] * ((u * g - 1.9 * (1 - g)) - u)[..., None]
     P[..., 2] += (.16 * n3(X, Y, z * .2, .9, 218)) * smooth(0, .5, s); stain = 1 - .28 * np.clip(n3(X * 1., Y * 1., z * .10, .55, 219) * 3, 0, 1); tone = tone * stain * (1 - .38 * cleft) * mix(1, .8, np.exp(-s / .7)); return P, tone, o
 def warm(P, tone):      # pale chalk, bands of ochre, green streaks under the grass, dark where the tide stands
     a = np.clip(n3(P[..., 0], P[..., 1], P[..., 2] * 2.2, .07, 220) * 3 + .3, 0, 1)[..., None]; return np.clip(tone[..., None] * mix(np.array([.52, .505, .475]), np.array([.53, .475, .40]), a), 0, 1)
